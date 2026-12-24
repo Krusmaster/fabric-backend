@@ -180,7 +180,7 @@ export function withoutIds(text: string): string {
 }
 
 // ------------------------------------------------------------------ W1: the schema list of Choose a source ----------
-// Gustav's test in a real tenant, 23 November 2026: a lakehouse listed "_rsc (no tables)", a Fabric system schema, as a
+// The founder's test in a real tenant, 23 November 2026: a lakehouse listed "_rsc (no tables)", a Fabric system schema, as a
 // choice; and the schemas Krusgraph itself writes (silver, gold, krusgraph, sap_silver, ...) sat among the real source
 // schemas as if they were sources. The list now leaves system schemas out, puts the source schemas first and marks
 // Krusgraph's own. Only the list changes: a schema typed or saved by name is sent to the engine as it is, and the engine
@@ -276,7 +276,7 @@ export function editorError<E extends { error: string; kind: string; hint?: stri
 }
 
 // ------------------------------------------------------------------ MLA: several schemas of one lakehouse ----------
-// Gustav, 1 December 2026: several schemas in one Model item (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA). The list
+// The founder, 1 December 2026: several schemas in one Model item (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA). The list
 // is checkboxes; the ticked schemas are one plan, sent as `sap+crm`.
 
 /** The ticked schemas: the parts of the source's `schema` that the list holds, each as the list spells it, in the order

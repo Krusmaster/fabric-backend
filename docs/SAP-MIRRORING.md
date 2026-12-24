@@ -117,8 +117,8 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
 ## Other routes for SAP data into Fabric
 
 - **Open mirroring.** Learn's open mirroring partner page lists SAP extraction tools that write change data into a
-  mirrored database through open mirroring (for example dab Nexus, Simplement Roundhouse, SNP Glue, Theobald Xtract
-  Universal, ASAPIO, AecorSoft). What they create is a mirrored database, so items 1 to 4 above cover it. This page
+  mirrored database through open mirroring (for example dab Nexus, Simplement Roundhouse, SNP Glue,
+  ASAPIO, AecorSoft). What they create is a mirrored database, so items 1 to 4 above cover it. This page
   names them only as routes a customer may use; Krusgraph has no relation to any of them.
 - **The "SAP mirroring" workload in the Workload Hub.** The founder saw a workload of that name in Fabric's Workload
   Hub. Its public pages could not be identified from this session (the Fabric community site was not reachable and no
@@ -182,7 +182,7 @@ The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIV
 Neither has run in Fabric yet.
 
 **Columns named `TABLE~FIELD` (round TB3).** Some SAP extractions write a column as table and field joined by a tilde
-(`VBAK~VBELN`, `MAKT~MAKTX`; Theobald-style `PrefixedCode` names). Krusgraph reads such a column as its field only when the part before the tilde is the table's own
+(`VBAK~VBELN`, `MAKT~MAKTX`; the `TABLE~FIELD` naming some SAP extraction tools use). Krusgraph reads such a column as its field only when the part before the tilde is the table's own
 SAP name, without case and after the usual prefix or suffix (`VBAK~VBELN` in `VBAK`, `sap_vbak` or `P01_VBAK`): the
 pack's keys and links, the name rules and the client column match on `VBELN`. Any other `X~Y` (`KNA1~NAME1` in `VBAK`)
 is left as it is and reported (`prefixed_names` in `plan_backend` and `sap_pack_draft`). The source column is never

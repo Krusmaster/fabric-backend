@@ -37,6 +37,11 @@ plan_over_cap (at most once per tenant in 30 days). docs/OPERATIONS.md turns the
 With KRUSGRAPH_FOUNDER_WEBHOOK_URL set (a container-app secret: a Teams workflow or Power Automate HTTP trigger, as in
 n200) the same event is also posted as an Adaptive Card; the address is never logged.
 
+SU1 (signup.py, off unless KRUSGRAPH_SIGNUP=1): an organisation that signed up on the website gets a trial of
+KRUSGRAPH_SIGNUP_TRIAL_DAYS (default 90) days instead of 30, counted from this first use (the row's trial_days says
+how long); one already in its trial when it signs up has its end moved to first_seen + 90 days. With the switch off
+the row and every answer are exactly as above.
+
 A store that cannot be read refuses writing for that call and says so (the rule entitlements.py has); reading never
 depends on the store.
 """
@@ -138,8 +143,10 @@ def _default_emit(event: dict) -> None:
 def founder_card(event: dict) -> dict:
     """The Adaptive Card for the optional Teams / Power Automate webhook (the n200 shape): the event's own fields only."""
     titles = {"trial_started": "A new organisation started a Krusgraph trial",
+              "signup": "Someone signed up for a Krusgraph trial on the website",     # SU1 (signup.py)
               "trial_ends_soon": "A Krusgraph trial ends in 7 days or less",
-              "plan_over_cap": "An organisation is over its plan's number of users"}
+              "plan_over_cap": "An organisation is over its plan's number of users",
+              "mail_failed": "A Krusgraph e-mail could not be delivered"}                # SU2 (mail.py)
     lines = [f"{k}: {v}" for k, v in sorted(event.items()) if k != "event"]
     body = [{"type": "TextBlock", "text": titles.get(event.get("event"), str(event.get("event"))), "weight": "Bolder",
              "size": "Medium", "wrap": True}] + [{"type": "TextBlock", "text": x, "wrap": True, "spacing": "Small"} for x in lines]
@@ -215,11 +222,16 @@ class Trials:
         row = self.row(tid)
         events: list[dict] = []
         if row is None:
+            days = _signup_days(tid, self.store)          # SU1: 90 days from this first use after a website signup
+
             def start(old):
                 if old is not None:
                     return None
-                return {"PartitionKey": PARTITION, "RowKey": tid, "first_seen": _iso(now), "trial_ends": _iso(now + TRIAL_DAYS * DAY),
-                        "first_product": product, "users": "{}", "notice_sent": "", "cap_warned": ""}
+                new = {"PartitionKey": PARTITION, "RowKey": tid, "first_seen": _iso(now), "trial_ends": _iso(now + (days or TRIAL_DAYS) * DAY),
+                       "first_product": product, "users": "{}", "notice_sent": "", "cap_warned": ""}
+                if days:
+                    new["trial_days"] = str(days)
+                return new
             before = self.store.get(PARTITION, tid)[0]
             row = self._update(tid, start)
             if before is None and row.get("first_seen") == _iso(now) and not subscribed:
@@ -317,6 +329,27 @@ class Trials:
         return sent
 
 
+def _signup_days(tid: str, store) -> int | None:
+    """SU1 (signup.py): the signup trial's length when the organisation signed up on the website and the switch is on;
+    None otherwise (then the trial is TRIAL_DAYS, exactly as before). A signup row that cannot be read is no signup."""
+    from . import signup
+    if not signup.enabled():
+        return None
+    try:
+        return signup.trial_days() if signup.tenant_signed_up(tid, store) else None
+    except Exception as e:  # noqa: BLE001 — the trial still starts, with the usual length
+        log.warning("signup row not read (%s)", type(e).__name__)
+        return None
+
+
+def trial_length(row: dict | None) -> int:
+    """The trial's length in days as its row says (SU1 writes trial_days), else TRIAL_DAYS."""
+    try:
+        return int((row or {}).get("trial_days") or TRIAL_DAYS)
+    except ValueError:
+        return TRIAL_DAYS
+
+
 def days_left(trial_ends: str, now: float) -> int:
     return max(0, math.ceil((_parse(trial_ends) - now) / DAY))
 
@@ -399,7 +432,7 @@ def decide(tid: str | None, oid: str | None = None, *, write: bool, product: str
                  f"Microsoft Marketplace: {url}")
         out = {"allowed": True, "state": "trial", "days_left": left, "trial_ends": ends, "offer_url": url, "words": words}
         if left <= NOTICE_DAYS:
-            out["notice"] = (f"Your organisation's 30-day Krusgraph trial ends on {date_words(ends)}. After that, reading, "
+            out["notice"] = (f"Your organisation's {trial_length(row)}-day Krusgraph trial ends on {date_words(ends)}. After that, reading, "
                              f"checks and dry runs keep working, and creating or changing anything in Fabric needs a "
                              f"subscription: {url}")
         return out
@@ -408,7 +441,7 @@ def decide(tid: str | None, oid: str | None = None, *, write: bool, product: str
     out = {"allowed": not write, "state": "ended", "days_left": 0, "trial_ends": ends, "offer_url": url, "words": words}
     if write:
         out["refusal"] = {
-            "error": (f"Your organisation's 30-day Krusgraph trial ended on {ended}, and it has no active subscription, so "
+            "error": (f"Your organisation's {trial_length(row)}-day Krusgraph trial ended on {ended}, and it has no active subscription, so "
                       "Krusgraph does not create or change anything in Fabric for it now. Nothing was created or changed."),
             "kind": "upgrade", "feature": "write", "upgrade_url": url, "trial_ends": ends, "days_left": 0,
             "hint": (f"Reading, checks and dry runs (dry_run=true) still work. An administrator or purchaser in your "
@@ -437,7 +470,8 @@ def route_writes(where: str, req: dict) -> bool:
 # WB7: the workload routes whose dry_run=false creates or changes items in Fabric, besides /build and /product retire.
 # Running an item Krusgraph made (/run) and reading (/check, /analysis, /verify) stay free: the licence is for creating.
 CREATE_ROUTES = ("starter", "sap-demo", "multi-demo", "catalog", "agent-publish",   # W3: publishing the data agent
-                 "shortcuts-create")                                              # MLB2: the schema shortcuts
+                 "shortcuts-create",                                              # MLB2: the schema shortcuts
+                 "lifecycle")                 # LC3: Approve's update in place (approve_confirm, approve_item)
 
 
 def with_notice(text: str, notice: str | None) -> str:
@@ -459,20 +493,36 @@ def with_notice(text: str, notice: str | None) -> str:
 _sweeper: threading.Thread | None = None
 
 
+def sweep_once() -> None:
+    """One pass of the 6-hourly sweep: the trial notices (KRUSGRAPH_TRIAL=1), then SU2's onboarding e-mails
+    (onboarding.sweep: retries, the operations' status and the reminders (c), (d), (e); KRUSGRAPH_SIGNUP=1). Each part
+    is logged by the error's type when it fails, and the other still runs."""
+    if enabled():
+        try:
+            trials().sweep()
+        except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
+            log.warning("trial sweep failed (%s)", type(e).__name__)
+    from . import onboarding
+    if onboarding.enabled():
+        try:
+            onboarding.sweep()
+        except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
+            log.warning("onboarding sweep failed (%s)", type(e).__name__)
+
+
 def start_sweeper(every: float = SWEEP_EVERY) -> bool:
-    """A daemon thread that runs Trials.sweep every 6 hours (each replica; the row's notice_sent, written with its etag,
-    keeps the event to one). Started by server.build_app only with KRUSGRAPH_TRIAL=1."""
+    """A daemon thread that runs the sweep every 6 hours (each replica; the row's notice_sent, written with its etag,
+    keeps the event to one, and SU2's outbox keeps each e-mail to one). Started by server.build_app with
+    KRUSGRAPH_TRIAL=1 or (SU2) KRUSGRAPH_SIGNUP=1."""
     global _sweeper
-    if not enabled() or (_sweeper is not None and _sweeper.is_alive()):
+    from . import onboarding
+    if not (enabled() or onboarding.enabled()) or (_sweeper is not None and _sweeper.is_alive()):
         return False
 
     def loop():
         while True:
             time.sleep(60)
-            try:
-                trials().sweep()
-            except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
-                log.warning("trial sweep failed (%s)", type(e).__name__)
+            sweep_once()
             time.sleep(max(60.0, every - 60))
     _sweeper = threading.Thread(target=loop, name="krusgraph-trial-sweep", daemon=True)
     _sweeper.start()

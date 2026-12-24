@@ -10,7 +10,7 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
-**Two ways in, one plan.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan).
+**The same plan in every way in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan). The Krusgraph app, a guided chat in the browser, is the third way in: [Three ways in](/ways).
 
 **To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
@@ -74,7 +74,7 @@ Planning uses schema metadata. If you ask for data checks, samples or queries, t
 
 ## Why {{PRODUCT}}
 
-**{{PRODUCT}} stores no table contents.** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
+**{{PRODUCT}} does not save rows or values from your tables; what it does keep, such as a usage record per tool call without table or column names, is listed on [the IT page](/it#stored).** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
 databases are experimental). Plans come from table and column metadata
 and the bounded counts of rule R5 (below), checks run as counting queries in Fabric, and the samples and query results you ask for pass through to your MCP
 client without being kept. What it creates is created in Fabric.
@@ -199,8 +199,9 @@ pilot, experimental or planned, the line says so.
 {{WHY_POINTS}}
 
 What these points do not say: nothing here claims a speed, a saving or a price, because none is measured or set; the
-numbers that are measured, keys and relationships found, missed and wrong on schemas whose answers are known, are on
-[the scores page](/scores). {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
+numbers that are measured, keys and relationships found, missed and wrong on schemas whose answers are known, are in
+[`docs/scores.json`]({{GITHUB}}/blob/main/docs/scores.json), and on [the scores page](/scores) where the server carries
+that file. {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
 data agent it creates answers with Fabric's own model ([Where it runs](/docs/concepts/where-it-runs)).
 
 ### Business value
@@ -537,7 +538,7 @@ Where {{PRODUCT}} is going, and why, in four short films; the plan in words foll
 
 1. Data is a business question: [film](/static/media/krusgraph-vision-business.mp4). A trustworthy answer should not take a team of specialists: you ask, it counts, you decide.
 2. A golden record you can prove: [film](/static/media/krusgraph-golden-record.mp4). One customer in a CRM, an ERP and master data, matched on a key and counted, not guessed.
-3. Far more with far less: [film](/static/media/krusgraph-vision-less-waste.mp4). Start from what is true in the data and the question asked, and build only what that needs.
+3. Build only what the question needs: [film](/static/media/krusgraph-vision-less-waste.mp4). Start from what is true in the data and the question asked, and build only what that needs.
 4. Why we do this: [film](/static/media/krusgraph-vision-purpose.mp4). Tools that show their work, evidence instead of guesses, and data architecture that lasts.
 
 A vision of where {{PRODUCT}} is going. Made with AI. Synthetic data.
@@ -652,7 +653,7 @@ they were tested against. {{PRODUCT}} is independent and not affiliated with the
 - **What people use:** the semantic model, ontology, data agent, report and GraphQL API are all built from the same plan, so they agree with each other.
 - **Around it:** a pipeline runs the layers, dbt tests and alerts watch them, the catalog and domains describe them, and Fabric Git keeps every version.
 
-**What it builds today.** From one plan, {{PRODUCT}} builds each of these on its own when you ask, with a dry run first: the silver notebook (`create_silver_notebook`), the gold views (`create_gold_views`), the pipeline (`create_pipeline`), the semantic model (`create_semantic_model`), the ontology (`create_ontology`), the data agent (`create_data_agent`), the report (`create_report`), the GraphQL API (`create_backend`), a nightly drift monitor that sends its changes to a webhook (`create_drift_monitor`), and the catalog entries of the data products (`publish_catalog`). It drafts dbt tests (`dbt_schema`) and domains with their contracts (`domain_draft`) for you to apply. Mirroring and shortcuts are set up in Fabric; {{PRODUCT}} reads mirrored databases but does not create them. **The direction:** building all of it in one go from one plan, with every change arriving as a pull request in Fabric Git.
+**What it builds today.** From one plan, {{PRODUCT}} builds each of these on its own when you ask, with a dry run first: the silver notebook (`create_silver_notebook`), the gold views (`create_gold_views`), the pipeline (`create_pipeline`), the semantic model (`create_semantic_model`), the ontology (`create_ontology`), the data agent (`create_data_agent`), the report (`create_report`), the GraphQL API (`create_backend`), a nightly drift monitor that e-mails its changes (`create_drift_monitor`), and the catalog entries of the data products (`publish_catalog`). It drafts dbt tests (`dbt_schema`) and domains with their contracts (`domain_draft`) for you to apply. Mirroring and shortcuts are set up in Fabric; {{PRODUCT}} reads mirrored databases but does not create them. **The direction:** building all of it in one go from one plan, with every change arriving as a pull request in Fabric Git.
 
 #### How it keeps itself up to date
 
@@ -700,7 +701,7 @@ three steps are at `/welcome` for any work account, with your organisation's pro
 
 Get the connections right first. Build the rest on them.
 
-{{PRODUCT}} comes in two ways:
+This page puts two of the [three ways in](/ways) side by side:
 
 - **Krusgraph for Fabric**, an item in your Fabric workspace. It is in public preview and is published to an
   organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)). You
@@ -729,6 +730,9 @@ an assistant, or back, has not been tried.
 
 Which one suits you: [Which Krusgraph should I use?](/choose)
 
+The Krusgraph app, the guided chat in the browser, is a third way in, with the same rules. {{APP_LINE}} What a
+subscription is about, and who each way suits: [Three ways in](/ways).
+
 ### Connect
 
 The [step-by-step guide on /start](/start) shows each step in Claude with a picture, the steps for the other clients that sign in on their own, a box for your IT admin and what to do when something goes wrong. In short:
@@ -737,7 +741,10 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
    [grant admin consent](https://login.microsoftonline.com/organizations/adminconsent?client_id={{CLIENT_ID}}&redirect_uri={{CONSENT_URL_ENC}}).
    This lets the connector call Fabric and SQL as each signed-in user. It allows nothing more. Microsoft then sends the
    admin to [{{DOMAIN}}/consent/done](/consent/done). That page says whether the consent was granted, and what to do next if it was not.
-2. **In Claude:** {{CLAUDE_PATH}}, with the URL
+2. **In Claude:** {{#IF CLAUDE_DIRECTORY}}{{PRODUCT}} is listed in Claude's connector directory as a community connector.
+   The easiest way: open [{{PRODUCT}}'s listing in Claude's connector directory]({{CLAUDE_DIRECTORY}}), choose **Connect**
+   and sign in with your Microsoft work account. The listing's server address is `{{CLAUDE_DIRECTORY_SERVER}}`.
+   Or add it as a custom connector: {{/IF}}{{CLAUDE_PATH}}, with the URL
    `{{CLAUDE_URL}}`. {{#IF CLIENT_REGISTRATION}}Keep **Register automatically** selected (no client ID or secret), add it,
    and sign in with your Microsoft work account now. {{CLAUDE_WHY}} VS Code, Cursor and other MCP clients that sign in on
    their own use the same `{{CONNECT_URL}}` ([below](#other-mcp-clients)).{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}Sign in with your Microsoft work account. {{/IF}}{{#IF NO_CLIENT_REGISTRATION}}The hosted service supports Claude, and Claude is the client
@@ -753,7 +760,8 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
    `/<the name you gave the server>:start`).
 
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
-published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026).
+published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026), and listed on Glama as a
+[server](https://glama.ai/mcp/servers/bvyhihljl6){{#IF CLIENT_REGISTRATION}} and a [connector](https://glama.ai/mcp/connectors/com.krusgraph/krusgraph){{/IF}}.
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
 Adding Krusgraph to an agent in Microsoft Copilot Studio? [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio)
 has the steps as Microsoft documents them, not yet tried end to end by us.
@@ -782,8 +790,8 @@ connectors added earlier with `{{MCP_URL}}` keep working.
   account, so every call runs with that user's own Fabric permissions. Then ask in Copilot Chat in agent mode, for example *"start Krusgraph"*. The answer
   goes to a program on your computer, so the approval page comes back at each new sign-in.
 - **Cursor:** in `~/.cursor/mcp.json`, add `{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}"}}}`, then sign in
-  from Cursor's MCP settings. {{PRODUCT}} does not accept the `cursor://` address that some Cursor builds register. It
-  accepts only https and local addresses. If the sign-in stops on the redirect address and the operator has turned on
+  from Cursor's MCP settings. {{PRODUCT}} does not accept the `cursor://` address Cursor registers next to its https and
+  local ones: it leaves that one out and keeps the others. If the sign-in stops on the redirect address and the operator has turned on
   dynamic registration (`KRUSGRAPH_CLIENT_REGISTRATION_DCR=1`, on at krusgraph.com; a self-hosted server has it off unless
   set), register Cursor once with its local address, `curl -s {{CONNECT_URL_OAUTH}}/register -H 'Content-Type: application/json' -d '{"client_name": "Cursor", "redirect_uris": ["http://localhost:8787/callback"]}'`,
   and give Cursor the `client_id` from the answer as `"auth": {"CLIENT_ID": "…"}` next to the `url`.
@@ -794,6 +802,29 @@ The approval page and Microsoft's sign-in open in your own browser. A web filter
 The browser then says the site "uses an unsupported protocol". Sign in from another network, or ask IT to allow
 {{DOMAIN}}.
 {{/IF}}
+### Read-only address for agents you build yourself
+
+An agent you build yourself, for example in Azure AI Foundry or Microsoft Copilot Studio, may call tools without
+asking a person first. For such an agent {{PRODUCT}} has a second address, `{{READ_URL}}`, where nothing can be created.
+
+- **What it serves.** The tools that read names and counts or write drafts: workspaces, sources and tables, the plan,
+  the check against the rows, join paths, the drafts and `verify_build`. Which tools those are is read from each tool's
+  own status in the code, so a new tool is left out until it is classified.
+- **What it leaves out.** The tools that create or changes something in Fabric (the `create_` tools and
+  `publish_catalog`), `sample_rows` and `query_graphql`, which return row values, and the `show_personal_data` option.
+  Row values are taken out of the other answers as `KRUSGRAPH_NO_ROW_VALUES=1` does: a list of rows becomes its count.
+- **Asking it to create.** A creating tool called by name answers with `kind` `not_available_here` and, where this
+  server offers the {{PRODUCT}} app, a link to `/app`. Creating happens there: a dry run first, then a person confirms
+  the names. `start`, the guided path, stops before its dry run and Create step and points to `/app` for them.
+- **Sign-in.** The same as `{{MCP_URL}}`: a Microsoft Entra work account, the same consent, audience and scopes, and the
+  same rate limits. Every call runs with the signed-in person's own Fabric permissions. The address has no client
+  registration of its own: the agent signs in with Microsoft Entra directly.{{#IF CLIENT_REGISTRATION}} The self-registration that
+  `/mcp/connect` offers, which the Copilot Studio steps below use, is not offered at this address.{{/IF}}
+
+**Untested.** The address is meant for agents built in Azure AI Foundry and Copilot Studio, and it is untested with
+both: no such agent has connected to it yet. Where the agent has its own tool approval, keep it on as a second lock;
+this address does not depend on it.
+
 ### Krusgraph in Copilot Studio
 
 **Want an agent you build in Microsoft Copilot Studio to use Krusgraph?** Add Krusgraph to the agent as an MCP server
@@ -924,8 +955,9 @@ type is a list of several types is cut. {{PRODUCT}}'s tool inputs use neither (a
 #### What Krusgraph does with your sign-in
 
 Every call runs on behalf of the signed-in user, with delegated permissions only, so the agent can read and change in
-Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude,
-Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} Nothing is created before a
+Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at
+`/mcp/connect` (Copilot Studio, Claude's connector dialog and other MCP clients), Microsoft's refresh token is kept encrypted
+for at most 90 days from the first sign-in.{{/IF}} Nothing is created before a
 dry run and the user's yes, and the MCP tools never delete. The layers that decide what an agent can do, from your
 Entra sign-in to Fabric's workspace roles, are in [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph#sign-in-and-permissions).
 
@@ -1138,7 +1170,7 @@ control most of them; Krusgraph's code and its operator control the rest.
 | Consent for creating | Your Entra admin | A create that needs a permission not yet granted answers "consent" and names the scope. The dry run still works. | [First-time errors](/docs/get-started/first-time-errors) |
 | Dry run, then the user's yes | The user | Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete; an item of the same name is updated in place. | [Review, check, then create](/docs/explore-and-check/review-check-then-create) |
 | Columns that look like personal data | Krusgraph's rules | Masked in sample rows unless the user asks for them. | [Tools](/docs/reference/tools) |
-| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude, Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} No table contents are stored. | [Trust](/trust) |
+| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at `/mcp/connect` (Claude's connector dialog included), Microsoft's refresh token is kept encrypted for at most 90 days from the first sign-in.{{/IF}} No table contents are stored. | [Trust](/trust) |
 
 #### Status
 
@@ -1295,6 +1327,15 @@ of the Microsoft group of companies.*
 ### What you can ask
 
 Here is one example per tool. They are in the order a first session usually goes (list, plan, look at rows if needed, check, create, describe, query).
+
+<!-- figure:replay -->
+**A replay of {{PRODUCT}}'s answers**, shortened, on synthetic shop data:
+
+1. *"How are the tables in my lakehouse connected?"* `plan_backend`: 7 tables, 6 with keys, 7 relationships.
+2. *"Check the plan against the data."* `validate_plan`: keys 6 of 6 hold, links 7 of 7 hold, 1 open question.
+3. *"Create an ontology from my shop data."* `create_ontology`: shop_ontology with 7 entity types and 7 relationship types.
+4. *"Build a Power BI model from my lakehouse."* `create_semantic_model`: shop_model_live, 7 tables, Direct Lake, not refreshed yet.
+<!-- /figure -->
 
 - `list_workspaces`: *"Which Fabric workspaces can I see?"*
 - `list_sources`: *"List the data sources in the demo workspace."*
@@ -1454,6 +1495,12 @@ Short films on what {{PRODUCT}} does for you. We find the links between your sys
 
 Every film here has captions and a transcript, and nothing loads until you press play. The films use synthetic data, and their voice and music are made with AI. {{PRODUCT}} is independent and not affiliated with Microsoft or Anthropic.
 
+#### The Krusgraph app
+
+<!-- figure:videos-app-film -->
+The Krusgraph app, 52 seconds: Choose one or several lakehouses and schemas, see how the tables connect, decide what is unclear, and create the items you want: an API for a website, a data agent that answers questions, or tables another system reads. [Film](/static/media/krusgraph-app-film-en.mp4) · [Captions](/static/media/krusgraph-app-film-en.vtt). Fabric 2.0 is our name for intent-driven data engineering. Voice and music made with AI. Krusgraph is independent and not a Microsoft product. {{APP_FILM_LINE}}
+<!-- /figure -->
+
 {{#IF CLIENT_REGISTRATION}}#### Krusgraph in Claude
 
 Six tutorials of about 40 seconds. Each one connects {{PRODUCT}} in Claude, types *Start Krusgraph* and shows one result. The steps in words are on [Connect](/docs/get-started/connect) and [/start](/start).
@@ -1520,7 +1567,8 @@ Each explainer plays at the top of its docs page or where the page reaches its s
 - [Under the hood: a call from Claude](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.
 - [Why a graph, and why GraphQL](/docs/concepts/how-krusgraph-uses-graph-theory), 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.
 
-Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds) and [the SAP film](/sap) (56 seconds).
+Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds), [the SAP film](/sap) (56 seconds) and
+[Krusgraph for migration](/docs/concepts/krusgraph-for-migration) (two films, 90 and 107 seconds, each with its transcript).
 
 #### Fabric explained, on YouTube
 
@@ -1530,6 +1578,357 @@ A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube
 2. [Capacity and CUs](https://www.youtube.com/watch?v=5NfU7x3XKtU) What a capacity is, and pausing it.
 3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
 4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
+
+## Connect an AI tool
+
+{{PRODUCT}} is a remote MCP server. An AI tool that can add a remote MCP server over HTTPS and sign in with OAuth can
+use it: you add one address, sign in with your Microsoft work account, and type *start Krusgraph*. Every call then runs
+with your own Fabric permissions, and nothing is created before a dry run and your yes.
+{{#IF NO_CLIENT_REGISTRATION}}
+**This server has no client registration switched on**, so AI tools that register themselves cannot sign in to it.
+Claude can: see [Connect](/docs/get-started/connect). The pages for the other tools are on a server where it is on,
+such as krusgraph.com.
+{{/IF}}{{#IF CLIENT_REGISTRATION}}
+The address for every tool on these pages is `{{CONNECT_URL}}`.
+
+Pick your tool:
+
+| Tool | Where you add {{PRODUCT}} | Page |
+| --- | --- | --- |
+| Claude | A custom connector | [Connect](/docs/get-started/connect) |
+| ChatGPT and Codex | ChatGPT: Plugins, *Add custom MCP server*. Codex: `codex mcp add` | [Connect Krusgraph to ChatGPT and Codex](/docs/connect/chatgpt) |
+| Cursor | `mcp.json` | [Connect Krusgraph to Cursor](/docs/connect/cursor) |
+| GitHub Copilot in VS Code | *MCP Servers*, *Add Server* | [Connect Krusgraph to GitHub Copilot](/docs/connect/github-copilot) |
+| Microsoft Copilot Studio | The agent's *Tools* page | [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio) |
+| Grok | grok.com/connectors | [Connect Krusgraph to Grok](/docs/connect/grok) |
+| Le Chat (Mistral) | *Connectors*, *Custom MCP Connector* | [Connect Krusgraph to Le Chat](/docs/connect/le-chat) |
+| Qwen Code | `qwen mcp add` | [Connect Krusgraph to Qwen Code](/docs/connect/qwen-code) |
+| Lovable | *Connectors*, *Add custom*, *MCP server* | [Connect Krusgraph to Lovable](/docs/connect/lovable) |
+
+Another MCP client that adds a remote server by URL and signs in with OAuth uses the same address:
+[Other MCP clients](/docs/get-started/other-mcp-clients).
+
+**The sign-in is the same in every tool.** The tool opens {{PRODUCT}}'s approval page in your browser. It shows the
+name the tool gave itself and the address the answer goes to. Choose **Allow and sign in with Microsoft**, then sign
+in with the work account you use for Fabric. The first sign-in in an organisation may need an Entra admin's consent,
+given once ([for your IT admin](/start#it-admin)). {{PRODUCT}} asks for no API key, client ID or secret.
+
+**What you need in Fabric.** Access to the workspace you want to use (**Viewer** is enough to read and plan,
+**Contributor** to create) and a Fabric capacity; a trial is fine. No Fabric data yet? Type *start Krusgraph with the
+sample* to see the path on a synthetic shop.
+
+Each page gives the steps as the tool's own documentation describes them, with the pages and the date they were read.
+A tool's menus can change between versions; when a menu has moved, the tool's own page has the current name.
+
+*{{PRODUCT}} is independent and not affiliated with, endorsed by or sponsored by any of the companies behind the
+tools named on these pages. Their names are trademarks of their owners.*
+
+### Connect Krusgraph to ChatGPT and Codex
+
+**Use {{PRODUCT}} from ChatGPT or from Codex.** Add {{PRODUCT}} as a custom MCP server, sign in with Microsoft, and
+ask in the chat.
+
+#### Before you start
+
+- **ChatGPT:** OpenAI's help article says custom MCP server connections are available for ChatGPT Business and
+  Enterprise/Edu, on ChatGPT on the web. On Business, only admins and owners create custom apps for the workspace; on
+  Enterprise/Edu, admins can let members create them.
+- **Codex:** the Codex command-line tool.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### Add Krusgraph in ChatGPT
+
+1. In ChatGPT on the web, go to **Plugins**, select **+** and choose **Add custom MCP server**.
+2. Give it a name, `{{PRODUCT}}`, and as the server's address enter `{{CONNECT_URL}}`.
+3. As authentication, choose **OAuth**. If ChatGPT asks how to register, choose dynamic client registration. There is
+   no client ID or secret to enter.
+4. Read the risk warning ChatGPT shows for a custom server and confirm it.
+
+The first time a {{PRODUCT}} tool is used, ChatGPT starts the sign-in: {{PRODUCT}}'s approval page, then Microsoft's
+sign-in with your work account. Then type *start Krusgraph* in a new chat.
+
+#### Add Krusgraph in Codex
+
+```
+codex mcp add {{PRODUCT_LOWER}} --url {{CONNECT_URL}}
+codex mcp login {{PRODUCT_LOWER}}
+```
+
+`codex mcp login` opens your browser for {{PRODUCT}}'s approval page and Microsoft's sign-in. The answer goes to a
+program on your own computer, so the approval page comes back at each new sign-in. Then ask Codex: *start Krusgraph*.
+
+#### If something stops
+
+| You see | What to do |
+| --- | --- |
+| Microsoft says an administrator's approval is needed | Your Entra admin approves {{PRODUCT}} once for the organisation: [for your IT admin](/start#it-admin). |
+| {{PRODUCT}}'s page says the redirect address is not registered | Remove the server in ChatGPT and add it again with dynamic client registration. Still there? Tell us what the page said ({{CONTACT}}). |
+| A tool answers with `kind` `consent`, `no_access` or `capacity` | See [First-time errors](/docs/get-started/first-time-errors). |
+
+#### Sources
+
+Read on 21 December 2026:
+[Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) (OpenAI Help Center),
+[Authentication](https://developers.openai.com/plugins/build/auth) (OpenAI for developers),
+[Model Context Protocol](https://developers.openai.com/codex/mcp) (Codex documentation) and
+[the `codex mcp` commands](https://github.com/openai/codex/blob/main/codex-rs/cli/src/mcp_cmd.rs) in Codex's source.
+
+*{{PRODUCT}} is independent of ChatGPT and Codex and not affiliated with, endorsed by or sponsored by OpenAI. ChatGPT
+and Codex are trademarks of their owner.*
+
+### Connect Krusgraph to Cursor
+
+**Use {{PRODUCT}} from Cursor's agent.** Add one entry to `mcp.json`, sign in with Microsoft, and ask.
+
+#### Before you start
+
+- **Cursor**, the desktop app.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+In `~/.cursor/mcp.json` (for all your projects) or `.cursor/mcp.json` in a project, add:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Open Cursor's MCP settings and sign in to `{{PRODUCT_LOWER}}`. Your browser opens {{PRODUCT}}'s approval page, then
+Microsoft's sign-in with your work account. The answer goes to a program on your own computer, so the approval page
+comes back at each new sign-in.
+
+#### 3. Start Krusgraph
+
+In the agent chat, type *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### If the sign-in stops on the redirect address
+
+{{PRODUCT}} accepts only https and local (`http://localhost`, `http://127.0.0.1`) redirect addresses. Cursor
+registers a `cursor://` address next to those; {{PRODUCT}} leaves that one out and keeps the others. An older Cursor
+build that registers only the `cursor://` address is refused. Cursor's documentation lets you give a client ID
+instead, with `http://localhost:8787/callback` as the desktop app's redirect address. Register Cursor once with that
+address:
+
+```
+curl -s {{CONNECT_URL_OAUTH}}/register -H 'Content-Type: application/json' -d '{"client_name": "Cursor", "redirect_uris": ["http://localhost:8787/callback"]}'
+```
+
+and give Cursor the `client_id` from the answer:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}", "auth": {"CLIENT_ID": "<the client_id>"}}}}
+```
+
+This needs dynamic registration on the server (on at krusgraph.com; a server you host yourself has it off unless
+`KRUSGRAPH_CLIENT_REGISTRATION_DCR=1`).
+
+#### Sources
+
+Read on 21 December 2026: [Model Context Protocol (MCP)](https://cursor.com/docs/mcp) (Cursor documentation).
+
+*{{PRODUCT}} is independent of Cursor and not affiliated with, endorsed by or sponsored by its owner. Cursor and its
+logo are trademarks of their owner.*
+
+### Connect Krusgraph to GitHub Copilot
+
+**Use {{PRODUCT}} from GitHub Copilot in VS Code.** Add {{PRODUCT}} as an HTTP MCP server, sign in with Microsoft, and
+ask Copilot.
+
+#### Before you start
+
+- **VS Code** with GitHub Copilot, and **Copilot** selected as the session target in the chat.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Run **Chat: Open Customizations** from the Command Palette and select **MCP Servers**. Select **Add Server**
+   (**+**) in the **User** group. (Or run **MCP: Add Server**.)
+2. Choose **HTTP (HTTP or Server-Sent Events)** and enter `{{CONNECT_URL}}`.
+3. As the server ID, enter `{{PRODUCT_LOWER}}`.
+4. Select **Global**, then **Copilot Global**, to have it in all your workspaces. To share it with a workspace
+   instead, use a `.mcp.json` at the workspace root:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"type": "http", "url": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Accept the server's trust request, then sign in when VS Code asks (or select **Authenticate** in the server's
+actions). Your browser opens {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account. Each user
+signs in with their own account, so every call runs with that user's own Fabric permissions.
+
+#### 3. Start Krusgraph
+
+In Copilot Chat, type *start Krusgraph*. Expand the tool call in the conversation to see that the answer came from
+{{PRODUCT}}'s `start` tool.
+
+Building an agent in Microsoft Copilot Studio instead? See [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio).
+
+#### Sources
+
+Read on 21 December 2026, from VS Code's documentation (approved 15 December 2026):
+[Add and use MCP servers in VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) and
+[MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+*{{PRODUCT}} is independent of GitHub Copilot and not affiliated with, endorsed by or sponsored by GitHub or Microsoft.
+GitHub Copilot and its logo are trademarks of their owner; Visual Studio Code is a trademark of its owner.*
+
+### Connect Krusgraph to Grok
+
+**Use {{PRODUCT}} from Grok.** Add {{PRODUCT}} as a custom connector on grok.com, sign in with Microsoft, and ask.
+
+#### Before you start
+
+- **Grok** on grok.com. On Grok Business and Enterprise, a team admin adds a connector in the console first; team
+  members then connect their own accounts on grok.com/connectors.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Go to [grok.com/connectors](https://grok.com/connectors) and add a new connector.
+2. Choose the custom connector (**Custom**; on Grok Business and Enterprise, **Other**).
+3. Enter `{{CONNECT_URL}}` as the MCP server's address.
+
+#### 2. Sign in with Microsoft
+
+Complete the sign-in Grok asks for: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account.
+
+#### 3. Start Krusgraph
+
+In a new chat, type *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### Sources
+
+Read on 21 December 2026, from xAI's documentation:
+[Connectors](https://docs.x.ai/grok/connectors),
+[Connector Management](https://docs.x.ai/grok/connector-management) (Grok Business and Enterprise) and
+[Custom MCP Server Tunneling](https://docs.x.ai/grok/connectors/custom-mcp-tunneling).
+
+*{{PRODUCT}} is independent of Grok and not affiliated with, endorsed by or sponsored by xAI. Grok is a trademark of
+its owner.*
+
+### Connect Krusgraph to Le Chat
+
+**Use {{PRODUCT}} from Mistral's Le Chat.** Add {{PRODUCT}} as a custom MCP connector, sign in with Microsoft, and ask.
+(Mistral's product page now calls the app Mistral Vibe, formerly Le Chat; its documentation keeps the name Le Chat.)
+
+#### Before you start
+
+- **Le Chat** with admin rights. Mistral's help centre says adding a custom connector is for admins, and the owners
+  of Free, Pro and Student accounts are admins by default.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Open the **Connectors** page, select **+ Add Connector** and open the **Custom MCP Connector** tab.
+2. As the name, enter `{{PRODUCT_LOWER}}` (no spaces or special characters) and as the server URL `{{CONNECT_URL}}`.
+3. Le Chat detects how the server signs in: OAuth 2.1 with dynamic client registration. There is no client ID or key
+   to enter.
+
+#### 2. Sign in with Microsoft
+
+Le Chat leads you through the consent flow: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work
+account.
+
+#### 3. Start Krusgraph
+
+In a new chat, type *start Krusgraph*. Mistral's documentation says custom connectors do not support prompt templates
+or resources, so the prompt **Start Krusgraph** that other tools list does not show; the guided start is also a tool,
+which typing *start Krusgraph* calls.
+
+#### Sources
+
+Read on 21 December 2026:
+[MCP Connectors](https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors) (Mistral documentation),
+[Configuring a custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) (Mistral Help Center) and
+[Mistral Vibe](https://mistral.ai/products/vibe/) (Mistral's product page).
+
+*{{PRODUCT}} is independent of Le Chat and not affiliated with, endorsed by or sponsored by Mistral AI. Le Chat, Mistral
+and their logo are trademarks of their owner.*
+
+### Connect Krusgraph to Qwen Code
+
+**Use {{PRODUCT}} from Qwen Code**, Qwen's agent for the terminal. Add {{PRODUCT}} with one command, sign in with
+Microsoft, and ask.
+
+#### Before you start
+
+- **Qwen Code**, on a computer with a browser: the sign-in opens a browser on the same machine.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+```
+qwen mcp add --transport http {{PRODUCT_LOWER}} {{CONNECT_URL}}
+```
+
+Or in `settings.json`:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"httpUrl": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Start Qwen Code. It finds that {{PRODUCT}} needs a sign-in, registers itself and opens your browser: {{PRODUCT}}'s
+approval page, then Microsoft's sign-in with your work account. The answer goes to `http://localhost:7777` on your own
+computer, so the approval page comes back at each new sign-in. Type `/mcp` to see the server and manage its sign-in.
+
+Qwen Code keeps the tokens in `~/.qwen/mcp-oauth-tokens.json` in plain text by default. On a shared computer, set
+`QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true`, which Qwen Code's documentation gives for encrypted storage.
+
+#### 3. Start Krusgraph
+
+Ask Qwen Code: *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### Sources
+
+Read on 21 December 2026, from Qwen Code's documentation:
+[Connect Qwen Code to tools via MCP](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) and
+[MCP servers with Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/developers/tools/mcp-server/).
+
+*{{PRODUCT}} is independent of Qwen Code and not affiliated with, endorsed by or sponsored by Alibaba or the Qwen team.
+Qwen Code, Qwen and its logo are trademarks of their owner.*
+
+### Connect Krusgraph to Lovable
+
+**Use {{PRODUCT}} from Lovable's chat.** Add {{PRODUCT}} as a custom MCP server among your connectors, sign in with
+Microsoft, and plan and build in Fabric from the chat.
+
+#### Before you start
+
+- **Lovable**: Lovable's documentation says custom MCP servers are available on all plans. If **MCP server** is
+  greyed out, a workspace admin has turned off the Custom MCP setting.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Open **Connectors**, choose **Add custom**, then **MCP server**.
+2. As the server name, enter `{{PRODUCT}}`; as the server URL, `{{CONNECT_URL}}`.
+3. Keep **OAuth**, the default, and keep **Direct connection**.
+4. Select **Add & authorize**.
+
+#### 2. Sign in with Microsoft
+
+Lovable asks you to authorize: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account. The
+connection is yours alone; Lovable's documentation says chat connections are never part of a published app.
+
+#### 3. Start Krusgraph
+
+In the chat, type *start Krusgraph*. To have an app read the API that {{PRODUCT}} creates, see
+[Use with Lovable](/docs/build-from-a-plan/use-with-lovable).
+
+#### Sources
+
+Read on 21 December 2026:
+[Connect a custom MCP server as a chat connector](https://docs.lovable.dev/integrations/custom-mcp) (Lovable documentation).
+
+*{{PRODUCT}} is independent of Lovable and not affiliated with, endorsed by or sponsored by it. Lovable is a trademark
+of its owner.*
+{{/IF}}
 
 ## Tutorials
 
@@ -1687,8 +2086,8 @@ workspace.
 - A Krusgraph item that has been through **Check** and **Decide**:
   [Your first Krusgraph item](/docs/tutorials/first-item).
 - The Contributor role, or higher, in the workspace, to create items.
-- Reading your tables, the check, the drafts and every dry run are free. Creating items will need a Team or Business
-  plan once Krusgraph is sold in Microsoft Marketplace; see [Pricing](/pricing).
+- Reading your tables, the check, the drafts and every dry run are free. Creating items needs a Team or Business plan
+  through Microsoft Marketplace, each with a one-month free trial; see [Pricing](/pricing).
 - The permissions the outputs need, from your administrator's consent: the semantic model needs
   `SemanticModel.ReadWrite.All` (or `Item.ReadWrite.All`), and the report also needs `Report.ReadWrite.All` (or
   `Item.ReadWrite.All`). [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words) lists them
@@ -1795,7 +2194,9 @@ two tables is reported, never guessed; a column no rule matches is left unlinked
 Names are matched literally first. When nothing matches, a small documented **synonym table** is tried: abbreviations
 (`cust`, `prod`, `ord`, `emp`, `dept`, `acct`, …), Swedish and German business words in singular and plural (`kund`/`kunder`,
 `artikel`/`artiklar`, `leverantör`, `kunde`/`kunden`, `bestellung`, `rechnung`, `mitarbeiter`, …), after transliteration of
-`å ä ö ü ß`; a leading `dim_`, `fact_` or `tbl_` is not part of a table's name, and `_sk`/`_bk` count as key suffixes. Every
+`å ä ö ü ß`; a leading `dim_`, `dimension_`, `fact_` or `tbl_` is not part of a table's name, nor a leading word that every
+table name of the schema shares (`bronze_`, `src_`, `saleslt_`; listed under `name_prefix` and on each relationship it
+affects), a date table is keyed by its `Date` column of a date type, and `_sk`/`_bk` count as key suffixes. Every
 match that rests on the table is listed under `synonyms` in `plan_backend` and on the relationship's `note`, and counts as
 the weakest rule (R4), so the plan never hides that it translated a name. Measured on eleven schemas; the
 five public schemas that need no synonyms are unchanged to the number.
@@ -1809,6 +2210,10 @@ link's note names the columns it combines. A `_key` column that matches no key o
 `validate_plan` counts these links on the rows like any other.
 
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
+
+The rules as formulas, with the code and a worked example: [keys by name](/docs/concepts/mathematics#keys-by-name-rules-k0-to-k5),
+[relationships by name](/docs/concepts/mathematics#relationships-by-name-rules-r0-to-r4) and
+[the SAP pack lookup](/docs/concepts/mathematics#the-sap-pack-lookup).
 
 ### How {{PRODUCT}} uses graph theory
 
@@ -1854,6 +2259,17 @@ synthetic sample: the suggestion, its data check and the decision that stays you
 <!-- figure:docs-film-why-a-graph -->
 **Why a graph, and why GraphQL.** In 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs. [Film](/static/media/krusgraph-docs-why-a-graph.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
+
+The formulas behind each of these methods, the code that computes them and a worked example on the shop sample:
+[The mathematics behind the rules and checks](/docs/concepts/mathematics).
+
+### The mathematics behind the rules and checks
+
+What each rule and check computes, written as mathematics, then as the code and SQL that compute it, then as the
+step of {{PRODUCT}} that uses the result. The same text is in the repository as
+[ALGORITHMS.md](https://github.com/Krusmaster/fabric-backend/blob/main/fabric_backend/page_templates/ALGORITHMS.md).
+
+{{ALGORITHMS}}
 
 ### Ontologies
 
@@ -2094,6 +2510,69 @@ the design is in [the Qlik guide in the repository]({{GITHUB}}/blob/main/docs/QL
 
 *Qlik is a trademark of QlikTech International AB; Krusgraph is not affiliated with it. Snowflake and Databricks are
 trademarks of their owners; Krusgraph is not affiliated with them.*
+
+### Krusgraph for migration
+
+How a migration project, such as a move to a new ERP system, can use {{PRODUCT}} to check that the migrated data
+connects: two short films with transcripts, then the steps in words.
+
+The films use drawn slides and made-up figures; no customer data is shown.
+
+<!-- figure:migration-film-explained -->
+Film: [Krusgraph, explained simply](/static/media/krusgraph-migration-explained.mp4), 90 seconds ·
+[Captions](/static/media/krusgraph-migration-explained.en.vtt). Made with AI: drawn slides and an AI-generated voice.
+<!-- /figure -->
+
+<!-- figure:migration-film-erp-project -->
+Film: [How an ERP project can use Krusgraph](/static/media/krusgraph-migration-erp-project.mp4), 107 seconds ·
+[Captions](/static/media/krusgraph-migration-erp-project.en.vtt). Made with AI: drawn slides and an AI-generated voice.
+The figures in the film are made up.
+<!-- /figure -->
+
+#### How a migration project can use it
+
+After a migration, the data sits in many tables: customers, orders, order lines, items, suppliers and invoices. Every
+order line should point to an order that exists, and every order to a customer that exists. Once the tables are in
+OneLake, {{PRODUCT}} can help a project see whether they do.
+
+- **Read the tables in OneLake.** {{PRODUCT}} reads the tables where they have landed. It moves no rows and does not
+  connect to the old or the new system.
+- **Propose keys and links by fixed rules.** `plan_backend` proposes each key and each link with the rule that produced
+  it ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A column that could mean more
+  than one thing is reported, not guessed.
+- **Count each proposal against the rows.** `validate_plan` counts each key and link on the landed rows, for example
+  how many order lines point to an order that exists.
+- **Show what does not match.** References with no matching row, keys that are not unique, and links that would count
+  a total twice are listed, so a tester has something concrete to look into
+  ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **A person decides.** Anything unclear is shown to a person, who accepts or rejects each key and link
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Re-run the checks after each load and compare.** After a new load or test round, run the checks again and compare
+  the counts with the previous run. `review_plan` writes the plan, the decisions and the checks as a file, so the
+  project can keep one per round ([Keep your review](/docs/explore-and-check/keep-your-review)).
+- **Show the join path with SQL.** `join_path` shows, step by step, how two tables connect, for example an invoice to
+  its customer, with the SQL query.
+- **A Fabric data agent testers can ask.** From the checked plan, `create_data_agent` can build a Fabric data agent
+  that testers ask in plain language, such as "Which orders have no customer?" Creating a data agent is experimental
+  in {{PRODUCT}} ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **A dry run before any build.** Each creating tool first answers with a dry run of what it would create, and nothing
+  is built until a person says yes.
+- **Your own sign-in and permissions.** Everything runs with the person's own Microsoft sign-in, so a tester sees only
+  what they are allowed to see ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+
+#### What it does not do
+
+- It does not move or convert data, code, reports or load flows. Fabric's own tools, set up by a person, land the
+  tables ([In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric)).
+- It does not decide for the project: the counts show where to look, and a person decides what is right.
+
+#### Get started
+
+[Get started](/docs/get-started) shows the ways in, and [Connect](/docs/get-started/connect) adds {{PRODUCT}} to
+your AI assistant. Without Fabric data of your own, [/start](/start) shows the steps on a synthetic sample shop.
+
+*{{PRODUCT}} is open source (MIT), independent and not affiliated with Microsoft. Microsoft, Microsoft Fabric, OneLake
+and Power BI are trademarks of the Microsoft group of companies.*
 
 ### SAP on Fabric
 
@@ -2742,6 +3221,9 @@ A plan is a proposal, so read it before anything is built.
    file for your own repository. Pass it back later as `previous`: the corrections apply again and what changed since
    is listed (see *Keep your review*).
 
+What the check counts, as formulas, with the SQL it sends: [Counting a plan against the rows](/docs/concepts/mathematics#counting-a-plan-against-the-rows-validate-plan)
+and [the total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
+
 <!-- figure:docs-film-verify-what-was-built -->
 **After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
@@ -2923,6 +3405,9 @@ field which source wins.
 used to match. No merge: nothing is joined or written. The golden record view, one row per customer with the winning
 value per field, comes next. Unit-tested on the synthetic set and the multi-lakehouse fixture (SQLite); three-part names
 were checked as SQL text only, and nothing has run against Fabric.
+
+The buckets as sets, with the SQL that counts them and the sample's numbers:
+[Matching records across systems](/docs/concepts/mathematics#matching-records-across-systems-match-records).
 
 {{#IF MATCH_RECORDS_OFF}}**Availability.** Not yet switched on in the hosted service; available in a [pilot](/partners) on request.{{/IF}}{{#IF MATCH_RECORDS_ON}}**Availability.** Switched on in the hosted service: `match_records` is in the tool listing. It reads and counts only; nothing is merged or written.{{/IF}}
 
@@ -3127,6 +3612,36 @@ has more than one key, an ambiguous row was merged, or a key is more than one ro
   lookups (`customerid` where `customeridtype` is account), composite links and links into a table now inside a shared
   entity are listed as notes, not written. On the pair, nothing proves a link to `Product`, so none is written.
 
+#### Links between documents (D0, D1)
+
+On a plan over several schemas, {{PRODUCT}} also proposes links between two systems' *documents*: a Salesforce order
+and the ERP order it became, an opportunity and its order. Such a link exists only when an integration or a person
+wrote one system's number into the other, so the rules read where that number is written:
+
+- **D0, declared:** a column of a document header that names another system and a document, such as
+  `Opportunity.M3_Order_No__c` (compared with M3's `OOHEAD.ORNO`) or `Order.SAP_Order__c` (SAP's `VBAK.VBELN`).
+- **D1, reference field:** a standard field made for the other party's number: Salesforce `Order.OrderReferenceNumber`
+  and `Order.PoNumber` against an ERP order number; M3 `OOHEAD.CUOR` and SAP `VBAK.BSTNK` against a Salesforce order or
+  quote number.
+
+Values are compared after trimming, case folding and stripping leading zeros, and counted with counting queries only.
+Accept is offered (a bar the owner confirmed in chat on 21 December 2026) when at least 95 % of the distinct values
+and of the filled rows find exactly one document, the
+column holds at least 10 distinct values, and no target number is on two rows of one company. A reference that finds
+two documents (the same number in two companies) is ambiguous: counted and never linked. `plan_backend` and
+`validate_plan` list the candidates under `document_links`; the person accepts one in the Krusgraph item's Decide step, and only there (the owner's decision in chat on
+21 December 2026; the chat does not accept a document link).
+
+An accepted link is never a relationship of the plan. Create's gold notebook builds it as a bridge table,
+`gold.link_<a>_<b>` (for example `gold.link_opportunity_order`), with the keys of both documents and the rule, one row
+per pair and each source document at most once. No amount is in the bridge. The semantic model on the gold views reads
+the bridge as a table with no measure, related many to one to each document view it links, with the filter one way
+only, from the document into the bridge, and never one document to the other, so no total is summed across the link.
+An ERP order keyed on company and number (M3's `CONO` + `ORNO`) is one column of the bridge, `to_key`. A side whose
+document has no view or no key in the model is listed as not related, with the reason. The model on the source tables
+leaves the bridge out. `verify_build` reads each bridge back and counts its checks again. Tested on synthetic rows
+only; not run against a live tenant.
+
 #### The flow and its safeguards
 
 - Every creating call answers with a dry run first; it changes Fabric only with `dry_run=false`.
@@ -3163,7 +3678,8 @@ relationship types (`tests/test_on1_shared_ontology.py`, `tests/test_on2_shared_
 - A person builds the ontology's graph in Fabric (open the ontology and refresh its graph); until a graph exists,
   `verify_build` does not report the ontology as verified.
 - Not built yet: the combined semantic model over this gold (`create_semantic_model` answers `not_yet` on this path),
-  Order and Invoice across sources, filtered lookups as relationships, and Business Central counted on rows (its names
+  Order and Invoice across sources on this path (the document links above are read on a plan over several schemas, and
+  name no Dataverse field), filtered lookups as relationships, and Business Central counted on rows (its names
   are recognised in the tests only).
 
 #### The calls, in order
@@ -3207,13 +3723,18 @@ and the project is built from that checked plan:
   others are left out and listed with the reason. A header amount is never in a mart at line grain, and child rows are
   summed to the header before the join.
 - `tests/`: a key or a relationship over several columns as a singular test. dbt_utils' `unique_combination_of_columns`
-  is not used, because dbt-fabric's documentation says dbt-utils is not supported; no package is needed.
+  is not used, so no package is needed. The sources differ on dbt-utils (read 15 December 2026): dbt Labs' page on Fabric
+  configurations says it is not supported at this time, and the dbt-fabric README lists dbt_utils 1.4.1 as reviewed, with
+  Fabric overrides.
 
 `fixes` takes the ids accepted from `validate_plan(fixes=true)` (see *Fix data issues*) and writes them as staging
 logic: the latest row by the accepted column, a row whose reference has no parent left out (a NULL reference is kept),
 or the reference set to NULL with `{"id": ..., "choice": "set_null"}`. Moving a header amount stays with the silver
 notebook. The SQL of each file is checked to parse as T-SQL and the YAML to load, in unit tests on the shop example and
 the /check datasets (tests/test_n156_dbt_flow.py, 8 November 2026); dbt itself has not been run on these files.
+
+Whether dbt, PySpark notebooks, T-SQL views or Dataflow Gen2 fits your team, and which draft goes with each, all from
+the same checked plan: [the guide in the repository]({{GITHUB}}/blob/main/docs/CHOOSE-DBT-OR-NOTEBOOKS.md).
 
 ### Use with Lovable
 
@@ -3230,6 +3751,11 @@ keeps the app's Entra secret on the server side.
 
 A live example: [Shop Desk](https://demo.krusgraph.com), built in Lovable, reads synthetic data in the demo workspace
 through a read-only API for GraphQL that `create_backend` made.
+
+When the Fabric capacity of the demo workspace is paused, the demo's pages show a saved copy of the same synthetic
+shop data instead, with a banner and tags that say it is a saved copy: the rows `fabric_backend.seed.rows(42)` makes
+(10 customers, 3 categories, 8 products, 17 addresses, 60 orders and 134 order lines). The demo's pages show units,
+not money. Ask needs the live capacity and gives no answer from the saved copy.
 
 <!-- figure:docs-film-apis-through-mcp -->
 **The API from any MCP client.** In 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake. [Film](/static/media/krusgraph-docs-apis-through-mcp.mp4). Made with AI. Synthetic data.
@@ -3371,7 +3897,7 @@ stated keys, it has to guess how they join, and a wrong join gives a wrong numbe
 layer with keys, relationships, measures with definitions, a data dictionary and an ontology, it has the joins and the
 names written down, each with the rule and the count behind it.
 
-- **Two ways in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same
+- **The item and the MCP server.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same
   rules, the same plan and the same checks ([Two ways in, one plan](/docs/get-started/two-ways-in-one-plan)). In an
   assistant, the AI model writes the conversation; the keys, the links and the counts come from the rules.
 - **The Fabric data agent.** `create_data_agent` writes the plan into a data agent's instructions and examples: the
@@ -3608,8 +4134,8 @@ A data agent it creates is Fabric's own item, and Fabric's AI answers there when
 
 Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
 Krusgraph.Modeler is registered with Microsoft, and we publish it to each organisation's tenant on request (up to 20
-tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four ways to use
-{{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
+tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four products
+suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
 ### What the Krusgraph item does
@@ -3620,7 +4146,7 @@ your own lakehouse: [Tutorials](/docs/tutorials).
 
 1. **Your data.** Choose a lakehouse (or a warehouse, a SQL database or a mirrored database) and tick its schemas,
    picked from a list of the source's schemas, each with its number of tables. **Find keys and relationships** proposes
-   the keys and links, each with the rule that found it (K0–K5, R0–R5) and what the rule means.
+   the keys and links, each with the rule that found it (K0–K6, R0–R6) and what the rule means.
 2. **Check.** The map: the tables and their links drawn as on the cards in Claude; **List** shows the same as rows for
    the keyboard and screen readers. The check against the rows runs on its own after Find keys: counting queries on the
    plan, as you, and each key and link comes back passed, failed (with its orphans, duplicates or empty values) or not
@@ -3678,7 +4204,7 @@ the workload, gives one line of why it fits, and has one button, which starts wi
 | Data Science | A notebook at the proven grain, with an Experiment: for a header and its lines (order items over orders), it sums the lines per header first, so no total is counted twice | Dry run, then Create puts the notebook in this item's workspace; or download it. Krusgraph runs it only when you choose Run now, and trains no model |
 | Power BI | A semantic model and a report, or the report alone once the model exists | Built by the item |
 | Data agent | A data agent written from the proven keys and links | Built by the item, left unpublished unless you tick Publish |
-| Data Factory | Silver notebook, gold views and a pipeline | Built by the item, not run or scheduled unless you tick it |
+| Data Factory | Silver notebook, gold views and a pipeline | Built by the item; the pipeline runs once after Create unless you untick Run once, and is scheduled only if you tick it |
 | Data Engineering | An API for GraphQL | Built by the item |
 | Fabric IQ | An ontology (preview), once two or more keys and one or more links are proven | Built by the item |
 | Apps | An App (preview) over a read-only connector | Built by the item, as an empty App item and one package command |
@@ -3704,7 +4230,9 @@ item with **+ New item**. The same steps as a tutorial, with what to check at th
   to.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
   Private Link is on.
-- **Cost:** not on [Pricing](/pricing) yet. Ask at krusgraph.com, or your Microsoft sales representative.
+- **Plan:** reading, the check, drafts and dry runs in the item are free. Create needs a Team or Business plan, the same
+  Microsoft Marketplace subscription that covers the MCP server, and every plan starts with a one-month free trial
+  ([Pricing](/pricing)). Ask at krusgraph.com, or your Microsoft sales representative.
 
 ### Permissions in plain words
 
@@ -3744,6 +4272,32 @@ What the hosted server reads and asks for, and what to know when you run it your
 {{CONCEPT_HOSTING}}
 <!-- /figure -->
 
+### Architecture
+
+{{PRODUCT}} is one engine with three ways in. It reads your tables where they are, and what it builds is created in
+your own Fabric workspace.
+
+<!-- figure:architecture -->
+{{CONCEPT_ARCHITECTURE}}
+<!-- /figure -->
+
+#### What the app reads and builds
+
+The same flow for the {{PRODUCT}} app, item by item: the sources it reads in your Fabric workspace, what it does in
+between, and the Fabric items it creates after your yes. Each Fabric item is shown with its own icon and name.
+
+<!-- figure:fabric-diagram -->
+{{CONCEPT_FABRIC_DIAGRAM}}
+<!-- /figure -->
+
+**Go deeper.**
+
+- [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission, and the data path of a request.
+- [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan): the item in Fabric and the MCP server, side by side.
+- [Sources](/docs/concepts/sources): which kinds of tables can be read, and how far each has been tested.
+- [Tool reference](/docs/reference): each tool, what it reads, returns or changes, and its test status.
+- [ARCHITECTURE.md on GitHub]({{GITHUB}}/blob/main/docs/ARCHITECTURE.md): the code-level view, with the engine's modules and the platform adapters.
+
 ### What it accesses
 
 <!-- figure:docs-film-security -->
@@ -3753,6 +4307,8 @@ In 41 seconds: your own sign-in, counts instead of values, and no table contents
 The Entra app asks for delegated permissions only, all acting as the signed-in user. Each one, what the tools use it
 for, and whether anything runs or is scheduled with it (the same table as on [/it](/it) and [/start](/start)):
 
+The whole flow in one picture: [Architecture](/docs/hosting-and-permissions/architecture).
+
 {{ACCESS_SCOPES}}
 
 Every creating tool is a dry run until you pass `dry_run=false`; then it creates or updates only the item named in the
@@ -3761,32 +4317,60 @@ call, and never deletes.
 **The data path.** {{ACCESS_PLANNING}} `validate_plan` and `suggest_relationships` check keys and references against
 the rows in Fabric with counting queries and return only the counts. {{ACCESS_CHECKS}} `sample_rows` returns up to 20 example rows of one table, and `query_graphql` returns the results you ask
 for. `describe_backend`, `plan_drift`, `app_starter` and `lineage` read the definitions of items in the workspace.
-Metadata, requested samples and query results pass through {{PRODUCT}} on their way to your MCP client and are not kept
-after the request. From Claude, your tokens are exchanged on your behalf and held in memory only, never written to disk
-or logs.{{#IF CLIENT_REGISTRATION}} From an MCP client other than Claude (signing in through {{DOMAIN}}/oauth), the Microsoft
-tokens of a sign-in are kept encrypted in {{REGISTRATION_WHERE}} until your client collects them (at most 60 seconds), and
-Microsoft's refresh token stays there encrypted for as long as your client keeps renewing its access, at most 90 days,
-and is never given to the client; after each renewal the answer given (an access token and the next refresh token)
-is kept there encrypted too, used for at most 60 seconds to answer the client again if it asks again ([sign-in from MCP clients other than Claude](/privacy#sign-in-from-mcp-clients-other-than-claude));
-apart from those sign-in records there is no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} There is no
-database and no file storage.{{/IF}} Each tool call leaves an anonymous usage record (the tool, how the call ended, how long it took), and the
-service writes technical logs. Details: [privacy policy](/privacy).
+
+Metadata, requested samples and query results pass through {{PRODUCT}} on their way to your MCP client. They are not
+kept after the request.
+Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only, never written to
+disk or logs.{{#IF CLIENT_REGISTRATION}}
+
+When your client signs in at {{CONNECT_URL}} (the address given for Claude's connector dialog and for other MCP
+clients, signing in through {{DOMAIN}}/oauth), three things are kept encrypted (AES-256-GCM, under a key of the
+service's own) in {{REGISTRATION_WHERE}}:
+
+- the Microsoft tokens of a sign-in, until your client collects them (at most 60 seconds);
+- Microsoft's refresh token, for as long as your client keeps renewing its access, at most 90 days from the first
+  sign-in. It is never given to the client;
+- after each renewal, the answer given (an access token and the next refresh token), for at most 60 seconds, so the
+  client gets the same answer if it asks again.
+
+A Claude connector added earlier at `/mcp` leaves no refresh token: Claude renews that sign-in with Microsoft itself.
+Details: [the sign-in records in the privacy policy](/privacy#sign-in-from-mcp-clients-other-than-claude). Apart from
+those sign-in records, the editor's background operations (2 days) and the guided chat's decisions (4 hours), there is
+no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft itself,
+so the service holds no refresh token. There is no database and no file storage.{{/IF}}
+
+Each tool call leaves an anonymous usage record (the tool, how the call ended, how long it took), and the service
+writes technical logs. Details: [privacy policy](/privacy).
 
 **Where the answers go.** Hosted or self-hosted, the AI client receives the tools' answers:
 
 {{ACCESS_FLOWS}}
 
-**Server-wide switches.** For a server you run yourself (hosted or local), two settings, both off by default: `KRUSGRAPH_READ_ONLY=1` leaves out the tools that create or change something in Fabric, and `KRUSGRAPH_NO_ROW_VALUES=1` leaves out `sample_rows` and removes row values from the other answers, keeping names and counts. A tool that is left out is not in the tool list, and `/healthz` names the mode the server runs in.
+**Server-wide switches.** A server you run yourself (hosted or local) has two settings. Both are off by default:
 
-**Personal data and sensitivity labels.** Columns whose name looks like personal data are flagged by one rule per
-pattern, from the name alone and never from the values: a person's name (P1: `first_name`, `last_name`, and `name` in a
-table that holds people such as customers or employees), e-mail (P2), telephone (P3), national identity number (P4,
-such as `personnummer`), address (P5: street, postal code, and the city in a table of addresses or people) and birth
-date (P6). By default `sample_rows` returns their values as `***` with a notice naming the rule, `answer_query_draft`
-and `gold_views_draft` leave them out (the key stands in), and the silver notebook masks them in its quarantine table;
-`show_personal_data=true` shows them, and your own Fabric permissions still decide what you can read. When Fabric
-returns a Microsoft Purview sensitivity label on the source item, `sample_rows` and `validate_plan` name it: Fabric
-gives the label's id only, and a label covers the whole item, so the column rules still decide what is masked.
+- `KRUSGRAPH_READ_ONLY=1` leaves out the tools that create or change something in Fabric.
+- `KRUSGRAPH_NO_ROW_VALUES=1` leaves out `sample_rows` and removes row values from the other answers. Names and counts
+  stay.
+
+A tool that is left out is not in the tool list. `/healthz` names the mode the server runs in.
+
+**Personal data and sensitivity labels.** A column whose name looks like personal data is flagged by one rule per
+pattern, from the name alone and never from the values:
+
+- P1, a person's name: `first_name`, `last_name`, and `name` in a table that holds people, such as customers or
+  employees;
+- P2, e-mail; P3, telephone;
+- P4, national identity number, such as `personnummer`;
+- P5, address: street, postal code, and the city in a table of addresses or people;
+- P6, birth date.
+
+By default `sample_rows` returns these values as `***`, with a notice naming the rule. `answer_query_draft` and
+`gold_views_draft` leave the columns out (the key stands in), and the silver notebook masks them in its quarantine
+table. `show_personal_data=true` shows them; your own Fabric permissions still decide what you can read.
+
+When Fabric returns a Microsoft Purview sensitivity label on the source item, `sample_rows` and `validate_plan` name
+it. Fabric gives only the label's id, and a label covers the whole item, so the column rules still decide what is
+masked.
 
 ### Cold start, and `min_replicas` if you run it yourself
 
@@ -3795,9 +4379,13 @@ request times out, try again after a short pause. If the problem continues, chec
 [get help](/support).
 
 If you run the server yourself with `deploy/krusgraph.sh`, `min_replicas` in `deploy/krusgraph.json` decides whether it
-scales to zero: `0` (the default) scales to zero when idle and is the cheapest, `1` keeps one instance running so idle
-time does not cause a cold start, at the cost of one always-on instance. A new revision or a restart can still delay a
-request. The change takes effect with `--update`. A container on a VM or in Docker does not scale to zero.
+scales to zero:
+
+- `0` (the default): the server scales to zero when it is idle, so no instance runs while nobody calls it.
+- `1`: one instance keeps running, so idle time does not cause a cold start. In exchange, that instance is always on.
+
+A new revision or a restart can still delay a request. The change takes effect with `--update`. A container on a VM or
+in Docker does not scale to zero.
 
 ### Stop using Krusgraph
 
@@ -3868,9 +4456,10 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
 [BCDR plan]({{GITHUB}}/blob/main/docs/BCDR.md):
 
 - **Table contents:** none. Names, counts, sample rows and query results pass through memory to your client and are not kept.
-- **Tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
-- **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins of MCP clients other than
-  Claude, encrypted (10 minutes to at most 90 days); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
+- **Access tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
+- **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins at `/mcp/connect` (Claude's
+  connector dialog and other MCP clients), encrypted (10 minutes to at most 90 days; Microsoft's refresh token is the one
+  kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
   operations such as a Create in progress (2 days: item names, states, counts and Fabric's messages, the owner as a
   keyed hash); the decisions of the guided path in the chat (4 hours).
 - **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
@@ -3878,7 +4467,10 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
   [For your IT department](/it#stored). Daily totals (calls and errors per tool, and how many organisations and users,
   counted by salted hashes that are dropped after 35 days) are kept 400 days.
 
-Each of these expires by itself. To have something deleted sooner, or to ask what we hold about you, write to
+Each of these expires by itself.{{#IF CLIENT_REGISTRATION}} A refresh token kept for a sign-in at `/mcp/connect` stops
+working when your administrator removes the consent or revokes your sessions in Microsoft Entra ID: Microsoft refuses
+its next renewal, and the record is deleted then. Disconnecting the connector alone leaves it, encrypted and unused,
+until it expires.{{/IF}} To have something deleted sooner, or to ask what we hold about you, write to
 {{CONTACT}}; the privacy policy promises an answer within one month. Deleting log lines before they age out is not
 yet a stated service ([Security and data](/trust), question 13).
 
@@ -3930,53 +4522,54 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 
 | Tool | Status | What it changes | Does | Arguments |
 | --- | --- | --- | --- | --- |
-| `start` | {{status}} | {{changes}} | Start Krusgraph: where you are on the path (workspace, source, schema, map, check, decide, doubled totals, dry run, create), what was chosen, and the next step as a call of one of the tools below; writing only after the dry run and a second confirmation of the names; `sample=true` for the synthetic shop | workspace, source, schema, step, plan, create, confirm, sample |
+| `start` | {{status}} | {{changes}} | Start Krusgraph: where you are on the five steps (Your data, Check, Decide, Dry run, Create; `step` is `data`, `check`, `decide`, `dry_run`, `create` or `done`), what was chosen, and the next step as a call of one of the tools below; writing only after the dry run and a second confirmation of the names; `sample=true` for the synthetic shop; `sync_sql_endpoint=true` at Check syncs a lakehouse's SQL endpoint first, only when asked | `workspace`, `source`, `schema`, `step`, `plan`, `create`, `confirm`, `sample`, `sync_sql_endpoint` |
 | `list_workspaces` | {{status}} | {{changes}} | the workspaces the signed-in account can see, with id, name and capacity | — |
 | `list_sources` | {{status}} | {{changes}} | lakehouses, warehouses, SQL databases, Snowflake databases, mirrored databases and catalogs in the workspace, plus existing API for GraphQL items | `workspace` |
-| `list_tables` | {{status}} | {{changes}} | tables and columns with types in one schema; `tables` narrows to names or patterns (`["sales_*"]`), `detail` is `auto` (full up to 60 tables, then the column count per table), `full` or `summary` | `workspace`, `source`, `schema`, `tables`, `detail` |
-| `plan_backend` | {{status}} | {{changes}} | inferred keys and relationships, each with its rule, ambiguous columns, keyless tables, suggested composite keys, the names read through the synonym table (`synonyms`), a Mermaid ER diagram; rule R5 counts code and role columns the names left unlinked against the rows (the first {{R5_SAMPLE}} distinct values per candidate, at most {{R5_MAX_QUERIES}} counting queries; `counted_in_rows` says what it took and what was left); `tables` narrows the answer to names or patterns while the plan is still made from the whole schema, `detail` is `auto` (full up to 60 tables, then one line per key and relationship without field names or diagram), `full` or `summary`, `mermaid=false` leaves the diagram out; every answer stays under 60 000 characters and says when it was cut | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail` |
-| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query` |
+| `list_tables` | {{status}} | {{changes}} | tables and columns with types in one schema; `tables` narrows to names or patterns (`["sales_*"]`), `detail` is `auto` (full up to 60 tables, then the column count per table), `full` or `summary`; for a lakehouse, `table_gap` names tables the SQL endpoint does not show yet and why, and `sync_sql_endpoint=true` syncs the endpoint before reading, only when asked | `workspace`, `source`, `schema`, `tables`, `detail`, `sync_sql_endpoint` |
+| `plan_backend` | {{status}} | {{changes}} | inferred keys and relationships, each with its rule, ambiguous columns, keyless tables, suggested composite keys, the names read through the synonym table (`synonyms`), a Mermaid ER diagram; rule R5 counts code and role columns the names left unlinked against the rows (the first {{R5_SAMPLE}} distinct values per candidate, at most {{R5_MAX_QUERIES}} counting queries; `counted_in_rows` says what it took and what was left); `tables` narrows the answer to names or patterns while the plan is still made from the whole schema, `detail` is `auto` (full up to 60 tables, then one line per key and relationship without field names or diagram), `full` or `summary`, `mermaid=false` leaves the diagram out; every answer stays under 60 000 characters and says when it was cut | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail`, `mermaid`, `drawio`, `csn_path` |
+| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query`, `profile`, `sql_sums`, `resume_from`, `csn_path`, `receipt` |
 | `sample_rows` | {{status}} | {{changes}} | the first n rows (at most 20) of one table, long text shortened, to check what a column means; columns that look like personal data come back as `***` with the rule, and the source's sensitivity label is named | `workspace`, `source`, `table`, `schema`, `n`, `show_personal_data` |
-| `create_backend` | {{status}} | {{changes}} | creates the API for GraphQL item with nested relationships, or updates the item of that name in place, keeping the field names it has for the same relationships; refuses an update that would drop relationships the API has unless `allow_removals=true`, and names the `confirmed` entries (with `field_name` and `reverse_name`) that keep them; returns the endpoint and the two portal steps; `dry_run=true` (default) returns what would be created or updated instead; it does not run `validate_plan` | `workspace`, `source`, `name`, `schema`, `writable`, `keys`, `confirmed`, `tables`, `allow_removals`, `dry_run` |
+| `create_backend` | {{status}} | {{changes}} | creates the API for GraphQL item with nested relationships, or updates the item of that name in place, keeping the field names it has for the same relationships; refuses an update that would drop relationships the API has unless `allow_removals=true`, and names the `confirmed` entries (with `field_name` and `reverse_name`) that keep them; returns the endpoint and the two portal steps; `dry_run=true` (default) returns what would be created or updated instead; it does not run `validate_plan` | `workspace`, `source`, `name`, `schema`, `writable`, `keys`, `confirmed`, `tables`, `allow_removals`, `dry_run`, `check` |
 | `describe_backend` | {{status}} | {{changes}} | types, fields and relationships of an existing API for GraphQL item, in the names a query uses, read from its definition (no introspection needed) | `workspace`, `api` |
 | `query_graphql` | {{status}} | {{changes}} | runs a read-only GraphQL query against an API (name or id); mutations are refused; with `question`, `tables` and `source` instead of `query` it builds the query `answer_query_draft` suggests, runs it, and shows it beside the result | `workspace`, `api`, `query`, `variables`, `question`, `tables`, `source`, `schema` |
-| `rayfin_connector` | {{status}} | {{changes}} | Rayfin (Fabric Apps) connector entity classes and `schema.ts` | `workspace`, `source`, `connector`, `schema`, `keys`, `confirmed`, `tables`, `relationships` |
-| `ontology_draft` | {{status}} | {{changes}} | the plan as a Fabric IQ ontology (preview) draft: summary, binding checklist, a Turtle file for the portal import, the item definition | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables` |
-| `semantic_model_draft` | {{status}} | {{changes}} | a Power BI semantic model in TMDL (`definition/` files) with suggested measures (the row count of each fact table, sums only where `summarizeBy` sums, each with its reason) and a calendar marked as the date table when fact tables have date columns: one Direct Lake table per source table on the SQL analytics endpoint, relationships with cardinality and one active path per table pair, keyless tables unrelated, `README.generated.md` with every decision to check; unit-tested against Microsoft's sample definitions | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables` |
-| `join_path` | {{status}} | {{changes}} | the shortest chain of relationships between two tables with the rule per hop and a ready T-SQL `SELECT … JOIN …`; equally short paths all listed; with no path, which relationship is missing as a `confirmed` entry | `workspace`, `source`, `start`, `end`, `schema`, `keys`, `confirmed` |
-| `data_dictionary` | {{status}} | {{changes}} | hand-over documentation in Markdown: tables, columns and types, keys and relationships with rules, keyless and ambiguous items, the ER diagram, an empty Description column; `validate=true` adds the counts from `validate_plan`; `tables` (names or patterns) documents one part of a large schema at a time, with the roles and subject areas of the whole schema, and an answer over 60 000 characters is cut on a line and says so | `workspace`, `source`, `schema`, `keys`, `confirmed`, `validate`, `max_items`, `tables` |
+| `rayfin_connector` | {{status}} | {{changes}} | Rayfin (Fabric Apps) connector entity classes and `schema.ts` | `workspace`, `source`, `connector`, `schema`, `keys`, `confirmed`, `tables`, `relationships`, `auth` |
+| `ontology_draft` | {{status}} | {{changes}} | the plan as a Fabric IQ ontology (preview) draft: summary, binding checklist, a Turtle file for the portal import, the item definition | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `silver_schema` |
+| `semantic_model_draft` | {{status}} | {{changes}} | a Power BI semantic model in TMDL (`definition/` files) with suggested measures (the row count of each fact table, sums only where `summarizeBy` sums, each with its reason) and a calendar marked as the date table when fact tables have date columns: one Direct Lake table per source table on the SQL analytics endpoint, relationships with cardinality and one active path per table pair, keyless tables unrelated, `README.generated.md` with every decision to check; unit-tested against Microsoft's sample definitions | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `validate`, `silver_schema` |
+| `join_path` | {{status}} | {{changes}} | the shortest chain of relationships between two tables with the rule per hop and a ready T-SQL `SELECT … JOIN …`; equally short paths all listed, with `choose` at the top when they mean different things (`role`, words of your question such as "ship to" or "payer", puts the path that carries them first); a pack link that holds only for some rows is walked after the plain ones and marked `conditional`, its condition in the `ON`; a path that goes up to a shared row and down again is marked `fan_out`, and where the plan held back the direct link (VBPA to VBAK) that link leads with its caveat and the fan-out path is not offered; `safest` refers to the first path when it is the same one, and `coverage` covers the two tables and the links on the paths; with no path, which relationship is missing as a `confirmed` entry | `workspace`, `source`, `start`, `end`, `schema`, `keys`, `confirmed`, `role` |
+| `data_dictionary` | {{status}} | {{changes}} | hand-over documentation in Markdown: tables, columns and types, keys and relationships with rules, keyless and ambiguous items, the ER diagram, an empty Description column; `validate=true` adds the counts from `validate_plan`; `tables` (names or patterns) documents one part of a large schema at a time, with the roles and subject areas of the whole schema, and an answer over 60 000 characters is cut on a line and says so; `comments=true` returns a notebook draft that sets empty table and column comments in the lakehouse, never overwriting one (docs/DESCRIPTIONS.md) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `validate`, `max_items`, `tables`, `comments` |
 | `dbt_schema` | {{status}} | {{changes}} | a dbt `schema.yml` with sources: `unique` and `not_null` on key columns, `relationships` on single-column relationships, in the syntax of the dbt documentation; composite keys noted as comments; `tables` takes names or patterns, an answer over 60 000 characters is cut and says so; `project=true` writes a whole dbt project ([Create a dbt flow](#create-a-dbt-flow)), with `fixes` as staging logic | `workspace`, `source`, `schema`, `source_name`, `keys`, `confirmed`, `tables`, `arguments_block`, `project`, `check_rows`, `quality`, `profile`, `fixes` |
 | `domain_draft` | {{status}} | {{changes}} | proposed domains (candidate data products) from the plan's graph: deterministic Leiden-style communities weighted by each relationship's rule, a name and a reason per table, the relationships that cross domains (interfaces), unassigned tables, and one ODCS v3.2.0 contract per domain; the customer's Fabric admin creates the domains | `workspace`, `source`, `schema`, `confirmed`, `check_rows` (inferred keys) |
 | `sap_pack_draft` | {{status}} | {{changes}} | which tables the SAP pack recognises (with or without a prefix such as `sap_`), their keys with `MANDT`, the order-to-cash relationships it applies with the public source of each, what it lists but does not apply (`VBFA` is many-to-many), what is missing, and the traps; optionally one export: Krusgraph keys/confirmed, Data API builder config, an extraction list with open-mirroring `keyColumns`, or dbt sources. See [SAP on Fabric](#sap-on-fabric) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `variant`, `export` |
 | `plan_drift` | {{status}} | {{changes}} | today's plan against an existing API for GraphQL item: new tables and columns, columns the API still maps that are gone, relationships the plan no longer supports, and whether `create_backend` with that name would change anything | `workspace`, `source`, `api`, `schema`, `keys`, `confirmed`, `tables`, `writable` |
-| `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
-| `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is validated against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run` |
+| `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run`, `refresh`, `check`, `silver_schema`, `pipeline`, `target_lakehouse`, `roles`, `preview` |
+| `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is validated against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run`, `check` |
 | `create_views` | {{status}} | {{changes}} | `CREATE OR ALTER VIEW` in a schema of its own (default `krusgraph`, created if missing) on the source's SQL analytics endpoint or warehouse: one wide view per fact table with its dimensions, one per header table (`vw_orders`: each order with its customer and, once `orders.ship_to_id` is confirmed, its ship-to address), one per hard-to-read relationship; `dry_run=true` returns the SQL; needs the SQL right to create objects (Contributor) | `workspace`, `source`, `schema`, `views_schema`, `keys`, `confirmed`, `dry_run` |
-| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; Agent Guard reads every example against the plan first and drops one with a doubled total or a join the plan does not cover, naming it under `agent_guard` ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)); `ontology=` adds an ontology of the workspace as another data source (a Fabric preview; not tried by us); needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `ontology`, `dry_run` |
-| `create_ontology` | {{status}} | {{changes}} | creates a Fabric IQ ontology (preview) item from the plan or updates the one of that name in place: entity types with keys and properties, relationship types and Direct Lake-style bindings in the item's generation-2 definition; `dry_run=true` (default) returns the parts and the REST call only; needs `Item.ReadWrite.All` and Contributor on the workspace (`POST /workspaces/{id}/ontologies`, `updateDefinition`; fabric-rest-api-specs read 26 October 2026) | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
+| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; Agent Guard reads every example against the plan first and drops one with a doubled total or a join the plan does not cover, naming it under `agent_guard` ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)); `ontology=` adds an ontology of the workspace as another data source (a Fabric preview; not tried by us); needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `ontology`, `dry_run`, `validate`, `test_questions`, `layer`, `silver_schema`, `gold_schema`, `pipeline`, `requirements`, `target_lakehouse`, `gold_lakehouse` |
+| `create_ontology` | {{status}} | {{changes}} | creates a Fabric IQ ontology (preview) item from the plan or updates the one of that name in place: entity types with keys and properties, relationship types and Direct Lake-style bindings in the item's generation-2 definition; `dry_run=true` (default) returns the parts and the REST call only; needs `Item.ReadWrite.All` and Contributor on the workspace (`POST /workspaces/{id}/ontologies`, `updateDefinition`; fabric-rest-api-specs read 26 October 2026) | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run`, `check`, `silver_schema`, `pipeline`, `target_lakehouse` |
 | `app_starter` | {{status}} | {{changes}} | from an existing API's definition: a Lovable prompt with the data model and main views, a connection description, five GraphQL queries walking the relationships, the portal checklist, and the backend an app needs so that no secret reaches the browser: a Supabase edge function (service principal, client credentials, secrets as Supabase secrets), the frontend helper, and the per-user alternative | `workspace`, `api` |
-| `app_readiness` | {{status}} | {{changes}} | what an app still needs on an existing API: types without a key, types in no relationship, write access (from the definition), whether introspection is on (one introspection query to the endpoint), and "unknown" with the portal path for what the Fabric API cannot read (permissions, the tenant setting for service principals); a next step per item | `workspace`, `api` |
+| `app_readiness` | {{status}} | {{changes}} | what an app still needs on an existing API: types without a key, types in no relationship, write access (from the definition), whether introspection is on (one introspection query to the endpoint), and "unknown" with the portal path for what the Fabric API cannot read (permissions, the tenant setting for service principals); a next step per item | `workspace`, `api`, `semantic_model` |
 | `analyze_schema` | {{status}} | {{changes}} | the plan as a graph, metadata only (`tables` and `detail` as in `plan_backend`; the summary groups tables by role and keeps the central tables, the areas by size and counts): table roles (fact, dimension, bridge, isolated) with the numbers behind them, the ten most central tables (degree, betweenness, PageRank), subject areas, cycles and table pairs with more than one path, and which relationships can be active at once | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail` |
-| `lineage` | {{status}} | {{changes}} | which objects in the workspace build on the source's tables: GraphQL APIs (from their definition), semantic models (from their TMDL definition), views on the SQL analytics endpoint (`INFORMATION_SCHEMA.VIEW_TABLE_USAGE`), data agents (named in their definition, marked as not certain); a graph of tables and objects, the objects per table, the tables used by nothing, the items that could not be read; with `table`, what a change to it reaches | `workspace`, `source`, `schema`, `table` |
-| `silver_notebook_draft` | {{status}} | {{changes}} | a Fabric notebook (PySpark) that builds silver tables from a lakehouse's tables: de-duplicated on each table's key (the latest row by `order_by` wins), every relationship checked with the rows whose reference is missing put in `krusgraph_quarantine` with the reason, Delta tables written only in `silver_schema`, each step commented with its rule; re-runnable; `fixes` applies the fixes accepted from `validate_plan(fixes=true)` and adds a table of counts per fix. The steps and the notebook source | `workspace`, `source`, `schema`, `silver_schema`, `order_by`, `keys`, `confirmed`, `tables`, `fixes` |
-| `create_silver_notebook` | {{status}} | {{changes}} | creates that notebook in the workspace, attached to the lakehouse, or updates the one of that name; creating runs nothing; `dry_run=true` (default) returns the notebook and the call; needs `Notebook.ReadWrite.All` or `Item.ReadWrite.All` (fabric-rest-api-specs `notebook/swagger.json`) | `workspace`, `source`, `name`, `schema`, `silver_schema`, `order_by`, `keys`, `confirmed`, `tables`, `fixes`, `dry_run` |
-| `drift_monitor_draft` | {{status}} | {{changes}} | a notebook and a pipeline that every night read the lakehouse's schema, compare the plan with the last saved one (the `plan_drift` and `lineage` logic as a library), save the new plan in `krusgraph.plans`, and send a short summary to a webhook (Teams or Power Automate) set as a pipeline parameter in Fabric; plus the daily schedule; the notebook installs the library at the tag of the server's version unless `library_ref` names another tag, a commit or `main` | `workspace`, `source`, `schema`, `name`, `at`, `time_zone`, `library_ref` |
-| `create_drift_monitor` | {{status}} | {{changes}} | creates or updates that notebook and pipeline and, with `schedule=true`, adds the daily schedule unless one at that time exists (`schedule=false` is the default, as the hosted app does not request `DataPipeline.Execute.All`); no secret anywhere; `dry_run=true` (default) returns the items and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`), and `DataPipeline.Execute.All` (or `Item.Execute.All`) for the schedule | `workspace`, `source`, `name`, `schema`, `at`, `time_zone`, `library_ref`, `schedule`, `dry_run` |
+| `lineage` | {{status}} | {{changes}} | which objects in the workspace build on the source's tables: GraphQL APIs (from their definition), semantic models (from their TMDL definition), views on the SQL analytics endpoint (`INFORMATION_SCHEMA.VIEW_TABLE_USAGE`), data agents (named in their definition, marked as not certain); a graph of tables and objects, the objects per table, the tables used by nothing, the items that could not be read; with `table`, what a change to it reaches | `workspace`, `source`, `schema`, `table`, `format`, `runs` |
+| `silver_notebook_draft` | {{status}} | {{changes}} | a Fabric notebook (PySpark) that builds silver tables from a lakehouse's tables: de-duplicated on each table's key (the latest row by `order_by` wins), every relationship checked with the rows whose reference is missing put in `krusgraph_quarantine` with the reason, Delta tables written only in `silver_schema`, each step commented with its rule; re-runnable; `fixes` applies the fixes accepted from `validate_plan(fixes=true)` and adds a table of counts per fix. The steps and the notebook source | `workspace`, `source`, `schema`, `silver_schema`, `order_by`, `keys`, `confirmed`, `tables`, `fixes`, `show_personal_data` |
+| `create_silver_notebook` | {{status}} | {{changes}} | creates that notebook in the workspace, attached to the lakehouse, or updates the one of that name; creating runs nothing; `dry_run=true` (default) returns the notebook and the call; needs `Notebook.ReadWrite.All` or `Item.ReadWrite.All` (fabric-rest-api-specs `notebook/swagger.json`) | `workspace`, `source`, `name`, `schema`, `silver_schema`, `order_by`, `keys`, `confirmed`, `tables`, `fixes`, `dry_run`, `show_personal_data`, `target_lakehouse` |
+| `drift_monitor_draft` | {{status}} | {{changes}} | a notebook and a pipeline that every night read the lakehouse's schema, compare the plan with the last saved one (the `plan_drift` and `lineage` logic as a library), save the new plan in `krusgraph.plans`, and, when something changed, have the pipeline's Office 365 Outlook activity e-mail a short summary to `alert_email` (default: your own address from your sign-in; `"off"` for none; your Fabric sends it, {{PRODUCT}} never does), with a webhook (Teams or Power Automate) as an option; plus the daily schedule; the notebook installs the library at the tag of the server's version unless `library_ref` names another tag, a commit or `main` | `workspace`, `source`, `schema`, `name`, `at`, `time_zone`, `library_ref`, `alert_email` |
+| `create_drift_monitor` | {{status}} | {{changes}} | creates or updates that notebook and pipeline and, with `schedule=true`, adds the daily schedule unless one at that time exists (`schedule=false` is the default, as the hosted app does not request `DataPipeline.Execute.All`); no secret anywhere and no e-mail sent when it builds (the Outlook activity is created Inactive until you choose its connection, unless `alert_connection` names one); `dry_run=true` (default) returns the items and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`), and `DataPipeline.Execute.All` (or `Item.Execute.All`) for the schedule | `workspace`, `source`, `name`, `schema`, `at`, `time_zone`, `library_ref`, `schedule`, `dry_run`, `health_model`, `product`, `plan_id`, `alert_email`, `alert_connection` |
 | `answer_query_draft` | {{status}} | {{changes}} | a question in Swedish or English about the given tables as T-SQL over the safest join path (each step with its rule), and with `api` as GraphQL in that API's field names, or why GraphQL cannot answer it; reads counts, sums, averages, "per"/"för varje" groupings, top N and "latest", and lists what it assumed; runs nothing; columns that look like personal data are left out unless `show_personal_data=true` (the key stands in) | `workspace`, `source`, `question`, `tables`, `schema`, `api`, `keys`, `confirmed`, `show_personal_data` |
 | `verify_build` | {{status}} | {{changes}} | what was built, verified by rules, not by AI (read-only): each item named in `items` is read back with getDefinition and compared with its dry run, built again from the same plan: a semantic model's tables, columns (combined key columns among them), relationships (active or inactive, cardinality) and measures with the table each sits on; a report's visuals; an ontology's entity types, keys, relationship types and data bindings; an API for GraphQL's types, fields and relationships; a pipeline's steps and its three notebooks. A report's cards are counted again from the rows with one SQL statement each and put beside the model's own number (a DAX query, when Power BI answers; otherwise the figure is shown and the line says not checked). Flags a header's amount summed once per line (a doubled total), a model never refreshed, a pipeline never run, an ontology without a graph item and an App still empty, each with the one action that fixes it. One line per item: verified, differs, or not checked with the reason; never "verified" for what it could not read; within the call's time budget. A source in another workspace than the build: `workspace` is where the items are, `source_workspace` where the source is; silver and gold are read in the build workspace's lakehouse the notebooks are attached to in the Model editor, else its first by name, as Create chose. A semantic model whose tables read the gold schema is compared with the dry run of a build with gold views (the model on the gold views), not with the model on the source. A pipeline's activities are compared with the dry run also when its notebooks' dry run cannot be rebuilt. When Power BI refuses the refresh history or a DAX query for a missing permission, the answer carries `consent` (kind consent, scope `Dataset.Read.All`, the Entra steps in docs/SCOPES.md) | `workspace`, `source`, `items`, `schema`, `keys`, `confirmed`, `tables`, `silver_schema`, `source_workspace` |
 | `publish_catalog` | {{status}} | {{changes}} | a OneLake catalog entry for each data product the plan proves (CA1): a product card with a plain description, the owner you name, the proposed domain, tags, the ODCS contract, glossary terms from the ontology's entity names, the row-check evidence ("6 of 6 keys unique, 0 orphan rows, checked 17 Nov 2026") and the quality rules that follow from it; then the diff of what it would write as you (Update Item descriptions on items Krusgraph built or with none; existing tags added, never removed) with a confirm value and the undo calls, and handover files for what needs a Fabric admin (tags, domains), a workspace admin (assign the workspace to a domain), a Purview steward (being retired by Microsoft) or a reviewer (endorsement: never set by Krusgraph). Dry run by default; writes only with the confirm and in a workspace the operator allows (`docs/CATALOG-ACCELERATOR.md`) | `workspace`, `source`, `schema`, `items`, `owner`, `check_rows`, `dry_run`, `confirm` |
 | `suggest_relationships` | {{status}} | {{changes}} | columns that could point at another table's key but are in no relationship, ranked by name, type and triangular closure, the best `check` counted against the data (inclusion share, distinct values); each with a ready `confirmed` entry; suggests only, never applies | `workspace`, `source`, `schema`, `keys`, `confirmed`, `check` |
 | `compare_semantic_model` | {{status}} | {{changes}} | an existing semantic model (name or id) against the plan: relationships the model lacks, ones a rule or the data contradicts (with the rule or the count), other cardinality, filters in both directions, active against inactive, links the plan lacks (with a `confirmed` entry), columns summed that the `summarizeBy` rule would not sum, suggested measures it lacks; reads the model's TMDL through Fabric's getDefinition (needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All`), or `tmdl` from a PBIP folder or Git, which needs nothing; `check_data=true` counts against the rows | `workspace`, `source`, `model`, `schema`, `keys`, `confirmed`, `check_data`, `max_items`, `tmdl` |
+| `directlake_move_draft` | {{status}} | {{changes}} | what blocks moving an Import semantic model to Direct Lake on the source: each table straight over, to redo (a calculated column, a calculated table that reads model tables, a Power Query transformation, an auto date/time table, a binary column, a column the source table lacks) or missing from the lakehouse, each reason with its Microsoft Learn rule; relationships with a date-part join or differing data types; measures listed unchanged and flagged when they use a table being redone. Reads the model's TMDL as `compare_semantic_model` does; no rows, and it changes neither the model nor its reports | `workspace`, `source`, `model`, `schema`, `tmdl` |
 | `gold_views_draft` | {{status}} | {{changes}} | materialized lake views in Spark SQL for a lakehouse with schemas: one wide view per fact table in `gold_schema` over the silver tables, joined over the safest many-to-one paths, with a `CONSTRAINT … CHECK … ON MISMATCH DROP` rule for the fact's key and the relationships' rules in the SELECT's WHERE, each commented with its rule; each join key appears once, under the referencing column's name; personal-data columns left out unless `show_personal_data=true`; the notebook that creates them | `workspace`, `source`, `schema`, `silver_schema`, `gold_schema`, `keys`, `confirmed`, `tables`, `show_personal_data` |
-| `create_gold_views` | {{status}} | {{changes}} | creates that notebook in the workspace, attached to the lakehouse, or updates the one of that name; the views are created when the notebook runs, and it stops before a source table, a silver table or any table it did not create; `dry_run=true` (default) returns the views, the notebook and the call; needs `Notebook.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run` |
-| `create_pipeline` | {{status}} | {{changes}} | creates or updates the silver and gold notebooks, a check notebook and a data pipeline that runs them in that order and stops on a failed check, as `export_item_definitions` drafts it with `items=["pipeline"]`; it neither runs nor schedules the pipeline; `dry_run=true` (default) returns the definitions and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`) | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `silver_name`, `gold_name`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run` |
-| `export_item_definitions` | {{status}} | {{changes}} | what `create_backend`, `create_semantic_model`, `create_silver_notebook`, `create_drift_monitor` and `create_gold_views` would create, as folders in Fabric's Git format (`<name>.<type>` with `.platform` and the definition files), plus `create_views`' T-SQL as a script (Fabric's Git integration does not carry SQL analytics endpoint views) and a README; for your own repository, so that Fabric's Git integration or a deployment pipeline makes the change; calls no Git provider | `workspace`, `source`, `schema`, `items`, `names`, `keys`, `confirmed`, `tables`, `silver_schema`, `gold_schema`, `views_schema`, `writable`, `show_personal_data` |
+| `create_gold_views` | {{status}} | {{changes}} | creates that notebook in the workspace, attached to the lakehouse, or updates the one of that name; the views are created when the notebook runs, and it stops before a source table, a silver table or any table it did not create; `dry_run=true` (default) returns the views, the notebook and the call; needs `Notebook.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run`, `target_lakehouse`, `gold_lakehouse` |
+| `create_pipeline` | {{status}} | {{changes}} | creates or updates the silver and gold notebooks, a check notebook and a data pipeline that runs them in that order and stops on a failed check, as `export_item_definitions` drafts it with `items=["pipeline"]`; it neither runs nor schedules the pipeline; `dry_run=true` (default) returns the definitions and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`) | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `silver_name`, `gold_name`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run`, `run_once`, `schedule`, `confirm_jobs`, `target_lakehouse`, `gold_lakehouse` |
+| `export_item_definitions` | {{status}} | {{changes}} | what `create_backend`, `create_semantic_model`, `create_silver_notebook`, `create_drift_monitor` and `create_gold_views` would create, as folders in Fabric's Git format (`<name>.<type>` with `.platform` and the definition files), plus `create_views`' T-SQL as a script (Fabric's Git integration does not carry SQL analytics endpoint views) and a README; for your own repository, so that Fabric's Git integration or a deployment pipeline makes the change; calls no Git provider | `workspace`, `source`, `schema`, `items`, `names`, `keys`, `confirmed`, `tables`, `silver_schema`, `gold_schema`, `views_schema`, `writable`, `show_personal_data`, `check_rows` |
 | `review_plan` | {{status}} | {{changes}} | the plan with the decisions made about it and its checks as one JSON file for your own repository, plus a short Markdown report and what needs attention: each key and relationship with a review status (proposed, accepted, rejected, open, with a reason) and, apart from it, a check status (not checked, passed, failed, stale); `validate=true` records `validate_plan`'s counts with the time; `previous` takes an earlier file, applies its corrections again, lists what changed in the schema and marks checks on changed tables stale; names, types, rules, decisions and counts only, never row values or credentials | `workspace`, `source`, `schema`, `keys`, `confirmed`, `decisions`, `previous`, `validate`, `tables`, `max_items` |
 | `qlik_plan` | {{status}} | {{changes}} | a Qlik load script, given as text, read as tables, keys and associations by fixed rules: which table each association points at, each synthetic key in one of five cases (one field links, a combined key, two facts sharing dimensions, a person decides, not decided), circular references, a proposed star schema, and `plan.keys` and `plan.confirmed` to pass to the planning and building tools; every statement not read is listed with its line; with `workspace` and `source` the keys and links are counted in the landed tables, otherwise nothing is counted and nothing in Fabric is read; no connection to Qlik, no AI model, the script is not run and not kept after the call; unit-tested on synthetic and public load scripts, not on a customer's Qlik installation | `script`, `workspace`, `source`, `schema`, `tables`, `detail` |
 | `qlik_measures_draft` | {{status}} | {{changes}} | Qlik master measures or chart expressions as DAX drafts by fixed rules, each labelled `translated`, `suggested` (with the case where the number may differ from Qlik) or `not_translated` (with the reason): Sum, Min, Max, Avg, Count, Count DISTINCT, arithmetic and If are translated; set modifiers with literal values, `TOTAL` and `{1}` are suggestions; Aggr, `P()`, `E()`, searches, alternate states and dollar-sign expansion computed at run time are not translated; `script` says which table holds each field; runs no Qlik and no DAX | `measures`, `script`, `tables`, `tmdl` |
 | `qlik_reconcile_draft` | {{status}} | {{changes}} | one T-SQL statement per KPI that holds the values exported from the Qlik app, computes the same KPI on the migrated tables at the same grain and returns the comparison (`qlik_value`, `new_value`, `difference`, `status`); it runs nothing: you run the statement on the SQL analytics endpoint, and with `results` (the rows it returned) the comparison is filled in; a KPI no rule covers gets no SQL and the reason, and a difference is listed as open, never explained by a guess | `script`, `kpis`, `schema`, `tolerance`, `results`, `tables`, `confirmed` |
-| `analysis_plan` | {{status}} | {{changes}} | which of ten SAP order-to-cash analyses (forecasting, RFM, ABC/XYZ, cohorts, margin, DSO, OTIF, price, credit risk, returns) the schema's data supports, by deterministic rules over the plan and counts of the rows (never a value; no AI): per analysis readiness (ready, partial, missing), a score, "Recommended because …", what is missing, the tables and columns it uses and the next step; `land_next` names the tables that would unlock the most | `schema`, `profile`, `weights`, `document_types`, `max_items`, `keys`, `confirmed` |
-| `analysis_notebook_draft` | {{status}} | {{changes}} | a PySpark notebook for A7 (forecasting), A8 (RFM segmentation) or A3 (ABC/XYZ), wired to the tables `analysis_plan` found: its reason, a data check against the plan's counts, and the analysis with Fabric Data Science's features (MLflow experiments, AutoML for A7, k-means for A8); it writes one table in `output_schema` when you run it. Creates nothing and runs nothing | `analysis`, `schema`, `output_schema`, `weights`, `document_types`, `keys`, `confirmed` |
+| `analysis_plan` | {{status}} | {{changes}} | which of ten SAP order-to-cash analyses (forecasting, RFM, ABC/XYZ, cohorts, margin, DSO, OTIF, price, credit risk, returns) the schema's data supports, by deterministic rules over the plan and counts of the rows (never a value; no AI): per analysis readiness (ready, partial, missing), a score, "Recommended because …", what is missing, the tables and columns it uses and the next step; `land_next` names the tables that would unlock the most | `schema`, `profile`, `weights`, `document_types`, `max_items`, `keys`, `confirmed`, `workspace`, `source` |
+| `analysis_notebook_draft` | {{status}} | {{changes}} | a PySpark notebook for A7 (forecasting), A8 (RFM segmentation) or A3 (ABC/XYZ), wired to the tables `analysis_plan` found: its reason, a data check against the plan's counts, and the analysis with Fabric Data Science's features (MLflow experiments, AutoML for A7, k-means for A8); it writes one table in `output_schema` when you run it. Creates nothing and runs nothing | `analysis`, `schema`, `output_schema`, `weights`, `document_types`, `keys`, `confirmed`, `workspace`, `source` |
 | `semantic_view_draft` | {{status}} | {{changes}} | the plan as a Fabric semantic view (preview): one YAML file for the lakehouse folder `Context/Semantic Views/<name>/` with a dataset per table, the semantic model draft's active relationships whose one side `validate_plan` counted unique (one column per side; the rule and the counts as comments) and the row count of each fact table as a DAX metric; links on composite keys are listed under `needs_key_column` with the silver column that fixes each; with `silver=true` the datasets are the silver tables and those links relate on the combined key columns the silver step writes, so the silver notebook must run before the view is published. Writes nothing to OneLake and publishes nothing; docs/SEMANTIC-VIEWS.md | `workspace`, `source`, `name`, `schema`, `tables`, `validate`, `show_personal_data`, `silver` |
 | `requirements_draft` | {{status}} | {{changes}} | a pasted requirements list (for example the list Copilot summarised in a Copilot Workspace; nothing is read from the Workspace) matched to the SAP order-to-cash tables, joins and measures by fixed word lists and the SAP pack's names (no AI): per requirement answerable now, answerable with a trap (a header amount that repeats on every line, a join with rows that point at nothing), missing data (which table or field) or unclear (one question), with the counted evidence and a T-SQL query per answerable one, each with its id; the ids travel to `create_data_agent` (`requirements=`, as example queries) and the tables to `gold_views_draft` and `semantic_model_draft`. On a plan with no SAP table, general rules write a count, a sum or an average per table, column, day, month or year over `answer_query_draft`'s join path. Each word no rule reads (a budget, last year, why, a forecast ...) is named on a line "not read: ...", and that requirement gets no query. `sample=true` runs it on the synthetic SAP demo, offline. `source_plan=true` adds the source plan: the SAP objects the list needs (key, columns, delta and personal-data columns, a proposed load type, the requirement or SAP rule that needs each, and CDS views only where the SAP pack names one), each landed, partial or missing, and with `validate=true` a fulfilment check from the counted rows: per requirement and per SAP rule ready or blocked, with the gap that blocks it; and landing drafts the customer runs: an SAP Datasphere checklist with the documented command-line commands for a replication flow into ADLS Gen2 (no flow definition file: its schema is not publicly documented), and a table list for any extraction tool with `keyColumns`, delta and personal-data columns; experimental, tested on synthetic data. Never a row value; docs/REQUIREMENTS-TO-FABRIC.md | `requirements`, `workspace`, `source`, `schema`, `validate`, `sample`, `source_plan` |
 {{#IF MATCH_RECORDS_ON}}| `match_records` | {{status}} | {{changes}} | the same records (customers) in two or three tables, in one lakehouse or in lakehouses and warehouses of one workspace, counted on a key normalised by rules N1-N4: matched, only in one side, duplicated within a side, and conflicts on the compare columns you name, per pair and for all sides, each count with its SQL and a few masked example keys; nothing is merged, fuzzy-matched or written. `sample=true` runs it on the synthetic CRM, ERP and MDM customers, offline; [Match records across systems](#match-records-across-systems) | `sides`, `workspace`, `entity`, `sample`, `show_personal_data` |
@@ -4051,8 +4644,9 @@ The words these docs use, each in one or two plain sentences, with the page that
   [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
 - **Doubled total:** a sum that comes out too high because a join repeated a number, for example an order's total
   repeated on each of its lines. [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
-- **Rule (K0–K5, R0–R5):** the named reason behind each key (K) and each link (R) {{PRODUCT}} proposes, such as "a column
-  named after another table's key". A few more rules count the rows. [How relationships are inferred](/docs/concepts/how-relationships-are-inferred)
+- **Rule (K0–K6, R0–R6):** the named reason behind each key (K) and each link (R) {{PRODUCT}} proposes, such as "a column
+  named after another table's key". K0–K5 and R0–R4 read names only; R5, K6 and R6 count the rows.
+  [How relationships are inferred](/docs/concepts/how-relationships-are-inferred)
 - **Plan:** the keys and links {{PRODUCT}} proposes for a set of tables, each with its rule. Making a plan reads names and
   changes nothing. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
 - **Check (`validate_plan`):** counting on your rows whether each key is unique and whether each link finds what it
@@ -4095,10 +4689,11 @@ The words these docs use, each in one or two plain sentences, with the page that
 
 ### Known limitations
 
-The limits of {{PRODUCT}} today, gathered from the pages that state them, each with its number and where that number comes from.
+The limits of {{PRODUCT}} today, gathered from the pages that state them. Each limit has its number and the place in
+the code that sets it.
 
-The check and rule R5 numbers below are read from the code each time the page is served, so they cannot drift from it.
-The source files named are in the [repository]({{GITHUB}}).
+The numbers for the check and for rule R5 are read from the code each time the page is served, so they always match
+it. The source files named are in the [repository]({{GITHUB}}).
 
 #### Checks and counting
 
@@ -4260,7 +4855,7 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 
 ## Support
 
-[Get help](/support): email Gustav at {{CONTACT}} with the `error`, `kind` and `hint` from the tool's answer (there is no
+[Get help](/support): email the founder at {{CONTACT}} with the `error`, `kind` and `hint` from the tool's answer (there is no
 promised response time), or report a bug or a plan that came out wrong on
 [GitHub Issues](https://github.com/Krusmaster/fabric-backend/issues). Source (MIT): https://github.com/Krusmaster/fabric-backend
 
@@ -4358,6 +4953,9 @@ JOIN (SELECT invoice_id, SUM(line_amount) AS lines_amount FROM invoice_lines GRO
 In the semantic model, keep `invoices` and `invoice_lines` as two tables with a one-to-many relationship, and put the measure for `invoice_amount` on `invoices`. The longer walk-through is in the article [Why your Fabric totals double when you join orders to order lines](/blog/fabric-totals-double-after-join).
 
 **With {{PRODUCT}}:** `validate_plan` finds this before a report shows it. It reports every header amount that a join with its line rows would repeat, with the line rows per header counted. `semantic_model_draft` puts the sum of such an amount on the header table and does not sum the column by default, with the reason written next to the measure. The [guided demo](/check?example=sample&guide=1) shows the total that doubles on a synthetic shop in your browser.
+
+Why the sum grows by the number of lines per header, as a formula with the shop sample's numbers:
+[The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
 
 {{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
 Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.

@@ -1,4 +1,5 @@
-/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources. */
+/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources (YT1: the home
+   page's YouTube player is inserted only when the visitor presses play). */
 (function () {
   'use strict';
   var M = window.Mascots;
@@ -675,6 +676,28 @@
     });
   });
 
+  // YT1: the home page's demo film on YouTube. The page has a local poster that links to youtube.com; only a click (a
+  // plain one: a modified click opens the link as usual) puts the youtube-nocookie.com player in its place, so nothing
+  // loads from YouTube before the visitor presses play. The home page's frame-src allows that host and no other.
+  document.querySelectorAll('.demo-yt[data-yt-id]').forEach(function (box) {
+    var id = box.getAttribute('data-yt-id'), link = box.querySelector('.demo-yt-facade');
+    if (!link || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+    link.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1';
+      f.title = box.getAttribute('data-yt-title') || 'Demo film';
+      f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.className = 'demo-yt-player';
+      link.replaceWith(f);
+      f.focus();
+    });
+  });
+
   // n53: /it's print button (the page has a print stylesheet; no PDF is made here)
   document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 
@@ -691,25 +714,66 @@
     kgc.hidden = false;
     document.body.classList.add('has-kgc');
     // n154: the button stays in its corner on every page, and steps aside while it would cover an area marked
-    // data-kgc-avoid (/check's drop area, which fills a phone's width); it comes back once that area has scrolled past
-    var kgcAvoid = document.querySelectorAll('[data-kgc-avoid]');
-    if (kgcAvoid.length) {
-      var kgcTick = 0;
-      var kgcPlace = function () {
-        kgcTick = 0;
-        var b = kgc.getBoundingClientRect(), over = false;
-        if (!b.width) return;
-        Array.prototype.forEach.call(kgcAvoid, function (el) {
-          var r = el.getBoundingClientRect();
-          if (r.width && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) over = true;
-        });
-        kgc.classList.toggle('kgc-aside', over);
-      };
-      var kgcSoon = function () { if (!kgcTick) kgcTick = window.requestAnimationFrame(kgcPlace); };
-      window.addEventListener('scroll', kgcSoon, { passive: true });
-      window.addEventListener('resize', kgcSoon);
-      kgcPlace();
-    }
+    // data-kgc-avoid (/check's drop area, which fills a phone's width); it comes back once that area has scrolled past.
+    // DEMOBTN1: under 720 px, where the page's text runs to the screen's edge, it also steps aside while it would cover
+    // a heading, a line of text, a picture or a control (a link or a control by its whole box, where it takes a tap), so
+    // it never sits over something to read or press; wider, the page has room beside its column and n154 applies. It
+    // stays while it has the focus, so the keyboard reaches it (site.css: stepped aside it is transparent, not removed).
+    var kgcNarrow = window.matchMedia ? window.matchMedia('(max-width: 719px)') : null;
+    var KGC_BOX = 'h1,h2,h3,h4,h5,h6,a[href],button,input,select,textarea,summary,label,[role=button],img,svg,video,canvas,iframe,[data-kgc-avoid]';
+    var KGC_TEXT = 'p,li,dt,dd,th,td,caption,figcaption,blockquote,pre,legend';
+    var KGC_LOOSE = 'div,span,small,strong,em,b,i,code,kbd,mark,time,output';
+    var kgcTick = 0;
+    var kgcMeets = function (b, r) { return r.width > 1 && r.height > 1 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom; };
+    var kgcLines = function (b, node) {               // a text's own line boxes, not the block around it
+      var range = document.createRange();
+      range.selectNodeContents(node);
+      var rs = range.getClientRects();
+      for (var i = 0; i < rs.length; i++) if (kgcMeets(b, rs[i])) return true;
+      return false;
+    };
+    var kgcCovers = function (b) {
+      // not the chat, the header or a decoration; nor what a closed <details> holds (Chromium still gives it a box)
+      var mine = function (el) { return kgc.contains(el) || !!el.closest('.kgc,.site-header,[aria-hidden="true"],details:not([open])>:not(summary)'); };
+      var all = document.querySelectorAll('[data-kgc-avoid]'), i, el;
+      for (i = 0; i < all.length; i++) if (kgcMeets(b, all[i].getBoundingClientRect()) && !all[i].closest('details:not([open])>:not(summary)')) return true;
+      if (!kgcNarrow || !kgcNarrow.matches) return false;
+      all = document.querySelectorAll(KGC_BOX);
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (mine(el)) continue;
+        if (kgcMeets(b, el.getBoundingClientRect())) return true;
+        // a heading's line boxes can reach past its own box (line-height under the font's height): its lines too
+        if (/^H[1-6]$/.test(el.tagName) && kgcLines(b, el)) return true;
+      }
+      all = document.querySelectorAll(KGC_TEXT);
+      for (i = 0; i < all.length; i++) { el = all[i]; if (kgcMeets(b, el.getBoundingClientRect()) && !mine(el) && kgcLines(b, el)) return true; }
+      // text straight in a <div> or a <span> (no paragraph around it): its own lines, not those of what it holds
+      all = document.querySelectorAll(KGC_LOOSE);
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (!kgcMeets(b, el.getBoundingClientRect()) || mine(el)) continue;
+        for (var k = el.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && /\S/.test(k.nodeValue) && kgcLines(b, k)) return true;
+      }
+      return false;
+    };
+    var kgcPlace = function () {
+      kgcTick = 0;
+      var b = kgc.getBoundingClientRect();
+      if (!b.width) return;
+      kgc.classList.toggle('kgc-aside', document.activeElement !== kgc && kgcCovers(b));
+    };
+    var kgcSoon = function () { if (!kgcTick) kgcTick = window.requestAnimationFrame(kgcPlace); };
+    window.addEventListener('scroll', kgcSoon, { passive: true });
+    window.addEventListener('resize', kgcSoon);
+    kgc.addEventListener('focus', kgcSoon);
+    kgc.addEventListener('blur', kgcSoon);
+    if (window.MutationObserver) new MutationObserver(kgcSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    kgcPlace();
+    // SYS1: the layout can still move after this first look (the load event, web fonts), with no scroll or resize to
+    // say so; at the top of a page the button could then sit on a table until the reader scrolled
+    window.addEventListener('load', kgcSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(kgcSoon);
     var kgcState = 0, kgcThen = [];                  // 0 not loaded, 1 loading, 2 loaded, 3 failed
     var kgcLoad = function (then) {
       if (kgcState === 2) { then(true); return; }

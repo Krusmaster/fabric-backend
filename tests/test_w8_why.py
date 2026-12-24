@@ -43,7 +43,7 @@ def test_eight_points_in_the_founders_order():
         assert p["links"] and len(re.split(r"(?<=[.;])\s", p["line"])) <= 6, p["id"]      # one line, not a paragraph
         assert "short" not in p and len(p.get("qual", "")) <= 60, p["id"]
     assert {p["id"]: p["qual"] for p in ps if "qual" in p} == {"run-it-yourself": "local server: experimental",
-                                                             "free-and-workload": "Marketplace: planned",
+                                                             "free-and-workload": "Workload: public preview, Workload Hub listing planned",
                                                              "who-makes-it": "Based in Uppsala, Sweden, and Bern, Switzerland",
                                                              "not-one-platform": "Databricks: draft only"}
 
@@ -124,7 +124,7 @@ def test_no_price_no_sales_word_and_true_status(client):
         assert not re.search(r"[€$£]|\b(?:eur|usd|sek|chf|kr)\b|per month|per user|/month", low), low[:200]
         for w in SALES + ("fast", "faster", "certified", "partner", "endorsed", "guarantee", "hallucinat", "best"):
             assert w not in low, w
-        # the workload and Marketplace as the status pages say: public preview (PP1); listing and Marketplace planned
+        # the workload as the status pages say: public preview (PP1), Workload Hub listing planned; APFILM1: on Microsoft Marketplace
         assert "public preview" in low and "pilot (preview)" not in low and "marketplace" in low and "planned" in low and "available today" not in low
         assert "based in uppsala, sweden, and bern, switzerland" in low and "swiss company" not in low
         assert "databricks: draft only" in low

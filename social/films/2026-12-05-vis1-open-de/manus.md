@@ -1,4 +1,4 @@
-2026-12-05, round VIS1. DRAFT for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round VIS1. DRAFT for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # VIS1 "Open" (German): manus
 
@@ -53,7 +53,7 @@ On every scene but the end card: "Krusgraph" with our own mark, top left, and th
 
 No time, speed, saving or price is stated. The numbers on screen (1 204, 3 480, 600, 1 200) are invented, on synthetic data, and the fine print says so. No customer, person or employer is named. No Microsoft company logo and no logo of another brand.
 
-## What Gustav approves
+## What the founder approves
 
 1. The German wording, on screen and spoken (a native speaker reads and listens).
 2. The voice and its level against the sound, on a phone.

@@ -91,7 +91,7 @@ def test_sources_together_stay_a_choice_and_system_schemas_go():
     v = guided_app.view(out)
     assert [x["label"] for x in v["choices"]] == ["sap", "crm", "sap+crm", "silver"]
     combo = v["choices"][2]
-    assert combo["hint"] == "24 tables, one plan"
+    assert combo["hint"] == "24 tables, one plan over 2 schemas"          # MLAPP1
     assert combo["arguments"] == {"workspace": "w", "source": "lh", "schema": "sap+crm", "step": "check"}
     assert not any(x.get("selected") for x in v["choices"])        # two sources: the person picks
     # a source with only source schemas keeps the start tool's own list, chip and all
@@ -191,11 +191,11 @@ def test_elsewhere_follows_match_choices_rules_in_order():
 def test_the_header_and_the_closing_line_are_true(journey, monkeypatch):
     c, _ = journey
     page = c.get(guided_app.PATH).text
-    assert "Nothing is written to Fabric until you confirm a Create." in page
+    assert "Nothing is written to Fabric until you confirm." in page
     assert "only reads here" not in page and "this page only reads" not in page
     check = {"workspace": "demo", "source": "demo_lh", "schema": "shop", "step": "check"}
     v = s.step(c, check).json()
-    assert v["closing"] == guided_app.NOTHING_WRITTEN and "Nothing has been written" in v["closing"]
+    assert v["closing"] == ""              # APPOL4 (3): while nothing was written the head alone says when /app writes
     sid = guided_app._digest(c.cookies.get(guided_app.SESSION_COOKIE))
     guided_build._state(sid)["created"].append({"id": "x1", "name": "shop_model", "type": "SemanticModel"})
     v = s.step(c, check).json()

@@ -25,7 +25,7 @@ The table is made on the first run and only ever appended to. Nothing is deleted
 | `schema_fingerprint` | string | `sha256:00112233445566ff` | The same plan's fingerprint |
 | `check` | string | `orphans` | One of `key`, `orphans`, `join_rows`, `join_sums`, `row_count`, `freshness`, `quarantine`, `drift` |
 | `object` | string | `silver.order_items.order_id` | A table, a view, a column, a relationship's source columns |
-| `rule` | string | `R1` | The engine's rule (K0–K5, R0–R5), or the kind of finding (below) |
+| `rule` | string | `R1` | The engine's rule (K0–K6, R0–R6), or the kind of finding (below) |
 | `status` | string | `fail` | `pass`, `warn` or `fail` |
 | `count` | bigint | 1 | Rows, NULL or duplicate keys, orphans, quarantined rows, minutes, or differing amounts (below) |
 | `baseline` | bigint | 0 | The same count in the previous run of the same plan; empty on the first run |
@@ -85,6 +85,10 @@ non-breaking drift is recorded and the run goes on. Keys and relationships are n
 needs this library); the item's review and Update do that.
 
 ## 3. Alerts
+
+The drift monitor (`create_drift_monitor`) has an e-mail alert that needs no Key Vault and no webhook: an Office 365
+Outlook activity in its pipeline that your own Fabric sends from (Krusgraph never sends e-mail). See
+[NOTEBOOKS.md](NOTEBOOKS.md), *The e-mail alert*. The health and rules notebooks below still use the Key Vault path.
 
 ### Teams or Power Automate (optional)
 
@@ -203,7 +207,7 @@ runner, written into the notebook verbatim) and `monitor.daily_rules_cells` (the
 **Status:** unit-tested on SQLite and, where PySpark is installed, on a local Spark (`tests/test_bl14_daily_rules.py`,
 the shop sample with a break planted between two runs). **Not run in Fabric.** Nothing in this round created,
 imported or scheduled a notebook in a workspace. Running health and alerts once in Fabric (backlog P-01) is still
-Gustav's to do, and comes first.
+the founder's to do, and comes first.
 
 ### The rule set
 
@@ -248,7 +252,7 @@ rule, built from the rule set and the counts only:
 
 ### What is left
 
-- P-01: one run of health and alerts in Fabric (Gustav's). Then the daily rules notebook, imported and scheduled by
+- P-01: one run of health and alerts in Fabric (the founder's). Then the daily rules notebook, imported and scheduled by
   the owner.
 - No tool creates or schedules this notebook yet. A later round can add it next to `create_drift_monitor`.
 - Seeing the rules day by day: round HL1 (section 7) builds a semantic model and a report on the table.
@@ -314,7 +318,7 @@ One page, "Health": cards for Rules holding, Rules broken, Doubled totals, the c
 last check; a line chart of Rules holding by check run; a bar chart of Orphan rows by relationship (the rule's
 `object`). The same PBIR format and theme as `create_report`'s page.
 
-### What Gustav tests in Fabric
+### What the founder tests in Fabric
 
 1. After P-01 (a pipeline run and the daily rules notebook in a workspace), the dry run with `health_model=true`, then
    `dry_run=false`.

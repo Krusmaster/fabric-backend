@@ -13,20 +13,16 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import offering, server, tool_status as ts
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -140,7 +136,8 @@ def test_experimental_follows_the_short_status_the_site_uses():
                                                             "qlik_plan", "qlik_measures_draft",        # Q2: unit tests only
                                                             "qlik_reconcile_draft", "analysis_plan", "analysis_notebook_draft",
                                                             "requirements_draft",         # RQ1: unit tests only
-                                                            "semantic_view_draft"}        # BL64: unit tests only
+                                                            "semantic_view_draft",        # BL64: unit tests only
+                                                            "directlake_move_draft"}      # MIGDL1: unit tests only
     # create_pipeline created pipeline_shop live and it ran in Fabric (RAN_LIVE): created live, not a draft
     assert ts.short("create_pipeline") == "created live"
 
@@ -230,25 +227,11 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n205_browser.js"), base], capture_output=True, text=True, timeout=300)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_trust_at_375_and_1280(browser):

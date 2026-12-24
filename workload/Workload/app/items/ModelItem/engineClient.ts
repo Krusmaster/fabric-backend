@@ -24,6 +24,7 @@ import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
 import type { SharedCustomerAnswer } from "./matchWords";
 import type { CrossLinksAnswer } from "./linkWords";
+import type { DocumentLinksAnswer } from "./documentLinkWords";
 import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
@@ -71,6 +72,10 @@ export interface ReviewAnswer {
   sap?: SapOffer;
   /** n222: domain_draft's proposal as suggested data products (workload_api.suggest_products); null if not made */
   suggested_products?: SuggestedProducts | null;
+  /** TBL1: a lakehouse's tables its SQL analytics endpoint does not show yet; absent for other sources and older engines */
+  table_gap?: TableGap;
+  /** TBL1: the outcome of Sync SQL endpoint, only on the review the button asked for */
+  sql_endpoint_sync?: SqlEndpointSync;
 }
 
 /** n222: one link that crosses to another suggestion: this one provides the key, or consumes the other's. */
@@ -97,6 +102,8 @@ export interface SuggestedProduct {
 
 export interface SuggestedProducts {
   products: SuggestedProduct[];
+  /** GOLD2: why there is no suggestion (workload_api.no_products_reason), when there is none */
+  why_none?: string;
   unassigned: { table: string; reason: string }[];
   checked: boolean;
   from: string;
@@ -132,6 +139,33 @@ export interface CheckAnswer extends ReviewAnswer {
 export interface Corrections {
   keys?: Record<string, string[]>;
   confirmed?: { source: string; source_cols: string[]; target: string; target_cols: string[] }[];
+  /** TBL1: only when the person pressed Sync SQL endpoint: Fabric syncs the SQL analytics endpoint, then the review reads */
+  sync_sql_endpoint?: true;
+}
+
+/** TBL1 (fabric_backend/table_gap.py): Fabric's own list of the lakehouse's tables against what its SQL analytics endpoint
+ * showed. gap: Delta tables not visible yet (missing); not_tables: entries under Tables/ that are not Delta tables;
+ * skipped: a lakehouse with schemas (Fabric's list does not cover it); not_read: the list could not be read. */
+export interface TableGap {
+  state: "gap" | "not_tables" | "no_gap" | "skipped" | "not_read";
+  words: string[];
+  missing?: string[];
+  not_tables?: { name: string; why: string }[];
+  /** SEE1: shortcuts under Tables/ whose target could not be read as a Delta table */
+  unreachable_shortcuts?: string[];
+  /** SEE1: each cause by name: not_synced, shortcut_unreachable, folder_no_delta, file_not_delta, other_schema */
+  causes?: { cause: string; words: string; names: string[] }[];
+  /** the explicit action, whenever something is missing; absent when nothing is */
+  offer?: { label: string; does: string; delegated_scope: string; role: string };
+}
+
+/** TBL1: how the Sync SQL endpoint the person pressed went (synced, accepted, or failed with error, kind and hint). */
+export interface SqlEndpointSync {
+  state: "synced" | "accepted" | "failed";
+  words?: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
 }
 
 export interface LeftOut {
@@ -361,6 +395,8 @@ export interface BuildCard {
   after_run?: "waiting" | "stopped";
   /** n197: why it was held back or stopped, in plain words */
   after_run_words?: string;
+  /** FOLDER1: an item that cannot go in the folder (the ontology: Fabric's Create Ontology takes no folder) */
+  folder_note?: string;
   /** n179: every item of the output was already in the workspace from an earlier Create; nothing was written */
   already_built?: boolean;
   /** n209: what Create does (or did) for this output, the same word in the dry run and in Create (workload_api.decision_of) */
@@ -460,6 +496,19 @@ export interface DataProduct {
 
 /** n221: where the build's outputs go: the workspace, whose it is (this item's or the source's) and the words the dry
  * run's first line starts with */
+/** FOLDER1: the workspace folder of this Krusgraph item's build: reuse (exists), create (the dry run), created or reused
+ * (Create), or root (no folder: the items go to the top of the workspace, and error/kind/hint say why) */
+export interface BuildFolder {
+  name: string;
+  id: string | null;
+  action: "reuse" | "create" | "created" | "reused" | "root";
+  how?: string;
+  words: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
+}
+
 export interface BuildPlace {
   workspace_id: string;
   name: string;
@@ -467,6 +516,19 @@ export interface BuildPlace {
   cross: boolean;
   source_workspace_id?: string;
   words: string;
+}
+
+/** GOLD2: why the plan has no fact table and what gold holds instead (gold.no_fact_reason), on the gold views' and the
+ * pipeline's answer. */
+export interface NoFact {
+  kind: "no_fact";
+  words: string;
+  why: string[];
+  fix: string[];
+  tables?: number;
+  keyed?: number;
+  links?: number;
+  entity_views?: string[];
 }
 
 export interface ManyAnswer {
@@ -479,6 +541,8 @@ export interface ManyAnswer {
    * the lakehouse of the build's workspace when the source is in another one (how: made or create, workspace_id) */
   target?: { lakehouse: string; id: string; how: "chosen" | "default" | "made" | "create"; words: string; workspace_id?: string };
   build_in?: BuildPlace;
+  /** FOLDER1: the folder the items go to, or why they go to the top of the workspace */
+  folder?: BuildFolder;
   /** n221: the lakehouse Create made first, when the person ticked it */
   lakehouse_made?: { id: string; name: string; workspace: string; made: boolean };
   /** ED2: the lakehouse silver and gold go to, named and checked against the workspace before Create: "Create will make
@@ -503,6 +567,8 @@ export interface ManyAnswer {
   shared_customer?: SharedCustomerAnswer;
   /** MLD: the accepted links between schemas Create builds (rule X3) */
   cross_links?: CrossLinksAnswer;
+  /** DEC1: the bridges Create builds from the accepted links between documents (document_links.dry_run) */
+  document_links?: DocumentLinksAnswer;
   /** n180: outputs whose existing items wait for Update or a new name */
   to_decide?: number;
   note: string;
@@ -525,6 +591,9 @@ export interface SourceRequest {
   gold_schema?: string;
   /** WB5: a CSN file chosen in the editor; the engine uses it like a CSN in the lakehouse's Files, for this call only */
   csn_upload?: { name: string; csn: Record<string, unknown> };
+  /** FOLDER1: the folder this Krusgraph item builds into: its display name, and the folder id an earlier Create used
+   * (outputs.json `folder`); the engine finds or makes it and puts what it creates there */
+  folder?: { name: string; id?: string };
 }
 
 export class EngineCallError extends Error {
@@ -665,7 +734,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle" | "cleanup" | "scan";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1194,6 +1263,42 @@ export function analysis<T>(workloadClient: WorkloadClientAPI, body: object, fet
   return call<T>(workloadClient, "analysis", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
+/** LC3: the Lifecycle tab (POST /workload/v1/lifecycle, fabric_backend/workload_api.run_lifecycle): one action on the
+ * record /app's Lifecycle view keeps. Reading the tab (view) runs the report's rules, so it goes through the background
+ * path; approve_state reads one item being written, a short read of its own. Writes only on approve_confirm and
+ * approve_item, reject and undo_confirm, each after its own dry run or dialog. */
+export function lifecycle<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  if (body.action === "approve_state") {
+    return callOnce<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+  }
+  return call<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
+/** SWV1: the Clean up tab (POST /workload/v1/cleanup, fabric_backend/guided_cleanup.py), on the item's own workspace.
+ * Reading runs the cost sweep's rules, so it goes through the background path; writes only on confirm and undo_confirm,
+ * each after its own dry run and typed words. The route exists only while KRUSGRAPH_SWEEP is on. */
+export function cleanup<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  return call<T>(workloadClient, "cleanup", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
+/** PRESCAN1: the names pass's answer (POST /workload/v1/scan, fabric_backend/prescan.py). `scan` is what the item keeps
+ * as scan.json; `hidden` counts saved sources this sign-in cannot list, which are left out. */
+export interface ScanAnswer {
+  scan: import("./ModelItemDefinition").ScanFile;
+  hidden: number;
+  read: number;
+  tables: number;
+  sources_listed: number;
+  note: string;
+}
+
+/** PRESCAN1: the names pass over the item's own workspace (read true), or the saved scan.json shown again for the sources
+ * this sign-in can list (read false). Only metadata is read; nothing is written to Fabric. */
+export function scan(workloadClient: WorkloadClientAPI, body: { workspace: string; item_id?: string; read: boolean; resume_from?: number;
+  previous?: import("./ModelItemDefinition").ScanFile | null }, opts: CallOptions = {}, fetchImpl?: Fetch): Promise<ScanAnswer> {
+  return call<ScanAnswer>(workloadClient, "scan", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
 /** n213: the organisation's trial or subscription (POST /workload/v1/access, fabric_backend/billing.py). Opening the item
  * calls it, which is also what starts the 30-day trial. `words` is the one quiet line ("" when there is nothing to say). */
 export interface AccessAnswer {
@@ -1203,6 +1308,10 @@ export interface AccessAnswer {
   trial_ends?: string;
   offer_url?: string;
   notice?: string;
+  /** SWV1: present only while the engine's Clean up view is on; `apply` says whether it may switch schedules */
+  cleanup?: { apply: boolean };
+  /** PRESCAN1: present only while the engine's KRUSGRAPH_PRESCAN is on: the names pass and its first screen */
+  prescan?: { max_sources: number; max_tables: number };
 }
 
 export async function access(workloadClient: WorkloadClientAPI, fetchImpl?: Fetch): Promise<AccessAnswer | null> {

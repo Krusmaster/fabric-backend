@@ -756,3 +756,83 @@ def test_tb3_tilde_names_give_the_same_silver_and_gold_in_pyspark(tmp_path):
         assert counts[True][0]["quarantine"] == 1 and counts[True][1]["sap_vbak"] == ["MANDT_KUNNR_key", "MANDT_VBELN_key", "MANDT_VKORG_key"]
     finally:
         spark.stop()
+
+
+def test_bin2_image_columns_run_in_pyspark(tmp_path, monkeypatch):
+    """BIN2 (KRUSGRAPH_BIN2=1): the gold views' image columns run for real on a local Spark, on a dimension view and on the
+    fact view that carries the photo, and agree value for value with image_columns.data_uri: a JPEG, a PNG, a GIF and a BMP
+    become data URIs, a WEBP and anything else, an empty value, NULL and a picture above the limit become NULL."""
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+    from fabric_backend import gold, image_columns
+    from fabric_backend.schema import Schema
+    monkeypatch.setenv("KRUSGRAPH_BIN2", "1")
+    photos = [b"\xff\xd8\xff\xe0" + bytes(range(256)) * 4, b"\x89PNG\r\n\x1a\n" + b"p" * 300, b"GIF89a" + b"g" * 10,
+              b"BM" + b"\x00" * 50, b"RIFF\x00\x00\x00\x00WEBPVP8 ", b"RIFF\x00\x00\x00\x00WAVEfmt ", b"%PDF-1.7", b"", None,
+              b"\xff\xd8\xff" + b"j" * 24000]
+    rows = [("dbo", "stock_item", "stock_item_id", "int", 1), ("dbo", "stock_item", "name", "varchar", 2),
+            ("dbo", "stock_item", "photo", "varbinary(max)", 3),
+            ("dbo", "sale", "sale_id", "int", 1), ("dbo", "sale", "stock_item_id", "int", 2), ("dbo", "sale", "quantity", "int", 3)]
+    p = plan(Schema.from_information_schema(rows), {"stock_item": ["stock_item_id"], "sale": ["sale_id"]})
+    spark = (SparkSession.builder.master("local[1]").appName("krusgraph-bin2-test")
+             .config("spark.sql.warehouse.dir", str(tmp_path / "warehouse")).config("spark.ui.enabled", "false")
+             .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+    try:
+        spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
+        spark.createDataFrame([(i, f"item {i}", ph) for i, ph in enumerate(photos)], "stock_item_id int, name string, photo binary") \
+            .write.format("parquet").mode("overwrite").saveAsTable("silver.stock_item")
+        spark.createDataFrame([(100 + i, i, 1) for i in range(len(photos))], "sale_id int, stock_item_id int, quantity int") \
+            .write.format("parquet").mode("overwrite").saveAsTable("silver.sale")
+        g = gold.spec(p, {**INFO, "schema": "dbo"}, dimensions=True)
+        assert {c["image"] for c in g["image_columns"]["columns"]} == {"photo_image", "stock_item_photo_image"}
+
+        def execute(sql):
+            return [r.asDict() for r in spark.sql(sql).collect()]
+        expected = [image_columns.data_uri(ph) for ph in photos]
+        assert [e is not None for e in expected] == [True] * 4 + [False] * 6          # BIN2b: the WEBP (5th) is NULL too
+        for v in gold.all_views(g):
+            got = gold.run_select(v, g, execute)
+            img = v["images"][0]["as"]
+            key = "stock_item_id"
+            assert sorted(((r[key], r[img]) for r in got), key=lambda x: x[0]) == list(enumerate(expected)), v["name"]
+    finally:
+        spark.stop()
+
+
+def test_guid1_silver_reads_binary_uniqueidentifier_columns_as_text_in_pyspark(tmp_path, monkeypatch):
+    """GUID1 (KRUSGRAPH_GUID1=1): a warehouse keeps a uniqueidentifier as 16 bytes in Delta. The silver notebook reads each
+    such column as its 36-character text in SQL Server's byte order (uuid.bytes_le), so the silver tables hold strings,
+    the reference from orders to customers still matches, and the orphan goes to quarantine. A column that is already
+    text is left as it is."""
+    pytest.importorskip("pyspark")
+    import uuid
+    from fabric_backend.schema import Schema
+    monkeypatch.setenv("KRUSGRAPH_GUID1", "1")
+    rows = [("shop", "customers", "customer_id", "uniqueidentifier", 1), ("shop", "customers", "name", "varchar", 2),
+            ("shop", "orders", "order_id", "int", 1), ("shop", "orders", "customer_id", "uniqueidentifier", 2),
+            ("shop", "notes", "note_id", "uniqueidentifier", 1), ("shop", "notes", "body", "varchar", 2)]
+    p = plan(Schema.from_information_schema(rows, schema="shop"), {"customers": ["customer_id"], "orders": ["order_id"], "notes": ["note_id"]})
+    ids = [uuid.UUID("6f9619ff-8b86-d011-b42d-00c04fc964ff"), uuid.UUID("0e984725-c51c-4bf4-9960-e1c80e27aba0")]
+    orphan = uuid.UUID("11111111-2222-3333-4444-555555555555")
+    spark = _spark(tmp_path, "krusgraph-guid1-test")
+    try:
+        spark.sql("CREATE SCHEMA IF NOT EXISTS shop")
+        spark.createDataFrame([(bytearray(u.bytes_le), f"c{i}") for i, u in enumerate(ids)], "customer_id binary, name string") \
+            .write.format("parquet").mode("overwrite").saveAsTable("shop.customers")
+        spark.createDataFrame([(1, bytearray(ids[0].bytes_le)), (2, bytearray(ids[1].bytes_le)), (3, bytearray(orphan.bytes_le)), (4, None)],
+                              "order_id int, customer_id binary").write.format("parquet").mode("overwrite").saveAsTable("shop.orders")
+        spark.createDataFrame([(str(ids[0]), "already text")], "note_id string, body string") \
+            .write.format("parquet").mode("overwrite").saveAsTable("shop.notes")
+        s = silver.spec(p, INFO)
+        assert "guid_columns" in s
+        _run_cells(spark, silver.cells(s), 'TABLE_FORMAT = "parquet"')
+        cust = spark.read.table("silver.customers")
+        assert dict(cust.dtypes)["customer_id"] == "string"
+        assert sorted(r["customer_id"] for r in cust.collect()) == sorted(str(u) for u in ids)
+        orders = {r["order_id"]: r["customer_id"] for r in spark.read.table("silver.orders").collect()}
+        assert orders == {1: str(ids[0]), 2: str(ids[1]), 4: None}             # 3 points at no customer: quarantined
+        q = spark.read.table("silver.krusgraph_quarantine").filter("source_table = 'orders'").collect()
+        assert len(q) == 1 and json.loads(q[0]["row_json"])["customer_id"] == str(orphan)
+        assert [r["note_id"] for r in spark.read.table("silver.notes").collect()] == [str(ids[0])]
+    finally:
+        spark.stop()

@@ -15,6 +15,7 @@ from tests.test_site import client  # noqa: F401  (the site's test client)
 from test_browser import CHROMIUM, ROOT, _playwright_available, site  # noqa: F401
 
 CSS = (ROOT / "fabric_backend" / "static" / "site.css").read_text(encoding="utf-8")
+REPLAY_PAGE = "/docs/get-started/what-you-can-ask"     # YT1: the replay of Krusgraph's answers, moved from the home page
 
 
 def _rendered_pages(client):
@@ -54,19 +55,21 @@ def test_check_carries_the_plan_and_keeps_fetching_nothing(client):
     assert "document.getElementById('kgcPlan')" in js and "JSON.parse(inline.textContent)" in js
 
 
-def test_the_hero_has_the_replay_under_the_buttons_and_keeps_n149(client):
+def test_the_hero_has_the_films_under_the_buttons_the_replay_is_on_its_docs_page_and_n149_stays(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    order = [hero.index(x) for x in ("<h1>Why is your total twice what finance says?</h1>", 'class="lede"', "hero-ctas",
-                                     'id="film"', '<figure class="session"')]   # n196: the film first, no chip or points
+    order = [hero.index(x) for x in ("<h1>Loose notes in. Checked connections out.</h1>", 'class="lede"', "hero-ctas",   # HERO1
+                                     'id="film"', 'id="demo-film"')]   # n196: the film first, no chip or points; YT1: then the YouTube film
     assert order == sorted(order)
-    assert ">Check my tables</a>" in hero and ">Connect to my Fabric</a>" in hero
-    fig = hero[hero.index('<figure class="session"'):hero.index("</figure>", hero.index('<figure class="session"'))]
+    assert ">Check my tables</a>" in hero and ">Connect to my Fabric</a>" not in hero     # HERO1: one button
+    assert '<figure class="session"' not in html                     # YT1: the replay moved to "What you can ask"
+    docs = client.get(REPLAY_PAGE).text
+    fig = docs[docs.index('<figure class="session"'):docs.index("</figure>", docs.index('<figure class="session"'))]
     # n165: questions 1 and 2 are the engine's checks run here, so the head and caption no longer claim a Claude session
     assert "A replay of Krusgraph's answers" in fig and "Create an ontology from my shop data." in fig
     assert "Shortened answers on synthetic shop data" in fig
     assert re.findall(r'class="session-tool">(\w+)<', fig) == ["plan_backend", "validate_plan", "create_ontology", "create_semantic_model"]
-    assert html.count('<figure class="session"') == 1 and ".replay{" not in CSS
+    assert docs.count('<figure class="session"') == 1 and ".replay{" not in CSS
     # what n149 kept: Blog in the navigation, /check's card after a result (n234 removed /start's line for people from /check)
     assert re.search(r'<a href="/blog">Blog</a>', re.search(r'<nav id="site-nav".*?</nav>', html, re.S).group(0))
     assert 'id="check-live"' in client.get("/check").text
@@ -89,10 +92,14 @@ def test_in_a_browser_the_hero_and_the_button_everywhere(site):
     assert r["errors"] == []
     for w in (375, 1280):
         h = r[f"hero{w}"]
-        # n196: the film is directly under the buttons and the replay under the film; the chip and the points left
-        # W6: the connector address sits between the buttons and the film
-        assert h["inHero"] and h["ctas"]["bottom"] <= h["address"]["top"] and h["address"]["bottom"] <= h["film"]["top"] <= h["address"]["bottom"] + 40, h
-        assert h["film"]["bottom"] <= h["session"]["top"] <= h["film"]["bottom"] + 40, h
+        # n196: the film is directly under the buttons and (YT1) the YouTube film under it, where the replay was
+        # W6, back in HOME2: the connector address sits between the buttons and the film
+        home = r[f"home{w}"]
+        assert home["ctas"]["bottom"] <= home["address"]["top"] and home["address"]["bottom"] <= home["film"]["top"] <= home["address"]["bottom"] + 40, home
+        assert home["film"]["bottom"] <= home["demoFilm"]["top"] <= home["film"]["bottom"] + 40 and not home["replayOnHome"], home
+        assert home["iframes"] == 0, home                                  # YT1: no player before a click
+        # YT1: the replay plays on its docs page as it did in the hero
+        assert h["inDocs"] and h["caption"].startswith("Shortened answers on synthetic shop data"), h
         # n165: turn 1 plays from 0 s: its question is typing at 0.5 s, its answer is in by 2.5 s, close under the heading
         assert 500 <= h["at"] < 1300 and h["turnsShown"] == 1 and h["questionShown"], h
         assert h["late"]["at"] >= 2500 and h["late"]["sentOpacity"] == 1 and h["late"]["answerOpacity"] == 1 and h["late"]["turnsShown"] == 1, h
@@ -104,7 +111,8 @@ def test_in_a_browser_the_hero_and_the_button_everywhere(site):
             f = r[f"{path}@{w}"]
             # shown in its corner, except that it steps aside while it would cover /check's drop area (a phone's width)
             assert f["exists"] and f["shownAtEnd"] and not f["coversHeader"] and not f["coversDrop"], (path, w, f)
-            assert f["shown"] or (path == "/check" and w == 375), (path, w, f)
+            # DEMOBTN1: at a phone's width it also steps aside over a heading, text, a picture or a control
+            assert f["shown"] or (w == 375 and f["aside"]), (path, w, f)
             assert f["pill"]["right"] <= w and f["pill"]["bottom"] <= 800, (path, w, f)
         chat = r[f"checkChat{w}"]
         assert "/demo/plan.json" not in chat["requests"], chat                  # the plan came from the page

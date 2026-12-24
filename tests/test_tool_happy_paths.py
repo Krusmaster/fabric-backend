@@ -51,7 +51,7 @@ def test_plan_backend_reports_rules_ambiguity_and_a_diagram(shop):
     assert with_keys["keys"]["order_items"]["columns"] == ["order_id", "line_no"]
 
 
-def test_create_backend_returns_the_card_when_fabric_succeeds(shop, monkeypatch):
+def test_create_backend_returns_the_card_when_fabric_succeeds(shop, monkeypatch, no_item_list):
     monkeypatch.setattr(server, "source_for", lambda ws, item, headers: ("ep-1", "SqlAnalyticsEndpoint"))
     envs = []
 
@@ -79,7 +79,7 @@ def test_create_backend_explains_a_refusal_and_a_timeout(shop, monkeypatch):
     assert out["kind"] == "timeout" and out["result"]["operation"] == "op-1"
 
 
-def test_rayfin_connector_writes_entities_for_the_endpoint_type(shop):
+def test_rayfin_connector_writes_entities_for_the_endpoint_type(shop, no_tenant_settings):
     out = json.loads(server.rayfin_connector(*shop, connector="shop", schema="shop"))
     assert {"rayfin/connectors/shop/schema.ts", "rayfin/connectors/shop/Orders.ts", "rayfin/connectors/shop/README.generated.md"} <= set(out)
     assert "Orders" in out["rayfin/connectors/shop/Orders.ts"] and "order_id" in out["rayfin/connectors/shop/Orders.ts"]
@@ -92,7 +92,7 @@ def test_a_typo_in_keys_or_confirmed_is_a_bad_input_answer_not_a_fabric_error(sh
     assert out["kind"] == "bad_input" and "nowhere" in out["error"] and "list_tables" in out["hint"]
 
 
-def test_a_tables_filter_must_name_real_tables(shop, monkeypatch):
+def test_a_tables_filter_must_name_real_tables(shop, monkeypatch, no_item_list, no_tenant_settings):
     monkeypatch.setattr(server, "source_for", lambda ws, item, headers: ("ep-1", "SqlAnalyticsEndpoint"))
     monkeypatch.setattr(server, "deploy", lambda env, ws, **k: {"status": "Succeeded", "mode": "created", "id": "api-1"})
     out = json.loads(server.create_backend(*shop, name="shop_api", schema="shop", tables=["orders", "ghost"], dry_run=False))
@@ -103,7 +103,7 @@ def test_a_tables_filter_must_name_real_tables(shop, monkeypatch):
     assert out["kind"] == "bad_input" and "empty" in out["error"]
 
 
-def test_create_backend_will_not_silently_drop_a_relationship_the_api_has(shop, monkeypatch):
+def test_create_backend_will_not_silently_drop_a_relationship_the_api_has(shop, monkeypatch, no_item_list):
     """The live shop_api has orders.ship_to_id -> addresses, confirmed earlier. A plain re-run must not remove it."""
     from fabric_backend.graphql import decode, definition
     from fabric_backend.infer import plan

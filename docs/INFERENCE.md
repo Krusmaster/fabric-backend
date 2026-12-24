@@ -22,7 +22,7 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | northwind | 13 | 13 | 11 | 0 | 2 | 13 | 10 | 3 | 0 | 0 |
 | chinook | 11 | 11 | 11 | 0 | 0 | 11 | 9 | 2 | 0 | 0 |
 | tpch | 8 | 8 | 8 | 0 | 0 | 8 | 8 | 0 | 2 | 0 |
-| adventureworks | 71 | 71 | 47 | 4 | 20 | 90 | 62 | 28 | 17 | 0 |
+| adventureworks | 71 | 71 | 48 | 4 | 19 | 90 | 67 | 23 | 17 | 0 |
 | sakila | 16 | 16 | 15 | 0 | 1 | 22 | 22 | 0 | 1 | 0 |
 | wideworldimporters | 33 | 31 | 30 | 0 | 1 | 98 | 65 | 33 | 0 | 0 |
 | wideworldimportersdw | 14 | 13 | 8 | 5 | 0 | 29 | 26 | 3 | 0 | 0 |
@@ -31,8 +31,101 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | dw_names (synthetic) | 4 | 4 | 4 | 0 | 0 | 3 | 3 | 0 | 0 | 0 |
 | app_names (synthetic) | 7 | 7 | 7 | 0 | 0 | 8 | 6 | 2 | 0 | 0 |
 
+The AdventureWorks row is the one of round LINK1 (22 December 2026; below); until then it was 47 / 4 / 20 keys and
+62 found, 28 missed, 17 wrong links. Every other row is as on 26 October.
+
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
+
+## GUID keys and GUID references (round GUID2, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_GUID2`, off by default; off, every plan is what it was before, byte for byte
+(`tests/test_guid2_keys.py` plans every corpus of `tests/f2_corpus.py` both ways). On a synthetic trap corpus
+(`tests/corpus/traps_corpus.py`) rule K2 keyed `customers` by `customer_no`, which is unique but is not the key, so
+`orders.customer_guid → customers` was neither planned nor suggested. With the switch on, a column holds a GUID when its
+type is `uniqueidentifier`, `uuid` or `guid`, or its last name word is `guid` or `uuid`, and these named steps run
+(`fabric_backend/guid_keys.py`, reported on `plan.guid_keys`):
+
+| Step | Rule | What it does |
+| --- | --- | --- |
+| K2 GUID key | K2 | A GUID column named after its own table with `guid` or `uuid` (`customer_guid` in `customers`), or named `guid` or `uuid` alone, is a key candidate beside the K2 names. A table no other name keys is keyed by it |
+| K2 GUID tie-break | K2 | A table with a K2 key (`customer_no`) and a GUID key candidate (`customer_guid`): the GUID column becomes the key when columns of other tables point at it by name (`orders.customer_guid`) and none points at the K2 column by name (the R1 or R2 shape). Otherwise the K2 column stays the key. The other one is the table's alternate key (`plan.guid_keys["alternate"]`) |
+| (the key's own name) | R2 | Once the GUID column is the key, `orders.customer_guid` is the same name as the key: R2, unchanged |
+| R1 GUID | R1 | A GUID column named after another table with `guid` or `uuid` (`orders.customer_uuid`) points at that table's GUID key (R1), or at its alternate GUID key as an extended relationship of kind `unique` (`plan.extended`), since everything built from `plan.relationships` joins on the target's key. Both types GUID or text when both are known. Two tables: ambiguous, not applied |
+
+`suggest_relationships` also offers a column against an alternate GUID key with the switch on. A GUID column that is
+not named after its table (AdventureWorks' `rowguid`) is never a key candidate, so no corpus but the trap corpus plans
+differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
+other, with `keys` or `confirmed`.
+
+## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
+
+An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`
+next to `customers.CustomerNo` gave no link, the orphan planted in it was not found, and the page still said "Enough to
+start" (with `customer_id` it found both). Two shapes were added to the existing rules, so the name rules are still K0–K5,
+R0–R4 (the rule ranges the site quotes stay true); each is named in `infer.RULES` and in the module docstring, and a
+relationship it makes says so in its note. Pinned in `tests/test_link1_unnamed_links.py` on synthetic schemas.
+
+| Shape | Rule | What it links | What it never links |
+| --- | --- | --- | --- |
+| **Table name**: the column is B's name alone or B plus `number`, singular or plural, any case (`Customer`, `customers`, `CustomerNumber`) | R4 | B when B's single key is named after B (`CustomerNo`, `CustomerID`, `CustomerCode`, `CustomerNumber`) and the two types are of the same kind (whole numbers, text, guid). The note: "named after customers without a key suffix, and customers is keyed by CustomerNo, the same kind of type: by name only until the rows are counted (validate_plan)" | Another kind of type: Northwind's `Customers.Region` (text, the region's name) does not point at `Region` keyed by `RegionID` (int); AdventureWorks' `SalesOrderHeader.PurchaseOrderNumber` (the alias type `OrderNumber`) does not point at `PurchaseOrderHeader`. A date or an alias type is never compared as equal. A key not named after B (`id`). Two tables that both answer (`customers` and `dim_customer`): ambiguous, nothing picked. A columns list without types is not compared, and the note says so |
+| `<table>_number` as a key | K2 | `customers.CustomerNumber` when no other K2 name fits | A table with `id` or `CustomerID` keeps that key |
+| **Last word**: a table name of two or more words keyed by a column named after its last word with a key suffix | K2 | `SalesTerritory.TerritoryID`; the `TerritoryID` columns elsewhere then point at it by R2 | When a table is named after that word (`territories`) or after the words before it (`order_items.item_id`: `orders` is a table), when the column is a line number (`order_lines.line_no`), or when more than one column fits |
+| A table that another table names by one column (`Store.SalesPersonID` for `SalesPerson`) is not a junction | K4 | nothing new: it keeps `SalesPerson` from being keyed by its two leading references once `TerritoryID` became one | |
+
+Measured with the rules before and after on the same fixtures (`tests/test_inference_quality.py`, names only):
+
+| Schema | Keys hit / wrong / missed before → after | Rels hit / missed / wrong before → after |
+| --- | --- | --- |
+| adventureworks | 47 / 4 / 20 → 48 / 4 / 19 | 62 / 28 / 17 → 67 / 23 / 17 |
+| northwind, chinook, tpch, sakila, wideworldimporters, wideworldimportersdw, nordic_sv, nordic_de, dw_names, app_names | unchanged | unchanged |
+
+What moved on AdventureWorks, each one: `SalesTerritory` is keyed by `TerritoryID` (right), and the five declared links
+`Customer`, `SalesOrderHeader`, `SalesPerson`, `SalesTerritoryHistory` and `StateProvince`.`TerritoryID` →
+`SalesTerritory` are found (R2). Nothing new is wrong: `SalesPerson` (`BusinessEntityID`, `TerritoryID`) now starts
+with two reference columns, but `Store.SalesPersonID` and `SalesOrderHeader.SalesPersonID` name it, so it is not read as
+a junction (K4) and stays without a key, as before. The history-key suggestion of
+`SalesTerritoryHistory` names `TerritoryID + StartDate` instead of `BusinessEntityID + StartDate` (both are part of the
+declared key; validate_plan counts either). The table-name shape adds nothing on these fixtures: every column there
+that is named after a table is of another type than the table's key.
+
+With the row profile (`docs/SCORES.md`, synthetic rows) AdventureWorks is unchanged at 62 / 6 / 3 keys and 87 found, 6
+wrong links: what the names now give, the profile found before. The shop, the SAP-shaped samples, the Nordic-ERP-like,
+Business-Central-like, Dynamics 365 and Salesforce corpora are unchanged by names, before and after; so are the plans (keys,
+links, notes, ambiguous, proposed) of all seven examples of /check, compared before and after; the shop's golden answer
+(`tests/golden/demo.json`) changes only in its verdict, AdventureWorks' (`tests/golden/engine_adventureworks.json`) by
+the links above, and every golden data dictionary by the longer K2 and R4 rule texts it quotes.
+
+**"Enough to start" now needs the links.** /check and the local demo said "Enough to start" whenever two tables and
+one relationship were there. Now (`demo_app.verdict`) it is shown only when every table is linked to another and no
+column that looks like a reference is left unlinked or ambiguous (`graphs.unlinked_references`: a reference suffix and
+a name that resembles a table with a single key, a name that is a table's name, or a link in `plan.proposed`).
+Otherwise the headline is "We need your knowledge about" and says what is not linked, for example on the shop sample:
+"7 tables and 6 relationships so far, with rows to count, but not everything is linked: 1 column(s) that look like
+references not linked (orders.ship_to_id)." The item under it names the candidate suggest_relationships counted, as a
+candidate for the person to decide on, never as a link: "orders.ship_to_id (addresses?; candidate from the values:
+addresses.address_id, 60 of 60 rows with a value found, for you to decide)". On the examples of /check: the shop
+(`orders.ship_to_id`), SAP (`sap_vbfa`, `sap_adrc`, `sap_adr6` linked to no table), Salesforce + ERP
+(`Account.ERP_Customer_No__c`) and the SAP-shaped order-to-invoice sample (`ZSD_KAM_ASSIGN`) now say what is open; billing,
+manufacturing and purchase-to-pay still say "Enough to start".
+
+## Star schemas and landing words (round NAMES1, 18 December 2026; unit tests only, synthetic schemas)
+
+A ten-table lakehouse got a key on every table and no relationship. The cases are pinned in `tests/test_names1_rules.py`
+on synthetic schemas with invented names; nothing here was measured on customer data.
+
+| Change | Rule | Before → after on the synthetic schema |
+| --- | --- | --- |
+| `dimension_` is a kind word like `dim_` | K2, R1, R4 | A star in the shape of Microsoft's public lakehouse tutorial (`dimension_city`, `dimension_customer`, `dimension_date`, `dimension_employee`, `dimension_stock_item`, `fact_sale`; `CustomerKey` or `Customer Key`): 1 → 6 keys, 0 → 6 relationships, `fact_sale` a fact table with a gold view |
+| A date table (`date`, `dates`, `calendar`) without a key column by name is keyed by its column `Date` when it has a date type | K2 | `InvoiceDateKey` and `DeliveryDateKey` point at `dimension_date` (R4: a role before the table's name) |
+| A leading word every table name shares, or all but one from four tables up, is not part of a table's name (`bronze_`, `src_`, `saleslt_`); not a kind word, and not when it is itself what a table holds (`order` next to `orders`). Reported on `plan.name_prefix`, in the summary and on each relationship's note | K2, R1, R4 | `saleslt_`-prefixed AdventureWorksLT-like tables: 0 → 8 keys, 0 → 9 relationships (the same plan as under a `SalesLT` schema); `bronze_`/`src_` tables keyed by `id`: 0 → 3 relationships |
+
+Unchanged, and pinned: a column two tables answer to stays ambiguous (`CustomerKey` with both `dimension_customer` and
+`dim_customer`); a source-system id (`WWIInvoiceID`) is not a reference; `SalespersonKey` is not linked to
+`dimension_employee`, since no name says so. R1 already links `customer_id` to a table keyed by `customer_key` (the
+stem is the table's name), so no change was needed there. A column named only `customer` (no suffix) was not linked by
+name, and the row rule R6 does not take it either, because the name is not shaped like an identifier; since round LINK1
+(below) R4 links it when the table's key is named after the table and the types are of the same kind.
 
 ## The naming rules of 26 October: before and after
 
@@ -123,9 +216,10 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 - **History tables** keyed by a reference plus a date (`ProductCostHistory`, `EmployeePayHistory`,
   `SalesTerritoryHistory`): not guessed; `plan_backend` suggests `reference + start_date` under `suggested_keys`
   where a start column exists, and `validate_plan` checks the suggestion for uniqueness.
-- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `SalesTerritory.TerritoryID`,
-  `TransactionHistory.TransactionID`, `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred; a rule
-  that strips words from table names would mis-key tables such as `order_items` (`item_id`) and was not added.
+- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `TransactionHistory.TransactionID`,
+  `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred. Since round LINK1 a key named after the last
+  word of the table's name (`SalesTerritory.TerritoryID`) is, but only when no table is named after that word or the
+  words before it, so `order_items` (`item_id`, next to `orders`) is not mis-keyed.
 - **Composite primary keys that include a surrogate** (`SalesOrderDetail`: `SalesOrderID + SalesOrderDetailID`): the
   rules take the `<table>ID` column alone, which is unique on its own. Counted as "wrong" here.
 - **A part of a compound word** (`StockItems.OuterPackageID` → `PackageTypes`): `package` is a prefix of
@@ -220,7 +314,7 @@ exactly as before, byte for byte. Where the counts agree with the forest, the re
 
 ### Follow-ups decided on 23 November 2026 (round BL63; unit tests only, not run in Fabric)
 
-Gustav decided BL51's open questions:
+The founder decided BL51's open questions:
 
 1. **A confirmed link with no match stays inactive, with a warning.** A declared or confirmed link (R0, `confirmed`,
    `decided`) that `validate_plan` counts with no match at all is not made active. It carries a warning in words with the
@@ -253,7 +347,7 @@ see the next section.
 
 R3 links a table to every table whose composite key it holds, so the same columns can point at several tables (XB1:
 `ZSD_ORDER_EXT.MANDT+VBELN` holds the key of `VBAK`, `LIKP` and `VBRK`, since VBELN is the document number in all
-three). Gustav chose option (b): the counts decide, instead of listing every R3 target under `ambiguous`. `ambiguous`
+three). The founder chose option (b): the counts decide, instead of listing every R3 target under `ambiguous`. `ambiguous`
 means "not applied", and the plan is left as it was: `plan_backend` still applies every R3 target and lists none of
 them as ambiguous, so a plan, a model and every answer without counts are byte for byte as before.
 
@@ -283,6 +377,166 @@ On the synthetic samples (`tests/test_e5_r3_counted_targets.py`):
 A small synthetic schema in the test covers the other outcomes: one target of three matching (picked), none matching
 (refuted), two matching (a person chooses, none active), and a confirmation that settles a group.
 
+## Two paths, same answer? (round GRAPH2b, 24 December 2026; unit tests only, not run in Fabric)
+
+A semantic model keeps one active path between two tables. When the plan reaches a table two ways, one link is left
+inactive (section above). Two kinds of second path look the same in the diagram and mean different things:
+
+- a **shortcut**: `orders.customer_id -> customers` next to `orders.ship_to_id -> addresses.customer_id -> customers`.
+  If both lead from an order to the same customer, the direct link repeats the longer path;
+- a **role**: `sales.order_date_id` and `sales.ship_date_id`, both to `dates`. They lead to different rows, and each
+  link has its own meaning.
+
+With the operator switch `KRUSGRAPH_PATH_AGREEMENT` on (`1` or `true`; off when unset, empty, `0` or `false`, and then
+every answer is byte for byte as before), `validate_plan` counts, for each pair of paths, on how many rows the two
+lead to the same target row. The count never changes which relationship is active.
+
+### Mathematics
+
+**A link is a relation.** A link $r$ from table $A$ (columns $c_r$) to table $B$ (key $k_B$) is
+
+$$R_r \;=\; \{\, (x, y) \in A \times B \;:\; x[c_r] = y[k_B] \,\}.$$
+
+When $k_B$ is unique, $R_r$ is a partial function $A \rightharpoonup B$: each row has at most one target, and a row with
+an empty value, or a value missing in $B$, has none.
+
+**A path is a composition**, read from the left:
+
+$$R_1 \circ R_2 \;=\; \{\, (x, z) \;:\; \exists y \;\; (x, y) \in R_1 \,\wedge\, (y, z) \in R_2 \,\}, \qquad
+R_P = R_{r_1} \circ R_{r_2} \circ \dots \circ R_{r_k}.$$
+
+$R_P$ is a partial function when every link is one. Its domain is $D_P = \{\, x \in A : R_P(x) \text{ exists} \,\}$.
+
+**Agreement.** For two paths $P$ and $Q$ from $A$ to $C$:
+
+$$
+\begin{aligned}
+\text{compared} &= |D_P \cap D_Q|, &\qquad \text{same} &= \big|\{\, x \in D_P \cap D_Q : R_P(x) = R_Q(x) \,\}\big|,\\[2pt]
+\text{only\_first} &= |D_P \setminus D_Q|, &\qquad \text{only\_second} &= |D_Q \setminus D_P|,
+\end{aligned}
+\qquad
+\operatorname{agree}(P, Q) \;=\; \frac{\text{same}}{\text{compared}} .
+$$
+
+The diagram commutes, $R_P = R_Q$, exactly when $\operatorname{agree} = 1$ and both one-sided counts are 0. The shortcut
+is then derived from the longer path: leaving it out is the transitive reduction of the graph, backed by a count
+instead of assumed.
+
+**The last hop needs no join.** $R_P(x)$ is fixed by the key value the last link carries, read in the table before
+the target: $v_P(x) = \big(R_{r_1} \circ \dots \circ R_{r_{k-1}}\big)(x)\,[c_{r_k}]$. Because $k_C$ is unique,
+
+$$R_P(x) = R_Q(x) \iff v_P(x) = v_Q(x) \quad \text{when both values are in } C .$$
+
+A path of $k$ links costs $k - 1$ joins, and two parallel links cost none. The difference from the strict definition is
+rows where $v_P(x) = v_Q(x)$ but the value is missing in $C$; the relationship check already counts those as orphans,
+and the answer's `note` says so.
+
+**What "all the same" says about tomorrow.** The count covers the whole table today, not a sample. If future rows are
+assumed to look like today's (an assumption, not a fact), zero differences among $n$ compared rows put an upper bound of
+about $p_{\max} \approx 3/n$ on the share that differs (95 %, the rule of three: $(1-p)^n = 0.05$). The shop's 60 of
+60 does not rule out 5 %. That is why `same` on fewer than `FEW_ROWS` compared rows carries `few_rows`
+($3/300 = 1\ \%$, the same line as `mostly_same`).
+
+**Outcomes** (constants in `fabric_backend/path_agreement.py`; a test keeps this text and the code equal):
+`MOSTLY = 0.99`, `FEW_ROWS = 300`.
+
+| Outcome | When | In words |
+| --- | --- | --- |
+| `not_comparable` | compared = 0 | No row has a value on both paths. |
+| `same` | same = compared > 0 | The same row on every compared row; `few_rows` when compared < 300. |
+| `mostly_same` | same < compared, agree ≥ 0.99 | Nearly always the same; the rows that differ are a finding, never a decision. |
+| `differs` | agree < 0.99 | The links mean different things; a role name is suggested. |
+
+Coverage is reported apart (`only_first`, `only_second`) and does not change the outcome.
+
+### Code
+
+| What | Where |
+| --- | --- |
+| The pairs: directed paths from the many side to the one side, at most `MAX_HOPS = 3` links, no table twice, inner tables apart, at most `MAX_TABLES = 4` tables per pair; self-references, conditional links and `plan.extended` are left out. Order: pairs with a link the active set left inactive, then parallel links, then fewer joins, then all links declared or confirmed, then names | `path_agreement.pairs`, `path_agreement.directed_paths` |
+| One counting statement per pair (five sums, no row returned), in the connection's dialect (T-SQL on the SQL analytics endpoint, Spark SQL through `dialects.DATABRICKS`); the parallel pairs of one table share one statement | `path_agreement.sql`, `path_agreement.combined_sql` |
+| A join only onto a table whose key this call counted unique with no NULL (`evidence.target_key_unique`), end values of the same kind of type, and the same key columns at the end; otherwise "not counted" with the reason, and no query | `path_agreement.blocked` |
+| The outcome | `path_agreement.outcome` |
+| At most `MAX_PAIRS = 20` pairs per call (and never more than `max_items`), each statement only while the call's time budget lasts (`budget.py`), three failures in a row stop the rest (`evidence.STOP_AFTER_FAILURES`); only when `resume_from` is 0 | `path_agreement.check` |
+| The switch, and where the count is added (`validate_plan`; `semantic_model_draft` and `review_plan` with `validate=true`) | `server._path_agreement_on`, `server._with_path_agreement` |
+| The summary form (pairs that are a plain `same` become a count) and the next step for a pair that differs | `path_agreement.digest`, `evidence.summarize`, `evidence.next_steps` |
+| The words next to the inactive link (analyze, model), the cycles marked and sorted, the README lines, the review's findings | `path_agreement.annotate`, `path_agreement.mark_cycles`, `path_agreement.readme_lines`, `review.other_checks` |
+
+The statement for the shop's pair, T-SQL:
+
+```sql
+SELECT COUNT_BIG(*) AS rows_read,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS compared,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) AND (s.[customer_id] = q1.[customer_id]) THEN 1 ELSE 0 END) AS same,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND NOT (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS only_first,
+  SUM(CASE WHEN NOT (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS only_second
+FROM [shop].[orders] AS s LEFT JOIN [shop].[addresses] AS q1 ON s.[ship_to_id] = q1.[address_id]
+```
+
+Two parallel links read one table and join nothing: `s.[order_date_id] = s.[ship_date_id]`. A composite key compares
+every column (`s.[MANDT] = s.[MANDT] AND s.[KUNNR] = s.[KUNRG]`). No row value is ever written into a statement or an
+answer.
+
+### Using it: the shop
+
+On the synthetic shop (`fabric_backend/seed.py`, invented rows), with `orders.ship_to_id -> addresses` confirmed and
+`KRUSGRAPH_PATH_AGREEMENT=1` on the server, `validate_plan` answers (the `sql` field, given with `detail="full"`, is
+left out here; `tests/test_path_agreement.py` counts this example again):
+
+```json
+{"path_agreement": {
+  "summary": "1 pair of paths counted: 1 same, 0 mostly same, 0 differs; 0 not counted",
+  "pairs": [{
+    "id": "pair:orders>customers:customer_id|ship_to_id>addresses.customer_id",
+    "from": "orders", "to": "customers",
+    "first": ["orders.customer_id -> customers (R1)"],
+    "second": ["orders.ship_to_id -> addresses (confirmed)", "addresses.customer_id -> customers (R1)"],
+    "rows": 60, "compared": 60, "same": 60, "differs": 0, "only_first": 0, "only_second": 0,
+    "agreement": 1.0, "outcome": "same", "few_rows": true,
+    "inactive": ["addresses.customer_id -> customers"],
+    "reads": "On 60 of 60 rows with a value on both paths, orders reaches the same customers row either way. Fewer than 300 rows were compared.",
+    "next": "Nothing changes on its own. To make orders.ship_to_id -> addresses.customer_id -> customers active instead, pass confirmed=[{source: addresses, source_cols: [customer_id], target: customers}]; confirmed links rank first in the active set."
+  }],
+  "not_counted": [],
+  "limits": {"pairs_found": 1, "max_pairs": 20, "max_hops": 3, "max_tables": 4},
+  "note": "Counts over the whole tables at the moment of the call. Two values that are equal but missing in the target count as the same; the relationship check counts those as orphans."
+}}
+
+```
+
+Without the confirmed link the plan finds `orders.ship_to_id -> addresses` itself (rule R5, on the rows), the active
+set leaves that link inactive instead, and the count is the same 60 of 60.
+
+What to do with each outcome:
+
+- **`same`**: the inactive link is a shortcut. The model's README says it needs no USERELATIONSHIP and its column can
+  be hidden. Whether to switch which path is active is a person's choice (`next` gives the exact `confirmed`): the
+  same today is not the same for every future row, and the day an order ships to another customer's address, sales
+  per customer would follow the address without a word.
+- **`same` with `only_first` or `only_second` above 0**: one path reaches rows the other leaves empty; the README
+  suggests a combined column in gold (not built here).
+- **`mostly_same`**: look at the rows that differ (`sample_rows`) and record the decision in `review_plan`, which lists
+  the pair as a finding.
+- **`differs`**: a role, named from the inactive link's column (`ship_to`, `ship_date`). The README writes the two
+  ways Learn describes for role-playing dimensions
+  ([star schema guidance](https://learn.microsoft.com/en-us/power-bi/guidance/star-schema), "Role-playing dimensions";
+  [model relationships](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-relationships-understand),
+  "Make this relationship active"; both read 24 December 2026): a measure with USERELATIONSHIP over the inactive relationship, or a dimension table per
+  role when both roles filter one visual. Learn's star schema page offers a Power Query reference or a DAX calculated
+  table for that second table, while the
+  [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview) lists "Adding
+  multiple tables from the same data source table" as not supported in Power BI Desktop or web modeling; for a Direct
+  Lake model the role table would therefore be a gold view of its own. Not built in this round.
+- **`not_comparable`** or not counted: nothing is added.
+
+The summary form of `validate_plan` keeps every pair that is not a plain `same` and counts the rest
+(`same_left_out`); a pair that differs adds `semantic_model_draft` to `next_steps`. `analyze_schema` gets the same words
+only when it is passed counts, which the hosted tool does not do today.
+
+Not run in Fabric (docs/LIVE-TEST.md): the T-SQL against a SQL analytics endpoint, its capacity cost, and the Spark SQL
+form against a Databricks SQL warehouse. The thresholds 0.99 and 300 and the caps 3, 4 and 20 are choices, not
+measured on real data.
+
 ## Large schemas: time and answer size
 
 Measured on 26 October 2026 on synthetic schemas with 300 and 1 000 tables (`tests/test_compact_outputs.py::synth`:
@@ -308,6 +562,199 @@ stdio server.
 
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
+
+## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_CRITICAL_TABLES` (off by default; off, `analyze_schema` and `lineage` answer
+byte for byte as before). With it on, `analyze_schema` adds a `critical` block, and `lineage` adds
+`impact.schema_graph` when it is given a table (a `critical` summary without one). The code is
+`fabric_backend/critical.py`; the tests are `tests/test_graph2d_critical.py`. Metadata only: no data queries in
+`analyze_schema`; `lineage` makes the same plan as `plan_backend` (R5's counting queries included) when the switch is on.
+
+The question it answers: which tables and which relationships hold the schema together, and what falls apart if one of
+them goes (a table dropped, renamed or left out of a model; a relationship that the counts refute).
+
+### 1. The mathematics
+
+Read the plan as an undirected multigraph $G = (V, E)$: the vertices $V$ are the tables, and every relationship is an
+edge $\lbrace u, v \rbrace \in E$, read without its direction. Two relationships between the same two tables are two edges (a
+*parallel* edge); a self-reference such as `employees.manager_id -> employees` is a *self-loop* $\lbrace v, v \rbrace$, set aside
+because it connects nothing new. Let $c(G)$ be the number of connected components of $G$.
+
+**Definitions.**
+
+- An **articulation point** (cut vertex; a *bearing table*) is a vertex $v$ with $c(G - v) > c(G)$.
+- A **bridge** (a *bearing link*) is an edge $e$ with $c(G - e) > c(G)$.
+- A **biconnected component** (block) is a maximal connected subgraph that has no articulation point of its own. Two
+  edges are in the same block exactly when they lie on a common simple cycle, so the blocks partition $E$; a bridge is
+  a block with one edge.
+
+**Depth-first search and the low-link function.** Run a depth-first search (DFS) and number the vertices in the order
+they are discovered: $d(v) \in \lbrace 0, 1, \dots, |V| - 1 \rbrace$. The tree edges form a DFS forest; $T_v$ is the subtree under
+$v$ and $s(v) = |T_v|$ its size. In an undirected DFS every non-tree edge joins a vertex to one of its ancestors (a
+*back edge*); there are no cross edges. The low-link of $v$ is the earliest vertex that $T_v$ reaches with at most one
+back edge:
+
+$$
+\operatorname{low}(v) \;=\; \min\Big(\, d(v),\;\; \min_{\lbrace v,w \rbrace\ \text{back edge}} d(w),\;\; \min_{c\ \text{child of}\ v} \operatorname{low}(c) \Big)
+$$
+
+**The conditions.** For a vertex $u$ with a DFS child $c$:
+
+$$
+u \text{ is an articulation point} \iff
+\begin{cases}
+u \text{ is a root and has at least two children,} \\[2pt]
+u \text{ is not a root and } \exists\, c :\ \operatorname{low}(c) \ge d(u),
+\end{cases}
+$$
+
+$$
+\lbrace u, c \rbrace \text{ is a bridge} \iff \lbrace u, c \rbrace \text{ is a tree edge and } \operatorname{low}(c) > d(u).
+$$
+
+A non-tree edge is never a bridge: it closes a cycle with tree edges. A **parallel** edge between $u$ and its child $c$
+is a back edge from $c$ to $u$, so $\operatorname{low}(c) \le d(u)$ and neither copy is a bridge. That is why the code
+skips only the *edge* it came by (by its id), not every edge to the parent.
+
+**What is cut off.** If $u$ is a non-root articulation point in a component $K$, removing it leaves the pieces
+$T_c$ for every child $c$ with $\operatorname{low}(c) \ge d(u)$, of $s(c)$ tables each, and one more piece with the rest:
+
+$$
+n_{\text{rest}} \;=\; |K| - 1 - \sum_{c\,:\,\operatorname{low}(c) \ge d(u)} s(c).
+$$
+
+For a root, every child's subtree is a piece. Removing a bridge $\lbrace u, c \rbrace$ leaves two sides of $s(c)$ and $|K| - s(c)$
+tables. Krusgraph reports `cut_off` per table and per link: $|K| - 1 - \max(\text{piece})$ for a table and
+$\min(s(c),\, |K| - s(c))$ for a link, that is how many tables lose their connection to the largest part.
+
+**Why the conditions hold (sketch).** Take a non-root $u$ and a child $c$. Every edge that leaves $T_c$ is a back edge to
+an ancestor of $c$ (no cross edges). If $\operatorname{low}(c) \ge d(u)$, no such edge reaches above $u$, so every path
+from $T_c$ to the rest of $K$ passes through $u$: $u$ separates $T_c$. If instead every child has
+$\operatorname{low}(c) < d(u)$, each $T_c$ has an edge to a proper ancestor of $u$ and stays connected to the rest
+without $u$. A root has no ancestors, so its children's subtrees can only meet through it: it separates them exactly
+when it has two or more. For a tree edge $\lbrace u, c \rbrace$, it is the only edge leaving $T_c$ exactly when no back edge from
+$T_c$ reaches $u$ or above, that is $\operatorname{low}(c) > d(u)$.
+
+**Complexity.** Every vertex is pushed and popped once and every edge is looked at twice (once from each end), so the
+whole pass is
+
+$$
+O(|V| + |E|)
+$$
+
+in time and memory. The blocks come out of the same pass: tree and back edges are pushed on an edge stack, and when
+$\operatorname{low}(c) \ge d(u)$ the edges down to $\lbrace u, c \rbrace$ are popped as one block.
+
+**Facts × dimensions.** Here the direction counts. Let $\vec{G}$ have an arc $v \to w$ for every relationship from its
+many side $v$ to its one side $w$, parallel arcs kept. For a fact table $f$ and a dimension $d$, let $P(f, d)$ be the
+number of distinct directed paths from $f$ to $d$. On the acyclic part of what $f$ reaches it satisfies
+
+$$
+P(f, f) = 1, \qquad P(f, w) \;=\; \sum_{(v \to w) \in \vec{E}} P(f, v),
+$$
+
+evaluated in topological order (the reverse of the DFS post-order), $O(|V| + |E|)$ per fact table. A pair with
+$P(f, d) \ge 2$ is flagged: a filter on $d$ can reach $f$ along two routes (a date table used twice, or a customer reached
+both directly and through the order). An arc that closes a directed cycle is set aside, and the cell says
+`through_cycle`: its count is then a lower bound. The path shown is a shortest one (fewest relationships, breadth-first,
+ties by sorted names).
+
+### 2. How it is written in code
+
+All in `fabric_backend/critical.py`:
+
+- `tarjan(nodes, links)` is the iterative DFS. An explicit stack of `(vertex, id of the edge we came by)` and a cursor
+  `it[v]` into each sorted adjacency list replace recursion, so a chain of 5 000 tables runs (test
+  `test_a_long_chain_needs_no_recursion`). The lines that carry the mathematics:
+
+  ```python
+  if eid == pe:                      # skip only the edge we came by, not a parallel one
+      continue
+  if w not in disc:                  # tree edge: discover w, d(w) = len(order)
+      ...
+  elif disc[w] < disc[v]:            # back edge to an ancestor: low(v) <- d(w)
+      low[v] = min(low[v], disc[w])
+  ...                                # after the last neighbour of v, with u its parent:
+  low[u] = min(low[u], low[v])       # low(u) <- low(child)
+  size[u] += size[v]                 # s(u) = 1 + sum of s(child)
+  if low[v] > disc[u]:               # bridge condition
+      bridges.append(pe)
+  if low[v] >= disc[u]:              # u separates T_v: pop one block, record the piece (d(v), s(v))
+  ```
+
+  Because the DFS numbers $T_v$ consecutively, a piece is the slice `order[d(v) : d(v) + s(v)]`; no second search is
+  needed to name its tables.
+- `bearing(plan)` takes the edges from `graphs.edges` (the same sorted relationships `analyze_schema` reads), runs
+  `tarjan`, and turns the slices into `bearing_tables`, `bearing_links` (each with its pieces or sides, their table
+  counts and the first ten names), `blocks_with_cycles`, `self_references` and `isolated`.
+- `fact_dimensions(plan, roles)` takes the fact and dimension roles of `graphs.roles` and, per fact, a breadth-first
+  search for the shortest paths, an iterative DFS post-order, and the sum above over it.
+- `analyze(...)` builds the `critical` block (with `summary=True` the first ten of each list); `table_impact(plan,
+  table)` is what `lineage` adds for one table. `server.analyze_schema`, `server.lineage` and the stdio
+  `mcp_server.analyze_schema` call them only when `critical.enabled()`.
+
+Order is deterministic: tables sorted, adjacency lists sorted by (neighbour, edge id), results sorted by
+(`-cut_off`, name).
+
+### 3. How Krusgraph uses it, on the shop sample
+
+With the switch on, `analyze_schema` on the shop sample (`seed.schema("shop")`: 7 tables, 6 relationships, all R1)
+answers with these numbers, which `test_shop_numbers_in_the_docs` and `test_shop_low_link_trace_in_the_docs` recompute.
+
+The DFS starts at the first table by name and visits:
+
+| Table | $d(v)$ | $\operatorname{low}(v)$ | $s(v)$ |
+| --- | --- | --- | --- |
+| addresses | 0 | 0 | 7 |
+| customers | 1 | 1 | 6 |
+| audit_log | 2 | 2 | 1 |
+| orders | 3 | 3 | 4 |
+| order_items | 4 | 4 | 3 |
+| products | 5 | 5 | 2 |
+| categories | 6 | 6 | 1 |
+
+The shop graph is a tree ($|E| = |V| - 1 = 6$ and connected), so there is no back edge, $\operatorname{low}(v) = d(v)$
+everywhere, and all six relationships are bridges. The four bearing tables:
+
+| Bearing table | Pieces left (tables) | `cut_off` |
+| --- | --- | --- |
+| orders | 3 (addresses, audit_log, customers) and 3 (categories, order_items, products) | 3 |
+| customers | 4 (categories, order_items, orders, products), 1 (addresses), 1 (audit_log) | 2 |
+| order_items | 4 (addresses, audit_log, customers, orders) and 2 (categories, products) | 2 |
+| products | 5 and 1 (categories) | 1 |
+
+Check one by the formula: `orders` has $d = 3$, $|K| = 7$, one child `order_items` with
+$\operatorname{low} = 4 \ge 3$ and $s = 3$, so $n_{\text{rest}} = 7 - 1 - 3 = 3$: two pieces of 3, and
+`cut_off` $= 6 - 3 = 3$. The bearing links begin with `order_items.order_id -> orders` and
+`orders.customer_id -> customers` (3 tables cut off each), then `order_items.product_id -> products` (2).
+
+The matrix: 3 fact tables (audit_log, order_items, orders) and 4 dimensions (addresses, categories, customers,
+products) give 5 reached pairs, each by one path; `order_items` reaches `customers` by
+`order_items.order_id -> orders`, `orders.customer_id -> customers`. `addresses` is reached by no fact table: it points
+at `customers`, nothing points at it.
+
+**With one more relationship.** Confirm `orders.ship_to_id -> addresses` (as in the live shop, where R5 finds it) and
+the picture changes, which `test_shop_with_ship_to_closes_a_cycle_and_two_paths` checks. The DFS order stays the same,
+but `orders` now has a back edge to `addresses` ($d = 0$), so
+$\operatorname{low}(\text{orders}) = \operatorname{low}(\text{customers}) = 0$. The block {addresses, customers, orders} with 3 relationships is a cycle, so
+`orders.customer_id -> customers` and `addresses.customer_id -> customers` stop being bearing (4 bearing links are
+left), `customers` now cuts off only `audit_log`, and the matrix flags two pairs:
+
+$$
+P(\mathrm{orders}, \mathrm{customers}) = \underbrace{1}_{\text{direct}} + \underbrace{1}_{\text{via addresses}} = 2,
+\qquad P(\mathrm{order\_items}, \mathrm{customers}) = P(\mathrm{orders}, \mathrm{customers}) = 2.
+$$
+
+What to do with the answer: a bearing link that rests on a weak rule (R2, R3, R4) is a good first thing to count with
+`validate_plan`, because if the counts refute it, a whole piece of the schema loses its connection; a bearing table is
+one to keep in a model; and a pair reached by more than one path is where a semantic model can only keep one of the
+routes active (see "The counts decide which relationships are active" above). `lineage` with `table=orders` adds the
+same pieces under `impact.schema_graph`, next to the Fabric items that build on the table.
+
+On a synthetic plan of 320 tables and 482 relationships, `test_300_tables_in_bounded_time_and_deterministic` bounds
+the `critical` block at 10 seconds in this sandbox and checks that two runs give the same answer; a larger schema is best read with
+`detail="summary"`, which lists the first ten of each.
 
 ## Evidence state, coverage and one time budget per call (round n226, 12 November 2026; unit tests only)
 
@@ -366,7 +813,11 @@ is a count; none returns a row value.
   neither (`rowguid`) is listed, not taken. When no single column is taken, the first two, three and four columns are
   counted together and the shortest unique combination is the key; never every column of the table (that says only
   that no row repeats) and never a combination with a column that is unique alone. A client column that leads the
-  table is part of the key.
+  table is part of the key, and so is a company column (`CONO` in Infor M3, `DATAAREAID` in Dynamics 365 Finance and
+  Operations; from general knowledge) that leads the table, is never NULL and repeats in the rows (round CK1): M3's
+  `OOHEAD` is keyed by `CONO` + `ORNO` even where `ORNO` alone is unique. A company column unique alone (the company
+  table itself) is the key alone, as before. R6 then links on the company column and the number on both sides, as it
+  does with the client column. No name rule reads a company column: a plan without rows is unchanged. (Infor M3 and Dynamics 365 are trademarks of their owners; Krusgraph is independent.)
 - **R6, a link from the rows.** For a column the names left ambiguous, an unlinked column named like a reference, a
   table's own key column that another key is named as (a subtype), a link by name whose column another key is also
   named as, and then other unlinked text columns: the values are looked up in the single-column keys of the same type
@@ -501,6 +952,212 @@ Since round n25 the pack's joins on a unique column and joins valid on a date (`
 `KNA1.KUNNR`, `LIPS.VGBEL`+`VGPOS` → `VBAP`, `BSEG.HKONT` → `SKB1.SAKNR`, `CVI_CUST_LINK.CUSTOMER` → `KNA1.KUNNR`, `BUT050.PARTNER1`/`PARTNER2` → `BUT000`. Without keys the name rules find nothing:
 no SAP table has an `id` or `<table>_id` column. `python tests/test_sap_inference.py` prints the table; the numbers are
 asserted in that test. Schemas without SAP tables plan exactly as before (the golden tests are unchanged).
+
+## More than two tables: the join tree (round GRAPH2a, 24 December 2026; unit tests only, not run in Fabric)
+
+`join_path` answers for two tables: the shortest and the safest chain of relationships between them. A report rarely
+asks about two: "quantity by customer and product category" touches `customers`, `products` and `categories`, and
+none of them is linked to another directly. With the operator switch `KRUSGRAPH_JOIN_TREE=1` (off by default), `join_path`
+takes `tables=[...]`; the tables to connect are `start`, `end` and `tables` together, and with three or more the
+answer is the cheapest **join tree** over the plan, the SQL that joins along it, its **grain**, and where it would
+repeat rows. With two tables, or with the switch off, the answer is byte for byte the one above (with the switch off
+the tool's parameters are as before, and a `tables` argument is ignored like any argument the tool does not have).
+
+This section has three parts: the mathematics, how it is written in the code, and how Krusgraph uses it, with a worked
+example on the synthetic shop whose numbers a test recomputes (`tests/test_graph2a_join_tree.py`).
+
+### 1. The mathematics
+
+**The graph.** The plan is a graph $G = (V, E)$: the tables are the nodes $V$, $n = |V|$, and each relationship is an
+edge $e = \lbrace u, v \rbrace \in E$, $m = |E|$, with its many side and its one side. Each edge carries the certainty $w(e) \in (0, 1]$
+of the rule that found it (declared or confirmed $1.0$, checked against the rows $0.9$, R1 $0.8$, R2 $0.6$, R3 and R4
+$0.5$) and the cost
+
+$$c(e) = \frac{1}{w(e)}, \qquad c(H) = \sum_{e \in E(H)} c(e) \quad \text{for a subgraph } H .$$
+
+This is the same cost as the safest path of `join_path`: a declared link costs $1$, an R1 link $1.25$, an R4 link
+$2$. The distance $\delta(u, v)$ is the cost of the cheapest path from $u$ to $v$ (Dijkstra), $\delta(u, v) = \infty$
+when none exists.
+
+**The Steiner tree problem.** Given the tables asked, the *terminals* $K \subseteq V$ with $k = |K|$, find
+
+$$T^{*} = \operatorname*{arg\,min} \Big\lbrace\, c(T) \;:\; T \subseteq G \text{ is a tree},\ K \subseteq V(T) \,\Big\rbrace.$$
+
+The tree may pass through tables nobody asked for, the *Steiner nodes* $V(T) \setminus K$. Two special cases are
+familiar: $k = 2$ is the shortest path, and $K = V$ is the minimum spanning tree. In general the problem is NP-hard
+(it is one of Karp's 21 NP-complete problems, 1972), but only in $k$: for a fixed number of terminals it is solved
+exactly in time polynomial in $n$.
+
+**Dreyfus–Wagner (1971).** For $X \subseteq K$ and a node $v$, let $S(X, v)$ be the cost of the cheapest tree that
+connects $X \cup \lbrace v \rbrace$. Then
+
+$$S(\lbrace t \rbrace, v) = \delta(t, v),$$
+
+$$S(X, v) = \min_{u \in V} \Big[\, \delta(v, u) + \min_{\emptyset \neq X' \subsetneq X} \big( S(X', u) + S(X \setminus X', u) \big) \Big] \qquad (|X| \ge 2),$$
+
+and for any $q \in K$ the answer is $c(T^{*}) = S(K \setminus \lbrace q \rbrace,\ q)$.
+
+*Why it holds.* Take a cheapest tree for $X \cup \lbrace v \rbrace$ and walk from $v$ along the tree until the first node $u$ that
+is a terminal or has degree at least three (if $v$ itself has degree two or more, $u = v$). The walk is a path, so it
+costs at least $\delta(v, u)$. At $u$ the rest of the tree falls into at least two subtrees, which split $X$ into a
+nonempty $X'$ and the nonempty rest (when $u \in X$, $X' = \lbrace u \rbrace$ and $S(\lbrace u \rbrace, u) = 0$). Each subtree connects its
+part of $X$ with $u$, so it costs at least $S(X', u)$ or $S(X \setminus X', u)$. The right-hand side is therefore at
+most the cheapest tree; it is also at least it, because every term is the cost of a connected subgraph containing
+$X \cup \lbrace v \rbrace$, and a connected subgraph contains a spanning tree that costs no more.
+
+*Cost.* There are $2^{k-1}$ subsets of $K \setminus \lbrace q \rbrace$; over all of them, the pairs $(X, X')$ with
+$X' \subsetneq X$ number at most $3^{k-1}$ (each terminal is in $X'$, in $X \setminus X'$ or outside $X$). With all
+distances computed first (Dijkstra from every node, $O(n m + n^2 \log n)$), the inner minimum costs $O(3^k n)$ in all
+and the outer minimum $O(2^k n^2)$:
+
+$$O\big(3^{k} n + 2^{k} n^{2} + n m + n^{2} \log n\big).$$
+
+Krusgraph computes the outer minimum as a Dijkstra run per subset instead of a minimum over all $u$ (the variant of
+Erickson, Monma and Veinott, 1987): the inner minimum at each $u$ is the starting distance of $u$, and the Dijkstra adds
+the cheapest $\delta(v, u)$. That gives the same values in
+
+$$O\big(3^{k} n + 2^{k} (m + n \log n)\big),$$
+
+without the table of all distances. For $k = 8$ tables over $n = 300$ that is $3^7 \cdot 300 = 656\,100$ split
+evaluations and $2^7 = 128$ Dijkstra runs.
+
+**Fewer tables before the exact search.** Every node $v$ of a cheapest tree is joined to each terminal $t$ by a path in
+that tree, so $\delta(t, v) \le c(T^{*})$. With any tree $T$ already found,
+
+$$v \in V(T^{*}) \;\Longrightarrow\; \max_{t \in K} \delta(t, v) \;\le\; c(T^{*}) \;\le\; c(T),$$
+
+so the exact search runs only over the nodes within $c(T)$ of every terminal, where $T$ is the approximate tree below.
+
+**The 2-approximation (Kou, Markowsky and Berman, 1981).** (1) Build the complete graph on $K$ with edge weights
+$\delta(s, t)$, the *metric closure*. (2) Take its minimum spanning tree $M$. (3) Replace each edge of $M$ by a cheapest
+path in $G$. (4) Take a minimum spanning tree of the union and (5) remove, again and again, any leaf that is not a
+terminal. With $\ell$ the number of leaves of $T^{*}$,
+
+$$c(T_{\mathrm{KMB}}) \;\le\; 2\Big(1 - \frac{1}{\ell}\Big)\, c(T^{*}) \;\le\; 2\Big(1 - \frac{1}{k}\Big)\, c(T^{*}).$$
+
+*Why it holds.* Double every edge of $T^{*}$: the result has an Euler tour of cost $2\,c(T^{*})$ that passes every
+node of $T^{*}$, every terminal included. Its $\ell$ leaves cut the tour into $\ell$ stretches from leaf to leaf;
+leaving out the dearest stretch (its nodes are visited elsewhere on the tour) leaves a walk of cost at most $(1 - 1/\ell) \cdot 2\,c(T^{*})$ that still visits every
+terminal. Visiting the terminals in the order of that walk is a path in the metric closure, and by the triangle
+inequality for $\delta$ it costs no more than the walk. A path through all terminals is a spanning tree of the closure,
+so $c(M)$ is at most that. Steps (3) to (5) never add cost: the paths may share edges (counted once), and a spanning
+tree and the removal of leaves only drop edges. Every leaf of $T^{*}$ is a terminal (a Steiner leaf could be cut off
+for less), so $\ell \le k$.
+
+**Ties.** Let $T$ be the exact tree. If another tree $T' \neq T$ has the same cost, then $T'$ is not a proper subtree of
+$T$ (costs are positive), so some edge $e$ of $T$ is not in $T'$, and the cheapest tree of $G - e$ costs $c(T)$ again.
+So searching once more with each edge of $T$ left out finds whether $T$ is the only cheapest tree, and at least one
+other when it is not.
+
+**The grain and doubled rows.** Orient each edge from its many side to its one side. Joining along an edge in that
+direction matches a row with at most one row on the other side (the one side's key is unique); joining against it
+matches a row with every row that refers to it. For a node $r$ of the tree:
+
+$$r \text{ is the grain of } T \iff \text{every edge of } T, \text{ walked away from } r, \text{ goes many} \to \text{one}.$$
+
+Then every row of the join is one row of $r$ with at most one row of each other table, so the join has at most $|r|$
+rows and repeats none of them (an inner join drops the rows whose reference finds nothing). The grain is unique: on the
+path from $r$ to another node $r'$ the edges point away from $r$, so walked from $r'$ the first one goes one $\to$ many.
+Count, for each node, the edges whose one side it is: a tree with $N$ nodes has $N - 1$ edges, so if no node is the
+one side of two edges, exactly one node is the one side of none, every edge points away from it, and it is the grain.
+So a tree without a grain has a node $p$ that is the one side of two edges, from tables $A$ and $B$. A row $x$ of $p$ is then
+joined with all $|A_x|$ rows of $A$ and all $|B_x|$ rows of $B$ that refer to it,
+
+$$|A_x| \cdot |B_x| \ \text{rows for } x, \qquad \text{so} \qquad \sum_{\text{join}} a = \sum_{y \in A} a(y)\, |B_{p(y)}|$$
+
+for an amount $a$ of $A$ in the join of $A$, $p$ and $B$: each row of $A$ counts once per row of $B$ that shares its
+$p$ row. A table's rows can repeat in the join exactly when it is not the grain, and the answer says so for each table
+with amount columns.
+
+### 2. How it is written in the code
+
+All of it is in `fabric_backend/join_tree.py`, plain Python, no data read, deterministic.
+
+| Step | Function | What it does |
+| --- | --- | --- |
+| Graph and costs | `Graph.__init__` | Nodes are the tables in name order. Each relationship costs `round(1 / graphs.certainty(r), 4)`, kept as an integer of 1/10 000 (`UNIT`), so equal trees compare equal exactly. Between two tables only the cheapest link is kept; equally cheap ones (sold-to and payer) are ordered by the words of `role`, then by name, and listed under `also`. |
+| Distances | `Graph.dijkstra` | Multi-source Dijkstra with a heap ordered by (distance, node index) and strict improvement only, so the same plan gives the same tree. |
+| Exact | `dreyfus_wagner` | `S[X]` for the subsets of all terminals but the last; each unordered split once (the part with the lowest terminal); `split[X][v]` is the inner minimum; the Dijkstra from those values is the outer minimum; `rebuild` walks the back pointers; an `assert` checks that the rebuilt tree costs exactly `S[full][q]`. |
+| Approximate | `kmb`, `_spanning`, `_prune` | Metric closure from the terminals' Dijkstra runs, Kruskal on it in (distance, names) order, each edge expanded to its shortest path, Kruskal on the union, non-terminal leaves cut. |
+| Choice | `tree` | Terminals not connected over the key joins are tried again with the plan's conditional links (cost plus `CONDITIONAL_EXTRA` = 2); still not connected is an error that names the groups. Exact when `k <= EXACT_TERMINALS` (8) and at most `EXACT_TABLES` (300) tables are within the approximate tree's cost of every terminal; otherwise approximate. More than `MAX_TERMINALS` (30) is an error. |
+| Ties | `tree`, `_rank` | One more exact search per tree edge with that edge left out (`banned=`); the trees found are ordered by: a grain exists, the words of `role`, fewer conditional links, the sorted list of their links. |
+| Grain, doubled rows | `grain`, `_first_down`, `_answer` | Breadth first from a table: the first one-to-many step names where its rows repeat. The fan-out check per pair of tables asked reuses `paths.fan_out` on the tree path between them. |
+| SQL | `_sql` | `FROM` the grain (or the first table asked), then `JOIN` in breadth-first order, so every `ON` refers to a table joined before it; a conditional link's condition is in its `ON` (`paths._extra_on`). |
+| The tool | `answer` | With the switch off or two tables: `paths.join_path`, unchanged. `server.join_path` and `mcp_server.join_path` register the variant with `tables` only when `join_tree.on()` at start. |
+
+The heart of the exact search, the recurrence as code:
+
+```python
+for X in range(1, full + 1):                      # subsets of the terminals but the last, smaller ones first
+    ...
+    for v in nodes:                               # the inner minimum: split X at v
+        best[v] = min(S[s1][v] + S[X ^ s1][v] for s1 in subs)
+    S[X], back[X] = g.dijkstra({v: best[v] for v in nodes if best[v] < INF}, allowed, banned)   # + delta(v, u)
+cost = S[full][q]
+```
+
+### 3. How Krusgraph uses it
+
+With `KRUSGRAPH_JOIN_TREE=1` on the server (hosted or local), an agent or a person asks `join_path` with
+`start="customers"`, `end="products"` and `tables=["categories"]` (and, on the hosted server, the workspace and the
+source as for any plan).
+
+**Worked example (the synthetic shop, without rows read).** The shop's six relationships are all R1, certainty $0.8$,
+cost $1.25$. The terminals are $K = \lbrace \texttt{categories}, \texttt{customers}, \texttt{products} \rbrace$, $k = 3$. Distances
+from two of them:
+
+| $v$ | `categories` | `products` | `order_items` | `orders` | `customers` | `addresses` | `audit_log` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| $\delta(\texttt{categories}, v)$ | 0 | 1.25 | 2.5 | 3.75 | 5 | 6.25 | 6.25 |
+| $\delta(\texttt{customers}, v)$ | 5 | 3.75 | 2.5 | 1.25 | 0 | 1.25 | 1.25 |
+
+With $q = \texttt{products}$ and $X = \lbrace \texttt{categories}, \texttt{customers} \rbrace$, the split at each $u$ is
+$S(\lbrace \texttt{categories} \rbrace, u) + S(\lbrace \texttt{customers} \rbrace, u)$, which is $5$ for every table on the chain from
+`categories` to `customers` and $7.5$ for `addresses` and `audit_log`. The answer is
+
+$$S(X, \texttt{products}) = \min_u \big[\, 5 + \delta(u, \texttt{products}) \big] = 5 + 0 = 5 = 4 \times 1.25 ,$$
+
+the tree `customers ← orders ← order_items → products → categories` with two Steiner tables, `orders` and
+`order_items`. The approximate tree costs 5 as well, and 5 of the 7 tables are within 5 of all three terminals, so the
+exact search runs over those 5. Leaving out each of the 4 links in turn gives no other tree of cost 5. Every link,
+walked away from `order_items`, goes many → one, so the grain is `order_items`: one row per order line, and its
+`quantity` is not repeated. The answer (cut):
+
+```json
+{"tree": {"algorithm": "exact (Dreyfus-Wagner)", "cost": 5.0, "links": 4, "through": ["order_items", "orders"],
+          "ties": "none: no other tree of the same cost"},
+ "grain": {"table": "order_items"},
+ "amounts": [{"table": "order_items", "columns": ["quantity"], "repeated": false}]}
+```
+
+```sql
+SELECT TOP (100) t3.[customer_id] AS [customers_customer_id], t2.[product_id] AS [products_product_id], t4.[id] AS [categories_id]
+FROM [shop].[order_items] AS t0
+JOIN [shop].[orders] AS t1 ON t0.[order_id] = t1.[order_id]
+JOIN [shop].[products] AS t2 ON t0.[product_id] = t2.[product_id]
+JOIN [shop].[customers] AS t3 ON t1.[customer_id] = t3.[customer_id]
+JOIN [shop].[categories] AS t4 ON t2.[category_id] = t4.[id]
+```
+
+**Where totals would repeat.** `tables = {audit_log, orders, customers}` gives the tree
+`audit_log → customers ← orders`, cost $2 \times 1.25 = 2.5$, with no grain: `customers` is the one side of both links,
+so each order is joined to every audit event of its customer. The answer gives the SQL, and `fan_out` names
+`customers`, the two branches, and what to do instead: sum each side to the key of `customers` first and join the sums.
+
+**Measured against an answer key.** `examples/graph_map_measure/trees.py` asks the hosted tool offline (the rows in
+SQLite, no Fabric) 16 questions of three or four tables on the shop, the mill and the SAP sample, whose trees, grains
+and fan-out tables were written by hand in `questions_trees.json` before the script ran. The tree, the grain and the
+fan-out are those of the key in 15 of 16. The one that differs, `shop-t03`, asks for the cities of the *customer's*
+addresses; with the rows read, the plan also has `orders.ship_to_id → addresses` (R5), and the tree over it costs 4.5
+against 5 through `customers`, so the answer is the ship-to address. The cheapest tree is cheapest by certainty, not by
+meaning. Over `synth(300)` (300 tables, 806 relationships), 18 random sets of 3 to 8 tables (seed 7): the
+approximate tree cost more than the exact one in 10, at most $1.2308$ times as much (20 against 16.25 for 7 tables),
+inside the bound $2(1 - 1/7) \approx 1.71$. `results_trees.json` has every number.
+
+**What the tree cannot know.** Which of two equally cheap trees or links your question means (the answer says
+`ties` or `choose`; `role=` picks), whether a cheaper tree means what you mean (shop-t03 above), and how many rows the
+join returns: no row is read for the tree. A grain says rows do not repeat; it does not say that every reference finds
+its row (`validate_plan` counts that).
 
 ## Rerunning
 

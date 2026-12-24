@@ -89,7 +89,7 @@ REGISTER: tuple[Claim, ...] = (
           "docs/TRUST.md", "are never written to disk or logs",
           "tests/test_security.py::test_tokens_and_secrets_never_reach_logs_or_stdout", "", "2026-11-21", "U"),
     Claim("E13", "The on-behalf-of token cache never shares tokens between users.",
-          "docs/TRUST.md", "Tokens from Claude's sign-in are held in memory only",
+          "docs/TRUST.md", "are held in memory only, keyed by a hash",
           "tests/test_security.py::test_on_behalf_of_cache_never_shares_tokens_between_users", "", "2026-11-21", "U"),
     Claim("E14", "A usage record holds no content: no user id, no IP address, no names, queries or results.",
           "docs/TRUST.md", "Each tool call leaves one usage record",
@@ -104,7 +104,7 @@ REGISTER: tuple[Claim, ...] = (
           "", "2026-11-21", "U"),
     Claim("E17", "A refresh-token retry within 60 seconds gets the same answer; after the window an old token ends the "
                  "sign-in.",
-          "docs/TRUST.md", "Refresh tokens for MCP clients other than Claude rotate at every use",
+          "docs/TRUST.md", "Refresh tokens for clients that sign in at `/mcp/connect` rotate at every use",
           "tests/test_refresh_rotation.py::test_after_the_window_the_old_token_ends_the_line_as_before",
           "", "2026-11-21", "U"),
     Claim("E18", "Signed-in tool calls are rate-limited per organisation, and a refusal costs nothing.",
@@ -161,7 +161,7 @@ REGISTER: tuple[Claim, ...] = (
           "| 18 | `create_semantic_model` |", "2026-10-29", "S"),
     Claim("E27", "create_report: shop_report opened in the Fabric portal with data; a report of the same name is left "
                  "alone.",
-          "docs/MISSING-EVIDENCE.md", "Gustav opened `shop_report` in the Fabric portal",
+          "docs/MISSING-EVIDENCE.md", "the founder opened `shop_report` in the Fabric portal",
           "tests/test_create_report.py::test_a_report_of_that_name_is_left_alone",
           "| 39 | `create_report` |", "2026-10-30", "S"),
     Claim("E28", "A Lovable app read shop_api live (orders, customers and the ship-to address).",

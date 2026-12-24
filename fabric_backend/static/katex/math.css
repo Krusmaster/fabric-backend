@@ -1,0 +1,20 @@
+/* MATH1: the typeset formulas of the docs (fabric_backend/math_render.py). KaTeX's own styles are katex.min.css next to
+   this file; this file only places them on the docs pages. Colours come from the site's tokens, so both themes work. */
+.math-display{margin:18px 0;padding:14px 12px;overflow-x:auto;overflow-y:hidden;text-align:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);-webkit-overflow-scrolling:touch}
+/* a shadow at an edge where the formula goes on (scroll shadows: the covers move with the content, the shadows stay) */
+.math-display{background:linear-gradient(to right,var(--card) 30%,transparent),linear-gradient(to left,var(--card) 30%,transparent) 100% 0,
+  radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.16),transparent),radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.16),transparent) 100% 0;
+  background-color:var(--card);background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;
+  background-attachment:local,local,scroll,scroll}
+.math-display:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.math-display .katex-display{display:table;min-width:100%;margin:0 auto;padding:2px 0}
+/* a numbered equation keeps room for its number on both sides, so a wide formula scrolls instead of running under it */
+.math-display .katex-html:has(>.tag){padding:0 3.4em}
+.prose .katex{font-size:1.08em}
+.prose .math-display .katex{font-size:1.16em}
+.prose p .katex,.prose li .katex{white-space:normal}
+.prose td .katex{white-space:nowrap}
+.math-raw{white-space:pre-wrap}
+@media (max-width:640px){.prose .math-display .katex{font-size:1.02em}.math-display{padding:12px 8px}
+  .math-display .katex-html:has(>.tag){padding:0 2.6em 0 .4em}}

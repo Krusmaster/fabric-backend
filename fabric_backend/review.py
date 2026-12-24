@@ -27,6 +27,9 @@ from . import counts as _counts
 FORMAT = "krusgraph-review"
 VERSION = 1
 REVIEW = ("proposed", "accepted", "rejected", "open")
+# SKIP1: the reason on an item /app holds out of its build because the person left it open ("Skip for now");
+# workload_api.apply_review names it as the reason the item was left out, not "rejected in the review".
+HELD_OPEN = "skipped for now: the build leaves it out until you decide"
 CHECK = ("not_checked", "passed", "failed", "stale")
 CHECK_SCOPE = "one counting query over the whole table (validate_plan); counts only, no values"
 
@@ -308,6 +311,43 @@ def change_block(changes: list, previous: dict | None = None) -> dict:
             "since_previous": _changes.since(before, listed)}
 
 
+def proposed_questions(plan: Plan, snap: dict, asked: set[str] | frozenset = frozenset()) -> list[dict]:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys and no link, so no fact table, an empty gold and no
+    suggestion, and the editor offered no way to add a link): the links the rows proposed but did not apply (plan.proposed;
+    R6, and R5 where the rows fit several tables) as questions in the same form as an ambiguous column, so the editor's
+    "It points to ..." sends the link as confirmed and the next review builds on it. One question per column, its reasons
+    (the counts) after the question; a column already asked about is left alone. Not asked about: an R5 candidate the
+    rows did not support or did not count, a column that is its table's whole key (one table may extend the other), and
+    a link that holds only after a conversion."""
+    by: dict[tuple[str, str], list[dict]] = {}
+    for x in getattr(plan, "proposed", None) or []:
+        if len(x.get("source_cols") or []) != 1 or len(x.get("target_cols") or []) != 1:
+            continue
+        if not (x.get("rule") == "R6" or str(x.get("reason", "")).startswith("the rows fit")):
+            continue
+        if x.get("kind") in ("own key", "conversion"):
+            continue                                   # two keys alike (one table may extend the other), or a join that needs a cast
+        if [c.lower() for c in plan.keys.get(x["source"], ([], ""))[0]] == [x["source_cols"][0].lower()]:
+            continue                                   # the column is its table's whole key: a one-to-one, not a reference
+        src, col, tgt = x["source"], x["source_cols"][0], x["target"]
+        if src not in snap["tables"] or tgt not in snap["tables"] or "." in src or "." in tgt:
+            continue
+        if [c.lower() for c in plan.keys.get(tgt, ([], ""))[0]] != [x["target_cols"][0].lower()]:
+            continue                                   # the editor's choice links to the target's own one-column key
+        by.setdefault((src, col), []).append(x)
+    out = []
+    for (src, col), xs in sorted(by.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1].lower())):
+        about = f"{src}.{col}"
+        if about in asked:
+            continue
+        targets = list(dict.fromkeys(x["target"] for x in xs))
+        reasons = "; ".join(f"{x['target']} ({x.get('rule')}): {str(x.get('reason', '')).replace('?', '')}" for x in xs)
+        out.append({"about": about, "proposed": [x["confirmed"] for x in xs],
+                    "question": f"Which table does {src}.{col} refer to: {' or '.join(targets)}? Proposed from the rows, not "
+                                f"applied: {reasons}. Add it with confirmed, or leave it unlinked."})
+    return out
+
+
 def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
     qs = []
     for a in plan.ambiguous:
@@ -315,6 +355,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
             qs.append({"about": f"{a['table']}.{a['column']}",
                        "question": f"Which table does {a['table']}.{a['column']} refer to: {' or '.join(a['candidates'])}? "
                                    f"Add it with confirmed, or leave it unlinked."})
+    qs += proposed_questions(plan, snap, {q["about"] for q in qs})
     for t in plan.keyless:
         if t in snap["tables"]:
             qs.append({"about": key_id(t), "question": f"Does {t} have a key? The rules found none; give one with keys, "
@@ -326,7 +367,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
 
 
 # ------------------------------------------------------------------ WB13: what needs a person's decision ------------
-# Gustav's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
+# The founder's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
 # does, with the same evidence. One rule decides which items need a person, here, for both cards and for the next steps
 # (next_rules.py): a link whose check failed or went stale, a link found by a weaker rule (a synonym, a code column or
 # the values alone, NEEDS_PERSON_RULES), and an item a person left open. A link the names prove (R0-R3, the SAP pack)
@@ -362,7 +403,7 @@ def why_decide(it: dict) -> str:
         return "Some rows point at nothing, so a person decides whether the link is right."
     if c.get("status") == "stale":
         return "The tables changed since the check, so the old count no longer counts."
-    return {"R4": "Only a synonym of the name links it, so a person confirms it.",
+    return {"R4": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it.",
             "R5": "A code column, linked by counting its values in the rows, so a person confirms it.",
             "R6": "Linked by its values alone (every value was found), so a person confirms it."}.get(
         str(it.get("rule")), "A person left it open.")
@@ -408,6 +449,14 @@ def other_checks(checks: dict | None) -> dict:
                               "failed": st.count("failed") + st.count("warning"), "not_counted": st.count("not_counted")}
     if amounts:
         out["header_amounts"] = {"checked": len(amounts), "repeat_on_every_line": amounts.count("failed")}
+    if checks.get("path_agreement"):                                  # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
+        pairs = checks["path_agreement"].get("pairs") or []
+        out["path_agreement"] = {
+            "counted": len(pairs), **{o: sum(1 for e in pairs if e.get("outcome") == o) for o in ("same", "mostly_same", "differs")},
+            "not_counted": len(checks["path_agreement"].get("not_counted") or []),
+            "findings": [{"id": e["id"], "outcome": e["outcome"], "compared": e["compared"], "differs": e["differs"],
+                          **({"role": e["role"]} if e.get("role") else {}), "reads": e["reads"]}
+                         for e in pairs if e.get("outcome") in ("mostly_same", "differs")]}
     return out
 
 
@@ -438,6 +487,9 @@ def attention(review: dict) -> list[str]:
         if c.get("status") == "stale":
             out.append(f"Check is stale ({c.get('stale_because')}): {_what(it)}; run the checks again.")
     out += _open_counts(review)
+    for f in ((review.get("other_checks") or {}).get("path_agreement") or {}).get("findings", []):   # GRAPH2b
+        said = "mostly the same row" if f["outcome"] == "mostly_same" else f"a second meaning (role {f.get('role', '')})"
+        out.append(f"Two paths, {said}: {f['id']}: {f['reads']} Record what it means in decisions.")
     if review.get("findings"):                                        # SR5
         from . import sap_review as _sap_review
         out += _sap_review.lines(review["findings"])
@@ -504,6 +556,11 @@ def markdown(review: dict) -> str:
                   "| --- | --- | --- | --- | --- |"]
         lines += [f"| {x['sentence'].replace('|', '/')} | {x['number']} | {x['source']} | {x['review']} | "
                   f"{(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
+    if review.get("document_links"):                                  # APDL2: the links between documents, read-only
+        from . import document_links as _DL
+        lines += [""] + _DL.review_section(review["document_links"])
+        while lines and lines[-1] == "":
+            lines.pop()
     sp = review.get("since_previous")
     if sp:
         ch = sp["changes"]

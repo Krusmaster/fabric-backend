@@ -67,7 +67,7 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
             checked_on: str | None = None, owners: dict | None = None, names: dict | None = None,
             created_ids: set[str] | None = None, tenant_tags: list[dict] | None = None,
             tags_readable: bool = True, workspace_tags: list[dict] | None = None, include: set[str] | None = None,
-            source_id: str | None = None, model_item: dict | None = None) -> dict:
+            source_id: str | None = None, model_item: dict | None = None, about: dict | None = None) -> dict:
     """The whole answer for one plan. `items`: the Fabric items the products live in, as read now
     ({id, displayName, type, description, tags}); `created_ids`: the ones this Krusgraph item (or tool) built; `tenant_tags`:
     GET /v1/tags as read now; with tags_readable=False (List Tags needs Tag.Read.All, which the apps do not hold) the
@@ -76,7 +76,7 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
     are offered, unticked, in `optional`. W3: `model_item`, the Krusgraph item as listed now ({id, displayName,
     type, description}): its description says which data product it holds and what it built (writes.model_writes)."""
     created_ids = set(created_ids or ())
-    got = _cards.cards(p, schema, source, validation, checked_on, owners, names)
+    got = _cards.cards(p, schema, source, validation, checked_on, owners, names, **({"about": about} if about else {}))
     products = got["products"]
     ev = page_evidence(validation, [{"name": c["name"], "tables": c["tables"]} for c in products], checked_on)
     label = source or schema
@@ -87,7 +87,7 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
     include = set(include or ())
     if products:
         for it in items:
-            # ED3 (Gustav: the preview wrote onto the source shop_lh, in its own workspace): the source is never this
+            # ED3 (the founder: the preview wrote onto the source shop_lh, in its own workspace): the source is never this
             # data product's, whatever its description carries; it is offered unticked, like any item not built here
             built = _writes.ours(it, created_ids) and (not source_id or it.get("id") != source_id)
             w, k, m = _writes.item_writes(workspace_id, it, texts, tag_names, pool, created_ids, built)
@@ -106,6 +106,9 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
                                                                             built_names)) + writes
     missing_tags = sorted({m["tag"] for m in missing}, key=str.lower)
     hand = _handover.build(products, schema, label, missing_tags, ev, tags_readable)
+    if about and products:                             # DPO1: the About lines and each product's contract, one file
+        from .. import product_about as _pa
+        hand["files"]["handover/data-product.md"] = _pa.handover_markdown(products, products[0]["about"], _cards.day_words)
     n_desc = sum(1 for w in writes if w["field"] == "description")
     n_tags = sum(1 for w in writes if w["field"] == "tags")
     summary = (f"{len(products)} data product card(s); as you: {n_desc} description(s) and tags on {n_tags} item(s) to "

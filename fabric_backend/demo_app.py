@@ -556,7 +556,7 @@ class Session:
                   "summary": (validation["summary"] if validation else "No rows to check: a columns list gives the plan only."),
                   "findings": findings,
                   "open": len(open_findings), "note": "Counts over the whole tables now. Accepting a suggestion is your decision; nothing here calls it verified."}
-        self._cache = {"verdict": verdict(src, p, validation), "source": {"kind": src.kind, "label": src.label, "schema": p.schema.schema, "dialect": src.dialect, "has_data": src.has_data,
+        self._cache = {"verdict": verdict(src, p, validation, suggestions=suggestions), "source": {"kind": src.kind, "label": src.label, "schema": p.schema.schema, "dialect": src.dialect, "has_data": src.has_data,
                                   "tables": len(p.schema), "notes": src.notes},
                        "plan": _plan_json(p, src, {"confirmed": self.confirmed}),
                        "analysis": {"summary": analysis["summary"], "roles": analysis["roles"], "areas": analysis["areas"],
@@ -628,9 +628,19 @@ VERDICT_TITLES = {ENOUGH: "Enough to start", KNOWLEDGE: "We need your knowledge 
 _ACCESS_WORDS = ("login failed", "permission", "denied", "not authorized", "18456", "(229)", "(916)", "cannot open database")
 
 
-def verdict(src: Source | None, p: Plan | None, validation: dict | None = None, error: str | None = None) -> dict:
+def _listed(xs: list[str], n: int = 6) -> str:
+    return ", ".join(xs[:n]) + (f" and {len(xs) - n} more" if len(xs) > n else "")
+
+
+def verdict(src: Source | None, p: Plan | None, validation: dict | None = None, error: str | None = None,
+            suggestions: dict | None = None) -> dict:
     """What step 1 ends with: one headline in one of five states and the items behind it, each naming what is missing
-    and what would supply it. `error` is a failed connect (an access problem when the database says so)."""
+    and what would supply it. `error` is a failed connect (an access problem when the database says so).
+
+    LINK1: "Enough to start" only when every table is linked to another and no column that looks like a reference is
+    left unlinked or ambiguous (graphs.unlinked_references); otherwise the headline says plainly what is not linked.
+    `suggestions` (suggest_relationships' answer, with counts when rows were read) names the candidates the values
+    support for those columns: candidates a person decides on, never links."""
     items: list[dict] = []
 
     def add(state: str, text: str) -> None:
@@ -668,15 +678,32 @@ def verdict(src: Source | None, p: Plan | None, validation: dict | None = None, 
         if len(p.schema) < 2:
             add(MATERIAL, "a second table: one table has no relationships to map. Ask for the tables the question is about "
                           "(for example the orders and their lines, the invoices and the customers).")
+        from .graphs import unlinked_references
+        refs = unlinked_references(p)
+        if refs:
+            add(KNOWLEDGE, "which table these columns point at: " + _ref_words(refs, suggestions)
+                + ". They look like references, and no rule linked them.")
         bad = [k["table"] for k in (validation or {}).get("keys", []) if not k["verdict"].startswith(("unique", "empty"))]
         if bad:
             add(KNOWLEDGE, "the real key of " + ", ".join(bad[:6]) + ": the key the names suggest has duplicates or NULLs in the rows.")
     blockers = [i for i in items if i["state"] in (ACCESS, UNSUPPORTED)] if p is None else []
     if p is not None and len(p.schema) >= 2 and p.relationships:
         has = "with rows to count" if src is not None and src.has_data else "from names only"
-        headline = {"state": ENOUGH, "title": VERDICT_TITLES[ENOUGH],
-                    "text": f"{len(p.schema)} tables and {len(p.relationships)} relationships to start from, {has}."
-                            + (" The items below are what to ask about next." if items else "")}
+        open_ = []
+        if alone:
+            open_.append(f"{len(alone)} table(s) linked to no other table ({_listed(alone)})")
+        if refs:
+            open_.append(f"{len(refs)} column(s) that look like references not linked ({_listed([e['table'] + '.' + e['column'] for e in refs])})")
+        if p.ambiguous:
+            open_.append(f"{len(p.ambiguous)} column(s) that could point at two tables ({_listed([a['table'] + '.' + a['column'] for a in p.ambiguous])})")
+        if open_:                                                  # LINK1: never "enough" while links are missing
+            headline = {"state": KNOWLEDGE, "title": VERDICT_TITLES[KNOWLEDGE],
+                        "text": f"{len(p.schema)} tables and {len(p.relationships)} relationships so far, {has}, but not everything "
+                                "is linked: " + "; ".join(open_) + ". The items below say what to ask about."}
+        else:
+            headline = {"state": ENOUGH, "title": VERDICT_TITLES[ENOUGH],
+                        "text": f"{len(p.schema)} tables and {len(p.relationships)} relationships to start from, {has}."
+                                + (" The items below are what to ask about next." if items else "")}
     elif items:
         order = [ACCESS, UNSUPPORTED, MATERIAL, KNOWLEDGE]
         first = sorted(blockers or items, key=lambda i: order.index(i["state"]))[0]
@@ -684,6 +711,28 @@ def verdict(src: Source | None, p: Plan | None, validation: dict | None = None, 
     else:
         headline = {"state": MATERIAL, "title": VERDICT_TITLES[MATERIAL], "text": "nothing connected yet."}
     return {"headline": headline, "items": items, "states": list(VERDICT_TITLES.values())}
+
+
+def _ref_words(refs: list[dict], suggestions: dict | None) -> str:
+    """Each unlinked reference-like column, with the candidate the values support when suggest_relationships counted
+    one (90 % or more of its values in the target's key): "orders.ship_to_id (addresses?; candidate from the values:
+    addresses.address_id, 60 of 60 rows with a value found, for you to decide)"."""
+    best: dict[tuple[str, str], dict] = {}
+    for s in (suggestions or {}).get("candidates", []):
+        ev = s.get("evidence") or {}
+        k = (s["source"], s["source_cols"][0].lower())
+        if len(s["source_cols"]) == 1 and ev.get("inclusion") is not None and ev["inclusion"] >= 0.9 and k not in best:
+            best[k] = s
+    out = []
+    for e in refs[:6]:
+        s = best.get((e["table"], e["column"].lower()))
+        words = f"{e['table']}.{e['column']} ({' or '.join(e['targets'][:3])}?"
+        if s:
+            ev = s["evidence"]
+            words += (f"; candidate from the values: {s['target']}.{s['target_cols'][0]}, {ev['matched']} of "
+                      f"{ev['rows_with_value']} rows with a value found, for you to decide")
+        out.append(words + ")")
+    return ", ".join(out) + (f" and {len(refs) - 6} more" if len(refs) > 6 else "")
 
 
 def _note(src: Source, text: str) -> None:

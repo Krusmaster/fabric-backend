@@ -1,6 +1,6 @@
 """FIX1: the schemas of a lakehouse added in the workload editor, wherever the picker's ids point.
 
-Gustav's test (14 December 2026): a lakehouse added from another workspace than the item answered "no
+The founder's test (14 December 2026): a lakehouse added from another workspace than the item answered "no
 lakehouse/warehouse/SQL database named or with id '<id>' in workspace '<id>'". The engine looked only in the workspace
 the request named, through the typed routes, and read every answer other than 200 as "not there". Now
 (workload_api._locate) a miss on an id asks Fabric what the id is in that workspace (any type; a SQL analytics endpoint

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// WB10 (Gustav's live test in Fabric, 18 Nov 2026): the Data product page's pipeline line when no pipeline was built
+// WB10 (the founder's live test in Fabric, 18 Nov 2026): the Data product page's pipeline line when no pipeline was built
 // (#62), the Data Factory card when the silver notebook is built (#63), and the Data Science starter's Dry run then
 // Create (#64). The review is the engine's own answer on the synthetic shop schema (w13Review.fixture.json).
 import React from "react";

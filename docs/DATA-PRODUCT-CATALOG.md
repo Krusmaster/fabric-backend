@@ -8,7 +8,7 @@ business keys). The mapping of the packs' tables to it rests on the packs, and t
 and synthetic demos (docs/PACKS.md). Nothing here has been verified on a customer system. Where a table outside a pack
 is named below (in "What is missing"), it is named from general knowledge and has not been checked.
 
-The goal, in Gustav's words: "Vi vill kunna ge rekommendationer på dataprodukter för alla tabeller som kan tänkas
+The goal, in the founder's words: "Vi vill kunna ge rekommendationer på dataprodukter för alla tabeller som kan tänkas
 finnas". The way there is to start from the data products a business usually wants and the keys that make them
 unique, map the systems' raw tables to them, and only then (next round) suggest products for tables nobody has mapped.
 

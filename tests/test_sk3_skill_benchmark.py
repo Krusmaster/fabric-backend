@@ -4,6 +4,7 @@ by rules, which gold joins and which general rules it states; and the skill has 
 
 No network and no model: the client is the scripted replay, and the Anthropic SDK is never imported.
 """
+from tests.changelog_text import changelog_text
 import importlib.util
 import json
 import re
@@ -251,7 +252,7 @@ def test_direct_lake_and_filter_direction_are_stated_with_their_sources_and_thei
 
 
 def test_the_docs_and_the_changelog_name_the_round():
-    assert "Round SK3" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "Round SK3" in changelog_text()
     doc = (ROOT / "docs" / "DATA-ARCHITECTURE-SKILL.md").read_text(encoding="utf-8")
     assert "model-hygiene.md" in doc and "SK3" in doc and "--coverage" in doc
     manifest = json.loads((ROOT / "plugin" / "krusgraph-data-architecture" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))

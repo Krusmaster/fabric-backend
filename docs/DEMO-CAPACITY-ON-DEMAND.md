@@ -128,7 +128,7 @@ az containerapp update -n "$APP" -g "$RG" --set-env-vars "KRUSGRAPH_DEMO_CAPACIT
 
 The idle job does not need it.
 
-## Operator steps (Gustav, once)
+## Operator steps (the founder, once)
 
 No id belongs in this repository; fill in your own. All of it is in `deploy/demo-capacity-job.sh`, which prints the
 commands without `--apply` and runs them with it:

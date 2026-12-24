@@ -1,4 +1,5 @@
 """n38: /check, the engine in the visitor's browser (Pyodide) on files that are never uploaded."""
+import codecs as _codecs
 import io
 import re
 import json
@@ -12,12 +13,23 @@ from starlette.testclient import TestClient
 
 from fabric_backend import browser_check as bc, pages
 
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_sample_gives_map_findings_and_the_five_states():
     r = bc.analyze("sample")
-    assert r["verdict"]["headline"]["title"] == "Enough to start"
+    # LINK1: orders.ship_to_id looks like a reference and no rule links it, so the shop is not "enough" yet; the headline
+    # says what is open, and the item names the candidate the values support, for a person to decide
+    assert r["verdict"]["headline"]["title"] == "We need your knowledge about"
+    assert r["verdict"]["headline"]["text"] == ("7 tables and 6 relationships so far, with rows to count, but not everything is linked: "
+                                                "1 column(s) that look like references not linked (orders.ship_to_id). The items below say what to ask about.")
+    assert any("orders.ship_to_id (addresses?; candidate from the values: addresses.address_id, 60 of 60 rows with a value found, "
+               "for you to decide)" in i["text"] for i in r["verdict"]["items"])
     assert r["verdict"]["states"] == ["Enough to start", "We need your knowledge about", "Missing material:", "Missing access:", "Not supported yet:"]
     assert len(r["tables"]) == 7 and all(x["rule"] for x in r["relationships"])
     checks = {f["check"] for f in r["findings"]}
@@ -85,7 +97,9 @@ def test_the_examples_report_each_engine_step_with_its_time(kind):
     assert [e["step"] for e in events] == ["read", "keys", "relationships", "validate", "suggest", "domains", "findings"]
     assert all(isinstance(e["ms"], int) and e["detail"] for e in events)
     assert events[1]["tables"] == r["tables"] and events[2]["relationships"] == r["relationships"]
-    assert events[-1]["result"] == r and r["verdict"]["headline"]["title"] == "Enough to start"
+    # LINK1: "Enough to start" only where every table is linked and no reference-like column is left unlinked
+    assert events[-1]["result"] == r and r["verdict"]["headline"]["title"] == (
+        "We need your knowledge about" if kind in ("sample", "sap", "crm", "sap_sd") else "Enough to start")
 
 
 def test_the_salesforce_erp_link_is_found_only_in_the_rows():
@@ -197,7 +211,7 @@ def test_in_a_browser_no_request_carries_the_files(site):
     assert not r["leaks"] and not r["foreign"] and not r["errors"], r
     assert all(x.startswith("GET ") for x in r["requests"]), r["requests"]
     assert r["page_fetch"] == "blocked"
-    assert "orphan" in r["files_text"] and "Enough to start" in r["sample_text"] and "amount_level" in r["sample_text"]
+    assert "orphan" in r["files_text"] and "We need your knowledge about" in r["sample_text"] and "ship_to_id" in r["sample_text"] and "amount_level" in r["sample_text"]
     assert r["steps"][:2] == ["Python runtime", "The engine"] and "validate_plan: counted in the rows" in r["steps"]
     assert r["steps_while_running"] == 0, "with reduced motion the steps appear only when the run is done"
     assert r["crm_suggested_edges"] == 1 and r["sap_text"].count("SAP pack") > 0
@@ -251,7 +265,7 @@ def test_in_a_browser_no_request_carries_the_files(site):
     # n73: the finding first: the state line, the most important finding and the folded list under the status line and
     # before the map; the engine's steps folded under the map. Four findings since n71: the keyless audit_log, the
     # suggestion, the synthetic total that doubles, and products.list_price over order_items
-    assert r["folded"] == {"open": False, "summary": "Show all 4 findings", "line": "Enough to start · 4 things to check", "order": True, "findingsInside": True}
+    assert r["folded"] == {"open": False, "summary": "Show all 4 findings", "line": "We need your knowledge about · 4 things to check", "order": True, "findingsInside": True}
     fs = r["first_screen"]
     assert (fs["width"], fs["height"]) == (1280, 720) and 0 <= fs["verdictTop"] and fs["topFindingBottom"] <= fs["height"], fs   # seen without scrolling at 1280 px
     assert fs["mostImportant"].startswith("Most important: ") and fs["mapTop"] > fs["verdictBottom"], fs
@@ -275,7 +289,7 @@ def test_in_a_browser_no_request_carries_the_files(site):
     assert items["Download ontology"]["desc"] == ("For Microsoft's Ontology Playground (RDF/XML): 7 entity types with their columns and 6 relationships, "
                                                   "the rule in each description; no row values. Open it there with Import / Export.")
     assert items["Download evidence report"]["status"] == ["These files are drafts for you to review."] == items["Download ontology"]["status"]
-    assert "Gustav tried" not in r["sample_text"] and "Gustav tried" not in (ROOT / "fabric_backend/static/check.js").read_text()
+    assert _r("Thfgni gevrq") not in r["sample_text"] and _r("Thfgni gevrq") not in (ROOT / "fabric_backend/static/check.js").read_text()
     # n78: four example buttons at 375 and 1280 px, none outside the viewport, and Subscription billing runs to the end
     for w in ("375", "1280"):
         bl = r["billing"][w]
@@ -468,22 +482,11 @@ def test_in_a_browser_the_mascot_hops_while_loading_and_the_drafts_download_with
 def test_the_start_page_fetches_the_engine_ahead_only_when_asked_and_check_then_uses_the_cache(tmp_path):
     """n49: a pointer on a link to /check fetches Pyodide and the engine ahead; /check afterwards asks the server for
     none of them again (counted in the server's own access log)."""
-    import socket, sys as _sys, time, urllib.request
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    log = (tmp_path / "access.log").open("w")
-    proc = subprocess.Popen([_sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)],
-                            env=os.environ | {"PRODUCT_NAME": "Krusgraph"}, cwd=ROOT, stdout=log, stderr=log)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
+    from live_server import live_server
+    # FLAKE2: the port is this test's from bind to stop (tests/live_server.py); the access log is the server's own
+    with live_server({"PRODUCT_NAME": "Krusgraph"}, site=False, access_log=tmp_path / "access.log") as base:
         out = subprocess.run(["node", str(ROOT / "tests/check_prefetch_browser.js"), base] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=300)
-    finally:
-        proc.terminate(); proc.wait(timeout=10); log.close()
     assert out.returncode == 0, out.stderr[-2000:]
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert not r["errors"], r["errors"]
@@ -508,7 +511,9 @@ def test_the_start_page_policy_allows_only_the_engine_and_privacy_says_when_it_i
     # the policy is the other pages'
     src = csp.split("connect-src ", 1)[1].split(";", 1)[0].split()
     assert src == ["testserver/static/pyodide/", "testserver/check/engine.zip", "testserver/demo/plan.json"] and "connect-src 'self'" not in csp
-    assert csp.replace("connect-src " + " ".join(src), "connect-src 'self'") == client.get("/start").headers["content-security-policy"]
+    # YT1: and the demo film's player host, framed only after a click (tests/test_yt1_home_youtube.py)
+    assert csp.replace("connect-src " + " ".join(src), "connect-src 'self'").replace("; frame-src https://www.youtube-nocookie.com", "") \
+        == client.get("/start").headers["content-security-policy"]
     assert 'data-check-prefetch="/static/pyodide/pyodide.mjs ' in r.text and f"/check/engine.zip?v={pages.check_vars()['CHECK_ENGINE_V']}" in r.text
     assert client.get("/start").headers["content-security-policy"].count("connect-src 'self'") == 1
     privacy = client.get("/privacy").text

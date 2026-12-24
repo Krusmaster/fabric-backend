@@ -35,14 +35,14 @@ def _fabric(monkeypatch, p, schema):
 
 
 @pytest.fixture
-def sap(monkeypatch):
+def sap(monkeypatch, no_live_model, no_workspace_items):
     schema, _execute = sap_demo.sqlite()
     p = plan(schema)
     return p, _fabric(monkeypatch, p, p.schema.schema)
 
 
 @pytest.fixture
-def shop(monkeypatch):
+def shop(monkeypatch, no_live_model, no_workspace_items):
     p = plan(seed.schema("shop"))
     return p, _fabric(monkeypatch, p, "shop")
 

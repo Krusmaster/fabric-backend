@@ -1,4 +1,4 @@
-"""Round WB15: Gustav's second phone test of 19 November 2026 (claude.ai Android, about 390 px, dark mode, demo / demo_lh /
+"""Round WB15: the founder's second phone test of 19 November 2026 (claude.ai Android, about 390 px, dark mode, demo / demo_lh /
 dbo, the SAP order-to-cash tables). His verdict: "several boxes replacing each other: a new Krusgraph box after every
 choice. And you don't see the mascots, and there is honestly a lot of unnecessary information."
 
@@ -24,7 +24,7 @@ option each, chosen by the start tool); Check has run the map, the row check and
 them in one line each, the map under Details; one "Dry run everything" button runs the three dry runs; after Create a
 closing step offers Open in Fabric, Add a source and Schedule it. Every step fits 390 x 800, the dry run included.
 
-ED1 (Gustav's editor test of 21 November 2026, which showed the editor's six old steps Source, Keys and links, Choose,
+ED1 (the founder's editor test of 21 November 2026, which showed the editor's six old steps Source, Keys and links, Choose,
 Dry run, Built, Data product beside this card's five) pins one set of names on purpose: the Fabric editor's step row
 says the same five words as this card, and Data product is the result shown after Create, not a step of its own
 (test_ed1_the_editor_and_this_card_name_the_same_five_steps).
@@ -240,7 +240,7 @@ def test_a_new_card_from_typed_text_continues_from_the_shared_state(monkeypatch)
     a = json.loads(server.start(**B, step="decide", plan={"decisions": [{"item": VBAP, "review": "rejected"}]}))
     assert a["found"]["decisions"][0]["state"] == "rejected"
     b = json.loads(server.start(**B, step="dry_run"))            # Claude's call: no plan in its arguments
-    assert b["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
+    assert b["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected; the next steps leave it out."]
     assert b["step"]["n"] == 4 and b["seq"] > a["seq"]
 
 
@@ -358,8 +358,8 @@ def test_ed1_the_editor_and_this_card_name_the_same_five_steps():
     editor = re.findall(r'"([^"]+)"', words)
     card = [sf.SHORT[k] for k in sf.KEYS]
     assert editor == card == ["Your data", "Check", "Decide", "Dry run", "Create"]
-    # five rows in the editor's step row, each labelled from STEP_WORDS; Data product is shown under Create's step
+    # five rows in the editor's step row, each labelled from STEP_WORDS; Data product and (LC3) Lifecycle are shown under Create's step
     assert len(re.findall(r"\{ view: \"\w+\", label: STEP_WORDS\[\d\]", steps)) == 5
-    assert 'label: STEP_WORDS[4], also: ["product"]' in steps
+    assert 'label: STEP_WORDS[4], also: ["product", "lifecycle"]' in steps
     for old in ("Source", "Keys and links", "Choose", "Built", "Data product"):
         assert not re.search(rf'label: "{old}"', steps), old

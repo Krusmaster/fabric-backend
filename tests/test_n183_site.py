@@ -46,15 +46,17 @@ def test_the_diagram_is_a_data_flow_in_the_founders_order(client, path):
     order = [box.index(c) for c in ('class="off-in"', 'class="off-src"', 'class="off-engine"', 'class="off-built"')]
     assert order == sorted(order)
     assert "Choose how you work" in box and "Your tables in Fabric" in box and "One Krusgraph engine" in box
-    assert "Keys and links, checked against your rows" in box and ">Built in Fabric<" in box
-    src = re.findall(r"<li>([^<]+?) <span", box[box.index('class="off-src"'):box.index('class="off-engine"')])
+    assert ">Built in Fabric<" in box
+    fig = box[:box.index("</figure>")]                              # TRIM1: no small print in the picture itself
+    assert "Keys and links, checked against your rows" not in fig and "off-src-st" not in fig
+    assert "Data passes" not in fig and "off-pic-for" not in fig
+    src = re.findall(r"<li>([^<]+?)</li>", box[box.index('class="off-src"'):box.index('class="off-engine"')])
     assert src == ["Lakehouse", "Warehouse", "SQL database"]        # n206: from tool_status.SOURCES (test_n206_home_tidy.py)
-    built = re.findall(r"<li>([^<]+?) <span class=\"off-src-st\">", box[box.index('class="off-built"'):box.index("</figure>")])   # n224: each with its status
+    built = re.findall(r"<li>([^<]+?)</li>", box[box.index('class="off-built"'):box.index("</figure>")])   # TRIM1: names only
     assert built == ["Semantic model", "Report", "Ontology", "API for GraphQL", "Pipeline and notebooks", "Data agent",
                      "App (Rayfin, preview)", "Data product"]
-    # each product keeps its "Data passes:" line
-    ways = box[box.index('class="off-ways"'):box.index('class="off-src"')]
-    assert ways.count('<span class="off-k">Data passes:</span>') == 4
+    # TRIM1: where the data passes is said once per product in the words under the diagram
+    assert box.count("Data passes:") == 4
     # the words, for screen readers, in a collapsed <details> under the diagram
     det = re.search(r'<details class="off-words">\s*<summary id="offering-words-h" class="off-words-h">The diagram in words</summary>'
                     r'(.*?)</details>', box, re.S)
@@ -87,8 +89,8 @@ def test_home_keeps_hero_diagram_short_guide_and_demo_and_one_status_line(client
     # n196: the short guide and the status line left the home page; the status is in every page's footer, the guide on
     # /docs and /choose (tests/test_n196_home_film.py)
     assert 'id="which"' not in main and 'id="status"' not in main
-    order = [main.index(m) for m in ('class="hero"', 'id="demo"', 'id="offering"')]
-    assert order == sorted(order)
+    order = [main.index(m) for m in ('class="hero"', 'id="offering"')]
+    assert order == sorted(order) and 'id="demo"' not in main          # HOME2: the guided demo's card left the home page
     foot = h[h.index('<footer class="site-footer">'):]
     assert 'Krusgraph is a preview service. <a href="/docs#tool-reference">The tools</a>' in foot     # n234
     choose = _plain(client.get("/choose").text)
@@ -139,10 +141,10 @@ def test_each_product_card_has_its_3d_mascot_and_our_own_symbol_with_alt_text(cl
     box = _box(client.get("/choose").text)
     pics = re.findall(r'<span class="off-pic mascot-only"><span class="off-pic-fig" role="img" aria-label="([^"]+)">'
                       r'<img class="off-pic-img" src="(/static/mascots/(?:onto|thinker|builder)\.webp)" width="56" height="56" alt=""[^>]*>'
-                      r'<svg class="off-pic-prop" [^>]*>(.*?)</svg></span><span class="off-pic-for" aria-hidden="true">([^<]+)</span>',
+                      r'<svg class="off-pic-prop" [^>]*>(.*?)</svg></span></span>',
                       box, re.S)
-    assert [f for *_, f in pics] == ["for Fabric", "for Claude", "for Lovable", "Open Source"]
-    for (label, src, body, _f), w in zip(pics, offering.WAYS):
+    assert len(pics) == 4 and "off-pic-for" not in box                 # TRIM1: no caption under the figure
+    for (label, src, body), w in zip(pics, offering.WAYS):
         kind = offering.PICTURES[w["key"]][0]
         assert label.endswith(w["name"]) and label.startswith(kind.capitalize()) and " with " in label, label
         assert src == offering.render_src(kind)
@@ -152,7 +154,9 @@ def test_each_product_card_has_its_3d_mascot_and_our_own_symbol_with_alt_text(cl
 
 
 def test_no_third_party_logo_file_or_mark_next_to_the_mascots_or_our_logo(client):
-    names = [p.name.lower() for p in STATIC.rglob("*") if p.is_file()]
+    # AGT1: the founder's decision of 21 December 2026 puts the tools' logos beside the headings of their pages under /docs/connect;
+    # they live in static/tool-logos/ only (tests/test_agt1_connect_agents.py keeps them off every other page)
+    names = [p.name.lower() for p in STATIC.rglob("*") if p.is_file() and "tool-logos" not in p.parts]
     assert not [n for n in names if re.search(r"microsoft|anthropic|claude|lovable|fabric-logo|copilot", n)], names
     for path in ("/", "/choose"):
         box = _box(client.get(path).text)

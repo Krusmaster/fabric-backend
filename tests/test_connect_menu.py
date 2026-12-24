@@ -4,16 +4,13 @@ copy, Lovable under it, "Other clients" closed at the bottom (VS Code, then Curs
 no address printed; each copy button puts its client's address, the question or the admin note on the clipboard."""
 import json
 import os
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 
 import pytest
 
 from test_browser import CHROMIUM, ROOT, _playwright_available
 from fabric_backend import pages
+from live_server import live_server
 
 pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
 ENV = {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
@@ -23,24 +20,12 @@ ENV = {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mc
 
 @pytest.fixture(scope="module")
 def report():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=os.environ | ENV,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server(ENV) as base:
         out = subprocess.run(["node", str(ROOT / "tests" / "connect_browser.js"), base] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=300)
         assert out.returncode == 0, out.stderr[-2000:]
         return json.loads(out.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 @pytest.fixture(scope="module")
@@ -75,6 +60,7 @@ def test_the_menu_by_keyboard(report, note, width):
     msg = c["IT: Copy the message"]["clip"]
     assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in msg and msg.rstrip().endswith("[your name]")
     assert c["IT: Copy the subject"]["clip"].startswith("Approval request: Krusgraph")
+    assert c["IT: Copy the link"]["clip"].startswith("https://login.microsoftonline.com/organizations/adminconsent?client_id=")   # ONB1
     assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in note          # the admin note of other pages
     cd = report["consent" + width]
     assert cd["clip"] == pages.FIRST_QUESTION and cd["wide"] <= int(width) and cd["next"].startswith("Next step")

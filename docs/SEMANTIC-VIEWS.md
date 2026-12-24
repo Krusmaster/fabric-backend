@@ -19,7 +19,7 @@ by the same writer, with Fabric's constraints applied; the file is unchanged.
 
 - `version: 0.2.0.dev0` and `name`, and one model `description`.
 - One dataset per table of the plan: `name` (the table name), `source` (`schema.table`) and a `description` with the
-  table's role in the plan's graph and its key with the rule (K0-K5, R0-R5 or SAP pack).
+  table's role in the plan's graph and its key with the rule (K0–K6, R0–R6 or SAP pack).
 - The relationships of the semantic model draft's active set (`semantic_model.active_set`, the same call). With
   `validate_plan`'s counts (the tool's default, `validate=true`), the counts decide that set, as in BL51. A semantic view
   has no inactive relationships, so the inactive ones are listed in the answer under `not_in_view_inactive`, each with

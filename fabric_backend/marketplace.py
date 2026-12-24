@@ -421,6 +421,11 @@ class MemoryStore:
         with self._lock:
             return [dict(r) for (p, _), r in sorted(self.rows.items()) if p == pk][:limit]
 
+    def delete(self, pk: str, rk: str) -> bool:
+        """SU2: removes one row (a deletion request); False when there was none."""
+        with self._lock:
+            return self.rows.pop((pk, rk), None) is not None
+
 
 class TableStore:
     """Azure Table Storage with the managed identity (Entra authorization, x-ms-version 2019-02-02), the same
@@ -478,6 +483,15 @@ class TableStore:
             params = {**params, "NextPartitionKey": npk, "NextRowKey": nrk or ""}
         return out
 
+    def delete(self, pk: str, rk: str) -> bool:
+        """SU2: Delete Entity with If-Match * (whatever its version); False when there was no such row."""
+        r = self.http("DELETE", self._url(pk, rk), headers={**self._headers(), "If-Match": "*"}, timeout=4)
+        if r.status_code == 404:
+            return False
+        if r.status_code not in (200, 202, 204):
+            raise MarketplaceError(f"the table answered HTTP {r.status_code}", r.status_code)
+        return True
+
 
 class Subscriptions:
     """The rows: per tenant (best active subscription first) and per webhook operation (idempotency)."""
@@ -501,6 +515,11 @@ class Subscriptions:
     def active(self, tid: str) -> bool:
         row = self.tenant(tid)
         return bool(row and row.get("status") in ACTIVE)
+
+    def forget(self, tid: str) -> None:
+        """APBUY1: the next read of this tenant's row goes to the store."""
+        with self._lock:
+            self._cache.pop(tid.lower(), None)
 
     def record(self, tid: str, subscription_id: str, fields: dict, at: str = "") -> dict:
         """Merge one subscription's fields into its tenant's row. `at` (the operation's timeStamp) keeps an older
@@ -627,7 +646,17 @@ def features(tid: str | None) -> set[str]:
     be read raises, and the check then refuses the paid feature for that call (never the free ones)."""
     if not tid:
         return set()
-    return {"*"} if store().active(tid) else set()
+    subs = store()
+    if subs.active(tid):
+        return {"*"}
+    row = subs.tenant(tid, cached=False)          # APBUY1: a "no" is read again, so a fresh purchase counts at once
+    return {"*"} if row and row.get("status") in ACTIVE else set()
+
+
+def forget(tid: str | None) -> None:
+    """APBUY1: drop the process's cached row of one tenant, if a store has been built (never builds one)."""
+    if tid and _subs is not None:
+        _subs.forget(tid)
 
 
 def term_fields(sub: dict) -> dict:
@@ -891,8 +920,23 @@ def _ways() -> dict:
     from .registration import effective
     v = pages._vars()
     if effective():
-        return {"fabric": FABRIC_TUTORIAL, "assistant": "/mcp/connect", "address": v["CONNECT_URL"], "registration": True}
-    return {"fabric": FABRIC_TUTORIAL, "assistant": "/start#step-3", "address": v["CLAUDE_URL"], "registration": False}
+        out = {"fabric": FABRIC_TUTORIAL, "assistant": "/mcp/connect", "address": v["CONNECT_URL"], "registration": True}
+    else:
+        out = {"fabric": FABRIC_TUTORIAL, "assistant": "/start#step-3", "address": v["CLAUDE_URL"], "registration": False}
+    if app_way_on():                                     # APMKT1: the third way, while KRUSGRAPH_APP_OPEN is on
+        from .guided_app import PATH
+        out["browser"] = PATH
+    return out
+
+
+def app_way_on() -> bool:
+    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, on unless set
+    "off": APOPEN1), the same switch that opens /app's reading to every signed-in work account."""
+    from .guided_app import open_to_all
+    return open_to_all()
+
+
+WAYS = ("fabric", "assistant", "browser")               # APMKT1: "browser" is offered only while app_way_on()
 
 
 def _copy(field_id: str, value: str, label: str, button: str, primary: bool = False) -> str:
@@ -942,6 +986,13 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
         f'<form method="post" action="{GUIDE_PATH}" class="ctas">{hidden}<input type="hidden" name="step" '
         f'value="way_chosen"><input type="hidden" name="way" value="{way}"><button type="submit" class="btn {kind}">'
         f'{label}</button></form>')
+    browser = "" if "browser" not in w else f"""
+<div class="guide-card"><h4>In the browser</h4>
+<p>Find the relationships in your data for free; create with a subscription or trial. Sign in at
+<a href="{e(w["browser"])}">{e(w["browser"])}</a> with your Microsoft work account: Krusgraph leads you through the
+workspace, the source, the schema and the check against your rows, then Decide and a dry run, with buttons, with your
+own Fabric rights. Create runs only after you have seen the dry run and said yes.</p>
+{way_form("browser", "Open Krusgraph in the browser", "secondary")}</div>"""
     return f"""<section class="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Get started</h2>
 <p>Three steps from here to a check on your own tables. You can come back to this list later at
@@ -968,7 +1019,7 @@ permissions only: every call runs as the signed-in person, with that person's ow
 published to yours, choose <strong>+ New item</strong>, then <strong>Krusgraph</strong>, in a workspace on a Fabric
 capacity; until then, your administrator follows <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on Krusgraph
 for your organisation</a>.</p>
-{way_form("fabric", "Add the Krusgraph item", "secondary")}</div>
+{way_form("fabric", "Add the Krusgraph item", "secondary")}</div>{browser}
 </div></li>
 <li id="step-3"><h3>Check your own tables</h3>
 <p>In the Krusgraph item: choose a source, then <strong>Check</strong>. In your assistant: type
@@ -1029,9 +1080,11 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
         ("Quantity", e(str(quantity))), ("Status", e(status) + (" (free trial)" if f["free_trial"] else "")),
         ("For the organisation (tenant id)", f"<code>{e(beneficiary or 'not named')}</code>"),
         ("Subscription", e(str(sub.get("name") or "")) or "<span class=\"muted\">no name</span>")))
+    from .app_subscribe import back_link_html                      # APBUY1: back to the dry run in /app
+    back = back_link_html() if _may_activate(signed_in_tid, sub) and signed_in_tid != MSA_TENANT else ""
     if activated:
         lede = "Activated. Your organisation can now create items in Fabric with Krusgraph."
-        action = guide
+        action = back + guide
     elif status == "PendingFulfillmentStart":
         lede = "Check the details, then activate. Microsoft starts billing when the subscription is activated."
         action = f"""<form method="post" action="{ACTIVATE_PATH}" class="ctas">
@@ -1040,7 +1093,7 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
 <p class="muted">Activating is the only thing this button does; nothing is created in Fabric.</p>"""
     elif status == "Subscribed":
         lede = "This subscription is active; there is nothing to activate."
-        action = guide
+        action = back + guide
     else:
         lede = f"This subscription is {e(status)}; it cannot be activated from here."
         action = """<p>Manage it in the Azure portal or Microsoft 365 Admin Center. <a href="/support">Get help</a>.</p>"""
@@ -1059,7 +1112,7 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
 {other}{action}
 <p class="muted tiny">Billing, invoices and payment are handled by Microsoft; this page never asks for
 payment details. Krusgraph keeps the tenant id, the subscription's state and which steps of the list are done, nothing
-about who did them.</p>""", cookies=cookies, script=bool(guide) and action == guide)
+about who did them.</p>""", cookies=cookies, script=bool(guide) and action == back + guide)
 
 
 class _HideQuery(logging.Filter):
@@ -1144,8 +1197,9 @@ def trial_line(tid: str, store) -> str:
         return ""
     ends = str((row or {}).get("trial_ends") or "")
     if not ends:
-        return ('<p class="muted">Your organisation\'s trial starts with its first sign-in in your assistant or in the '
-                'Krusgraph item.</p>')
+        more = ", or with its first Create in the browser" if app_way_on() else ""       # APMKT1: reading in /app starts none
+        return (f'<p class="muted">Your organisation\'s trial starts with its first sign-in in your assistant or in the '
+                f'Krusgraph item{more}.</p>')
     try:
         running, when = time.time() < billing._parse(ends), billing.date_words(ends)
     except ValueError:
@@ -1490,7 +1544,7 @@ who did them, and nothing until a step is marked.</p>""", script=True)
                                  + TRIAL_WELCOME_PATH + ".", 400)
         step, way = str(form.get("step", "")), str(form.get("way", ""))
         ways = _ways()
-        if step not in GUIDE_FLAGS or (step == "way_chosen" and way not in ("fabric", "assistant")):
+        if step not in GUIDE_FLAGS or (step == "way_chosen" and (way not in WAYS or way not in ways)):
             return _problem_page("This step is not on the list.", 400)
         subscribed = None
         try:          # OT1: the marketplace row when there is one (OB1), else the tenant's guide row

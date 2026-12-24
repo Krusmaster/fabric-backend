@@ -13,11 +13,7 @@ import inspect
 import json
 import os
 import re
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -25,6 +21,7 @@ import pytest
 from fabric_backend import connect_guide as g
 from fabric_backend import server
 from test_client_registration import ACCEPT, INIT, client, env, keys  # noqa: F401  (Entra faked, a memory store)
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}
@@ -139,6 +136,9 @@ def test_the_client_statuses_follow_tool_status(env):  # noqa: F811
         panel = re.search(rf'<div class="cg-panel cc-panel" role="tabpanel" id="{c.key}".*?</ol></div>', text, re.S).group(0)
         assert ("chip-exp" in panel) == (c.name in exp), c.name
     assert "Claude Code" in exp                                                     # the reason its panel says "not tried yet"
+    # CG2: with registration on, the guide also links the docs page for ChatGPT and Codex by its title; that link is
+    # the docs' steps, not a panel here (tests/test_cg2_connect_guide_tools.py)
+    text = re.sub(r'<a href="/docs/connect/[^"]+">[^<]*</a>', "", text)
     for name in g.LEFT_OUT:                                                          # named only as not tried
         assert f'data-client="{name.lower()}"' not in text
         assert all("not tried" in s for s in re.split(r"(?<=\.)\s", html.unescape(re.sub(r"<[^>]+>", "", text))) if name in s)
@@ -171,7 +171,7 @@ def test_every_link_on_the_page_and_in_install_md_resolves(env):  # noqa: F811
     md = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
     for link in set(re.findall(r"https://krusgraph\.com(/[^\s)`]*)", md)):
         path, _, frag = link.partition("#")
-        if path.startswith("/mcp/connect"):
+        if path.startswith("/mcp/connect") or path == "/mcp":    # MCP endpoints, not pages (DIRLINK1: the listing's server address)
             continue
         r = c.get(path, headers=BROWSER, follow_redirects=True)
         assert r.status_code == 200, link
@@ -221,21 +221,9 @@ def live():
         if os.environ.get("CI") == "true":
             pytest.fail("node + playwright not available")
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)],
-                            env=os.environ | ENV, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(120):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server(ENV) as base:
         yield base
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def _node(script: str, *args: str, timeout: int = 300) -> dict:

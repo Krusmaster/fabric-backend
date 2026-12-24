@@ -133,7 +133,8 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
     const ec = await browser.newContext({ viewport: { width: w, height: h } });
     const ep = await ec.newPage(); watch(ep, `/ entry@${w}x${h}`);
     await open(ep, base + '/');
-    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => document.getElementById('demo').getBoundingClientRect().height / window.innerHeight);
+    // HOME2: the guided demo's card left the home page; null when it is gone
+    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => { const d = document.getElementById('demo'); return d ? d.getBoundingClientRect().height / window.innerHeight : null; });
     await ec.close();
   }
   const ac = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -201,10 +202,11 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   facts.salesChoiceKept = await sp2.isChecked('input[name="link-B-7003"][value="A-103"]');
   await sc.close();
   // n48: the played session at 375 with touch, and at 1280 by mouse and keyboard: a tap shows two links, never pauses
+  // (YT1: the session is on the docs page "What you can ask" now)
   for (const [w, touch] of [[375, true], [1280, false]]) {
     const tc = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: touch, isMobile: touch });
-    const tp = await tc.newPage(); watch(tp, '/ session@' + w);
-    await open(tp, base + '/');
+    const tp = await tc.newPage(); watch(tp, '/docs/get-started/what-you-can-ask session@' + w);
+    await open(tp, base + '/docs/get-started/what-you-can-ask');
     const state = () => tp.evaluate(() => getComputedStyle(document.querySelector('.session-turn')).animationPlayState);
     if (touch) await tp.tap('.session-head'); else await tp.click('.session-head');
     await tp.waitForTimeout(100);

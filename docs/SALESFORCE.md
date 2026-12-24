@@ -150,6 +150,7 @@ Read on Microsoft Learn on 17 November 2026:
 | 15 and 18 character ids; `OwnerId` holds the owning user; the object prefix | [Field types](https://developer.salesforce.com/docs/platform/object-reference/guide/field-types.html) (`sf_id_field_type`) | read 17 November 2026, `fetched: true` |
 | Leads and cases can be owned by a queue | Salesforce Help (`sf_queue_owner`) | **`fetched: false`**: help.salesforce.com answered, but renders its articles in the browser and the session received no article text; unverified |
 | How the data lands in Fabric | Microsoft Learn (`ms_*`, six pages) | read 17 November 2026, `fetched: true`; the naming of Dataflow Gen2, Power Query relationship columns, type mapping and open-mirroring partners unverified (above) |
+| `Order` and `OrderItem` and their links (`Order.AccountId`, `OpportunityId`; `OrderItem.OrderId`, `Product2Id`, `PricebookEntryId`) | Object Reference pages of Order and OrderItem (`sf_obj_order`, `sf_obj_orderitem`) | read 17 November 2026 in PK1; rechecked against the pack in round XL2 (21 December 2026), nothing added: the multi-system demo plan applies `Order.AccountId` and `Order.OpportunityId` by the pack |
 | That the pack is right about a real org | nothing yet | **not verified**: no org was read; the demo rows are written from the pack, and `sap_pack.write_verified` refuses to record a synthetic run |
 
 The old atlas URLs (`developer.salesforce.com/docs/atlas.en-us.object_reference.meta/...`) that round n72 cited now

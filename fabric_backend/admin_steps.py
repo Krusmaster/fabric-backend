@@ -114,6 +114,8 @@ def workload_permissions() -> tuple:
     out = [(s, res, "reading workspaces and items") for s in reads]
     out.append(("Item.ReadWrite.All", res, "Create, for every output (or the narrower permission of each output)"))
     out.append((shortcut_plan.SCOPE, res, "Create the shortcuts, when several lakehouses are planned as one"))
+    from . import access                                   # FOLDER1: the item's folder (access.WORKLOAD_ONLY)
+    out += [(g.scope, g.resource, f"since {g.since}: {g.tools}") for g in access.WORKLOAD_ONLY]   # LC3: Azure Storage too
     out.append((wa.REFRESH_SCOPE, res, "optional: one refresh of a semantic model after Create"))
     out.append((wa.EXECUTE_SCOPE, res, "optional: Run once and Schedule of a pipeline"))
     return tuple(out)

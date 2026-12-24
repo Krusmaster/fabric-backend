@@ -18,7 +18,7 @@ violation fails the test, whatever axe calls its impact.
 | What | How | Where it runs |
 | --- | --- | --- |
 | Every page of the site: the 84 paths of `discovery.sitemap_paths()` (the public pages and every docs sub-page) and `/check?example=sample` with and without `&guide=1` (the drawn map and the evidence) | `tests/a11y1_site_axe.js` against a local server, 375 and 1280 px, light and dark colour scheme: 344 scans | CI, `test` job, with every push and pull request (`tests/test_a11y1_axe.py`) |
-| The editor's pages kept as fixtures: `tests/fixtures/n198/` (9 states of the Data product page) and `tests/fixtures/n225/` (Review, Decide (U2), Choose what to build, Data product, three catalog states, Copilot), rendered by the workload's own vitest tests with Fluent's light theme tokens | the same script on `file:` URLs, 375 and 1280 px, light and dark: 72 scans | CI, `test` job |
+| The editor's pages kept as fixtures: `tests/fixtures/n198/` (9 states of the Data product page) and `tests/fixtures/n225/` (Review, Decide (U2), Choose what to build, Dry run, Create (UX1: the confirmation before Create writes), Data product, three catalog states, Copilot), rendered by the workload's own vitest tests with Fluent's light theme tokens | the same script on `file:` URLs, 375 and 1280 px, light and dark: 76 scans | CI, `test` job |
 | The live editor in the W13 end-to-end harness (`workload/scripts/e2e/`: the real `ModelItemEditor`, a stand-in Fabric host, the engine on the Fabric and SQL doubles, synthetic shop rows): the empty state, the source picked, the review after Find keys and the check (U2: the map, step 2), Decide with its list and a rule's popover open (U2, step 3), Choose what to build with More outputs open, the dry run, the result with the next steps, the reopened Data product page, and the no-access message (scenario `forbidden`) | `tests/a11y1_editor_axe.js`, 1280 and 390 px, light and dark colour scheme (the editor keeps Fabric's light theme): 33 scans | locally, when `workload/Workload/node_modules` is installed; **not in CI** (below) |
 
 Run it locally from the repository root: `python -m pytest -q tests/test_a11y1_axe.py` (needs node, Playwright with
@@ -78,6 +78,9 @@ each tutorial and Krusgraph for Fabric film its length, its captions file and a 
 `tests/test_dv1_videos_browser.py` checks at 390 and 1280 px that nothing scrolls sideways, nothing loads from another host
 or plays before a play, Tab reaches every player in reading order and the transcript opens from the keyboard; axe-core
 covers the page through the sitemap. Not checked: audio description of what the picture shows beyond the spoken words.
+The two films on "Krusgraph for migration" (`/docs/concepts/krusgraph-for-migration`, round MIGDOCS1) have no captions
+burned in, so their English track is on by default, and each player is followed by its transcript, open, read from the track
+(`tests/test_migdocs1_migration_page.py`).
 
 ## What was not checked
 

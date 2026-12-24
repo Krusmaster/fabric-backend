@@ -97,8 +97,14 @@ async function mainPath(browser, width, theme) {
       await scan(p, 'choose what to build', width, theme);
       await p.keyboard.press('Escape'); await settle(p, 600);
     });
+    // UX1: the dry run's Next: Create writes nothing; the Create step shows what it writes and asks first
+    await step('create confirmation', async () => {
+      await button(p, /^Next: Create$/).click(); await settle(p, 800);
+      await p.getByText('This writes to Fabric.').first().waitFor({ timeout: 15000 });
+      await scan(p, 'create confirmation', width, theme);
+    });
     await step('result and next steps', async () => {
-      await button(p, /^Create/).click(); await settle(p, 7000);
+      await button(p, /^Create \d+ items?$/).click(); await settle(p, 7000);
       await scan(p, 'result and next steps', width, theme);
     });
     await step('data product page', async () => {

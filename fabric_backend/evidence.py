@@ -723,6 +723,9 @@ def summarize(full: dict, plan: Plan | None = None) -> dict:
         out["result"] = ("No check ran: the plan has no key, relationship or header amount to count." if not passing and not skipped
                          else f"All {passing} counted checks passed" + (f" ({skipped} not checked: raise max_items)" if skipped else "")
                          + '; they are left out of this summary, and detail="full" lists each with its counts and rule.')
+    if "path_agreement" in full:                                     # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
+        from . import path_agreement
+        out["path_agreement"] = path_agreement.digest(full["path_agreement"])
     out["next_steps"] = next_steps(full, totals)
     if "personal_data" in full:
         out["personal_data"] = full["personal_data"]
@@ -756,6 +759,7 @@ def next_steps(full: dict, totals: dict | None = None) -> list[dict]:
       5. checks left out by time (n226: validate_plan with resume_from) or by max_items: validate_plan with a max_items
          that covers them (at most 200), or resume_from with 200 when more are left;
       6. a relationship with orphans: suggest_relationships, for another target of the column;
+      6b. (GRAPH2b, only with path_agreement in the answer) a pair of paths that differs: semantic_model_draft;
       7. nothing failed, nothing left out and at least one check passed: semantic_model_draft, then ontology_draft;
       8. no check ran at all: plan_backend, then list_tables;
       9. fewer than two steps so far: review_plan with validate=true, to keep the checks as a file."""
@@ -817,6 +821,12 @@ def next_steps(full: dict, totals: dict | None = None) -> list[dict]:
         add("suggest_relationships", {},
             f"{r['source']}.{'+'.join(r['columns'])} has rows that point at nothing in {r['target']}; the candidates "
             "show whether another table fits it, counted against the data.")
+    differs = [e for e in (full.get("path_agreement") or {}).get("pairs", []) if e.get("outcome") == "differs"]
+    if differs:                                                       # GRAPH2b: a second meaning, written in the model
+        e = differs[0]
+        add("semantic_model_draft", {"validate": True},
+            f"{e['id']}: the two paths from {e['from']} to {e['to']} lead to different rows (role {e.get('role', '')}); the "
+            "draft's README shows the two ways to use the role.")
     if not failed and not skipped and passed:
         add("semantic_model_draft", {}, f"all {passed} counted checks passed; the draft shows the Power BI model "
                                         "built on these keys and relationships, creating nothing.")

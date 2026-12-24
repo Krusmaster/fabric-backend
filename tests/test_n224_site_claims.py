@@ -77,13 +77,15 @@ def test_the_headline_and_llms_txt_promise_the_rule_not_proof(client):
 
 
 def test_the_home_diagram_gives_each_built_item_its_status(client):
+    # TRIM1: the picture names the items; their status is in "The diagram in words" under it
     html = client.get("/").text
     built = re.search(r'<div class="off-built">.*?<ul>(.*?)</ul>', html, re.S).group(1)
-    items = re.findall(r'<li>([^<]+?) <span class="off-src-st">([^<]+)</span></li>', built)
-    got = dict(items)
+    assert re.findall(r'<li>([^<]+?)</li>', built) == list(offering.BUILT) and "off-src-st" not in built
+    words = re.search(r'<div id="offering-words">(.*?)</div>', html, re.S).group(1)
     for b in offering.BUILT:
-        assert got.get(b) in claims.CHIPS, (b, got.get(b))
-    assert got["Data agent"] == "Experimental" and got["App (Rayfin, preview)"] == "Preview"
+        assert offering.built_status(b) in claims.CHIPS, b
+        assert f"({offering.built_status(b).lower()})" in words, b
+    assert offering.built_status("Data agent") == "Experimental" and offering.built_status("App (Rayfin, preview)") == "Preview"
 
 
 def test_no_speed_certification_partnership_or_endorsement_in_the_new_words():

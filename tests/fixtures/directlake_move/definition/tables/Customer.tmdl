@@ -1,0 +1,27 @@
+table Customer
+
+	column customer_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name
+
+	column country
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("example.datawarehouse.fabric.microsoft.com", "shop_lh"),
+				    nav = Source{[Schema="shop",Item="customers"]}[Data],
+				    // keep the home market only
+				    kept = Table.SelectRows(nav, each [country] = "Sweden")
+				in
+				    kept

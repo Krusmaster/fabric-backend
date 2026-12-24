@@ -33,7 +33,7 @@ def _film(html):
 def test_the_film_is_in_the_hero_under_the_buttons(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    assert hero.index("hero-ctas") < hero.index('<div class="film film-hero" id="film">') < hero.index('<figure class="session"')
+    assert hero.index("hero-ctas") < hero.index('<div class="film film-hero" id="film">') < hero.index('id="demo-film"')   # YT1
     assert '<section class="wrap film"' not in html and '<h2 id="film-h">See how it works</h2>' not in html   # n196: no heading
     sec = _film(html)
     assert "About 45 seconds" not in sec and "film-note" not in sec    # n160: the visible note is gone
@@ -50,7 +50,7 @@ def test_the_video_element(client):
     track = re.search(r"<track([^>]*)>", sec).group(1)
     assert 'kind="captions"' in track and 'srclang="en"' in track and " default" in track
     assert 'src="/static/media/krusgraph-overview.en.vtt"' in track
-    assert sec.count("<video") == 1 and client.get("/").text.count("<video") == 1
+    assert sec.count("<video") == 1 and client.get("/").text.count("<video") == 2   # APFILM1: the app film is the second
 
 
 def test_no_external_url_in_the_film_section(client):
@@ -102,7 +102,15 @@ def test_the_files_exist_and_are_small_enough():
     # LANG2: the three voiced VIS1 films on /de, /ch and /dk, and VIS2-SV: on /sv (tests/test_lang2_vision_films.py)
     vis1 = {f"krusgraph-vis1-{f}-{k}{x}" for f in ("vision", "why", "open") for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv"))
             for x in (".mp4", "-poster.webp", f".{v}.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon])   # only the web versions; the masters stay out
+    # MIGDOCS1: the two films on "Krusgraph for migration" (tests/test_migdocs1_migration_page.py)
+    mig = {f"krusgraph-migration-{s}{x}" for s in ("explained", "erp-project") for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # YT1: the poster of the home page's YouTube film (the film itself is on YouTube; tests/test_yt1_home_youtube.py)
+    yt = {"krusgraph-demo-film-poster.webp"}
+    # APFILM1: the Krusgraph app film on the home page and the Videos page (tests/test_apfilm1_site.py)
+    app = {"krusgraph-app-film-en.mp4", "krusgraph-app-film-en-vertical.mp4", "krusgraph-app-film-en.vtt", "krusgraph-app-film-en-poster.webp"}
+    # SOME2: two vertical social films, served only for the social scheduler; no page links them
+    social = {"krusgraph-social-unstructured-data-vertical.mp4", "krusgraph-social-new-year-vertical.mp4"}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon, *mig, *yt, *app, *social])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):

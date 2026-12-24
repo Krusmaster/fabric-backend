@@ -437,7 +437,7 @@ or after MLB's shortcuts.
 
 ### What MLC built (2 December 2026)
 
-Gustav asked on 2 December for an example with Microsoft Dynamics, Salesforce and Infor M3 or an Oracle ERP. Built,
+The founder asked on 2 December for an example with Microsoft Dynamics, Salesforce and Infor M3 or an Oracle ERP. Built,
 with these differences from the plan above; the dataset, the rules and the measured result are in
 [../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md):
 
@@ -445,7 +445,7 @@ with these differences from the plan above; the dataset, the rules and the measu
   master per schema by its table and key column names (`MASTERS`: Dataverse `account`, Salesforce `Account`, M3
   `OCUSMA`, E-Business Suite `HZ_CUST_ACCOUNTS` with `HZ_PARTIES`, SAP `KNA1`, Business Central `Customer`), since M3
   and E-Business Suite have no pack. combine.py and the chat's two-source path (SM7, ON1, ON2) are unchanged.
-- **The rules** are M0, M1 and M2 as in COMBINE-SOURCES.md, plus two review rules Gustav asked for as a weaker class:
+- **The rules** are M0, M1 and M2 as in COMBINE-SOURCES.md, plus two review rules the founder asked for as a weaker class:
   M5 (the same name after removing case, punctuation and the legal form) and M6 (the same web or e-mail domain). They
   are never offered for Accept; COMBINE-SOURCES.md's M4 (a name alone as a key) still never makes a match.
 - **The counts.** One statement per candidate on the one connection: rows, filled and found on each side (the overlap
@@ -473,7 +473,7 @@ with these differences from the plan above; the dataset, the rules and the measu
 
 ### What MLC2 built (2 December 2026)
 
-Gustav approved MLC2 on 2 December 2026. Create builds what the dry run
+The founder approved MLC2 on 2 December 2026. Create builds what the dry run
 shows, from the accepted links only; details and the measured result are in
 [../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md#create-builds-the-shared-customer-mlc2-2-december-2026).
 
@@ -511,7 +511,7 @@ choices beyond the default; the combined semantic model over ON2's gold (still `
 
 ## Round MLD: links between schemas, by name and key, counted on the rows (11 December 2026)
 
-Gustav started MLD on 11 December 2026. MLA links by name only inside one schema; MLC matches only the systems'
+The founder started MLD on 11 December 2026. MLA links by name only inside one schema; MLC matches only the systems'
 customer masters. MLD builds rules X2 and X3 of `../MULTI-SOURCE.md` for a plan over several schemas of one item (after
 MLB2, several lakehouses too), in `fabric_backend/cross_links.py`; the rules, the offer and the threshold are in that
 module's docstring and in `../MULTI-SOURCE.md`, "What MLD built".

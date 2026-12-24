@@ -1,4 +1,4 @@
-"""BL63 (23 November 2026): Gustav's decisions on BL51's open questions, on top of the counted active set.
+"""BL63 (23 November 2026): the founder's decisions on BL51's open questions, on top of the counted active set.
 
 1. A declared or confirmed link (R0, `confirmed`, `decided`) whose counts show no match at all is still not made active,
    and it carries a clear warning: in the model's summary (`active_by_counts.confirmed_without_match`), in the README's

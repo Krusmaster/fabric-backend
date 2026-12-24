@@ -18,9 +18,10 @@ A verified link (holds, no orphans) is worth 0.9 whatever its rule, but a declar
 from __future__ import annotations
 
 import math
+import re
 from collections import deque
 
-from .infer import Plan, Relationship, _abbreviates, _stem, _singulars, _words
+from .infer import Plan, Relationship, _abbreviates, _bases, _norm, _stem, _singulars, _tn_forms, _words
 
 WEIGHTS = {"R0": 1.0, "confirmed": 1.0, "verified": 0.9, "R1": 0.8, "R2": 0.6, "R3": 0.5, "R4": 0.5}
 CROSS_WEIGHTS = {"X3": 0.9,            # MLD: an accepted link between schemas (MULTI-SOURCE.md); apart, so `weights` reads as before
@@ -264,7 +265,7 @@ def spanning_forest(plan: Plan, es: list[dict]) -> tuple[list[dict], list[dict]]
 # least one of the links, the active set is chosen by the counts instead, by these rules, in this order:
 #
 #   1. A link counted with no match at all (every row with a value points at nothing) is never active. That holds for a
-#      declared or confirmed link too (BL63, Gustav's decision on BL51's first question): it stays inactive and carries
+#      declared or confirmed link too (BL63, the founder's decision on BL51's first question): it stays inactive and carries
 #      a warning (`confirmed_without_match`) in the model's summary, its README and validate_plan's answer, so a
 #      person looks at the columns or the confirmation again. There is no threshold: one matching row is "counted with
 #      matches" (BL63, the second question); the share only breaks ties (3d).
@@ -379,7 +380,7 @@ R3_TARGETS_RULE = ("R3 links a table to every table whose composite key it holds
 
 
 def r3_targets(plan: Plan, validation: dict | None, tables: set[str] | None = None) -> list[dict]:
-    """E5 (XB1, Gustav's option (b)): for every group of the same source columns pointing at several tables, at least one
+    """E5 (XB1, the founder's option (b)): for every group of the same source columns pointing at several tables, at least one
     by R3, what validate_plan's counts decide, by BL51's rule 2 (the same rule counted_forest applies to the model):
     {"source", "columns", "decision", "chosen" (a table or None), "candidates" (a person chooses among them, for
     `person_chooses`), "targets": [{"target", "rule", "state", "rows_with_value", "orphans", "matched", "said"}], "why"}.
@@ -697,6 +698,10 @@ def analyze(plan: Plan, validation: dict | None = None) -> dict:
     by_counts = counted_active_set(plan, es, validation)
     active, inactive = by_counts if by_counts is not None else spanning_forest(plan, es)
     amb = ambiguity(plan, es, active, inactive)
+    if (validation or {}).get("path_agreement"):                    # GRAPH2b: only with the switch on (server.py)
+        from . import path_agreement as _pa
+        inactive = _pa.annotate(inactive, validation)
+        amb = _pa.mark_cycles(amb, inactive, validation)
 
     def edge_view(e: dict) -> dict:
         return {k: v for k, v in e.items() if k != "rel"}
@@ -876,6 +881,10 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
     linked = {(e["source"], c.lower()) for e in es for c in e["columns"]}
     single = {t: cols[0] for t, (cols, _) in plan.keys.items() if len(cols) == 1}
     types = {(t.name, c.name): c.data_type for t in plan.schema for c in t.columns}
+    pairs = list(single.items())
+    from . import guid_keys
+    if guid_keys.enabled():                                                    # GUID2: an alternate GUID key is a target too
+        pairs += guid_keys.alternate_pairs(plan)
     found = []
     for t in plan.schema:
         key = {c.lower() for c in plan.keys.get(t.name, ([], ""))[0]}
@@ -883,7 +892,7 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
             if c.name.lower() in key or (t.name, c.name.lower()) in linked:
                 continue
             _, suffix = _stem(c.name)
-            for target, tkey in single.items():
+            for target, tkey in pairs:
                 if target == t.name:
                     continue
                 ts = _type_similarity(c.data_type, types[(target, tkey)])
@@ -908,6 +917,42 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
                                       + "".join(f"; but {a}" for a in against))})
     found.sort(key=lambda f: (-f["score"], f["source"], f["source_cols"], f["target"]))
     return found[:limit]
+
+
+REFERENCE_LIKE = 0.5       # LINK1: the name score from which an unlinked column with a reference suffix reads as a reference
+
+
+def unlinked_references(plan: Plan) -> list[dict]:
+    """LINK1: the columns that look like references and are in no relationship, by names only (no rows read):
+    {"table", "column", "targets": [table, ...], "why"}. A column looks like a reference when it carries a reference
+    suffix (`ship_to_id`, `CustomerNo`; a Salesforce `__c` aside) and its name resembles a table with a single key
+    (candidates(): the column's words, an abbreviation or a role word, score REFERENCE_LIKE or more), when its whole name
+    is a table's name, alone or with `number` (`Customer` next to customers), or when plan.proposed holds it (a link the
+    rows proposed, not applied). Ambiguous columns are left out: plan.ambiguous lists them already. Nothing here is a
+    link; it says what is open."""
+    amb = {(a["table"], a["column"].lower()) for a in plan.ambiguous}
+    linked = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
+    out: dict[tuple[str, str], dict] = {}
+
+    def add(table: str, column: str, target: str, why: str) -> None:
+        k = (table, column.lower())
+        if k in amb or k in linked:
+            return
+        e = out.setdefault(k, {"table": table, "column": column, "targets": [], "why": why})
+        if target not in e["targets"]:
+            e["targets"].append(target)
+    for c in candidates(plan, 500):
+        name = re.sub(r"__c$", "", c["source_cols"][0], flags=re.I)       # a Salesforce custom field: ERP_Customer_No__c
+        _, suffix = _stem(name)
+        ns = max(c["name_similarity"], _name_similarity(name, c["target"]))
+        whole = bool(_tn_forms(_norm(name)) & _bases(c["target"]))       # `customer` next to customers
+        if whole or (ns >= REFERENCE_LIKE and suffix):
+            add(c["source"], c["source_cols"][0], c["target"], f"its name is {c['target']}'s name" if whole else
+                f"its name resembles {c['target']} ({c['name_basis']})")
+    for x in plan.proposed or []:
+        if len(x.get("source_cols") or []) == 1:
+            add(x["source"], x["source_cols"][0], x["target"], x.get("reason") or "proposed, not applied")
+    return sorted(out.values(), key=lambda e: (e["table"], e["column"]))
 
 
 def evidence_strength(ev: dict | None) -> float:

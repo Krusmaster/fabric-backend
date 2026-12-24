@@ -1,4 +1,4 @@
-"""W2 (Gustav's Create of 23 November 2026 in the Krusgraph item: source demo_lh in one workspace, built into another
+"""W2 (the founder's Create of 23 November 2026 in the Krusgraph item: source demo_lh in one workspace, built into another
 workspace with a new build lakehouse; silver notebook, gold notebook, pipeline, semantic model and data agent, and the
 pipeline's run once, which succeeded in 5m41s). What he found, and what these tests hold:
 
@@ -30,13 +30,13 @@ SEVEN = ["addresses", "audit_log", "categories", "customers", "order_items", "or
 
 # ------------------------------------------------------------------ 1. the portal addresses --------------------------
 
-# Source: Gustav's workspace list, 23 Nov 2026 (the addresses copied from the portal's item list)
+# Source: the founder's workspace list, 23 Nov 2026 (the addresses copied from the portal's item list)
 VERIFIED = {"DataAgent": "aiskills/{id}", "Notebook": "synapsenotebooks/{id}", "SemanticModel": "datasets/{id}/details",
             "DataPipeline": "pipelines/{id}", "Lakehouse": "lakehouses/{id}", "SQLEndpoint": "sqlanalyticsendpoints/{id}"}
 
 
 @pytest.mark.parametrize("typ,path", sorted(VERIFIED.items()))
-def test_every_verified_type_opens_the_address_gustav_copied(typ, path):
+def test_every_verified_type_opens_the_address_the_founder_copied(typ, path):
     assert build.TYPE_PATHS[typ] == path and typ in build.VERIFIED_TYPES
     assert build.item_url(WS, typ, "it-1") == f"https://app.fabric.microsoft.com/groups/{WS}/{path.format(id='it-1')}"
 
@@ -58,13 +58,13 @@ def test_the_editor_s_mapping_says_the_same_as_the_engine():
         assert block, typ
         assert f'frontendTypePath: "{seg}"' in block.group(1), typ
         assert (f'suffix: "{rest}"' in block.group(1)) == bool(rest), typ
-    assert "Gustav's workspace list, 23 Nov 2026" in ts
+    assert "the founder's workspace list, 23 Nov 2026" in ts
 
 
 # ------------------------------------------------------------------ 2. the agent's tables ------------------------------
 
 class Lakehouse:
-    """The build lakehouse's data source tree as Gustav saw it once the run had written silver: dbo, gold (three fact
+    """The build lakehouse's data source tree as the founder saw it once the run had written silver: dbo, gold (three fact
     views), krusgraph (health) and silver (seven tables and the quarantine). `listed_after` readings of the tree pass
     before the SQL analytics endpoint lists the silver tables (None: never)."""
 
@@ -230,7 +230,7 @@ def test_the_pipeline_s_gold_notebook_creates_every_view_the_model_on_gold_reads
     reads = {m.lower() for path, text in model["parts"].items() if path.startswith("definition/tables/") and "directLake" in text
              for m in re.findall(r"entityName: (\S+)", text)}
     assert reads and reads <= written, f"the model reads {sorted(reads - written)}, which the pipeline's gold notebook does not create"
-    assert {"customers", "products", "addresses", "categories"} <= written       # the dimension views Gustav's gold lacked
+    assert {"customers", "products", "addresses", "categories"} <= written       # the dimension views the founder's gold lacked
     assert written == {v["name"].split(".", 1)[1] for v in gold.all_views(g)}    # the same notebook as create_gold_views
 
 

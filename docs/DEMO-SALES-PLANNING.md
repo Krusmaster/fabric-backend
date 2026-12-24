@@ -120,6 +120,6 @@ part: definition, product links, weekly view, checks, forecast, the meeting note
 2. A short video of the flow as it actually runs.
 3. A page on krusgraph.com built from what the tests showed. The brief's headline to try is *"Two companies. One sales
    view. A clearer basis for planning."* with *"Explore the example."*
-4. Gustav decides to publish: set `KRUSGRAPH_PREVIEW=1`, or turn the route on for everyone, link it, and add it to the
+4. The founder decides to publish: set `KRUSGRAPH_PREVIEW=1`, or turn the route on for everyone, link it, and add it to the
    sitemap.
 5. The path to one's own data is a pilot with personal help today. The page says so and offers no self-service button.

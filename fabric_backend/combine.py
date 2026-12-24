@@ -385,7 +385,8 @@ def count(plan, execute, dialect: Dialect = TSQL, concept: str = "customer") -> 
             r2 = list(execute(two))[0]
             queries += 2
         except Exception as e:                                       # noqa: BLE001 - said, never raised
-            out.append({**c, "not_counted": (str(e) or type(e).__name__).splitlines()[0][:160]})
+            from .propose import error_text                             # SEC2: the driver's message without values
+            out.append({**c, "not_counted": error_text(e, getattr(plan, "schema", None))})
             continue
         k = {"a_rows": _int(r1.get("a_rows")), "filled": _int(r1.get("filled")), "found_raw": _int(r1.get("found_raw")),
              "found": _int(r1.get("found")), "b_rows": _int(r2.get("b_rows")), "b_found": _int(r2.get("b_found")),
@@ -528,12 +529,12 @@ def gold_sql(c: dict, plan, fact_list: list[dict], gold: str = "gold", d: Dialec
         f"a AS (SELECT {ocols}, {normal('s.' + q(fr['column']), rule, d)} AS k FROM {ot} AS s),\n"
         f"m AS (SELECT {', '.join('b.' + x for x in mx)}, {', '.join('a.' + x for x in ox)} FROM a JOIN b ON a.k = b.k AND b.in_scope),\n"
         f"u AS (SELECT {', '.join('b.' + x for x in mx)}, {', '.join('m.' + x for x in ox)}, "
-        f"CASE WHEN m.{ox[0]} IS NULL THEN '{m_s}' END AS only_in FROM b LEFT JOIN m ON {on_m}\n"
-        f"      UNION ALL SELECT {null(mx)}, {', '.join('a.' + x for x in ox)}, '{o_s}' AS only_in FROM a\n"
+        f"CASE WHEN m.{ox[0]} IS NULL THEN {d.literal(m_s)} END AS only_in FROM b LEFT JOIN m ON {on_m}\n"
+        f"      UNION ALL SELECT {null(mx)}, {', '.join('a.' + x for x in ox)}, {d.literal(o_s)} AS only_in FROM a\n"
         f"      LEFT ANTI JOIN m ON {on_o})\n"
         f"SELECT DENSE_RANK() OVER (ORDER BY u.{mx[-1]} IS NULL, {order}) AS {ck},\n"
-        f"       u.*, CASE WHEN u.only_in IS NULL THEN '{rule}' END AS match_rule,\n"
-        f"       CASE WHEN u.only_in IS NULL THEN '{fr['table']}.{fr['column']} = {to['table']}.{to['column']}' END AS matched_on\n"
+        f"       u.*, CASE WHEN u.only_in IS NULL THEN {d.literal(rule)} END AS match_rule,\n"
+        f"       CASE WHEN u.only_in IS NULL THEN {d.literal(fr['table'] + '.' + fr['column'] + ' = ' + to['table'] + '.' + to['column'])} END AS matched_on\n"
         f"FROM u")
     # one row per customer: the master's row, and the first matched row of the other side (the lowest key)
     m_props, o_props = properties(plan, to), properties(plan, fr)
@@ -613,16 +614,16 @@ def _gold_sql_apart(c: dict, plan, fact_list: list[dict], gold: str, d: Dialect,
         f"am AS (SELECT DISTINCT {', '.join(mx)} FROM p WHERE na > 1 OR nb > 1),\n"
         f"ao AS (SELECT DISTINCT {', '.join(ox)} FROM p WHERE na > 1 OR nb > 1),\n"
         f"u AS (SELECT {', '.join('b.' + x for x in mx)}, {', '.join('m.' + x for x in ox)}, "
-        f"CASE WHEN m.{ox[0]} IS NULL THEN '{m_s}' END AS only_in, "
+        f"CASE WHEN m.{ox[0]} IS NULL THEN {d.literal(m_s)} END AS only_in, "
         f"CASE WHEN am.{mx[-1]} IS NULL THEN FALSE ELSE TRUE END AS ambiguous\n"
         f"      FROM b LEFT JOIN m ON {on('b', 'm', mx)} LEFT JOIN am ON {on('b', 'am', mx)}\n"
-        f"      UNION ALL SELECT {null(mx)}, {', '.join('a.' + x for x in ox)}, '{o_s}' AS only_in, "
+        f"      UNION ALL SELECT {null(mx)}, {', '.join('a.' + x for x in ox)}, {d.literal(o_s)} AS only_in, "
         f"CASE WHEN ao.{ox[-1]} IS NULL THEN FALSE ELSE TRUE END AS ambiguous\n"
         f"      FROM a LEFT JOIN ao ON {on('a', 'ao', ox)}\n"
         f"      WHERE NOT EXISTS (SELECT 1 FROM m WHERE {on('m', 'a', ox)}))\n"
         f"SELECT DENSE_RANK() OVER (ORDER BY u.{mx[-1]} IS NULL, {order}) AS {ck},\n"
-        f"       u.*, CASE WHEN u.only_in IS NULL THEN '{rule}' END AS match_rule,\n"
-        f"       CASE WHEN u.only_in IS NULL THEN '{fr['table']}.{fr['column']} = {to['table']}.{to['column']}' END AS matched_on\n"
+        f"       u.*, CASE WHEN u.only_in IS NULL THEN {d.literal(rule)} END AS match_rule,\n"
+        f"       CASE WHEN u.only_in IS NULL THEN {d.literal(fr['table'] + '.' + fr['column'] + ' = ' + to['table'] + '.' + to['column'])} END AS matched_on\n"
         f"FROM u")
     m_props, o_props = properties(plan, to), properties(plan, fr)
     agg = (", ".join(f"MIN({x}) AS {x}" for x in mx + ox) + f", {d.count}({ox[-1]}) AS {q(o_s + '_rows')}, "
