@@ -136,6 +136,8 @@ POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
 
+SEC4a (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with the server's default limits, that opening an item, Review, Check, a dry run and a Create of four or more outputs run with no "Too many" answer; and that `directlake_move_draft` and `compare_semantic_model` on a large real model's TMDL answer as before. Not seen: the limits with two engine replicas (each counts its own), and how the editor words a 429 answer for a step.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
@@ -650,6 +652,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 | K10 | The editor's Semantic model refresh step added by hand; `getDefinition` of the pipeline | record the activity's JSON shape (type `PBISemanticModelRefresh`) for a later round; Krusgraph writes none today | | |
 | K11 | `verify_build` from Claude on `shop_model` | the model's line has the Direct Lake note | | |
 
+## Server start with the production switches (DEPLOY2, 24 December 2026)
+
+`tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -845,6 +851,12 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+## REG1: the server card's address (24 December 2026)
+
+`KRUSGRAPH_CARD_CONNECT_URL=1` touches no Fabric API, so there is nothing to run in Fabric. Not run on krusgraph.com:
+the switch is off there, and no MCP client has been tried against a card that names `/mcp/connect`. The registry publish
+of 0.8.1 is the founder's step and has not been run.
 
 ## GRAPH2d: bearing tables and links (24 December 2026)
 
