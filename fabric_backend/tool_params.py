@@ -140,6 +140,7 @@ MoveTmdl = Annotated[dict[str, str] | None, _d('{path: TMDL text}, read instead 
 Start = Annotated[str, _d('Table the path starts at. Example: "order_items".')]
 End = Annotated[str, _d('Table the path ends at. Example: "customers".')]
 JoinRole = Annotated[str | None, _d('Your question\'s role: "ship to".')]
+JoinTables = Annotated[list[str] | None, _d('More tables to reach with start and end: one join tree.')]   # GRAPH2a, KRUSGRAPH_JOIN_TREE=1 only
 Check = Annotated[int, _d('How many top candidates are counted against the data. Default 15. Example: 5.')]
 SourceName = Annotated[str | None, _d('Name of the dbt source. Default: the schema name. Example: "shop".')]
 ArgumentsBlock = Annotated[bool, _d('true (default) puts test arguments under arguments: (dbt 1.10.5+); false writes '

@@ -62,6 +62,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "The independence disclaimer denies an endorsement; the rule bans claiming one."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"cost = 1/certainty",
      "A graph term: the edge weight in Dijkstra's algorithm, not a cost claim."),
+    ("banned", "fabric_backend/page_templates/ALGORITHMS.md", r"\bcost\b",
+     "MATH1: a graph term, the cost of an edge, c(e) = 1/w(e) in Dijkstra's algorithm (graphs.py's field \"cost\"); no price or saving claim."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"cost running away",
      "Names a signal the monitor watches, not a saving claim. Audit DOCS4-14 suggests 'capacity use running away'."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"proven (grain|keys)|are proven",
@@ -356,6 +358,9 @@ def check_rule_ranges() -> list[Finding]:
 
 def _prose(ln: str, html_file: bool) -> str:
     s = re.sub(r"`[^`]*`", " ", ln)                              # inline code: names, not prose
+    if not html_file and "$" in s:                               # MATH1: an inline formula ($13 = 8 + 2 + 1 + 2$), not a price;
+        from fabric_backend.math_render import INLINE            # GitHub's rule, so "5 $ and 6 $" stays prose
+        s = INLINE.sub(lambda m: m.group(0) if m.group(1) else " ", s)
     s = re.sub(r"\]\([^)]*\)", "]", s)                           # Markdown link targets
     if html_file:
         s = re.sub(r"<[^>]*>", " ", s)                           # tags and their attributes

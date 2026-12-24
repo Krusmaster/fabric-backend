@@ -163,10 +163,37 @@ a reference and a coverage of its own two tables; the plan summary carries `data
 answer cut to its limit keeps as many leading items as fit (the largest number, found by halving and then a binary
 search) instead of the last halving that fit.
 
+## Round GRAPH2a: join trees over three or more tables
+
+`trees.py` asks the hosted `join_path` with `tables=[...]` (operator switch `KRUSGRAPH_JOIN_TREE=1`, which the script
+sets for itself) over the same offline rows, 16 questions of three or four tables: 6 on the shop, 5 on the mill, 5 on
+SAP. `questions_trees.json` holds, for each, the tree (its links from the many side to the one side, with the column
+pairs), the grain and the tables where two links meet on their one side, written by hand before the script ran (for
+SAP from the pack's relationship list and roles; where two links join the same two tables the question names the role).
+
+| Compared with the key | Matches |
+| --- | ---: |
+| tree (every link and its columns) | 15 of 16 |
+| grain | 15 of 16 |
+| fan-out tables | 15 of 16 |
+
+The one that differs is `shop-t03` ("by the cities of the customer's addresses"): with the rows read, the plan has
+`orders.ship_to_id -> addresses` (R5), and the tree through it costs 4.5 against 5 through `customers`, so the answer is
+the ship-to address. `shop-t06` asks for the ship-to city and matches. On `synth(300)`, 18 random sets of 3 to 8 tables
+(seed 7), exact against approximate: the approximate tree cost more in 10 of 18, at most 1.2308 times the exact cost.
+The method and the mathematics are in docs/INFERENCE.md, "More than two tables: the join tree".
+
+```bash
+python examples/graph_map_measure/trees.py                       # writes results_trees.json
+python examples/graph_map_measure/trees.py --print --no-synth    # the questions only, printed
+```
+
 ## Files
 
 - `measure.py`: the harness.
 - `questions_shop.json`, `questions_mill.json`, `questions_sap.json`, `questions_synth300.json`: questions and keys.
+- `trees.py`, `questions_trees.json`, `results_trees.json`: the join trees of round GRAPH2a (the seconds in
+  `results_trees.json` are of the machine that ran it).
 - `results.json`: every number above, per question (fresh session and cumulative, both token approximations, what
   `join_path` answered, the comparisons, and `with_role` for the questions that name a role). The before numbers are
   in git: `git show 86cc7da3:examples/graph_map_measure/results.json`. `results.csv`: one row per question.

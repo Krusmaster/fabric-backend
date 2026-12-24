@@ -731,7 +731,6 @@ def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys
     return json.dumps(out, indent=2)
 
 
-@_tool("How two tables connect", RO)
 @safe
 def join_path(start: str, end: str, schema: str = "dbo", keys: dict[str, list[str]] | None = None,
               confirmed: list[dict] | None = None, role: str | None = None) -> str:
@@ -740,6 +739,24 @@ def join_path(start: str, end: str, schema: str = "dbo", keys: dict[str, list[st
     question naming which of several equally short paths you mean ("ship to")."""
     p = _plan(schema, keys=keys, confirmed=confirmed)
     return json.dumps(_paths.join_path(p, start, end, dialect=_dialect(), role=role, compact=True), indent=2)
+
+
+# GRAPH2a: tables=[...] (the smallest join tree over three or more tables) only with KRUSGRAPH_JOIN_TREE=1, read at
+# start; off by default, and off the function above is registered as it was, in the same place.
+from . import join_tree as _join_tree  # noqa: E402
+if _join_tree.on():
+    @safe
+    def join_path(start: str, end: str, schema: str = "dbo", keys: dict[str, list[str]] | None = None,
+                  confirmed: list[dict] | None = None, role: str | None = None, tables: list[str] | None = None) -> str:
+        """How two tables connect through the plan: the shortest chain of relationships with the rule per hop and a ready
+        T-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing. role: words of your
+        question naming which of several equally short paths you mean ("ship to"). tables: more tables to reach with
+        start and end; the answer is then the smallest join tree, its grain and where rows repeat."""
+        p = _plan(schema, keys=keys, confirmed=confirmed)
+        return json.dumps(_join_tree.answer(p, start, end, tables, dialect=_dialect(), role=role, compact=True), indent=2)
+
+
+join_path = _tool("How two tables connect", RO)(join_path)
 
 
 @_tool("Data dictionary (Markdown)", RO)
@@ -779,9 +796,12 @@ def analyze_schema(schema: str = "dbo", keys: dict[str, list[str]] | None = None
     keep = _compact.match_tables(p.schema, tables)
     out = _graphs.analyze(p)
     out["summary"] = p.summary().splitlines()[0] + "; " + out["summary"]
-    if _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary":
-        return _compact.bounded(_compact.analysis_summary(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _compact.bounded(_compact.analysis_filtered(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    short = _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary"
+    body = _compact.analysis_summary(out, keep) if short else _compact.analysis_filtered(out, keep)
+    from . import critical as _critical
+    if _critical.enabled():                                    # GRAPH2d: bearing tables and links (KRUSGRAPH_CRITICAL_TABLES)
+        body["critical"] = _critical.analyze(p, out["roles"], keep=keep, summary=short)
+    return _compact.bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @_tool("Suggest missing relationships", RO)

@@ -881,6 +881,10 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
     linked = {(e["source"], c.lower()) for e in es for c in e["columns"]}
     single = {t: cols[0] for t, (cols, _) in plan.keys.items() if len(cols) == 1}
     types = {(t.name, c.name): c.data_type for t in plan.schema for c in t.columns}
+    pairs = list(single.items())
+    from . import guid_keys
+    if guid_keys.enabled():                                                    # GUID2: an alternate GUID key is a target too
+        pairs += guid_keys.alternate_pairs(plan)
     found = []
     for t in plan.schema:
         key = {c.lower() for c in plan.keys.get(t.name, ([], ""))[0]}
@@ -888,7 +892,7 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
             if c.name.lower() in key or (t.name, c.name.lower()) in linked:
                 continue
             _, suffix = _stem(c.name)
-            for target, tkey in single.items():
+            for target, tkey in pairs:
                 if target == t.name:
                     continue
                 ts = _type_similarity(c.data_type, types[(target, tkey)])

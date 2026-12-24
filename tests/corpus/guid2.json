@@ -1,0 +1,471 @@
+{
+ "adventureworks": {
+  "off": {
+   "links_true": 90,
+   "links_found": 87,
+   "links_missed": 3,
+   "links_wrong": 6,
+   "keys_right": 62,
+   "keys_wrong": 6,
+   "links_missed_list": [
+    "BillOfMaterials.componentid -> Product",
+    "Document.owner -> Employee",
+    "ProductDocument.documentnode -> Document"
+   ],
+   "links_wrong_list": [
+    "SalesOrderDetail.productid -> Product",
+    "SalesOrderDetail.specialofferid -> SpecialOffer",
+    "TransactionHistoryArchive.productid -> Product",
+    "TransactionHistoryArchive.transactionid -> TransactionHistory",
+    "WorkOrderRouting.locationid+productid -> ProductInventory",
+    "WorkOrderRouting.productid -> Product"
+   ],
+   "keys_wrong_list": [
+    "BusinessEntityContact",
+    "EmailAddress",
+    "EmployeeDepartmentHistory",
+    "PurchaseOrderDetail",
+    "SalesOrderDetail",
+    "WorkOrderRouting"
+   ]
+  },
+  "on": {
+   "links_true": 90,
+   "links_found": 87,
+   "links_missed": 3,
+   "links_wrong": 6,
+   "keys_right": 62,
+   "keys_wrong": 6,
+   "links_missed_list": [
+    "BillOfMaterials.componentid -> Product",
+    "Document.owner -> Employee",
+    "ProductDocument.documentnode -> Document"
+   ],
+   "links_wrong_list": [
+    "SalesOrderDetail.productid -> Product",
+    "SalesOrderDetail.specialofferid -> SpecialOffer",
+    "TransactionHistoryArchive.productid -> Product",
+    "TransactionHistoryArchive.transactionid -> TransactionHistory",
+    "WorkOrderRouting.locationid+productid -> ProductInventory",
+    "WorkOrderRouting.productid -> Product"
+   ],
+   "keys_wrong_list": [
+    "BusinessEntityContact",
+    "EmailAddress",
+    "EmployeeDepartmentHistory",
+    "PurchaseOrderDetail",
+    "SalesOrderDetail",
+    "WorkOrderRouting"
+   ]
+  }
+ },
+ "shop": {
+  "off": {
+   "links_true": 7,
+   "links_found": 7,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 6,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 7,
+   "links_found": 7,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 6,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  }
+ },
+ "sap_sd": {
+  "off": {
+   "links_true": 18,
+   "links_found": 17,
+   "links_missed": 1,
+   "links_wrong": 2,
+   "keys_right": 12,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "ZSD_KAM_ASSIGN.zz_kunde_nr -> KNA1"
+   ],
+   "links_wrong_list": [
+    "ZSD_ORDER_EXT.mandt+vbeln -> LIKP",
+    "ZSD_ORDER_EXT.mandt+vbeln -> VBRK"
+   ],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 18,
+   "links_found": 17,
+   "links_missed": 1,
+   "links_wrong": 2,
+   "keys_right": 12,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "ZSD_KAM_ASSIGN.zz_kunde_nr -> KNA1"
+   ],
+   "links_wrong_list": [
+    "ZSD_ORDER_EXT.mandt+vbeln -> LIKP",
+    "ZSD_ORDER_EXT.mandt+vbeln -> VBRK"
+   ],
+   "keys_wrong_list": []
+  }
+ },
+ "sap_mm": {
+  "off": {
+   "links_true": 7,
+   "links_found": 7,
+   "links_missed": 0,
+   "links_wrong": 1,
+   "keys_right": 8,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [
+    "ZMM_PO_CONF.ebeln+mandt -> EKKO"
+   ],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 7,
+   "links_found": 7,
+   "links_missed": 0,
+   "links_wrong": 1,
+   "keys_right": 8,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [
+    "ZMM_PO_CONF.ebeln+mandt -> EKKO"
+   ],
+   "keys_wrong_list": []
+  }
+ },
+ "sap_renamed": {
+  "off": {
+   "links_true": 18,
+   "links_found": 13,
+   "links_missed": 5,
+   "links_wrong": 2,
+   "keys_right": 11,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "billing_header.bukrs+mandt -> company_codes",
+    "billing_header.kunag+mandt -> customer_master",
+    "billing_header.kunrg+mandt -> customer_master",
+    "delivery_header.kunag+mandt -> customer_master",
+    "kam_assignment.zz_kunde_nr -> customer_master"
+   ],
+   "links_wrong_list": [
+    "order_extension.mandt+vbeln -> billing_header",
+    "order_extension.mandt+vbeln -> delivery_header"
+   ],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 18,
+   "links_found": 13,
+   "links_missed": 5,
+   "links_wrong": 2,
+   "keys_right": 11,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "billing_header.bukrs+mandt -> company_codes",
+    "billing_header.kunag+mandt -> customer_master",
+    "billing_header.kunrg+mandt -> customer_master",
+    "delivery_header.kunag+mandt -> customer_master",
+    "kam_assignment.zz_kunde_nr -> customer_master"
+   ],
+   "links_wrong_list": [
+    "order_extension.mandt+vbeln -> billing_header",
+    "order_extension.mandt+vbeln -> delivery_header"
+   ],
+   "keys_wrong_list": []
+  }
+ },
+ "nordic_erp": {
+  "off": {
+   "links_true": 9,
+   "links_found": 5,
+   "links_missed": 4,
+   "links_wrong": 0,
+   "keys_right": 8,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "fh.kundnr -> kus",
+    "kus.saljare -> salj",
+    "oh.saljare -> salj",
+    "orp.ordernr -> oh"
+   ],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 9,
+   "links_found": 5,
+   "links_missed": 4,
+   "links_wrong": 0,
+   "keys_right": 8,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "fh.kundnr -> kus",
+    "kus.saljare -> salj",
+    "oh.saljare -> salj",
+    "orp.ordernr -> oh"
+   ],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  }
+ },
+ "bc_like": {
+  "off": {
+   "links_true": 12,
+   "links_found": 10,
+   "links_missed": 2,
+   "links_wrong": 0,
+   "keys_right": 10,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "Example AB$Purchase Line$437dbf0e-84ff-417a-965d-ed2bb9650972.no_ -> Example AB$Item$437dbf0e-84ff-417a-965d-ed2bb9650972",
+    "Example AB$Sales Line$437dbf0e-84ff-417a-965d-ed2bb9650972.no_ -> Example AB$Item$437dbf0e-84ff-417a-965d-ed2bb9650972"
+   ],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 12,
+   "links_found": 10,
+   "links_missed": 2,
+   "links_wrong": 0,
+   "keys_right": 10,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "Example AB$Purchase Line$437dbf0e-84ff-417a-965d-ed2bb9650972.no_ -> Example AB$Item$437dbf0e-84ff-417a-965d-ed2bb9650972",
+    "Example AB$Sales Line$437dbf0e-84ff-417a-965d-ed2bb9650972.no_ -> Example AB$Item$437dbf0e-84ff-417a-965d-ed2bb9650972"
+   ],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  }
+ },
+ "dynamics365": {
+  "off": {
+   "links_true": 57,
+   "links_found": 57,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 33,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 57,
+   "links_found": 57,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 33,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  }
+ },
+ "salesforce": {
+  "off": {
+   "links_true": 53,
+   "links_found": 53,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 21,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  },
+  "on": {
+   "links_true": 53,
+   "links_found": 53,
+   "links_missed": 0,
+   "links_wrong": 0,
+   "keys_right": 21,
+   "keys_wrong": 0,
+   "links_missed_list": [],
+   "links_wrong_list": [],
+   "keys_wrong_list": []
+  }
+ },
+ "traps": {
+  "off": {
+   "links_true": 9,
+   "links_found": 7,
+   "links_missed": 2,
+   "links_wrong": 1,
+   "keys_right": 9,
+   "keys_wrong": 1,
+   "links_missed_list": [
+    "invoices.ref_no -> orders",
+    "orders.customer_guid -> customers"
+   ],
+   "links_wrong_list": [
+    "returns.order_id -> orders"
+   ],
+   "keys_wrong_list": [
+    "customers"
+   ]
+  },
+  "on": {
+   "links_true": 9,
+   "links_found": 8,
+   "links_missed": 1,
+   "links_wrong": 1,
+   "keys_right": 10,
+   "keys_wrong": 0,
+   "links_missed_list": [
+    "invoices.ref_no -> orders"
+   ],
+   "links_wrong_list": [
+    "returns.order_id -> orders"
+   ],
+   "keys_wrong_list": []
+  },
+  "plan_on": {
+   "keys": {
+    "categories": {
+     "columns": [
+      "category_id"
+     ],
+     "rule": "K2"
+    },
+    "customers": {
+     "columns": [
+      "customer_guid"
+     ],
+     "rule": "K2"
+    },
+    "invoices": {
+     "columns": [
+      "invoice_id"
+     ],
+     "rule": "K2"
+    },
+    "order_lines": {
+     "columns": [
+      "order_id",
+      "line_no"
+     ],
+     "rule": "K5"
+    },
+    "orders": {
+     "columns": [
+      "order_id"
+     ],
+     "rule": "K2"
+    },
+    "products": {
+     "columns": [
+      "product_id"
+     ],
+     "rule": "K2"
+    },
+    "returns": {
+     "columns": [
+      "return_id"
+     ],
+     "rule": "K2"
+    },
+    "shipment_lines": {
+     "columns": [
+      "shipment_id",
+      "order_id",
+      "line_no"
+     ],
+     "rule": "K6"
+    },
+    "shipments": {
+     "columns": [
+      "shipment_id"
+     ],
+     "rule": "K2"
+    },
+    "warehouses": {
+     "columns": [
+      "warehouse_id"
+     ],
+     "rule": "K2"
+    }
+   },
+   "links": [
+    "order_lines.order_id -> orders.order_id [R1]",
+    "order_lines.product_id -> products.product_id [R1]",
+    "orders.customer_guid -> customers.customer_guid [R2]",
+    "products.category_id -> categories.category_id [R1]",
+    "returns.order_id -> orders.order_id [R1]",
+    "shipment_lines.order_id -> orders.order_id [R1]",
+    "shipment_lines.order_id+line_no -> order_lines.order_id+line_no [R3]",
+    "shipment_lines.shipment_id -> shipments.shipment_id [R1]",
+    "shipments.dest_warehouse_id -> warehouses.warehouse_id [R4]",
+    "shipments.origin_warehouse_id -> warehouses.warehouse_id [R4]"
+   ],
+   "ambiguous": [],
+   "proposed": [],
+   "keys_from_rows": {
+    "shipment_lines": "no single column is taken; the first 3 columns together are unique and never NULL in all 400 rows; the key by name (shipment_id+line_no, K5) is not unique in the rows and gives way"
+   }
+  },
+  "guid_keys": {
+   "switch": "KRUSGRAPH_GUID2",
+   "keys": [
+    {
+     "table": "customers",
+     "columns": [
+      "customer_guid"
+     ],
+     "rule": "K2",
+     "step": "K2 GUID tie-break",
+     "instead_of": [
+      "customer_no"
+     ],
+     "why": "customers has two key candidates by name, customer_no and the GUID column customer_guid; orders.customer_guid point(s) at customer_guid by name and no column points at customer_no, so customer_guid is the key and customer_no the alternate key"
+    }
+   ],
+   "alternate": {
+    "customers": [
+     "customer_no"
+    ]
+   },
+   "links": []
+  },
+  "row_results_on": {
+   "summary": "10 of 10 keys unique, 8 of 10 relationships hold without orphans",
+   "keys": {
+    "customers": "unique in all 120 rows",
+    "categories": "unique in all 8 rows",
+    "products": "unique in all 80 rows",
+    "warehouses": "unique in all 6 rows",
+    "orders": "unique in all 300 rows",
+    "shipments": "unique in all 150 rows",
+    "returns": "unique in all 60 rows",
+    "invoices": "unique in all 200 rows",
+    "order_lines": "unique in all 600 rows",
+    "shipment_lines": "unique in all 400 rows"
+   },
+   "links": {
+    "products.category_id -> categories": "holds for all 80 rows with a value",
+    "orders.customer_guid -> customers": "holds for all 300 rows with a value",
+    "order_lines.order_id -> orders": "holds for all 600 rows with a value",
+    "order_lines.product_id -> products": "18 of 600 rows (3.0%) point at nothing | re-count: 582 of 600 rows with a value match as written; trimming spaces, folding case and stripping leading zeros match no more",
+    "shipments.origin_warehouse_id -> warehouses": "holds for all 150 rows with a value",
+    "shipments.dest_warehouse_id -> warehouses": "holds for all 150 rows with a value",
+    "shipment_lines.shipment_id -> shipments": "holds for all 400 rows with a value",
+    "shipment_lines.order_id -> orders": "holds for all 400 rows with a value",
+    "shipment_lines.order_id+line_no -> order_lines": "holds for all 400 rows with a value",
+    "returns.order_id -> orders": "60 of 60 rows (100.0%) point at nothing | re-count: 0 of 60 rows with a value match as written; trimming spaces, folding case and stripping leading zeros match no more"
+   }
+  }
+ }
+}
