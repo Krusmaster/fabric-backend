@@ -845,3 +845,9 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+## REG1: the server card's address (24 December 2026)
+
+`KRUSGRAPH_CARD_CONNECT_URL=1` touches no Fabric API, so there is nothing to run in Fabric. Not run on krusgraph.com:
+the switch is off there, and no MCP client has been tried against a card that names `/mcp/connect`. The registry publish
+of 0.8.1 is the founder's step and has not been run.
