@@ -662,6 +662,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 `tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
 
+## The commit on /healthz (HEALTH1, 24 December 2026)
+
+`tests/test_health1_commit.py` covers the server's answer, the Dockerfile's build argument and the argument the deploy script gives `az acr build`, with a fake `az`. Not run in Azure: no image has been built with `--build-arg KRUSGRAPH_COMMIT=…` in the registry, so that `curl -s https://krusgraph.com/healthz` shows `"commit"` equal to the deployed commit, and that `"build"` is still the tag `--update` printed, is to be read after the next deploy.
+
 ## The docs pages per built item (ITEMS1, 24 December 2026)
 
 Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
