@@ -3252,7 +3252,7 @@ on [How relationships are inferred](/docs/concepts/how-relationships-are-inferre
   Learn, read 24 December 2026); a notebook or a report you already have does the same job.
 - **What {{PRODUCT}} would add:** `join_path` says how two tables connect and gives the SQL, and `validate_plan` counts
   the keys and references that join rests on, both without creating anything. An API, a model or a view is something to own
-  afterwards, and for one figure that is more than the question asked for.
+  afterwards, and for one figure that is more than the question needs.
 - **How to tell:** the question will not come back next month, and nobody else needs the same figure.
 
 #### A one-off question to Copilot or a chat assistant
