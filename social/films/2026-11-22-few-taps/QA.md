@@ -4,8 +4,8 @@
 
 The founder asked for a simpler, general film after the vision teaser (FV1, PR #126): no SAP trap, no double-counted
 order total, just "tap into your Fabric data and, after a few taps, you have your data pipeline and Power BI report".
-Silent with text, 9:16 only. Inspiration: Lovable's ads put one chat box at the centre and talk about the result
-("Idea to app in seconds"); Strawberry sells AI "colleagues" with a personality, which is what the mascots are here.
+Silent with text, 9:16 only. Inspiration: app-builder ads that put one chat box at the centre and talk about the
+result, and AI assistants sold as "colleagues" with a personality, which is what the mascots are here.
 Nothing of theirs is used: the colours, fonts (Fredoka and Nunito from `fabric_backend/static/fonts/`), logo and
 mascots are Krusgraph's own, and the three item icons are drawn for this film. No Microsoft logo.
 
