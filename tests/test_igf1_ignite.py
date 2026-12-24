@@ -3,8 +3,9 @@ switch, KRUSGRAPH_IGNITE, off by default (fabric_backend/ignite.py, docs/IGNITE.
 
 Off: tools/list, every tool answer and the website are byte for byte as before (the golden listing,
 tests/golden/hosted_listing.json, is unchanged; the answers below are compared with the switch off and on).
-On: (1) plan_backend and validate_plan offer, or with refresh_metadata=true send, the SQL analytics endpoint's metadata
-refresh before they read a lakehouse; (2) create_data_agent's semantic_model adds the semantic model as another data
+On: (1) retired by PERM1 (22 December 2026): plan_backend's and validate_plan's refresh_metadata is no longer listed,
+on or off, and is accepted as an alias of TBL1's sync_sql_endpoint=true (table_gap.sync, the answer's sql_endpoint_sync);
+(2) create_data_agent's semantic_model adds the semantic model as another data
 source (a dry run first); (3) an answer of kind capacity or throttled names workspace-level surge protection.
 
 Synthetic data only (the shop of seed.py, the SAP demo in SQLite); Fabric's REST API is replaced by test doubles; no
@@ -61,7 +62,19 @@ def test_off_the_new_parameters_are_not_listed_on_they_are(monkeypatch):
     for tool, params in ignite.PARAMS.items():
         assert set(params) <= _props(tool)
     monkeypatch.delenv(ignite.ENV)
-    assert "refresh_metadata" not in _props("plan_backend")            # the registered tool itself was not changed
+    assert "semantic_model" not in _props("create_data_agent")          # the registered tool itself was not changed
+
+
+def test_refresh_metadata_is_never_listed_switch_on_or_off(monkeypatch):
+    """PERM1: the undocumented alias stays out of tools/list whatever KRUSGRAPH_IGNITE says."""
+    assert ignite.HIDDEN == {"plan_backend": ("refresh_metadata",), "validate_plan": ("refresh_metadata",)}
+    for value in ("", "1"):
+        monkeypatch.setenv(ignite.ENV, value)
+        for tool in ignite.HIDDEN:
+            assert "refresh_metadata" not in _props(tool), (tool, value)
+    import inspect
+    for tool in ("plan_backend", "validate_plan"):                     # still accepted by the function itself
+        assert "refresh_metadata" in inspect.signature(getattr(server, tool)).parameters
 
 
 def test_off_the_listing_equals_the_golden_file(monkeypatch):
@@ -121,63 +134,65 @@ def lake(monkeypatch, shop):  # noqa: F811
     return install
 
 
-def test_off_plan_backend_answers_exactly_as_before_and_sends_nothing(off, lake, shop):  # noqa: F811
-    f = lake()
-    before = server.plan_backend(*shop, schema="shop")
-    asked = server.plan_backend(*shop, schema="shop", refresh_metadata=True)    # a client that sends it anyway
-    assert asked == before and "sql_endpoint_metadata" not in before
-    assert not [c for c in f.calls if c[0] in ("get", "post")]
+def _posts(f):
+    return [c for c in f.calls if c[0] == "post"]
 
 
-def test_on_plan_backend_offers_the_refresh_and_sends_nothing(on, lake, shop):  # noqa: F811
+@pytest.mark.parametrize("switch", ["", "1"])
+def test_plan_backend_without_the_alias_sends_nothing_and_offers_no_igf1_refresh(switch, monkeypatch, lake, shop):  # noqa: F811
+    """PERM1: IGF1's own offer (sql_endpoint_metadata) is gone, switch on or off; TBL1's table_gap offers the sync."""
+    monkeypatch.setenv(ignite.ENV, switch)
     f = lake()
     out = json.loads(server.plan_backend(*shop, schema="shop"))
-    m = out["sql_endpoint_metadata"]
-    assert m["state"] == "offered" and "refresh_metadata=true" in m["words"]
-    assert m["call"] == f"POST https://api.fabric.microsoft.com/v1/workspaces/{WS}/sqlEndpoints/{EP}/refreshMetadata"
-    assert m["delegated_scope"] == "Item.ReadWrite.All" and "Contributor" in m["role"]
-    assert m["source"]["url"] == "https://learn.microsoft.com/en-us/rest/api/fabric/sqlendpoint/items/refresh-sql-endpoint-metadata"
-    assert not [c for c in f.calls if c[0] == "post"]
-    plain = json.loads(server.plan_backend(*shop, schema="shop"))
-    assert {k: v for k, v in out.items() if k != "sql_endpoint_metadata"} == {k: v for k, v in plain.items() if k != "sql_endpoint_metadata"}
+    assert "sql_endpoint_metadata" not in out and "sql_endpoint_sync" not in out and out["summary"]
+    assert not _posts(f)
 
 
-def test_on_refresh_metadata_true_refreshes_before_the_read(on, lake, shop):  # noqa: F811
+@pytest.mark.parametrize("switch", ["", "1"])
+def test_refresh_metadata_true_is_the_sync_sql_endpoint_alias(switch, monkeypatch, lake, shop):  # noqa: F811
+    """PERM1: refresh_metadata=true does what sync_sql_endpoint=true does (table_gap.sync before the read, its outcome
+    under sql_endpoint_sync, and the table comparison as when the sync was asked for), whatever KRUSGRAPH_IGNITE says."""
+    monkeypatch.setenv(ignite.ENV, switch)
     f = lake()
     out = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))
-    m = out["sql_endpoint_metadata"]
-    assert m["state"] == "refreshed" and m["tables"] == {"Success": 1, "Failure": 1}
-    assert m["not_synced"] == [{"table": "returns", "status": "Failure", "error": "DeltaTableNotFound"}]
+    s = out["sql_endpoint_sync"]
+    assert s["state"] == "synced" and s["tables"] == {"Success": 1, "Failure": 1}
+    assert s["not_synced"] == [{"table": "returns", "status": "Failure", "error": "DeltaTableNotFound"}]
+    assert "sql_endpoint_metadata" not in out and out["summary"]          # the plan is there as always
     kinds = [c[0] for c in f.calls]
     post = next(i for i, c in enumerate(f.calls) if c[0] == "post")
     assert f.calls[post][2] == {} and "read" in kinds[post:] and "read" not in kinds[:post]   # empty body: all tables; then read
-    assert out["summary"]                                               # the plan is there as always
+    assert len(_posts(f)) == 1
+    # the same outcome sync_sql_endpoint=true gives on list_tables, which is the documented way
+    f2 = lake()
+    listed = json.loads(server.list_tables(*shop, schema="shop", sync_sql_endpoint=True))
+    assert listed["sql_endpoint_sync"] == s and len(_posts(f2)) == 1
 
 
-def test_a_long_running_refresh_is_waited_for_and_its_result_read(on, lake, shop, monkeypatch):  # noqa: F811
+def test_a_long_running_sync_is_waited_for_and_its_result_read(lake, shop, monkeypatch):  # noqa: F811
     f = lake(refresh=Resp(202, None, {"x-ms-operation-id": "op-1", "Retry-After": "1", "Location": "x"}))
-    m = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))["sql_endpoint_metadata"]
-    assert m["state"] == "refreshed" and m["operation"] == "op-1" and m["tables"] == {"Success": 1}
+    s = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))["sql_endpoint_sync"]
+    assert s["state"] == "synced" and s["operation"] == "op-1" and s["tables"] == {"Success": 1}
     assert ("get", "operations/op-1/result", None) in f.calls
-    f = lake(refresh=Resp(202, None, {"x-ms-operation-id": "op-1"}), op_status="Failed")
-    m = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))["sql_endpoint_metadata"]
-    assert m["state"] == "failed" and "went ahead" in m["words"]
+    lake(refresh=Resp(202, None, {"x-ms-operation-id": "op-1"}), op_status="Failed")
+    s = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))["sql_endpoint_sync"]
+    assert s["state"] == "failed" and s["kind"] == "fabric_failed"
 
 
-def test_a_refused_refresh_is_said_and_the_plan_still_answers(on, lake, shop):  # noqa: F811
+def test_a_refused_sync_is_said_and_the_plan_still_answers(lake, shop):  # noqa: F811
     lake(refresh=Resp(403, {"errorCode": "InsufficientScopes", "message": "scope"}))
     out = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))
-    m = out["sql_endpoint_metadata"]
-    assert m["state"] == "refused" and m["http"] == 403 and "Item.ReadWrite.All" in m["words"]
+    s = out["sql_endpoint_sync"]
+    assert s["state"] == "failed" and s["kind"] == "consent" and "Item.ReadWrite.All" in json.dumps(s)
     assert out["summary"] and "kind" not in out
 
 
-def test_a_source_that_is_not_a_lakehouse_gets_nothing_extra(on, lake, shop, monkeypatch):  # noqa: F811
+def test_a_source_that_is_not_a_lakehouse_gets_the_sync_refusal_and_nothing_is_sent(lake, shop, monkeypatch):  # noqa: F811
     f = lake()
     monkeypatch.setattr(server, "_resolve_source", lambda ws, src, headers: {"type": "Warehouse", "id": "wh-1", "displayName": src,
                                                                              "sql_host": "x", "sql_db": src})
     out = json.loads(server.plan_backend(*shop, schema="shop", refresh_metadata=True))
-    assert "sql_endpoint_metadata" not in out and not [c for c in f.calls if c[0] == "post"]
+    assert out["sql_endpoint_sync"]["kind"] == "bad_input" and "sql_endpoint_metadata" not in out and not _posts(f)
 
 
 @pytest.fixture
@@ -201,20 +216,19 @@ def sap_check(monkeypatch, shop):  # noqa: F811
     return order
 
 
-def test_validate_plan_off_is_unchanged_on_it_refreshes_before_counting(monkeypatch, sap_check, shop):  # noqa: F811
+@pytest.mark.parametrize("switch", ["", "1"])
+def test_validate_plan_takes_the_alias_and_syncs_before_counting(switch, monkeypatch, sap_check, shop):  # noqa: F811
     f = Lake()
     for m in ("get", "post"):
         monkeypatch.setattr(requests, m, (lambda method: lambda url, **k: (sap_check.append(method), f.hit(method, url, **k))[1])(m))
-    monkeypatch.delenv(ignite.ENV, raising=False)
+    monkeypatch.setenv(ignite.ENV, switch)
     before = server.validate_plan("Sales", "shop_lh", schema="sap")
-    assert server.validate_plan("Sales", "shop_lh", schema="sap", refresh_metadata=True) == before
-    assert "post" not in sap_check
-    monkeypatch.setenv(ignite.ENV, "1")
+    assert "post" not in sap_check and "sql_endpoint_sync" not in json.loads(before)
     sap_check.clear()
     out = json.loads(server.validate_plan("Sales", "shop_lh", schema="sap", refresh_metadata=True))
-    assert out["sql_endpoint_metadata"]["state"] == "refreshed"
+    assert out["sql_endpoint_sync"]["state"] == "synced" and "sql_endpoint_metadata" not in out
     assert sap_check.index("post") < sap_check.index("read")
-    assert {k: v for k, v in out.items() if k != "sql_endpoint_metadata"} == json.loads(before)
+    assert {k: v for k, v in out.items() if k != "sql_endpoint_sync"} == json.loads(before)
 
 
 # ------------------------------------------------------------------ (2) the semantic model as a data source ------------
@@ -367,12 +381,12 @@ def _read_only_size() -> int:
 
 
 def test_with_the_switch_on_the_read_only_listing_stays_under_the_cap(monkeypatch):
-    """IGF1 follow-up (15 December 2026): refresh_metadata on plan_backend and validate_plan adds 352 characters to the
-    read-only listing when the switch is on. Room was made by cutting repetition from nine existing read-only tool
-    descriptions (the PR lists each before and after), not by raising the cap: 84 465 off, 84 817 on."""
+    """IGF1 follow-up (15 December 2026): refresh_metadata on plan_backend and validate_plan added 352 characters to the
+    read-only listing when the switch was on. PERM1 (22 December 2026) no longer lists it, on or off, so the read-only
+    listing is the same size with the switch on and off (semantic_model is on create_data_agent, not a read-only tool)."""
     monkeypatch.setenv(ignite.ENV, "1")
     on_size = _read_only_size()
     monkeypatch.delenv(ignite.ENV)
     off_size = _read_only_size()
     assert on_size <= READ_ONLY_CAP, f"read-only tools/list with {ignite.ENV}=1 is {on_size} characters"
-    assert off_size < on_size                        # the switch is what adds refresh_metadata
+    assert off_size == on_size

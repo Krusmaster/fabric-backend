@@ -113,6 +113,27 @@ def flow(tokens, c: dict) -> dict:
     return flow_state.state(tokens.who, c["workspace"], c["source"], c["schema"]) or {}
 
 
+def hold_open(rv: dict) -> dict:
+    """SKIP1: the review file the build uses, with every item the person left open ("Skip for now", review "open")
+    marked rejected with review.HELD_OPEN, so workload_api.apply_review leaves it out, as the Decide option says ("the
+    build leaves the link out until you decide"). A copy: the review file the person downloads and the decisions in
+    flow_state keep "open" and "skipped". Items nobody decided ("proposed") and accepted or rejected ones are unchanged."""
+    import copy
+    from .review import HELD_OPEN
+    out = copy.deepcopy(rv)
+    for it in out.get("items") or []:
+        if isinstance(it, dict) and it.get("review") == "open":
+            it["review"], it["reason"] = "rejected", HELD_OPEN
+    return out
+
+
+def built_on(p: dict) -> dict:
+    """SKIP1: the review a data product was built on, for its verify and its refresh: held (hold_open) for a product
+    built in this /app session, whose Create left the skipped links out; a Krusgraph item's own review.json as it is
+    (the item's build does not hold them)."""
+    return hold_open(p["review"]) if p.get("origin") == "session" else p["review"]
+
+
 def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
     """review_plan's file with the person's decisions, the check counted: the start path's own (server._review_file).
     AP3: with `previous` (a data product's review) its decisions, keys and confirmed links carry over to the new plan.
@@ -126,8 +147,8 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
 def recorded_decisions(kept: dict) -> list[dict] | None:
     """FIX2: the path's decisions as the review file takes them. "Skip for now" is recorded as review "skipped" (the
     start card's word); the review file has no such review (review.REVIEW), and a skipped decision is still open, so it
-    goes in as "open": the link is then left out or flagged by the review file's own rules (review.needs_person). The
-    flow state itself keeps "skipped"."""
+    goes in as "open". SKIP1: /app's dry run and Create then leave that link out (hold_open), as the Decide option says;
+    the review file the person downloads keeps it open. The flow state itself keeps "skipped"."""
     ds = kept.get("decisions")
     if not ds:
         return ds
@@ -145,7 +166,7 @@ def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm:
         outs = [{**o, "model": model} if o["kind"] == "report" else o for o in outs]
     if preview and dry_run:                                 # VL4f: the studio view's preview answers (switch on only)
         outs = [{**o, "preview": True} if o["kind"] == "semantic_model" else o for o in outs]
-    body = {"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"], "review": rv,
+    body = {"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"], "review": hold_open(rv),
             "outputs": outs, "dry_run": dry_run, "created": created, "skip_built": not dry_run,
             "update": list(update) or None, "confirm": dict(confirm) or None,
             "target": ({"workspace": target["workspace_id"], "where": "item",
@@ -281,7 +302,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     log("dry_run", items=len(cards), writes=len(st["dry"]["items"]), cross=place["cross"])
     v = {"stage": "dry_run", "who": "builder", "token": token, "target": place, "items": cards,
          "creates": st["dry"]["items"], "note": W.NOTHING_CHANGED, "chosen": c,
-         "decided": [_decided_line(d, False) for d in kept.get("decisions") or [] if isinstance(d, dict)]}
+         # SKIP1: a skipped link is left out of this dry run and its Create (hold_open), so the line says so ("the
+         # next steps leave it out until you decide"), not the start tool's "kept open, decide it before you build"
+         "decided": [_decided_line(d) for d in kept.get("decisions") or [] if isinstance(d, dict)]}
     from . import document_links as DL                     # APDL2: the document links the plan holds, one line, read-only
     built = [str(x) for x in (out.get("document_links") or {}).get("builds") or []]
     docs = DL.dry_run_view(rv.get("document_links"), built[0].split(".", 1)[0] if built else "gold")
@@ -588,7 +611,7 @@ def verify(tokens, sid: str) -> dict:
     with server.workload_tokens(tokens):
         ws_id = server._workspace_id(c["workspace"], server._headers(None))
         req = W.verify_request({"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"],
-                                "review": run["rv"], "created": made})
+                                "review": hold_open(run["rv"]), "created": made})   # SKIP1: what Create built on
         out = W.run_verify(req)
     from .guided_studio import remember_verify
     remember_verify(sid, out)                               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on

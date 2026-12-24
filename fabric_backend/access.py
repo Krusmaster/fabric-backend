@@ -97,6 +97,13 @@ def table_grants() -> tuple:
 # reads the same switch. The scope names are cited in fabric_backend/pipeline_jobs.py (SCOPES_READ).
 PIPELINE_EXECUTE_ENV = "KRUSGRAPH_PIPELINE_EXECUTE"
 OPT_IN_SINCE = "11 November 2026"
+# PERM1 (22 December 2026, approved by the owner): round TBL1's table comparison (table_gap.py) reads Fabric's own lists
+# of a lakehouse's tables and shortcuts. Both permissions are opt-in and off by default, behind one switch: no default
+# sign-in asks for more than before (the server asks Entra for `<resource>/.default`, entra.FABRIC_SCOPE, so a token
+# carries what the app registration holds, and nothing here adds a scope to a sign-in or consent request). table_gap
+# sends the reads either way; without the permission Fabric refuses them and the comparison falls back as SCOPES.md says.
+TABLE_COMPARE_ENV = "KRUSGRAPH_TABLE_COMPARE"
+TABLE_COMPARE_SINCE = "22 December 2026"
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,7 @@ class OptIn:
     tools: str
     runs: str
     why: str            # why it is asked for, and why this one and not a wider one
+    since: str = OPT_IN_SINCE
 
 
 OPT_IN = (
@@ -117,6 +125,20 @@ OPT_IN = (
           "yes: one run when you confirm Run once; a schedule when you confirm Schedule; nothing otherwise",
           "Fabric's Job Scheduler runs and schedules a pipeline only with `DataPipeline.Execute.All` or `Item.Execute.All`; "
           "Krusgraph asks for the narrower one, which runs pipelines and no other item type"),
+    OptIn(FABRIC, "Lakehouse.Read.All", "table_compare", TABLE_COMPARE_ENV,
+          "`list_tables`, `plan_backend` and `start` (Check): read Fabric's own list of a lakehouse's tables (Tables - "
+          "List Tables, preview) and name the Delta tables its SQL analytics endpoint does not show yet",
+          "no: it only reads",
+          "Tables - List Tables accepts `Lakehouse.Read.All` or `Lakehouse.ReadWrite.All`; Krusgraph asks for the "
+          "read-only one. Without it the comparison lists the lakehouse's Tables/ folder in OneLake instead, where a "
+          "OneLake sign-in exists, and otherwise says it could not compare", TABLE_COMPARE_SINCE),
+    OptIn(FABRIC, "OneLake.Read.All", "table_compare", TABLE_COMPARE_ENV,
+          "the same table comparison: lists the shortcuts under a lakehouse's Tables/ (OneLake Shortcuts - List Shortcuts) and "
+          "names a shortcut whose target cannot be read as a Delta table",
+          "no: it only reads",
+          "List Shortcuts accepts `OneLake.Read.All` or `OneLake.ReadWrite.All`; Krusgraph asks for the read-only one. "
+          "Without it no shortcut is named as one, and the comparison goes on with the table list or the folder listing",
+          TABLE_COMPARE_SINCE),
 )
 
 
@@ -132,8 +154,8 @@ def pipeline_execute_on() -> bool:
 
 
 def _opt_in_state(o: OptIn) -> str:
-    return (f"opt-in since {OPT_IN_SINCE}; on for this server" if opt_in_on(o) else
-            f"opt-in since {OPT_IN_SINCE}; off for this server until the operator turns on `{o.switch}`")
+    return (f"opt-in since {o.since}; on for this server" if opt_in_on(o) else
+            f"opt-in since {o.since}; off for this server until the operator turns on `{o.switch}`")
 
 
 # Asked about, not requested (docs/SCOPES.md): what the app cannot do because of that.
@@ -141,7 +163,8 @@ NOT_REQUESTED = (
     ("Item.Execute.All", "", "running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, "
                              "opt-in"),
     ("Workspace.ReadWrite.All", "", "changing workspaces; the hosted app does not ask for it, only the workload's own app "
-                                    "does, to create a folder (below)"),
+                                    "does, to create folders and, when Archive is switched on, to move Krusgraph's own "
+                                    "items into `_Archive` and back (below)"),
     ("SensitivityLabel.Read", "", "reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)"),
 )
 
@@ -150,12 +173,16 @@ NOT_REQUESTED = (
 # Entra app (admin_steps.WORKLOAD_APP_ID), not this hosted app. That app also asks for Workspace.ReadWrite.All, so that
 # Create can make the folder a Krusgraph item's outputs go in (folders.py). The hosted app (GRANTED, the deploy check's
 # REQUIRED_SCOPES) does not ask for it, and no MCP tool uses it. admin_steps.workload_permissions() lists it from here.
+# PERM1 (22 December 2026, approved by the owner): round ARCH1's Archive (archive.py, behind KRUSGRAPH_ARCHIVE, off by
+# default) also uses it, for Folders - Create Folder (the folder _Archive) and Items - Move Item (Krusgraph's own items
+# into _Archive and back); nothing is deleted. The words below say so, "when Archive is switched on".
 WORKLOAD_FOLDER_SINCE = "18 December 2026"
 WORKLOAD_STORAGE_SINCE = "21 December 2026"
 WORKLOAD_ONLY = (
     Grant(POWERBI, "Workspace.ReadWrite.All", WORKLOAD_FOLDER_SINCE,
-          "creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of "
-          "or deletes a workspace", "no"),
+          "creates workspace folders: the one the Krusgraph item's outputs go in and, when Archive is switched on, "
+          "`_Archive`; when Archive is switched on, moves Krusgraph's own items into `_Archive` and back; nothing is "
+          "deleted, and Krusgraph never renames, changes settings of or deletes a workspace", "no"),
     # LC3 (21 December 2026, approved by the owner in chat): the Lifecycle tab keeps its record in the customer's
     # lakehouse Files (lifecycle.py) with the person's on-behalf-of token for OneLake (csn_onelake.STORAGE_SCOPE).
     Grant(STORAGE, "user_impersonation", WORKLOAD_STORAGE_SINCE,
@@ -166,9 +193,11 @@ WORKLOAD_ONLY = (
 WORKLOAD_SENTENCE = (
     "The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since "
     f"{WORKLOAD_FOLDER_SINCE} that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it "
-    "creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of or "
-    "deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the "
-    "signed-in person's own workspace role allows; Krusgraph uses it only to create that folder. An organisation that "
+    "creates workspace folders, the one the Krusgraph item's outputs go in and, when the operator switches Archive on, "
+    "the folder `_Archive`; when Archive is switched on, it also moves Krusgraph's own items into `_Archive` and back. "
+    "Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace. Microsoft's permission "
+    "is broader than that: it allows changing workspaces, as far as the signed-in person's own workspace role allows; "
+    "Krusgraph uses it only to create folders and, with Archive on, to move its own items. An organisation that "
     "gave admin consent to the workload app before that date grants it again; until then Create puts the items at the "
     f"top of the workspace and says so. Since {WORKLOAD_STORAGE_SINCE} that app also asks for `user_impersonation` "
     "(Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, "
