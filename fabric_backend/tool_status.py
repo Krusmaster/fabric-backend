@@ -50,20 +50,20 @@ LATER_LIVE = {
                             "DataPipeline.Execute.All.",
     "create_ontology": "On 28 October 2026 it created the ontology shop_ontology live against a Fabric workspace with synthetic "
                        "data (7 entity types, 5 with a key; 7 relationship types). Before that, with the ontology (preview) turned off in the tenant's settings, Fabric "
-                       "answered HTTP 403 FeatureNotAvailable. On 29 October 2026 Gustav reviewed the item in the Fabric portal. On 26 "
+                       "answered HTTP 403 FeatureNotAvailable. On 29 October 2026 the founder reviewed the item in the Fabric portal. On 26 "
                        "November 2026 it created shop_ontology_2 from Claude (the dry run found shop_ontology taken and offered "
                        "the new name); Fabric was still working when the call returned, a status check then read it in Fabric "
                        "as an ontology, the portal showed 7 entity types and 7 relationship types, and verify_build passed on it.",
     "create_semantic_model": "On 29 October 2026 it created the semantic model shop_model_live live against a Fabric workspace "
                              "with synthetic data (7 tables, 6 active and 1 inactive relationship, Direct Lake, 4 measures, "
-                             "the date table Calendar); the same day Gustav refreshed it and reviewed it in the Fabric portal. On 30 October "
+                             "the date table Calendar); the same day the founder refreshed it and reviewed it in the Fabric portal. On 30 October "
                              "2026 shop_model was updated in place from Lovable (as an MCP client at /mcp/connect).",
     "create_report": "On 30 October 2026 it created the report shop_report_live live against a Fabric workspace with synthetic data "
                      "(dry run first, then dry_run=false; one blank page bound to shop_model_live; status Succeeded, mode created). "
-                     "Later that day Lovable (as an MCP client at /mcp/connect) created shop_report on shop_model; Gustav opened "
+                     "Later that day Lovable (as an MCP client at /mcp/connect) created shop_report on shop_model; the founder opened "
                      "shop_report in the Fabric portal, added a visualisation (Calendar) and saw data. On 7 November 2026 it "
                      "created shop_report_visuals on shop_model with the page drawn from the model's measures (round n144; status "
-                     "Succeeded); Gustav opened it in Power BI and every figure was right (60 orders, 134 order lines, 40 audit_log "
+                     "Succeeded); the founder opened it in Power BI and every figure was right (60 orders, 134 order lines, 40 audit_log "
                      "rows; units by category; products by units, total 324). shop_report_lovable was created the same way from "
                      "Lovable through the Krusgraph connector.",
 }
@@ -281,7 +281,7 @@ LIVE = {
                        "in place from Claude on 27 October 2026 and from Lovable on 30 October 2026"),
     "create_semantic_model": ("30 October 2026", "update in place of shop_model from Lovable (as an MCP client)",
                               "updated; created live on 29 October 2026 as shop_model_live, refreshed and reviewed in the "
-                              "Fabric portal by Gustav the same day"),
+                              "Fabric portal by the founder the same day"),
     "create_report": ("7 November 2026", "created shop_report_visuals on shop_model with the page drawn from the model's "
                       "measures (round n144), and shop_report_lovable the same way from Lovable", "status Succeeded; every figure "
                       "checked in Power BI was right; the first blank-page report was created on 30 October 2026"),
@@ -382,9 +382,9 @@ EVIDENCE_REPORT = "Draft"
 # n80: the ontology as RDF/XML for Microsoft's Ontology Playground (ontology.ontology_rdfxml), a file on /check, not a tool:
 # a draft to open there with a file import; nothing is created in Fabric.
 ONTOLOGY_RDFXML = "Draft"
-# n82: Gustav opened an RDF/XML file from /check in Microsoft's Ontology Playground on 2 November 2026, with a good result
+# n82: the founder opened an RDF/XML file from /check in Microsoft's Ontology Playground on 2 November 2026, with a good result
 # (docs/LIVE-TEST.md, section 6). Only that: the file stays Draft, and no partnership with Microsoft is claimed.
-ONTOLOGY_RDFXML_TRIED = "Gustav tried a file from /check there on 2 November 2026, with a good result"
+ONTOLOGY_RDFXML_TRIED = "the founder tried a file from /check there on 2 November 2026, with a good result"
 
 
 def phrase(name: str) -> str:
@@ -576,7 +576,7 @@ def task_status(tools: list[str]) -> str:
 
 
 # ------------------------------------------------------------------ the start page's hub --------------------------------
-# Gustav's brief of 27 October 2026: what Krusgraph reads in Fabric, what it builds there from one plan, and where people
+# The founder's brief of 27 October 2026: what Krusgraph reads in Fabric, what it builds there from one plan, and where people
 # build, each part with its status from the fields above, so the hub follows when another part is tested live.
 
 # Sources, by whether one has been read end to end on the hosted service (the docs' Sources section says the same).
@@ -587,9 +587,9 @@ BUILDS = (("GraphQL API", "create_backend"), ("Power BI semantic model", "create
           ("Fabric IQ ontology", "create_ontology"), ("views", "create_views"), ("data agent", "create_data_agent"),
           ("silver notebooks", "create_silver_notebook"))
 
-# The clients, one row each (Gustav's brief of 28 October 2026): where each one reaches Krusgraph, its status word, and
+# The clients, one row each (the founder's brief of 28 October 2026): where each one reaches Krusgraph, its status word, and
 # since when it works. VS Code, Cursor and Glama signed in through client registration at /mcp/connect and ran tools on
-# 27 October 2026, Lovable on 30 October 2026 (docs/LIVE-TEST.md). n82: by Gustav's decision of 2 November 2026
+# 27 October 2026, Lovable on 30 October 2026 (docs/LIVE-TEST.md). n82: by the founder's decision of 2 November 2026
 # (CLIENTS_DECIDED) VS Code, Cursor and Lovable are Tested end to end; Glama and Claude Code stay Experimental. A client is named as
 # working (the hub, the /mcp/connect sentence) when it has a `works_since`. Lovable has two rows: as an MCP client at
 # /mcp/connect, and as the app builder that reads the GraphQL API create_backend makes (the hub's last row).
@@ -604,15 +604,15 @@ class ClientStatus:
 
 
 CONNECT_NOTE = "client registration is switched on at krusgraph.com since 27 October 2026"
-# n80: the one-click buttons on the site's Connect menu, checked by Gustav on 2 November 2026: each button works in its
+# n80: the one-click buttons on the site's Connect menu, checked by the founder on 2 November 2026: each button works in its
 # client. Only that: the button, not a new sign-in or run through it.
 BUTTONS_VERIFIED = "2 November 2026"
-BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (verified by Gustav on " + BUTTONS_VERIFIED + ")"
-# n82: Gustav decided on 2 November 2026 that VS Code and Cursor are no longer marked Experimental (he verified them; their
+BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (verified by the founder on " + BUTTONS_VERIFIED + ")"
+# n82: the founder decided on 2 November 2026 that VS Code and Cursor are no longer marked Experimental (he verified them; their
 # sign-in and tool runs at /mcp/connect were on 27 October 2026), and neither is Lovable, whose flow ran live on
 # 30 October 2026 (docs/LOVABLE-END-TO-END.md). Claude Code (not tried) and Glama are unchanged.
 CLIENTS_DECIDED = "2 November 2026"
-DECIDED_NOTE = "status set by Gustav on " + CLIENTS_DECIDED
+DECIDED_NOTE = "status set by the founder on " + CLIENTS_DECIDED
 CLIENTS = (
     ClientStatus("Claude", "hosted, via /mcp (the connector)", "/mcp", "Tested end to end", "26 October 2026",
                  "the live runs of 26 and 27 October 2026; on 26 November 2026 also added as a custom connector at "
@@ -667,7 +667,7 @@ def clients_working(registration_on: bool) -> list[str]:
 def connect_sentence() -> str:
     """What the site says about /mcp/connect: the clients that have been tried there, each under its own status word from
     CLIENTS. The word comes first, so a client cannot read as tested end to end before its row says so (n30); n82: VS Code,
-    Cursor and Lovable are Tested end to end by Gustav's decision of 2 November 2026, Glama stays Experimental."""
+    Cursor and Lovable are Tested end to end by the founder's decision of 2 November 2026, Glama stays Experimental."""
     seen = clients_tested_at("/mcp/connect")
     if not seen:
         return "Experimental: " + CONNECT_NOTE + "; not tried with a client yet"
@@ -691,7 +691,7 @@ def connect_sentence() -> str:
 
 
 # ------------------------------------------------------------------ the overview of tools, functions and clients -------
-# One table on /docs, /docs.md and llms-full.txt (Gustav's brief of 28 October 2026), rendered from here: every hosted
+# One table on /docs, /docs.md and llms-full.txt (the founder's brief of 28 October 2026), rendered from here: every hosted
 # tool with its status and where it runs, the functions outside the hosted tools, and one row per client.
 
 # the hosted tools the local stdio server (fabric_backend/mcp_server.py) has too; tests/test_capabilities.py locks it
@@ -706,7 +706,7 @@ if _repo_on():
     LOCAL_TOOLS += ("analyze_repo",)                                             # SCAN2: with KRUSGRAPH_REPO_HINTS=1 only
 
 # what is not a hosted tool: (name, status word, where, what it is)
-# n146, Gustav's decision of 7 November 2026: what ran against SQL Server 2022 in a container on 28 October 2026
+# n146, the founder's decision of 7 November 2026: what ran against SQL Server 2022 in a container on 28 October 2026
 # (docs/LOCAL.md) is Tried live with this note, because SQL Server is its real target; what did not run stays
 # Experimental; the demo keeps its own wording.
 LOCAL_TRIED_NOTE = "SQL Server 2022 in a container, 28 Oct 2026; not run from Windows/Claude Desktop yet"

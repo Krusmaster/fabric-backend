@@ -34,7 +34,7 @@ build `src-8d6c473bf26f45f9` (`main` up to n111, `78aabdf`); this one replaces i
 | 21:10 | `27ea969` | deployed, build `src-bc278814ec357d5d` |
 
 Read from run durations; `457fd15` and `27ea969` were also checked step by step (every step green, rollback and issue
-skipped). No run failed after 14:54. Issue #135 is still open; closing it is Gustav's call (no round comments on issues).
+skipped). No run failed after 14:54. Issue #135 is still open; closing it is the founder's call (no round comments on issues).
 
 ## What came after build `src-8d6c473bf26f45f9`, by group
 
@@ -79,9 +79,9 @@ media images (I1, H1, n236, C2, n241, n242), the chat demo's files (n162), WB3's
 From the deploy log of run 44950163228 (the saved `deploy/krusgraph.json`; ids and names left out here):
 `mcp_apps: true`, `read_only: false`, `no_row_values: false`, `pipeline_execute: false`, `ontology_write: false`,
 `marketplace: false`, `entitlements: false`, `trial: false`, `min_replicas: 1`, `log_retention_days: 30`. The workflow
-changes only the image and `KRUSGRAPH_BUILD`; changing any of these is a Cloud Shell `--update` by Gustav.
+changes only the image and `KRUSGRAPH_BUILD`; changing any of these is a Cloud Shell `--update` by the founder.
 
-## What Gustav does next (in order)
+## What the founder does next (in order)
 
 1. Nothing to repair: automatic deploy works. Optionally close issue #135 with a pointer to this page.
 2. Open `https://krusgraph.com/healthz`: it answers 200 with `src-bc278814ec357d5d` or a newer build.

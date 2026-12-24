@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test in Fabric, 18 Nov 2026, issue #57): downloads from the Model editor inside Fabric's frame.
+"""WB10 (the founder's live test in Fabric, 18 Nov 2026, issue #57): downloads from the Model editor inside Fabric's frame.
 
 Fabric hosts a workload's editor in an iframe whose default sandbox is `allow-same-origin allow-scripts` (Microsoft
 Learn, "How to relax the iFrame", learn.microsoft.com/fabric/extensibility-toolkit/how-to-relax-iframe, ms.date

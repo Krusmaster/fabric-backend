@@ -846,7 +846,7 @@
 .kg-empty-onto { width: 100%; text-align: left; }
 .kg-empty-onto .krusgraph-mascots { margin: 0 0 8px; padding: 0; }
 
-// W1 (Gustav's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
+// W1 (the founder's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
 // the suggested data products) as wide as the output cards above it (.krusgraph-outputs, 880 px)
 .kg-stack {
   display: grid;
@@ -898,7 +898,7 @@
   }
 }
 
-// W1 (Gustav's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
+// W1 (the founder's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
 // line ran past the panel's right edge: headings and sentences are blocks, and long words and lines wrap
 .kg-advanced,
 .kg-adv {

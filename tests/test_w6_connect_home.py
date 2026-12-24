@@ -9,7 +9,7 @@ paths and the .well-known metadata are unchanged.
 HERO1 (17 December 2026): the hero was cut to the headline, one sentence, one line, the film and one button (MSG1 5.1);
 the address and its Copy button lived on /start only, where /connect leads.
 
-HOME2 (18 December 2026): Gustav asked for the address back in the hero, under "Check my tables" and the Marketplace
+HOME2 (18 December 2026): the founder asked for the address back in the hero, under "Check my tables" and the Marketplace
 listing; the "Connect to my Fabric" button stays out."""
 import re
 

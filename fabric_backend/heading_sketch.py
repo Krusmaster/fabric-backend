@@ -1,4 +1,4 @@
-"""DOCV1: the hand-drawn sketch on the docs page "Where Krusgraph is heading" (Gustav, 21 November 2026).
+"""DOCV1: the hand-drawn sketch on the docs page "Where Krusgraph is heading" (the founder, 21 November 2026).
 
 The sketch is a static inline SVG checked into `static/heading-sketch.svg`. This module draws it once: slightly
 wobbly double strokes and hachure fills, in the manner of a whiteboard sketch, from a fixed seed so the file is the same
@@ -204,7 +204,7 @@ def _wrap(body: str, w: int, h: int, ids: str, title: str, desc: str) -> str:
             f'{body}\n</svg>\n')
 
 
-# DOCV2 (Gustav, 21 November 2026, "Gärna"): two more sketches on the same page, drawn by the same pen.
+# DOCV2 (the founder, 21 November 2026, "Gärna"): two more sketches on the same page, drawn by the same pen.
 FABRIC_PATH = SVG_PATH.parent / "heading-sketch-fabric.svg"
 FABRIC_W, FABRIC_H = 1040, 1030
 FABRIC_TITLE = "Sketch: what Krusgraph builds in your Fabric"
@@ -346,7 +346,7 @@ def build_loop_svg() -> str:
     return _wrap("\n".join(out), LOOP_W, LOOP_H, "hs3", LOOP_TITLE, LOOP_DESC)
 
 
-# MB2 (Gustav, 7 December 2026, "kör mobilrundan"): on a phone each sketch keeps its format: the same boxes, fills,
+# MB2 (the founder, 7 December 2026, "kör mobilrundan"): on a phone each sketch keeps its format: the same boxes, fills,
 # order and arrows, stacked top to bottom where the wide sketch runs left to right, with the arrows pointing down. The
 # tall variants are drawn by the same pen at 400 wide, so at a phone's 340 px the text stays at 14 px or more and nothing
 # scrolls sideways. The page shows one or the other by the screen's width (site.css, .hs-svg-p).

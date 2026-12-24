@@ -2,7 +2,7 @@
 
 17 November 2026, round W14. This is an investigation only. No permission was added, `KRUSGRAPH_CATALOG_WRITE_WORKSPACES`
 was not set, and nothing was written to Fabric. It covers the two decisions that CA1's live catalog write is waiting
-for (`docs/CATALOG-ACCELERATOR.md`, "Decisions for Gustav", 1 and 3).
+for (`docs/CATALOG-ACCELERATOR.md`, "Decisions for the founder", 1 and 3).
 
 The sources are Microsoft Learn pages, read on 17 November 2026. "Updated" is the date each page gives.
 
@@ -27,7 +27,7 @@ In practice it depends on two things:
 - the scope's type on the Power BI / Fabric service principal ("Admin" or "User");
 - each customer tenant's user-consent settings.
 
-Gustav can read the type without changing anything (step 2 of the checklist). Many tenants require admin consent for
+The founder can read the type without changing anything (step 2 of the checklist). Many tenants require admin consent for
 any new permission. So a new scope means each customer's administrator consents again, and users reconnect.
 
 ## 2. What works without it
@@ -74,7 +74,7 @@ settings, never into this repository (CONTRIBUTING.md, "What never goes into the
 3. Check who is a member: only Kruse Consulting accounts.
 
 **Setting it** is a deployment change (the container app's environment). It belongs to whoever owns `deploy/` (DP1
-today) and needs Gustav's yes. It is described here and not done: one id, no list. An empty value means no workspace
+today) and needs the founder's yes. It is described here and not done: one id, no list. An empty value means no workspace
 may be written.
 
 ## 5. What a first live run writes, and how to undo it
@@ -91,7 +91,7 @@ The run does not delete, endorse, promote or certify anything, and it does not c
 The confirm is a hash of exactly the writes shown, so a changed item refuses the write. Before running it, save the dry
 run's answer (it has the before values).
 
-## 6. Checklist for Gustav
+## 6. Checklist for the founder
 
 1. **Decide:** keep `Tag.Read.All` out for now (the recommendation), or add it (Entra change, `needs-gustav`, a new
    consent for every customer).

@@ -1,4 +1,4 @@
-// W2 (Gustav's Create of 23 November 2026: source demo_lh in one workspace, build into another, a new build lakehouse;
+// W2 (the founder's Create of 23 November 2026: source demo_lh in one workspace, build into another, a new build lakehouse;
 // five items, the pipeline's run succeeded in 5m41s). Synthetic names only; no Fabric client.
 import { describe, expect, it } from "vitest";
 import { getFrontendPath, hasExplicitPath, VERIFIED_PATHS_SOURCE } from "../../controller/NavigationController";
@@ -12,7 +12,7 @@ import type { BuildCard, OutputKind, OutputRequest } from "./engineClient";
 const WS = "11111111-1111-1111-1111-111111111111";
 const ID = "22222222-2222-2222-2222-222222222222";
 
-// Source: Gustav's workspace list, 23 Nov 2026 (the addresses he copied from the portal's item list)
+// Source: the founder's workspace list, 23 Nov 2026 (the addresses he copied from the portal's item list)
 const VERIFIED: Record<string, string> = {
   DataAgent: `/groups/${WS}/aiskills/${ID}`,
   Notebook: `/groups/${WS}/synapsenotebooks/${ID}`,
@@ -39,7 +39,7 @@ function creatableTypes(): string[] {
 
 describe("Open in Fabric: every item kind Krusgraph creates has its verified portal address", () => {
   it.each(Object.entries(VERIFIED))(`%s opens the address from ${VERIFIED_PATHS_SOURCE}`, (type, path) => {
-    expect(VERIFIED_PATHS_SOURCE).toBe("Gustav's workspace list, 23 Nov 2026");
+    expect(VERIFIED_PATHS_SOURCE).toBe("the founder's workspace list, 23 Nov 2026");
     expect(getFrontendPath(type, WS, ID)).toBe(path);
     expect(fabricItemUrl({ id: ID, workspaceId: WS, type })).toBe(FABRIC_PORTAL + path);
   });

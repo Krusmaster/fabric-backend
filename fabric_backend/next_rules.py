@@ -1,6 +1,6 @@
 """The one most useful next step, by fixed rules from the plan state (round WB13, issue #91).
 
-Gustav's phone test in claude.ai on 19 November 2026: "man kan liksom inte komma vidare i processen riktigt" (you cannot
+The founder's phone test in claude.ai on 19 November 2026: "man kan liksom inte komma vidare i processen riktigt" (you cannot
 really get further in the process). After "Draft a semantic model" the card ended with no next step, and the ontology
 and review cards looped between the same three buttons (Check against the rows, Review keys and links, Draft a semantic
 model).

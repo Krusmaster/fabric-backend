@@ -166,14 +166,14 @@ _EMAIL = re.compile(r"[^\s()<>,;]+@[^\s()<>,;]+")
 
 
 def owner_name(owner: str | None) -> str | None:
-    """ED3 (Gustav: 'Owner: <name> (<email>)' in a description): the owner's name only, never an e-mail address. A
+    """ED3 (the founder: 'Owner: <name> (<email>)' in a description): the owner's name only, never an e-mail address. A
     value that is only an address gives no name at all."""
     v = " ".join(_EMAIL.sub("", str(owner or "")).replace("()", "").replace("<>", "").split()).strip(" ,;")
     return v or None
 
 
 def description(name: str, tables: list[str], schema: str, ev: dict) -> str:
-    """W3 (Gustav's run of 23 November 2026): no owner in the text. The owner is the card's own field (and the contract's
+    """W3 (the founder's run of 23 November 2026): no owner in the text. The owner is the card's own field (and the contract's
     and the handover's); written into a description, a later owner change would leave a stale name behind."""
     ents = [words(entity_name(t)) for t in tables]
     head = f"Data product {name} ({schema}):"
@@ -213,7 +213,7 @@ def cards(p, schema: str, source: str = "", validation: dict | None = None, chec
     map a product's slug to the owner and the name the person chose. DPO1: `about` (product_about.clean), the owner's
     purpose, contact and stated refresh: into each contract and the card's `about`; None changes nothing."""
     owners, names = owners or {}, names or {}
-    # ED3 (Gustav: one 'customers' product of 5 tables while the plan has two): ED2's one grouping (domains.data_products,
+    # ED3 (the founder: one 'customers' product of 5 tables while the plan has two): ED2's one grouping (domains.data_products,
     # the plan's rules only), one ODCS contract per data product of it
     d = _domains.data_products(p)
     def _about(slug: str) -> dict | None:

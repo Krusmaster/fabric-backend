@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// W1 (23 November 2026): what Gustav found in the Model item in a real tenant, on the synthetic shop sample.
+// W1 (23 November 2026): what the founder found in the Model item in a real tenant, on the synthetic shop sample.
 // 1. Choose a source: "_rsc (no tables)", a Fabric system schema, was a choice; Krusgraph's own schemas (silver, gold,
 //    krusgraph, sap_silver, ...) sat among the source schemas. Now: system schemas left out, source schemas first,
 //    Krusgraph's own labelled.
@@ -165,7 +165,7 @@ describe("W1 3: Suggested data products on the Decide step", () => {
     id, name: id, tables, rule: "Tables joined by their keys and links, cut where the links are weakest (Leiden-style communities on the key graph, domain_draft's method); a table whose key holds its parent's key stays with that parent.",
     name_reason: "customers is the table the others point at", why: {}, interface: { provides: [], consumes: [] }, evidence: ["key customers.customer_id (K1; not checked against the rows)"], ...extra,
   });
-  // the engine's answer as Gustav saw it (an engine from before W1: the method's name in rule and from)
+  // the engine's answer as the founder saw it (an engine from before W1: the method's name in rule and from)
   const S: SuggestedProducts = {
     products: [P("customers", ["addresses", "customers", "order_items", "orders"]), P("products", ["categories", "products"])],
     unassigned: [{ table: "audit_log", reason: "no key: nothing to group it by" }], checked: false,

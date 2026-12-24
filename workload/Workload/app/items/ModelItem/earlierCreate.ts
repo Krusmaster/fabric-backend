@@ -13,7 +13,7 @@
  * and Check is offered. With nothing running, Create goes on as before. Pure, no React (pol2EarlierCreate.test.tsx).
  */
 import { CreateRunRecord, knownOf, Known } from "./createRun";
-import type { OperationState, OutputKind } from "./engineClient";
+import type { OperationState, OutputKind, OutputRequest } from "./engineClient";
 import { KINDS } from "./buildWords";
 
 export const EARLIER_ASK = "An earlier Create may still be running";
@@ -42,4 +42,29 @@ export function earlierLine(e: Earlier): string {
     return o?.name ? `${label} ${o.name}` : label;
   });
   return `A step of this item's earlier Create is still running in Fabric: ${names.join(", ")}. A new Create now could send it a second time, so nothing was sent. Check reads it again and sends nothing; Continue goes on with the earlier Create, where what was sent is read, not sent again.`;
+}
+
+/**
+ * 2026-12-24, round DUP1: the engine's own check (fabric_backend/create_guard.py, KRUSGRAPH_DUP1). A Create step it
+ * refuses because a step of an earlier Create of the item still runs answers kind earlier_create_running with
+ * `earlier` (that Create's id and its running steps). The editor keeps that Create as the item's create_run, so POL2's
+ * prompt, Check and Continue work on it as on an unfinished Create the item kept itself (another tab's, for example).
+ */
+export const EARLIER_KIND = "earlier_create_running";
+
+export interface EngineEarlier {
+  create_id?: string | null;
+  steps?: { output?: string; operation_id?: string | null; status?: string; started?: string }[];
+}
+
+/** The earlier Create from the engine's refusal, as the editor keeps a run; undefined for any other answer. */
+export function earlierRunOf(answer: { kind?: string; earlier?: EngineEarlier } | undefined, outputs: OutputRequest[]): CreateRunRecord | undefined {
+  const e = answer?.kind === EARLIER_KIND ? answer.earlier : undefined;
+  if (!e?.create_id) return undefined;
+  const ops: CreateRunRecord["ops"] = {};
+  for (const s of e.steps ?? []) {
+    if (s.output && s.operation_id) ops[s.output as OutputKind] = s.operation_id;
+  }
+  const at = (e.steps ?? []).map((s) => s.started ?? "").filter(Boolean).sort()[0] ?? "";
+  return { id: e.create_id, at, outputs, ops, finished: false };
 }

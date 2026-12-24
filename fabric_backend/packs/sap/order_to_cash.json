@@ -50,7 +50,7 @@
     "sap_ontology": {
       "title": "Krusmaster/sap-ontology README: header/item pairs VBAK -> VBAP (join on VBELN) and VBAP -> VBEP (join on VBELN, POSNR)",
       "url": "https://github.com/Krusmaster/sap-ontology",
-      "publisher": "Gustav Kruse",
+      "publisher": "Krusmaster",
       "fetched": true,
       "note": "Used only where it agrees with SAP's public documentation of the same tables."
     }

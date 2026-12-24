@@ -167,7 +167,7 @@ def test_the_home_page_steps_link_to_the_concept_pages(client):
         assert f'href="{path}"' in steps, path
 
 
-# ------------------------------------------------------------------ Gustav's addition: the architecture diagrams ------
+# ------------------------------------------------------------------ The founder's addition: the architecture diagrams ------
 
 def _figures(text: str) -> list[str]:
     return re.findall(r'<figure class="cx-fig cx-arch".*?</figure>', text, re.S)

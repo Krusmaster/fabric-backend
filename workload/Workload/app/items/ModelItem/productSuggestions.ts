@@ -87,7 +87,7 @@ export function chosenLine(p: ChosenProductAnswer): string {
   return `${p.name}: ${(p.tables ?? []).join(", ")}. ${p.words}`;
 }
 
-// W1: Gustav's test in a real tenant, 23 November 2026: the panel's parts ran together ("Suggested data products2
+// W1: the founder's test in a real tenant, 23 November 2026: the panel's parts ran together ("Suggested data products2
 // suggested ...", "ordersGrouped by: ...", "(domains.propose_plan).Suggestions, not decisions") and showed developer
 // words. The panel now draws each part on its own line (SuggestedProductsView.tsx), and these give the plain words.
 

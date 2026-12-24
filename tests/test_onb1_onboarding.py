@@ -11,6 +11,7 @@
 
 Invented tenant and object ids, an in-memory store; nothing calls Entra, Fabric or Azure."""
 from __future__ import annotations
+import codecs as _codecs
 
 from tests.changelog_text import changelog_text
 import html as _html
@@ -23,6 +24,11 @@ from starlette.testclient import TestClient
 
 from fabric_backend import access, marketplace as mp, onboarding_funnel as onb, pages, server, start_guide as sg
 from fabric_backend import tenant_access as ta, tenant_admin
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 T1 = "f1f1f1f1-0000-4000-8000-0000000000f1"        # invented tenant ids
@@ -139,7 +145,7 @@ def test_the_new_text_has_no_banned_claim_and_no_names(client):
             assert not re.search(r"\b" + re.escape(w) + r"\b", text), w
     from fabric_backend import legal
     company = [x for x in legal.company_vars().values() if x and len(x) > 3]
-    for name in ["Gustav", "Kruse", "Krusmaster", "Erik", "Niels", "Josef", "Amit", *company]:
+    for name in [_r("Thfgni"), _r("Xehfr"), "Krusmaster", "Erik", "Niels", "Josef", "Amit", *company]:
         assert name.lower() not in org and name.lower() not in doc, name
 
 

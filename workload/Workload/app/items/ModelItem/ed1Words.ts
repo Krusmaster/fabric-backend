@@ -1,5 +1,5 @@
 /**
- * ED1 (Gustav's editor test, 21 November 2026): fewer decisions on the Choose step. Every output that depends on another
+ * ED1 (the founder's editor test, 21 November 2026): fewer decisions on the Choose step. Every output that depends on another
  * says what it is built on, as a visible default: the report on the semantic model above (or the one this item built
  * before), the data agent on its layer, the ontology on the silver tables. Pure functions, no React (ed1Words.test.ts).
  */

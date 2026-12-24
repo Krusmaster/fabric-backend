@@ -32,7 +32,7 @@ again before anything is called true ("rows outrank rules", DECISION-RULES.md se
 | A process template (part B) | order to cash needs customer, product, order, delivery, invoice, open item, payment | Kruse Consulting, in a reviewed template | a public template in this repository | it is public already | design; the catalog under it is **built** (DP1) |
 | What is written back into Fabric (part C) | the evidence line in an item's description | the person who taps Create | the customer's own Fabric items | no (it is in their tenant) | partly built: `publish_catalog`, DA2 topics, the create tools |
 | A decision that helps the next team (part D) | Sales' `dim_customer` offered to Service | the owner of the entity, then the consumer | the tenant's rule book and the contracts | no | design (SM9, DOMAINS-DESIGN part 4) |
-| What other MCP servers do (part E) | an idea from another server | Gustav, per idea | [LANDSCAPE.md](LANDSCAPE.md) | it is public | the scan is a monthly routine |
+| What other MCP servers do (part E) | an idea from another server | The founder, per idea | [LANDSCAPE.md](LANDSCAPE.md) | it is public | the scan is a monthly routine |
 
 The rest of this file says how each row works.
 
@@ -102,7 +102,7 @@ anyone who decided anything. A pack proposes; a tenant's rows and a tenant's per
 
 ### A5. Learning across customers: still not proposed
 
-Unchanged from DECISION-RULES.md section 5: nothing leaves a tenant. If Gustav ever wants it, the only form this design
+Unchanged from DECISION-RULES.md section 5: nothing leaves a tenant. If the founder ever wants it, the only form this design
 would accept is opt-in per tenant, under a DPA that names it, carrying only the shape of a rule between two *published
 standard* fields (for example "`KNA1.STCEG` was accepted as a VAT id join in *n* tenants"), shown only once *n* is at
 least five, with no tenant, person, reason, count or custom name. Until then, what travels between customers is what
@@ -205,7 +205,7 @@ certifies nothing. It counts, proposes, records who decided, and counts again.
 
 - **The scan.** A monthly routine (private procedure; the public result is [LANDSCAPE.md](LANDSCAPE.md)) lists new and
   changed MCP servers, reads each licence from its `LICENSE` file, and proposes ideas. It never builds and never copies
-  code. An idea becomes work only after Gustav's yes (LANDSCAPE.md, Process 6), and code from another project only
+  code. An idea becomes work only after the founder's yes (LANDSCAPE.md, Process 6), and code from another project only
   under CONTRIBUTING.md, "Reusing external code".
 - **Microsoft's own servers are where the written-back knowledge is read.** Fabric IQ MCP (generally available per
   its page, ms.date 2026-11-10), the ontology's MCP endpoint (preview, ms.date 2026-11-06) and the data agent MCP

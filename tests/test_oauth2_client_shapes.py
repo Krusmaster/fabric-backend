@@ -145,7 +145,7 @@ def test_vs_code_falls_back_to_registration_with_its_four_addresses(env):
 # stable CIMD client id https://chatgpt.com/oauth/client.json. Copies of the document posted on the Auth0 community
 # forum show token_endpoint_auth_method "private_key_jwt", token_endpoint_auth_methods_supported ["none",
 # "private_key_jwt"], a jwks_uri, and redirect addresses of the form https://chatgpt.com/connector/oauth/<id>. The
-# exact document is assumed from those posts. Since Gustav's decision of 22 December 2026 such a document is taken as a
+# exact document is assumed from those posts. Since the founder's decision of 22 December 2026 such a document is taken as a
 # public client because "none" is among its supported methods.
 CHATGPT = "https://chatgpt.com/oauth/client.json"
 CHATGPT_CB = "https://chatgpt.com/connector_platform_oauth_redirect"
@@ -161,7 +161,7 @@ def with_docs(env, extra):
 
 
 def test_chatgpt_s_document_as_reported_signs_in_as_a_public_client(env):
-    """Gustav's decision of 22 December 2026: a document that prefers private_key_jwt but lists "none" among its
+    """The founder's decision of 22 December 2026: a document that prefers private_key_jwt but lists "none" among its
     supported methods is taken as a public client (PKCE, no key, no secret). Refused before that decision."""
     with_docs(env, {CHATGPT: CHATGPT_DOC})
     with client(env=env) as c:

@@ -1,6 +1,6 @@
 """MCP Apps: how every Krusgraph card reports its height (round WB13, issue #89).
 
-Gustav's phone test in claude.ai on 19 November 2026 (Android, about 390 px wide, dark mode): under the check, review,
+The founder's phone test in claude.ai on 19 November 2026 (Android, about 390 px wide, dark mode): under the check, review,
 ontology and semantic model cards there was a tall empty area, often a full phone screen, before the next content.
 Round WB12 (#68) had fixed the start card only. The check card (mcp_apps.py), the review card (mcp_apps_review.py) and
 the build card (mcp_apps_build.py, which draws ontology_draft and semantic_model_draft) still sent

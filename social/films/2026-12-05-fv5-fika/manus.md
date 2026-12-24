@@ -1,11 +1,11 @@
-2026-12-05, round FV5. DRAFT film script for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round FV5. DRAFT film script for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # FV5 "Fika": manus
 
 **Language: English**, like FV2–FV4 (PR #158), with two Swedish words that carry the joke: "Fika." in scene 6 and
 "Lagom." as the very last word. Silent film with on-screen text and a synthesized sound, 9:16, 35.5 s.
 
-**The idea (Gustav's).** Someone at the order desk of an invented company, Alpha AB, who is not technical, wants to see
+**The idea (the founder's).** Someone at the order desk of an invented company, Alpha AB, who is not technical, wants to see
 which customer (from the CRM) was promised which delivery date (from the ERP). He asks in a chat for a Power BI report.
 Krusgraph finds the tables, checks the link, shows a dry run with the names, he says "Yes, build", goes for a fika, and
 when he is back the pipeline, the semantic model (his data product) and the report are there.
@@ -42,7 +42,7 @@ not affiliated with Microsoft."
 No time, number, saving or comparison is claimed. No logos: every icon is drawn for the film (as in FV2), the Krusgraph
 mark and mascots are our own. No real person, customer or employer.
 
-## What Gustav approves
+## What the founder approves
 
 1. **One lakehouse, not two sources.** The film shows the CRM and ERP tables in one lakehouse (`sales_lh`), where the
    order carries the customer's id, so the link is an ordinary inferred relationship. Matching two separate sources

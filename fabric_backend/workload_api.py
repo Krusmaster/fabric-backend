@@ -520,6 +520,8 @@ def build_request(body) -> dict:
     if about:
         flags["about"] = about
     flags.update(_ids(body))
+    from . import create_guard
+    flags.update(create_guard.continue_flag(body))                 # DUP1: POL2's Continue for any caller (KRUSGRAPH_DUP1)
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
             "created": [{k: c.get(k) for k in ("type", "id", "name", "workspace", "output", "plan") if k != "plan" or isinstance(c.get(k), dict)}
@@ -965,13 +967,15 @@ def apply_review(plan, review: dict):
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
     checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
+    from .review import HELD_OPEN
+    why = lambda i: HELD_OPEN if rejected[i].get("reason") == HELD_OPEN else "rejected in the review"   # noqa: E731  SKIP1
     no_key = {t for t in plan.keys if key_id(t) in rejected}
-    left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
+    left = [{"id": key_id(t), "what": f"key of {t}", "because": why(key_id(t))} for t in sorted(no_key)]
     keep = []
     for r in plan.relationships:
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
-            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": why(rid)})
         elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
             # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
@@ -1678,7 +1682,7 @@ def run_catalog(req: dict) -> dict:
     validation, checked_at = rc.with_recorded(validation, prev, now)
     headers = S._headers(None)
     get = io.reader(headers)
-    # ED3 (Gustav: the preview proposed a description for the source shop_lh, in its own workspace, and missed what
+    # ED3 (the founder: the preview proposed a description for the source shop_lh, in its own workspace, and missed what
     # this data product built): the workspace the outputs were built in (the item's, n221), the source in its own
     source_ws = str(S._workspace_id(req["workspace"], headers)).lower()
     ws = str((req.get("target") or {}).get("workspace") or source_ws).lower()
@@ -1720,7 +1724,7 @@ def run_catalog(req: dict) -> dict:
 
 # ------------------------------------------------------------------ WB10: the Data Science starter, created ---------
 # POST /workload/v1/starter: the next step's feature-table notebook (nextSteps.ts featureCells), created as a Notebook
-# item in the item's workspace as the signed-in user, attached to the source lakehouse. Gustav, live test of 18 Nov 2026
+# item in the item's workspace as the signed-in user, attached to the source lakehouse. The founder, live test of 18 Nov 2026
 # (#64): one click, like the other cards. A dry run first (what would be created, nothing written); Create needs the dry
 # run's confirm. Krusgraph never runs the notebook and trains no model. An item of the same name is never overwritten.
 
@@ -1769,7 +1773,7 @@ STARTER_NOT_RUN = "Krusgraph runs it only when you choose Run now."
 
 
 def starter_lakehouse(req: dict, place: dict, items: list[dict], src: dict) -> dict | None:
-    """ED3 (Gustav, 21 November 2026: "vart är advanced analytics-spåret?"): a starter goes where the other outputs go,
+    """ED3 (the founder, 21 November 2026: "vart är advanced analytics-spåret?"): a starter goes where the other outputs go,
     the item's workspace by default (build_place), attached to the lakehouse of this data product's silver and gold: the
     one chosen (target.lakehouse, an id or a name), else the one Create made or reuses (target.create_lakehouse, or the
     name ED2 moved it to), else the workspace's first lakehouse. In the source's own workspace with none of these, the
@@ -1837,7 +1841,7 @@ def run_starter(req: dict) -> dict:
                 "hint": "Creating a notebook needs the Contributor role on the workspace. Nothing else was changed."}
     created = {"type": "Notebook", "id": got["id"], "name": req["name"], "workspace": ws, "output": req.get("output") or "ds_features",
                "attached": lh_id}
-    # ED3 (Gustav: the card said it twice): one sentence of what was made and where; the card adds Run now's one line
+    # ED3 (the founder: the card said it twice): one sentence of what was made and where; the card adds Run now's one line
     return {**out, "would": "created", "created": created,
             "words": f"Created the notebook {req['name']} in {where}, attached to {lh_name}{reads}.",
             "note": "Created as you; nothing was run."}
@@ -1845,7 +1849,7 @@ def run_starter(req: dict) -> dict:
 
 # ------------------------------------------------------------------ W3: Make the data agent available in Copilot ------
 # POST /workload/v1/agent-publish {workspace, agent_id, name, dry_run, confirm}: the agent card's "Make it available in
-# Copilot" step (Gustav's run of 23 November 2026). agent_publish.py already knows Microsoft's requirements; this route
+# Copilot" step (the founder's run of 23 November 2026). agent_publish.py already knows Microsoft's requirements; this route
 # reuses it. A dry run by default, which only reads: the agent item (Items - Get Item), and the Microsoft 365 Copilot
 # preflight (capacity and region, the tenant settings, licences; agent_publish.copilot_preflight). It answers what is
 # needed and what would be done, and a confirm. With dry_run=false and that confirm, one call: Publish data agent
@@ -2168,7 +2172,7 @@ def run_multi_demo(req: dict) -> dict:
 
 
 # ------------------------------------------------------------------ ED3: Run now --------------------------------------
-# POST /workload/v1/run: Gustav, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
+# POST /workload/v1/run: the founder, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
 # a notebook or pipeline Krusgraph created starts one run of it, as the signed-in user, with Fabric's Job Scheduler:
 #   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/{RunNotebook|Pipeline}/instances, 202 with
 #                           Location (learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job;
@@ -2439,7 +2443,7 @@ ORDER BY s.SCHEMA_NAME
 """
 
 
-# W1 (Gustav's test in a real tenant, 23 November 2026): a lakehouse listed "_rsc", a Fabric system schema, as a choice.
+# W1 (the founder's test in a real tenant, 23 November 2026): a lakehouse listed "_rsc", a Fabric system schema, as a choice.
 # Every name starting with "_" is Fabric's own; the SQL above leaves the others out, and this leaves them out of the
 # fallback query too. Only the list changes: a schema named in a request is planned as before.
 SYSTEM_SCHEMAS = ("sys", "information_schema", "queryinsights", "guest")
@@ -2483,7 +2487,7 @@ def preselect(schemas: list[dict]) -> str | None:
 
 
 # ------------------------------------------------------------------ FIX1: a source the picker gave, found ------------
-# Gustav's test, 14 December 2026: a lakehouse added from another workspace answered "no lakehouse/warehouse/SQL database
+# The founder's test, 14 December 2026: a lakehouse added from another workspace answered "no lakehouse/warehouse/SQL database
 # named or with id '<id>' in workspace '<id>'". The lookup looked only in the workspace the request named, through the
 # typed routes (lakehouses, warehouses, ...), and read every answer other than 200 (404, 403, 429) as "not there"
 # without saying which. _locate keeps that first lookup and, when it misses for an id, asks Fabric what the id is in that
@@ -3261,7 +3265,7 @@ def existing_decision(o: dict, chosen: dict, req: dict, workspace: str, headers:
     bf = built_from(was, mark)
     mine = {c["id"] for c in req.get("created") or []}
     if KINDS[kind]["updates"] and done and all(c["id"] in mine for c in done):
-        # ED2 (Gustav's editor test of 21 November 2026: "already built ... Choose a new name to make another one"): this
+        # ED2 (the founder's editor test of 21 November 2026: "already built ... Choose a new name to make another one"): this
         # item built it (outputs.json) and the plan changed, so Create updates it in place and says "updated"; no
         # question and no new name. An item another Model or a person made is still never written (_ownership).
         for c in done:
@@ -3656,7 +3660,7 @@ def _portal_steps(kind: str, a: dict, chosen: dict | None = None, built: dict | 
     if kind == "pipeline":                                         # n185: what Run once and Schedule did not do already
         res = a.get("result") or {}
         run = res.get("run") or {}
-        # W1 (Gustav's Create of 23 November 2026): a run Fabric accepted (it has a run id) but whose first read did not
+        # W1 (the founder's Create of 23 November 2026): a run Fabric accepted (it has a run id) but whose first read did not
         # answer (Unknown) was started all the same: no "Run the pipeline once" beside "follow the run"
         ran = run.get("status") in ("Running", "Succeeded") or (run.get("status") == "Unknown" and bool(run.get("run_id")))
         scheduled = (res.get("schedule") or {}).get("status") == "Succeeded"
@@ -4067,7 +4071,7 @@ def _product(req: dict, rv: dict, p, cards: list[dict], dry_run: bool) -> dict:
             "from": "domain_draft's proposal for this plan: domains are proposed, not created (that needs a Fabric administrator)"}
 
 
-# W1 (Gustav's dry run of 23 November 2026): the data agent's card said "reads the silver tables in silver only ...,
+# W1 (the founder's dry run of 23 November 2026): the data agent's card said "reads the silver tables in silver only ...,
 # otherwise the source tables", while the flow's box and its note said it reads the source tables directly. The card is
 # what the agent does (create_data_agent's layer answer: the layer's tables are selected when they are in the
 # lakehouse, the source's otherwise); the box and the note now say the same. Words only.
@@ -4075,7 +4079,7 @@ _AGENT_LAYER = re.compile(r"^The agent reads the (silver tables|gold views) in (
 _AGENT_SOURCE = re.compile(r"^The agent reads the source tables in ")
 
 
-# W4 (Gustav's tenant test, 24 November 2026): the Data product page and its flow still said the data agent reads the
+# W4 (the founder's tenant test, 24 November 2026): the Data product page and its flow still said the data agent reads the
 # source tables (bronze), although it selects the silver tables. The finish (no tool runs) and a card "already built,
 # skipped" carry no layer words, so the box fell back to the source. What the agent reads now comes from the recorded
 # build, in this order: the card's own words, the created item's `reads` (outputs.json), the request's layer choice.
@@ -4357,7 +4361,7 @@ def needs_lakehouse(req: dict) -> bool:
 
 LAKEHOUSE_DOC = "https://learn.microsoft.com/rest/api/fabric/lakehouse/items/create-lakehouse"
 
-# ED2 (Gustav's editor test of 21 November 2026): a workspace with no lakehouse made the first Create fail per output,
+# ED2 (the founder's editor test of 21 November 2026): a workspace with no lakehouse made the first Create fail per output,
 # and the second, with "Make a lakehouse" ticked, got HTTP 409 "is already in use" for its name. Now one rule, the same
 # in the dry run and in Create: the name is checked against the workspace's items first. A lakehouse of that name there
 # is used; a name taken by another item (or still held by one deleted a moment ago, which Fabric answers with 409) moves
@@ -4460,7 +4464,7 @@ def make_lakehouse(ws: str, plan: dict, headers: dict, req: dict, list_items=Non
         if int(got.get("http") or 0) != 409 and "already in use" not in str(got.get("error", "")).lower():
             return got
         listed = list_items()
-        # ED3 (Gustav, 21 November: shop_lh_krusgraph_test was in this very workspace, made by an earlier Create, and
+        # ED3 (the founder, 21 November: shop_lh_krusgraph_test was in this very workspace, made by an earlier Create, and
         # Create still got 409 "already in use"): when the listing now shows a lakehouse of exactly this name, it is
         # this data product's own, made before (or a moment ago); it is used, never replaced by name_2
         same = next((it for it in listed if it.get("type") == "Lakehouse"
@@ -5080,20 +5084,37 @@ def routes(cfg, validator=None, obo=None) -> list:
                 except Exception:  # noqa: BLE001 — recording never changes the answer
                     pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
-            if "respond-async" in request.headers.get("prefer", "").lower():
-                # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
-                from . import operations
-                fn = run_build_background if where == "build" else run
-                try:
-                    op = await run_in_threadpool(
-                        lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
-                                                 item=req.get("item_id"), output=(req.get("only") or [None])[0],
-                                                 create=req.get("create_id")))
-                    return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
-                except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
-                    log("op_start_failed", route=where, error=type(exc).__name__)
-            out, status = answered(await run_in_threadpool(work))
-            return reply(out, status, origin)
+
+            async def respond(admitted=None):
+                if "respond-async" in request.headers.get("prefer", "").lower():
+                    # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
+                    from . import operations
+                    fn = run_build_background if where == "build" else run
+                    try:
+                        op = await run_in_threadpool(
+                            lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
+                                                     item=req.get("item_id"), output=(req.get("only") or [None])[0],
+                                                     create=req.get("create_id")))
+                        if admitted is not None:
+                            admitted.started(op)
+                        return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
+                    except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
+                        log("op_start_failed", route=where, error=type(exc).__name__)
+                out, status = answered(await run_in_threadpool(work))
+                return reply(out, status, origin)
+
+            from . import create_guard
+            if not create_guard.applies(where, req):
+                return await respond()
+            from . import operations                   # DUP1: a second Create while an earlier one still runs (KRUSGRAPH_DUP1)
+            admitted = await run_in_threadpool(create_guard.admit, operations.owner_of(claims), req)
+            if admitted.answer is not None:
+                log("create_guard", route=where, outcome=admitted.answer.get("kind") or "continued")
+                return reply(admitted.answer, admitted.status, origin)
+            try:
+                return await respond(admitted)
+            finally:
+                admitted.release()
         return handler
 
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
@@ -5673,10 +5694,10 @@ def _health_target(req: dict, headers: dict) -> dict | None:
             "products": [{"name": req["product_name"], "plan_id": plan}]}
 
 
-# W2 (Gustav, 23 November 2026: "red, 7 failed in the latest run" after a run that succeeded). A check that fails the
+# W2 (the founder, 23 November 2026: "red, 7 failed in the latest run" after a run that succeeded). A check that fails the
 # run (keys, orphans, the gold views' rows and sums, a missing table) raises in the check notebook, so after a run that
 # succeeded the failures can only be checks that do not stop it: freshness, a source table not written for more than
-# FRESHNESS_FAIL_INTERVALS schedule intervals (one day each without a schedule). Gustav's demo source was written days
+# FRESHNESS_FAIL_INTERVALS schedule intervals (one day each without a schedule). The founder's demo source was written days
 # before, so each of its seven tables failed freshness. The pipeline now writes that as a warning when it has no schedule
 # (health.health_spec "scheduled"), and the words say which checks failed and on what.
 CHECK_WORDS = {"freshness": "the source table was last written longer ago than the schedule allows",

@@ -7,6 +7,7 @@ read from the store. Who may see and change what: only a signed-in person whose 
 KRUSGRAPH_APP_ADMINS reaches the admin page or its API; everyone else gets the site's 404; every change writes an audit
 row. Invented tenant and object ids, an in-memory store, tokens signed with a local key; nothing calls Entra or Azure."""
 from __future__ import annotations
+import codecs as _codecs
 
 from tests.changelog_text import changelog_text
 import json
@@ -14,6 +15,11 @@ import re
 import time
 
 import pytest
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 jwt = pytest.importorskip("jwt")
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
@@ -257,7 +263,7 @@ def test_the_refusal_explains_the_three_steps_and_what_to_do_next(monkeypatch, k
         assert word not in hint and word not in body["error"].lower(), word
     ids = set(re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", json.dumps(body)))
     assert ids <= {NEW}                                                   # only the user's own tenant id
-    assert "kruse" not in json.dumps(body).lower()
+    assert _r("xehfr") not in json.dumps(body).lower()
 
 
 def test_the_editor_gets_the_reason_from_the_workload_route(monkeypatch, keys, store):

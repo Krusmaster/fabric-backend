@@ -172,7 +172,7 @@ def test_many_logins_from_many_programs_are_not_r1_but_two_logins_are():
 
 
 def test_krusgraph_s_own_statements_are_told_apart():
-    rows = user(MONDAY, login="gustav@example.com", program="Krusgraph")
+    rows = user(MONDAY, login="alpha@example.com", program="Krusgraph")
     out = sw.sweep(FakeQueryInsights(rows), ITEM, 30, now=NOW)
     assert out["readers"][0]["kind"] == "krusgraph" and out["summary"]["krusgraph_statements"] == 9
     assert not any("program_name Krusgraph" in c for c in out["cannot_see"])

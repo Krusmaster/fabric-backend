@@ -265,7 +265,7 @@ def spanning_forest(plan: Plan, es: list[dict]) -> tuple[list[dict], list[dict]]
 # least one of the links, the active set is chosen by the counts instead, by these rules, in this order:
 #
 #   1. A link counted with no match at all (every row with a value points at nothing) is never active. That holds for a
-#      declared or confirmed link too (BL63, Gustav's decision on BL51's first question): it stays inactive and carries
+#      declared or confirmed link too (BL63, the founder's decision on BL51's first question): it stays inactive and carries
 #      a warning (`confirmed_without_match`) in the model's summary, its README and validate_plan's answer, so a
 #      person looks at the columns or the confirmation again. There is no threshold: one matching row is "counted with
 #      matches" (BL63, the second question); the share only breaks ties (3d).
@@ -380,7 +380,7 @@ R3_TARGETS_RULE = ("R3 links a table to every table whose composite key it holds
 
 
 def r3_targets(plan: Plan, validation: dict | None, tables: set[str] | None = None) -> list[dict]:
-    """E5 (XB1, Gustav's option (b)): for every group of the same source columns pointing at several tables, at least one
+    """E5 (XB1, the founder's option (b)): for every group of the same source columns pointing at several tables, at least one
     by R3, what validate_plan's counts decide, by BL51's rule 2 (the same rule counted_forest applies to the model):
     {"source", "columns", "decision", "chosen" (a table or None), "candidates" (a person chooses among them, for
     `person_chooses`), "targets": [{"target", "rule", "state", "rows_with_value", "orphans", "matched", "said"}], "why"}.

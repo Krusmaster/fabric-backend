@@ -35,7 +35,7 @@ export function crossWorkspace(source: Pick<SourceDefinition, "workspaceId" | "b
   return buildWorkspace(source, itemWorkspaceId).toLowerCase() !== source.workspaceId.toLowerCase();
 }
 
-/** The lakehouse Krusgraph offers to make. ED2 (Gustav, 21 November 2026: "shop_lh_krusgraph_test" was taken): named
+/** The lakehouse Krusgraph offers to make. ED2 (the founder, 21 November 2026: "shop_lh_krusgraph_test" was taken): named
  * after the data product or the Model item (`named`) with _lh, the same rule as the engine's
  * workload_api.default_lakehouse_name; without one, the source's name with _krusgraph. Letters, digits, underscores.
  * The engine checks the name against the workspace before Create and moves it to the next free one, said once. */
@@ -102,7 +102,7 @@ export function lakehouseLine(source: SourceDefinition, itemWorkspaceId?: string
   return "Silver and gold go to the first lakehouse of this workspace by name.";
 }
 
-/** ED1 (Gustav, 21 November 2026): the one line the Choose step shows for where the build goes, a visible default that
+/** ED1 (the founder, 21 November 2026): the one line the Choose step shows for where the build goes, a visible default that
  * Change opens. It never contradicts what the dry run does: it reads the same targetRequest. */
 export function placeLine(source: SourceDefinition, itemWorkspaceId?: string, named?: string): string {
   const t = targetRequest(source, itemWorkspaceId, named);

@@ -101,7 +101,7 @@ def extras(tool: str, answer: dict, stash: dict) -> dict:
 
 
 # ------------------------------------------------------------------ WB13 (#71): the small map ------------------------
-# Gustav's phone test of 19 November 2026: the ontology card's map with 18 entity types and 24 numbered relationships was
+# The founder's phone test of 19 November 2026: the ontology card's map with 18 entity types and 24 numbered relationships was
 # a dense wall of lines at 390 px. A picture with more than MINI tables is drawn small first: the MINI tables with the
 # most links (then by name), and only the links between them (eight fit two columns at 390 px); "Show the map" opens the whole picture. The full data stays
 # under `map` and `ontology`; the small one is `map_mini` and `ontology_mini`, with what it leaves out said in words.

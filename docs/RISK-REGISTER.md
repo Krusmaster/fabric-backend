@@ -4,7 +4,7 @@
 tillagd samma dag i runda n83 med överlappsfönstret i refresh-rotationen. Varje "befintlig
 kontroll" pekar på en fil eller funktion i repot som belägg; en kontroll som bara finns i huvudet på någon står inte
 här. Sannolikhet och konsekvensgrad är **ej bedömt** överallt där inget underlag finns i repot (ingen incident, ingen
-kund, ingen mätning), och de fylls inte i för att en rad ska se grön ut. Ägare för allt är Gustav. Nästa granskning är
+kund, ingen mätning), och de fylls inte i för att en rad ska se grön ut. Ägare för allt är grundaren. Nästa granskning är
 ett förslag, inte en bokad tid.
 
 Två sorters rader: **produktrisk** (något i koden eller tjänsten ger fel resultat eller rör fel sak) och
@@ -27,7 +27,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt (ingen kund har byggt på ett resultat ännu). |
 | Befintliga kontroller | Regeln bakom varje nyckel och relation i svaret (`fabric_backend/infer.py`, `Plan.summary()`); `validate_plan` räknar dubbletter, NULL och föräldralösa referenser mot raderna (`fabric_backend/evidence.py`); `suggest_relationships` kontrollerar kandidater mot data (`fabric_backend/graphs.py`); "summan som dubbleras" pekas ut från namn och räknas per header (`fabric_backend/amounts.py`); `review_plan` håller beslut och kontroller åtskilda och markerar kontroller på ändrade tabeller som gamla (`fabric_backend/review.py`); demon säger uttryckligen att "accepterad" inte är "verifierad" (`fabric_backend/demo_app.py`); ärendeformuläret "A wrong relationship" (`.github/ISSUE_TEMPLATE/`); de skapande verktygen är dry run som standard (R3). |
 | Åtgärd | Få en person utanför projektet att köra `/check` på egna tabeller och skriva ner rätt och fel (MISSING-EVIDENCE rad 8); läs om Power BI-autodetektens regler på Learn innan benchmarkens approximation citeras (`examples/benchmark/README.md`). Ingen kodändring föreslås här; Engine-området äger motorn. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Efter den första externa körningen av `/check`, eller senast vid nästa versionstagg. |
 
 ## R2 Kunddata når en AI-klient kunden inte godkänt
@@ -43,7 +43,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt; beror på kundens tabeller. |
 | Befintliga kontroller | Varje anrop sker med den inloggade personens egna Fabric-behörigheter och delegerade scopes; appen har inga applikationsbehörigheter (`docs/SCOPES.md`, `deploy/azure_containerapp.py` `REQUIRED_SCOPES`); en administratör måste ge admin consent en gång, och kan dra tillbaka appen under Enterprise applications (`fabric_backend/page_templates/it.html`); tokens valideras mot appens audience, utgivare och scope (`fabric_backend/entra.py`, `tests/test_security.py`); valfri tenant-lista `ENTRA_ALLOWED_TENANTS` (`entra.py`); för andra klienter än Claude visar Krusgraph en egen samtyckessida per klient med namn, domän och återkopplingsadress (`fabric_backend/registration_flow.py`, `docs/CLIENT-REGISTRATION.md`); kolumner som ser ut som personuppgifter maskas i exempelrader och lämnas utanför utkast till frågor (`fabric_backend/privacy.py`); inget tabellinnehåll lagras på servern (`SECURITY.md`). Vad Krusgraph inte styr: vilken AI-klient en person använder, och vad kundens avtal med den leverantören säger. |
 | Åtgärd | Säg det rakt ut i `docs/TRUST.md` och på /it: AI-klienten är kundens egen leverantör och underbiträde, inte Krusgraphs; hänvisa administratörer till att styra samtycke per app i Entra. Ingen kodändring föreslås här. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | När en kund med egen MCP-klientpolicy ansluter, eller vid nästa versionstagg. |
 
 ## R3 Ett skapande verktyg ändrar fel objekt
@@ -60,7 +60,7 @@ saknas.
 | Befintliga kontroller | De skapande verktygen är dry run som standard och svarar med vad de skulle skapa tills `dry_run=false` (`fabric_backend/server.py`, `tool_params.DryRun`; `tool_status.NO_DRY_RUN`); inget verktyg raderar något (`fabric_backend/deploy.py` `create_item_with_definition`, docstrings i `server.py`, annoteringarna `WRITE`); `create_backend` skriver ingenting när uppdateringen skulle ta bort relationer som API:et har (`server.py`, `_dropped_relationships`); `create_report` lämnar en rapport med samma namn orörd (`server.py`); `plan_drift` och `lineage` visar vad en omkörning skulle röra (`fabric_backend/drift.py`, `fabric_backend/lineage.py`); skapande kräver personens egen Contributor-roll i arbetsytan (`docs/SCOPES.md`); tester för avvisningar (`tests/test_create_refusals.py`, `tests/test_creating_tools.py`). Lucka: en uppdatering av en modell eller ontologi ersätter definitionen så att tillägg gjorda utanför planen försvinner (sagt i verktygens egna texter). |
 | Serverbrytare (n123) | Täcker: med `KRUSGRAPH_READ_ONLY=1` registrerar servern (värd och lokal) inget verktyg som skapar eller ändrar något i Fabric, valt ur `tool_status` och verktygens annoteringar, så ett sådant anrop går inte att göra; med `KRUSGRAPH_NO_ROW_VALUES=1` saknas `sample_rows` och övriga svar har radvärdena borttagna, namn och antal kvar (`fabric_backend/switches.py`, `tests/test_n123_switches.py`). Täcker inte: en server där brytaren är av, vilket är standard; fel objekt när skapande är tillåtet; ett värde i ett felmeddelande som inte står inom citattecken efter ordet value; vad AI-klienten gör med namn och antal. |
 | Åtgärd | Runda n111: `create_backend` har en dry run som standard, som säger om objektet finns och skulle uppdateras och vad som ändras. /docs, /it och verktygstexterna säger vad som ersätts. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Vid nästa liveprotokoll (`docs/LIVE-TEST.md`). |
 
 ## R4 Fel person läser en affär i säljportalen
@@ -76,7 +76,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt. |
 | Befintliga kontroller | Inga i detta repo. Det som finns här rör inte affärer: /partners är en informationssida, och inga kundnamn eller affärsuppgifter får finnas i repot (`CONTRIBUTING.md`, "What never goes into the repository"; `tests/test_site.py`). |
 | Åtgärd | Föra in raden i portalens eget riskregister med samma kolumner; tills portalen har en behörighetsmodell som går att peka på hålls affärer utanför den. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | När säljportalen får sin första riktiga användare. |
 
 ## R5 Inaktuellt säljmaterial överdriver
@@ -92,7 +92,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt. |
 | Befintliga kontroller | En statuskälla per verktyg som sajt, docs, llms.txt och verktygens egna svar renderas från (`fabric_backend/tool_status.py`); tester som stoppar säljord och statusord som inte stämmer (`tests/test_site.py`, `SALES`, `test_status_words_on_the_site_match_tool_status`, `_CREATE_CLAIMS` över `README.md` och alla `docs/*.md`); `tests/test_submission.py` håller portalanmälans siffror lika med servern; regeln mot påståenden produkten inte kan backa (`CONTRIBUTING.md`); listan över bevis som saknas (`docs/MISSING-EVIDENCE.md`). Lucka: material utanför repot (deck, mejl) testas inte. |
 | Åtgärd | Datera allt säljmaterial och skriv statusord ur `tool_status` på datumet; när ett verktyg ändrar status, uppdatera eller dra in decket. `docs/TRUST.md` är underlaget för vad som får sägas om säkerhet. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Före varje kundmöte där ett deck visas; senast vid nästa versionstagg. |
 
 ## R6 Grundaren otillgänglig
@@ -106,9 +106,9 @@ saknas.
 | Område | Deployment (`deploy/`), Docs (`docs/OPERATIONS.md`), Website (/it). |
 | Sannolikhet | Ej bedömt. |
 | Konsekvensgrad | Ej bedömt; `docs/OPERATIONS.md` §9 punkt 5 namnger det som inte kan vänta. |
-| Befintliga kontroller | Överlämningen i `docs/OPERATIONS.md` §9 (åtkomst, konfiguration, var hemligheterna ligger med namn, drift, det som inte kan vänta); deploy-skriptet som kod (`deploy/krusgraph.sh`, `deploy/azure_containerapp.py`) med `--from-azure` som återskapar konfigurationen, `--doctor` som visar tjänstens tillstånd inklusive hemlighetens och certifikatets datum, och `--backup` för registreringstabellen (`docs/OPERATIONS.md` §8; `tests/test_deploy_doctor.py`); en helt ny driftsättning från början i `deploy/KRUSGRAPH-START.md`; sidan /it, "If Gustav is unavailable" (`fabric_backend/page_templates/it.html`); MIT-licensen gör att en kund kan köra koden i egen Azure (`LICENSE`); inget kunddata finns att lämna tillbaka (`SECURITY.md`). Luckor: §8 har inte körts mot Azure (sagt i §8); listan över vem som har åtkomst förs utanför repot (§9 punkt 1), och om någon annan faktiskt har den framgår inte här. |
+| Befintliga kontroller | Överlämningen i `docs/OPERATIONS.md` §9 (åtkomst, konfiguration, var hemligheterna ligger med namn, drift, det som inte kan vänta); deploy-skriptet som kod (`deploy/krusgraph.sh`, `deploy/azure_containerapp.py`) med `--from-azure` som återskapar konfigurationen, `--doctor` som visar tjänstens tillstånd inklusive hemlighetens och certifikatets datum, och `--backup` för registreringstabellen (`docs/OPERATIONS.md` §8; `tests/test_deploy_doctor.py`); en helt ny driftsättning från början i `deploy/KRUSGRAPH-START.md`; sidan /it, "If grundaren is unavailable" (`fabric_backend/page_templates/it.html`); MIT-licensen gör att en kund kan köra koden i egen Azure (`LICENSE`); inget kunddata finns att lämna tillbaka (`SECURITY.md`). Luckor: §8 har inte körts mot Azure (sagt i §8); listan över vem som har åtkomst förs utanför repot (§9 punkt 1), och om någon annan faktiskt har den framgår inte här. |
 | Åtgärd | Namnge en andra person med Contributor på resursgruppen, ägarskap på Entra-appen, GitHub-organisationen och registraren; kör `--doctor` en gång mot den riktiga prenumerationen och skriv datumet i §8. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Vid klienthemlighetens utgångsdatum (raden i `--doctor`), och senast vid nästa versionstagg. |
 
 ## R7 Preview-beroenden ändras
@@ -124,7 +124,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt. |
 | Befintliga kontroller | Ontologiformatet är verifierat mot inspelade definitioner, inte mot ett löfte (`fabric_backend/ontology.py`); Fabrics egen felkod skickas vidare i svaret (`fabric_backend/errors.py`, `kind`); goldenfiler låser motorns svar så att ett formatbyte syns i diffen (`tests/test_golden.py`); källor utöver lakehouse är märkta Experimental tills en livekörning (`fabric_backend/tool_status.py`); varje Learn-läsning dateras med `ms.date` och commit (`docs/FET-PLAN.md`); `docs/ECOSYSTEM-WATCHLIST.md` håller datum för närliggande servrar. |
 | Åtgärd | Läs om de preview-sidor Krusgraph lutar sig mot före varje versionstagg och skriv datum; `create_ontology` erbjuds alltid sedan `ontology_write` slutade läsas, med torrkörning som standard, och verktygets anteckning i `tool_status.py` säger att Ontology är preview. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Vid nästa versionstagg, eller när Microsoft meddelar GA för ontologi-objektet. |
 
 ## R8 För många speciallösningar säljs
@@ -140,7 +140,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt. |
 | Befintliga kontroller | Systemkunskap ligger som data i pack, inte som kod (`fabric_backend/packs/*/*.json`, `fabric_backend/sap_pack.py`), med källa och "unverified" per rad där källan inte kunnat öppnas (`docs/YOUNIUM-SALESFORCE.md`, `docs/NORDIC-PACK-SPIKE.md`); plattformskod bakom en adaptergräns som ett test bevakar (`docs/ARCHITECTURE.md`, `tests/test_architecture.py`); pilotens in- och ut-lista (`docs/PILOT.md`, "Scope"); betalda funktioner följer produktens egen form (`docs/ENTITLEMENTS.md`). |
 | Åtgärd | Regel för säljsamtal: ett nytt system blir ett pack (data) eller sägs nej till; ingen kundgren i motorn. Skriv regeln i `docs/PILOT.md` när nästa pilot tar form. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | Efter den första piloten. |
 
 ## R9 En stulen gammal refresh-token används inom överlappsfönstret
@@ -156,7 +156,7 @@ saknas.
 | Konsekvensgrad | Ej bedömt; samma som en stulen refresh-token utan fönster, men utan upptäckt de första 60 sekunderna. |
 | Befintliga kontroller | Rotationen är kvar och återanvändning efter fönstret, eller mer än en rotation bakåt, avslutar linjen (`tests/test_refresh_rotation.py`, `test_after_the_window_the_old_token_ends_the_line_as_before`, `test_the_window_reaches_one_rotation_back_only`); fel klient-id får aldrig det sparade svaret och avslutar linjen (`test_another_client_id_never_gets_the_stored_answer_and_still_ends_the_line`); det sparade svaret är krypterat både med serverns nyckel och med en nyckel härledd ur den ersatta token, som tabellen inte har, och fönstrets slut ingår i det som förseglingen skyddar, så det öppnas aldrig efter fönstret (`test_after_the_window_the_stored_answer_is_never_opened_and_the_next_rotation_replaces_it`); ingen token i klartext i tabell eller logg (`test_no_token_in_clear_in_the_table_or_the_log`); en administratör kan dra tillbaka appen i Entra, vilket stoppar varje förnyelse. Claudes väg via `/mcp` berörs inte (`test_claude_s_path_through_mcp_is_unchanged_by_the_window`). |
 | Åtgärd | Läs loggarna efter driftsättning: `refresh_replayed` med `when` (`retry`, `conflict`, `entra_refused`) per klient. Många omspelningar från en klient som inte borde göra omförsök är ett skäl att korta fönstret eller ta bort det. |
-| Ägare | Gustav |
+| Ägare | Grundaren |
 | Nästa granskning | När Log Analytics behåller konsolraderna och en vecka av `refresh_replayed` kan läsas, eller vid nästa versionstagg. |
 
 ## Hur registret hålls levande

@@ -117,8 +117,8 @@ Learn page and tested on local files and a fake upload (`tests/test_tb2_sap_land
    does not replicate; resume before the next run. Delete `sap_mirror_demo` and `sap_mirror_api` yourself when they are
    no longer needed: the loader and the MCP tools never delete an item.
 
-**`TABLE~FIELD` names (round TB3).** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`; Theobald-style
-`PrefixedCode` names). `fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too).
+**`TABLE~FIELD` names (round TB3).** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`; the
+`TABLE~FIELD` naming some SAP extraction tools use). `fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too).
 Since round TB3 Krusgraph reads a column as its field when the part before the tilde is the table's own SAP name
 (without case, after the usual prefix or suffix: `VBAK~VBELN` in `VBAK` or `sap_vbak`); keys, pack links and the name
 rules match on the field. A foreign `X~Y` (`KNA1~NAME1` in `VBAK`) is left as it is and listed under `prefixed_names`

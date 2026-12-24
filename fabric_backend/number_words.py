@@ -1,4 +1,4 @@
-"""Numbers as a person reads them (round WB12, Gustav's chat test of 18 November 2026, issue #67).
+"""Numbers as a person reads them (round WB12, the founder's chat test of 18 November 2026, issue #67).
 
 The start card printed a doubled total as "22610.900000000016; once per products row: 1666.6000000000001": the float a
 SUM over SQL returns, as Python prints it. Every answer that prints a sum goes through `amount()` instead: two decimals,

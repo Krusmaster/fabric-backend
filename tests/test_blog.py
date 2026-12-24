@@ -1,5 +1,6 @@
-"""n145: /blog and its first post. The post is the Markdown file Gustav reviewed, served unchanged at <path>.md and
+"""n145: /blog and its first post. The post is the Markdown file the founder reviewed, served unchanged at <path>.md and
 rendered the way /docs is; its title, meta description and JSON-LD (Article, FAQPage) are read from that file."""
+import codecs as _codecs
 import hashlib
 import html as _html
 import json
@@ -10,6 +11,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import pages, server
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 SLUG = "fabric-totals-double-after-join"
 POST = "/blog/" + SLUG
@@ -110,7 +116,7 @@ def test_index_lists_the_post_with_date_and_author(client):
     page = client.get("/blog").text
     main = page[page.index("<main"):page.index("</main>")]
     assert f'<a href="{POST}">Why Your Fabric Totals Double When You Join Orders to Order Lines</a>' in main
-    assert '<time datetime="2026-11-07">7 November 2026</time></p>' in main and "Gustav Kruse" not in main
+    assert '<time datetime="2026-11-07">7 November 2026</time></p>' in main and _r("Thfgni Xehfr") not in main
 
 
 def test_footer_sitemap_and_llms_list_the_blog(client):

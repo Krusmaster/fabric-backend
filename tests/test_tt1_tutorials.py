@@ -3,6 +3,7 @@ item, the dry run and Create of a semantic model and a report), and the step ord
 
 The tutorials quote the editor's words in bold; every quoted label is checked against the workload's source, so a
 renamed button fails here instead of misleading a reader. The step order is the editor's own (stepWords.STEP_WORDS)."""
+import codecs as _codecs
 import html as _html
 import re
 from pathlib import Path
@@ -11,6 +12,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import pages, server
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parent.parent
 EDITOR = ROOT / "workload" / "Workload" / "app" / "items" / "ModelItem"
@@ -159,6 +165,6 @@ def test_the_create_tutorial_says_what_is_free_and_links_the_plans_without_a_pri
 def test_the_tutorials_name_no_person_or_company_and_claim_nothing_banned(client):
     for path in [INDEX, *TUTORIALS]:
         t = _text(_article(client.get(path).text))
-        for word in ("Kruse", "Gustav", "Consulting", "certified", "endorsed", "partner", "integrated with", "together with",
+        for word in (_r("Xehfr"), _r("Thfgni"), "Consulting", "certified", "endorsed", "partner", "integrated with", "together with",
                      "proven", "safer", "faster", "nothing leaves Fabric", "never reads rows", "generally available", "GA "):
             assert word.lower() not in t.lower(), (path, word)

@@ -17,7 +17,7 @@ Round LS2 re-ran the scan with the scout procedure and added what is new or chan
 further down are n118's reading and are kept as they were; where a server changed, the new reading is in this section.
 Nothing was built, no code was copied, nothing was installed or run, and no Fabric call was made.
 
-### Ideas, for Gustav's yes or no
+### Ideas, for the founder's yes or no
 
 At most seven. Ideas 2 and 3 of n118 are built (the MCP Apps review card; the server-wide switches, round n123), so
 they are not repeated. Each idea is written from documentation or from what a server does; **no idea needs code from
@@ -249,7 +249,7 @@ are in `docs/ECOSYSTEM-WATCHLIST.md` and were not re-read.
 ## Top five ideas
 
 *21 November 2026: ideas 2 and 3 are built; the current list, with ideas 1, 4 and 5 re-judged, is the LS2 section at
-the top.* Ranked by value to Krusgraph against effort. Each is an idea only: nothing is built until Gustav approves it (see
+the top.* Ranked by value to Krusgraph against effort. Each is an idea only: nothing is built until the founder approves it (see
 Process), and none needs code from the servers above.
 
 | # | Idea | Seen in | Value | Effort | Why this rank |
@@ -287,5 +287,5 @@ products' work; performance tuning (Force-Fabric) is outside Krusgraph's scope.
 5. **No new dependency without review.** A package, SDK or framework seen here (an MCP Apps SDK, Great Expectations,
    an OpenLineage client) is added to `deploy/constraints.txt` or `pyproject.toml` only after a review of its licence,
    maintenance and size, and the notices check (`tools/third_party_notices.py --check`) passes.
-6. **Gustav approves each idea before it is built.** An idea from this file becomes work only when the maintainer has
+6. **The founder approves each idea before it is built.** An idea from this file becomes work only when the maintainer has
    said yes to it; the round that builds it names this file and the idea's number in its claim.

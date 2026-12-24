@@ -1,8 +1,8 @@
 """Round FIX2: two bugs on main found by round BLD1.
 
 1. "Skip for now" at /app's Decide step was recorded as review "skipped", which the review file (review.REVIEW) does
-   not take, so the next dry run failed with ReviewFileError. A skipped decision is still open: the dry run builds on
-   it as "open", and the link is left out or flagged by the existing rules.
+   not take, so the next dry run failed with ReviewFileError. A skipped decision is still open: the review file takes
+   it as "open", and (SKIP1) the dry run and Create leave the link out until it is decided.
 2. verify_build said "differs" for the silver notebook and the pipeline's check notebook after a rejected or left-out
    link, when the only difference was the plan id written into their code. That one line is now compared as the plan
    id the build actually used; any other difference in the code still reads "differs".
@@ -22,7 +22,7 @@ from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
 import ap2_support as s2  # noqa: E402
-from fabric_backend import flow_state, guided_app, guided_build, workload_api  # noqa: E402
+from fabric_backend import flow_state, guided_app, guided_build, review, workload_api  # noqa: E402
 
 CH = {"workspace": "demo", "source": "demo_lh", "schema": "dbo"}
 ITEM = "rel:sap_vbap.MANDT+VBELN>sap_vbak"
@@ -75,9 +75,12 @@ def test_skip_for_now_then_the_dry_run_works_and_the_link_stays_open(app, monkey
     assert flow_state.state(WHO, "demo", "demo_lh", "dbo")["decisions"][0]["review"] == "skipped"
     v = dry(c)                                       # was: ReviewFileError "review must be one of ..."
     assert [x["name"] for x in v["items"]]
-    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: skipped for now; kept open, decide it before you build."]
-    assert {i["id"]: i["review"] for i in seen[0]["review"]["items"]}[ITEM] == "open"   # still open, not rejected
-    assert not v.get("left_out")                                    # only a rejection leaves it out (apply_review)
+    # SKIP1: the build leaves the skipped link out until it is decided, as the Decide option says; it stays open in the
+    # review file and in the flow state (tests/test_skip1_skip_then_dry_run.py)
+    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: skipped for now; the next steps leave it out until you decide."]
+    held = {i["id"]: i for i in seen[0]["review"]["items"]}[ITEM]
+    assert (held["review"], held["reason"]) == ("rejected", review.HELD_OPEN)
+    assert v.get("left_out") == ["sap_vbap.MANDT+VBELN → sap_vbak"]
     assert fabric.writes == []
 
 

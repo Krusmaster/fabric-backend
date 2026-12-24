@@ -27,6 +27,9 @@ from . import counts as _counts
 FORMAT = "krusgraph-review"
 VERSION = 1
 REVIEW = ("proposed", "accepted", "rejected", "open")
+# SKIP1: the reason on an item /app holds out of its build because the person left it open ("Skip for now");
+# workload_api.apply_review names it as the reason the item was left out, not "rejected in the review".
+HELD_OPEN = "skipped for now: the build leaves it out until you decide"
 CHECK = ("not_checked", "passed", "failed", "stale")
 CHECK_SCOPE = "one counting query over the whole table (validate_plan); counts only, no values"
 
@@ -364,7 +367,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
 
 
 # ------------------------------------------------------------------ WB13: what needs a person's decision ------------
-# Gustav's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
+# The founder's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
 # does, with the same evidence. One rule decides which items need a person, here, for both cards and for the next steps
 # (next_rules.py): a link whose check failed or went stale, a link found by a weaker rule (a synonym, a code column or
 # the values alone, NEEDS_PERSON_RULES), and an item a person left open. A link the names prove (R0-R3, the SAP pack)

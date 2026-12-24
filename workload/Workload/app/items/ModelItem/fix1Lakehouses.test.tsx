@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FIX1 (14 December 2026, Gustav's test): a lakehouse added from another workspace than the item showed "The schemas
+// FIX1 (14 December 2026, the founder's test): a lakehouse added from another workspace than the item showed "The schemas
 // could not be listed: no lakehouse/warehouse/SQL database named or with id '<id>' in workspace '<id>' Type the schema
 // as the lakehouse spells it." Now the picker's workspace name goes to the engine, which looks where the lakehouse is
 // (fabric_backend/workload_api._locate); the row says it is in another workspace and that it joins only through a

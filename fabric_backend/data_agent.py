@@ -62,7 +62,7 @@ from .paths import shortest_paths, sql_for
 
 MAX_FEWSHOTS = 10
 
-# W2 (Gustav's Create of 23 November 2026 in another workspace: the agent's data source was the build lakehouse, rightly,
+# W2 (the founder's Create of 23 November 2026 in another workspace: the agent's data source was the build lakehouse, rightly,
 # yet its card said "selected 0 of 7 tables in silver (silver)" after the pipeline's run had succeeded, Fabric showed "No
 # tables selected yet", and the examples were "Invalid object name 'silver.order_items'"). The data source's schema tree
 # (Staging_ListDatasourceElements) and the examples' validation both go through the lakehouse's SQL analytics endpoint,

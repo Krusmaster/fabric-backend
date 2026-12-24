@@ -75,7 +75,7 @@ except ImportError as e:  # pragma: no cover
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 SQL_SCOPE = "https://database.windows.net/.default"
 POWERBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"     # n229: refresh history, DAX queries, one refresh
-# W4 (Gustav's tenant test, 24 November 2026: the refresh history answered HTTP 401): the two Power BI reads ask for the
+# W4 (the founder's tenant test, 24 November 2026: the refresh history answered HTTP 401): the two Power BI reads ask for the
 # delegated permission they need by name, Dataset.Read.All, and fall back to .default (a consented
 # Dataset.ReadWrite.All reads too). Without either, verify_build answers kind consent naming Dataset.Read.All.
 POWERBI_READ_SCOPE = "https://analysis.windows.net/powerbi/api/Dataset.Read.All"
@@ -4665,7 +4665,7 @@ REPORT_AFTER_CREATION = ("Open the report in the Fabric portal (the workspace's 
 # new model's definition (getDefinition, TMDL) right after it was created. A read that fails for any reason but the
 # sign-in or the permission is tried again after these pauses (seconds); then the report's card says why.
 MODEL_DEFINITION_PAUSES = (5, 15, 30)
-# ED2 (Gustav's editor test of 21 November 2026: "did not give the definition ... after 3 tries (HTTP 404 EntityNotFound)").
+# ED2 (the founder's editor test of 21 November 2026: "did not give the definition ... after 3 tries (HTTP 404 EntityNotFound)").
 # The Fabric editor's Create runs the report as a background operation (workload_api, n197), which has no 40-second
 # answer limit, so it waits longer: these pauses, about four minutes in all. A model created a moment earlier is still
 # being provisioned, and Fabric's long-running operations are polled with waits that grow (Long running operations,
@@ -5999,7 +5999,7 @@ PIPELINE_SPEC = ("microsoft/fabric-rest-api-specs a96c37a: notebook/swagger.json
 
 
 def gold_description(info: dict, schema: str, gold_schema: str) -> str:
-    """W2 (Gustav, 23 November 2026: the gold notebook named the build lakehouse with the
+    """W2 (the founder, 23 November 2026: the gold notebook named the build lakehouse with the
     source's schema): where the views go and what they are built from, in one line."""
     src = info.get("read_from") or {}
     source = f"{src.get('item_name') or info['item_name']}.{src.get('schema') or schema}"
@@ -6022,7 +6022,7 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
     gi = gold_info or info                                     # SM6: the gold views and the check in the gold lakehouse
     kw = {"changes": changes} if changes is not None else {}                 # LFD6: apply_change's change list
     silver_spec = _silver_mod.spec(p, info, silver_schema, None, tables, show_personal_data, **kw)
-    # W2 (Gustav's Create of 23 November 2026: gold held only the three fact views, the model read six gold views and its
+    # W2 (the founder's Create of 23 November 2026: gold held only the three fact views, the model read six gold views and its
     # refresh failed): in a build whose semantic model reads gold (MODEL_ON_GOLD), the pipeline's gold notebook is the same
     # notebook create_gold_views writes, dimension views included. Before, this spec had no dimensions, so the pipeline step
     # (after the gold views step, same notebook name) replaced the notebook with the fact views only.
@@ -6234,7 +6234,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
     jobs_ctx = PIPELINE_JOBS.get() or {}
     before_run = jobs_ctx.get("before_run")
     if callable(before_run) and pl.get("id"):
-        # W2 (Gustav's Create of 23 November 2026: Fabric's monitoring hub said "Pipeline was modified after this run"): the
+        # W2 (the founder's Create of 23 November 2026: Fabric's monitoring hub said "Pipeline was modified after this run"): the
         # Model editor writes its plan marker into each item's description. It did so after this tool returned, that is
         # after Run once had started, so the run's pipeline was changed under it. Now the marker is written here, once the
         # pipeline and its notebooks exist and before the schedule and the run, so nothing changes the pipeline after.
@@ -6645,7 +6645,7 @@ def _verify_model_basis(p, info: dict, workspace, source, schema, keys, confirme
             f"Compared with the dry run on the plan's tables in {info.get('item_name')} ({schema}).", "")
 
 
-# W5 (Gustav's tenant test, 24 November 2026, after W4): the Krusgraph item's Create builds silver and the check on the
+# W5 (the founder's tenant test, 24 November 2026, after W4): the Krusgraph item's Create builds silver and the check on the
 # keys its row check passed (workload_api.checked_keys: silver removes duplicates on them, the check enforces them), and
 # verify_build rebuilt the dry run without that result, so those keys came out as guessed (not_enforced) and the silver
 # and check notebooks read as "differs" with nothing changed in Fabric. The dry run is now rebuilt on the same key checks:
@@ -6714,7 +6714,7 @@ def _without_check_date(source: str) -> str:
 def _verify_built(workspace, source, items, schema, keys, confirmed, tables, ctx, skip: dict | None = None,
                   silver_schema: str = "", source_workspace: str = "", build_lakehouse: str = "", gold_schema: str = "",
                   key_checks: dict | None = None) -> dict:
-    """W4 (Gustav's tenant test, 24 November 2026: source in one workspace, the build in another): `workspace` is where
+    """W4 (the founder's tenant test, 24 November 2026: source in one workspace, the build in another): `workspace` is where
     the items were built; `source_workspace`, when given and different, is where the source is read. The build's
     workspace is then set as Create sets it (BUILD_IN), so the dry runs are rebuilt for a build in another workspace,
     with silver and gold in `build_lakehouse` (else that workspace's first lakehouse by name, as Create's default).

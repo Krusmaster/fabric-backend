@@ -1,5 +1,5 @@
 // WB12: the start card in Chromium under a fake host, at a given width and colour scheme, in a frame much taller than
-// the content (the blank space of Gustav's chat test, issue #68). Usage: node wb12_card_browser.js <card.html> <data.json>
+// the content (the blank space of the founder's chat test, issue #68). Usage: node wb12_card_browser.js <card.html> <data.json>
 // data.json: {result, caps, reply, width, scheme, clicks: [{text?, css?}], shot?}. Prints JSON {sizes, mainHeight, frameHeight,
 // overflow, buttons, text, errors, log, background}.
 const { chromium } = require('playwright');

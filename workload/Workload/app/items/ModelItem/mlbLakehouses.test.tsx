@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// MLB1 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decision of 1 December 2026): several lakehouses in one
+// MLB1 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; the founder's decision of 1 December 2026): several lakehouses in one
 // Model item, the dry run only. Add a lakehouse opens Fabric's picker with several items and workspace navigation; each
 // added lakehouse is a row with its schemas and Remove; one without schemas shows its reason; with two or more, Find keys
 // waits, one line names where they meet (Change, a new one), and Dry run the shortcuts shows the engine's lines. An item

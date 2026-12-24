@@ -75,7 +75,7 @@ the synthetic shop sample alike, next to BL40's tenant-settings line (`needs`):
 1. The Start card in `mcp_apps*.py` does not show the two lines yet (the tool's answer carries them); a collapsed
    "Who needs which role" section is left for later, with `tests/test_wb15_click_through.py` kept green.
 2. A way to name the customer's own groups (a `groups` parameter) only after the tool texts are agreed.
-3. Assigning roles stays out: it needs `Workspace.ReadWrite.All` and Gustav's yes.
+3. Assigning roles stays out: it needs `Workspace.ReadWrite.All` and the founder's yes.
 
 ## Read on Microsoft Learn, 21 November 2026
 

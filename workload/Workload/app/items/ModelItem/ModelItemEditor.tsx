@@ -74,7 +74,7 @@ import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringStep
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { CreateConfirmView, ResumePrompt } from "./CreateConfirmView";
 import { EarlierCreatePrompt } from "./EarlierCreateView";
-import { Earlier, earlierRunning } from "./earlierCreate";
+import { Earlier, earlierRunning, earlierRunOf } from "./earlierCreate";
 import { NEXT_CREATE, interruptedCards } from "./createConfirm";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
@@ -968,7 +968,7 @@ export function ModelItemEditor(props: PageProps) {
             const now = cardsRef.current.find((c) => c.output === o.kind);
             if (now && now.status === "running") replaceCard(withProgress(now, st));
           },
-        });
+        }).catch((e) => keepEarlier(e, outputs));
     }
     const card = a.outputs[0];
     const made2 = a.created ?? card?.created ?? [];
@@ -993,6 +993,13 @@ export function ModelItemEditor(props: PageProps) {
   // so a click looked lost, and a second click (the toolbar's) could start a second Create. Now the click shows the
   // Create's cards and locks both buttons at once; the save goes on behind them. One Create at a time.
   const creatingRef = useRef(false);
+  /** DUP1: the earlier Create the engine named when it refused a step of this one (kind earlier_create_running) */
+  const refusedRef = useRef<CreateRunRecord>();
+  function keepEarlier(e: unknown, outputs: engine.OutputRequest[]): never {
+    const r = e instanceof engine.EngineCallError ? earlierRunOf(e.answer as never, outputs) : undefined;
+    if (r && !refusedRef.current) refusedRef.current = r;
+    throw e;
+  }
   /** FOLDER1: the folder the latest Create step answered with, for the result's line */
   const folderRef = useRef<engine.BuildFolder>();
   /** UX1: the folder line the finish keeps: this Create's answer, else the one the item kept from its last Create */
@@ -1061,6 +1068,7 @@ export function ModelItemEditor(props: PageProps) {
       }
     }
     setEarlier(undefined);
+    refusedRef.current = undefined;
     setCreating(true);
     setConfirming(false);
     setInterrupted(undefined);
@@ -1102,6 +1110,15 @@ export function ModelItemEditor(props: PageProps) {
         },
         preview
       );
+      const refused = refusedRef.current;
+      if (refused) {
+        // DUP1: nothing was sent; the item keeps the earlier Create, and the Create step shows POL2's prompt for it
+        refusedRef.current = undefined;
+        await update((d) => ({ ...d, outputs: { ...d.outputs, create_run: refused } }));
+        setEarlier(await earlierOf(defRef.current));
+        setConfirming(true);
+        return;
+      }
       await finishCreate(done.cards, src, outputs, productReq);
     } finally {
       creatingRef.current = false;
@@ -1488,7 +1505,7 @@ export function ModelItemEditor(props: PageProps) {
     if (s) void adoptOwnLeftovers(s);
   }
 
-  /** ED3 (Gustav: "Built ... but this item has no id saved for it. Look for leftovers below finds it ..."): an output the
+  /** ED3 (the founder: "Built ... but this item has no id saved for it. Look for leftovers below finds it ..."): an output the
    * latest Create built whose id this item lost is looked up by Krusgraph's plan marker and added at once when the
    * marker is this data product's plan and the name is the one Create gave it; said once. Other leftovers stay below. */
   async function adoptOwnLeftovers(s: StatusAnswer) {

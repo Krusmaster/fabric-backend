@@ -1,10 +1,10 @@
-"""Round WB13: Gustav's phone test in claude.ai on 19 November 2026 (Android, about 390 px wide, dark mode, demo/demo_lh,
+"""Round WB13: the founder's phone test in claude.ai on 19 November 2026 (Android, about 390 px wide, dark mode, demo/demo_lh,
 SAP order-to-cash tables): "a lot of empty space below the cards, and you cannot really get further in the process".
 And the three findings of 18 November that WB12 fixed only in part (#66, #71, #76).
 
 Everything here runs on synthetic data: fabric_backend/sap_demo.py's SAP-shaped tables in SQLite (17 tables, 24 key
 links and 10 other joins, one planted orphan and header amounts that repeat on every line: the same counts as on
-Gustav's card) and the synthetic shop workspace of tests/golden_support.py. The browser tests draw each card in Chromium
+the founder's card) and the synthetic shop workspace of tests/golden_support.py. The browser tests draw each card in Chromium
 under a fake host at 390 px, light and dark, in a frame 4000 px tall.
 
 One section per finding: #66 step 6 decides on your own data, #71 the small map, #76 the workspace hints, #89 the blank

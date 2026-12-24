@@ -1,4 +1,4 @@
-"""ED3: Gustav's editor test of 21 November 2026, part 3 (the engine's side), on the Fabric doubles.
+"""ED3: the founder's editor test of 21 November 2026, part 3 (the engine's side), on the Fabric doubles.
 
 - the Data Science starter and the analysis notebooks are created in the item's workspace (like every other output),
   attached to the data product's lakehouse, reading the source through OneLake; the answer says where, in one line;

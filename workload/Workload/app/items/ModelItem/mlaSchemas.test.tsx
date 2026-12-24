@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// MLA (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA; Gustav's decision of 1 December 2026): several schemas of one
+// MLA (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA; the founder's decision of 1 December 2026): several schemas of one
 // lakehouse in one Model item. Choose a source lists the schemas as checkboxes; the ticked ones are one plan, sent as
 // `sap+crm` (the engine already plans that, SM5). SC1's guarantees stay: the schemas shown ticked are the ones sent, and
 // Find keys waits with a plain reason while none is ticked. An item saved with one schema opens and plans as before.
