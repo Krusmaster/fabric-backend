@@ -5,7 +5,7 @@ Parameters
 Licensor:             Kruse Consulting AB
 
 Licensed Work:        Krusgraph (fabric-backend), versions after commit
-                      bdb9e71dc51c2dd1c3487b0045a4fa79f005f65a
+                      d675d8e0a0b1bb6fa883baa7d94b8f8e2f91ce94
                       of https://github.com/Krusmaster/fabric-backend.
                       Code published up to and including that commit stays
                       under the MIT licence (LICENSES/MIT-before-2026-12-24.txt),

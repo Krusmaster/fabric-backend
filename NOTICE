@@ -3,7 +3,7 @@ Krusgraph (fabric-backend) - licence notice
 1. Which licence applies to which code
 
    - Code published up to and including commit
-     bdb9e71dc51c2dd1c3487b0045a4fa79f005f65a (24 December 2026) stays under
+     d675d8e0a0b1bb6fa883baa7d94b8f8e2f91ce94 (24 December 2026) stays under
      the MIT licence, forever. Its text, as it was in LICENSE at that commit,
      is in LICENSES/MIT-before-2026-12-24.txt. Anyone who received that code
      under MIT keeps every right MIT gave them, for that code.
