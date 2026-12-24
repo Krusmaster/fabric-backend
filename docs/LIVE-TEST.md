@@ -902,3 +902,5 @@ ONB1 (24 December 2026): the way in for a new user in the docs (the overview's "
 errors) is documentation only, with no change to any tool's behaviour. Nothing in it was run in Fabric or in an AI
 client: the error kinds and their hints are read from `fabric_backend/errors.py`, the sample from
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
+
+ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
