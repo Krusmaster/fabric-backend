@@ -382,6 +382,199 @@ stdio server.
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
 
+## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_CRITICAL_TABLES` (off by default; off, `analyze_schema` and `lineage` answer
+byte for byte as before). With it on, `analyze_schema` adds a `critical` block, and `lineage` adds
+`impact.schema_graph` when it is given a table (a `critical` summary without one). The code is
+`fabric_backend/critical.py`; the tests are `tests/test_graph2d_critical.py`. Metadata only: no data queries in
+`analyze_schema`; `lineage` makes the same plan as `plan_backend` (R5's counting queries included) when the switch is on.
+
+The question it answers: which tables and which relationships hold the schema together, and what falls apart if one of
+them goes (a table dropped, renamed or left out of a model; a relationship that the counts refute).
+
+### 1. The mathematics
+
+Read the plan as an undirected multigraph $G = (V, E)$: the vertices $V$ are the tables, and every relationship is an
+edge $\lbrace u, v \rbrace \in E$, read without its direction. Two relationships between the same two tables are two edges (a
+*parallel* edge); a self-reference such as `employees.manager_id -> employees` is a *self-loop* $\lbrace v, v \rbrace$, set aside
+because it connects nothing new. Let $c(G)$ be the number of connected components of $G$.
+
+**Definitions.**
+
+- An **articulation point** (cut vertex; a *bearing table*) is a vertex $v$ with $c(G - v) > c(G)$.
+- A **bridge** (a *bearing link*) is an edge $e$ with $c(G - e) > c(G)$.
+- A **biconnected component** (block) is a maximal connected subgraph that has no articulation point of its own. Two
+  edges are in the same block exactly when they lie on a common simple cycle, so the blocks partition $E$; a bridge is
+  a block with one edge.
+
+**Depth-first search and the low-link function.** Run a depth-first search (DFS) and number the vertices in the order
+they are discovered: $d(v) \in \lbrace 0, 1, \dots, |V| - 1 \rbrace$. The tree edges form a DFS forest; $T_v$ is the subtree under
+$v$ and $s(v) = |T_v|$ its size. In an undirected DFS every non-tree edge joins a vertex to one of its ancestors (a
+*back edge*); there are no cross edges. The low-link of $v$ is the earliest vertex that $T_v$ reaches with at most one
+back edge:
+
+$$
+\operatorname{low}(v) \;=\; \min\Big(\, d(v),\;\; \min_{\lbrace v,w \rbrace\ \text{back edge}} d(w),\;\; \min_{c\ \text{child of}\ v} \operatorname{low}(c) \Big)
+$$
+
+**The conditions.** For a vertex $u$ with a DFS child $c$:
+
+$$
+u \text{ is an articulation point} \iff
+\begin{cases}
+u \text{ is a root and has at least two children,} \\[2pt]
+u \text{ is not a root and } \exists\, c :\ \operatorname{low}(c) \ge d(u),
+\end{cases}
+$$
+
+$$
+\lbrace u, c \rbrace \text{ is a bridge} \iff \lbrace u, c \rbrace \text{ is a tree edge and } \operatorname{low}(c) > d(u).
+$$
+
+A non-tree edge is never a bridge: it closes a cycle with tree edges. A **parallel** edge between $u$ and its child $c$
+is a back edge from $c$ to $u$, so $\operatorname{low}(c) \le d(u)$ and neither copy is a bridge. That is why the code
+skips only the *edge* it came by (by its id), not every edge to the parent.
+
+**What is cut off.** If $u$ is a non-root articulation point in a component $K$, removing it leaves the pieces
+$T_c$ for every child $c$ with $\operatorname{low}(c) \ge d(u)$, of $s(c)$ tables each, and one more piece with the rest:
+
+$$
+n_{\text{rest}} \;=\; |K| - 1 - \sum_{c\,:\,\operatorname{low}(c) \ge d(u)} s(c).
+$$
+
+For a root, every child's subtree is a piece. Removing a bridge $\lbrace u, c \rbrace$ leaves two sides of $s(c)$ and $|K| - s(c)$
+tables. Krusgraph reports `cut_off` per table and per link: $|K| - 1 - \max(\text{piece})$ for a table and
+$\min(s(c),\, |K| - s(c))$ for a link, that is how many tables lose their connection to the largest part.
+
+**Why the conditions hold (sketch).** Take a non-root $u$ and a child $c$. Every edge that leaves $T_c$ is a back edge to
+an ancestor of $c$ (no cross edges). If $\operatorname{low}(c) \ge d(u)$, no such edge reaches above $u$, so every path
+from $T_c$ to the rest of $K$ passes through $u$: $u$ separates $T_c$. If instead every child has
+$\operatorname{low}(c) < d(u)$, each $T_c$ has an edge to a proper ancestor of $u$ and stays connected to the rest
+without $u$. A root has no ancestors, so its children's subtrees can only meet through it: it separates them exactly
+when it has two or more. For a tree edge $\lbrace u, c \rbrace$, it is the only edge leaving $T_c$ exactly when no back edge from
+$T_c$ reaches $u$ or above, that is $\operatorname{low}(c) > d(u)$.
+
+**Complexity.** Every vertex is pushed and popped once and every edge is looked at twice (once from each end), so the
+whole pass is
+
+$$
+O(|V| + |E|)
+$$
+
+in time and memory. The blocks come out of the same pass: tree and back edges are pushed on an edge stack, and when
+$\operatorname{low}(c) \ge d(u)$ the edges down to $\lbrace u, c \rbrace$ are popped as one block.
+
+**Facts × dimensions.** Here the direction counts. Let $\vec{G}$ have an arc $v \to w$ for every relationship from its
+many side $v$ to its one side $w$, parallel arcs kept. For a fact table $f$ and a dimension $d$, let $P(f, d)$ be the
+number of distinct directed paths from $f$ to $d$. On the acyclic part of what $f$ reaches it satisfies
+
+$$
+P(f, f) = 1, \qquad P(f, w) \;=\; \sum_{(v \to w) \in \vec{E}} P(f, v),
+$$
+
+evaluated in topological order (the reverse of the DFS post-order), $O(|V| + |E|)$ per fact table. A pair with
+$P(f, d) \ge 2$ is flagged: a filter on $d$ can reach $f$ along two routes (a date table used twice, or a customer reached
+both directly and through the order). An arc that closes a directed cycle is set aside, and the cell says
+`through_cycle`: its count is then a lower bound. The path shown is a shortest one (fewest relationships, breadth-first,
+ties by sorted names).
+
+### 2. How it is written in code
+
+All in `fabric_backend/critical.py`:
+
+- `tarjan(nodes, links)` is the iterative DFS. An explicit stack of `(vertex, id of the edge we came by)` and a cursor
+  `it[v]` into each sorted adjacency list replace recursion, so a chain of 5 000 tables runs (test
+  `test_a_long_chain_needs_no_recursion`). The lines that carry the mathematics:
+
+  ```python
+  if eid == pe:                      # skip only the edge we came by, not a parallel one
+      continue
+  if w not in disc:                  # tree edge: discover w, d(w) = len(order)
+      ...
+  elif disc[w] < disc[v]:            # back edge to an ancestor: low(v) <- d(w)
+      low[v] = min(low[v], disc[w])
+  ...                                # after the last neighbour of v, with u its parent:
+  low[u] = min(low[u], low[v])       # low(u) <- low(child)
+  size[u] += size[v]                 # s(u) = 1 + sum of s(child)
+  if low[v] > disc[u]:               # bridge condition
+      bridges.append(pe)
+  if low[v] >= disc[u]:              # u separates T_v: pop one block, record the piece (d(v), s(v))
+  ```
+
+  Because the DFS numbers $T_v$ consecutively, a piece is the slice `order[d(v) : d(v) + s(v)]`; no second search is
+  needed to name its tables.
+- `bearing(plan)` takes the edges from `graphs.edges` (the same sorted relationships `analyze_schema` reads), runs
+  `tarjan`, and turns the slices into `bearing_tables`, `bearing_links` (each with its pieces or sides, their table
+  counts and the first ten names), `blocks_with_cycles`, `self_references` and `isolated`.
+- `fact_dimensions(plan, roles)` takes the fact and dimension roles of `graphs.roles` and, per fact, a breadth-first
+  search for the shortest paths, an iterative DFS post-order, and the sum above over it.
+- `analyze(...)` builds the `critical` block (with `summary=True` the first ten of each list); `table_impact(plan,
+  table)` is what `lineage` adds for one table. `server.analyze_schema`, `server.lineage` and the stdio
+  `mcp_server.analyze_schema` call them only when `critical.enabled()`.
+
+Order is deterministic: tables sorted, adjacency lists sorted by (neighbour, edge id), results sorted by
+(`-cut_off`, name).
+
+### 3. How Krusgraph uses it, on the shop sample
+
+With the switch on, `analyze_schema` on the shop sample (`seed.schema("shop")`: 7 tables, 6 relationships, all R1)
+answers with these numbers, which `test_shop_numbers_in_the_docs` and `test_shop_low_link_trace_in_the_docs` recompute.
+
+The DFS starts at the first table by name and visits:
+
+| Table | $d(v)$ | $\operatorname{low}(v)$ | $s(v)$ |
+| --- | --- | --- | --- |
+| addresses | 0 | 0 | 7 |
+| customers | 1 | 1 | 6 |
+| audit_log | 2 | 2 | 1 |
+| orders | 3 | 3 | 4 |
+| order_items | 4 | 4 | 3 |
+| products | 5 | 5 | 2 |
+| categories | 6 | 6 | 1 |
+
+The shop graph is a tree ($|E| = |V| - 1 = 6$ and connected), so there is no back edge, $\operatorname{low}(v) = d(v)$
+everywhere, and all six relationships are bridges. The four bearing tables:
+
+| Bearing table | Pieces left (tables) | `cut_off` |
+| --- | --- | --- |
+| orders | 3 (addresses, audit_log, customers) and 3 (categories, order_items, products) | 3 |
+| customers | 4 (categories, order_items, orders, products), 1 (addresses), 1 (audit_log) | 2 |
+| order_items | 4 (addresses, audit_log, customers, orders) and 2 (categories, products) | 2 |
+| products | 5 and 1 (categories) | 1 |
+
+Check one by the formula: `orders` has $d = 3$, $|K| = 7$, one child `order_items` with
+$\operatorname{low} = 4 \ge 3$ and $s = 3$, so $n_{\text{rest}} = 7 - 1 - 3 = 3$: two pieces of 3, and
+`cut_off` $= 6 - 3 = 3$. The bearing links begin with `order_items.order_id -> orders` and
+`orders.customer_id -> customers` (3 tables cut off each), then `order_items.product_id -> products` (2).
+
+The matrix: 3 fact tables (audit_log, order_items, orders) and 4 dimensions (addresses, categories, customers,
+products) give 5 reached pairs, each by one path; `order_items` reaches `customers` by
+`order_items.order_id -> orders`, `orders.customer_id -> customers`. `addresses` is reached by no fact table: it points
+at `customers`, nothing points at it.
+
+**With one more relationship.** Confirm `orders.ship_to_id -> addresses` (as in the live shop, where R5 finds it) and
+the picture changes, which `test_shop_with_ship_to_closes_a_cycle_and_two_paths` checks. The DFS order stays the same,
+but `orders` now has a back edge to `addresses` ($d = 0$), so
+$\operatorname{low}(\text{orders}) = \operatorname{low}(\text{customers}) = 0$. The block {addresses, customers, orders} with 3 relationships is a cycle, so
+`orders.customer_id -> customers` and `addresses.customer_id -> customers` stop being bearing (4 bearing links are
+left), `customers` now cuts off only `audit_log`, and the matrix flags two pairs:
+
+$$
+P(\mathrm{orders}, \mathrm{customers}) = \underbrace{1}_{\text{direct}} + \underbrace{1}_{\text{via addresses}} = 2,
+\qquad P(\mathrm{order\_items}, \mathrm{customers}) = P(\mathrm{orders}, \mathrm{customers}) = 2.
+$$
+
+What to do with the answer: a bearing link that rests on a weak rule (R2, R3, R4) is a good first thing to count with
+`validate_plan`, because if the counts refute it, a whole piece of the schema loses its connection; a bearing table is
+one to keep in a model; and a pair reached by more than one path is where a semantic model can only keep one of the
+routes active (see "The counts decide which relationships are active" above). `lineage` with `table=orders` adds the
+same pieces under `impact.schema_graph`, next to the Fabric items that build on the table.
+
+On a synthetic plan of 320 tables and 482 relationships, `test_300_tables_in_bounded_time_and_deterministic` bounds
+the `critical` block at 10 seconds in this sandbox and checks that two runs give the same answer; a larger schema is best read with
+`detail="summary"`, which lists the first ten of each.
+
 ## Evidence state, coverage and one time budget per call (round n226, 12 November 2026; unit tests only)
 
 From `docs/SCOPE-REVIEW.md` section 6, items 1 and 2. Not run against Fabric yet; the numbers below come from the

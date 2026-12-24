@@ -863,3 +863,12 @@ of 0.8.1 is the founder's step and has not been run.
 Not run in Fabric: the `keys_for_agent` draft of `create_data_agent` (validate=true, `KRUSGRAPH_FK1`). Krusgraph runs none of its
 statements; nobody has yet run the script in a warehouse or on a SQL analytics endpoint, tried a nullable key column,
 or checked the `sys.key_constraints` and `sys.foreign_keys` guards there (docs/CONSTRAINTS.md).
+
+## GRAPH2d: bearing tables and links (24 December 2026)
+
+Not run in Fabric. `analyze_schema` and `lineage` with `KRUSGRAPH_CRITICAL_TABLES` on (bearing tables, bearing links,
+blocks with a cycle, the fact × dimension matrix; `lineage` with `table` adds `impact.schema_graph`) are unit-tested on
+synthetic plans and the shop sample only (`tests/test_graph2d_critical.py`). To try: switch it on, then *"Read demo_lh,
+schema shop, as a graph"* and *"What builds on orders in demo_lh, schema shop?"*; expected with R5's `ship_to_id`: 4
+bearing tables, 4 bearing links, one block {addresses, customers, orders}, and orders and order_items reaching customers
+by 2 paths each.
