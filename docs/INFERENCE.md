@@ -37,6 +37,27 @@ The AdventureWorks row is the one of round LINK1 (22 December 2026; below); unti
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
 
+## GUID keys and GUID references (round GUID2, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_GUID2`, off by default; off, every plan is what it was before, byte for byte
+(`tests/test_guid2_keys.py` plans every corpus of `tests/f2_corpus.py` both ways). On a synthetic trap corpus
+(`tests/corpus/traps_corpus.py`) rule K2 keyed `customers` by `customer_no`, which is unique but is not the key, so
+`orders.customer_guid → customers` was neither planned nor suggested. With the switch on, a column holds a GUID when its
+type is `uniqueidentifier`, `uuid` or `guid`, or its last name word is `guid` or `uuid`, and these named steps run
+(`fabric_backend/guid_keys.py`, reported on `plan.guid_keys`):
+
+| Step | Rule | What it does |
+| --- | --- | --- |
+| K2 GUID key | K2 | A GUID column named after its own table with `guid` or `uuid` (`customer_guid` in `customers`), or named `guid` or `uuid` alone, is a key candidate beside the K2 names. A table no other name keys is keyed by it |
+| K2 GUID tie-break | K2 | A table with a K2 key (`customer_no`) and a GUID key candidate (`customer_guid`): the GUID column becomes the key when columns of other tables point at it by name (`orders.customer_guid`) and none points at the K2 column by name (the R1 or R2 shape). Otherwise the K2 column stays the key. The other one is the table's alternate key (`plan.guid_keys["alternate"]`) |
+| (the key's own name) | R2 | Once the GUID column is the key, `orders.customer_guid` is the same name as the key: R2, unchanged |
+| R1 GUID | R1 | A GUID column named after another table with `guid` or `uuid` (`orders.customer_uuid`) points at that table's GUID key (R1), or at its alternate GUID key as an extended relationship of kind `unique` (`plan.extended`), since everything built from `plan.relationships` joins on the target's key. Both types GUID or text when both are known. Two tables: ambiguous, not applied |
+
+`suggest_relationships` also offers a column against an alternate GUID key with the switch on. A GUID column that is
+not named after its table (AdventureWorks' `rowguid`) is never a key candidate, so no corpus but the trap corpus plans
+differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
+other, with `keys` or `confirmed`.
+
 ## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
 
 An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`

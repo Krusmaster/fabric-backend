@@ -43,7 +43,7 @@ from fabric_backend.schema import Schema                                    # no
 CORPUS = Path(__file__).parent / "corpus"
 FIXTURES = Path(__file__).parent / "fixtures" / "schemas"
 BEFORE_COMMIT = "8066dd0"
-ORDER = ("adventureworks", "shop", "sap_sd", "sap_mm", "sap_renamed", "nordic_erp", "bc_like", "dynamics365", "salesforce")
+ORDER = ("adventureworks", "shop", "sap_sd", "sap_mm", "sap_renamed", "nordic_erp", "bc_like", "dynamics365", "salesforce", "traps")
 NOT_PRESENT = {"sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is not on main at the time of this round; "
                           "it is added here when it is"}
 
@@ -447,6 +447,15 @@ def salesforce():
     return tables, rows, truth
 
 
+def traps():
+    """Round CORP1: ten tables with seven planted traps (tests/corpus/traps_corpus.py); invented names and values."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("traps_corpus", CORPUS / "traps_corpus.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.traps(Rng)
+
+
 SOURCES = {
     "adventureworks": ("AdventureWorks (OLTP)", "tables, keys and foreign keys as Microsoft's script declares them; rows generated "
                        "from those constraints (synthetic), not the sample's own rows", adventureworks),
@@ -463,6 +472,8 @@ SOURCES = {
                     "the dynamics365 pack; Dataverse as Link to Microsoft Fabric lands it, Business Central as bc2adls names it", dynamics365),
     "salesforce": ("Salesforce-shaped sample, lead to cash and service", "fabric_backend/salesforce_demo.py, synthetic rows written from "
                    "the salesforce pack, object and field API names as a Copy job lands them; not Salesforce data", salesforce),
+    "traps": ("Trap corpus, ten tables and seven traps", "tests/corpus/traps_corpus.py, synthetic, written for round CORP1 with "
+              "invented names and values", traps),
 }
 
 
@@ -482,7 +493,8 @@ def score(p, truth: dict) -> dict:
     wrong = sorted(t for t, k in tk.items() if t in pk and pk[t] != k)
     extra = sorted(t for t in pk if t not in tk)                    # a key on a table that has none
     tl = {(s, tuple(_k(c)), t) for s, c, t in truth["links"]}
-    pl = {(r.source, tuple(_k(r.source_cols)), r.target) for r in p.relationships}
+    # CORP1: a link that holds in the rows but is not the generator's intent (truth["implied"]) is neither found nor wrong
+    pl = {(r.source, tuple(_k(r.source_cols)), r.target) for r in p.relationships} - {(s, tuple(_k(c)), t) for s, c, t in truth.get("implied", [])}
     f = lambda xs: sorted(f"{s}.{'+'.join(c)} -> {t}" for s, c, t in xs)
     return {"tables": len(p.schema), "keys_true": len(tk), "keys_right": len(right), "keys_wrong": len(wrong),
             "keys_missed": len(tk) - len(right) - len(wrong), "keys_extra": len(extra), "keys_extra_list": extra, "links_true": len(tl), "links_found": len(tl & pl),
@@ -542,6 +554,46 @@ def expected(name: str) -> dict:
     return json.loads((CORPUS / f"{name}.json").read_text(encoding="utf-8"))
 
 
+# ------------------------------------------------------------------ GUID2: the switch off and on --------------------
+
+GUID2_FILE = CORPUS / "guid2.json"
+
+
+def _links(s: dict) -> dict:
+    return {"links_true": s["links_true"], "links_found": s["links_found"], "links_missed": s["links_true"] - s["links_found"],
+            "links_wrong": s["links_wrong"], "keys_right": s["keys_right"], "keys_wrong": s["keys_wrong"],
+            "links_missed_list": s["links_missed_list"], "links_wrong_list": s["links_wrong_list"], "keys_wrong_list": s["keys_wrong_list"]}
+
+
+def run_guid2(name: str) -> dict:
+    """Round GUID2: the plan with the row profile (as `after`), once with KRUSGRAPH_GUID2 off and once on, scored against
+    the truth; for a corpus where the switch changes the plan, the plan with it on and what the rows say about it."""
+    import os
+    from fabric_backend import guid_keys
+    _t, _where, make = SOURCES[name]
+    tables, rows, truth = make()
+    schema, execute, close = database(name, tables, rows)
+    was = os.environ.pop(guid_keys.SWITCH, None)
+    try:
+        off = plan(schema, execute=execute, profile=True)
+        os.environ[guid_keys.SWITCH] = "1"
+        on = plan(schema, execute=execute, profile=True)
+        os.environ.pop(guid_keys.SWITCH, None)
+        out = {"off": _links(score(off, truth)), "on": _links(score(on, truth))}
+        if plan_of(on) != plan_of(off):
+            out.update({"plan_on": plan_of(on), "guid_keys": on.guid_keys, "row_results_on": rows_of(on, execute)})
+        return out
+    finally:
+        os.environ.pop(guid_keys.SWITCH, None)
+        if was is not None:
+            os.environ[guid_keys.SWITCH] = was
+        close()
+
+
+def expected_guid2() -> dict:
+    return json.loads(GUID2_FILE.read_text(encoding="utf-8")) if GUID2_FILE.exists() else {}
+
+
 # ------------------------------------------------------------------ the published page ------------------------------
 
 def scores_json(results: dict[str, dict]) -> dict:
@@ -557,7 +609,14 @@ def scores_json(results: dict[str, dict]) -> dict:
         "corpora": [{"name": n, "title": r["title"], "source": r["source"], "row_count": r["rows"],
                      **{w: {k: r[w][k] for k in NUMBERS} for w in ("names", "before", "after")}} for n, r in results.items()],
         "not_present": NOT_PRESENT,
+        **({"guid2": {"switch": "KRUSGRAPH_GUID2", "about": "links of the plan with the row profile, with the switch off (the "
+                      "default, the numbers above) and on: GUID keys and GUID references, docs/INFERENCE.md",
+                      "corpora": [{"name": n, **{w: {k: g[n][w][k] for k in GUID2_NUMBERS} for w in ("off", "on")}}
+                                  for n in results if n in g]}} if (g := expected_guid2()) else {}),
     }
+
+
+GUID2_NUMBERS = ("links_true", "links_found", "links_missed", "links_wrong", "keys_right", "keys_wrong")
 
 
 def scores_md(results: dict[str, dict]) -> str:
@@ -608,6 +667,32 @@ def scores_md(results: dict[str, dict]) -> str:
                 out.append(f"- … and {len(r['plan']['proposed']) - 12} more in `tests/corpus/{n}.json`")
             out.append("")
         out += [f"Row results of the plan after: {r['row_results']['summary']}.", ""]
+    g = expected_guid2()
+    if g:
+        out += ["## GUID keys and references, with the switch off and on", "",
+                "The operator switch `KRUSGRAPH_GUID2` (off by default) makes a GUID column named after its table a key candidate",
+                "beside the K2 names, picks between the two by which one other tables point at (the step \"K2 GUID tie-break\"),",
+                "keeps the other as an alternate key and links GUID references to it (`fabric_backend/guid_keys.py`,",
+                "`docs/INFERENCE.md`). The plan with the row profile, links per corpus; off is the default and the numbers above.", "",
+                "| Corpus | Links expected | Off: found / missed / false | On: found / missed / false | Keys right, off / on |",
+                "| --- | --- | --- | --- | --- |"]
+        f = lambda s: f"{s['links_found']} / {s['links_missed']} / {s['links_wrong']}"
+        for n, r in results.items():
+            if n in g:
+                out.append(f"| {r['title']} (`{n}`) | {g[n]['off']['links_true']} | {f(g[n]['off'])} | {f(g[n]['on'])} | "
+                           f"{g[n]['off']['keys_right']} / {g[n]['on']['keys_right']} |")
+        out.append("")
+        for n, r in results.items():
+            if n in g and g[n].get("guid_keys"):
+                for x in g[n]["guid_keys"]["keys"]:
+                    out += [f"`{n}`, {x['step']}: {x['why']}.", ""]
+                gained = sorted(set(g[n]["off"]["links_missed_list"]) - set(g[n]["on"]["links_missed_list"]))
+                if gained:
+                    out += [f"`{n}`, found with the switch on: " + ", ".join(f"`{x}`" for x in gained) + ".", ""]
+                if g[n]["on"]["links_missed_list"]:
+                    out += [f"`{n}`, still missed with the switch on: " + ", ".join(f"`{x}`" for x in g[n]["on"]["links_missed_list"]) + ".", ""]
+                if g[n]["on"]["links_wrong_list"]:
+                    out += [f"`{n}`, still false with the switch on: " + ", ".join(f"`{x}`" for x in g[n]["on"]["links_wrong_list"]) + ".", ""]
     out += ["## Not in the corpus", ""] + [f"- `{n}`: {why}." for n, why in NOT_PRESENT.items()] + [
         "- Real ERP data, a schema of several hundred tables, and a run on a Fabric SQL endpoint: none is here. The profile's",
         "  statements are T-SQL that SQLite also runs; the leading-zero strip uses `PATINDEX`, which the test database emulates.", ""]
@@ -620,6 +705,8 @@ def main(argv: list[str]) -> int:
         for n in ORDER:
             (CORPUS / f"{n}.json").write_text(json.dumps(run(n), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print("wrote", n)
+        GUID2_FILE.write_text(json.dumps({n: run_guid2(n) for n in ORDER}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print("wrote guid2")
         return 0
     if "--write-docs" in argv:
         res = {n: expected(n) for n in ORDER}

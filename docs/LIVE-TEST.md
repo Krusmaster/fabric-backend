@@ -138,6 +138,8 @@ DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 SEC4a (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with the server's default limits, that opening an item, Review, Check, a dry run and a Create of four or more outputs run with no "Too many" answer; and that `directlake_move_draft` and `compare_semantic_model` on a large real model's TMDL answer as before. Not seen: the limits with two engine replicas (each counts its own), and how the editor words a 429 answer for a step.
 
+GUID2 (24 December 2026, unit-tested on SQLite only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_GUID2=1` on the server, on a lakehouse or warehouse whose customer table has a `uniqueidentifier` column named after the table (`customer_guid`) next to a number column K2 also takes (`customer_no`), and whose order table holds the same GUID column: that `plan_backend` keys the customer table by the GUID column (step "K2 GUID tie-break" in `guid_keys`), plans the order table's GUID column to it, and that `validate_plan` counts the GUID key and the link on the SQL endpoint as it counts any other; that a GUID landed as text (`varchar(36)`) is linked the same way; and with the switch off, that nothing changes. Not seen: how the SQL endpoint compares a `uniqueidentifier` column with a text column holding the same GUID in upper case.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
