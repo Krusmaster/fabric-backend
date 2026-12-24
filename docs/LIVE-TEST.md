@@ -666,6 +666,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
 
+## The docs page "When you do not need Krusgraph" (NOTNEED1, 24 December 2026)
+
+Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls nothing in Fabric. The alternatives it names (a model generated into an ontology, declared keys in a warehouse, Copilot in Fabric and Power BI, semantic link, Microsoft's MCP servers) are linked to Microsoft Learn as read on 24 December 2026 and none of them was run by us in a tenant, alone or next to Krusgraph.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with

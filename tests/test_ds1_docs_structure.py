@@ -185,7 +185,8 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
-                                         "Intent-driven design"]                       # DOC-ID
+                                         "Intent-driven design",                       # DOC-ID
+                                         "When you do not need Krusgraph"]             # NOTNEED1
     assert by("Check") == ["Review, check, then create", "Preview answers before you build", "Keep your review", "Fix data issues",   # VL3
                             "Check SQL from an agent",                     # AG1
                             "Match records across systems"]
