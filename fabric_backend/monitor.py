@@ -417,6 +417,10 @@ def notebook_cells(source: dict, library_ref: str | None = None) -> list[tuple[s
             "result = {'changed': changes['changed'], 'first_run': changes['first_run'], 'title': title, 'lines': lines,\n"
             "          'alert': alert, 'body': '\\n'.join('- ' + line for line in lines[:30])}\n"
             "try:\n    notebookutils.notebook.exit(json.dumps(result))\nexcept NameError:\n    print(json.dumps(result))")
+    from . import hardening_c as _hardening
+    if _hardening.alert_guard():                       # SEC4c: KRUSGRAPH_ALERT_GUARD, the e-mail's body as text
+        keep = keep.replace("monitor.save(", "import html\nmonitor.save(", 1).replace(
+            "'body': '\\n'.join('- ' + line for line in lines[:30])", _hardening.body_expression(), 1)
     return [("markdown", intro), ("code", pip), ("parameters", params), ("code", setup), ("code", read), ("code", compare),
             ("code", reach), ("code", tell), ("code", keep)]
 

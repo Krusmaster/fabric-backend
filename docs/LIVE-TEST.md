@@ -881,3 +881,11 @@ MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/A
 /docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
 recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
 Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
+
+SEC4c (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with
+`KRUSGRAPH_PAGE_HOST=1`, that a workspace with more items than one page lists them all (Fabric's next page is on the
+same host); with `KRUSGRAPH_ALERT_GUARD=1`, that the drift monitor's e-mail shows a table name holding `<` or `&` as
+text, and that its line breaks read as before (whether the Office 365 Outlook activity reads the body as HTML has not
+been tried); with `KRUSGRAPH_BIN2_OWN=1`, that a model on the gold views still shows its pictures; with
+`KRUSGRAPH_CREATE_FRESH=1` and `KRUSGRAPH_PERF1=1`, that a Create right after a review sends the counting statements
+again.

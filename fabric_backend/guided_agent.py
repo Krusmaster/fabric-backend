@@ -37,6 +37,8 @@ has been tried live the pane is experimental, and so is every sentence about it.
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import json
 import os
 import re
@@ -119,7 +121,7 @@ class FabricAgentClient(AgentClient):
             _raise_for(r)
             body = r.json()
             out += body.get("value") or []
-            url = body.get("continuationUri")         # Fabric's next page; it passes `allowed` like the first
+            url = _next_page(body, url)         # Fabric's next page; it passes `allowed` like the first
         return out
 
     def workspace_id(self, workspace: str) -> str:

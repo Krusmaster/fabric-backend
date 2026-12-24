@@ -41,6 +41,8 @@ the run link is the Monitor hub's address pattern, which Microsoft does not docu
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -198,7 +200,7 @@ def ensure_schedule(http, workspace: str, pipeline_id: str, spec: dict, ours: se
                     "why": "listing the pipeline's schedules failed, so none was added (one may exist already)"}
         data = r.json() or {}
         existing += data.get("value") or []
-        page, pages = data.get("continuationUri"), pages + 1
+        page, pages = _next_page(data, page), pages + 1
     mine = [s for s in existing if s.get("id") in set(ours)]
     others = len(existing) - len(mine)
     if mine:
