@@ -176,6 +176,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                                            "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
     assert by("How it works")[3:] == ["The mathematics behind the rules and checks",   # MATH1
+                                         "A worked example: from seven tables to a checked plan",   # CASE1
                                          "Ontologies", "Data products", "How they connect", "Where it runs",
                                          "Krusgraph as a tree",                        # SR1
                                          "Sources",
