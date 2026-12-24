@@ -142,6 +142,8 @@ GUID2 (24 December 2026, unit-tested on SQLite only; not run in a Fabric tenant)
 
 GRAPH2a (24 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_JOIN_TREE=1` on the server): to confirm from an MCP client against a lakehouse with synthetic data that `join_path` lists `tables` in its parameters only with the switch on, that `join_path` with `start="customers"`, `end="products"` and `tables=["categories"]` answers with the tree, the grain `order_items` and SQL that the SQL analytics endpoint accepts, and that an answer for two tables is the same as with the switch off. Not seen: how the SQL runs on large tables, and the answer size on a source with hundreds of tables.
 
+GRAPH2b (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_PATH_AGREEMENT=1` on the server that `validate_plan` on the shop lakehouse answers `path_agreement` with one pair, `orders.customer_id -> customers` against `orders.ship_to_id -> addresses -> customers`, counted 60, 60, 60, 0, 0 (rows, compared, same, only first, only second) as SQLite counts it, that the T-SQL statement runs on the SQL analytics endpoint within the call's time budget, and the CPU time Query Insights shows for it; and with the switch off, that the answer is as before. Not seen: the Spark SQL form on a Databricks SQL warehouse, a plan with more than one pair, and the capacity cost on a large fact table.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

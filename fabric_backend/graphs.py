@@ -698,6 +698,10 @@ def analyze(plan: Plan, validation: dict | None = None) -> dict:
     by_counts = counted_active_set(plan, es, validation)
     active, inactive = by_counts if by_counts is not None else spanning_forest(plan, es)
     amb = ambiguity(plan, es, active, inactive)
+    if (validation or {}).get("path_agreement"):                    # GRAPH2b: only with the switch on (server.py)
+        from . import path_agreement as _pa
+        inactive = _pa.annotate(inactive, validation)
+        amb = _pa.mark_cycles(amb, inactive, validation)
 
     def edge_view(e: dict) -> dict:
         return {k: v for k, v in e.items() if k != "rel"}
