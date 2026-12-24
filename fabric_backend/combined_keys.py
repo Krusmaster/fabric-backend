@@ -27,11 +27,23 @@ Where the column lives: the silver step (silver.py) writes it into each silver t
 checks, so the semantic model and the ontology read the silver layer when anything is carried, and say so. The source
 tables are never changed. This is a draft on the repository's synthetic SAP sample (fabric_backend/sap_sample.py),
 not something run on an SAP system.
+
+Read back (round FIX1, `read`): a plan made on the silver layer itself sees those columns. A table whose composite key
+K (by a pack or a name rule, not declared or given) has a text column named as the silver step names K's combined column
+(MANDT + KUNNR -> MANDT_KUNNR_key) takes that column as its key, with the same rule. A relationship carried as above
+(its source and target columns given by the pack or the plan, so the pack's own mapping KUNAG -> KUNNR is used) whose
+source has the combined column of its source columns becomes a one-column relationship from that column to the target's
+combined key column, with the same rule and a note that says which columns it combines (LIKP.MANDT_KUNAG_key ->
+KNA1.MANDT_KUNNR_key). Nothing else is read from a column's name: a `_key` column that matches no key or link of the
+plan stays where it was, and validate_plan counts these links on the rows like any other. A schema without such columns
+gets exactly the plan it got before.
 """
 from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
+
+from .prefixed_names import in_schema
 
 SEPARATOR = "\x1f"
 SUFFIX = "_key"
@@ -91,7 +103,8 @@ def columns(plan, tables: list[str] | None = None) -> dict[str, list[Combined]]:
                     c.why.append(why)
                 return c
         taken = {c.name for c in plan.schema[table].columns} | {c.name for c in have}
-        c = Combined(table, column_name(parts, taken), list(parts), [why])
+        # TB3: the name is built from the parts' safe names (VBAK~VBELN -> VBELN), so no `~` reaches the combined column
+        c = Combined(table, column_name([in_schema(plan.schema, table, x) for x in parts], taken), list(parts), [why])
         have.append(c)
         return c
     for t in plan.schema:                                       # every composite key, in plan order
@@ -148,6 +161,72 @@ def carry(plan, tables: list[str] | None = None):
         rels.append(r)
     p.keys, p.relationships = keys, rels
     return p, combined
+
+
+TEXT_TYPES = ("char", "string", "text")          # the silver step writes the combined column as text
+READ_NOTE = "read as the combined key column of {orig}, which the silver step writes"
+
+
+def _column(schema, table: str, parts: list[str]) -> str | None:
+    """The text column of `table` named as the silver step names the combined column of `parts`, or None."""
+    t = schema.tables.get(table)
+    if t is None:
+        return None
+    want = column_name([in_schema(schema, table, x) for x in parts]).lower()
+    for c in t.columns:
+        if c.name.lower() == want and any(w in str(c.data_type).lower() for w in TEXT_TYPES):
+            return c.name
+    return None
+
+
+def read(schema, keys: dict, rels: list, skip_keys=("K0", "K1"), skip_rels=("confirmed", "decided")):
+    """FIX1: (keys', rels', read) for a schema that already holds the silver step's combined key columns (see the module
+    text). keys and rels are the plan's; read is {table: [{column, combines, for}]}, {} when nothing is read, and then
+    keys and rels come back as given."""
+    key_col: dict[str, tuple[str, list[str]]] = {}
+    for table, (cols, rule) in keys.items():
+        if len(cols) > 1 and rule not in skip_keys:
+            c = _column(schema, table, list(cols))
+            if c:
+                key_col[table] = (c, list(cols))
+    if not key_col:
+        return keys, rels, {}
+    found: dict[str, list[dict]] = {}
+
+    def note(table: str, column: str, parts: list[str], why: str) -> None:
+        have = found.setdefault(table, [])
+        for x in have:
+            if x["column"] == column:
+                if why not in x["for"]:
+                    x["for"].append(why)
+                return
+        have.append({"column": column, "combines": list(parts), "for": [why]})
+    new_keys = dict(keys)
+    for table, (c, parts) in key_col.items():
+        new_keys[table] = ([c], keys[table][1])
+        note(table, c, parts, f"the key of {table}")
+    new_rels = []
+    for r in rels:
+        tgt = key_col.get(r.target)
+        if tgt is None or r.rule in skip_rels or len(r.source_cols) != len(r.target_cols) or len(r.target_cols) != len(tgt[1]):
+            new_rels.append(r)
+            continue
+        by_target = {str(t).lower(): s for s, t in zip(r.source_cols, r.target_cols)}
+        if sorted(by_target) != sorted(c.lower() for c in tgt[1]):
+            new_rels.append(r)
+            continue
+        parts = [by_target[c.lower()] for c in tgt[1]]
+        src = _column(schema, r.source, parts)
+        if src is None:
+            new_rels.append(r)
+            continue
+        orig = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}"
+        r2 = copy.copy(r)
+        r2.source_cols, r2.target_cols = [src], [tgt[0]]
+        r2.note = ((r.note + "; ") if r.note else "") + READ_NOTE.format(orig=orig)
+        new_rels.append(r2)
+        note(r.source, src, parts, f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}")
+    return new_keys, new_rels, found
 
 
 def spark_expr(parts: list[str]) -> str:

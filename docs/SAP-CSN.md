@@ -169,7 +169,7 @@ CSN Interop examples, section 7).
 
 ## 6. Testing with an SAP trial
 
-Gustav registers the trial himself; what a trial tenant offers (which sources, whether replication flows to a cloud
+The founder registers the trial himself; what a trial tenant offers (which sources, whether replication flows to a cloud
 target are available) is not verified here.
 
 1. In the trial, build or import something small with keys and associations (a view over sample tables, or an E/R

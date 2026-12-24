@@ -76,7 +76,7 @@ Publish Workload Requirements.
 | Description | Value | Required or Optional |
 | --- | --- | --- |
 | Workload Version: | **founder to confirm** at submission: the package version uploaded (`workload/scripts/build-package` numbers it `1.0.<commits>`; `Org.Krusgraph` 1.0.877 was uploaded on 8 November 2026, `docs/WORKLOAD-DEV.md`) | (Required) |
-| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it) | (Required) |
+| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it. 7 December 2026: the founder reported the registration blocker resolved and other tenants addable by hand; **Unverified** which version is active now) | (Required) |
 | Release Date: | **founder to confirm** | (Required / Email Alias OK) |
 
 ### Business Requirements
@@ -106,12 +106,16 @@ Microsoft guidelines for Trials
 
 [ ] No
 
-> **Decided 3 December 2026 (PV2):** Krusgraph for Fabric is free to use while it is in Preview; the hosted page says so.
-> Nothing is said about prices after Preview. What the code does: reading, the review, the check against the rows and every dry run are
-> free; only a creating call (`/workload/v1/build` with `dry_run=false`) is refused for a tenant without an active
-> Marketplace subscription, and only when `KRUSGRAPH_ENTITLEMENTS=1` (`docs/MARKETPLACE-SETUP.md`, section 1, step 6;
-> `fabric_backend/entitlements.py`). That is a free tier, not a time-limited trial. Whether it counts as Microsoft's
-> trial, and the under-5-seconds start, is **not measured**.
+> **Decided 7 December 2026 (PR1), replacing "free to use while it is in Preview" (PV2, 3 December):** Krusgraph for
+> Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan;
+> each plan starts with a one-month free trial. The hosted page says so. The trial is Partner Center's one-month free
+> trial on each plan of the transactable Marketplace offer `krusgraph` (publisher Kruse Consulting AB, Microsoft's
+> Standard Contract). No price is stated here. What the code does: reading, the review, the check against the rows, the
+> drafts and every dry run run without a plan; a call that creates or changes items in Fabric (`/workload/v1/build`,
+> `/product` retire, `/starter`, `/sap-demo`, `/multi-demo`, `/catalog` and `/agent-publish`, each with `dry_run=false`)
+> is refused with HTTP 402 and a link to the offer for a tenant without an active subscription, when the switches are on
+> (`fabric_backend/billing.py`, `fabric_backend/entitlements.py`, `docs/MARKETPLACE-SETUP.md`). Whether this counts as
+> Microsoft's trial, and the under-5-seconds start, is **not measured**.
 
 #### Monetization
 
@@ -122,9 +126,11 @@ monetization guidelines
 
 [x] No
 
-> **Not met yet.** No live Microsoft Marketplace offer exists for Krusgraph. The landing page and webhook are built and
-> off by default (`fabric_backend/marketplace.py`, `docs/MARKETPLACE-SETUP.md`); only a DEV offer is planned for
-> testing, which must never go live. The production SaaS offer's URL goes here and into the manifest's license link.
+> **Not met yet.** The offer `krusgraph` is to be transactable from the start (decided 7 December 2026): two plans, Team
+> and Business, each with a one-month free trial. No live Microsoft Marketplace offer exists for Krusgraph yet. The
+> landing page and webhook are built and off by default (`fabric_backend/marketplace.py`, `docs/MARKETPLACE-SETUP.md`);
+> only a DEV offer is planned for testing, which must never go live. The production SaaS offer's URL goes here and into
+> the manifest's license link.
 
 ### Technical Requirements
 
@@ -183,11 +189,22 @@ resources and data and via Microsoft Entra to further secure their environment v
 
 [ ] The service doesn't work Microsoft Entra Conditional Access
 
-> **Not tested; founder to confirm.** Tokens come only from the Fabric host, and the on-behalf-of exchange is Entra's own,
-> so a Conditional Access policy applies at sign-in. Microsoft's SDK page says "full consent prompting and conditional
-> access handling are not yet available" in `acquireFrontendAccessToken` (`docs/WORKLOAD-FEASIBILITY.md`, [S5]); what the
-> editor shows when the on-behalf-of exchange returns a claims challenge is not tested. Test with a Conditional Access
-> policy in the founder's tenant before ticking a box.
+> **Not tested live; founder to confirm (updated 7 December 2026, AT1).** Tokens come only from the Fabric host, and the
+> on-behalf-of exchange is Entra's own, so a Conditional Access policy applies at the sign-in to Fabric and at the
+> exchange. What the code does, tested in code only: an Entra refusal of the exchange for multifactor or Conditional
+> Access (AADSTS50076, 50079, 50074, 53003) is kind `mfa` (`fabric_backend/errors.py` `_aadsts`); the engine does not
+> retry, and the editor gets its own hint (`workload_api.EDITOR_HINTS`: sign out of Fabric, sign in again, then ask the
+> Entra administrator, with the Reference for support), not the MCP client's (`errors.HINTS["mfa"]`, kept for MCP
+> clients). Tests: `tests/test_at1_support_reference.py` (the real `OnBehalfOf` against a faked token endpoint that
+> answers `interaction_required` with AADSTS50076 and a `claims` value), `at1Reference.test.tsx`.
+> **Not handed back:** `entra.OnBehalfOf` keeps only Entra's error and the first line of its description, so the
+> `claims` challenge is dropped; the editor asks for tokens only with `acquireFrontendAccessToken({scopes})`, which has
+> no claims parameter. Microsoft's SDK page says "full consent prompting and conditional access handling are not yet
+> available" there (`docs/WORKLOAD-FEASIBILITY.md`, [S5]). The SDK's types (`@ms-fabric/workload-client` 3.1.1) also
+> declare `acquireAccessToken({claimsForConditionalAccessPolicy})`; **Unverified** whether the Extensibility Toolkit's
+> host serves it. Proposed, not built: return Entra's `claims` value in the `mfa` answer, and in the editor offer one
+> "Sign in again" that calls `acquireAccessToken` with it, forgets the kept token and retries once; only after the live
+> test shows the host supports it. Before ticking a box: `docs/PUBLISHING-READINESS.md`, "Next steps to Preview", step 5.
 
 #### Admin REST API
 
@@ -217,8 +234,15 @@ purposes, including Trials.
 > carries one correlation id (`x-krusgraph-correlation-id`); the engine writes it as `cid` on every log line, returns it
 > in every error, and logs Fabric's `ActivityId`/`RequestId` beside it when Fabric sends them. The editor shows it as
 > *Reference for support* (`fabric_backend/workload_api.py`, `tests/test_wb8_correlation.py`; `docs/HUB-READINESS.md`,
-> finding F9). Unit-tested; **not yet seen live** in a published version. **Unverified:** whether Microsoft counts an
-> own correlation id as the activity id, since the toolkit's editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
+> finding F9). **AT1 (7 December 2026):** the id now also reaches the error of a background operation (`Prefer:
+> respond-async`, how the editor's `call()` sends its routes, except `/operation` and `/pipeline-run`): before AT1 the worker thread
+> lost it, so those errors had no reference and their log lines no `cid`. `fabric_backend/operations.py` carries it into
+> the thread and into the answer; the editor keeps the starting request's id for a lost or unfinished operation and
+> shows the reference on Create's cards too. The on-behalf-of refusal path is tested end to end, sync and background:
+> one `run_failed` line with `cid` and `kind` (`tests/test_at1_support_reference.py`, `at1Reference.test.tsx`). The
+> lookup runbook: `docs/OPERATIONS.md` section 4.1. Tested in code; **not yet seen live** in a published version.
+> **Unverified:** whether Microsoft counts an own correlation id as the activity id, since the toolkit's
+> editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
 > kind (`sign_in`, `consent`, `no_access`, `already_exists` and others) and the step that fixes it.
 
 #### B2B
@@ -326,23 +350,25 @@ The workload provides a Trial Experience for users as outlined in the design gui
 
 [ ] Trial Not Supported
 
-> Free to use while in Preview (decided 3 December 2026); see Trial above.
+> Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or
+> Business plan; each plan starts with a one-month free trial. Decided 7 December 2026; see Trial above.
 
 #### Monetization Experience
 
 The monetization experience is in line with the design guidelines provided
 
-[ ] The monetization experience is integrated with the market place and compliant with the guidelines
+[x] The monetization experience is integrated with the market place and compliant with the guidelines
 
 [ ] Bring Your Own License (BYOL)
 
-[x] Free / Freemium
+[ ] Free / Freemium
 
 [ ] Other
 
-> **Free during Preview** (decided 3 December 2026). Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
-> bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms ("Preview
-> terms" today).
+> **Marketplace, Team and Business plans** (decided 7 December 2026, replacing "free during Preview"). Reading, checks,
+> drafts and dry runs are free. Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's
+> error bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms
+> ("Preview terms" today).
 
 #### Accessibility
 

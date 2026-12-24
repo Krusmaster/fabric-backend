@@ -1,7 +1,8 @@
 /**
  * W2: the two buttons a created card may need after the pipeline's run (afterRun.ts): "Select tables now" on the data
  * agent, at most MAX_SELECT_TRIES times, and "Refresh now" on the semantic model when its refresh failed or did not run.
- * Each sends one engine step; neither loops.
+ * Each sends one engine step, only on a click; neither loops. UX1b: after a run that succeeded, Select tables now is the
+ * primary button with one line saying why.
  */
 import React from "react";
 import { Button, Caption1 } from "@fluentui/react-components";
@@ -24,9 +25,9 @@ export function AfterRunActions(props: AfterRunProps) {
     const o = selectTablesOffer(c, props.selectTries ?? 0, props.run);
     if (!o.offer && !o.line) return null;
     return (
-      <div className="kg-after-run" data-w2="select-tables">
+      <div className="kg-after-run" data-w2="select-tables" data-ux1b={o.prominent ? "select-tables" : undefined}>
         {o.offer && (
-          <Button appearance="secondary" icon={<TableSimple20Regular />} disabled={props.busy} onClick={() => props.onSelectTables?.(c)}>
+          <Button appearance={o.prominent ? "primary" : "secondary"} data-appearance={o.prominent ? "primary" : "secondary"} icon={<TableSimple20Regular />} disabled={props.busy} onClick={() => props.onSelectTables?.(c)}>
             {o.label}
           </Button>
         )}
@@ -46,4 +47,22 @@ export function AfterRunActions(props: AfterRunProps) {
     );
   }
   return null;
+}
+
+/** UX1b: the Data product page a reopened item lands on says the same, with the same button: the card's Select tables
+ * now, sent only on this click (the editor then shows the result, where the agent's card answers). */
+export function SelectTablesNotice(props: { card?: BuildCard; run?: PipelineRun; selectTries?: number; onSelectTables: (card: BuildCard) => void;
+  busy?: boolean }) {
+  const c = props.card;
+  if (!c) return null;
+  const o = selectTablesOffer(c, props.selectTries ?? 0, props.run);
+  if (!o.offer || !o.prominent) return null;
+  return (
+    <div className="krusgraph-view kg-after-run" data-ux1b="select-tables-notice">
+      <Caption1>{o.line}</Caption1>
+      <Button appearance="primary" data-appearance="primary" icon={<TableSimple20Regular />} disabled={props.busy} onClick={() => props.onSelectTables(c)}>
+        {o.label}
+      </Button>
+    </div>
+  );
 }

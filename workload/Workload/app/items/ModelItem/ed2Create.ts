@@ -1,5 +1,5 @@
 /**
- * ED2 (Gustav's editor test of 21 November 2026, part 2: the Dry run step and two Creates). A Create either finishes or
+ * ED2 (the founder's editor test of 21 November 2026, part 2: the Dry run step and two Creates). A Create either finishes or
  * explains once. Pure functions, no React and no Fabric client (ed2Create.test.ts), deterministic, no AI:
  *
  * - build order: lakehouse -> silver -> gold -> pipeline -> model -> report and agent (BUILT_ON). An output is sent
@@ -110,12 +110,15 @@ export interface SharedError {
   hint?: string;
   outputs: OutputKind[];
   labels: string[];
+  /** AT1 (2.4): each card's Reference for support (one request each), when the engine gave one */
+  references?: string[];
 }
 
-function errorOf(c: BuildCard): { error: string; hint?: string } | undefined {
+function errorOf(c: BuildCard): { error: string; hint?: string; reference?: string } | undefined {
   if (isWaiting(c)) return undefined;
-  const e = c.refusal ?? (c.answer?.error ? { error: c.answer.error, hint: c.answer.hint } : undefined);
-  return e?.error ? { error: e.error, hint: e.hint } : undefined;
+  const e = c.refusal ?? (c.answer?.error ? { error: c.answer.error, hint: c.answer.hint, correlation_id: c.answer.correlation_id } : undefined);
+  const reference = e?.correlation_id || c.answer?.correlation_id;
+  return e?.error ? { error: e.error, hint: e.hint, ...(reference ? { reference } : {}) } : undefined;
 }
 
 /** Errors that more than one card has, word for word (names of the output itself aside): said once, above the cards. */
@@ -128,6 +131,7 @@ export function sharedErrors(cards: BuildCard[]): SharedError[] {
     const got = by.get(key) ?? { error: e.error, hint: e.hint, outputs: [], labels: [] };
     got.outputs.push(c.output);
     got.labels.push(c.label);
+    if (e.reference) got.references = [...(got.references ?? []), e.reference];
     by.set(key, got);
   }
   return [...by.values()].filter((x) => x.outputs.length > 1);

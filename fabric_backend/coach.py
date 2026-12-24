@@ -1,6 +1,6 @@
 """The coach: one guided path, said the way the home page's demo chat says it (round CO1).
 
-Gustav, 19 November 2026, after testing Krusgraph in claude.ai on his phone: "vi behöver göra det mer enkelt som
+The founder, 19 November 2026, after testing Krusgraph in claude.ai on his phone: "vi behöver göra det mer enkelt som
 användare. Och jag vill kunna bli coachad precis som i demochatten på hemsidan krusgraph.com" (make it simpler for the
 user, and coach me exactly like the demo chat on the home page). What the demo chat does that is copied here is listed
 in docs/COACHING.md.

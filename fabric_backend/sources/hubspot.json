@@ -1,0 +1,45 @@
+{
+  "card": "hubspot",
+  "system": "HubSpot",
+  "aliases": ["hubspot"],
+  "category": "CRM",
+  "written": "2026-12-22, round SRC2",
+  "pack": null,
+  "objects": [
+    {"id": "companies", "what": "companies (the customer)", "covers": ["customer"], "key": ["hs_object_id"], "change_columns": ["hs_lastmodifieddate"], "fact": "hs_objects"},
+    {"id": "deals", "what": "deals (won, open and lost)", "covers": ["opportunity"], "key": ["hs_object_id"], "change_columns": ["hs_lastmodifieddate"], "fact": "hs_objects"},
+    {"id": "line_items", "what": "the products and amounts of a deal", "covers": ["opportunity_line"], "key": ["hs_object_id"], "change_columns": ["hs_lastmodifieddate"], "fact": "hs_objects"},
+    {"id": "products", "what": "the product library", "covers": ["product"], "key": ["hs_object_id"], "change_columns": ["hs_lastmodifieddate"], "fact": "hs_objects"},
+    {"id": "deal_company_associations", "what": "which deal belongs to which company", "covers": ["opportunity"], "key": ["deal_id", "company_id"], "fact": "hs_assoc"},
+    {"id": "contacts", "what": "people", "covers": [], "personal_object": true, "fact": "hs_objects"}
+  ],
+  "links": [
+    {"from": "deals", "to": "companies", "how": "through the association table, not a column: one deal can belong to several companies", "fact": "hs_assoc"},
+    {"from": "line_items", "to": "deals", "how": "through the association table", "fact": "hs_assoc"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "HubSpot's CRM API v3, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "credentials": [
+    {"what": "a private app in HubSpot with read scopes on companies, deals and line items; its access token does not expire", "who": "HubSpot administrator", "where": "in the customer's own Azure Key Vault, read by the customer's notebook or tool", "fact": "hs_token"}
+  ],
+  "limits": [
+    {"what": "100 or 190 calls per 10 seconds per app, and 250,000 to 1,000,000 calls per day per account, by subscription", "fact": "hs_limits"},
+    {"what": "the daily limit is shared by every app in the account", "fact": "hs_limits"}
+  ],
+  "traps": [
+    {"what": "a deal can belong to several companies: a sum of deals per company counts such a deal twice", "fact": "hs_assoc"},
+    {"what": "the amount on a deal and the amounts on its line items are two numbers; use one", "fact": "hs_objects"}
+  ],
+  "questions": [
+    {"ask": "Which company property in HubSpot holds the organisation number? HubSpot has no standard property for it.", "when_matching": true}
+  ],
+  "match": {"table": "companies", "key": ["hs_object_id"], "number": "hs_object_id", "number_is_row_id": true, "name_column": "name", "identifier_columns": [], "domain_columns": ["domain"], "fact": "hs_objects"},
+  "facts": {
+    "no_connector": {"says": "HubSpot is in neither Fabric's connector overview nor Power Query's connector list", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "hs_objects": {"says": "CRM API v3 objects (companies, deals, line items, products, contacts) with hs_object_id and hs_lastmodifieddate", "read": "general", "unverified": true},
+    "hs_assoc": {"says": "deals, companies and line items are joined by associations, many to many", "read": "general", "unverified": true},
+    "hs_token": {"says": "a private app gives an access token that does not expire", "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines", "read": "search_summary", "unverified": true},
+    "hs_limits": {"says": "100 or 190 calls per 10 seconds per app; 250,000 to 1,000,000 per day per account by subscription", "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines", "read": "search_summary", "unverified": true}
+  }
+}

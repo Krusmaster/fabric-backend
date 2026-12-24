@@ -9,13 +9,18 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
-import { MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
+import { FindingCards } from "./FindingsView";
+import { openFindings } from "./findingWords";
+import { CrossLinksLine, DocumentLinkCards, DocumentLinkCheckLine, DocumentLinksLine, LinkCards, LinkCheckLine, MatchCards, MatchCheckLine, MultiDemo,
+  MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
 import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
 import { SEVERAL_LINE } from "./lakehouseWords";
 import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaChoiceLines, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine, tickedSchemas } from "./sourceWords";
+import { ModelDiffList } from "./ModelDiffList";
+import { diffShown } from "./modelDiff";
 import React, { useState } from "react";
 import {
   Badge,
@@ -50,7 +55,7 @@ import {
 import { CheckmarkCircle20Filled, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
 import { ItemEditorEmptyView } from "../../components/ItemEditor";
 import { SelfCheck, SelfCheckAnswer } from "./SelfCheck";
-import { AppChoices, BuildCard, DataFlow, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
+import { AppChoices, BuildCard, DataFlow, DataProduct, EngineError, JobsCard, ManyAnswer, NoFact, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
 import {
   AppApi, AppDesign, AppPackageRecord, AppPreflight, APP_BEFORE_CREATE, BUILT_APP_NOTE, BUILT_APP_UNKNOWN, CHART_TYPE_WORDS, EDIT_NOTE, EDIT_TITLE, GROUPS, PREVIEW_NOTE, apiLines, builtChoices,
   builtWithoutPackage, chartTypes, choiceLines, designLines, editHref, featureOff, isApp, movePage, optionsOf, packageHref,
@@ -83,17 +88,20 @@ import {
   nameAction,
   nameLabel,
   needsChoice,
+  noFactOf,
   refreshWords,
   openLinks,
   previewLine,
   resultLine,
   validName,
 } from "./buildWords";
-import { FlowView, PlanMap } from "./lazyParts";   // n223: loaded when first shown
+import { FlowView, PlanMap } from "./lazyParts";
+import { ProofStrip } from "./proofStrip";   // PERF1: without the next steps (nextParts.tsx)   // n223: loaded when first shown
 import { BUILD_IN_WORDS, BuildIn, buildIn, buildInLine, crossWorkspace, defaultLakehouseName, placeLine, targetRequest, validLakehouseName } from "./buildPlace";
 import { builtOn, defaultsLine, notCheckedLine } from "./ed1Words";
 import { ChosenProductsView } from "./SuggestedProductsView";
 import { progressLabel } from "./createRun";
+import { NEXT_CREATE, NEXT_CREATE_HINT } from "./createConfirm";
 import { AgentChoices, AgentPanel, JobsPanel, PipelineChoices } from "./JobsViews";
 import { RolesPanel } from "./RolesView";
 import { AfterRunActions } from "./AfterRunActions";
@@ -102,8 +110,8 @@ import { ICON_SIZE, KIND_TYPE, NOTICES, altBeside, itemIcon } from "./fabricIcon
 import { TypeIcon, TypeName } from "./itemIcons";
 import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS, FootAct, FootChoice, ReviewPart, reviewFoot } from "./stepWords";
 import { FootBar } from "./FootBar";
-import { ProofStrip } from "./NextStepsView";
-import { DRY_RUN_WORDS, createButtonWords, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
+
+import { DRY_RUN_WORDS, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
 import {
   APP_STEPS_TITLE, CardState, FINISH_CSS, LastCreate, STATE_MARK, banner, cardState, itemTypeLabel, keepUpToDate, nextSteps,
   readLastCreate, running, stepsTitle,
@@ -186,6 +194,17 @@ export function HintText({ hint }: { hint: string }) {
   );
 }
 
+/** WB8, AT1 (2.4): the request's correlation id, the one thing support needs to find the engine's log lines of it. */
+export function Reference({ id }: { id?: string | string[] }) {
+  const ids = (Array.isArray(id) ? id : id ? [id] : []).filter((x) => !!x);
+  if (ids.length === 0) return null;
+  return (
+    <span className="kg-reference">
+      {" "}Reference for support: {ids.map((x, n) => <React.Fragment key={x}>{n ? ", " : ""}<code>{x}</code></React.Fragment>)}
+    </span>
+  );
+}
+
 export function ErrorBar({ error }: { error?: EngineError }) {
   if (!error) return null;
   const offer = upgradeLink(error);
@@ -195,7 +214,7 @@ export function ErrorBar({ error }: { error?: EngineError }) {
       <MessageBarBody>
         {error.error}
         {error.hint ? <> <HintText hint={error.hint} /></> : ""}
-        {error.correlation_id ? <span className="kg-reference"> Reference for support: <code>{error.correlation_id}</code></span> : null}
+        <Reference id={error.correlation_id} />
       </MessageBarBody>
       {offer && (
         <MessageBarActions>
@@ -518,6 +537,12 @@ export function ReviewView(props: {
   onMatch?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
   /** MLC: Load the multi-system demo (shown with several schemas ticked and no links between systems counted) */
   onMultiDemo?: (dryRun: boolean, confirm?: string) => Promise<MultiDemoAnswer>;
+  /** MLD: a tap on a link between schemas (Accept the link, Leave it out, Undo) */
+  onLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
+  /** DEC1: a tap on a link between two systems' documents (Accept the link, Leave it out, Undo) */
+  onDocumentLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
+  /** SR6a: a tap on an SAP finding (A rule here, Not a rule here, Undo); kept in the review, nothing built changes */
+  onFinding?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
 }) {
   const part: ReviewPart = props.part ?? "map";
   const [tab, setTab] = useState<"map" | "list">("map");
@@ -532,7 +557,7 @@ export function ReviewView(props: {
   const failedCount = totals.keys.failed + totals.relationships.failed;
   const failedOpen = props.review.items.filter((it) => checkState(it) === "failed" && (it.review === "proposed" || it.review === "open")).length;
   const notChecked = notCheckedLine(props.review?.items as never, totals.checked);
-  const foot = reviewFoot(part, { checked: totals.checked, toAccept, failedOpen });
+  const foot = reviewFoot(part, { checked: totals.checked, toAccept, failedOpen, findingsOpen: props.onFinding ? openFindings(props.review) : 0 });
   const tables = Object.keys(((props.review?.snapshot as { tables?: object }) ?? {}).tables ?? {}).length || (props.map?.tables?.length ?? 0);
   const keys = props.review.items.filter((it) => it.type === "key").length;
   const links = props.review.items.length - keys;
@@ -581,6 +606,8 @@ export function ReviewView(props: {
       {part === "map" && props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
       {part === "map" && !props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
       {part === "map" && <MatchCheckLine review={props.review} />}
+      {part === "map" && <LinkCheckLine review={props.review} />}
+      {part === "map" && <DocumentLinkCheckLine review={props.review} />}
       {part === "map" && props.onMultiDemo && schemasOf(props.source).length > 1 && !matchesOf(props.review).length && (
         <MultiDemo send={props.onMultiDemo} />
       )}
@@ -613,6 +640,11 @@ export function ReviewView(props: {
       {notChecked && <Caption1 as="p" data-ed1="not-checked">{notChecked.text}{notChecked.again ? " Krusgraph checks them again on its own." : ""}</Caption1>}
       {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
       {part === "decide" && props.onMatch && <MatchCards review={props.review} onDecide={props.onMatch} disabled={props.checking} />}
+      {part === "decide" && props.onLink && <LinkCards review={props.review} onDecide={props.onLink} disabled={props.checking} />}
+      {part === "decide" && props.onDocumentLink && (
+        <DocumentLinkCards review={props.review} onDecide={props.onDocumentLink} disabled={props.checking} />
+      )}
+      {part === "decide" && props.onFinding && <FindingCards review={props.review} onDecide={props.onFinding} disabled={props.checking} />}
 
       {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
       {part === "decide" && qs.length > 0 && (
@@ -687,7 +719,7 @@ export function ReviewView(props: {
 // ------------------------------------------------------------------ 3. choose outputs (n174: every output) ----------
 
 /** n221: where the outputs are built. This item's workspace is the default, so a Model in a new workspace builds its
- * own data product there; the source's workspace builds beside the source, as before n221. ED1 (Gustav, 21 November
+ * own data product there; the source's workspace builds beside the source, as before n221. ED1 (the founder, 21 November
  * 2026): one line says where silver and gold go (placeLine, the same targetRequest the dry run sends); the workspace, the
  * lakehouse and its name are under Change. In another workspace with no lakehouse chosen, Create makes one named after
  * the source (or uses it when it is there): no checkbox. */
@@ -733,6 +765,30 @@ export function BuildInChoice(props: {
   );
 }
 
+/** GOLD2 (a tester's run of 18 December 2026: an empty gold schema and nothing said): why the plan has no fact table,
+ * what gold holds instead and what would change it (gold.no_fact_reason), as a warning; Create stays possible. */
+export function NoFactNote(props: { noFact?: NoFact; place: string }) {
+  const n = props.noFact;
+  if (!n) return null;
+  return (
+    <MessageBar intent="warning" layout="multiline" aria-label="No fact table" data-gold2={props.place}>
+      <MessageBarBody>
+        {n.words}
+        {n.why.length > 0 && (
+          <ul className="krusgraph-list" aria-label="Why">
+            {n.why.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        )}
+        {n.fix.length > 0 && (
+          <ul className="krusgraph-list" aria-label="What changes it">
+            {n.fix.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        )}
+      </MessageBarBody>
+    </MessageBar>
+  );
+}
+
 export function OutputsView(props: {
   choices: OutputChoice[];
   onChange: (choices: OutputChoice[]) => void;
@@ -751,6 +807,10 @@ export function OutputsView(props: {
   onChooseTarget?: () => void;
   /** n222: the suggested data products panel, shown before Preview */
   extra?: React.ReactNode;
+  /** GOLD2: why there is no data product suggestion, said outside the More outputs fold */
+  noSuggestion?: string;
+  /** GOLD2: the last dry run found no fact table: said above the outputs */
+  noFact?: NoFact;
   /** ED1: Change on the report's "Built on": a picker of the semantic models in the workspace (no free text) */
   onPickModel?: () => void;
   /** ED1: Change open from the start (tests) */
@@ -872,6 +932,12 @@ export function OutputsView(props: {
         </Button>
       </div>
       {props.stored && <ProductView product={props.stored} onOpen={props.onOpen} title="Data product built so far" />}
+      <NoFactNote noFact={props.noFact} place="choose" />
+      {props.noSuggestion && (
+        <MessageBar intent="warning" layout="multiline" aria-label="No data product suggestion" data-gold2="no-suggestion">
+          <MessageBarBody>{props.noSuggestion}</MessageBarBody>
+        </MessageBar>
+      )}
       <div className="krusgraph-outputs">
         {main.map(card)}
       </div>
@@ -886,8 +952,8 @@ export function OutputsView(props: {
         <Checkbox checked={props.product.on} label="Bundle them as one data product"
           onChange={(_, d) => props.onProduct({ ...props.product, on: !!d.checked })} />
         <Caption1>
-          One name over what this build makes, with the data products Krusgraph proposes for these tables. It is kept in
-          this item; Fabric domains themselves need a Fabric administrator. <span data-ed2="owner">{ownerLine(props.owner)}</span>
+          A name over what this build makes, kept as a record in this item: it creates nothing extra in Fabric (no item,
+          view or domain). Fabric domains need a Fabric administrator. <span data-ed2="owner">{ownerLine(props.owner)}</span>
         </Caption1>
         {props.product.on && (
           <Field label="Name of the data product" validationState={productOk ? "none" : "error"}
@@ -964,6 +1030,7 @@ function Problem({ card, shared }: { card: BuildCard; shared?: SharedError[] }) 
         {warn ? "Create would stop here: " : ""}
         {p.error}
         {p.hint ? ` ${p.hint}` : ""}
+        <Reference id={p.reference} />
         {p.steps && p.steps.length > 0 && (
           <ol className="krusgraph-steps" aria-label="Steps in Entra">
             {p.steps.map((s) => (
@@ -1246,6 +1313,7 @@ export function FinishView(props: { last: LastCreate; mascotsOn: boolean; timeZo
       <MessageBar intent={intent} layout="multiline" className="krusgraph-banner">
         <MessageBarBody>
           <strong>{b.title}</strong> {b.when}
+          {b.folder && <span className="krusgraph-banner-folder" data-ux1="folder"> {b.folder}</span>}
           {b.reasons.length > 0 && (
             <ul className="krusgraph-list" aria-label="What needs you">
               {b.reasons.map((r) => (
@@ -1312,6 +1380,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const refresh = refreshWords(c);
   const refused = !!(c.refusal || c.answer?.error) && !isWaiting(c);
   const retry = retryState(c);                                  // ED2: Try again only where a retry can work
+  const modelDiff = diffShown(c.answer);
   const factList = facts.length > 0 && (
     <ul className="krusgraph-list">
       {facts.map((f) => (
@@ -1328,7 +1397,11 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const middle = (
     <>
       {c.reads && <Body1 data-ed2="reads">{c.reads}</Body1>}
+      {c.folder_note && <Body1 data-folder1="note">{c.folder_note}</Body1>}
+      {/* SD1: a model's dry run says what it would add, change and remove in the model of that name in Fabric */}
+      {c.output === "semantic_model" && c.dry_run && modelDiff && <ModelDiffList diff={modelDiff} name={c.name} />}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}
+      {c.output === "gold_views" && <NoFactNote noFact={c.answer?.error ? undefined : c.answer?.no_fact} place="gold" />}
       {c.output === "pipeline" && <JobsPanel card={c} />}
       {/* W3: Onto cheers once per Create when the run this Create started succeeded */}
       {c.output === "pipeline" && <CheerLine milestone="pipeline_succeeded" place="pipeline" text={pipelineCheer(c)} />}
@@ -1563,9 +1636,9 @@ export const PRODUCTS_LINE = "Data products Krusgraph proposes: ";
 
 export function PreviewView(props: {
   answer: ManyAnswer;
-  onCreate: () => void;
+  /** UX1: Next: Create, which moves to the Create step and writes nothing (the Create step asks before it writes) */
+  onNext: () => void;
   mascotsOn: boolean;
-  createLabel: string;
   appChoices?: AppChoices;
   onAppChoices?: (choices: AppChoices) => void;
   /** n209: the App's last package (outputs.json) */
@@ -1626,6 +1699,9 @@ export function PreviewView(props: {
         <Body1 as="p" data-u1="set">{summarySet(a)}</Body1>
         {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
         {a.shared_customer && <SharedCustomerLine shared={a.shared_customer} />}
+        {a.cross_links && <CrossLinksLine links={a.cross_links} />}
+        {a.document_links && <DocumentLinksLine links={a.document_links} />}
+        <NoFactNote noFact={noFactOf(a.outputs)} place="summary" />
         {props.onChange && (
           <div>
             <Button ref={changeRef} appearance="secondary" aria-haspopup="dialog" aria-expanded={!!props.changeOpen} disabled={!!props.creating} onClick={props.onChange} data-u1="change">Change</Button>
@@ -1672,15 +1748,16 @@ export function PreviewView(props: {
           <MessageBarBody>{blocker.line}</MessageBarBody>
         </MessageBar>
       )}
-      {/* U2: the one primary, in the foot bar: Create; while a known blocker keeps Create off, the button that fixes it */}
+      {/* U2: the one primary, in the foot bar; while a known blocker keeps Create off, the button that fixes it. UX1: the
+          primary is Next: Create, which writes nothing; the Create step shows what will be written and asks first */}
       <FootBar
-        hint={blocker ? `Create stays off until this is fixed${props.onFixBlocker ? `: ${blocker.button}` : ""}.` : "Nothing is created until you choose Create; each item then gets its own result."}
+        hint={blocker ? `Create stays off until this is fixed${props.onFixBlocker ? `: ${blocker.button}` : ""}.` : NEXT_CREATE_HINT}
         back={props.onBack ? { onClick: props.onBack, disabled: !!props.creating } : undefined}
         secondary={blocker && props.onFixBlocker
-          ? [{ label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: true, id: "create" }] : []}
+          ? [{ label: NEXT_CREATE, onClick: props.onNext, disabled: true, id: "next" }] : []}
         primary={blocker && props.onFixBlocker
           ? { label: blocker.button, onClick: () => props.onFixBlocker?.(blocker), disabled: !!props.creating, id: "fix" }
-          : { label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: !canCreate || !!props.creating, id: "create" }}
+          : { label: NEXT_CREATE, onClick: props.onNext, disabled: !canCreate || !!props.creating, id: "next" }}
       />
       {props.drawer}
     </div>
@@ -1733,10 +1810,10 @@ export function ResultView(props: {
           </Button>
         </div>
       )}
-      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}</MessageBarBody></MessageBar>}
+      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}<Reference id={a.correlation_id} /></MessageBarBody></MessageBar>}
       {shared.map((e) => (
         <MessageBar key={e.error} intent="error" layout="multiline" data-ed2="shared-error">
-          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}</MessageBarBody>
+          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}<Reference id={e.references} /></MessageBarBody>
         </MessageBar>
       ))}
       {last ? (
@@ -1750,7 +1827,7 @@ export function ResultView(props: {
         <Body1>{said}</Body1>
       )}
       {/* n229: after every Create, and on reopening: read back what was built and compare it with the dry run, by rules */}
-      {!live && <VerifyButton built={props.outputs.created.length} busy={props.busy} />}
+      {!live && <VerifyButton built={props.outputs.created.length + (props.outputs.shortcuts?.length ?? 0)} busy={props.busy} />}
       {stored && <ProductView product={stored} onOpen={props.onOpen} cards={a?.outputs} onCleanUp={props.onCleanUp} busy={props.busy} />}
       {a?.flow && <FlowView flow={a.flow} mascotsOn={false} idPrefix="kg-flow-result" />}
       {a ? (

@@ -172,7 +172,7 @@ def test_many_logins_from_many_programs_are_not_r1_but_two_logins_are():
 
 
 def test_krusgraph_s_own_statements_are_told_apart():
-    rows = user(MONDAY, login="gustav@example.com", program="Krusgraph")
+    rows = user(MONDAY, login="alpha@example.com", program="Krusgraph")
     out = sw.sweep(FakeQueryInsights(rows), ITEM, 30, now=NOW)
     assert out["readers"][0]["kind"] == "krusgraph" and out["summary"]["krusgraph_statements"] == 9
     assert not any("program_name Krusgraph" in c for c in out["cannot_see"])
@@ -198,6 +198,15 @@ def test_command_shapes_mask_every_literal():
                             "'0f8fad5b-d9cb-469f-a165-70867728950e' AND t2.col3 = 4") == (
         "SELECT * FROM t WHERE a = ? AND b = ? AND c = ? AND d IN (?, ?) AND e = ? AND t2.col3 = ?")
     assert sw.command_shape(None) == "" and len(sw.command_shape("SELECT " + "x, " * 200)) == 201
+
+
+def test_command_shape_masks_a_literal_cut_off_by_the_command_limit():
+    # REV: Query Insights' command is read as LEFT(command, COMMAND_CHARS), so a literal can be cut before its closing
+    # quote; the rest of the statement after its opening quote is a value and is masked too
+    cut = ("SELECT * FROM dbo.customers WHERE name = 'Alpha AB Holding" )
+    assert sw.command_shape(cut) == "SELECT * FROM dbo.customers WHERE name = ?"
+    assert sw.command_shape("SELECT 1 WHERE a = 'x' AND b = N'Beta AB") == "SELECT ? WHERE a = ? AND b = ?"
+    assert "Alpha" not in sw.command_shape("SELECT 1\n WHERE a = 'it''s Alpha\n AB")
 
 
 # ------------------------------------------------------------------ the tool ---------------------------------------------

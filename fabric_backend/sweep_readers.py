@@ -105,6 +105,7 @@ def shapes_sql(start: datetime, end: datetime) -> str:
 
 
 _STRING = re.compile(r"N?'(?:[^']|'')*'")
+_OPEN_STRING = re.compile(r"N?'.*\Z", re.S)   # REV: a literal LEFT(command, COMMAND_CHARS) cut before its closing quote
 _NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 _GUIDISH = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
@@ -114,6 +115,7 @@ def command_shape(text) -> str:
     statement, never a value from it."""
     s = _GUIDISH.sub("?", str(text or ""))
     s = _STRING.sub("?", s)
+    s = _OPEN_STRING.sub("?", s)                         # what is left after an opening quote is a value, cut off
     s = _NUMBER.sub("?", s)
     s = " ".join(s.split())
     return s[:200] + ("…" if len(s) > 200 else "")
@@ -853,7 +855,7 @@ def workspace_sweep(reader, workspace: str, days: int = MAX_DAYS, now: datetime 
               "frees": {"level": "order and storage; capacity only when an item has a schedule (R3) or wakes an endpoint (R1)",
                         "money": NO_MONEY},
               "next_step": "For each, ask its owner whether it is still needed; removing it is theirs to do. Krusgraph never "
-                           "deletes an item.",
+                           "deletes an item it did not build.",
               "cannot_see": ["Whether the name tells the truth.", "When the item was created and how much it stores."]}
 
     # --- C2, C3, C7: tips from the runs ----------------------------------------------------------------------------------
@@ -1302,7 +1304,7 @@ def _r4(ps: _Pass, reader, of_type: dict) -> tuple[list[dict], str | None]:
                          "source": "the workspace's item list; List KQL Databases; definitions"},
             "frees": {"level": "no figure: Krusgraph does not read an eventhouse's own consumption", "money": NO_MONEY},
             "next_step": ("Open the eventhouse's settings and check Always-On and the minimum capacity. If it is empty "
-                          "and nobody needs it, removing it is its owner's to do. Krusgraph never deletes an item."),
+                          "and nobody needs it, removing it is its owner's to do. Krusgraph never deletes an item it did not build."),
             "cannot_see": ["Queries and ingestion (they need workspace monitoring or the eventhouse's own query log).",
                            "Readers that connect by the query URI only, and readers in other workspaces.",
                            "When the eventhouse was created and how much it stores."],

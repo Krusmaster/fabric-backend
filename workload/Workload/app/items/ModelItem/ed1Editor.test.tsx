@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ED1 (Gustav's editor test of 21 November 2026, shop_lh / shop): one sign-in, one approval, every other choice a visible
+// ED1 (the founder's editor test of 21 November 2026, shop_lh / shop): one sign-in, one approval, every other choice a visible
 // default. The Choose step's decisions are counted on the rendered step, the way docs/SMOOTH/AUDIT.md section 9 counts
 // them: every enabled checkbox, radio group, text box, dropdown, button and "Permissions" fold visible without opening
 // anything; the Dry run button (the step's one action) and the folds More outputs and About are not counted.
@@ -138,7 +138,7 @@ describe("ED1 2: no sentence runs into the next", () => {
       expect(m ? JSON.stringify(text.slice(Math.max(0, m.index! - 60), m.index! + 40)) : "").toBe("");
     }
   });
-  it("finds the join Gustav saw", () => {
+  it("finds the join the founder saw", () => {
     expect("written to a lakehouse of this workspace.Silver and gold go to").toMatch(JOINED);
     expect("e.g. a lakehouse. Silver").not.toMatch(JOINED);
   });

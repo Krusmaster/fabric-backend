@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test, 18 Nov 2026): the catalog's owner is a person or a group, never an item.
+"""WB10 (the founder's live test, 18 Nov 2026): the catalog's owner is a person or a group, never an item.
 
 The field showed 'demo_lh_api9', an API for GraphQL item's name (most likely the browser's autofill from the output
 name field; the editor's field now has autocomplete off, a name of its own and the people picker). The engine refuses

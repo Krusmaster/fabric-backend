@@ -5,14 +5,9 @@ The browser half runs tests/n177_browser.js against a local server and the card.
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -21,6 +16,7 @@ from starlette.testclient import TestClient
 from fabric_backend import dbt, dbt_flow, demo, evidence, mcp_apps, mcp_apps_build, offering, pages, seed, server
 from fabric_backend import tool_status as ts
 from fabric_backend.infer import plan
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -93,11 +89,16 @@ def test_status_lines_say_no_more_than_tool_status_and_live_test():
 
 def test_prices_say_only_what_pricing_says(client):
     pricing = _plain(client.get("/pricing").text)
-    assert "Free, open source (MIT)" in pricing                                    # the connector in Claude
-    assert offering.way("claude")["price"].startswith("Free; open source (MIT)")
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in pricing
+    assert offering.way("claude")["price"].startswith("Free for reading, checks, drafts and dry runs; open source (MIT)")
     assert "workload" not in pricing.lower() and "Krusgraph item" not in pricing
-    assert offering.way("fabric")["price"] == "Not on /pricing yet. Ask at krusgraph.com, or your Microsoft sales representative."
-    assert "Team offer on /pricing" in offering.way("self")["price"] and "Team" in pricing
+    assert "Team or Business plan" in offering.way("fabric")["price"] and "one-month free trial" in offering.way("fabric")["price"]
+    assert "Team" in pricing and "Business" in pricing and "one-month free trial" in pricing
+    assert "contact us" in offering.way("self")["price"] and "Help with your own copy" in pricing
+    # the founder, 8 December 2026: no prices on the website; Microsoft Marketplace shows them
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing
+    for w in offering.WAYS:
+        assert not re.search(r"\d\s?(?:USD|EUR|SEK|kr)\b|\b(?:USD|EUR|SEK)\s?\d|[$€]\s?\d", w["price"]), w["price"]
 
 
 # ------------------------------------------------------------------ the pages -------------------------------------------
@@ -111,7 +112,7 @@ def test_choose_page_has_the_guide_the_diagram_and_the_comparison(client):
         assert f"“{q}”" in h
     assert 'id="offering"' in h and 'class="table-wrap choose-table"' in h and "No AI in Krusgraph for Fabric." in h
     table = h[h.index("choose-table"):]
-    for _key, label in offering.ROWS:
+    for _key, label in offering.TABLE_ROWS:      # HC2: "who it is for" is on the diagram's cards above the table
         assert f'<th scope="row">{label}</th>' in table
     md = client.get("/choose.md")
     assert md.status_code == 200 and md.text.startswith("# Which Krusgraph should I use?") and "<" not in md.text.replace("<-", "")
@@ -130,7 +131,7 @@ def test_the_diagram_lists_the_four_ways_in_words_and_links_each_to_its_docs(cli
         assert [re.sub(r"<[^>]+>", "", x) for x in re.findall(r'<li><a href="[^"]+">([^<]+)</a>', words)] == WAY_NAMES
         for href, _ in ways:
             assert client.get(href).status_code == 200, href
-        built = re.findall(r"<li>([^<]+?) <span class=\"off-src-st\">", box[box.index('class="off-built"'):box.index('class="off-words"')])   # n224: each with its status
+        built = re.findall(r"<li>([^<]+?)</li>", box[box.index('class="off-built"'):box.index('class="off-words"')])   # TRIM1: names only
         assert built == list(offering.BUILT)
         assert 'aria-describedby="offering-words"' in box and 'aria-hidden="true"' in box    # n183: the words in a <details>
     # the trademark line stays in the footer, and the diagram uses no logo file
@@ -254,25 +255,11 @@ def _playwright() -> bool:
 def browser_site():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE1: a port held from bind to stop, a start that waits on /healthz, a stop that kills (tests/live_server.py)
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n177_browser.js"), "site", base], capture_output=True, text=True, timeout=400)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout)
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_no_errors_and_no_request_elsewhere(browser_site):
@@ -309,7 +296,7 @@ def test_browser_the_diagram_renders_stacks_on_a_phone_and_every_way_is_a_focusa
         assert d["bg"] == ("rgb(31, 27, 25)" if scheme == "dark" else "rgb(251, 248, 245)"), key
     assert set(browser_site["linkStatus"].values()) == {200}, browser_site["linkStatus"]
     c = browser_site["choose"]
-    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.ROWS]
+    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.TABLE_ROWS]
     assert c["decide"][1] == "“We work in Fabric and do not want an AI chat” → Krusgraph for Fabric"
 
 

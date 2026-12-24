@@ -1,4 +1,4 @@
-"""WB15: the hosted server's tools on the synthetic SAP demo, the way Gustav's phone test of 19 November 2026 saw it:
+"""WB15: the hosted server's tools on the synthetic SAP demo, the way the founder's phone test of 19 November 2026 saw it:
 the workspace `demo`, one lakehouse `demo_lh`, the SAP order-to-cash tables in the schema `dbo` (fabric_backend/sap_demo.py,
 17 tables in SQLite with one planted orphan: sap_vbap.MANDT+VBELN -> sap_vbak, 5 of 6 found).
 

@@ -159,7 +159,9 @@ def test_a_healthy_product_reports_each_source_and_proposes_nothing(app, monkeyp
     healthy(c, fabric, monkeypatch)
     before = list(fabric.writes)
     r = report_of(c)
-    assert r["actions"] == [] and "all is well" in r["say"]
+    assert r["actions"] == []
+    # RPT1: the report's figures are "not checked", so verify_build is worth a look and the headline says so
+    assert section(r, "verify")["state"] == "warn" and r["say"].endswith(": 1 of 4 parts is worth a look.")
     pipe = section(r, "pipeline")
     assert pipe["source"] == "from the last pipeline run" and pipe["state"] == "ok"
     assert pipe["lines"][0] == "Latest run of demo_lh_pipeline: succeeded, started 2026-11-24 06:00 UTC, took 4m12s."

@@ -27,6 +27,9 @@ from . import counts as _counts
 FORMAT = "krusgraph-review"
 VERSION = 1
 REVIEW = ("proposed", "accepted", "rejected", "open")
+# SKIP1: the reason on an item /app holds out of its build because the person left it open ("Skip for now");
+# workload_api.apply_review names it as the reason the item was left out, not "rejected in the review".
+HELD_OPEN = "skipped for now: the build leaves it out until you decide"
 CHECK = ("not_checked", "passed", "failed", "stale")
 CHECK_SCOPE = "one counting query over the whole table (validate_plan); counts only, no values"
 
@@ -179,6 +182,16 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
     if tables is not None:
         items = [it for it in items if any(t.lower() in keep for t in _tables_of(it))]
     by_id = {it["id"]: it for it in items}
+    from . import sap_review as _sap_review                # SR5: the SAP findings, decided like the items, kept apart
+    found = _sap_review.findings(plan, (checks or {}).get("sap_flow"))
+    prev_found = {x["id"]: x for x in (previous or {}).get("findings", [])}
+    if not (checks or {}).get("sap_flow"):           # the flow is counted only with the checks: keep the last count of it
+        found += [{**x, "carried": "from the previous file; run review_plan with validate=true to count it again"}
+                  for i, x in prev_found.items() if x["rule"].startswith("F") and i not in {f["id"] for f in found}]
+    for x in found:
+        old = prev_found.get(x["id"])
+        x["review"], x["reason"] = (old["review"], old.get("reason", "")) if old and old["review"] != "proposed" else ("proposed", "")
+    found_by_id = {x["id"]: x for x in found}
 
     # the person's decisions: the previous file's first, then this call's
     prev_items = {it["id"]: it for it in (previous or {}).get("items", [])}
@@ -188,6 +201,12 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
         it["review"], it["reason"] = ("accepted", "") if it["rule"] in ("K1", "confirmed") else ("proposed", "")
         if old and old["review"] != "proposed":
             it["review"], it["reason"] = old["review"], old.get("reason", "")
+    for d in [d for d in decisions or [] if d.get("item") in found_by_id]:     # SR5: a finding's choice
+        if d.get("review", "accepted") not in REVIEW:
+            raise ReviewFileError(f"decision for {d['item']}: review must be one of {', '.join(REVIEW)}")
+        found_by_id[d["item"]]["review"] = d.get("review", "accepted")
+        found_by_id[d["item"]]["reason"] = str(d.get("reason", ""))[:500]
+    decisions = [d for d in decisions or [] if d.get("item") not in found_by_id]
     unknown = [d.get("item") for d in decisions or [] if d.get("item") not in by_id]
     if unknown:
         raise ReviewFileError(f"decisions name items that are not in this review: {unknown[:5]}; "
@@ -268,6 +287,8 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
                      "open": [{"id": x["id"], "kind": x["kind"], "state": x["state"], "reason": x["reason"]} for x in one["open"]],
                      "sentence": one["sentence"]}
     out["arguments"] = carried_arguments(out)
+    if found:                                                         # SR5: only when there is something to decide
+        out["findings"] = found
     if changes:
         out["changes"] = change_block(changes, previous.get("changes") or {"list": []} if previous else None)
     return out
@@ -290,6 +311,43 @@ def change_block(changes: list, previous: dict | None = None) -> dict:
             "since_previous": _changes.since(before, listed)}
 
 
+def proposed_questions(plan: Plan, snap: dict, asked: set[str] | frozenset = frozenset()) -> list[dict]:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys and no link, so no fact table, an empty gold and no
+    suggestion, and the editor offered no way to add a link): the links the rows proposed but did not apply (plan.proposed;
+    R6, and R5 where the rows fit several tables) as questions in the same form as an ambiguous column, so the editor's
+    "It points to ..." sends the link as confirmed and the next review builds on it. One question per column, its reasons
+    (the counts) after the question; a column already asked about is left alone. Not asked about: an R5 candidate the
+    rows did not support or did not count, a column that is its table's whole key (one table may extend the other), and
+    a link that holds only after a conversion."""
+    by: dict[tuple[str, str], list[dict]] = {}
+    for x in getattr(plan, "proposed", None) or []:
+        if len(x.get("source_cols") or []) != 1 or len(x.get("target_cols") or []) != 1:
+            continue
+        if not (x.get("rule") == "R6" or str(x.get("reason", "")).startswith("the rows fit")):
+            continue
+        if x.get("kind") in ("own key", "conversion"):
+            continue                                   # two keys alike (one table may extend the other), or a join that needs a cast
+        if [c.lower() for c in plan.keys.get(x["source"], ([], ""))[0]] == [x["source_cols"][0].lower()]:
+            continue                                   # the column is its table's whole key: a one-to-one, not a reference
+        src, col, tgt = x["source"], x["source_cols"][0], x["target"]
+        if src not in snap["tables"] or tgt not in snap["tables"] or "." in src or "." in tgt:
+            continue
+        if [c.lower() for c in plan.keys.get(tgt, ([], ""))[0]] != [x["target_cols"][0].lower()]:
+            continue                                   # the editor's choice links to the target's own one-column key
+        by.setdefault((src, col), []).append(x)
+    out = []
+    for (src, col), xs in sorted(by.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1].lower())):
+        about = f"{src}.{col}"
+        if about in asked:
+            continue
+        targets = list(dict.fromkeys(x["target"] for x in xs))
+        reasons = "; ".join(f"{x['target']} ({x.get('rule')}): {str(x.get('reason', '')).replace('?', '')}" for x in xs)
+        out.append({"about": about, "proposed": [x["confirmed"] for x in xs],
+                    "question": f"Which table does {src}.{col} refer to: {' or '.join(targets)}? Proposed from the rows, not "
+                                f"applied: {reasons}. Add it with confirmed, or leave it unlinked."})
+    return out
+
+
 def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
     qs = []
     for a in plan.ambiguous:
@@ -297,6 +355,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
             qs.append({"about": f"{a['table']}.{a['column']}",
                        "question": f"Which table does {a['table']}.{a['column']} refer to: {' or '.join(a['candidates'])}? "
                                    f"Add it with confirmed, or leave it unlinked."})
+    qs += proposed_questions(plan, snap, {q["about"] for q in qs})
     for t in plan.keyless:
         if t in snap["tables"]:
             qs.append({"about": key_id(t), "question": f"Does {t} have a key? The rules found none; give one with keys, "
@@ -308,7 +367,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
 
 
 # ------------------------------------------------------------------ WB13: what needs a person's decision ------------
-# Gustav's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
+# The founder's phone test of 19 November 2026 (#66): the start card's step 6 asks about the same items review_plan's card
 # does, with the same evidence. One rule decides which items need a person, here, for both cards and for the next steps
 # (next_rules.py): a link whose check failed or went stale, a link found by a weaker rule (a synonym, a code column or
 # the values alone, NEEDS_PERSON_RULES), and an item a person left open. A link the names prove (R0-R3, the SAP pack)
@@ -344,7 +403,7 @@ def why_decide(it: dict) -> str:
         return "Some rows point at nothing, so a person decides whether the link is right."
     if c.get("status") == "stale":
         return "The tables changed since the check, so the old count no longer counts."
-    return {"R4": "Only a synonym of the name links it, so a person confirms it.",
+    return {"R4": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it.",
             "R5": "A code column, linked by counting its values in the rows, so a person confirms it.",
             "R6": "Linked by its values alone (every value was found), so a person confirms it."}.get(
         str(it.get("rule")), "A person left it open.")
@@ -420,6 +479,9 @@ def attention(review: dict) -> list[str]:
         if c.get("status") == "stale":
             out.append(f"Check is stale ({c.get('stale_because')}): {_what(it)}; run the checks again.")
     out += _open_counts(review)
+    if review.get("findings"):                                        # SR5
+        from . import sap_review as _sap_review
+        out += _sap_review.lines(review["findings"])
     for d in review.get("left_out_by_corrections", []):
         out.append(f"Not in the plan after your corrections: {d['relationship']} ({d['rule']}, proposed by the rules alone). "
                    f"Add it with confirmed if it should stay.")
@@ -476,6 +538,18 @@ def markdown(review: dict) -> str:
         check = c.get("status", "not_checked").replace("_", " ") + (f": {c['verdict']}" if c.get("verdict") else "")
         lines.append(f"| {_what(it)} | {it['review']} | {(it.get('reason') or '').replace('|', '/')} | "
                      f"{check.replace('|', '/')} | {c.get('checked_at', '')} |")
+    if review.get("findings"):                                        # SR5: one sentence, one number, two choices each
+        lines += ["", "## Findings to decide", "",
+                  "Accepted: this is a rule here, the rows that do not follow it are to be looked at. Rejected: not a rule "
+                  "here, the rows are as they should be.", "", "| Finding | Number | Source | Review | Reason |",
+                  "| --- | --- | --- | --- | --- |"]
+        lines += [f"| {x['sentence'].replace('|', '/')} | {x['number']} | {x['source']} | {x['review']} | "
+                  f"{(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
+    if review.get("document_links"):                                  # APDL2: the links between documents, read-only
+        from . import document_links as _DL
+        lines += [""] + _DL.review_section(review["document_links"])
+        while lines and lines[-1] == "":
+            lines.pop()
     sp = review.get("since_previous")
     if sp:
         ch = sp["changes"]

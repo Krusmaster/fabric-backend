@@ -28,6 +28,7 @@ import uuid
 
 from .multi_schema import source_object as _so
 from .infer import Plan
+from .prefixed_names import in_schema, table_safe
 
 SCHEMA_URL = "https://developer.microsoft.com/json-schemas/fabric/item/graphqlApi/definition/1.0.0/schema.json"
 SOURCE_TYPES = ("SqlAnalyticsEndpoint", "Warehouse", "SqlDbNative", "AzureSql")
@@ -38,6 +39,11 @@ _ITEM_NAME = re.compile(r"^[A-Za-z0-9_]+$")
 def graphql_name(name: str) -> str:
     n = _GQL_NAME.sub("_", name)
     return n if not n[:1].isdigit() else f"_{n}"
+
+
+def field(schema, table: str, column: str) -> str:
+    """The GraphQL field of a source column: its safe name (TB3: VBAK~VBELN -> VBELN), without a leading `__`."""
+    return graphql_name(in_schema(schema, table, column).lstrip("_"))
 
 
 def valid_item_name(name: str) -> bool:
@@ -71,12 +77,14 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
                    "Create": "Enabled" if can_write else "Disabled",
                    "Update": "Enabled" if can_write else "Disabled",
                    "Delete": "Disabled"}
+        safe = table_safe(t)
         objects[t.name] = {
             "graphqlType": graphql_name(t.name),
             "sourceObject": _so(t.schema, t.name),   # MLA: sap.KNA1 for a combined plan
             "sourceObjectType": "Table",
             "actions": actions,
-            "fieldMappings": {c.name: graphql_name(c.name.lstrip("_")) for c in t.columns},
+            # TB3: a source column VBAK~VBELN keeps its name on the left and is the field VBELN (prefixed_names)
+            "fieldMappings": {c.name: graphql_name(safe.get(c.name, c.name).lstrip("_")) for c in t.columns},
             "relationships": [],
         }
 

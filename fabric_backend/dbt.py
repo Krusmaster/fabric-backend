@@ -21,7 +21,10 @@ learn.microsoft.com did not resolve from where this was written):
 - dbt-labs/docs.getdbt.com [fd3d8d9] website/docs/reference/resource-configs/fabric-configs.md: tables are the default
   materialization, views via `materialized='view'`; "Ephemeral materialization is not supported due to T-SQL not
   supporting nested CTEs" and "Nested CTEs … aren't supported in model materialization". So the models use no CTE at
-  all: derived tables in FROM. "dbt-utils: Not supported at this time", so no package is assumed.
+  all: derived tables in FROM. "dbt-utils: Not supported at this time", so no package is assumed. Read again on 15
+  December 2026 (round DBTC1): the page still says "Not supported at this time. However, dbt-fabric offers some dbt-utils
+  macros", while the microsoft/dbt-fabric README (main) lists dbt-labs/dbt_utils 1.4.1 as a reviewed package with
+  "Existing Fabric overrides". The two differ; the draft still needs no package.
 - the same commit, website/docs/docs/local/connect-data-platform/fabric-setup.md: "SQL analytics endpoints are
   read-only and so are not appropriate for Transformation workloads, use a Warehouse instead". A lakehouse is read
   through its SQL analytics endpoint as a source (`database:` names it) and the models are built in a Warehouse.
@@ -46,6 +49,7 @@ import re
 
 from .codegen import one_line as _one_line
 from .infer import Plan, PlanInputError
+from .prefixed_names import in_schema
 
 _SAFE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -192,9 +196,9 @@ def renames(plan: Plan, table: str) -> dict[str, str]:
     (both keep the source's), or the name is the row-number column's."""
     from collections import Counter
     cols = plan.schema[table].column_names
-    want = {c: snake(c) for c in cols}
+    want = {c: snake(in_schema(plan.schema, table, c)) for c in cols}      # TB3: VBAK~VBELN -> vbeln
     seen = Counter(v.lower() for v in want.values())
-    return {c: (v if seen[v.lower()] == 1 and v != ROW else c) for c, v in want.items()}
+    return {c: (v if seen[v.lower()] == 1 and v != ROW else c if "~" not in c else snake(c)) for c, v in want.items()}
 
 
 def _business(plan: Plan) -> dict[str, str]:
@@ -523,10 +527,10 @@ def project(plan: Plan, source_name: str, schema: str, database: str | None = No
       (gold.safest_tree); child tables summed to the fact's key in a derived table before the join, and a header's
       amount left out of a mart at line level, so no amount is counted once per line.
     Round n156: staging columns renamed to snake_case (renames; the sources file keeps the source's names); a key or a
-    relationship over several columns tested by a singular test in tests/ (no package: dbt-fabric's documentation says
-    dbt-utils is not supported); profiles.example.yml without a secret; README.md says how to run it; `fixes`, the
-    accepted fixes from validate_plan(fixes=true) as fix_plan.resolve returns them, become staging logic (the latest row
-    by the accepted column; an orphan left out, or its reference set to NULL).
+    relationship over several columns tested by a singular test in tests/ (no package; dbt Labs' Fabric page says
+    dbt-utils is not supported, the dbt-fabric README lists it as reviewed); profiles.example.yml without a secret;
+    README.md says how to run it; `fixes`, the accepted fixes from validate_plan(fixes=true) as fix_plan.resolve returns
+    them, become staging logic (the latest row by the accepted column; an orphan left out, or its reference set to NULL).
     Round DBT1: tests/krusgraph_checks/ holds singular tests from what Krusgraph checked (dbt_checks.tests: composite keys
     and references on the sources, header amounts per mart), and README.md says so in one line.
     Returns {"files", "models", "not_templated", "todo", "checked", "domains", ...}; same plan, same answer."""
@@ -664,8 +668,8 @@ def _y_text(s: str) -> str:
 def _unique_test(model: str, cols: list[str]) -> str:
     c = ", ".join(_sq(x) for x in cols)
     return (_note(f"-- {model}: {'+'.join(cols)} identifies one row. This test returns the values more than one row has, and passes "
-                  "when it returns none.") + "\n-- dbt_utils' unique_combination_of_columns tests the same; it is not used, because "
-            "dbt-fabric's documentation says dbt-utils is not supported.\n"
+                  "when it returns none.") + "\n-- dbt_utils' unique_combination_of_columns tests the same; it is not used, so the project needs no "
+            "package (dbt Labs' page on Fabric configurations says dbt-utils is not supported).\n"
             f"select {c}, count(*) as [rows]\nfrom {{{{ ref({_q(model)}) }}}}\ngroup by {c}\nhaving count(*) > 1\n")
 
 

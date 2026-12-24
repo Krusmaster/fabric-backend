@@ -6,6 +6,7 @@ workspace names blurred; copy buttons that hold exactly the address the docs giv
 permissions read from access.py, the consent link and an e-mail with placeholders; the first-time errors as what you see
 and what to do; the short film "Add Krusgraph to Claude" on the Claude tab, nothing loaded before play.
 """
+import codecs as _codecs
 import html as _html
 import json
 import re
@@ -17,6 +18,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import access, pages, server, start_guide as sg
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -163,7 +169,8 @@ def test_every_copy_button_holds_the_real_address(client, monkeypatch, registrat
     shown = re.search(r'<div class="copy-row"><pre><code id="mcp-url">([^<]+)</code></pre>'
                       r'<button type="button" class="btn ghost small" data-copy="#mcp-url">Copy URL</button></div>', claude).group(1)
     assert shown == v["CLAUDE_URL"] == ("https://krusgraph.test/mcp/connect" if registration else "https://krusgraph.test/mcp")
-    assert re.search(r'<code id="connect-url">([^<]+)</code>', client.get("/").text).group(1) == shown   # the home page's
+    home = re.search(r'<code id="connect-url">([^<]+)</code>', client.get("/").text)   # HOME2: back in the home page's hero
+    assert home and home.group(1) == shown
     for text in re.findall(r'data-copy-text="([^"]+)"', _guide(html)):
         for url in re.findall(r"https://[^\s\"'\]]+", _html.unescape(text)):
             assert url.startswith(("https://krusgraph.test/", "https://login.microsoftonline.com/")), url
@@ -178,7 +185,7 @@ def test_the_it_box_lists_the_permissions_from_the_code(client):
     assert "<summary><span class=\"cg-it-h\">For your IT admin</span>" in it
     listed = re.findall(r"<li><code>([^<]+)</code> <span class=\"muted\">\(([^)]+)\)</span></li>", it)
     assert listed == [(g.scope, g.resource) for g in access.table_grants()]          # every permission, nothing else
-    assert "offline_access" in it and "no application permissions" in it and "never deletes an item" in it.replace("It never", "never")
+    assert "offline_access" in it and "no application permissions" in it and "MCP tools never delete an item" in it
     assert "own Fabric permissions" in it and 'href="/trust"' in it and 'href="/it"' in it and 'href="/it#permissions"' in it
     consent = _html.unescape(re.search(r'<a class="btn secondary" href="([^"]+)">Grant admin consent in Entra</a>', it).group(1))
     assert consent == pages.consent_link() and "client_id=cid-123" in consent
@@ -194,7 +201,9 @@ def test_the_it_box_follows_the_opt_in_permission(client, monkeypatch):
 def test_the_email_template_has_placeholders_and_no_real_names(client):
     subject, body = sg.it_email()
     html = client.get("/start").text
-    it = html.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    # ONB1: the e-mail moved from the IT box to step 2 of "Three steps for your organisation"; the box links to it
+    assert 'href="#it-email"' in html.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    it = html.split('id="it-email"', 1)[1].split('id="first-check"', 1)[0]
     assert f'data-copy-text="{_html.escape(subject, quote=True)}">Copy the subject</button>' in it
     copied = _html.unescape(re.search(r'data-copy-text="([^"]+)">Copy the message</button>', it, re.S).group(1))
     assert copied == body
@@ -205,7 +214,7 @@ def test_the_email_template_has_placeholders_and_no_real_names(client):
     assert "@" not in body + subject
     from fabric_backend import legal
     company = [x for x in legal.company_vars().values() if x and len(x) > 3]
-    for name in ["Gustav", "Kruse", "Krusmaster", "Erik", "Niels", "Josef", *company]:
+    for name in [_r("Thfgni"), _r("Xehfr"), "Krusmaster", "Erik", "Niels", "Josef", *company]:
         assert name not in body and name not in subject, name
 
 
@@ -304,8 +313,7 @@ def test_the_docs_connect_section_links_the_guide_and_uses_the_same_path(client)
     assert "[step-by-step guide on /start](/start)" in sec and sg.CLAUDE_PATH in sec and "`start Krusgraph`" in sec
     page = client.get("/docs/get-started/connect").text
     assert 'href="/start"' in page
-    home = client.get("/").text
-    assert f"In Claude: {sg.CLAUDE_PATH}" in home
+    assert "In Claude:" not in client.get("/").text    # HOME2: the hero keeps the address, not the line of how
     from fabric_backend import discovery
     assert sg.CLAUDE_PATH in discovery.llms_txt()
     # nowhere else spells the path by hand

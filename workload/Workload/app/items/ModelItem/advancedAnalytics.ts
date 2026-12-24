@@ -1,5 +1,5 @@
 /**
- * ED3: Advanced analytics on the Data product step (Gustav, 21 November 2026: "vart är advanced analytics-spåret?").
+ * ED3: Advanced analytics on the Data product step (the founder, 21 November 2026: "vart är advanced analytics-spåret?").
  * The analyses analysis_plan recommends (round AP1, shown since WB4) become notebooks Krusgraph can create in this
  * item's workspace with a dry run first, through the starter route. Pure helpers (advancedAnalytics.test.ts).
  */

@@ -116,6 +116,11 @@ has no filters, types, order or accent; the defaults fill them in. An id the pla
   1. `npm create @microsoft/rayfin@latest -- <app> --template dataapp --workspace "<workspace>"`
   2. `npx rayfin login` (a person signs in; the editor cannot)
   3. `npx rayfin connector add --type fabric-sqlanalytics --workspace-id <ws> --item-id <SQL endpoint id> --name <schema> --operations read`
+     (round WS2: with `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT=1`, or `auth` on the `rayfin_connector` tool, the command ends
+     in `--auth delegated` or `--auth application`. Learn's "Connect Fabric Apps to Fabric data", updated 16 December
+     2026: SQL connector types "default to application authentication. They access the source as the app identity,
+     currently the app item owner." With `delegated` each user needs read permission on the source; with
+     `application` every viewer reads as the owner, and the README says so.)
   4. Unzip the package at the project's root, then `npx rayfin up --workspace "<workspace>"`
 - **Not verified.** Whether `rayfin up` deploys into the App item Krusgraph created (it looks items up by name; name
   the project as the item) has not been tried. Nothing generated here has been deployed or opened in a browser.
@@ -242,3 +247,61 @@ a live GraphQL endpoint. Whether the connector's API accepts `in` lists of up to
 the App card has the new choices and the link. Then Preview the App, download the package and publish it with the
 commands in section 5.
 
+
+## 10. The data product's pages (round RAYF2, preview, off by default)
+
+Round RAYF2, 22 December 2026. With `KRUSGRAPH_RAYFIN_STUDIO_PAGES=1` the App package also shows the data product
+itself, read-only, in the customer's own Fabric app: what Krusgraph read, the relationship map, the checks, the
+decisions and the items it built. Building stays in the Krusgraph item, where the engine runs with the person's own
+sign-in; using is in the app. Off (the default), the package is byte for byte what it was before this round.
+
+**The menu.** A side menu with two groups: "Data" (the overview and the list pages, as in section 9) and "Data
+product". From 720 px down each group becomes a row that scrolls. Every entry is a button of at least 44 px.
+
+**The pages** (`src/pages/Studio*Page.tsx`), each with how old the snapshot is and one line for its stage:
+
+| Page | What it shows |
+| --- | --- |
+| Sources | The source and schema, each table's role, column count and key, and the columns that look like personal data by name, with the rule that flagged them (never a value) |
+| Relationship map | Per table: its key, its links out and in, each with its rule, review state and what the rows said; the rule in words behind a disclosure |
+| Checks | The plan's count (keys, links, the parts when a pack lists joins with a condition), when it was counted, and each open check with its reason |
+| Decisions | What waits for a person (why, and the counted evidence), the plan's questions, and the decisions made with their reasons |
+| Built items | The items the Krusgraph item built for this data product (name, Fabric type, output) and the read-back when it was read |
+| Lineage | Source → tables → the plan → the items built from it; what else builds on the tables when the lineage tool was read |
+
+**Nothing writes.** No page has a button, link, form or input. A page's next step is text: "Next step, in the
+Krusgraph item: Count again", "Decide 1", "Create". No link to the item: the package has no URL (section 9), and
+Fabric's deep links roll out per tenant (Learn, *Static content hosting*, updated 11 December 2026: "Call
+`isSupported()` before exposing state-sharing features ... keep using your app's own routing"). The pages use the
+app's own state for navigation and write no deep-link state.
+
+**The snapshot.** `rayfin_studio.snapshot` projects the studio state version 2 (`studio_state.build(..., version=2)`,
+the one /app's studio view draws) of the review the build carries onto a closed set of fields. The package holds it as
+`krusgraph-studio.json` (for a person or an agent) and as the typed module `src/lib/studio-snapshot.ts` the pages import;
+the two are the same data. It holds names, rules, words and counts only: no row value, no URL, and no item, workspace or
+tenant id (`_clean` replaces any GUID or URL in any string). It is bundled, so the pages make no request at all, which
+also suits the strict Content-Security-Policy tenant control (preview). It does not change by itself: a new snapshot
+comes with a new package. `KRUSGRAPH-APP.md` says so, and asks to keep `assetAccess: protected` in `rayfin/rayfin.yml`:
+the snapshot is a frontend asset (Learn, *What is Fabric Apps?*, updated 16 December 2026: "Don't store secrets in
+frontend assets, regardless of the configured hosting access").
+
+**What it is made from.** In the editor's Create and dry run, the review file the build carries (`review`) and the
+items this Krusgraph item built (`created`; ids dropped). The read-back and the lineage are "not read" there, since
+reading them calls Fabric; `snapshot` takes `verify` and `lineage` answers when a caller has them. The MCP tool
+`rayfin_connector` is unchanged, and so is the hosted tool listing.
+
+**Who owns which files.** `krusgraph-studio.json`, `src/lib/studio-snapshot.ts`, `src/components/kg-studio.tsx`,
+`src/krusgraph-studio.css` and `src/pages/Studio*Page.tsx` are Krusgraph's: a new package replaces them.
+
+**Tests.** `tests/test_rayf2_rayfin_studio.py`: off by default and the package as before; the snapshot's closed fields
+on the shop and the mill workshop (a failing key, open decisions, a decision made); no row value of a personal-data
+column, no GUID and no URL even when one is planted in the review; the same inputs give the same bytes and the JSON is
+the TypeScript literal; no write, no request, no button on a page; the dry run through the workload API with and without
+the switch; `tsc` with the pinned template packages for two snapshots, and a failing `tsc` for a snapshot of the wrong
+shape; and rendered with Vite in Chromium (`tests/fixtures/rayfin_check/render/studio.mjs`): every studio page at
+1280 × 720 and 375 × 812, light and dark, axe-core without violations, no horizontal scroll, no console error, no
+request beyond the page, no mutation, the skip link first and the menu by keyboard.
+
+**Not tried.** Nothing here has been published with `rayfin up` or opened in Fabric; the design's trial run (WS1)
+is still to be done by a person. The pages follow the `dataapp` template 1.36.2 pinned in section 5; Learn now
+describes a Universal App default (`blankapp`), and moving the package to it is a separate step.

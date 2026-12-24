@@ -208,14 +208,27 @@ def test_an_expired_token_gives_no_session_longer_than_itself(monkeypatch, keys)
 
 # ------------------------------------------------------------------ hidden ---------------------------------------------
 
-def test_the_page_is_in_no_sitemap_robots_llms_or_navigation(monkeypatch, keys):
-    app, _, fake = s.entra_app(monkeypatch, keys)
+# APP2 (22 December 2026): with APMKT1's switch on (the founder's decision of 21 December 2026: /app for everyone who
+# can sign in), /app is linked from /ways, /choose and the app film on purpose; never from the navigation or the footer,
+# and from none of the other pages here. Off, as AP1 had it: linked from nowhere.
+def _without_app_film(page: str) -> str:
+    return re.sub(r'<section class="wrap app-film" id="app-film".*?</section>', "", page, flags=re.S)
+
+
+@pytest.mark.parametrize("open_all", [False, True])
+def test_the_page_is_in_no_sitemap_robots_llms_or_navigation(monkeypatch, keys, open_all):
+    app, _, fake = s.entra_app(monkeypatch, keys, open_all=open_all)
     with client(app) as c:
         for path in ("/sitemap.xml", "/robots.txt", "/llms.txt", "/llms-full.txt", "/", "/docs", "/start", "/check",
                      "/use-cases", "/partners", "/support", "/blog", "/it", "/docs.md", "/start.md"):
             r = c.get(path, headers=HTML)
             assert r.status_code == 200, path
-            assert not APP_LINK.search(r.text), path
+            assert not APP_LINK.search(_without_app_film(r.text) if open_all else r.text), path
+        for path in ("/", "/choose", "/ways"):
+            page = c.get(path, headers=HTML).text
+            assert ('href="/app"' in page) is open_all, path
+            nav = re.search(r'<nav id="site-nav".*?</nav>', page, re.S).group(0)
+            assert not APP_LINK.search(nav) and not APP_LINK.search(re.search(r'<footer.*?</footer>', page, re.S).group(0)), path
         s.sign_in(c, fake, s.tok(keys[0]))
         page = c.get(guided_app.PATH, headers=HTML).text
         nav = re.search(r'<nav id="site-nav".*?</nav>', page, re.S).group(0)
@@ -283,8 +296,12 @@ def test_only_the_names_and_a_read_step_reach_the_engine(journey, monkeypatch):
     c, _, _, _ = journey
     calls = []
     monkeypatch.setattr(server, "start", lambda **k: calls.append(k) or json.dumps({"stage": "workspace", "say": "Hi"}))
-    s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True, "sample": True})
+    s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True})
     assert calls == [{"workspace": "demo"}]
+    # APSAMPLE1: `sample` is no longer dropped silently: with a name of your own data the request is refused and
+    # nothing reaches the engine (tests/test_apsample1_lock.py)
+    r = s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True, "sample": True})
+    assert r.status_code == 400 and calls == [{"workspace": "demo"}]
 
 
 def test_the_step_needs_a_session_this_sites_origin_and_json(journey):

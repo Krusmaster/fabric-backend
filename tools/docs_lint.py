@@ -11,7 +11,9 @@ and docs/*.md (public in the repository). The checks:
 - links: every internal link and #anchor on the site resolves (the site rendered with Starlette's TestClient, every page
   in the sitemap and every page they link to; a fragment must be an id on the page it lands on), every relative link and
   #anchor in docs/*.md points at a file and a heading that exist, and every krusgraph.com link in docs/*.md answers on
-  the site as rendered today.
+  the site as rendered today. DOCS3: a link into this repository (github.com/Krusmaster/fabric-backend/blob/main/...,
+  or {{GITHUB}}/blob/main/... in a template or in fabric_backend/*.py) names a file that exists, and its #anchor is a
+  heading of that Markdown file.
 - tools: a name in backticks that looks like a tool (a verb such as create_, list_, validate_ first, or _draft last) is
   a tool of the server (server.py, mcp_server.py, tool_status.STATUS). In docs/*.md a name that is some other identifier
   of the code (a Python function, say) passes; on the site it must be a tool.
@@ -62,12 +64,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "A graph term: the edge weight in Dijkstra's algorithm, not a cost claim."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"cost running away",
      "Names a signal the monitor watches, not a saving claim. Audit DOCS4-14 suggests 'capacity use running away'."),
-    ("banned", "fabric_backend/page_templates/DOCS.md", r"\*\*Cost:\*\* not on \[Pricing\]",
-     "Says the price is not published; states no price. Audit DOCS4-14."),
-    ("banned", "fabric_backend/page_templates/DOCS.md", r"at the cost of one always-on instance",
-     "An idiom about the trade-off of min_replicas, no cost claim. Audit DOCS4-14 suggests 'in exchange for'."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"proven (grain|keys)|are proven",
-     "'proven' here means counted against the rows; reword to 'checked' needs Gustav's eye on DOCS.md. Audit DOCS4-08."),
+     "'proven' here means counted against the rows; reword to 'checked' needs the founder's eye on DOCS.md. Audit DOCS4-08."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Partner API key|partner API key",
      "Quotes Monitor ERP's own name for its API key, not a partnership claim."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"^partner, and Krusgraph takes over",
@@ -80,26 +78,24 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "SAP's own name for the business-partner table BUT000."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Together with Krusgraph Connect below",
      "Plain English for 'along with'; it names no other party."),
-    ("banned", "fabric_backend/page_templates/BLOG-sap-sales-tables-in-fabric.md", r"both together with MANDT",
+    ("banned", "fabric_backend/page_templates/blog/sap-sales-tables-in-fabric.md", r"both together with MANDT",
      "Plain English: two key columns together with MANDT; no party named."),
     ("banned", "fabric_backend/page_templates/support.html", r"together with the tool",
      "Plain English for 'along with'; no party named."),
     ("banned", "fabric_backend/page_templates/cookies.html", r"load them faster next time",
      "Describes the browser cache, not a speed claim about Krusgraph."),
     ("banned", "fabric_backend/page_templates/it.html", r"Microsoft AI Cloud Partner Program",
-     "The programme's proper name in the company facts. Gustav to confirm the membership is current (audit DOCS4-10)."),
+     "The programme's proper name in the company facts. The founder to confirm the membership is current (audit DOCS4-10)."),
     ("banned", "fabric_backend/page_templates/partners.html", r"Sign-in for partners is not wired yet",
      "Shown only with PARTNER_SIGNIN=1, an operator flag that is off in production. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/partners.html", r"not a partner programme",
      "A denial of a partner programme; the rule bans claiming one."),
-    ("banned", "fabric_backend/page_templates/pricing.html", r"connector cost nothing",
-     "'cost nothing' says the check and connector are free, a published fact on /terms; no amount. Audit DOCS4-14."),
-    ("banned", "fabric_backend/page_templates/terms.html", r"open-source code cost nothing",
-     "'cost nothing' says the check and connector are free (the terms); no amount. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/WORKLOAD-ATTESTATION.md", r"integrated with the market place",
      "Quotes Microsoft's attestation checklist line verbatim; not Krusgraph's claim."),
 
     # --- tools: names that are not this server's tools, on purpose ------------------------------------------------
+    ("tools", "fabric_backend/page_templates/DOCS.md", r"^\| `create_drift_monitor` \|.*`plan_id`",
+     "An argument of create_drift_monitor in the tool table's Arguments column (DOCS3), not a tool name."),
     ("tools", "docs/LANDSCAPE.md", r".",
      "The competitor landscape quotes other products' tool names (validate_sql, list_metrics, create_entity, ...)."),
 
@@ -115,17 +111,13 @@ ALLOW: list[tuple[str, str, str, str]] = [
 
     # --- env: variables named on purpose that the code does not read ---------------------------------------------
     ("env", "docs/CLIENT-REGISTRATION.md", r"KRUSGRAPH_DCR", "History: the line says the setting was removed."),
+    ("env", "docs/REVIEW-2026-12-04.md", r"KRUSGRAPH_DEMO_CAPACITY_TENANT",
+     "Review finding S2 proposes it as a fix (not built, the maintainer's decision); the line says 'a new setting'."),
     ("env", "docs/SCOPE-REVIEW.md", r"KRUSGRAPH_TOOLS",
      "A dated review's proposal ('would go'); it shipped as KRUSGRAPH_ADVANCED_TOOLS (SM4)."),
 
-    # --- rules: "K0–K5, R0–R5" was every rule until the row rules K6 and R6 came (round SM5); whether each place below
-    # runs the row rules (and so should say K0–K6, R0–R6) or only the name rules (K0–K5, R0–R4) is not verified here.
-    # Audit DOCS4-03.
-    *[("rules", f, r"K0–K5, R0–R5|R0–R5", "Written before K6 and R6; which range is true there needs the code path "
-       "checked (row profile on or off). Audit DOCS4-03.")
-      for f in ("fabric_backend/page_templates/DOCS.md", "docs/CATALOG-READINESS.md", "docs/COMPANION-MCP.md",
-                "docs/COMPARISON-MYRIADE.md", "docs/FABRIC-IQ-AT-SCALE.md", "docs/HEALTH.md", "docs/NORDIC-PACK.md",
-                "docs/RISK-REGISTER.md", "docs/SEMANTIC-VIEWS.md", "docs/START-KRUSGRAPH.md", "docs/WORKLOAD-DEV.md")],
+    # --- rules: DOCS3 (22 December 2026) replaced every "K0–K5, R0–R5" with the name rules (K0–K5, R0–R4) where the text
+    # speaks of names, or with every rule (K0–K6, R0–R6) where it speaks of the rule a plan carries. Audit DOCS4-03 closed.
 
     # --- this round's audit quotes the errors it reports --------------------------------------------------------------
     *[(c, "docs/DOCS-AUDIT-2026-12-04.md", r".", "The DOCS4 audit quotes the wrong names, ranges and links it reports.")
@@ -134,6 +126,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
     # --- status: a Status column that is not the hosted tool's status ----------------------------------------------
     ("status", "docs/DATABRICKS.md", r".",
      "The table's Status is the tool's status on Databricks (the local server), not the hosted tool_status."),
+    ("status", "docs/SNOWFLAKE.md", r".",
+     "The table's Status is the tool's status on Snowflake (the local server, PLAT1), not the hosted tool_status."),
 ]
 
 # The words ROUND-RULES bans in public text ("Truthfulness"). "saves" is a saving claim; the verb "save" (a button,
@@ -175,7 +169,8 @@ def rel(p: Path) -> str:
 
 
 def site_files() -> list[Path]:
-    return sorted(p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"})
+    return sorted([p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"}]
+                  + list((TEMPLATES / "blog").glob("*.md")))                    # BLOG1: the blog's posts
 
 
 def doc_files() -> list[Path]:
@@ -444,6 +439,27 @@ def check_doc_links(client) -> list[Finding]:
     return out
 
 
+_REPO_LINK = re.compile(r"(?:https://github\.com/Krusmaster/fabric-backend|\{\{GITHUB\}\})/(?:blob|tree)/main/"
+                        r"([A-Za-z0-9_./-]+?)(?:#([A-Za-z0-9_-]+))?(?=[)\s\"'`>\]|<]|$)")
+
+
+def check_repo_links() -> list[Finding]:
+    """DOCS3: every link into this repository's main branch, from a site page, a docs/*.md file or the code that writes
+    a page, names a file or folder that exists, and a #fragment on a Markdown file is one of its headings."""
+    out = []
+    srcs = site_files() + doc_files() + sorted((ROOT / "fabric_backend").glob("*.py"))
+    for p in srcs:
+        for i, ln in enumerate(lines(p), 1):
+            for m in _REPO_LINK.finditer(ln):
+                path, frag = m.group(1).rstrip("."), m.group(2)
+                dest = ROOT / path
+                if not dest.exists():
+                    out.append(Finding("links", rel(p), i, f"{m.group(0)}: no file {path} in the repository", ln))
+                elif frag and dest.suffix == ".md" and dest.is_file() and frag.lower() not in md_anchors(dest):
+                    out.append(Finding("links", rel(p), i, f"{m.group(0)}: no heading #{frag} in {dest.name}", ln))
+    return out
+
+
 # ------------------------------------------------------------------ checks: the rendered site ----------------------
 
 _PAGE_CACHE: dict[str, tuple[int, str, str]] = {}
@@ -537,6 +553,9 @@ def check_site(client) -> list[Finding]:
                 continue
             if href.startswith(("/mcp", "/oauth", "/.well-known/oauth", "/consent", "/check/event", "/admin", "/metrics")):
                 continue
+            # /app (APMKT1) needs the app's Entra sign-in, which the lint's server has not: it answers the site's 404 here
+            if re.match(r"/app(?:[/?#]|$)", href):
+                continue
             links.setdefault(href, set()).add(page)
             target = href.split("#")[0].split("?")[0]
             if target not in seen and not re.search(r"\.(png|jpe?g|webp|svg|mp4|webm|vtt|zip|js|css|json|ico|woff2?|pdf|xml|txt)$", target) \
@@ -589,11 +608,14 @@ def check_template_variables() -> list[Finding]:
 
 # ------------------------------------------------------------------ run -------------------------------------------
 
+QUIET_LOGGERS = ("httpx", "fabric_backend", "krusgraph", "mcp", "")
+
+
 def site_client():
     os.environ.setdefault("KRUSGRAPH_ADVANCED_TOOLS", "1")
     from starlette.testclient import TestClient
     from fabric_backend import server                       # imported before the site's settings, as the tests do
-    for name in ("httpx", "fabric_backend", "krusgraph", "mcp", ""):
+    for name in QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
     os.environ["PRODUCT_NAME"] = "Krusgraph"
     os.environ["MCP_PUBLIC_URL"] = "https://krusgraph.com/mcp"
@@ -605,15 +627,22 @@ def run(site: bool = True) -> tuple[list[Finding], list[tuple[str, str, str, str
     code = code_text()
     registry = tool_registry()
     findings = (check_tools(registry, identifiers(code)) + check_kinds(error_kinds()) + check_env(code)
-                + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges())
+                + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges()
+                + check_repo_links())
     if site:
         saved = dict(os.environ)          # the site's settings must not leak into the caller (CI runs this in pytest)
+        # CL1: nor the quieter log levels. Left at WARNING, the "krusgraph" logger dropped every later INFO line in the
+        # same process, so a test that reads its log with caplog (test_n204's activation path) found it empty when this
+        # ran first on its xdist worker.
+        levels = {name: logging.getLogger(name).level for name in QUIET_LOGGERS}
         try:
             with site_client() as client:
                 findings += check_site(client) + check_doc_links(client)
         finally:
             os.environ.clear()
             os.environ.update(saved)
+            for name, level in levels.items():
+                logging.getLogger(name).setLevel(level)
     else:
         findings += check_doc_links(None)
     used = [False] * len(ALLOW)

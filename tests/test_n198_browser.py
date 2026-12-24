@@ -39,7 +39,7 @@ def runs():
 
 
 def test_every_state_is_rendered():
-    assert {p.stem for p in PAGES.glob("*.html")} == {"states", "fresh", "update", "soft", "delete-dry-run", "delete-typed", "deleted",
+    assert {p.stem for p in PAGES.glob("*.html")} == {"states", "fresh", "update", "update-diff", "soft", "delete-dry-run", "delete-typed", "deleted",
                                                       "leftovers", "leftovers-unread"}
     html = (PAGES / "states.html").read_text()
     for state in STATES:

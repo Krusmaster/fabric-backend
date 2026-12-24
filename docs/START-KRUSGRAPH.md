@@ -15,7 +15,7 @@ the home page's replay shows the answers.
 | 1 | Choose the workspace | `list_workspaces` | reads |
 | 2 | Choose the lakehouse, warehouse or mirrored database | `list_sources` | reads |
 | 3 | Choose the schema: every schema with tables is listed | `plan_backend` without a schema | reads |
-| 4 | The map: keys and links, each with its rule (K0-K5, R0-R5) | `plan_backend` | reads |
+| 4 | The map: keys and links, each with its rule (K0–K6, R0–R6) | `plan_backend` | reads |
 | 5 | Check the map against the rows: unique keys, references without a row | `validate_plan` | reads (counts) |
 | 6 | Decide: accept or reject what needs a person | `review_plan` with decisions | reads |
 | 7 | Doubled totals: an amount summed over joined rows and once per row | `validate_plan` with fixes=true | reads (counts) |
@@ -31,6 +31,18 @@ Writing needs two confirmations: the dry run (step 8) shows the names, and step 
 names the user said yes to (`create` must list names from the dry run and `confirm` must be true). On the card, Create is
 armed by a first click and runs on the second. A report gets its own dry run once its model exists. No step returns row
 values; `sample_rows` is never part of the path.
+
+Coming back to a source with a saved plan (round CS1, 9 December 2026): the Check step first says what has changed
+since that plan was saved, with `fabric_backend/since_last.py`: new and removed tables and columns
+(`drift.snapshot_diff`), keys that no longer hold (the rules infer another key, or its check against the rows failed)
+and checks that now fail (each key's and link's check status next to the one the saved file recorded). The saved plan is
+`review_plan`'s file passed as `plan.previous` (the decisions it carries are applied too), else the drift monitor's latest
+snapshot of this source in `krusgraph.plans`, read through the SQL analytics endpoint; the monitor's snapshot records no
+check results, and the answer says so. When something changed and the workspace has items under the names this path
+builds (`<stem>_model`, `<stem>_api`, ...), the step's one primary action is **Dry run the update**: the creating tools as
+dry runs under those names, which update an item in place and show what would change. Nothing is built without that dry
+run and the user's yes. No saved plan, another source, a file that cannot be read or no access: the `since_last` block
+says so in words (`no_saved_plan`, `not_compared`) and the step is as before. Names and counts, no row values.
 
 No Fabric data: *Show me on the synthetic shop sample* (`start` with `sample=true`) walks steps 4 to 9 on the synthetic
 shop (`fabric_backend/seed.py`, the answers of `fabric_backend/demo.py`), reading and creating nothing in Fabric.

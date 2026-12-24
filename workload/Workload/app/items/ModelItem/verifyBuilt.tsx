@@ -68,6 +68,12 @@ export interface VerifySource {
 
 export const VerifyContext = createContext<VerifySource | undefined>(undefined);
 
+/** The body of POST /workload/v1/verify: the source, the review, outputs.json's created list and (MLF) its schema
+ * shortcuts, which the engine reads back with one GET each and compares with their dry run. */
+export function verifyBody(source: object, review: unknown, outputs: { created: unknown[]; shortcuts?: unknown[] }, itemId?: string): object {
+  return { ...source, review, created: outputs.created, shortcuts: outputs.shortcuts ?? [], item_id: itemId };
+}
+
 export const VERIFY_LABEL = "Verify what was built";
 export const BY_RULES = "A check by rules, not a review by AI.";
 const WHO: Record<string, string> = { builder: "Builder", thinker: "Thinker", onto: "Onto" };

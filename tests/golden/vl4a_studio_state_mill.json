@@ -1,0 +1,1319 @@
+{
+ "built": [],
+ "checks": {
+  "checked_at": "2026-12-13T09:00Z",
+  "keys": {
+   "fails": 1,
+   "holds": 14,
+   "no_rows": 0,
+   "not_counted": 0,
+   "sentence": "14 of 15 hold, 1 fails",
+   "total": 15
+  },
+  "links": {
+   "extended": 0,
+   "fails": 3,
+   "holds": 21,
+   "in_plan": 24,
+   "no_rows": 0,
+   "not_counted": 0,
+   "sentence": "21 of 24 hold, 3 fail",
+   "total": 24
+  },
+  "open": [
+   {
+    "id": "key:stg_supplier_prices",
+    "kind": "key",
+    "reason": "not unique: 1 duplicate rows (48 distinct values in 49 rows)",
+    "state": "fails"
+   },
+   {
+    "id": "rel:sales_order_lines.item_id>items",
+    "kind": "link",
+    "reason": "2 of 499 rows (0.4%) point at nothing",
+    "state": "fails"
+   },
+   {
+    "id": "rel:production_operations.work_center_code>work_centers",
+    "kind": "link",
+    "reason": "1 of 1451 rows (0.1%) point at nothing",
+    "state": "fails"
+   },
+   {
+    "id": "rel:inventory_transactions.item_id>items",
+    "kind": "link",
+    "reason": "1 of 1158 rows (0.1%) point at nothing",
+    "state": "fails"
+   }
+  ],
+  "other": {
+   "header_amounts": {
+    "checked": 10,
+    "repeat_on_every_line": 9
+   }
+  },
+  "sentence": "Keys: 14 of 15 hold, 1 fails. Links: 21 of 24 hold, 3 fail. The plan also asks 1 open question."
+ },
+ "decisions": {
+  "made": [
+   {
+    "id": "rel:sales_orders.bill_to_customer_id>customers",
+    "reason": "bill-to is a customer",
+    "review": "accepted"
+   }
+  ],
+  "open": [
+   {
+    "check": "failed",
+    "evidence": [
+     "1157 of 1158 inventory_transactions.item_id values found in items.item_id (100%).",
+     "1 row points at nothing."
+    ],
+    "id": "rel:inventory_transactions.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "why": "Some rows point at nothing, so a person decides whether the link is right."
+   },
+   {
+    "check": "failed",
+    "evidence": [
+     "1450 of 1451 production_operations.work_center_code values found in work_centers.work_center_code (100%).",
+     "1 row points at nothing."
+    ],
+    "id": "rel:production_operations.work_center_code>work_centers",
+    "review": "proposed",
+    "rule": "R1",
+    "why": "Some rows point at nothing, so a person decides whether the link is right."
+   },
+   {
+    "check": "failed",
+    "evidence": [
+     "497 of 499 sales_order_lines.item_id values found in items.item_id (100%).",
+     "2 rows point at nothing."
+    ],
+    "id": "rel:sales_order_lines.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "why": "Some rows point at nothing, so a person decides whether the link is right."
+   },
+   {
+    "check": "passed",
+    "evidence": [
+     "137 of 137 bill_of_materials.component_item_id values found in items.item_id (100%)."
+    ],
+    "id": "rel:bill_of_materials.component_item_id>items",
+    "review": "proposed",
+    "rule": "R4",
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
+   },
+   {
+    "check": "passed",
+    "evidence": [
+     "137 of 137 bill_of_materials.parent_item_id values found in items.item_id (100%)."
+    ],
+    "id": "rel:bill_of_materials.parent_item_id>items",
+    "review": "proposed",
+    "rule": "R4",
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
+   },
+   {
+    "check": "passed",
+    "evidence": [
+     "200 of 200 sales_orders.ship_to_customer_id values found in customers.customer_id (100%)."
+    ],
+    "id": "rel:sales_orders.ship_to_customer_id>customers",
+    "review": "proposed",
+    "rule": "R4",
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
+   }
+  ],
+  "questions": [
+   {
+    "about": "key:machine_events",
+    "question": "Does machine_events have a key? The rules found none; give one with keys, or keep it query only (it can reference others, nothing can reference it)."
+   }
+  ]
+ },
+ "drift": {
+  "changes": {},
+  "links_failing": [
+   "rel:inventory_transactions.item_id>items",
+   "rel:production_operations.work_center_code>work_centers",
+   "rel:sales_order_lines.item_id>items"
+  ],
+  "status": "not_read"
+ },
+ "dry_runs": [
+  {
+   "counts": {
+    "compatibility_level": 1604,
+    "relationships_active": 18,
+    "relationships_inactive": 6,
+    "relationships_not_expressible": 0,
+    "tables": 16
+   },
+   "from": "draft",
+   "state": "draft",
+   "tool": "create_semantic_model"
+  },
+  {
+   "counts": {
+    "entity_types": 16,
+    "relationship_types": 24,
+    "skipped_relationships": 0,
+    "with_key": 15
+   },
+   "from": "draft",
+   "state": "draft",
+   "tool": "create_ontology"
+  }
+ ],
+ "experimental": true,
+ "format": "krusgraph-studio-state",
+ "graph": {
+  "edges": [
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "component_item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 137
+    },
+    "from": "table:bill_of_materials",
+    "id": "rel:bill_of_materials.component_item_id>items",
+    "open": true,
+    "review": "proposed",
+    "rule": "R4",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "parent_item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 137
+    },
+    "from": "table:bill_of_materials",
+    "id": "rel:bill_of_materials.parent_item_id>items",
+    "open": true,
+    "review": "proposed",
+    "rule": "R4",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "sales_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 496
+    },
+    "from": "table:deliveries",
+    "id": "rel:deliveries.sales_order_id>sales_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "sales_order_id"
+    ],
+    "to": "table:sales_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "sales_order_id",
+     "line_no"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 496
+    },
+    "from": "table:deliveries",
+    "id": "rel:deliveries.sales_order_id+line_no>sales_order_lines",
+    "review": "proposed",
+    "rule": "R3",
+    "rule_words": "all of B's composite key columns appear in A",
+    "target_columns": [
+     "sales_order_id",
+     "line_no"
+    ],
+    "to": "table:sales_order_lines",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.8,
+    "check": "failed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 1,
+     "rows_with_value": 1158
+    },
+    "from": "table:inventory_transactions",
+    "id": "rel:inventory_transactions.item_id>items",
+    "open": true,
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "production_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 898
+    },
+    "from": "table:inventory_transactions",
+    "id": "rel:inventory_transactions.production_order_id>production_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "production_order_id"
+    ],
+    "to": "table:production_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "purchase_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 200
+    },
+    "from": "table:inventory_transactions",
+    "id": "rel:inventory_transactions.purchase_order_id>purchase_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "purchase_order_id"
+    ],
+    "to": "table:purchase_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 36
+    },
+    "from": "table:item_prices",
+    "id": "rel:item_prices.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "supplier_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 36
+    },
+    "from": "table:items",
+    "id": "rel:items.supplier_id>suppliers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "supplier_id"
+    ],
+    "to": "table:suppliers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "work_center_code"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 220
+    },
+    "from": "table:machine_events",
+    "id": "rel:machine_events.work_center_code>work_centers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "work_center_code"
+    ],
+    "to": "table:work_centers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "production_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 1451
+    },
+    "from": "table:production_operations",
+    "id": "rel:production_operations.production_order_id>production_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "production_order_id"
+    ],
+    "to": "table:production_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.8,
+    "check": "failed",
+    "columns": [
+     "work_center_code"
+    ],
+    "counted": {
+     "orphans": 1,
+     "rows_with_value": 1451
+    },
+    "from": "table:production_operations",
+    "id": "rel:production_operations.work_center_code>work_centers",
+    "open": true,
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "work_center_code"
+    ],
+    "to": "table:work_centers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 317
+    },
+    "from": "table:production_orders",
+    "id": "rel:production_orders.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "sales_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 287
+    },
+    "from": "table:production_orders",
+    "id": "rel:production_orders.sales_order_id>sales_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "sales_order_id"
+    ],
+    "to": "table:sales_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "work_center_code"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 317
+    },
+    "from": "table:production_orders",
+    "id": "rel:production_orders.work_center_code>work_centers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "work_center_code"
+    ],
+    "to": "table:work_centers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 203
+    },
+    "from": "table:purchase_order_lines",
+    "id": "rel:purchase_order_lines.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "purchase_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 203
+    },
+    "from": "table:purchase_order_lines",
+    "id": "rel:purchase_order_lines.purchase_order_id>purchase_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "purchase_order_id"
+    ],
+    "to": "table:purchase_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "supplier_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 120
+    },
+    "from": "table:purchase_orders",
+    "id": "rel:purchase_orders.supplier_id>suppliers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "supplier_id"
+    ],
+    "to": "table:suppliers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.8,
+    "check": "failed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 2,
+     "rows_with_value": 499
+    },
+    "from": "table:sales_order_lines",
+    "id": "rel:sales_order_lines.item_id>items",
+    "open": true,
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "sales_order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 499
+    },
+    "from": "table:sales_order_lines",
+    "id": "rel:sales_order_lines.sales_order_id>sales_orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "sales_order_id"
+    ],
+    "to": "table:sales_orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "bill_to_customer_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 200
+    },
+    "from": "table:sales_orders",
+    "id": "rel:sales_orders.bill_to_customer_id>customers",
+    "review": "accepted",
+    "rule": "R4",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
+    "target_columns": [
+     "customer_id"
+    ],
+    "to": "table:customers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "ship_to_customer_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 200
+    },
+    "from": "table:sales_orders",
+    "id": "rel:sales_orders.ship_to_customer_id>customers",
+    "open": true,
+    "review": "proposed",
+    "rule": "R4",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
+    "target_columns": [
+     "customer_id"
+    ],
+    "to": "table:customers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "item_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 49
+    },
+    "from": "table:stg_supplier_prices",
+    "id": "rel:stg_supplier_prices.item_id>items",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "item_id"
+    ],
+    "to": "table:items",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "supplier_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 49
+    },
+    "from": "table:stg_supplier_prices",
+    "id": "rel:stg_supplier_prices.supplier_id>suppliers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "supplier_id"
+    ],
+    "to": "table:suppliers",
+    "type": "relationship"
+   }
+  ],
+  "format": "krusgraph-graph",
+  "nodes": [
+   {
+    "id": "source:mill_lh.mill",
+    "platform": "lakehouse",
+    "schema": "mill",
+    "type": "source"
+   },
+   {
+    "columns": 3,
+    "id": "table:bill_of_materials",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "parent_item_id",
+      "component_item_id"
+     ],
+     "counted": {
+      "distinct": 137,
+      "nulls": 0,
+      "rows": 137
+     },
+     "id": "key:bill_of_materials",
+     "review": "proposed",
+     "rule": "K4",
+     "rule_words": "junction: no column names a key and the table starts with two or more reference columns; together they are the key (not applied to history tables with a start_*/valid_from/effective_* column)"
+    },
+    "name": "bill_of_materials",
+    "role": "bridge",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:customers",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "customer_id"
+     ],
+     "counted": {
+      "distinct": 32,
+      "nulls": 0,
+      "rows": 32
+     },
+     "id": "key:customers",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "customers",
+    "personal": [
+     {
+      "column": "city",
+      "rule": "P5"
+     },
+     {
+      "column": "name",
+      "rule": "P1"
+     }
+    ],
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:deliveries",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "delivery_id"
+     ],
+     "counted": {
+      "distinct": 496,
+      "nulls": 0,
+      "rows": 496
+     },
+     "id": "key:deliveries",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "deliveries",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:inventory_transactions",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "inventory_transaction_id"
+     ],
+     "counted": {
+      "distinct": 1158,
+      "nulls": 0,
+      "rows": 1158
+     },
+     "id": "key:inventory_transactions",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "inventory_transactions",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 6,
+    "id": "table:item_prices",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "item_price_id"
+     ],
+     "counted": {
+      "distinct": 36,
+      "nulls": 0,
+      "rows": 36
+     },
+     "id": "key:item_prices",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "item_prices",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:items",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "item_id"
+     ],
+     "counted": {
+      "distinct": 74,
+      "nulls": 0,
+      "rows": 74
+     },
+     "id": "key:items",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "items",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:machine_events",
+    "key": null,
+    "keyless": true,
+    "name": "machine_events",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:production_operations",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "production_operation_id"
+     ],
+     "counted": {
+      "distinct": 1451,
+      "nulls": 0,
+      "rows": 1451
+     },
+     "id": "key:production_operations",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "production_operations",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 10,
+    "id": "table:production_orders",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "production_order_id"
+     ],
+     "counted": {
+      "distinct": 317,
+      "nulls": 0,
+      "rows": 317
+     },
+     "id": "key:production_orders",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "production_orders",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 6,
+    "id": "table:purchase_order_lines",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "purchase_order_id",
+      "line_no"
+     ],
+     "counted": {
+      "distinct": 203,
+      "nulls": 0,
+      "rows": 203
+     },
+     "id": "key:purchase_order_lines",
+     "review": "proposed",
+     "rule": "K5",
+     "rule_words": "line: no column names a key; the reference to the header table plus a line-number column (line_no, position, seq…)"
+    },
+    "name": "purchase_order_lines",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:purchase_orders",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "purchase_order_id"
+     ],
+     "counted": {
+      "distinct": 120,
+      "nulls": 0,
+      "rows": 120
+     },
+     "id": "key:purchase_orders",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "purchase_orders",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 6,
+    "id": "table:sales_order_lines",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "sales_order_id",
+      "line_no"
+     ],
+     "counted": {
+      "distinct": 499,
+      "nulls": 0,
+      "rows": 499
+     },
+     "id": "key:sales_order_lines",
+     "review": "proposed",
+     "rule": "K5",
+     "rule_words": "line: no column names a key; the reference to the header table plus a line-number column (line_no, position, seq…)"
+    },
+    "name": "sales_order_lines",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:sales_orders",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "sales_order_id"
+     ],
+     "counted": {
+      "distinct": 200,
+      "nulls": 0,
+      "rows": 200
+     },
+     "id": "key:sales_orders",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "sales_orders",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:stg_supplier_prices",
+    "key": {
+     "check": "failed",
+     "columns": [
+      "supplier_price_id"
+     ],
+     "counted": {
+      "distinct": 48,
+      "nulls": 0,
+      "rows": 49
+     },
+     "id": "key:stg_supplier_prices",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "stg_supplier_prices",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:suppliers",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "supplier_id"
+     ],
+     "counted": {
+      "distinct": 12,
+      "nulls": 0,
+      "rows": 12
+     },
+     "id": "key:suppliers",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "suppliers",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:work_centers",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "work_center_code"
+     ],
+     "counted": {
+      "distinct": 8,
+      "nulls": 0,
+      "rows": 8
+     },
+     "id": "key:work_centers",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "work_centers",
+    "role": "dimension",
+    "type": "table"
+   }
+  ],
+  "version": 1
+ },
+ "log": [
+  {
+   "at": "2026-12-13T09:00Z",
+   "step": "check",
+   "what": "Keys: 14 of 15 hold, 1 fails. Links: 21 of 24 hold, 3 fail. The plan also asks 1 open question."
+  },
+  {
+   "at": "2026-12-14T09:05Z",
+   "step": "dry_run",
+   "what": "dry run, nothing written"
+  }
+ ],
+ "measures": {
+  "from": "semantic_model_draft",
+  "suggested": [
+   {
+    "expression": "COUNTROWS('sales_orders')",
+    "name": "Rows in sales_orders",
+    "table": "sales_orders",
+    "why": "sales_orders is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "COUNTROWS('sales_order_lines')",
+    "name": "Rows in sales_order_lines",
+    "table": "sales_order_lines",
+    "why": "sales_order_lines is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('sales_order_lines'[quantity])",
+    "name": "Total quantity",
+    "table": "sales_order_lines",
+    "why": "sales_order_lines.quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('purchase_orders')",
+    "name": "Rows in purchase_orders",
+    "table": "purchase_orders",
+    "why": "purchase_orders is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "COUNTROWS('purchase_order_lines')",
+    "name": "Rows in purchase_order_lines",
+    "table": "purchase_order_lines",
+    "why": "purchase_order_lines is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('purchase_order_lines'[quantity])",
+    "name": "Total quantity (purchase_order_lines)",
+    "table": "purchase_order_lines",
+    "why": "purchase_order_lines.quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "SUM('purchase_order_lines'[received_quantity])",
+    "name": "Total received_quantity",
+    "table": "purchase_order_lines",
+    "why": "purchase_order_lines.received_quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('production_orders')",
+    "name": "Rows in production_orders",
+    "table": "production_orders",
+    "why": "production_orders is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('production_orders'[quantity])",
+    "name": "Total quantity (production_orders)",
+    "table": "production_orders",
+    "why": "production_orders.quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('production_operations')",
+    "name": "Rows in production_operations",
+    "table": "production_operations",
+    "why": "production_operations is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('production_operations'[setup_hours])",
+    "name": "Total setup_hours",
+    "table": "production_operations",
+    "why": "production_operations.setup_hours is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "SUM('production_operations'[run_hours])",
+    "name": "Total run_hours",
+    "table": "production_operations",
+    "why": "production_operations.run_hours is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('inventory_transactions')",
+    "name": "Rows in inventory_transactions",
+    "table": "inventory_transactions",
+    "why": "inventory_transactions is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('inventory_transactions'[quantity])",
+    "name": "Total quantity (inventory_transactions)",
+    "table": "inventory_transactions",
+    "why": "inventory_transactions.quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('deliveries')",
+    "name": "Rows in deliveries",
+    "table": "deliveries",
+    "why": "deliveries is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('deliveries'[delivered_quantity])",
+    "name": "Total delivered_quantity",
+    "table": "deliveries",
+    "why": "deliveries.delivered_quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('item_prices')",
+    "name": "Rows in item_prices",
+    "table": "item_prices",
+    "why": "item_prices is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "COUNTROWS('stg_supplier_prices')",
+    "name": "Rows in stg_supplier_prices",
+    "table": "stg_supplier_prices",
+    "why": "stg_supplier_prices is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "COUNTROWS('machine_events')",
+    "name": "Rows in machine_events",
+    "table": "machine_events",
+    "why": "machine_events is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('machine_events'[minutes])",
+    "name": "Total minutes",
+    "table": "machine_events",
+    "why": "machine_events.minutes is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "SUM('items'[standard_cost])",
+    "name": "Total standard_cost",
+    "table": "items",
+    "why": "items.standard_cost is an amount at the level of items, and bill_of_materials, sales_order_lines, purchase_order_lines, production_orders, inventory_transactions, item_prices, stg_supplier_prices has several rows per items row: the measure sums it once per items row, while summing it over bill_of_materials rows (a flat table, a view or an export of the joined rows) would count each items once per line, so the column itself is not summed by default (summarizeBy: none). Order amount and line amount are different levels"
+   }
+  ]
+ },
+ "preview_answers": {
+  "items": [],
+  "note": "Filled by the preview answers (VL3) when they run; empty here.",
+  "status": "not_computed"
+ },
+ "product": {
+  "id": "mill",
+  "plan_id": "plan-094a848aee20",
+  "schema_fingerprint": "sha256:5f034b4e7621ac6d",
+  "scope": "all tables",
+  "source": {
+   "platform": "lakehouse",
+   "schema": "mill",
+   "source": "mill_lh"
+  }
+ },
+ "read_only": true,
+ "source_plan": {
+  "objects": [],
+  "requirements": [],
+  "status": "not_given"
+ },
+ "stages": [
+  {
+   "id": "source",
+   "line": "16 tables read",
+   "mark": "✓",
+   "n": 1,
+   "name": "Source",
+   "next": null,
+   "of": 7,
+   "status": "checked",
+   "why": "Not offered in /app yet: a requirements list is read by the source plan in your MCP client.",
+   "word": "Checked"
+  },
+  {
+   "id": "plan",
+   "line": "Keys 14 of 15 hold, 1 fails. Links 21 of 24 hold, 3 fail.",
+   "mark": "✗",
+   "n": 2,
+   "name": "Plan",
+   "next": {
+    "action": "check",
+    "label": "Count again",
+    "writes": false
+   },
+   "of": 7,
+   "reason": "1 key and 3 links fail when counted against the rows",
+   "status": "failed",
+   "word": "Failed"
+  },
+  {
+   "id": "decisions",
+   "line": "7 wait for you. 1 decided.",
+   "mark": "?",
+   "n": 3,
+   "name": "Decisions",
+   "next": {
+    "action": "decide",
+    "label": "Decide 7",
+    "writes": false
+   },
+   "of": 7,
+   "status": "waits",
+   "word": "Waits for you"
+  },
+  {
+   "id": "dry_runs",
+   "line": "No dry run yet",
+   "mark": "○",
+   "n": 4,
+   "name": "Dry runs",
+   "next": {
+    "action": "dry_run",
+    "label": "Run the dry run",
+    "writes": false
+   },
+   "of": 7,
+   "status": "not_started",
+   "word": "Not started"
+  },
+  {
+   "id": "built",
+   "line": "Nothing built in this session",
+   "mark": "○",
+   "n": 5,
+   "name": "Built items",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Run a dry run first: Create writes only what a dry run showed.",
+   "word": "Not started"
+  },
+  {
+   "id": "read_back",
+   "line": "Nothing built yet",
+   "mark": "○",
+   "n": 6,
+   "name": "Read-back",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Nothing is built yet, so nothing is read back.",
+   "word": "Not started"
+  },
+  {
+   "id": "lineage",
+   "line": "Not read yet",
+   "mark": "○",
+   "n": 7,
+   "name": "Lineage",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Not offered in /app yet: lineage is read by the lineage tool in your MCP client.",
+   "word": "Not started"
+  }
+ ],
+ "state_id": "state-31252d2de1027fde",
+ "verify": {
+  "checked_by": "rules",
+  "items": [],
+  "status": "not_read"
+ },
+ "version": 2
+}

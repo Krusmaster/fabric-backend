@@ -97,14 +97,15 @@ Details sit behind "Show …" (Fluent `Accordion`, collapsed by default). The fu
 removed. It moves behind Show.
 
 **Defaults let a first user click straight through.** With the shop sample, a first user goes from an empty item to
-eight items in Fabric with seven clicks:
+eight items in Fabric with eight clicks:
 1. Find keys and links
 2. Keep it without a key
 3. Next
 4. Check against the rows
 5. Accept the 13 that passed
-6. Create 8 items
-7. Run the pipeline once
+6. Next: Create (writes nothing; UX1, section 4.5)
+7. Create 8 items
+8. Run the pipeline once
 
 Each default is the suggestion the engine already makes, shown as already chosen and easy to change.
 
@@ -117,6 +118,7 @@ Each default is the suggestion the engine already makes, shown as already chosen
 | `outputs` (`OutputsView`) + `preview` (`PreviewView`) | 4 Dry run. "Choose what to build" becomes the **Change** drawer on the dry run, and the dry run starts with the suggested set |
 | `result` (`ResultView`, `FinishView`) | 5 Create (progress, then "Next, one at a time") |
 | `product` (`DataProductPage`) | 6 Data product, in tabs |
+| `lifecycle` (`LifecyclePanel`, round LC3) | beside 6: the Lifecycle record (proposals, Approve, Reject, Undo, versions, audit log); back goes to the Data product |
 
 `ModelView` keeps its values, so saved items reopen as before. `outputs` becomes an internal state of step 4 (the
 drawer open). No saved definition changes.
@@ -212,7 +214,9 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
 - **A card opens by itself** when it needs you: refused, *Create will ask*, or a permission problem. Its problem shows
   above Show details as a `MessageBar`.
 - **"Left out by your review (n) · not checked (n)":** behind Show.
-- **Primary:** **Create 8 items** (today's `createLabel`).
+- **Primary:** **Next: Create** (UX1, 23 December 2026). It writes nothing: it moves to the Create step, which shows
+  what will be written and asks first (section 4.5). The ribbon's action is Next: Create too. Before UX1 the primary
+  was Create 8 items and wrote at once, so a person could see items in Fabric "before Create".
 - **The default set changes.** Today only the API for GraphQL is ticked on a new item (`buildWords.ts`,
   `enabled: k.kind === "graphql"`). The suggested set becomes every output except the App (preview), with these
   safety defaults kept as today:
@@ -221,7 +225,23 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
 
   This is the change that lets a first user click straight through. **The founder decides it** (section 11).
 
-### 4.5 Create (`05-create.html`, two states)
+### 4.5 Create (`05-create.html`: before anything is written, while it runs, when done)
+
+- **Before anything is written (UX1, 23 December 2026):** the Create step first shows what Create writes, from the
+  dry run's own cards: how many items, each output and name, the workspace and the folder (the dry run's words), and
+  the line *"This writes to Fabric."* The foot bar has **Create 8 items** (`createLabel`), the only button that starts
+  a Create from the dry run, and **Back to Dry run**. Next: Create on a dry run already created in this opening shows
+  its result instead (`CreateConfirmView.tsx`, `createConfirm.ts`).
+- **Reopened with a Create that stopped part way (UX1):** opening the item never writes. The cards show what was
+  sent (read from the engine's operations: answered, still running, or waiting), under *"Continue the interrupted
+  Create?"* with **Continue** (the resume path as before: an answered step is reused, a running one is read again by
+  its operation, only the rest is sent) and **Not now** (nothing is sent).
+- **Reopened after the pipeline's run succeeded, the data agent's tables not all selected (UX1b, 23 December 2026):**
+  opening the item sends nothing (before, it sent the agent's step again with `select_tables` by itself). The Data
+  product page it opens on, and the agent's card on the result, show **Select tables now** as the primary button with
+  the line *"The pipeline has finished; the data agent's tables can be selected now."* Only that click sends the
+  `select_tables` step, the same request as before, at most three clicks (outputs.json `agent_tables.tries`, now kept
+  across openings); after three the card says how to select the tables in Fabric (`afterRun.ts`, `AfterRunActions.tsx`).
 
 - **While it runs:**
   - **Builder:** *"I build them in order, the semantic model before its report; each card keeps its own result."*
@@ -229,8 +249,11 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
     spinner Creating, ○ Waiting, ✕ Failed with Try again).
   - Capacity waits and "still running in Fabric" stay as today's `MessageBar`s on their row.
   - The foot bar says *"You can leave this page; Create carries on and the item shows where it got to."* (n197's
-    reopening already does this.)
+    reopening shows where it got to; since UX1 the steps not yet sent wait for Continue.)
 - **When done:**
+  - **Where the items went (UX1):** the banner, Done or Done with problems, carries the folder line of the Create's
+    answer (FOLDER1): the folder made or reused, or the top of the workspace and why. It is kept in outputs.json
+    (`last_create.folder`), so a reopened item still says it.
   - **Onto:** *"8 of 8 are in Fabric. Two things are left for you, below."*
   - **"Next, one at a time"** replaces the numbered list:
     - The first next step is a card with its own button. The foot bar's primary is that step: **Run demo_lh_pipeline
@@ -272,6 +295,7 @@ The ribbon has one tab, **Home**, first and sticky (Learn 3.1, 3.3).
 | Dry run | icon + label | from step 3 |
 | Create | icon + label | from step 4 (and disabled while a Create runs) |
 | Data product | icon + label | once anything was created or removed (today's rule, n198) |
+| Lifecycle | icon + label | once anything was built (round LC3) |
 
 - **Every button is `appearance="subtle"`, 32 px high, with no gap between adjacent buttons** (3.2, 3.10).
 - **Back leaves the ribbon.** It is in the foot bar, next to the primary.
@@ -413,8 +437,8 @@ dark), release.
 | `01-source.html` | Source | Find keys and links |
 | `02-map.html` | Map | Map / List (13); Next |
 | `03-check.html` | Check | Check against the rows → the result → Accept the 13 that passed |
-| `04-dry-run.html` | Dry run | Change (the drawer; Escape closes it); Show details; Create 8 items |
-| `05-create.html` | Create | "Show the finished state" → Next, one at a time |
+| `04-dry-run.html` | Dry run | Change (the drawer; Escape closes it); Show details; Next: Create (UX1: the Create step asks before it writes) |
+| `05-create.html` | Create | What Create writes, "This writes to Fabric." and Create 8 items (UX1) → the running state → "Show the finished state" → Next, one at a time |
 | `06-data-product.html` | Data product | Overview / Items / Update / Retire (arrow keys work) |
 
 Each page has controls for width (375 px or desktop) and theme (light, dark, system). The page also takes them as

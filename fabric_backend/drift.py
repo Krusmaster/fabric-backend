@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from .graphql import decode, definition, graphql_name
+from .graphql import decode, definition, field as gql_field
 from .infer import Plan
 
 
@@ -45,7 +45,7 @@ def keep_api_names(plan: Plan, existing: dict, confirmed: list[dict] | None = No
     rels = [dataclasses.replace(r) for r in plan.relationships]
 
     def taken(table: str, rel, attr: str) -> set[str]:
-        names = {graphql_name(c.name.lstrip("_")) for c in plan.schema[table].columns}
+        names = {gql_field(plan.schema, table, c.name) for c in plan.schema[table].columns}
         for x in rels:
             if x.source == table and not (x is rel and attr == "field_name"):
                 names.add(x.field_name)

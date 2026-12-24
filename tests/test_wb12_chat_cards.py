@@ -1,4 +1,4 @@
-"""Round WB12: what Gustav found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
+"""Round WB12: what the founder found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
 #66-#77, docs/CHAT-TEST-2026-11-18.md). One test (or a few) per finding: the card's model (start_flow.guide), its texts,
 the lead the client model reads, the prompt's argument, and the card rendered in Chromium at 390 px and at desktop width,
 light and dark, in a frame much taller than its content.
@@ -61,7 +61,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     b = _start(**accept["arguments"])
     for _ in range(3):
         b = _start(**b["after"]["arguments"])
-        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted: the next steps use this link."]
+        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted; the next steps use this link."]
         assert b["after"]["arguments"]["plan"]["confirmed"][0]["source_cols"] == ["ship_to_id"] if "after" in b else True
         if b["step"]["key"] == "create":
             break
@@ -69,7 +69,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     real = sf.guide(**CHOSEN, step="dry_run", confirmed=accept["arguments"]["plan"]["confirmed"],
                     decisions=accept["arguments"]["plan"]["decisions"])
     assert real["actions"][0]["arguments"]["confirmed"] == accept["arguments"]["plan"]["confirmed"]
-    assert real["decided"][0].endswith("accepted: the next steps use this link.")
+    assert real["decided"][0].endswith("accepted; the next steps use this link.")
 
 
 def test_a_skipped_decision_is_never_sent_to_review_plan():
@@ -207,6 +207,7 @@ def test_step_1_lists_the_workspaces_as_buttons(monkeypatch):
     monkeypatch.setattr(server, "_headers", lambda ctx: {})
     monkeypatch.setattr(server, "_workspaces", lambda h: [{"name": "sales", "id": "1", "capacity_id": "c"},
                                                           {"name": "Archive", "id": "2", "capacity_id": None}])
+    monkeypatch.setattr(server, "_workspace_hints", lambda ids, headers: {})   # NET1: WB13's hints are tested in test_wb13
     a = _start(step="workspace")                         # SM2: the list, as Change shows it (no choosing for you)
     picks = [x for x in a["actions"] if x["kind"] == "choose"]
     assert [(x["label"], x["arguments"], x["hint"]) for x in picks] == [

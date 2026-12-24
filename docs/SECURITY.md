@@ -24,6 +24,7 @@ two minutes before it expires. The server stores nothing on disk and never write
 | Wrong issuer (v1 `sts.windows.net`, another tenant's issuer, `iss` and `tid` disagreeing, no `iss`) | rejected | `test_wrong_issuer_is_rejected` |
 | Expired token; `nbf` in the future; no `exp` | rejected | `test_expired_and_not_yet_valid_tokens_are_rejected` |
 | Tenant not on `ENTRA_ALLOWED_TENANTS` | rejected; an allowed tenant in any letter case accepted | `test_tenant_not_on_the_allow_list_is_rejected` |
+| AU1: tenant not on the list, with `KRUSGRAPH_MARKETPLACE=1` | accepted only while its Marketplace row is `Subscribed` (Suspended, pending, unsubscribed and unknown tenants rejected); a table that cannot be read rejects it and never the listed tenants; with the flag off, unchanged | `tests/test_au1_subscribed_tenants.py` |
 | No `scp`, other scopes only, near-misses, app-only `roles` | rejected | `test_token_without_the_delegated_scope_is_rejected` |
 | `alg: none`, HS256 signed with the public key (key confusion), header-only strings | rejected (only RS256 is accepted) | `test_alg_none_and_key_confusion_are_rejected` |
 | Altered signature, altered payload with the old signature, a key Entra never published | rejected | `test_altered_signature_and_altered_payload_are_rejected` |

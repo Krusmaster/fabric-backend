@@ -147,7 +147,7 @@ def test_the_dry_run_is_the_workloads_build_for_the_same_inputs_and_writes_nothi
     assert [x["name"] for x in v["creates"]] == NAMES
     assert all(x["definition"] for x in v["items"])
     assert "definition/model.tmdl" in next(x for x in v["items"] if x["kind"] == "semantic_model")["definition"]
-    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
+    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected; the next steps leave it out."]
     assert v["left_out"] == ["sap_vbap.MANDT+VBELN → sap_vbak"]                   # the rejection reaches the build
 
     # the same request to the workload's build gives the same cards: the page's dry run is that build, nothing else
@@ -284,6 +284,11 @@ def test_verify_reads_back_what_was_built_by_rules(app):
     assert v["counts"]["items"] >= 5 and v["counts"]["verified"] >= 1
     assert {x["item"] for x in v["lines"]} >= {"demo_lh_model", "demo_lh_pipeline", "demo_lh_report"}
     assert any(x["label"] == "Run the pipeline once" for x in v["next_steps"])
+    # APPOL2: the card says each step in plain words, not as an MCP tool call
+    assert not any("run_once" in (x["why"] or "") or "create_" in (x["why"] or "") or "Honest" in (x["why"] or "")
+                   for x in v["next_steps"]), v["next_steps"]
+    run = next(x for x in v["next_steps"] if x["label"] == "Run the pipeline once")
+    assert run["why"] == "In Fabric, open the pipeline and choose Run."
 
 
 def test_a_create_that_fabric_has_not_finished_says_started(app, monkeypatch):
@@ -370,3 +375,34 @@ def test_no_token_or_tenant_id_in_answers_or_logs(app, capsys):
     ver = build(c, {"action": "verify"}).json()
     text = json.dumps([v, cards, ver]) + capsys.readouterr().out
     assert token not in text and s.TID not in text and "obo|" not in text
+
+
+def test_two_creates_of_the_same_item_at_once_start_it_once(monkeypatch):
+    # REV: the check "the next item, not started yet" and marking it started are one step, so two requests that arrive
+    # together (a double tap, a retried request) never both write the same item
+    import threading
+    from fabric_backend import operations
+    guided_build.BUILDS.clear()
+
+    class Slow(dict):
+        def __contains__(self, k):
+            got = dict.__contains__(self, k)
+            time.sleep(0.05)                                  # widens the gap between the check and the mark
+            return got
+    sid = "rev-sid"
+    st = guided_build._state(sid)
+    st["run"] = {"id": "run-1", "c": CH, "rv": {}, "target": None, "update": [], "confirm": {}, "basis": None,
+                 "todo": ["silver_notebook", "gold_views"], "started": Slow(), "done": {}, "created": []}
+    started = []
+    monkeypatch.setattr(guided_build, "_request", lambda *a, **k: {})
+    monkeypatch.setattr(operations, "start", lambda *a, **k: started.append(k.get("output")) or {"id": f"op-{len(started)}"})
+    answers = []
+    threads = [threading.Thread(target=lambda: answers.append(
+        guided_build.create_item(object(), sid, "run-1", "silver_notebook", "app-x"))) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert started == ["silver_notebook"], started
+    assert sorted(a.get("kind") for a in answers) == ["bad_request", "silver_notebook"], answers
+    guided_build.BUILDS.clear()

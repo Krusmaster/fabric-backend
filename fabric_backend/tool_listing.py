@@ -1,6 +1,6 @@
 """Round SM4 (fewer doors, docs/SMOOTH/PLAN.md row 3): which tools the hosted server lists by default.
 
-Gustav, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
+The founder, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
 for the first time saw 48 doors. The default listing now holds the guided path's own tools: Start Krusgraph, the plan,
 the check, the review, the six creating tools of a data product, the catalog, the requirements match, the verifier,
 lineage and the two GraphQL readers. Every other tool is still registered and still answers a `tools/call` by its name
@@ -45,9 +45,16 @@ def changes_on(environ=None) -> bool:
     return (environ if environ is not None else os.environ).get(CHANGES, "").strip().lower() in _ON
 
 
+# MR1: with KRUSGRAPH_MATCH_RECORDS=1 (record_match.on, off by default) match_records is registered and listed after the
+# default ones, like the change tools: a switch that registers a tool nobody's client can see would switch on nothing.
+MATCH_TOOLS = ("match_records",)
+
+
 def default_names(environ=None) -> tuple[str, ...]:
-    """The default listing under the current settings: DEFAULT, and the change tools when KRUSGRAPH_CHANGES is on."""
-    return DEFAULT + (CHANGE_TOOLS if changes_on(environ) else ())
+    """The default listing under the current settings: DEFAULT, the change tools when KRUSGRAPH_CHANGES is on and
+    match_records when KRUSGRAPH_MATCH_RECORDS is on (MR1)."""
+    from .record_match import on as match_on
+    return DEFAULT + (CHANGE_TOOLS if changes_on(environ) else ()) + (MATCH_TOOLS if match_on(environ) else ())
 
 
 # A draft and the creating tool whose dry run shows the same thing (the draft takes no name; the dry run does).

@@ -1,0 +1,592 @@
+{
+ "built": [
+  {
+   "name": "shop_model",
+   "output": "semantic_model",
+   "type": "SemanticModel"
+  },
+  {
+   "name": "shop_agent",
+   "output": "data_agent",
+   "type": "DataAgent"
+  }
+ ],
+ "checks": {
+  "checked_at": "2026-12-13T09:00Z",
+  "keys": {
+   "fails": 0,
+   "holds": 6,
+   "no_rows": 0,
+   "not_counted": 0,
+   "sentence": "6 of 6 hold",
+   "total": 6
+  },
+  "links": {
+   "extended": 0,
+   "fails": 0,
+   "holds": 6,
+   "in_plan": 6,
+   "no_rows": 0,
+   "not_counted": 0,
+   "sentence": "6 of 6 hold",
+   "total": 6
+  },
+  "open": [],
+  "other": {
+   "header_amounts": {
+    "checked": 1,
+    "repeat_on_every_line": 1
+   }
+  },
+  "sentence": "Keys: 6 of 6 hold. Links: 6 of 6 hold. The plan also asks 1 open question."
+ },
+ "decisions": {
+  "made": [],
+  "open": [],
+  "questions": [
+   {
+    "about": "key:audit_log",
+    "question": "Does audit_log have a key? The rules found none; give one with keys, or keep it query only (it can reference others, nothing can reference it)."
+   }
+  ]
+ },
+ "drift": {
+  "changes": {},
+  "links_failing": [],
+  "status": "not_read"
+ },
+ "dry_runs": [
+  {
+   "action": "create",
+   "badge": "New",
+   "kind": "silver_notebook",
+   "name": "shop_silver",
+   "ref": {
+    "chars": 19,
+    "digest": "369d29178839f1b2",
+    "id": "def:silver_notebook"
+   },
+   "state": "dry_run",
+   "tool": "create_silver_notebook",
+   "type": "Notebook",
+   "words": ""
+  },
+  {
+   "action": "create",
+   "badge": "New",
+   "kind": "semantic_model",
+   "name": "shop_model",
+   "ref": {
+    "chars": 26,
+    "digest": "5410f7c0afe4d5f1",
+    "id": "def:semantic_model"
+   },
+   "state": "dry_run",
+   "tool": "create_semantic_model",
+   "type": "SemanticModel",
+   "words": ""
+  },
+  {
+   "action": "skip",
+   "badge": "Already built",
+   "kind": "report",
+   "name": "shop_report",
+   "state": "dry_run",
+   "tool": "create_report",
+   "type": "Report",
+   "words": "Built from this plan."
+  }
+ ],
+ "experimental": true,
+ "format": "krusgraph-studio-state",
+ "graph": {
+  "edges": [
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "customer_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 17
+    },
+    "from": "table:addresses",
+    "id": "rel:addresses.customer_id>customers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "customer_id"
+    ],
+    "to": "table:customers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "customer_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 40
+    },
+    "from": "table:audit_log",
+    "id": "rel:audit_log.customer_id>customers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "customer_id"
+    ],
+    "to": "table:customers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "order_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 134
+    },
+    "from": "table:order_items",
+    "id": "rel:order_items.order_id>orders",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "order_id"
+    ],
+    "to": "table:orders",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "product_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 134
+    },
+    "from": "table:order_items",
+    "id": "rel:order_items.product_id>products",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "product_id"
+    ],
+    "to": "table:products",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "customer_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 60
+    },
+    "from": "table:orders",
+    "id": "rel:orders.customer_id>customers",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "customer_id"
+    ],
+    "to": "table:customers",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "category_id"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 8
+    },
+    "from": "table:products",
+    "id": "rel:products.category_id>categories",
+    "review": "proposed",
+    "rule": "R1",
+    "rule_words": "column named <B>_id / <B>id / <singular B>_id / <singular B>id (also _key, _code, _nr, _no, _sk, _bk) where B has a single key",
+    "target_columns": [
+     "id"
+    ],
+    "to": "table:categories",
+    "type": "relationship"
+   }
+  ],
+  "format": "krusgraph-graph",
+  "nodes": [
+   {
+    "id": "source:demo_lh.shop",
+    "platform": "lakehouse",
+    "schema": "shop",
+    "type": "source"
+   },
+   {
+    "columns": 3,
+    "id": "table:addresses",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "address_id"
+     ],
+     "counted": {
+      "distinct": 17,
+      "nulls": 0,
+      "rows": 17
+     },
+     "id": "key:addresses",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "addresses",
+    "personal": [
+     {
+      "column": "city",
+      "rule": "P5"
+     }
+    ],
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 3,
+    "id": "table:audit_log",
+    "key": null,
+    "keyless": true,
+    "name": "audit_log",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 2,
+    "id": "table:categories",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "id"
+     ],
+     "counted": {
+      "distinct": 3,
+      "nulls": 0,
+      "rows": 3
+     },
+     "id": "key:categories",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "categories",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 3,
+    "id": "table:customers",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "customer_id"
+     ],
+     "counted": {
+      "distinct": 10,
+      "nulls": 0,
+      "rows": 10
+     },
+     "id": "key:customers",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "customers",
+    "personal": [
+     {
+      "column": "name",
+      "rule": "P1"
+     }
+    ],
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:order_items",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "order_id",
+      "line_no"
+     ],
+     "counted": {
+      "distinct": 134,
+      "nulls": 0,
+      "rows": 134
+     },
+     "id": "key:order_items",
+     "review": "proposed",
+     "rule": "K5",
+     "rule_words": "line: no column names a key; the reference to the header table plus a line-number column (line_no, position, seq…)"
+    },
+    "name": "order_items",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:orders",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "order_id"
+     ],
+     "counted": {
+      "distinct": 60,
+      "nulls": 0,
+      "rows": 60
+     },
+     "id": "key:orders",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "orders",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:products",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "product_id"
+     ],
+     "counted": {
+      "distinct": 8,
+      "nulls": 0,
+      "rows": 8
+     },
+     "id": "key:products",
+     "review": "proposed",
+     "rule": "K2",
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
+    },
+    "name": "products",
+    "role": "dimension",
+    "type": "table"
+   }
+  ],
+  "version": 1
+ },
+ "log": [
+  {
+   "at": "2026-12-13T09:00Z",
+   "step": "check",
+   "what": "Keys: 6 of 6 hold. Links: 6 of 6 hold. The plan also asks 1 open question."
+  },
+  {
+   "at": "2026-12-14T09:05Z",
+   "step": "dry_run",
+   "what": "dry run, nothing written"
+  }
+ ],
+ "measures": {
+  "from": "semantic_model_draft",
+  "suggested": [
+   {
+    "expression": "COUNTROWS('orders')",
+    "name": "Rows in orders",
+    "table": "orders",
+    "why": "orders is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "COUNTROWS('order_items')",
+    "name": "Rows in order_items",
+    "table": "order_items",
+    "why": "order_items is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUM('order_items'[quantity])",
+    "name": "Total quantity",
+    "table": "order_items",
+    "why": "order_items.quantity is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit"
+   },
+   {
+    "expression": "COUNTROWS('audit_log')",
+    "name": "Rows in audit_log",
+    "table": "audit_log",
+    "why": "audit_log is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "SUMX('order_items', 'order_items'[quantity] * RELATED('products'[list_price]))",
+    "name": "Order amount",
+    "table": "order_items",
+    "why": "order_items has a quantity (quantity) and no amount of its own; the price is on products.list_price, reached through order_items.product_id → products (R1). The amount is quantity × price summed over the order_items rows (SUMX with RELATED), so it is at line level and SUM(quantity) alone no longer stands for the order amount. The price comes from products.list_price, one row per products, as it stands at query time: a list price, not necessarily the price paid, and a later change of it changes the history. Check against an invoiced amount if there is one"
+   }
+  ]
+ },
+ "preview_answers": {
+  "items": [],
+  "note": "Filled by the preview answers (VL3) when they run; empty here.",
+  "status": "not_computed"
+ },
+ "product": {
+  "id": "shop",
+  "plan_id": "plan-7c5e97f262bb",
+  "schema_fingerprint": "sha256:f9488893c117d8c7",
+  "scope": "all tables",
+  "source": {
+   "platform": "lakehouse",
+   "schema": "shop",
+   "source": "demo_lh"
+  }
+ },
+ "read_only": true,
+ "source_plan": {
+  "objects": [],
+  "requirements": [],
+  "status": "not_given"
+ },
+ "stages": [
+  {
+   "id": "source",
+   "line": "7 tables read",
+   "mark": "✓",
+   "n": 1,
+   "name": "Source",
+   "next": null,
+   "of": 7,
+   "status": "checked",
+   "why": "Not offered in /app yet: a requirements list is read by the source plan in your MCP client.",
+   "word": "Checked"
+  },
+  {
+   "id": "plan",
+   "line": "Keys 6 of 6 hold. Links 6 of 6 hold.",
+   "mark": "✓",
+   "n": 2,
+   "name": "Plan",
+   "next": {
+    "action": "check",
+    "label": "Count again",
+    "writes": false
+   },
+   "of": 7,
+   "status": "checked",
+   "word": "Checked"
+  },
+  {
+   "id": "decisions",
+   "line": "1 waits for you. 0 decided.",
+   "mark": "?",
+   "n": 3,
+   "name": "Decisions",
+   "next": {
+    "action": "decide",
+    "label": "Decide 1",
+    "writes": false
+   },
+   "of": 7,
+   "status": "waits",
+   "word": "Waits for you"
+  },
+  {
+   "id": "dry_runs",
+   "line": "3 items, 2 new, 1 already built",
+   "mark": "▷",
+   "n": 4,
+   "name": "Dry runs",
+   "next": {
+    "action": "dry_run",
+    "label": "Run the dry run again",
+    "writes": false
+   },
+   "of": 7,
+   "status": "dry_run_ready",
+   "word": "Dry run ready"
+  },
+  {
+   "id": "built",
+   "line": "2 items built: 1 the dry run listed, and shop_agent",
+   "mark": "■",
+   "n": 5,
+   "name": "Built items",
+   "next": {
+    "action": "create",
+    "label": "Create 2 items…",
+    "writes": true
+   },
+   "of": 7,
+   "status": "built",
+   "word": "Built"
+  },
+  {
+   "id": "read_back",
+   "line": "1 of 2 read back as the dry run; 1 not read back",
+   "mark": "✓✓",
+   "n": 6,
+   "name": "Read-back",
+   "next": {
+    "action": "verify",
+    "label": "Read back again",
+    "writes": false
+   },
+   "of": 7,
+   "status": "verified",
+   "word": "Read back as the dry run"
+  },
+  {
+   "id": "lineage",
+   "line": "Not read yet",
+   "mark": "○",
+   "n": 7,
+   "name": "Lineage",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Not offered in /app yet: lineage is read by the lineage tool in your MCP client.",
+   "word": "Not started"
+  }
+ ],
+ "state_id": "state-0737de58153f2700",
+ "verify": {
+  "checked_by": "rules",
+  "counts": {
+   "differs": 0,
+   "not_checked": 1,
+   "verified": 1
+  },
+  "items": [
+   {
+    "item": "shop_model",
+    "kind": "semantic_model",
+    "said": "shop_model (semantic model): verified.",
+    "state": "verified"
+   },
+   {
+    "item": "shop_agent",
+    "kind": "data_agent",
+    "said": "verify_build does not read a data agent back today",
+    "state": "not checked"
+   }
+  ],
+  "status": "read",
+  "summary": "1 item(s)"
+ },
+ "version": 2
+}

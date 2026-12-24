@@ -299,7 +299,7 @@ def test_the_verify_cards_refresh_with_an_expired_token_does_nothing(app, monkey
 
 # ------------------------------------------------------------------ create_semantic_model(refresh=true) on an existing one
 
-def test_refresh_on_an_existing_model_says_one_thing_and_only_refreshes(monkeypatch):
+def test_refresh_on_an_existing_model_says_one_thing_and_only_refreshes(monkeypatch, no_live_model, no_item_list):
     """The orchestrator's live dry run (25 November 2026) said both "the whole definition is replaced, 3 relationships
     would disappear" and "refreshed once and its definition is left as it is". The second is what the code does; the
     answer now says only that, and dry_run=false sends no definition."""

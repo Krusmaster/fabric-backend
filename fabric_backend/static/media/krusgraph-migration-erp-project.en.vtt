@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:04.709
+Here is how an ERP project can use Krusgraph.
+
+00:00:05.109 --> 00:00:09.620
+In a new ERP system, the data is spread across many tables:
+
+00:00:09.620 --> 00:00:14.359
+customers, orders, order lines, items, suppliers and invoices.
+
+00:00:14.359 --> 00:00:17.493
+After a migration, it all has to connect.
+
+00:00:17.493 --> 00:00:21.621
+Every order line should point to an order that exists,
+
+00:00:21.621 --> 00:00:25.232
+and every order to a customer that exists.
+
+00:00:25.632 --> 00:00:29.635
+When the data is in OneLake, Krusgraph reads the tables.
+
+00:00:29.635 --> 00:00:33.780
+It proposes keys and links using fixed rules, not guesses,
+
+00:00:33.780 --> 00:00:37.682
+and counts each proposal against the actual rows.
+
+00:00:38.082 --> 00:00:44.787
+For example: 1,204 of 1,210 order lines point to an order that exists.
+
+00:00:44.787 --> 00:00:45.841
+Six do not.
+
+00:00:45.841 --> 00:00:51.413
+That gives the tester something concrete to look into.
+
+00:00:51.813 --> 00:00:57.514
+It also shows keys that are not unique, and links that would count a total twice.
+
+00:00:57.514 --> 00:01:00.729
+Anything unclear is decided by a person.
+
+00:01:01.129 --> 00:01:05.130
+After each new load or test round, the checks can be run again,
+
+00:01:05.130 --> 00:01:08.451
+and the counts compared with the previous run.
+
+00:01:08.851 --> 00:01:16.096
+And it can show, step by step, how an invoice connects to its customer, with the SQL query.
+
+00:01:16.496 --> 00:01:21.030
+From the checked plan, Krusgraph can build a data agent in Fabric.
+
+00:01:21.030 --> 00:01:24.052
+Testers can ask questions in plain language:
+
+00:01:24.052 --> 00:01:26.113
+Which orders have no customer?
+
+00:01:26.113 --> 00:01:29.330
+How many invoices are there per supplier?
+
+00:01:29.730 --> 00:01:34.541
+It shows a dry run first, and nothing is built until a person says yes.
+
+00:01:34.541 --> 00:01:38.336
+Everything runs with the person's own Microsoft sign-in,
+
+00:01:38.336 --> 00:01:41.589
+so testers only see what they're allowed to see.
+
+00:01:41.589 --> 00:01:46.326
+Krusgraph is open source and independent, not made by Microsoft.

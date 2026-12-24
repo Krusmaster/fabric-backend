@@ -1,4 +1,4 @@
-/* Krusgraph chat demo (n92, Gustav's decision of 4 November 2026; on every ordinary page, with pictures and a memory
+/* Krusgraph chat demo (n92, the founder's decision of 4 November 2026; on every ordinary page, with pictures and a memory
    within the tab since n93). Loaded by site.js on a click on "Try a demo", or to restore a chat that was open on the
    previous page; it never opens by itself on a first visit. Buttons only: no free text, no AI, and the only request it
    makes is GET /demo/plan.json, the engine's output on the synthetic shop (fabric_backend/demo.py; n154: on /check,
@@ -1103,13 +1103,14 @@
       begin(steps.slice(), function () { log.scrollTop = log.scrollHeight; save(); });
     },
     // the previous page had the chat open (site.js): open it again as it was, without animation and without taking the
-    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed
-    restore: function (button) {
+    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed. CL1: done, if
+    // given, is called once the chat is back (or will not come back), so site.js can say when the page's start-up is done
+    restore: function (button, done) {
       ensure(button);
       var st = readState();
-      if (!st || !st.open || narrow.matches || S) return;
+      if (!st || !st.open || narrow.matches || S) { if (done) done(); return; }
       steps = st.steps;
-      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); });
+      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); if (done) done(); });
     }
   };
 })();

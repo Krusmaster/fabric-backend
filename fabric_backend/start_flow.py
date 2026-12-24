@@ -23,9 +23,9 @@ moves to _2), and Done lists what was made. No row values: the steps return coun
 A user without Fabric data gets the same path on the synthetic shop (`sample=true`, demo.py: the engine's own output on
 fabric_backend/seed.py's shop), which reads and creates nothing in Fabric.
 
-Wording: the home page's replay of Krusgraph's answers (page_templates/home.html, "A replay of Krusgraph's answers") and
-the chat demo (static/chat-demo.js) say each step as a short question and a short answer with counts and the tool's
-name; the steps below say theirs the same way.
+Wording: the replay of Krusgraph's answers on the docs page "What you can ask" (page_templates/session_replay.html, "A
+replay of Krusgraph's answers"; on the home page until YT1) and the chat demo (static/chat-demo.js) say each step as a
+short question and a short answer with counts and the tool's name; the steps below say theirs the same way.
 
 Sources for the prompt (read 11 November 2026): the MCP specification, server/prompts ("Prompts are designed to be
 user-controlled ... For example, as slash commands"; prompts/list gives name, title, description, arguments;
@@ -124,9 +124,11 @@ RULE_WORDS = {
     "R1": "the column is named after the table it points at",
     "R2": "the column has the same name as the other table's key",
     "R3": "the table holds every column of the other table's composite key",
-    "R4": "a weaker name match, through the synonym table",
+    "R4": "a weaker name match: through the synonym table, a role or an abbreviation, or the table's name alone",
     "R5": "a code column checked against the rows of the table with the same stem",
     "R6": "every value was found in the other table's key, counted in the rows",
+    "X3": "a link between two schemas you accepted: its values were found in the other schema's key, counted in the rows",
+    "X4": "a link between two schemas by a weaker name you accepted: 10 or more values found in the other schema's key",
 }
 ARROW = "\u2192"
 # WB12 (#76): steps 1-3 list what the account can open as buttons; a long list gets a search box on the card.
@@ -437,11 +439,15 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
           create: list | None = None, confirm: bool = False, sample: bool = False, options: dict | None = None,
           review: dict | None = None, picked: list | None = None, suggested: dict | None = None,
           targets: dict | None = None, combine: dict | None = None, taken: list | None = None,
-          taken_error: str | None = None, flat: bool = False) -> dict:
+          taken_error: str | None = None, flat: bool = False, since: dict | None = None,
+          document_links: list | None = None) -> dict:
     """The stepper's answer (see the module docstring). Pure: no Fabric, no SQL. `options` (WB12, #76) is what the
     start tool read for a choosing stage: {step, items: [{name, hint?, tables?}]} or {step, error}. `review` (WB13, #66)
     is review_plan's file with the checks counted, built by the start tool for Check and Decide, or {error}. `picked`
-    (SM2) names the stages the start tool chose on its own because each had one usable option."""
+    (SM2) names the stages the start tool chose on its own because each had one usable option. `since` (CS1) is what
+    changed since the saved plan (since_last.compare), read by the start tool on Check, with the workspace's item names
+    under `taken` when something changed. `document_links` (APDL2) are the links between documents the dry run's line
+    names (the review file's cards or plan_backend's candidates), read-only."""
     c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
          "schema": (schema or "").strip() or None, "keys": keys or None, "confirmed": confirmed or None,
          "decisions": decisions or None, "sample": bool(sample)}
@@ -525,6 +531,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
     elif now == "check":
         out.update(_check(c, review))
         actions += out.pop("actions")
+        _since_check(out, actions, since, c)
         _combine_check(out, combine, c)
     elif now == "decide":
         out["say"] = "Some links need you. The count supports it, and you decide."
@@ -583,6 +590,10 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
         elif isinstance(combine, dict) and combine.get("proposed"):
             out["combined"] = "No match accepted: each source is built apart. Accept the match on Decide to combine them."
         out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c)]
+        from . import document_links as _DL
+        docs = _DL.dry_run_view(document_links)            # APDL2: one line; Accept stays in the item's Decide step
+        if docs:
+            out["document_links"] = docs
         out["data_flow"] = list(FLOW_FLAT if c.get("flat") else FLOW)
         runs = []
         for t, _, w in builds(c):
@@ -703,11 +714,77 @@ def _check(c: dict, review: dict | None) -> dict:
                      "No total counts twice.")
     found = {"tool": "review_plan", "summary": _review_summary(review)}
     lines += products_line(review.get("data_products"), found)
-    return {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
-            "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
-                       "doubled_totals": bad},
-            "found": found,
-            "actions": more}
+    out = {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
+           "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
+                      "doubled_totals": bad},
+           "found": found,
+           "actions": more}
+    from . import document_links as _DL
+    docs = _DL.check_view(review.get("document_links"))   # APDL1: links between documents, read-only; Accept is in Decide
+    if docs:
+        out["document_links"] = docs
+    return out
+
+
+# CS1: what changed since the saved plan, on Check. The update is a dry run of the creating tools under the names an
+# earlier path built (base_name's <stem>_pipeline, _model, ...), when the workspace has items of those names: a creating
+# tool given an existing name updates it in place, and its dry run shows what would change (the semantic model's diff,
+# #333). Nothing is built without that dry run and the user's yes on step 5 or on the creating tool's own answer.
+UPDATE_ORDER = ("create_pipeline", "create_silver_notebook", "create_semantic_model", "create_data_agent", "create_backend",
+                "create_ontology")
+UPDATE_LABEL = "Dry run the update"
+
+
+def update_targets(c: dict, taken) -> list[dict]:
+    """[{tool, name}]: the outputs an earlier path built under the usual names, found in the workspace's item names."""
+    if not taken:
+        return []
+    stem, have = base_name(c.get("source"), c.get("schema")), {str(t) for t in taken}
+    suffix = {t: s_ for t, s_, _ in BUILDS + BUILDS_FLAT}
+    return [{"tool": t, "name": f"{stem}_{suffix[t]}"} for t in UPDATE_ORDER if f"{stem}_{suffix[t]}" in have]
+
+
+def _since_check(out: dict, actions: list, since: dict | None, c: dict) -> None:
+    """CS1: the Check step on a source with a saved plan: what changed since then first, in counts and names, and one
+    action, a dry run of the update. No saved plan: said in the block, the step as before."""
+    if not isinstance(since, dict) or c.get("sample"):
+        return
+    taken, taken_error = since.get("taken"), since.get("taken_error")
+    block = {k: v for k, v in since.items() if k not in ("taken", "taken_error")}
+    out["since_last"] = block
+    state = block.get("state")
+    if state == "not_compared":                          # a file the user passed is said on the card; a table not
+        if (block.get("saved") or {}).get("from") == "your saved review file":    # read stays in the block
+            out["lines"] = [block["say"]] + list(out.get("lines") or [])
+        return
+    if state != "compared":
+        return
+    out["say"] = f"{block['say']} {out.get('say', '')}".strip()
+    out["lines"] = list(block.get("lines") or [])[:6] + list(out.get("lines") or [])
+    if not block.get("changed"):
+        return
+    targets = update_targets(c, taken)
+    if not targets:
+        why = (f"The workspace's item names could not be read ({taken_error}), so the items to update are not known."
+               if taken_error else "No item under the names this path builds is in the workspace, so there is nothing to "
+               "update here; step 4's dry run shows what would be built.")
+        block["update"] = {"targets": [], "why": why}
+        out["lines"].append(why)
+        return
+    runs = []
+    for x in targets:
+        a = _call(f"Dry run the update: {x['name']}", x["tool"], {**_build_args(c, x["tool"]), "name": x["name"]}, kind="dry_run")
+        runs.append({k: a[k] for k in ("label", "tool", "arguments", "name") if k in a})
+    names = ", ".join(x["name"] for x in targets)
+    first = runs[0]
+    action = _call(UPDATE_LABEL, first["tool"], first["arguments"], kind="dry_run")
+    action.update({"kind": "dry_run_all", "primary": True, "runs": runs,
+                   "say": f"{UPDATE_LABEL}: " + "; ".join(f"{r['tool']} as a dry run with {_shown(r['arguments'])}" for r in runs) + ".",
+                   "ask": f"Dry run the update of {names}. Nothing is changed until I confirm."})
+    block["update"] = {"targets": targets, "why": "A creating tool given an existing name updates that item in place; "
+                                                  "its dry run shows what would change, and nothing is written without "
+                                                  "dry_run=false and your yes."}
+    actions.insert(0, action)
 
 
 def sample_products() -> dict | None:
@@ -874,17 +951,18 @@ def _create(c: dict, create: list | None, confirm: bool) -> dict:
 def _decided_line(d: dict, sample: bool = True) -> str:
     item = str(d.get("item") or "")
     if item.startswith(MATCH):                            # SM7: a match of two sources' customers
-        how = {"accepted": "accepted: the next steps combine the sources on it",
-               "rejected": "rejected: the sources stay apart"}.get(str(d.get("review")), "kept open: the sources stay apart")
+        how = {"accepted": "accepted; the next steps combine the sources on it",
+               "rejected": "rejected; the sources stay apart"}.get(str(d.get("review")), "kept open; the sources stay apart")
         return f"Match {item[len(MATCH):].replace('>', f' {ARROW} ')}: {how}."
     m = item[4:] if item.startswith("rel:") else item
     m = m.replace(">", f" {ARROW} ")
     how = {"accepted": "accepted", "rejected": "rejected", "skipped": "skipped for now"}.get(str(d.get("review")), str(d.get("review")))
-    use = {"accepted": ": the next steps use this link", "rejected": ": the next steps leave it out",
-           "skipped": ": the next steps leave it out until you decide"}.get(str(d.get("review")), "")
+    # APPOL2: one colon after the link ("a → b: accepted; the next steps use this link."), not two
+    use = {"accepted": "; the next steps use this link", "rejected": "; the next steps leave it out",
+           "skipped": "; the next steps leave it out until you decide"}.get(str(d.get("review")), "")
     if not sample and d.get("review") == "skipped":
         # WB15 (G): a rejected link is now left out of every dry run and build on the path (flow_state.BUILD_TOOLS)
-        use = ": kept open; decide it before you build"
+        use = "; kept open, decide it before you build"
     return f"{m}: {how}{use}."
 
 
@@ -1075,18 +1153,46 @@ def review_decisions(review: dict, c: dict) -> list[dict]:
 _PROOF: dict = {}
 
 
+_COUNTED: dict = {}
+
+
+def _sample_counted() -> dict:
+    """validate_plan's counts on seed.py's rows of the synthetic shop, once: what sample_proof's tiles and the sample
+    map's links say (APFIX1: one count for both)."""
+    if not _COUNTED:
+        from . import demo, evidence
+        from .infer import plan
+        from .seed import schema
+        _COUNTED.update(evidence.validate(plan(schema("shop"), keys=demo.DEMO_KEYS), demo._demo_db(), max_items=200))
+    return _COUNTED
+
+
+def _sample_link_counts(rels: list[dict]) -> list[dict]:
+    """APFIX1: the sample map's links with what the check counted on the shop's rows, as the map on your own data has
+    them (mcp_apps_pictures.map_from_review): state passed or failed with orphans and rows_with_value. A link the check
+    did not count (the proposed one, which waits for a decision) stays not_checked: the map draws it, the counts leave
+    it out, so the map's links and the Check's "6 of 6 links hold" say the same."""
+    counted = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r
+               for r in _sample_counted()["relationships"]}
+    out = []
+    for r in rels:
+        k = counted.get((r["source"], tuple(c.lower() for c in r["source_cols"]), r["target"]))
+        if k is None:
+            out.append({**r, "state": "not_checked"})
+        else:
+            out.append({**r, "state": "passed" if not k.get("orphans") else "failed",
+                        "orphans": k.get("orphans"), "rows_with_value": k.get("rows_with_value")})
+    return out
+
+
 def sample_proof() -> dict:
     """WB12 (#70): what the check proved on the synthetic shop, as the Fabric item's proof tiles say it (ProofStrip in
     workload/.../NextStepsView.tsx): rows counted, keys unique, links holding, orphans, duplicate keys, and the grain
     line of the first link whose table has more rows than the one it points at. Counted on seed.py's rows."""
     if _PROOF:
         return _PROOF
-    from . import demo, evidence
-    from .infer import plan
     from .number_words import count
-    from .seed import schema
-    p = plan(schema("shop"), keys=demo.DEMO_KEYS)
-    v = evidence.validate(p, demo._demo_db(), max_items=200)
+    v = _sample_counted()
     keys, rels = v["keys"], v["relationships"]
     rows = sum(int(k.get("rows") or 0) for k in keys)
     unique = [k for k in keys if k.get("nulls") == 0 and k.get("distinct") == k.get("rows")]
@@ -1235,7 +1341,7 @@ def _sample(step: str | None, c: dict | None = None, run: bool = False) -> dict:
             sug = next((s_ for s_ in p["suggestions"] if s_["table"] == t and s_["column"] == col), {})
             rels.append({"id": f"{t}.{col}>{tgt}", "source": t, "source_cols": [col], "target": tgt,
                          "target_cols": list(sug.get("target_cols") or []), "rule": "R5", "review": "proposed"})
-        pic = start_map(tables, rels, {x["item"] for x in decisions if x["state"] == "open"}, taken)
+        pic = start_map(tables, _sample_link_counts(rels), {x["item"] for x in decisions if x["state"] == "open"}, taken)
     nxt = _next_key(now)
     out = {"flow": PROMPT_TITLE, "sample": True, "step": {"n": n, "of": len(STEPS), "key": key, "title": title, "does": does,
                                                          "short": SHORT[key]}, "stage": now, "who": WHO[key],

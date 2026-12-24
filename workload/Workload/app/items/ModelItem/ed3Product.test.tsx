@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ED3 (Gustav's editor test of 21 November 2026, part 3): the Data product step and Publish to OneLake catalog. One
+// ED3 (the founder's editor test of 21 November 2026, part 3): the Data product step and Publish to OneLake catalog. One
 // owner, filled, set in one place; what the latest Create built is found by its plan marker and added once; a failed
 // row points to Fix and finish with Fabric's message under Details; Check health now; writing off said beside the
 // button with no checkbox; each handover file downloads and copies as exactly that file. Synthetic shop data only.

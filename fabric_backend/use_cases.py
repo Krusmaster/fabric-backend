@@ -238,11 +238,11 @@ def markdown(product: str, origin: str, contact: str) -> str:
                f"What each tool builds from a plan: [{origin}/use-cases/build]({origin}/use-cases/build).")
     out.append(f"\n## For Fabric consultancies\n\n{CONSULTANCY_TEXT.format(product=product)} "
                f"Start at [{origin}/start]({origin}/start), read [{origin}/docs]({origin}/docs), and email "
-               f"Gustav at {contact} to discuss a pilot.\n")
+               f"the founder at {contact} to discuss a pilot.\n")
     return "\n".join(out).replace("\n\n\n", "\n\n").replace("{{PRODUCT}}", product)
 
 
-# Problem cards: one report error each, told the way a customer asks about it (Gustav's brief of 28 October 2026).
+# Problem cards: one report error each, told the way a customer asks about it (the founder's brief of 28 October 2026).
 PROBLEMS = [
     {"slug": "total-doubles", "title": "The total that doubles",
      "question": "Why is our order total twice what finance says?",

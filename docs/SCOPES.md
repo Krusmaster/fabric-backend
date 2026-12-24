@@ -30,8 +30,12 @@ Delegated permissions of the hosted app, read from the code on 24 November 2026.
 `Dataset.Read.All` was added on 24 November 2026. An organisation whose administrator gave admin consent before that date has to grant admin consent again so that the new permission is included; until then `verify_build` says not checked for the refresh history and the DAX figures, and everything else works as before.
 
 Opt-in: `DataPipeline.Execute.All` (Fabric), opt-in since 11 November 2026; off for this server until the operator turns on `pipeline_execute`. Used by `create_pipeline` with `run_once` or `schedule`: starts one run of the pipeline it made and reads the run's status, or adds (or updates its own) schedule, only after a dry run that shows it and your confirmation. Runs or schedules: yes: one run when you confirm Run once; a schedule when you confirm Schedule; nothing otherwise. Why: Fabric's Job Scheduler runs and schedules a pipeline only with `DataPipeline.Execute.All` or `Item.Execute.All`; Krusgraph asks for the narrower one, which runs pipelines and no other item type.
+Opt-in: `Lakehouse.Read.All` (Fabric), opt-in since 22 December 2026; off for this server until the operator turns on `table_compare`. Used by `list_tables`, `plan_backend` and `start` (Check): read Fabric's own list of a lakehouse's tables (Tables - List Tables, preview) and name the Delta tables its SQL analytics endpoint does not show yet. Runs or schedules: no: it only reads. Why: Tables - List Tables accepts `Lakehouse.Read.All` or `Lakehouse.ReadWrite.All`; Krusgraph asks for the read-only one. Without it the comparison lists the lakehouse's Tables/ folder in OneLake instead, where a OneLake sign-in exists, and otherwise says it could not compare.
+Opt-in: `OneLake.Read.All` (Fabric), opt-in since 22 December 2026; off for this server until the operator turns on `table_compare`. Used by the same table comparison: lists the shortcuts under a lakehouse's Tables/ (OneLake Shortcuts - List Shortcuts) and names a shortcut whose target cannot be read as a Delta table. Runs or schedules: no: it only reads. Why: List Shortcuts accepts `OneLake.Read.All` or `OneLake.ReadWrite.All`; Krusgraph asks for the read-only one. Without it no shortcut is named as one, and the comparison goes on with the table list or the folder listing.
 
-Not requested: `Item.Execute.All` (running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, opt-in); `Workspace.ReadWrite.All` (changing workspaces); `SensitivityLabel.Read` (reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)). The app has no application permissions: every call runs as the signed-in person.
+Not requested: `Item.Execute.All` (running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, opt-in); `Workspace.ReadWrite.All` (changing workspaces; the hosted app does not ask for it, only the workload's own app does, to create folders and, when Archive is switched on, to move Krusgraph's own items into `_Archive` and back (below)); `SensitivityLabel.Read` (reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)). The app has no application permissions: every call runs as the signed-in person.
+
+The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since 18 December 2026 that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it creates workspace folders, the one the Krusgraph item's outputs go in and, when the operator switches Archive on, the folder `_Archive`; when Archive is switched on, it also moves Krusgraph's own items into `_Archive` and back. Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the signed-in person's own workspace role allows; Krusgraph uses it only to create folders and, with Archive on, to move its own items. An organisation that gave admin consent to the workload app before that date grants it again; until then Create puts the items at the top of the workspace and says so. Since 21 December 2026 that app also asks for `user_impersonation` (Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, creating files only, never overwriting or deleting one, and Save to lakehouse Files writes the files you save; the person's own workspace role decides what can be written. Without it the tab keeps the record in Krusgraph's server memory for two hours at most and says so, and Download stays. The hosted app in the table above does not ask for it.
 
 Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permission of the app; Entra's consent screen shows it as keeping access), so that a sign-in can be renewed without a new login. Claude keeps its own refresh token; what is kept for other MCP clients, where they are switched on, is in the token table.
 <!-- /access:table -->
@@ -41,24 +45,28 @@ Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permissi
 | Tool | Fabric REST operation(s) | Delegated permission | Have it? |
 | --- | --- | --- | --- |
 | `create_backend` | `graphQLApis` create / `updateDefinition` | `GraphQLApi.ReadWrite.All` | yes; `shop_api` updated in place on 27 October 2026 and again from Lovable on 30 October 2026 |
-| `create_semantic_model` | `semanticModels` create (`Items_CreateSemanticModel`), `updateDefinition` | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (`Item.ReadWrite.All`, since 28 October 2026); created live on 29 October 2026 (`shop_model_live`), refreshed and reviewed in the Fabric portal by Gustav the same day; `shop_model` updated in place from Lovable on 30 October 2026 |
-| `create_report` (dry run by default) | `reports` create (`Items_CreateReport`, `creationPayload.semanticModelReference`; no definition) | `Report.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (`Item.ReadWrite.All`, since 28 October 2026; `Report.ReadWrite.All` is not added); created live on 30 October 2026 (`shop_report_live`, then `shop_report` from Lovable), opened and reviewed in the Fabric portal by Gustav the same day |
+| `create_semantic_model` | `semanticModels` create (`Items_CreateSemanticModel`), `updateDefinition` | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (`Item.ReadWrite.All`, since 28 October 2026); created live on 29 October 2026 (`shop_model_live`), refreshed and reviewed in the Fabric portal by the founder the same day; `shop_model` updated in place from Lovable on 30 October 2026 |
+| `create_report` (dry run by default) | `reports` create (`Items_CreateReport`, `creationPayload.semanticModelReference`; no definition) | `Report.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (`Item.ReadWrite.All`, since 28 October 2026; `Report.ReadWrite.All` is not added); created live on 30 October 2026 (`shop_report_live`, then `shop_report` from Lovable), opened and reviewed in the Fabric portal by the founder the same day |
 | `create_views` | none — T-SQL on the SQL analytics endpoint / warehouse | Azure SQL `user_impersonation` (have), plus the SQL right to create objects: Contributor on the workspace, or `CREATE VIEW` / `ALTER SCHEMA` granted on the endpoint | yes (scope); rights are per workspace |
 | `create_data_agent` | `dataAgents` create, `staging/settings`, `staging/datasources`, `…/elements`, `…/fewshots`, `staging/publish` | `Item.ReadWrite.All` (create/update); the staging routes also accept `DataAgent.ReadWrite.All`, but creating the item needs `Item.ReadWrite.All` | yes (since 28 October 2026) |
 | `create_ontology` (dry run by default) | `ontologies` create / `updateDefinition` | `Item.ReadWrite.All` | yes (since 28 October 2026); also the tenant setting "Users can create Ontology (preview) items"; created live on 28 October 2026 (`shop_ontology`) once it was on, after HTTP 403 `FeatureNotAvailable` while it was off |
 | `create_silver_notebook` (dry run by default) | `notebooks` create (`Items_CreateNotebook`) / `updateDefinition` | `Notebook.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (since 28 October 2026) |
 | `create_pipeline` (dry run by default) | `notebooks` create / `updateDefinition` for its three notebooks; `dataPipelines` create (`Items_CreateDataPipeline`) / `updateDefinition` | `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`); with `run_once` or `schedule` (n220, after a dry run and the person's confirmation, `confirm_jobs`) also `dataPipelines/{id}/jobs/execute/instances` (`BackgroundJobs_RunOnDemandExecute`) and `.../jobs/execute/schedules` (`BackgroundJobs_ScheduleExecute`), which need `DataPipeline.Execute.All` **or** `Item.Execute.All` | yes (since 28 October 2026); created `pipeline_shop`, which was then run in Fabric on 7 November 2026 (run 9de8bc49, all three steps succeeded) |
-| `create_drift_monitor` (dry run by default) | `notebooks` create / `updateDefinition`; `dataPipelines` create (`Items_CreateDataPipeline`) / `updateDefinition`; `dataPipelines/{id}/jobs/execute/schedules` (`BackgroundJobs_ScheduleExecute`) | `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All` for both); the schedule also `DataPipeline.Execute.All` **or** `Item.Execute.All` | yes for the notebook and the pipeline (since 28 October 2026); **no** for the schedule: `DataPipeline.Execute.All` is not added, so `schedule=false` is the default |
+| `create_drift_monitor` (dry run by default) | `notebooks` create / `updateDefinition`; `dataPipelines` create (`Items_CreateDataPipeline`) / `updateDefinition`; `dataPipelines/{id}/jobs/execute/schedules` (`BackgroundJobs_ScheduleExecute`) | `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All` for both); the schedule also `DataPipeline.Execute.All` **or** `Item.Execute.All` | yes for the notebook and the pipeline (since 28 October 2026); **no** for the schedule: `DataPipeline.Execute.All` is not added, so `schedule=false` is the default. With `health_model=true` (round HL1): `semanticModels` and `reports` create / `updateDefinition` instead, `SemanticModel.ReadWrite.All` and `Report.ReadWrite.All` (or `Item.ReadWrite.All`); without them the create answers `kind: consent` naming the step's scope |
 | `answer_query_draft`, `query_graphql` with `question` | the plan (SQL endpoint) and, with an API, `items/{id}/getDefinition`; then the GraphQL endpoint | what the app has (`GraphQLApi.ReadWrite.All` for the definition, `GraphQLApi.Execute.All`, Azure SQL `user_impersonation`) | yes |
 | `app_starter` | `items/{id}/getDefinition` on the GraphQL API | `GraphQLApi.ReadWrite.All` (getDefinition has no read-only scope) | yes |
 | `lineage` | `semanticModels/{id}/getDefinition` for the semantic models it reads | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All`; without it those models are listed under "could not be read" | yes (`Item.ReadWrite.All`, since 28 October 2026) |
 | `compare_semantic_model` | `semanticModels/{id}/getDefinition` (`Items_GetSemanticModelDefinition`, format TMDL); with `tmdl` given, none | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All`, and read and write permission on the model; answers `kind: consent` with that scope without it | yes (`Item.ReadWrite.All`, since 28 October 2026) |
+| `list_tables`, `plan_backend`, `start` (Check): the table comparison of round TBL1 (`fabric_backend/table_gap.py`; a lakehouse only) | *Tables - List Tables* (`GET /v1/workspaces/{ws}/lakehouses/{id}/tables`, preview; not for a lakehouse with schemas) | `Lakehouse.Read.All` **or** `Lakehouse.ReadWrite.All` | **opt-in, off by default** (PERM1, `table_compare`; below). Without it Fabric refuses the list and the comparison lists the lakehouse's `Tables/` folder in OneLake instead (*Path - List*, where a OneLake sign-in exists); with neither, the answer says it could not compare |
+| the same comparison: shortcuts under `Tables/` | *OneLake Shortcuts - List Shortcuts* (`GET /v1/workspaces/{ws}/items/{id}/shortcuts?parentPath=Tables`) | `OneLake.Read.All` **or** `OneLake.ReadWrite.All` | **opt-in, off by default** (PERM1, `table_compare`; below). Without it no shortcut is named as one; the comparison goes on with the table list or the folder listing |
+| `list_tables`, `start` with `sync_sql_endpoint=true` (round TBL1; only when asked) | *Items - Refresh Sql Endpoint Metadata* (`POST .../sqlEndpoints/{id}/refreshMetadata`) | `Item.ReadWrite.All`, and Contributor on the workspace | yes (since 28 October 2026) |
 | `gold_views_draft` | metadata reads only | what the app has | yes |
 | `create_gold_views` (dry run by default) | `notebooks` create / `updateDefinition` | `Notebook.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (since 28 October 2026) |
 | `export_item_definitions` | metadata reads only (and the SQL endpoint id, as `create_backend`) | what the app has | yes |
 | `sample_rows`, `validate_plan` (the sensitivity label) | the label comes with the item `_resolve_source` already reads (`Item.sensitivityLabel`, id only) | what the app has | yes |
 | all `*_draft`, `join_path`, `data_dictionary`, `dbt_schema`, `plan_drift` | metadata reads only | what the app has | yes |
 | `sweep_apply` (round SW5; dry run by default; only with `KRUSGRAPH_SWEEP_APPLY=1`) | reads: `dataPipelines/{id}/jobs/execute/schedules/{id}` (`BackgroundJobs_GetExecuteSchedule`), `items/{id}/jobs/RunNotebook/schedules/{id}` (`JobScheduler_GetItemSchedule`), Power BI *Get Refresh Schedule In Group*; writes, only with `dry_run=false` and a yes per item: `BackgroundJobs_UpdateExecuteSchedule`, `JobScheduler_UpdateItemSchedule`, Power BI *Update Refresh Schedule In Group* (only `enabled`; never a delete) | reads: `Item.Read.All`, `Dataset.Read.All`; a pipeline's schedule: (`DataPipeline.Execute.All` or `Item.Execute.All`) and (`DataPipeline.ReadWrite.All` or `Item.ReadWrite.All`); a notebook's schedule: `Item.Execute.All` and `Item.ReadWrite.All`; a model's scheduled refresh: `Dataset.ReadWrite.All` (and owning the model) | reads yes; writes **no**: `DataPipeline.Execute.All` (opt-in, not granted), `Item.Execute.All` and `Dataset.ReadWrite.All` (not requested). Without them the dry run says which is missing and a change answers `kind: consent` naming it; nothing is added here (docs/COST-SWEEP.md) |
+| Archive and Restore on the data product page (round ARCH1; workload route only, no MCP tool; dry run by default; only with `KRUSGRAPH_ARCHIVE=1`) | reads: *Items - List Items*, *Items - Get Item*, *Folders - List Folders* (preview), *Job Scheduler - List Item Schedules*; writes, only with `dry_run=false`, the dry run's confirm and the data product's name typed: *Items - Get Item Definition* (a read sent as POST), *Folders - Create Folder* (preview, once, the folder `_Archive`), *Items - Move Item*, and the schedule switch of `sweep_apply` (only `enabled`; never a delete) | `Workspace.ReadWrite.All` (Create Folder, Move Item) and Contributor; `Item.ReadWrite.All` (definition); a schedule as for `sweep_apply` | `Workspace.ReadWrite.All`: the workload's own app only (FOLDER1), not the hosted app; schedules as for `sweep_apply`. No new permission; without one the dry run names it and the item is left alone (docs/LIFECYCLE-DESIGN.md section 6a) |
 
 On 28 October 2026 the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All`
 with an administrator's consent in Kruse Consulting's tenant. The same day, against the demo workspace (lakehouse
@@ -68,9 +76,9 @@ the notebooks and the pipeline have not been run in Fabric. `create_ontology` fi
 although the token carried `Item.ReadWrite.All` after reconnecting; Fabric's `errorCode` was `FeatureNotAvailable`: the
 ontology (preview) was turned off in the tenant's settings, not a missing permission (docs/LIVE-TEST.md, section 6). After the tenant setting "Users can create Ontology
 (preview) items" was turned on, it created `shop_ontology` the same day (7 entity types, 7 relationship types); on 29
-October 2026 Gustav reviewed the item in the Fabric portal. Since round n33 a refusal like the first one quotes Fabric's own `errorCode` and
+October 2026 the founder reviewed the item in the Fabric portal. Since round n33 a refusal like the first one quotes Fabric's own `errorCode` and
 `message` and says `consent` only for `InsufficientScopes` (`fabric_backend/server.py` `_consent`).
-On 29 October 2026 `create_semantic_model` created `shop_model_live` with `dry_run=false` (7 tables, 6 active and 1 inactive relationship, Direct Lake, 4 measures, the date table `Calendar`); the same day Gustav refreshed it and reviewed it in the Fabric portal. `create_data_agent` created `shop_agent` once, from the Start Krusgraph card on 26 November 2026 (`docs/LIVE-TEST.md`, *26 Nov 2026 LV1*); the agent has not been read back by `verify_build` yet.
+On 29 October 2026 `create_semantic_model` created `shop_model_live` with `dry_run=false` (7 tables, 6 active and 1 inactive relationship, Direct Lake, 4 measures, the date table `Calendar`); the same day the founder refreshed it and reviewed it in the Fabric portal. `create_data_agent` created `shop_agent` once, from the Start Krusgraph card on 26 November 2026 (`docs/LIVE-TEST.md`, *26 Nov 2026 LV1*); the agent has not been read back by `verify_build` yet.
 
 A deployment whose Entra app lacks a permission still works in `dry_run=true` (the default); asked to create, the tool
 answers `kind: consent` with the permission's name when Fabric says `InsufficientScopes`.
@@ -113,6 +121,33 @@ token is accepted too, never asked for. Steps for an Entra admin, in the portal:
 
 Until then a token without it gets no bare 403: the dry run already says the permission is missing, Create makes the
 items and does not ask Fabric to run them, and the answer gives the steps above and "Run it in the Fabric portal".
+
+## Comparing a lakehouse's tables: `Lakehouse.Read.All` and `OneLake.Read.All`, opt-in (round PERM1)
+
+Round TBL1 (22 December 2026, `fabric_backend/table_gap.py`) compares the tables a lakehouse's SQL analytics endpoint
+shows with Fabric's own lists, so that a Delta table the endpoint has not synced yet, a shortcut that cannot be read and a
+folder or file that is not a table are each named. Two of those reads need a permission the hosted MCP app does not
+hold. Both are **opt-in and off by default**, behind one switch, `table_compare` (`KRUSGRAPH_TABLE_COMPARE=1` on the
+server, which says so on /it); no default sign-in asks for more than before, because the server asks Entra for
+`https://api.fabric.microsoft.com/.default` and names no opt-in permission in a sign-in or consent request.
+
+| Permission | Microsoft Learn | What it is for | Without it |
+| --- | --- | --- | --- |
+| `Lakehouse.Read.All` (Power BI Service, delegated) | [Tables - List Tables](https://learn.microsoft.com/en-us/rest/api/fabric/lakehouse/tables/list-tables) (preview; "Lakehouse.Read.All or Lakehouse.ReadWrite.All"; read 22 December 2026) | Fabric's own list of the lakehouse's tables, each with its format, to name the Delta tables the endpoint does not show yet | the comparison lists `Tables/` in OneLake instead ([Path - List](https://learn.microsoft.com/en-us/rest/api/storageservices/datalakestoragegen2/path/list)) where a OneLake sign-in exists, and reads each folder's `_delta_log`; with neither, the answer says Krusgraph could not compare and offers Sync SQL endpoint |
+| `OneLake.Read.All` (Power BI Service, delegated) | [OneLake Shortcuts - List Shortcuts](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/list-shortcuts) ("OneLake.Read.All or OneLake.ReadWrite.All"; read 22 December 2026) | the shortcuts under `Tables/`, to name one whose target cannot be read as a Delta table | no shortcut is named as one; the comparison goes on with the table list or the folder listing, and without either says it could not compare |
+
+Both only read; nothing is run, written or deleted with them. Krusgraph asks for the read-only permission each time,
+never the `ReadWrite` one. The Fabric workload's own app is not changed by this. The explicit Sync SQL endpoint
+(`sync_sql_endpoint=true`) needs `Item.ReadWrite.All`, which the hosted app already has.
+
+Steps for an Entra admin, in the portal, only if the operator wants the comparison on the hosted app:
+
+1. Entra admin center > App registrations > the Krusgraph MCP app > API permissions.
+2. Add a permission > APIs my organization uses > Power BI Service > Delegated permissions > `Lakehouse.Read.All` and
+   `OneLake.Read.All` > Add permissions.
+3. Grant admin consent for the organisation.
+4. Reconnect Krusgraph in Claude, so the new permissions are in the token, and set `KRUSGRAPH_TABLE_COMPARE=1` on the
+   server so that /it says they are on.
 
 ## Verifying what was built: two Power BI reads, and one refresh (round n229)
 
@@ -157,6 +192,35 @@ organisation whose administrator consented before that date grants admin consent
 (`https://login.microsoftonline.com/<tenant id>/adminconsent?client_id=<the app's client id>`, the client id /it shows),
 so that its approval includes the new permission. It is still not in `REQUIRED_SCOPES` (`deploy/azure_containerapp.py`,
 which would stop a deploy until it is granted); adding it there is the maintainer's choice after the step above.
+
+## Where a model reads from (round BIND1)
+
+After items move between workspaces (Dev, Test, Prod), a model can still read the tables of the workspace it came from,
+and a report can still be bound to the model there. With `KRUSGRAPH_BIND1=1` (off by default; off, both answers are as
+before) `verify_build` and `plan_drift` add a `bindings` block: one line per model or report that points outside its
+own workspace, for example "The semantic model sales_model in workspace Test reads from workspace Dev (item …).", and
+`verify_build` adds the same sentences to `result_lines`. Workspace names are shown when the call gave them by name;
+otherwise ids. Nothing is changed: the binding is yours to change. Read from the definitions (`fabric_backend/model_binding.py`):
+
+- **Direct Lake on OneLake:** `AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/<workspace-id>/<item-id>", …)`,
+  also with the text parameters deployment pipelines use (`WorkspaceId`, `LakehouseId`, `OneLakeSourceUrl`)
+  ([Develop Direct Lake semantic models](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-develop)).
+- **Direct Lake on SQL:** `Sql.Database(<SQL analytics endpoint connection string>, "<lakehouse name or id>")`; "The first
+  part of the SQL analytics endpoint connection string is always unique to a specific workspace"
+  ([Best practices for CI/CD](https://learn.microsoft.com/en-us/fabric/fundamentals/understand-best-practices-fabric-cicd)).
+  A host is matched to a workspace only through the source's SQL endpoint the call already read; an endpoint that cannot
+  be placed gives a "not checked" line, never a guess. The `OneLake.SqlAnalytics()` connector that page also names is not
+  read (its arguments are not shown there).
+- **A report:** `definition.pbir`'s `datasetReference.byConnection.connectionString` (`semanticmodelid=`, and
+  `Data Source="powerbi://…/myorg/<workspace>"` when present). `byPath` gives no line: Fabric Git integration writes it
+  only when the report and the model share a workspace
+  ([Power BI Desktop project report folder](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)).
+
+Permissions: only what `compare_semantic_model` already needs. `verify_build` uses the definitions it reads anyway;
+`plan_drift` reads each semantic model's TMDL definition in the API's workspace (`SemanticModel.ReadWrite.All` or
+`Item.ReadWrite.All`, below) and keeps the models Krusgraph built (its lineage tags). Reports are checked only in
+`verify_build`. A build Create made in another workspace than the source, on purpose (`source_workspace`), is not a
+mismatch for reading the source's workspace; its model's own SQL endpoint may then not be placed and says "not checked".
 
 ## Reading an existing semantic model: why getDefinition (round n12)
 
@@ -243,7 +307,9 @@ carries the scope. `deploy/krusgraph.sh --check` compares the registration again
 - `create_views` needs no new Entra scope. Whether the signed-in user may create a schema and views on a given
   endpoint is a Fabric workspace/SQL permission; Contributor on the workspace is enough on a warehouse and on a
   lakehouse's SQL analytics endpoint.
-- `Workspace.ReadWrite.All` is not needed by anything here.
+- `Workspace.ReadWrite.All` is not needed by any tool of the hosted app. Only the workload's own app asks for it: to
+  create workspace folders and, when Archive is switched on, to move Krusgraph's own items into `_Archive` and back;
+  nothing is deleted (the workload paragraph in the generated table above).
 
 ## Verified publisher (30 October 2026)
 

@@ -26,8 +26,13 @@ def client():
 
 
 def test_the_public_docs_pass_the_lint():
+    import logging
+    levels = {name: logging.getLogger(name).level for name in lint.QUIET_LOGGERS}
     findings, unused = lint.run(site=True)
     assert not findings, "\n".join(map(str, findings))
+    # CL1: the run leaves the log levels as it found them; the "krusgraph" logger left at WARNING emptied the log that
+    # tests/test_n204_marketplace_personal_accounts.py reads when both ran on one xdist worker, this one first
+    assert {name: logging.getLogger(name).level for name in lint.QUIET_LOGGERS} == levels
     # an entry another docs change made unused is printed by the tool (--strict fails on it), not failed here, so two
     # docs changes can merge in either order without turning main red
 
