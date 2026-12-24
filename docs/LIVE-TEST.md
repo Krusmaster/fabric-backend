@@ -136,6 +136,8 @@ POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
 
+SEC4a (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with the server's default limits, that opening an item, Review, Check, a dry run and a Create of four or more outputs run with no "Too many" answer; and that `directlake_move_draft` and `compare_semantic_model` on a large real model's TMDL answer as before. Not seen: the limits with two engine replicas (each counts its own), and how the editor words a 429 answer for a step.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

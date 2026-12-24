@@ -63,6 +63,30 @@ az containerapp update -n $APP -g $RG --set-env-vars KRUSGRAPH_RATE_USER="60/min
 With `maxReplicas` 2 a user can briefly reach twice the limit; the counters are in memory and start empty on a new
 revision.
 
+### 1.1 The Fabric editor's API, `/workload/v1/*` (round SEC4a, on by default)
+
+Every signed-in request to the editor's API passes three limits per user (tenant and `oid`) and per organisation
+(`tid`) before its body is read (`fabric_backend/workload_limits.py`). A request over a limit runs nothing and answers
+HTTP 429 with `kind: rate_limited`, `retry_after` (seconds) and a `Retry-After` header, the shape the MCP tools use. A
+place is given back when the call or the background operation ends: answered, failed or timed out. Per replica, in
+memory, under salted hashes of the ids.
+
+| Limit | Default | Variable | Why this number |
+| --- | --- | --- | --- |
+| requests per user | 300 per minute, 6000 per hour | `KRUSGRAPH_WORKLOAD_RATE_USER` | the editor reads each running step on a schedule (0.3, 0.7, 1, 1.5, 2, 3 s, then every 5 s; `engineClient.ts` `OPERATION_POLL_MS`); a Create of four steps at once (`CREATE_AT_ONCE`) read for a whole hour, with a review, a check and a dry run before it, is about 3,000 requests in that hour and at most a few dozen in a minute |
+| requests per organisation | 1200 per minute, 30000 per hour | `KRUSGRAPH_WORKLOAD_RATE_ORG` | four such people of one organisation at the same time |
+| calls answered at once, per user | 12 | `KRUSGRAPH_WORKLOAD_CALLS_USER` | of the server's 40 request threads; the editor has at most four reads of its steps and a page's two or three reads open at once |
+| calls answered at once, per organisation | 24 | `KRUSGRAPH_WORKLOAD_CALLS_ORG` | leaves 16 of the 40 threads to other organisations |
+| background operations running, per user | 8 | `KRUSGRAPH_WORKLOAD_OPS_USER` | a Create runs at most four steps at once; twice that, for a review or a check in a second tab |
+| background operations running, per organisation | 16 | `KRUSGRAPH_WORKLOAD_OPS_ORG` | of the 24 operation threads per replica (`operations.MAX_THREADS`), so one organisation never takes them all |
+| all of them | on | `KRUSGRAPH_WORKLOAD_LIMITS=0` (or `off`) turns them off | |
+
+The check's statements sent ahead four at a time (PERF1, `perf1.WORKERS`) run inside one request and are not counted
+again. `tests/test_sec4a_workload_limits.py` replays the editor's own sequence (open, review, check, dry run, a Create
+of four steps at once, every step read until it ends) and an hour of reads on the editor's schedule with these defaults,
+and neither is refused. The variables are read when the server starts; a value that is not a whole number of 1 or more
+(or a rate `limits.parse` cannot read) stops it at startup with the variable's name, as `KRUSGRAPH_RATE_USER` does.
+
 ## 2. The client secret in Azure Key Vault (optional)
 
 Today `ENTRA_CLIENT_SECRET` is a secret of the container app. With Key Vault, the server reads it at the first
@@ -939,6 +963,11 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_PERF1` | `0` | PERF1: gzip for the hosted editor and the engine's answers, SQL connections and the plan's reads (counts and names only) kept a short while between one sign-in's requests, the check's statements sent ahead at most 4 at a time ([PERF1.md](PERF1.md)) |
+| `KRUSGRAPH_WORKLOAD_LIMITS` | on | SEC4a: `0` turns off the editor API's limits per user and organisation (section 1.1) |
+| `KRUSGRAPH_WORKLOAD_RATE_USER`, `KRUSGRAPH_WORKLOAD_RATE_ORG` | `300/minute,6000/hour`, `1200/minute,30000/hour` | SEC4a: the editor API's request rates |
+| `KRUSGRAPH_WORKLOAD_CALLS_USER`, `KRUSGRAPH_WORKLOAD_CALLS_ORG` | `12`, `24` | SEC4a: the editor API's calls answered at once |
+| `KRUSGRAPH_WORKLOAD_OPS_USER`, `KRUSGRAPH_WORKLOAD_OPS_ORG` | `8`, `16` | SEC4a: the editor API's background operations running |
+| `KRUSGRAPH_MAX_TMDL_CHARS` | `2000000` | SEC4a: the most TMDL characters `directlake_move_draft` and `compare_semantic_model` read in one call; more answers `kind: too_large` |
 | `KRUSGRAPH_DUP1` | `0` | DUP1: the engine refuses a Create step of an item while a step of an earlier Create of it still runs (started less than two hours ago), kind `earlier_create_running`, nothing sent to Fabric; one process only, per sign-in ([WORKLOAD-DEV.md](WORKLOAD-DEV.md) section 23) |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |

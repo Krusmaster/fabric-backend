@@ -4957,6 +4957,8 @@ def routes(cfg, validator=None, obo=None) -> list:
     from .workload_host import same_host_origin       # n168: the hosted editor's own calls are same-origin, no CORS
     validator = validator or Validator(cfg)
     obo = obo or OnBehalfOf(cfg)
+    from . import workload_limits
+    workload_limits.current()                         # SEC4a: a limit that cannot be read stops the server at startup
 
     def reply(body: dict, status: int, origin: str | None, extra: dict | None = None) -> Response:
         cid = _CID.get()
@@ -5025,6 +5027,17 @@ def routes(cfg, validator=None, obo=None) -> list:
             from . import onboarding_funnel as _onboarding
             if _onboarding.enabled():                  # ONB1: the tenant's first sign-in (a day, never who)
                 _onboarding.note(claims.get("tid"), "sign_in")
+            from . import workload_limits              # SEC4a: request rate, calls at once and operations per user and tenant
+            ticket = workload_limits.admit(claims)
+            if ticket.answer is not None:
+                log("workload_limit", route=where, scope="requests")
+                return reply(ticket.answer, STATUS["rate_limited"], origin, {"Retry-After": str(ticket.answer["retry_after"])})
+            try:
+                return await signed_in(request, origin, claims, token, ticket)
+            finally:
+                ticket.leave()
+
+        async def signed_in(request, origin, claims, token, ticket):
             try:
                 req = parse(json.loads(await request.body() or b"null"))
             except (ValueError, BadRequest) as e:
@@ -5090,15 +5103,20 @@ def routes(cfg, validator=None, obo=None) -> list:
                     # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
                     from . import operations
                     fn = run_build_background if where == "build" else run
+                    op_work, busy = ticket.start_operation(lambda: answered(work(fn)))   # SEC4a: operations per user and tenant
+                    if busy is not None:
+                        log("workload_limit", route=where, scope="operations")
+                        return reply(busy, STATUS["rate_limited"], origin, {"Retry-After": str(busy["retry_after"])})
                     try:
                         op = await run_in_threadpool(
-                            lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
+                            lambda: operations.start(where, operations.owner_of(claims), op_work, tokens=tokens,
                                                      item=req.get("item_id"), output=(req.get("only") or [None])[0],
                                                      create=req.get("create_id")))
                         if admitted is not None:
                             admitted.started(op)
                         return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
                     except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
+                        getattr(op_work, "release", lambda: None)()
                         log("op_start_failed", route=where, error=type(exc).__name__)
                 out, status = answered(await run_in_threadpool(work))
                 return reply(out, status, origin)

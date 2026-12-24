@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 
 from . import dax_refs as _dax
+from . import linear_text as _lt
 from . import model_compare as _mc
 
 
@@ -188,8 +189,7 @@ def scan_extras(parts: dict[str, str]) -> dict:
 # ------------------------------------------------------------------ Power Query and DAX, by names only -------------
 
 _M_STRING = re.compile(r'"(?:[^"]|"")*"')
-_M_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
-_M_CALL = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*\(")
+# SEC4a: comments and calls are read by linear_text (the same results as the two expressions it names, in linear time).
 # A call in one of these libraries changes rows or columns; any other dotted call (Sql.Database, Lakehouse.Contents,
 # Excel.Workbook ...) is a connector or a file reader and only says where the rows come from.
 _TRANSFORM_NS = {"Table", "List", "Text", "Number", "Date", "DateTime", "DateTimeZone", "Duration", "Time", "Record",
@@ -204,8 +204,8 @@ _SHAPE = {"Table.TransformColumnTypes", "Table.RenameColumns", "Table.SelectColu
 def m_steps(source: str) -> dict:
     """The function names a Power Query expression calls, strings and comments removed first: connectors (where the
     rows come from) and transformations (what changes them), sorted. No literal is kept."""
-    text = _M_COMMENT.sub(" ", _M_STRING.sub('""', source or ""))
-    calls = sorted(set(_M_CALL.findall(text)))
+    text = _lt.strip_m_comments(_M_STRING.sub('""', source or ""))
+    calls = sorted(set(_lt.dotted_calls(text)))
     transforms = [c for c in calls if c.split(".")[0] in _TRANSFORM_NS]
     return {"connectors": [c for c in calls if c not in transforms], "transformations": transforms,
             "shape_only": bool(transforms) and all(c in _SHAPE for c in transforms)}
