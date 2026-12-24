@@ -26,7 +26,7 @@ ADDRESS = "Svartmangatan 4 D, 753 12 Uppsala"
 ADDRESS_PLACEHOLDER = "[registered address to be added]"
 ORGNR_PLACEHOLDER = "[org. no. to be added]"
 # the date the texts on /cookies and /accessibility were last changed, by hand with the text
-COOKIES_UPDATED = "14 December 2026"                 # YT1: the home page's demo film
+COOKIES_UPDATED = "14 December 2026"                 # YT1: the home page's demo film; SU1: the signup form sets no cookie
 ACCESSIBILITY_UPDATED = "15 November 2026"
 # what the accessibility check on 15 November 2026 covered (G1): every page in discovery.PUBLIC_PAGES plus /pilot/fabric,
 # /docs/get-started and /blog, at three widths, light and dark, with axe-core 4.10.3 (rules for WCAG 2.0, 2.1 and 2.2 A

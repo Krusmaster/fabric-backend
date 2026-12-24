@@ -8020,6 +8020,34 @@ def build_app(host: str = "0.0.0.0"):
     from .pages import ATTESTATION_PATH, attestation_html, attestation_md
     page_route(ATTESTATION_PATH, attestation_html)       # n195: the workload's vendor attestation, unlinked
     page_route("/docs", docs_html)
+
+    # SU1: the website's trial signup (signup.py). 404 unless KRUSGRAPH_SIGNUP=1, read on every request like the pages.
+    # A form post from this site (form-action 'self'); no cookie, no script, no e-mail sent. The IP address is used only
+    # for the in-memory limit (salted hashes) and never stored or logged.
+    from . import signup as _signup
+
+    async def signup_route(request):
+        if not _signup.enabled():                   # the site's own 404, as for any address that does not exist
+            from starlette.exceptions import HTTPException
+            raise HTTPException(status_code=404)
+        headers = {**PAGE_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+        if request.method == "GET":
+            return compressed(request, _signup.form_page().encode("utf-8"), "text/html; charset=utf-8", headers)
+        from urllib.parse import parse_qs
+        from starlette.concurrency import run_in_threadpool
+        from .registration_flow import client_ip
+        body = await request.body()
+        if len(body) > _signup.MAX_BODY:
+            result = {"ok": False, "code": "too_large", "words": "That was more than the form sends. Please try again.",
+                      "status": 413}
+        else:
+            raw = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
+            form = {k: (v[0] if v else "") for k, v in raw.items()}
+            result = await run_in_threadpool(_signup.handle, form, client_ip(request))
+        status = 200 if result.get("ok") else int(result.get("status") or 400)
+        return compressed(request, _signup.response_body(result).encode("utf-8"), "text/html; charset=utf-8", headers,
+                          status=status)
+    app.router.routes.append(Route(_signup.PATH, signup_route, methods=["GET", "POST"]))
     # n86a: the docs' sub-pages, cut out of DOCS.md when they are rendered (which pages exist follows the same settings
     # as the text, so they are looked up per request); the same headers and policy as /docs
     from .pages import docs_page_html, docs_page_md, docs_pages, docs_redirects

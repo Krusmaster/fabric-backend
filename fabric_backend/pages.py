@@ -2199,6 +2199,8 @@ def render(path: str) -> str:
     body = _fill(_conditional(_access(body), v))
     if path in NOTICE_PAGES:                                               # BCDR2: the maintainer's service notice, if set
         body = service_notice_html() + body
+    from . import signup                                                   # SU1: the trial signup form, only with the switch on
+    body = signup.inject_page(path, body)
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
@@ -3145,6 +3147,8 @@ def docs_page_html(path: str) -> str:
     own = [(i, t) for _n, i, t in re.findall(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body)]
     otp = ("" if not own else '<aside class="docs-otp"><nav aria-label="On this page"><p class="docs-otp-h">On this page</p><ul>'
            + "".join(f'<li><a href="#{i}">{re.sub(r"<[^>]+>", "", t)}</a></li>' for i, t in own) + "</ul></nav></aside>")
+    from . import signup                                                   # SU1: the trial signup form, only with the switch on
+    body = signup.inject_docs(path, body)                                   # after "On this page" is read, so it is not listed
     tree = _docs_tree(pages, path)
     crumbs = ['<li><a href="/docs">Docs</a></li>']
     if pg["depth"] == 2:
