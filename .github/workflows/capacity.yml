@@ -1,0 +1,96 @@
+# CAP1 (14 December 2026): start, pause or read the state of the maintainer's Fabric capacity from GitHub, so it can be
+# done without the Azure portal or Cloud Shell (docs/CAPACITY-START-STOP.md). Started by hand (Actions -> Capacity ->
+# Run workflow, or the REST dispatch), and optionally every evening a pause of a capacity that was left running.
+#
+# Dormant until the repository variable KRUSGRAPH_CAPACITY_ID exists; the evening pause also needs
+# KRUSGRAPH_CAPACITY_AUTOSTOP = "on". Without them every run ends in the gate job with one line in the summary and no
+# Azure call. Azure login is the deploy identity (AZURE_CLIENT_ID) with GitHub's OIDC token against the federated
+# credential for main: no secret is stored. That identity needs a role on the one capacity that allows read, resume and
+# suspend and nothing more (the custom role in the doc). This repository is public: the log never shows the capacity's
+# resource id, only its name, its state and its size.
+name: Capacity
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "status, resume (start) or suspend (pause)"
+        type: choice
+        options: [status, resume, suspend]
+        default: status
+  schedule:
+    - cron: "17 20 * * *"           # every day 20:17 UTC: pause a capacity left running (only with AUTOSTOP on)
+permissions: { contents: read }
+concurrency: { group: capacity, cancel-in-progress: false }
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      go: ${{ steps.decide.outputs.go }}
+      action: ${{ steps.decide.outputs.action }}
+    steps:
+      - id: decide
+        env:
+          CAPACITY_ID: ${{ vars.KRUSGRAPH_CAPACITY_ID }}
+          AUTOSTOP: ${{ vars.KRUSGRAPH_CAPACITY_AUTOSTOP }}
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ github.event.inputs.action }}
+          REF: ${{ github.ref }}
+        run: |
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$REF" = refs/heads/main ] || say "Capacity runs only from main (the federated credential is for main)."
+          [ -n "$CAPACITY_ID" ] || say "KRUSGRAPH_CAPACITY_ID is not set; nothing done (docs/CAPACITY-START-STOP.md)."
+          case "$CAPACITY_ID" in
+            /subscriptions/*/resourceGroups/*/providers/Microsoft.Fabric/capacities/*) ;;
+            *) say "KRUSGRAPH_CAPACITY_ID is not a Fabric capacity resource id; nothing done." ;;
+          esac
+          if [ "$EVENT" = schedule ]; then
+            [ "$AUTOSTOP" = on ] || say "Evening pause is off (KRUSGRAPH_CAPACITY_AUTOSTOP is not \"on\"); nothing done."
+            action=suspend
+          else
+            action=${INPUT:-status}
+          fi
+          case "$action" in status|resume|suspend) ;; *) say "Unknown action '$action'; nothing done." ;; esac
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+  capacity:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    env:
+      CAPACITY_ID: ${{ vars.KRUSGRAPH_CAPACITY_ID }}
+      ACTION: ${{ needs.gate.outputs.action }}
+      API: "2023-11-01"
+    steps:
+      - run: echo "::add-mask::$CAPACITY_ID"
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Capacity
+        run: |
+          set -euo pipefail
+          name=${CAPACITY_ID##*/}
+          state() { az resource show --ids "$CAPACITY_ID" --api-version "$API" --query properties.state -o tsv; }
+          sku() { az resource show --ids "$CAPACITY_ID" --api-version "$API" --query sku.name -o tsv; }
+          now=$(state)
+          echo "Capacity $name ($(sku)): $now before '$ACTION'." | tee -a "$GITHUB_STEP_SUMMARY"
+          want=""
+          case "$ACTION" in
+            resume)  [ "$now" = Active ] || want=Active ;;
+            suspend) case "$now" in Paused|Suspended) ;; *) want=Paused ;; esac ;;   # ARM reports either word
+          esac
+          if [ -z "$want" ]; then
+            echo "Nothing to change." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          az resource invoke-action --action "$ACTION" --api-version "$API" --ids "$CAPACITY_ID" -o none
+          for _ in $(seq 1 40); do
+            now=$(state)
+            case "$want:$now" in Active:Active|Paused:Paused|Paused:Suspended) break ;; esac
+            sleep 15
+          done
+          echo "Capacity $name: $now after '$ACTION'." | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$want:$now" in Active:Active|Paused:Paused|Paused:Suspended) ;; *) exit 1 ;; esac

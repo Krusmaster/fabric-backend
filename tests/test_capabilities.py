@@ -25,7 +25,7 @@ def test_every_tool_once_every_word_a_status_word_and_the_clients_of_the_brief()
                        ("Claude Code", "Experimental", "/mcp/connect"), ("Cursor", "Tested end to end", "/mcp/connect"),
                        ("Glama", "Experimental", "/mcp/connect"), ("Lovable", "Tested end to end", ""),
                        ("Lovable", "Tested end to end", "/mcp/connect")]       # two rows: the GraphQL API, and MCP since 30 October 2026 (n69)
-    # n82: VS Code, Cursor and Lovable Tested end to end by Gustav's decision of 2 November 2026, with the date in their notes;
+    # n82: VS Code, Cursor and Lovable Tested end to end by the founder's decision of 2 November 2026, with the date in their notes;
     # Claude Code and Glama unchanged
     for c in ts.CLIENTS:
         assert (ts.DECIDED_NOTE in c.note) is (c.name in ("VS Code", "Cursor", "Lovable")), c.name

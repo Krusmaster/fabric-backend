@@ -2,6 +2,9 @@
 // n223: reopening an item with a review shows the saved review and the map kept with it at once, and reads the review
 // again behind it with Onto's line above (it used to be a page that only spun until the engine answered). The item and
 // its definition are read at the same time, and the schemas are not listed where they are not shown.
+// FL1: the map is a lazy chunk (lazyParts.tsx) whose labelled skeleton stands in until it has loaded. How long that
+// takes is the module loader's business (a cold transform alone, a warm cache in the full suite), so the test waits for
+// the chunk itself instead of a fixed number of ticks, and tells the map's skeleton from a page of grey rows.
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -22,6 +25,7 @@ vi.mock("./engineClient", async (orig) => {
 import { ModelItemEditor } from "./ModelItemEditor";
 import { emptyDefinition, toParts } from "./ModelItemDefinition";
 import * as engine from "./engineClient";
+import { loadPlanMap } from "./lazyParts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -92,7 +96,17 @@ describe("n223: reopening an item with a review", () => {
     expect(text).toContain("1 key and 0 links");                          // the saved review, at once
     expect(text).toContain("Check against the rows");
     expect(text).toContain("Reading the tables in shop and finding keys and links again; the saved review is shown meanwhile…");
-    expect(host.querySelector(".kg-skel")).toBeNull();                    // a line above the review, not a page of grey rows
+    expect(host.querySelector('.kg-skel:not([role="status"])')).toBeNull();   // a line above the review, not a page of grey rows
+    expect(text).toContain("Decide: what the rows proved");               // U2 (#260): a reopened item lands on Decide, where its decisions are
+    expect(host.querySelector(".krusgraph-map")).toBeNull();              // Decide draws no map
+    const back = host.querySelector<HTMLButtonElement>('[data-foot="back"]');
+    expect(back).not.toBeNull();
+    await act(async () => { back!.click(); });                            // Back to Check, the map
+    await act(async () => { await loadPlanMap(); });                      // the map's chunk, however long it takes to load
+    await flush();
+    expect(host.textContent).toContain("Check: the map");
+    expect(host.querySelector(".kg-skel")).toBeNull();                    // then the map itself, no skeleton left
+    expect(host.querySelector(".krusgraph-map")).not.toBeNull();
     expect(engine.review).toHaveBeenCalledTimes(1);
     expect(engine.schemas).not.toHaveBeenCalled();                        // not listed where it is not shown
 

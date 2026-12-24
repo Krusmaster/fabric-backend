@@ -2,6 +2,7 @@
 // Usage: node tests/browser_check.js <base url> [chromium path]
 // Prints one JSON object: { errors: [...], facts: {...} }. Every check is a fact the Python test asserts on.
 const { chromium } = require('playwright');
+const { open, reload } = require('./page_ready');   // CL1: a ready page, not a quiet network
 const base = process.argv[2];
 const exe = process.argv[3];
 const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/docs', '/privacy', '/lovable', '/mascots', '/use-cases', '/use-cases/build'];
@@ -25,7 +26,7 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
     for (const path of pages) {
       const page = await ctx.newPage(); const label = `${path}@${vname}`; watch(page, label);
-      await page.goto(base + path, { waitUntil: 'networkidle' });
+      await open(page, base + path);
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       if (sw > width) errors.push(`${label}: horizontal overflow ${sw} > ${width}`);
       const fonts = await page.evaluate(() => Promise.all([document.fonts.check('600 20px Fredoka'), document.fonts.check('400 16px Nunito')]));
@@ -59,24 +60,21 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
       if (path === '/') {
         facts[`homeCtas@${vname}`] = await page.evaluate(() => [...document.querySelectorAll('.hero .ctas a')].map(a => a.getAttribute('href')));
         // n206: the hub left the home page (one diagram: the four products); its checks went with it (tests/test_n206_home_tidy.py)
-        // n68: the Connect chooser (n149: on /start, step 3, "Choose your client"; the home page links there): opened by keyboard, its
-        // panel on the screen, its links the clients' install links, Escape closes it and returns the focus; no horizontal scroll
-        facts[`connect@${vname}`] = await (async () => {
-          const out = {};
-          // its own tab: leaving the home page would cut off its prefetch of /check's engine (a failed request)
-          const page = await ctx.newPage(); watch(page, `/start#step-3@${vname}`);
+        // CN1: /start's client picker (the chooser became the guide's tabs): #cursor shows Cursor's steps only, the arrow key
+        // moves to VS Code and the hash follows, #step-3 (the old link) shows Claude; no horizontal scroll
+        facts[`guide@${vname}`] = await (async () => {
+          const page = await ctx.newPage(); watch(page, `/start#cursor@${vname}`);
+          await page.goto(base + '/start#cursor', { waitUntil: 'load' });
+          const state = () => page.evaluate(() => ({
+            selected: [...document.querySelectorAll('.cg-tab[aria-selected=true]')].map(t => t.dataset.client),
+            shown: [...document.querySelectorAll('.cg-panel')].filter(p => !p.hidden && p.offsetHeight > 0).map(p => p.dataset.client),
+            hash: location.hash, wide: document.documentElement.scrollWidth }));
+          const out = { first: await state() };
+          await page.focus('#tab-cursor'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+          out.afterArrow = await state();
+          out.focus = await page.evaluate(() => document.activeElement && document.activeElement.id);
           await page.goto(base + '/start#step-3', { waitUntil: 'load' });
-          for (const where of ['.start-pane[data-pane="3"]']) {
-            await page.focus(where + ' summary'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-            out[where] = await page.evaluate((w) => {
-              const d = document.querySelector(w + ' details'), r = d.querySelector('.connect-panel').getBoundingClientRect();
-              return { open: d.open, inside: r.left >= 0 && r.right <= window.innerWidth, wide: document.documentElement.scrollWidth,
-                       links: [...d.querySelectorAll('a')].map(a => (a.getAttribute('href') || '').split('?')[0].split('#')[0]),
-                       copies: [...d.querySelectorAll('[data-copy-text]')].map(b => b.getAttribute('data-copy-text')) };
-            }, where);
-            await page.keyboard.press('Escape');
-            out[where].afterEscape = await page.evaluate((w) => ({ open: document.querySelector(w + ' details').open, focus: document.activeElement === document.querySelector(w + ' summary') }), where);
-          }
+          out.step3 = await state();
           await page.close();
           return out;
         })();
@@ -88,10 +86,10 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   // n55: the mascot toggle on /use-cases (it was tried on /explore, now a redirect to /check)
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage(); watch(page, '/use-cases mascots');
-  await page.goto(base + '/use-cases', { waitUntil: 'networkidle' });
+  await open(page, base + '/use-cases');
   // mascot toggle persists
   await page.click('[data-mascot-toggle]');
-  await page.reload({ waitUntil: 'networkidle' });
+  await reload(page);
   facts.mascotsAfterReload = await page.evaluate(() => document.documentElement.getAttribute('data-mascots'));
   await page.click('[data-mascot-toggle]');
   facts.mascotsAfterToggleBack = await page.evaluate(() => document.documentElement.getAttribute('data-mascots'));
@@ -99,14 +97,14 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   // n55: the theme button: the system's choice first, a click (and Enter) switches, the choice survives a reload
   const tc = await browser.newContext({ viewport: { width: 375, height: 800 }, colorScheme: 'light' });
   const tp = await tc.newPage(); watch(tp, '/ theme');
-  await tp.goto(base + '/', { waitUntil: 'networkidle' });
+  await open(tp, base + '/');
   const themeState = () => tp.evaluate(() => ({ theme: document.documentElement.dataset.theme || null,
     pressed: document.querySelector('[data-theme-toggle]').getAttribute('aria-pressed'),
     bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name=theme-color]').content }));
   facts.themeFirst = await themeState();
   await tp.click('[data-theme-toggle]');
   facts.themeAfterClick = await themeState();
-  await tp.reload({ waitUntil: 'networkidle' });
+  await reload(tp);
   facts.themeAfterReload = await themeState();
   await tp.focus('[data-theme-toggle]'); await tp.keyboard.press('Enter');
   facts.themeAfterEnter = await themeState();
@@ -115,17 +113,17 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   const hp = await hc.newPage(); watch(hp, '/ focus');
   // n59: the maps on /use-cases with reduced motion: drawn at once, nothing animates in
   const ucp = await hc.newPage(); watch(ucp, '/use-cases maps reduced motion');
-  await ucp.goto(base + '/use-cases', { waitUntil: 'networkidle' });
+  await open(ucp, base + '/use-cases');
   facts.ucMapMotion = await ucp.evaluate(() => ({ drawn: document.querySelectorAll('.uc-map .m-edge').length,
     moving: [...document.querySelectorAll('.uc-map *')].filter(el => { const cs = getComputedStyle(el); return cs.animationName && cs.animationName !== 'none'; }).length }));
   // the build cards (on /use-cases/build since n59) with reduced motion: no transition or animation anywhere in the section
   const bp = await hc.newPage(); watch(bp, '/use-cases reduced motion');
-  await bp.goto(base + '/use-cases/build', { waitUntil: 'networkidle' });
+  await open(bp, base + '/use-cases/build');
   facts.buildMotion = await bp.evaluate(() => [...document.querySelectorAll('#build, #build *')].filter(el => {
     const cs = getComputedStyle(el); return parseFloat(cs.transitionDuration) > 0 || (cs.animationName && cs.animationName !== 'none');
   }).length);
   // a visible focus ring on the start page's CTAs
-  await hp.goto(base + '/', { waitUntil: 'networkidle' });
+  await open(hp, base + '/');
   await hp.focus('.hero .ctas a');
   facts.ctaFocusOutline = await hp.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
   await hc.close();
@@ -134,8 +132,9 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   for (const [w, h] of [[375, 667], [1280, 800]]) {
     const ec = await browser.newContext({ viewport: { width: w, height: h } });
     const ep = await ec.newPage(); watch(ep, `/ entry@${w}x${h}`);
-    await ep.goto(base + '/', { waitUntil: 'networkidle' });
-    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => document.getElementById('demo').getBoundingClientRect().height / window.innerHeight);
+    await open(ep, base + '/');
+    // HOME2: the guided demo's card left the home page; null when it is gone
+    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => { const d = document.getElementById('demo'); return d ? d.getBoundingClientRect().height / window.innerHeight : null; });
     await ec.close();
   }
   const ac = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -150,7 +149,7 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   // /docs: the groups and the 'on this page' list; /use-cases: an industry's details open by keyboard
   const dc = await browser.newContext({ viewport: { width: 375, height: 900 } });
   const dp = await dc.newPage(); watch(dp, '/use-cases details');
-  await dp.goto(base + '/use-cases', { waitUntil: 'networkidle' });
+  await open(dp, base + '/use-cases');
   facts.useCaseTasks = await dp.locator('.uc-task').count();
   // n59: a finding under a map is marked on it by keyboard, as on /check, and unmarked by a second Enter
   await dp.focus('#try-retail [data-finding]'); await dp.keyboard.press('Enter');
@@ -165,7 +164,7 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   const sp = await sc.newPage(); watch(sp, '/example/sales-planning');
   const api = async (q) => (await sp.request.get(base + '/example/sales-planning/result.json?' + q)).json();
   const firstTile = async () => parseInt((await sp.textContent('#sp-tiles .sp-tile-value')).replace(/\D/g, ''), 10);
-  await sp.goto(base + '/example/sales-planning', { waitUntil: 'networkidle' });
+  await open(sp, base + '/example/sales-planning');
   facts.salesScopeHiddenFirst = await sp.isHidden('#scope');
   await sp.fill('#sp-q', 'What will our margin be next quarter?'); await sp.click('#sp-ask button[type=submit]');
   facts.salesOtherQuestion = await sp.textContent('#sp-ask-note');
@@ -196,17 +195,18 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   await sp.click('#sp-save');
   const saved = sp.url();
   const sp2 = await sc.newPage(); watch(sp2, '/example/sales-planning reopened');
-  await sp2.goto(saved, { waitUntil: 'networkidle' });
+  await open(sp2, saved);
   facts.salesReopened = await sp2.isVisible('#sp-reopened') && await sp2.textContent('#sp-reopened');
   facts.salesReopenedTotal = parseInt((await sp2.textContent('#sp-tiles .sp-tile-value')).replace(/\D/g, ''), 10);
   facts.salesSavedList = await sp2.textContent('#sp-saved');
   facts.salesChoiceKept = await sp2.isChecked('input[name="link-B-7003"][value="A-103"]');
   await sc.close();
   // n48: the played session at 375 with touch, and at 1280 by mouse and keyboard: a tap shows two links, never pauses
+  // (YT1: the session is on the docs page "What you can ask" now)
   for (const [w, touch] of [[375, true], [1280, false]]) {
     const tc = await browser.newContext({ viewport: { width: w, height: 900 }, hasTouch: touch, isMobile: touch });
-    const tp = await tc.newPage(); watch(tp, '/ session@' + w);
-    await tp.goto(base + '/', { waitUntil: 'networkidle' });
+    const tp = await tc.newPage(); watch(tp, '/docs/get-started/what-you-can-ask session@' + w);
+    await open(tp, base + '/docs/get-started/what-you-can-ask');
     const state = () => tp.evaluate(() => getComputedStyle(document.querySelector('.session-turn')).animationPlayState);
     if (touch) await tp.tap('.session-head'); else await tp.click('.session-head');
     await tp.waitForTimeout(100);
@@ -226,7 +226,7 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
   // builder on /mascots: failure keeps its status, no celebrate pose
   const m = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   const mp = await m.newPage(); watch(mp, '/mascots builder');
-  await mp.goto(base + '/mascots', { waitUntil: 'networkidle' });
+  await open(mp, base + '/mascots');
   const poses = [];
   await mp.exposeFunction('notePose', p => poses.push(p));
   await mp.evaluate(() => { const s = document.querySelector('#m-build svg'); new MutationObserver(() => window.notePose(s.getAttribute('data-pose'))).observe(s, { attributes: true }); });

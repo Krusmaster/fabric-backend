@@ -145,7 +145,7 @@ def site(monkeypatch):
         yield c
 
 
-STEPS = ["tenant-id", "tenant-setting", "consent", "network", "new-item"]
+STEPS = ["tenant-id", "tenant-setting", "consent", "add-workload", "network", "new-item"]   # PV2: add-workload
 
 
 def test_the_pilot_page_lists_the_steps_in_order(site):
@@ -157,7 +157,7 @@ def test_the_pilot_page_lists_the_steps_in_order(site):
     for words in ("Users can see and work with additional workloads not validated by Microsoft",
                   "adminconsent?client_id=853a0cf0-7d35-42b7-b384-26178755a72a", "&lt;your tenant id&gt;",
                   "<code>krusgraph.com</code>", "<code>workload.krusgraph.com</code>", "port 443",
-                  "+ New item → Krusgraph Model", "synthetic", "not affiliated with Microsoft", "hello@krusgraph.test"):
+                  "+ New item → Krusgraph", "synthetic", "not affiliated with Microsoft", "hello@krusgraph.test"):
         assert words in page, words
     assert '<a href="/pilot/fabric">' in site.get("/partners").text
 

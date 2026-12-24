@@ -13,8 +13,8 @@ from fabric_backend import amounts, browser_check, evidence, pages, sap_sample, 
 from fabric_backend.infer import plan
 
 SALES_SLUG, BI_SLUG = "sap-sales-tables-in-fabric", "sap-tables-to-power-bi-report"
-DIR = Path(pages.__file__).parent / "page_templates"
-TEXT = {s: (DIR / f"BLOG-{s}.md").read_text(encoding="utf-8") for s in (SALES_SLUG, BI_SLUG)}
+DIR = Path(pages.__file__).parent / "page_templates" / "blog"                         # BLOG1: the posts' folder
+TEXT = {s: pages.blog_split((DIR / f"{s}.md").read_text(encoding="utf-8"))[1] for s in (SALES_SLUG, BI_SLUG)}
 MODEL_TABLES = ["KNA1", "MARA", "VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP"]
 
 
@@ -107,7 +107,7 @@ def test_the_article_is_served_listed_and_in_the_sitemap_and_llms_txt(client, sl
     path = "/blog/" + slug
     r = client.get(path)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert client.get(path + ".md").content == (DIR / f"BLOG-{slug}.md").read_bytes()
+    assert client.get(path + ".md").text == TEXT[slug]                                # the body after the front matter
     assert f'href="{path}"' in client.get("/blog").text
     assert f"https://krusgraph.test{path}</loc>" in client.get("/sitemap.xml").text
     assert f"https://krusgraph.test{path}.md" in client.get("/llms.txt").text
@@ -163,7 +163,7 @@ def test_sales_article_keys_are_the_plans(measured):
 def test_the_hosted_tools_numbers_are_the_articles(hosted):
     """What a person sees from the connector: the hosted plan also takes a key from the rows for each Z table (K6)."""
     summary = hosted["validate"]["summary"]
-    assert summary == "12 of 12 keys unique, 15 of 19 relationships hold without orphans"
+    assert summary == "Keys: 12 of 12 hold. Links: 15 of 19 hold, 4 fail."               # BL39: counts.summary's sentence
     for md in TEXT.values():
         assert f'`validate_plan` reported "{summary}"' in md
     keys = hosted["plan"]["keys"]
@@ -253,16 +253,19 @@ def test_bi_article_active_and_inactive_are_the_drafts(measured):
     s, p, md = measured["draft"]["summary"], measured["plan"], TEXT[BI_SLUG]
     among = [r for r in p.relationships if r.source in MODEL_TABLES and r.target in MODEL_TABLES]
     assert len(among) == 14 and "the plan has 14 relationships" in md
-    assert (s["relationships_active"], s["relationships_inactive"], s["relationships_not_expressible"]) == (7, 7, 0)
-    assert "The draft keeps 7 active and makes 7 inactive" in md
-    assert "it would close a cycle with VBAP - VBRP - MARA" in [x["why"] for x in s["inactive"] if x["source"] == "VBAP"][0]
+    # BL51: with validate_plan's counts the active set follows them (one filter path between two tables)
+    assert (s["relationships_active"], s["relationships_inactive"], s["relationships_not_expressible"]) == (9, 5, 0)
+    assert "the draft keeps 9 active and makes 5 inactive" in md
+    assert "a filter on KNA1 would reach VBRP two ways" in [x["why"] for x in s["inactive"] if x["source"] == "VBRP"][0]
     to_kna1 = sorted(f"{r.source}.{r.source_cols[1]}" for r in among if r.target == "KNA1")
     assert to_kna1 == ["LIKP.KUNAG", "LIKP.KUNNR", "VBAK.KUNNR", "VBRK.KUNAG", "VBRK.KUNRG"] and "KNA1 is reached by five links" in md
     inactive_kna1 = {x["source"] + "." + x["columns"][0].split("_")[1] for x in s["inactive"] if x["target"] == "KNA1"}
-    assert len(inactive_kna1) == 4 and "VBAK.KUNNR" in inactive_kna1          # the draft did not pick the order's sold-to
+    assert inactive_kna1 == {"LIKP.KUNNR", "VBRK.KUNRG"}                      # one per document stays active
+    assert "The draft keeps VBAK.KUNNR, LIKP.KUNAG and VBRK.KUNAG active" in md
     assert "Decisions to check" in measured["draft"]["parts"]["README.generated.md"]
     cal = s["date_table"]
-    assert cal["marked_as_date_table"] and [x["fact"] for x in cal["related"] if x["active"]] == ["VBAK"]
+    assert cal["marked_as_date_table"] and [x["fact"] for x in cal["related"] if x["active"]] == ["VBAK", "LIKP", "VBRK"]
+    assert "VBAK.ERDAT, LIKP.ERDAT and VBRK.ERDAT are active" in md
     assert len(cal["related"]) == 6 and all(x["column"] == "ERDAT" for x in cal["related"])
 
 

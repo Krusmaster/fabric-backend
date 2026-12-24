@@ -1,7 +1,7 @@
 # Running the Krusgraph workload in Fabric (development, phase 1)
 
 Round n166, 8 November 2026. These are the founder's steps for the first run of the workload in `workload/`: in a
-Fabric workspace, **+ New item** offers **Krusgraph Model**; creating one opens our editor inside Fabric, where you
+Fabric workspace, **+ New item** offers **Krusgraph**; creating one opens our editor inside Fabric, where you
 choose a lakehouse, review keys and relationships, see a dry run and create an API for GraphQL.
 
 Nothing in this round was created, registered or changed in Entra, Azure or Fabric. Every step below is yours, on
@@ -97,7 +97,10 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
 2. **Manifest**: set `"requestedAccessTokenVersion": 2` (in the `api` section; older manifests call it
    `accessTokenAcceptedVersion`). Our server accepts version 2 tokens only, as it does for the MCP app.
 3. **API permissions → Add a permission**, delegated: Power BI Service (Fabric) `Workspace.Read.All`,
-   `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names) and `Lakehouse.Read.All`; Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
+   `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names), `Lakehouse.Read.All` and, since
+   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in, section 20, and, when Archive is
+   switched on, moves Krusgraph's own items into `_Archive` and back; nothing is deleted);
+   Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
    covers all of them; no Execute permission is ever needed.
@@ -165,9 +168,9 @@ pwsh ./scripts/Run/StartDevGateway.ps1              # terminal 3: registers Org.
 `StartDevGateway.ps1` first builds the manifest package with `nuget` (on macOS and Linux the kit runs it with `mono`). Keep the three terminals (our server, dev
 server, DevGateway) open while you work.
 
-## 6. In Fabric: + New item → Krusgraph Model
+## 6. In Fabric: + New item → Krusgraph
 
-Open the workspace from step 2 in `app.fabric.microsoft.com`, choose **+ New item**, and look for **Krusgraph Model**.
+Open the workspace from step 2 in `app.fabric.microsoft.com`, choose **+ New item**, and look for **Krusgraph**.
 Fabric's own create dialog asks for a name (e.g. `shop_model`); that is the only way the item is created.
 
 What you should see, view by view:
@@ -175,7 +178,7 @@ What you should see, view by view:
 | View | What is there | What to check |
 | --- | --- | --- |
 | Empty state | "Choose a lakehouse", the button **Choose lakehouse** (Fabric's own picker), a **Schema** field (`dbo` by default) and **Find keys and relationships**. Ribbon: one tab, **Home**, with Save and Choose source. | Pick `shop_lh`, set the schema to `shop`. |
-| Review | The lakehouse and schema as the title; one line with the numbers the engine returned (keys, relationships, open, proposed, accepted, rejected); open questions; then the list: open items first, each with a **K** or **R** pill and its rule (K0–K5, R0–R5, confirmed), **Accept** and **Reject**. Ribbon: Save, Refresh plan, Next, Back. | The seven shop tables' keys and relationships, e.g. `orders.customer_id → customers.customer_id`. Reject one relationship. Save. |
+| Review | The lakehouse and schema as the title; one line with the numbers the engine returned (keys, relationships, open, proposed, accepted, rejected); open questions; then the list: open items first, each with a **K** or **R** pill and its rule (K0–K6, R0–R6, confirmed), **Accept** and **Reject**. Ribbon: Save, Refresh plan, Next, Back. | The seven shop tables' keys and relationships, e.g. `orders.customer_id → customers.customer_id`. Reject one relationship. Save. |
 | Choose outputs | **API for GraphQL** ticked, its name (`shop_lh_api` by default); Semantic model, Report, Pipeline, Ontology and Data agent shown as "(later)" and disabled. | Keep the name or change it (letters, digits, underscores). **Preview**. |
 | Preview (dry run) | "Dry run: create shop_lh_api"; what changes (counts per kind); the checks that passed; what was left out because of your review; "Not checked: validate_plan…". Nothing has been written yet. | The relationship you rejected is listed as left out. |
 | Result | The GraphQL endpoint, the created item's type, name and id, and the steps still left in the portal (introspection, permissions). **Open item** opens the API. | This is the first real creating call: approve it yourself (checklist step 8). |
@@ -183,14 +186,14 @@ What you should see, view by view:
 Close the item and open it again: the editor re-plans with the saved `review.json` as the previous review, so your
 Accept and Reject decisions are still there.
 
-**Check on the first run:** how the Krusgraph Model appears in Fabric's **lineage** view. No page the study read says how
+**Check on the first run:** how the Krusgraph item appears in Fabric's **lineage** view. No page the study read says how
 a workload declares lineage; the created API's id is saved in the item's `outputs.json` and the API names the lakehouse in
 its own definition. Note what lineage shows.
 
 ## 7. Removing it again
 
-1. In the workspace, delete the Krusgraph Model item(s) and the API for GraphQL item you created.
-2. Stop DevGateway (Ctrl+C in its terminal): Fabric no longer shows Org.Krusgraph or **Krusgraph Model** under
+1. In the workspace, delete the Krusgraph item(s) and the API for GraphQL item you created.
+2. Stop DevGateway (Ctrl+C in its terminal): Fabric no longer shows Org.Krusgraph or **Krusgraph** under
    **+ New item**. Stop the dev server and our server.
 3. Turn off Fabric Developer Mode, and the three tenant settings if nothing else needs them.
 4. In the Entra admin centre, delete the app **Krusgraph workload (dev)** (App registrations → the app → Delete), and
@@ -376,7 +379,7 @@ Model**. The editor now loads from `https://workload.krusgraph.com`; the views a
 **Check on the first run:** where the activation control sits and whether the upload asks for capacities or workspaces
 to enable the workload for; note the screens.
 
-*Undo:* in the same place, deactivate the version and remove the workload; delete the Krusgraph Model items first
+*Undo:* in the same place, deactivate the version and remove the workload; delete the Krusgraph items first
 (section 7, step 1). An `Org.` name reserves nothing.
 
 ### 6. After each deploy: a new package version
@@ -448,8 +451,10 @@ editor's unit tests (`buildWords.test.ts`, `dataFlow.test.ts`). In this order:
    | Data agent | `DataAgent.ReadWrite.All` | `Item.ReadWrite.All` |
    | App (Rayfin, preview), n181 | `Item.ReadWrite.All` (Create App Backend; the package path needs none) | |
    | App preflight, optional (n181) | `Tenant.Read.All` (reads "Enable Fabric App Items (preview)"; only a Fabric administrator's sign-in can) | |
+   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph creates folders with it and, when Archive is switched on, moves its own items into `_Archive` and back with Items - Move Item, deleting nothing, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
+   | Schema shortcuts of several lakehouses, MLB2 (Create the shortcuts) | `OneLake.ReadWrite.All` (OneLake Shortcuts - Create Shortcut; without it Create the shortcuts answers `kind: consent` and its dry run still works) | |
 
-   If step 3.3 already granted `Item.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
+   If step 3.3 already granted `Item.ReadWrite.All` and `Workspace.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
    `Item.Execute.All` or `Lakehouse.Execute.All`: the item never runs a notebook on its own. Since n185 the pipeline's
    **Run once** and **Schedule** need `DataPipeline.Execute.All` (step 14). Add it only if you want those two choices;
    without it they are shown disabled and nothing runs. After the consent, reload the Fabric tab so the editor signs in
@@ -781,7 +786,7 @@ the model refreshed by Create). Checked by `app/items/ModelItem/createWords.test
 - **The App card** says "Empty App item created; its pages and connector come from the package and commands below", and
   the commands are under "Still to do (in a terminal with Node, e.g. Azure Cloud Shell)".
 - **A clear finish.** When every chosen output has its answer: a banner, "Done: 9 of 9 created in demo" (green; the name
-  is the Krusgraph Model item's, as the editor does not know the workspace's name) or "Done with problems: 7 of 9
+  is the Krusgraph item's, as the editor does not know the workspace's name) or "Done with problems: 7 of 9
   created, 2 failed" (red, amber when outputs only wait for a choice), with each reason; Onto and Builder celebrate when
   the mascots are on and every output is done (they hop only under `prefers-reduced-motion: no-preference`; with the
   mascots off no figure is drawn). Each card's title has a mark: green created, amber created with a step still to do
@@ -798,12 +803,12 @@ the model refreshed by Create). Checked by `app/items/ModelItem/createWords.test
    --dry-run`, then `bash deploy/krusgraph.sh --update` (the editor at workload.krusgraph.com).
 2. **Upload a new package version**: `bash workload/scripts/build-package --name Org.Krusgraph --frontend-app-id
    853a0cf0-7d35-42b7-b384-26178755a72a`, then Govern → Workloads → Upload → Activate (step 6.2 to 6.4).
-3. **Check**: open a Krusgraph Model, *Choose what to build* shows an icon left of each output; Preview and Create
+3. **Check**: open a Krusgraph item, *Choose what to build* shows an icon left of each output; Preview and Create
    cards show the same; *About and notices* opens with the trademark line; a new Model on `demo_lh` proposes
    `demo_lh_api`. Create counts "n of 9 created" while it runs, ends with the banner, marks, *Next* and *Keep it up to
    date*, and shows them again when the item is reopened.
 
-**Round WB11 (18 November 2026): the same icons beside every Fabric item type the editor names.** Gustav: "kan vi
+**Round WB11 (18 November 2026): the same icons beside every Fabric item type the editor names.** The founder: "kan vi
 lägga in fler Microsoft-loggor för de items man kan välja att skapa?" Checked by `app/items/ModelItem/wb11Icons.test.tsx`
 (`npm test`, with snapshots), `tests/test_wb11_item_icons.py` and flows 8 and 22 of `workload/scripts/e2e/run.js`
 (Chromium on the doubles); nothing ran in Fabric.
@@ -840,7 +845,7 @@ lägga in fler Microsoft-loggor för de items man kan välja att skapa?" Checked
 - **Size.** The editor's JavaScript grows by about 1.2 KB gzipped (measured on the e2e bundle); the five new SVGs are
   15 KB together, fetched only where shown and cached.
 - **For the founder.** No package upload: the manifest is unchanged, and the editor is part of the image that the
-  Deploy workflow builds. In Fabric, open a Krusgraph Model after the deploy and look at *Next, with other Fabric
+  Deploy workflow builds. In Fabric, open a Krusgraph item after the deploy and look at *Next, with other Fabric
   workloads*, the Data product page and *Choose source*.
 
 ### 14. Round n185: Run once and Schedule on the pipeline, the data agent's layer and publishing
@@ -888,7 +893,7 @@ round ran against Fabric. It is checked by `tests/test_n185_pipeline_jobs.py`, `
 **Keep it up to date** now reads:
 - **Data changes:** the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric). When
   Create set the schedule, the line names it ("runs on its schedule, daily at 06:00 Europe/Stockholm").
-- **Tables or columns change:** open this Krusgraph Model item again, choose *Check against the rows again*, and Create
+- **Tables or columns change:** open this Krusgraph item again, choose *Check against the rows again*, and Create
   shows what is out of date with Update or a new name.
 
 **For the founder.**
@@ -921,7 +926,7 @@ round ran against Fabric. It is checked by `tests/test_n185_pipeline_jobs.py`, `
 The founder's live Create of 10 November 2026 (Demo5, desktop) built 7 of 9: the semantic model hit Fabric's
 long-running-operation wait, the report got "No answer from the Krusgraph engine after 230 s", on a phone five steps
 failed with "Failed to fetch", and an item Fabric finished after the wait (demo_lh_model4) was refused as "not built by
-this Krusgraph Model". The 230 s was the editor's own wait (`BUILD_WAIT_MS`), set just under the 240-second request
+this Krusgraph item". The 230 s was the editor's own wait (`BUILD_WAIT_MS`), set just under the 240-second request
 timeout of Azure Container Apps' ingress, where `deploy/krusgraph.sh` (`deploy/azure_containerapp.py`) runs the engine;
 it is not an App Service timeout. Since n197:
 
@@ -1074,7 +1079,11 @@ own CSS with Fluent's tokens), `productWords.ts` (the words and rules), the engi
   (when, by whom).
 - **Update.** *Check against the rows again* runs `/check`, then a dry run of every output, and lists each as up to
   date, out of date (Update: the dry run, then `confirm_update`, as n180), not in the workspace, or not checked. An App
-  is never updated in place: a new name, as today.
+  is never updated in place: a new name, as today. Round SD1: a semantic model's Update dry run lists, under its row and
+  above *Update … in Fabric*, the diff against the model in Fabric (`create_semantic_model`'s `diff`, `diff_summary`,
+  `diff_state`): its one line, then added, changed and removed, with what the update removes marked and items added
+  outside Krusgraph called out (`modelDiff.ts`, `ModelDiffList.tsx`; the same list on a model's output card). Unit-tested
+  with a test double for Fabric; not run against Fabric yet.
 - **Retire.** Per chosen item, or the whole data product when none is chosen. *Turn off* removes only the schedules
   Krusgraph made (ids in outputs.json and the pipeline's description; Delete schedule, `DataPipeline.ReadWrite.All` or
   `Item.ReadWrite.All`) and says that no API unpublishes a data agent. *Delete from Fabric* is a dry run listing exactly
@@ -1087,7 +1096,8 @@ own CSS with Fluent's tokens), `productWords.ts` (the words and rules), the engi
   offered for deletion). Adopt (same plan id only; recorded with `adopted_at`, `adopted_by`) or Delete (the same dry run
   and typed name).
 - **Tests.** `tests/test_n198_product_page.py` (engine and route), `productWords.test.ts`, `dataProductPage.test.ts`
-  (renders the page in nine states into `tests/fixtures/n198/`; stale files fail it: `N198_WRITE=1 npm test`), and
+  (renders the page in ten states into `tests/fixtures/n198/`, `update-diff` added by SD1; stale files fail it:
+  `N198_WRITE=1 npm test`), `sd1ModelDiff.test.tsx`, and
   `tests/test_n198_browser.py` (Chromium at 375 and 1280 px, light and dark, by keyboard).
 - **Not verified against Fabric.** None of the calls has run against a live workspace yet (fake Fabric only). The editor
   changed: a new workload package is needed.
@@ -1099,7 +1109,7 @@ publisher's tenant (`docs/GUEST-TRIAL.md`). Nothing here was run against a live 
 
 - **The dry run predicts Create.** One decision for both (`workload_api.existing_decision`), and every card carries
   `decision` {action, words} (`decision_of`): *skip* "already built from this plan, will be skipped" (also for items
-  another Krusgraph Model item built from the same plan), *choose* (built from another plan or plan unknown: Create
+  another Krusgraph item built from the same plan), *choose* (built from another plan or plan unknown: Create
   writes nothing and asks Update or a new name), *refuse* (an item someone else made, n207's rule; red only here),
   *update* and *create* only where Create writes. The editor's dry run sends outputs.json's `pending` too, so it adopts
   what Create adopts. Most of this was already right since n197 (4033655); what was left was the dry run's title and
@@ -1126,18 +1136,18 @@ The editor changed (it is served by the container app, so a redeploy brings it);
 
 ### 19. Round n221: where the outputs are built, and the row check in silver
 
-The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph Model item in a new workspace
-(demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
+The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph item in a new workspace
+(demo_build) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
 built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Every output went to the source's workspace.
 
 - **Build in: this item's workspace (default) / the source's workspace.** A choice at the top of Choose what to build
   (`buildPlace.ts`, saved in source.json as `buildIn`). The editor sends `target.workspace` (the Model item's own
   workspace, or the source's) with every request; `workload_api.build_place` answers `build_in` {workspace_id, name,
-  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_Sandvik (this item's
+  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_build (this item's
   workspace; the source demo_lh is read from its own workspace)." An item that sits in its source's workspace builds
   there, as before.
 - **Already built from this plan, per workspace.** The items are looked up, adopted (n207's rules) and marked in the
-  build's workspace only, so items in demo do not make a Model in demo_Sandvik skip its own outputs.
+  build's workspace only, so items in demo do not make a Model in demo_build skip its own outputs.
 - **Reading across workspaces.** In another workspace than the source's, the silver notebook, the gold views and the
   pipeline's check are attached to a lakehouse of the build's workspace (their default lakehouse) and the silver notebook
   reads the source's Delta tables by their OneLake path, `abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<item>/Tables/...`
@@ -1169,13 +1179,187 @@ built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Ever
   keeps every row as n208 says. The plan's identity does not change (the key's rule is the same), so nothing built from
   it is "built from another plan".
 
-`tests/test_n221_build_in.py` (a build in demo_Sandvik next to demo with the test doubles, the lakehouse made once, the
+`tests/test_n221_build_in.py` (a build in demo_build next to demo with the test doubles, the lakehouse made once, the
 row check into silver) and `buildPlace.test.ts`. Nothing here was run against a live workspace. The editor changed (a
 redeploy brings it); the workload manifest did not, so no new package is needed.
 
+### 20. Round FOLDER1: one folder per Krusgraph item
+
+A tester's suggestion, the owner's design (18 December 2026): what a Krusgraph item builds goes in a workspace folder
+named after the item. The item Krusgraph1 builds into the folder Krusgraph1 at the top of the build's workspace (n221:
+this item's workspace by default); the Krusgraph item itself stays where it is.
+
+- **What goes in it.** Every item the build creates whose Fabric create call takes `folderId` (Learn, read 18 December
+  2026): the silver and gold notebooks, the pipeline and its notebooks, the semantic model, the report, the API for
+  GraphQL, the data agent, the App (preview) and a lakehouse Create makes for silver and gold. **The ontology stays at
+  the top of the workspace**: Create Ontology takes no folder, and its card says so. Krusgraph does not move it
+  afterwards (Items - Move Item needs `Workspace.ReadWrite.All`); you can move it in Fabric.
+- **Find or create.** The editor sends `folder: {name, id}` with the dry run and each Create step: the item's display
+  name, and the folder id outputs.json keeps (`outputs.folder`). The engine (`fabric_backend/folders.py`) uses the folder
+  of that id when it still exists (so a renamed item keeps its folder; the folder is never renamed), else a folder of
+  exactly that name at the top of the workspace (List Folders, `recursive=false`), else creates it (Create Folder,
+  preview). Create finds or makes it on the step's first item create, so a step that only finds what is already built
+  makes no empty folder. One lock per workspace and name in the process, and Fabric's `FolderDisplayNameAlreadyInUse`
+  answered by reading the folders again: never a second folder of the same name.
+- **The name.** Fabric's folder name requirements: control characters removed, each of `~ " # . & * : < > ? / { | }`
+  replaced by `_`, spaces trimmed, at most 255 characters, and a reserved name (`$recycle.bin`, `recycled`, `recycler`)
+  or an empty one gets "Krusgraph" in front (`folders.NAME_RULE`).
+- **The dry run** says it on its first line, after where the outputs are built: "Create makes the folder Krusgraph1 and
+  puts the items in it." or "Create puts the items in the folder Krusgraph1 (exists)." It reads only.
+- **The permission.** Create Folder needs `Workspace.ReadWrite.All`. The owner approved it in chat on 18 December 2026:
+  the workload app asks for it (`access.WORKLOAD_ONLY`; step 3.3 and the table in step 7), and Krusgraph uses it only to
+  create folders (this one, and `_Archive` when Archive is switched on) and, with Archive on, to move its own items into
+  `_Archive` and back; it deletes nothing and never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
+  (it allows changing workspaces, within the signed-in person's own workspace role), which is why /it and
+  `docs/SCOPES.md` say so. The hosted MCP app does not ask for it (`access.NOT_REQUESTED`). An organisation that
+  consented before 18 December 2026 grants admin consent for the workload app again (the admin consent link in
+  `docs/PILOT-ONBOARDING.md`, Path B step 4). Until then its tokens lack the permission and Create still works: a folder
+  of the item's name that someone made in Fabric is found and used (listing needs only `Workspace.Read.All`); when there
+  is none, the items go to the top of the workspace as before, and the answer says why and what to do (error, kind
+  `consent`, hint). A refused or failed folder create does the same with Fabric's reason. Nothing already built is
+  moved, renamed or deleted.
+- **Unchanged.** The MCP tools, the guided chat at `/app` and the editor's other routes (starter, demos, analyses) send
+  no folder: their items go to the top of the workspace as before.
+- **Logs.** `folder_created`, `folder_reused` (`how`: stored_id, name) and `folder_skipped` (`kind`), with the request's
+  `cid` and the folder id; never a name.
+
+To try it in Fabric (not run against a live workspace here):
+
+1. In a workspace, + New item → Krusgraph, name it Krusgraph1; pick the source, Find keys, Check, choose outputs.
+2. Dry run: the first line names the folder Krusgraph1 ("Create makes the folder ..."), or says why the items go to the
+   top of the workspace (when the tenant has not consented to `Workspace.ReadWrite.All` yet, the dry run says so; make a
+   folder Krusgraph1 at the top of the workspace by hand and run the dry run again: it says "(exists)").
+3. Create: the workspace shows the folder Krusgraph1 with the notebooks, the pipeline, the semantic model, the report and
+   the other outputs in it; the ontology (when chosen) is at the top of the workspace and its card says why.
+4. Create again: no second folder. Rename the Krusgraph item and Create again: the items still go to the folder
+   Krusgraph1.
+
+`tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
+`folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
+
+**Round FOLD2 (23 December 2026): a Create's items at the top of the workspace.** A live test reported every item of an
+editor Create at the top of the workspace, not in the item's folder, and the result did not say why (UX1 now shows the
+folder line). Every create call of the editor's Create carries `folderId` when the folder was found or made
+(`tests/test_fold2_folder_root.py` sends the steps one by one, as the editor does). When the folder line says "The items
+go to the top of the workspace", its reason is one of: the sign-in lacks `Workspace.ReadWrite.All` and there is no folder
+of the item's name yet (kind `consent`; the tenant consented before 18 December 2026), Fabric refused the folder create
+(its error code, such as `InvalidFolderDisplayName`, `TooManyFolders` or `WorkspaceNotSupported`, and a hint), or the
+folders could not be read. The server log of that Create has `folder_skipped` with the kind. Three fixes, no switch:
+
+- **Each step reuses the folder id.** The editor read its request once when Create started, so the later steps sent the
+  folder's name only and each looked the folder up again; a listing that did not show the folder made a moment before
+  sent that step to the 409 path. Every later step now sends the id the earlier step answered with
+  (`folderStep.ts`); the engine checks it still exists (Get Folder) and falls back to the name.
+- **A name taken in another letter case.** Learn says a folder name is unique among the folders of one parent but not
+  whether letter case counts. When Fabric answers `FolderDisplayNameAlreadyInUse` and no folder has exactly the name, the
+  folder whose name differs only in case is used (`folders.same_name`), not the top of the workspace. Before Fabric says
+  the name is taken, letter case alone never picks a folder.
+- **The ontology step says it.** A step that makes only the ontology never looked the folder up (Create Ontology takes
+  none), so its card had no note. It now reads the folder (read only, never made for a note) and the card says the
+  ontology is at the top of the workspace when the folder exists or would be made.
+
+What cannot go in the folder: the ontology (Create Ontology takes no `folderId`), and items that Fabric makes by itself
+next to an item Krusgraph creates (for example a lakehouse's SQL analytics endpoint): Krusgraph's calls do not create
+them, and Learn does not say where they go. Not run in a Fabric tenant.
+
+### 21. Round LC3: the Lifecycle tab
+
+The ribbon's **Lifecycle** (once anything was built) opens the Lifecycle record that /app's Lifecycle view writes, with
+the same rules (`docs/PIPELINE-CARE.md` "The Lifecycle tab in the Krusgraph item", `docs/LIFECYCLE-DESIGN.md`
+section 5.5). Files: `LifecycleView.tsx` (the tab), `lifecycleWords.ts` (the words and rules), `engineClient.lifecycle`,
+and `POST /workload/v1/lifecycle` (`workload_api.lifecycle_request`, `run_lifecycle`), which reuses `lifecycle.py` and
+`guided_care.py`.
+
+- **Actions.** `view`, `approve_preview`, `approve_confirm`, `approve_item`, `approve_state`, `reject`, `undo_preview`,
+  `undo_confirm`, `versions`. Only `approve_confirm`, `approve_item`, `reject` and `undo_confirm` write, each after the
+  tab's own dialog and confirm; Approve's reason is required.
+- **Who.** The person comes from the sign-in token; a person and item pair has its own state, so a token prepared for
+  one person or item is stale for another. An item the person cannot read answers not found.
+- **Consent.** Without Azure Storage user_impersonation the tab shows the consent message with the steps in Entra and
+  keeps the record in the server's memory for that person and item (two hours at most).
+- **Tests.** `tests/test_lc3_lifecycle_tab.py` (route, access and the key migration) and `lc3Lifecycle.test.tsx`.
+- **Not run against Fabric.** Fake Fabric and an in-memory OneLake only. The editor changed: a new workload package is
+  needed; the manifest did not change.
+
+### 22. Round PRESCAN1: the names pass and Suggested data products (off by default)
+
+Round 1 of the pre-scan, behind the operator switch `KRUSGRAPH_PRESCAN=1` (off by default). Off, the engine has no
+`/workload/v1/scan` route, `/access` answers as before, the editor shows the Choose source screen as before and an item
+is saved with the same parts as before. Files: `fabric_backend/prescan.py` (the pass), `PrescanView.tsx` and
+`prescanWords.ts` (the screen), `engineClient.scan`, and `scan.json` in `ModelItemDefinition.ts`.
+
+- **When it runs.** Only in an item without a source, when the person opens it: the editor shows the line "Reading the
+  names of the tables in this workspace…" with a Stop, then one card per suggestion. Nothing runs with nobody signed in,
+  on a schedule, or before the item is opened.
+- **What is read.** As the signed-in person, with the same delegated tokens as the review: one listing of the items in
+  the item's own workspace; per source (at most 10 per pass, in name order) the source by its id, its schemas with their
+  table counts, and per schema the two metadata queries of the review (`INFORMATION_SCHEMA.COLUMNS` and the declared
+  keys). At most 300 tables per pass; **Read more** reads the next sources. A schema that does not fit in what is left
+  of a pass is listed as not read, never cut in half. No row is read or counted: the plan is made from names alone
+  (`infer.plan` without a connection), so only the name rules and the knowledge packs run; R5 and every check against
+  the rows wait for the person's Check, as before. Queries on catalog views run on the workspace's capacity like any
+  other query of the SQL analytics endpoint ("Queries on system catalog views and dynamic management views are billable
+  queries", [Warehouse consumption and utilization](https://learn.microsoft.com/en-us/fabric/data-warehouse/usage-reporting)).
+- **The cards.** The groups are `suggest_products` (`domains.data_products`), the catalog names `data_product_match.suggest`,
+  ranked by fixed rules, no score: what the rows hold (a names pass counts nothing, so every card says "by name only, not
+  counted"), catalog fit, an amount or quantity column to sum, fewer open items (doubled-total risks by name, tables
+  without a key, ambiguous columns), more linked tables, then the name. Each card shows its tables, the keys found by the
+  name rules with their rule ids, and its open items. **Plan this** makes the card's source and schema the item's source,
+  ticks the suggestion (outputs.json `products`) and starts the review the existing way; the check against the rows is
+  not started by it.
+- **What is stored, and where.** `scan.json`, a part of the item's definition in the customer's workspace (next to
+  outputs.json; it goes wherever the definition goes, Git integration included): per source its name, id, type, the time
+  it was read, per schema the table names with column counts, key columns with their rule, links with their rule, table
+  and schema fingerprints, and the suggestions. Never a row value. Nothing of it is kept on Krusgraph's side. Opening the
+  item never writes without a click: the pass read on open is kept in the browser's memory, and scan.json is saved with
+  Plan this or after Read more.
+- **Who sees it.** Every answer, also the one that shows a saved scan.json again, keeps only the sources the person's own
+  listing of the workspace has; others are left out and counted ("left out because your sign-in cannot open them").
+- **Stale.** A source read again with another schema fingerprint says what changed (tables added, removed, changed)
+  and its suggestions are replaced.
+- **/app.** Not in round 1: the guided chat has no names pass yet.
+- **Tests.** `tests/test_prescan1_names_pass.py` (off and on, metadata queries only, the limits, access, fingerprints,
+  the route) and `prescan1.test.tsx` (the editor with the engine mocked).
+- **Not run against Fabric.** Faked Fabric and SQL endpoint only (`docs/LIVE-TEST.md`). The editor changed: a new package
+  is needed; the manifest did not change.
+
+### 23. Round DUP1: the engine refuses a second Create while an earlier one runs (off by default)
+
+POL2 made the editor read the item's operations before Create and wait while a step of an earlier Create still runs.
+That does not cover a Create that reaches the engine another way: a second browser tab, an editor older than POL2, or a
+direct caller of `POST /workload/v1/build`. With the operator switch `KRUSGRAPH_DUP1=1` (off by default; off, every
+answer is as before) the engine makes the same check itself (`fabric_backend/create_guard.py`).
+
+- **What is checked.** A Create step: `/build` with `dry_run` false and an `item_id` (`refresh_only` and `select_tables`
+  are not a Create and are left alone; a request without `item_id` cannot be tied to an item and is not checked). The
+  item's latest Create is read from the operation store, the records `POST /workload/v1/operation {item_id}` answers. A
+  step is still running when its state is `running`, `waiting_capacity` or `pending_fabric` and it started less than
+  **two hours** ago (`WINDOW`). One step runs at most about an hour (twenty minutes of capacity waits, two Fabric
+  follows of twenty minutes each), so two hours never cuts a real step short, and a record left `running` by a stopped
+  engine does not hold the item for longer; a step without a heartbeat for 120 s is `lost` and does not hold it at all.
+- **What is refused.** Another Create (another `create_id`, or none) while a step runs, or the same output of the same
+  Create again. Nothing is sent to Fabric. The answer is HTTP 409 with `kind: earlier_create_running`, words naming the
+  step and when it started, a hint, and `earlier` (the latest Create's `create_id` and its running steps with their
+  `operation_id`). The editor shows POL2's prompt "An earlier Create may still be running" for it, with Check and
+  Continue, rather than an error card.
+- **What goes on.** The other steps of the same Create (its own `create_id`): what one Create sends side by side and
+  what POL2's Continue sends. A caller that does not know the earlier `create_id` may send `continue_create: true`: the
+  step is then taken as part of the earlier Create; when its output is the one still running, nothing is sent and the
+  answer (HTTP 202) is that step's operation (`continued`, `operation_id`), to be read with `POST /workload/v1/operation`.
+- **Two requests at the same moment.** The check and a claim on the item are made under one lock per sign-in and item;
+  the claim stays until the step's operation is recorded (background) or answered (synchronous). Of two requests, one
+  goes on.
+- **Not covered.** Several engine replicas: the store is shared, but the moment between check and record is not locked
+  across replicas, so two requests landing on two replicas at the same moment can both go on. Two different people
+  creating the same item: operations are kept per sign-in. The MCP create tools (`create_backend` and the others): they
+  do not go through `/build` and know no Krusgraph item; their own `check` reads a started create.
+- **Tests.** `tests/test_dup1_create_guard.py` (switch off, a running step refused with nothing sent, an ended step,
+  a step past the window, Continue and `continue_create`, two requests at the same moment) and `dup1EngineGuard.test.tsx`
+  (the editor with the engine mocked). Not run in Fabric (`docs/LIVE-TEST.md`).
+
 ## Save to lakehouse Files
 
-Round WB14 (issue #108; Gustav's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file
+Round WB14 (issue #108; the founder's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file
 (the draw.io map and data flow, the Data Science notebook, the catalog's handover files and `contracts/*.odcs.yaml`, the
 App package, `EDIT-WITH-AI.md`) the editor can offer **Save to lakehouse Files**: the file goes to
 `Files/krusgraph/<item name>/<file>` in the lakehouse the item already targets, written by the editor through OneLake's
@@ -1194,7 +1378,7 @@ DFS API (`https://onelake.dfs.fabric.microsoft.com`) as the signed-in person, wi
 
 Code: `workload/Workload/app/items/ModelItem/onelakeSave.ts` (the path, the requests, the outcomes) and
 `SaveToLakehouse` in `fileOffer.tsx`; tests `onelakeSave.test.tsx`, `tests/test_wb14_onelake_save.py`, e2e flow 24.
-The permission to add, Gustav's click-list in Entra, how to switch it on, test on demo / demo_lh and switch it off or
+The permission to add, the founder's click-list in Entra, how to switch it on, test on demo / demo_lh and switch it off or
 revoke it: [`docs/ONELAKE-SAVE-SETUP.md`](ONELAKE-SAVE-SETUP.md). Not yet run against Fabric.
 
 ## Recommended analyses
@@ -1231,7 +1415,7 @@ yet run against Fabric.
 
 | You see | Likely cause |
 | --- | --- |
-| **Krusgraph Model** is not under + New item | DevGateway not running, Developer Mode off, a tenant setting off, or the wrong workspace id in `SetupDevEnvironment.ps1`. |
+| **Krusgraph** is not under + New item | DevGateway not running, Developer Mode off, a tenant setting off, or the wrong workspace id in `SetupDevEnvironment.ps1`. |
 | The editor stays blank | The dev server is not running on port 60006, or the browser blocks `http://localhost` inside the iframe. |
 | "sign-in required" or "invalid token" | The scope in `.env.dev` does not match the exposed scope, the token is version 1 (step 3.2), or the audience in `KRUSGRAPH_WORKLOAD_APP_ID_URI` differs from the app's. |
 | "on-behalf-of failed" | The secret is wrong or expired, or the permissions of step 3.3 lack admin consent. |
@@ -1239,7 +1423,7 @@ yet run against Fabric.
 | `kind: would_remove` on Create | An API of that name exists and the update would drop relationships it has. Choose another name in phase 1. |
 | `kind: consent` on a card (n174) | The workload app lacks the delegated permission the card names: Hosted, step 7.1, then reload the Fabric tab. |
 | `kind: already_exists` on a card (n174) | An item of that name exists and this Model did not build it, or it is a report. Choose another name. |
-| **Krusgraph Model keeps loading** in Fabric (n175), or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A corporate web filter blocks a domain it does not know yet (seen live on 9 November 2026; the server supports TLS 1.2 and 1.3). Ask IT to allow `workload.krusgraph.com` and `krusgraph.com` on port 443, TLS 1.2 or later: the site's [/it#network](https://krusgraph.com/it#network) says what each is for. |
+| **Krusgraph keeps loading** in Fabric (n175), or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A corporate web filter blocks a domain it does not know yet (seen live on 9 November 2026; the server supports TLS 1.2 and 1.3). Ask IT to allow `workload.krusgraph.com` and `krusgraph.com` on port 443, TLS 1.2 or later: the site's [/it#network](https://krusgraph.com/it#network) says what each is for. |
 | `Invalid object name 'Shop.addresses'` (42S02) on Check against the rows, or one link fewer than expected | Before n175: the schema was typed in another case than the lakehouse's (`Shop` for `shop`). Since n175 the engine uses the metadata's spelling everywhere and says so (`schema_used`, a notification in the editor). |
 | "Failed to fetch" at the top after Create (before n179) | One request carried every output and the browser lost its answer while the server went on (Hosted, step 9). Since n179 each output is its own request; a lost one says "no answer yet" on its card. Reopen in a minute and choose Create again: what was built is skipped. |
 | A card says "built from a different plan" or "plan unknown" (n180) | The item of that name was built from another plan (schema spelling, links) or before plans were recorded. Nothing was written. Choose Update (a dry run first) or a new name on the card. |
@@ -1254,7 +1438,7 @@ yet run against Fabric.
 | --- | --- |
 | `workload/` | Fork of `microsoft/fabric-extensibility-toolkit` at commit `dacab1b` (MIT; `workload/LICENSE`) with the HelloWorld item renamed to the Model item |
 | `workload/Workload/app/items/ModelItem/` | The editor, the item definition (`review.json`, `source.json`, `outputs.json`, `item.json`, all version 1) and its unit tests |
-| `workload/Workload/Manifest/items/ModelItem/` | The item manifest: type `{{WORKLOAD_NAME}}.Model`, display name "Krusgraph Model" |
+| `workload/Workload/Manifest/items/ModelItem/` | The item manifest: type `{{WORKLOAD_NAME}}.Model`, display name "Krusgraph" |
 | `fabric_backend/workload_api.py` | The engine API: `POST /workload/v1/review`, `/check` (n173) and `/build` (n174: every output, dry run by default) |
 | `fabric_backend/entra.py` (`WorkloadConfig`) | The workload app's separate audience |
 | `tests/test_workload_api.py` | Audience, routes on and off, CORS and frame-ancestors, the review and build answers on the shop schema |

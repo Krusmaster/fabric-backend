@@ -1,0 +1,39 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:02.650
+What is an ontology?
+
+00:00:02.740 --> 00:00:06.590
+It gives your tables and
+relationships business names.
+
+00:00:06.700 --> 00:00:10.080
+Each table becomes an
+entity type with a key;
+
+00:00:10.100 --> 00:00:14.450
+each relationship,
+a relationship type bound to its columns.
+
+00:00:14.560 --> 00:00:17.440
+A semantic model serves reports.
+
+00:00:17.460 --> 00:00:22.750
+An ontology is context for the
+ontology agent and data agents.
+
+00:00:22.860 --> 00:00:27.400
+Krusgraph builds it as a
+Fabric IQ ontology, in preview,
+
+00:00:27.420 --> 00:00:29.430
+from the same checked plan.
+
+00:00:29.580 --> 00:00:31.680
+One choice stays yours:
+
+00:00:31.700 --> 00:00:35.150
+how a two-column key becomes one property.
+
+00:00:35.360 --> 00:00:38.190
+Krusgraph. Count first.

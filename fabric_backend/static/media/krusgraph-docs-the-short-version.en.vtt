@@ -1,0 +1,41 @@
+WEBVTT
+
+00:00:00.960 --> 00:00:03.340
+Krusgraph starts from your tables,
+
+00:00:03.360 --> 00:00:06.170
+in a lakehouse in Microsoft Fabric.
+
+00:00:06.330 --> 00:00:08.610
+It proposes keys and links,
+
+00:00:08.630 --> 00:00:11.380
+each with the named rule that found it.
+
+00:00:11.520 --> 00:00:14.610
+A check counts them against your rows.
+
+00:00:14.830 --> 00:00:17.900
+You review the plan, and you decide.
+
+00:00:18.040 --> 00:00:20.960
+A dry run shows what would be built.
+
+00:00:20.980 --> 00:00:22.790
+Nothing changes yet.
+
+00:00:22.970 --> 00:00:28.150
+Only after your yes does it
+build: the semantic model, report,
+
+00:00:28.170 --> 00:00:32.240
+an ontology in preview, pipeline and API.
+
+00:00:32.420 --> 00:00:34.580
+Then it reads back what was built,
+
+00:00:34.600 --> 00:00:37.090
+and compares it with the dry run.
+
+00:00:37.250 --> 00:00:40.160
+Krusgraph. Count first.

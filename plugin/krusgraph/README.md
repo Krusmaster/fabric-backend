@@ -17,6 +17,11 @@ a skill that walks Claude through the work in the right order and three commands
 - **Large schemas**: above 60 tables the answers come in summary form; `detail="full"` and a `tables` filter
   (`["sales_*"]`) give the full answer for one area at a time.
 
+Skills: `fabric-graph-backend` runs the connector's tools in the right order; `krusgraph-data-architecture` is
+reference knowledge about how SAP, Dynamics 365, Salesforce and Younium tables relate (grain, keys, candidate links
+with their public sources, totals that double), generated from Krusgraph's knowledge packs, and works without the
+connector. Every pack it is generated from is `proposed`, and each of its files says so.
+
 Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` (data dictionary and dbt file),
 `/krusgraph:explain-schema` (the source as a graph, and how two tables connect). The skill
 `fabric-graph-backend` loads on its own when you talk about Fabric data.
@@ -30,8 +35,10 @@ Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` 
 
 ## Install
 
-- **Claude Code**: from a checkout of this repository, `claude --plugin-dir plugin/krusgraph`, or install it from a
-  marketplace that lists it once one is published.
+- **Claude Code**: from this repository's marketplace, `/plugin marketplace add Krusmaster/fabric-backend` and
+  `/plugin install krusgraph@krusgraph`, or in one step on Claude Code 2.1.275 or later
+  `/plugin install krusgraph --marketplace Krusmaster/fabric-backend`; from a checkout,
+  `claude --plugin-dir plugin/krusgraph`. Nothing is listed in Anthropic's directory yet.
 - **claude.ai and Cowork**: once the plugin is listed in Anthropic's directory, add it from there; until then, zip
   the `plugin/krusgraph` folder and upload it under Customize > Plugins > Add > Upload plugin. Connect the Krusgraph
   connector from the plugin's Connectors tab and sign in with Microsoft.

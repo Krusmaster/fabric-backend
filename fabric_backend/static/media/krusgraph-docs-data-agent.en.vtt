@@ -1,0 +1,41 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:05.190
+Ask your data in plain words,
+from a checked plan.
+
+00:00:05.370 --> 00:00:10.990
+create_data_agent builds a Fabric data
+agent with the plan as its instructions:
+
+00:00:11.010 --> 00:00:16.180
+the tables, the safe joins,
+and the amounts not to sum over lines.
+
+00:00:16.420 --> 00:00:19.200
+Safe means the check counted the join,
+and it held.
+
+00:00:19.220 --> 00:00:24.490
+A join that was not counted
+is never called safe.
+
+00:00:24.610 --> 00:00:28.050
+A few example questions
+come with their SQL,
+
+00:00:28.070 --> 00:00:31.020
+and you see it all in a dry run first.
+
+00:00:31.180 --> 00:00:35.440
+When someone asks,
+Fabric's own AI answers.
+
+00:00:35.460 --> 00:00:38.380
+Krusgraph brings the plan and the counts.
+
+00:00:38.400 --> 00:00:41.490
+Creating the agent is experimental.
+
+00:00:42.220 --> 00:00:45.110
+Krusgraph. Count first.

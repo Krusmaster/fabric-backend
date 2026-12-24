@@ -1,12 +1,12 @@
 # Save to lakehouse Files: setup (WB14)
 
-Round WB14, issue #108. Gustav approved on 18 November 2026 adding the storage permission that lets the Model editor
+Round WB14, issue #108. The founder approved on 18 November 2026 adding the storage permission that lets the Model editor
 save a generated file (the draw.io map, a notebook `.ipynb`, the handover files, `contracts/*.odcs.yaml`, the App
 package, `EDIT-WITH-AI.md`) straight into a lakehouse's **Files** folder. It is a second option beside WB10's
 single-use download link (PR #79, `fileOffer.tsx`, `fabric_backend/file_links.py`), which stays as it is.
 
-The code is merged with its switch **off**. Nothing changes for anyone until Gustav does the three steps below.
-**Gustav makes every Entra and Azure change himself**; no round changes Entra or Azure, and no secret is involved.
+The code is merged with its switch **off**. Nothing changes for anyone until the founder does the three steps below.
+**The founder makes every Entra and Azure change himself**; no round changes Entra or Azure, and no secret is involved.
 
 ## What the editor does when it is on
 
@@ -66,7 +66,7 @@ How the file is written (ADLS Gen2 *Path - Create* and *Path - Update*,
 file is there), then `PATCH ?action=append&position=0` with the bytes and `PATCH ?action=flush&position=<length>`.
 **Replace** sends the same create without `If-None-Match`, which overwrites.
 
-## Gustav's click-list
+## The founder's click-list
 
 ### 1. Entra: add the permission and consent
 
@@ -98,7 +98,7 @@ Reload the Fabric tab (Ctrl+F5) after the new revision is running.
 
 ### 3. Test on workspace *demo*, lakehouse *demo_lh*
 
-1. In workspace **demo**, open (or create) a Krusgraph Model item on **demo_lh**, schema `shop`.
+1. In workspace **demo**, open (or create) a Krusgraph item on **demo_lh**, schema `shop`.
 2. Run the review (**Find keys and relationships**). Under the map: **Save to lakehouse Files**. Check the dry run's
    path: `demo_lh › Files/krusgraph/<the item's name>/demo_lh.shop-map.drawio`. Choose **Save**: *Saved to …*.
 3. In **demo_lh**, **Files › krusgraph › \<item\>**: the `.drawio` file is there (open it in draw.io to check).

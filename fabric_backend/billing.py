@@ -6,7 +6,7 @@ Off unless KRUSGRAPH_TRIAL=1. With the switch off nothing here runs, no row is w
 The organisation is the Microsoft Entra tenant id (`tid`) of the signed-in user's token, on both products:
 
   the hosted MCP server   server._instrumented: every tool call with a valid token
-  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph Model
+  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph
                           item calls /workload/v1/access, so opening the item is enough)
 
 The first authenticated call from a tenant starts its trial: one row in the same table the Marketplace subscriptions
@@ -36,6 +36,11 @@ trial_ends_soon (7 days before the end; on a call from the tenant or in the swee
 plan_over_cap (at most once per tenant in 30 days). docs/OPERATIONS.md turns them into an Azure Monitor e-mail alert.
 With KRUSGRAPH_FOUNDER_WEBHOOK_URL set (a container-app secret: a Teams workflow or Power Automate HTTP trigger, as in
 n200) the same event is also posted as an Adaptive Card; the address is never logged.
+
+SU1 (signup.py, off unless KRUSGRAPH_SIGNUP=1): an organisation that signed up on the website gets a trial of
+KRUSGRAPH_SIGNUP_TRIAL_DAYS (default 90) days instead of 30, counted from this first use (the row's trial_days says
+how long); one already in its trial when it signs up has its end moved to first_seen + 90 days. With the switch off
+the row and every answer are exactly as above.
 
 A store that cannot be read refuses writing for that call and says so (the rule entitlements.py has); reading never
 depends on the store.
@@ -138,6 +143,7 @@ def _default_emit(event: dict) -> None:
 def founder_card(event: dict) -> dict:
     """The Adaptive Card for the optional Teams / Power Automate webhook (the n200 shape): the event's own fields only."""
     titles = {"trial_started": "A new organisation started a Krusgraph trial",
+              "signup": "Someone signed up for a Krusgraph trial on the website",     # SU1 (signup.py)
               "trial_ends_soon": "A Krusgraph trial ends in 7 days or less",
               "plan_over_cap": "An organisation is over its plan's number of users"}
     lines = [f"{k}: {v}" for k, v in sorted(event.items()) if k != "event"]
@@ -215,11 +221,16 @@ class Trials:
         row = self.row(tid)
         events: list[dict] = []
         if row is None:
+            days = _signup_days(tid, self.store)          # SU1: 90 days from this first use after a website signup
+
             def start(old):
                 if old is not None:
                     return None
-                return {"PartitionKey": PARTITION, "RowKey": tid, "first_seen": _iso(now), "trial_ends": _iso(now + TRIAL_DAYS * DAY),
-                        "first_product": product, "users": "{}", "notice_sent": "", "cap_warned": ""}
+                new = {"PartitionKey": PARTITION, "RowKey": tid, "first_seen": _iso(now), "trial_ends": _iso(now + (days or TRIAL_DAYS) * DAY),
+                       "first_product": product, "users": "{}", "notice_sent": "", "cap_warned": ""}
+                if days:
+                    new["trial_days"] = str(days)
+                return new
             before = self.store.get(PARTITION, tid)[0]
             row = self._update(tid, start)
             if before is None and row.get("first_seen") == _iso(now) and not subscribed:
@@ -317,6 +328,27 @@ class Trials:
         return sent
 
 
+def _signup_days(tid: str, store) -> int | None:
+    """SU1 (signup.py): the signup trial's length when the organisation signed up on the website and the switch is on;
+    None otherwise (then the trial is TRIAL_DAYS, exactly as before). A signup row that cannot be read is no signup."""
+    from . import signup
+    if not signup.enabled():
+        return None
+    try:
+        return signup.trial_days() if signup.tenant_signed_up(tid, store) else None
+    except Exception as e:  # noqa: BLE001 — the trial still starts, with the usual length
+        log.warning("signup row not read (%s)", type(e).__name__)
+        return None
+
+
+def trial_length(row: dict | None) -> int:
+    """The trial's length in days as its row says (SU1 writes trial_days), else TRIAL_DAYS."""
+    try:
+        return int((row or {}).get("trial_days") or TRIAL_DAYS)
+    except ValueError:
+        return TRIAL_DAYS
+
+
 def days_left(trial_ends: str, now: float) -> int:
     return max(0, math.ceil((_parse(trial_ends) - now) / DAY))
 
@@ -399,7 +431,7 @@ def decide(tid: str | None, oid: str | None = None, *, write: bool, product: str
                  f"Microsoft Marketplace: {url}")
         out = {"allowed": True, "state": "trial", "days_left": left, "trial_ends": ends, "offer_url": url, "words": words}
         if left <= NOTICE_DAYS:
-            out["notice"] = (f"Your organisation's 30-day Krusgraph trial ends on {date_words(ends)}. After that, reading, "
+            out["notice"] = (f"Your organisation's {trial_length(row)}-day Krusgraph trial ends on {date_words(ends)}. After that, reading, "
                              f"checks and dry runs keep working, and creating or changing anything in Fabric needs a "
                              f"subscription: {url}")
         return out
@@ -408,7 +440,7 @@ def decide(tid: str | None, oid: str | None = None, *, write: bool, product: str
     out = {"allowed": not write, "state": "ended", "days_left": 0, "trial_ends": ends, "offer_url": url, "words": words}
     if write:
         out["refusal"] = {
-            "error": (f"Your organisation's 30-day Krusgraph trial ended on {ended}, and it has no active subscription, so "
+            "error": (f"Your organisation's {trial_length(row)}-day Krusgraph trial ended on {ended}, and it has no active subscription, so "
                       "Krusgraph does not create or change anything in Fabric for it now. Nothing was created or changed."),
             "kind": "upgrade", "feature": "write", "upgrade_url": url, "trial_ends": ends, "days_left": 0,
             "hint": (f"Reading, checks and dry runs (dry_run=true) still work. An administrator or purchaser in your "
@@ -429,9 +461,16 @@ def route_writes(where: str, req: dict) -> bool:
         return req.get("dry_run") is False
     if where == "product":
         return req.get("action") == "retire" and req.get("dry_run") is False
-    if where == "starter":                          # WB10: the Data Science starter's Create
+    if where in CREATE_ROUTES:                      # WB10 starter, WB5 SAP demo notebook, the catalog's write (WB7)
         return req.get("dry_run") is False
     return False
+
+
+# WB7: the workload routes whose dry_run=false creates or changes items in Fabric, besides /build and /product retire.
+# Running an item Krusgraph made (/run) and reading (/check, /analysis, /verify) stay free: the licence is for creating.
+CREATE_ROUTES = ("starter", "sap-demo", "multi-demo", "catalog", "agent-publish",   # W3: publishing the data agent
+                 "shortcuts-create",                                              # MLB2: the schema shortcuts
+                 "lifecycle")                 # LC3: Approve's update in place (approve_confirm, approve_item)
 
 
 def with_notice(text: str, notice: str | None) -> str:

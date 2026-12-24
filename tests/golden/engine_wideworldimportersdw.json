@@ -954,8 +954,8 @@
   "sha256": "df019a719a48f7b25b6088ba1b23bdfaf98aa8fb127941fd264ca7dc63bd60b7"
  },
  "dictionary": {
-  "bytes": 34797,
-  "sha256": "e881634c7da0f9232dc72066f6c54a919f15f50d112c165f339f3c0dc25394bc"
+  "bytes": 36143,
+  "sha256": "c55800fb2217c3b3a86e4021e314e01b60b2ea379ba9d31d3e95e0d287ea835f"
  },
  "gold": {
   "raises": "PlanInputError: materialized lake views need a lakehouse created with schemas (Lakehouse schemas); this one has none. Create a lakehouse with schemas and add the tables as shortcuts, or T-SQL views with create_views."
@@ -965,8 +965,8 @@
   "sha256": "004e646c4f22ed36fd97ebe75852bd114f7bfd8282e4030c9177cecb5afbea35"
  },
  "join_paths": {
-  "bytes": 165914,
-  "sha256": "aa9803d94b28dd4bb9801f7aa8a6cf6b6a8b4393e43690cd4c28026db06f3b79"
+  "bytes": 193777,
+  "sha256": "08e2b837a812116b72a51e54a9718324715a8a72d6d79e8fd6fc13dad342d908"
  },
  "key_sql": {
   "City": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [City Key] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [City Key] FROM [dbo].[City] WHERE [City Key] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[City]",
@@ -1496,8 +1496,8 @@
   "Transaction Type": "SELECT TOP (10) [Transaction Type Key], [WWI Transaction Type ID], [Transaction Type], [Valid From], [Valid To], [Lineage Key] FROM [dbo].[Transaction Type]"
  },
  "semantic_model": {
-  "bytes": 118375,
-  "sha256": "4001989d4a2585a57d2904f4547f4e423aade1604fc6e24ef9b78f351593e56e"
+  "bytes": 118680,
+  "sha256": "1ad27e7a9e9cf4ba26b935c71e1aca118523c2b30abc6021f152478e4f2d6f78"
  },
  "silver": {
   "bytes": 39740,

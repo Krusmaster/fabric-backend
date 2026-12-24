@@ -16,7 +16,7 @@ state is marked **Unverified**.
    server, `/start`) or the workload's app (Fabric). Nothing about billing happens at consent.
 2. **First use starts the trial.** The first authenticated call from that organisation's Entra tenant id (`tid`) on
    either product starts one 30-day trial for the organisation, for both products: a tool call on the hosted MCP server,
-   or opening the Krusgraph Model item in Fabric (the editor calls `POST /workload/v1/access` when it opens). The trial
+   or opening the Krusgraph item in Fabric (the editor calls `POST /workload/v1/access` when it opens). The trial
    is one row in the table that already holds the Marketplace subscriptions (PartitionKey `trial`, RowKey the tenant
    id): `first_seen`, `trial_ends`, which product was first, the users' salted hashes (point 5) and the dates the
    founder's notices were sent. No names, no e-mail addresses, no object ids.
@@ -147,7 +147,7 @@ The closest honest options, best first:
 
 > **DRAFT.** Trial, subscription and notice.
 >
-> 1. Trial. The first use of the hosted service or of the Krusgraph Model item in Microsoft Fabric by a user of an
+> 1. Trial. The first use of the hosted service or of the Krusgraph item in Microsoft Fabric by a user of an
 >    organisation (identified by its Microsoft Entra tenant) starts one trial of 30 days for that organisation, on both.
 >    No payment is taken for the trial.
 > 2. After the trial. Without an active subscription the service keeps reading, checking and showing dry runs, and does
@@ -161,6 +161,77 @@ The closest honest options, best first:
 > 5. Users. A plan covers a number of users. Going above it is not blocked; the organisation is told and may change the
 >    plan in Microsoft Marketplace.
 > 6. Open source. The source code under the MIT licence, run by anyone themselves, is not affected by any of the above.
+
+## 7. Signup on the website: a 90-day free trial (round SU1, 14 December 2026)
+
+The founder's decision: people sign up on the website with their work e-mail address, which gives their organisation a
+90-day free trial. The code is `fabric_backend/signup.py`, with tests in `tests/test_su1_signup.py`. **Off** until the
+founder sets `KRUSGRAPH_SIGNUP=1` (see below for the deploy key). With the switch off the form is on no page, `/signup`
+is the site's ordinary 404, nothing is written and the trial is exactly sections 1 and 2; a test compares the pages
+byte for byte.
+
+**Where the form is.** The home page, `/start`, and the docs pages *Measure Killer and Krusgraph* and *Copilot Studio,
+Joule and Krusgraph*; on *Business Process Solutions and Krusgraph* it takes the place of the "90 days free by e-mail"
+box (the founder's decision of 14 December 2026; with the switch off the box stays); also on its own at `/signup`. One partial (`signup.form_html`): a work e-mail address, a consent
+box that links to `/privacy`, and a hidden honeypot field. No script, no captcha service, no cookie; the pages' content
+security policy is unchanged.
+
+**What `POST /signup` does.**
+
+1. A filled honeypot gets the thank-you page; nothing is stored or sent.
+2. Limits in memory, per network (IP address, `KRUSGRAPH_SIGNUP_RATE_IP`, default `5/hour`) and per e-mail domain
+   (`KRUSGRAPH_SIGNUP_RATE_DOMAIN`, default `20/day`); the keys are salted hashes and are never stored.
+3. The address is trimmed and put in lower case, and its domain taken (IDNA ASCII). Consumer mail domains (Gmail,
+   Outlook.com, Hotmail, Live, Yahoo, iCloud, Proton, GMX, web.de and similar, `signup.CONSUMER_DOMAINS`) are refused:
+   "use your work address".
+4. The organisation's Entra tenant id is the `issuer` GUID of
+   `https://login.microsoftonline.com/<domain>/v2.0/.well-known/openid-configuration` (timeout 3 + 4 seconds, no
+   redirects). A domain without one is told that its organisation was not found in Microsoft Entra; the personal-account
+   tenant counts as a personal address.
+5. One row per signup in the table of sections 1 and 2 (`KRUSGRAPH_ENTITLEMENTS_TABLE`): PartitionKey `signup`, RowKey
+   `<tenant id>.<first 16 hex characters of SHA-256 of the address>`, with `email`, `domain`, `tenant`, `source` (which
+   page), `consent_version` and `signed_up_at`. **No IP address.** A second signup with the same address keeps the first
+   row. And one row per organisation without personal data, PartitionKey `signup-tenant`, RowKey the tenant id, with
+   the day of the first signup, which the trial reads.
+6. The founder event `signup` on the channel of section 2 (console line and the optional webhook card): tenant, domain,
+   source page and the address with its local part masked (`a…@alpha.example`). The full address is never logged.
+7. **Nothing sends e-mail.** The thank-you page says what happens next: the hosted MCP server can be used once the
+   organisation's Entra administrator has approved Krusgraph (`/start`); the Krusgraph item in Fabric becomes available
+   once Krusgraph is published to the organisation's tenant, "we will contact you" (`/pilot/fabric`). No time is
+   promised.
+
+**The trial.** For an organisation with a signup the trial is `KRUSGRAPH_SIGNUP_TRIAL_DAYS` days (default 90) instead of
+30, and **the 90 days count from the organisation's first use** (the trial row's `first_seen`, section 1 point 2), not
+from the signup, so the administrator's steps do not use up the trial. This is a choice the founder can change. An
+organisation already in its trial when someone signs up has its end moved to first use + 90 days (never earlier). The
+trial row then carries `trial_days`, and the notices say "90-day". Unchanged: exempt tenants (never written),
+subscribed tenants, and a trial that has already ended (it is not reopened; a decision for the founder). The trial gate
+itself still needs `KRUSGRAPH_TRIAL=1`; with only `KRUSGRAPH_SIGNUP=1` the signups are stored and nothing is gated.
+
+**Personal data.** The e-mail address is personal data, kept with the person's consent (the box on the form, its text
+version in `consent_version`). Proposed retention: until 12 months after the organisation's trial ends, or until the
+person asks for deletion, whichever is first. Krusgraph has no admin deletion path for other data, so deletion is by
+hand, by the founder, in the table:
+
+```bash
+# the signup rows of one domain (shows RowKey, email and when)
+az storage entity query --account-name <account> --table-name <table> --auth-mode login \
+  --filter "PartitionKey eq 'signup' and domain eq 'alpha.example'" --select RowKey,email,signed_up_at
+# delete one person's row
+az storage entity delete --account-name <account> --table-name <table> --auth-mode login \
+  --partition-key signup --row-key '<tenant id>.<16 hex>'
+```
+
+The `signup-tenant` row holds no personal data and may stay (it keeps the organisation's 90 days). No retention job
+runs automatically in this round. Nothing is added to the privacy page, the cookies page or the subprocessor list in
+this round: the founder approves that text (the pull request carries a draft). No cookie is set; the subprocessors stay
+Azure only, unless an e-mail service is ever added.
+
+**For the founder, to switch it on.** `deploy/` is not changed in this round. `deploy/azure_containerapp.py` needs
+`"signup": "KRUSGRAPH_SIGNUP"` in `MARKETPLACE_FLAGS` and, optionally, `"signup_trial_days":
+"KRUSGRAPH_SIGNUP_TRIAL_DAYS"` in `MARKETPLACE_ENV`; `deploy/krusgraph.example.json` then `"signup": false`. Until then
+the variable can be set on the container app by hand. The container app's identity needs write access to the table, the
+"Storage Table Data Contributor" role `docs/MARKETPLACE-SETUP.md` already asks for.
 
 ## Sources (read 11 November 2026)
 

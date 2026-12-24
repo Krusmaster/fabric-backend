@@ -26,7 +26,7 @@ ADDRESS = "Svartmangatan 4 D, 753 12 Uppsala"
 ADDRESS_PLACEHOLDER = "[registered address to be added]"
 ORGNR_PLACEHOLDER = "[org. no. to be added]"
 # the date the texts on /cookies and /accessibility were last changed, by hand with the text
-COOKIES_UPDATED = "15 November 2026"
+COOKIES_UPDATED = "14 December 2026"                 # YT1: the home page's demo film; SU1: the signup form sets no cookie
 ACCESSIBILITY_UPDATED = "15 November 2026"
 # what the accessibility check on 15 November 2026 covered (G1): every page in discovery.PUBLIC_PAGES plus /pilot/fabric,
 # /docs/get-started and /blog, at three widths, light and dark, with axe-core 4.10.3 (rules for WCAG 2.0, 2.1 and 2.2 A
@@ -55,11 +55,16 @@ STORAGE = (
     ("__Host-kg_mp_flow, __Host-kg_mp_sub", COOKIE, "The pages under /marketplace, only during a purchase through "
      "Microsoft Marketplace (not switched on yet)", "Carries the sign-in and the subscription you are activating, and "
      "stops a forged activation", "10 minutes", "Yes, to this site only"),
+    ("__Host-kg_app_flow, __Host-kg_app", COOKIE, "A guided page open only to organisations Kruse Consulting AB has invited, "
+     "only when you sign in to it with Microsoft", "Ties Microsoft's answer to the sign-in you started, then keeps you signed "
+     "in; it holds a random session number, not your name, ids or a token", "10 minutes for the sign-in; at most 1 hour for "
+     "the session, or until you sign out", "Yes, to this site only"),
 )
 # the keys the site's own scripts write (static/*.js); the test compares them with the scripts
 SCRIPT_KEYS = ("theme", "krusgraph.mascots", "krusgraph.chat")
-# the cookie names the service sets (registration_flow.py, marketplace.py), as their prefixes
-COOKIE_PREFIXES = ("__Host-kg_flow_", "__Host-kg_csrf_", "__Host-kg_user", "__Host-kg_mp_flow", "__Host-kg_mp_sub")
+# the cookie names the service sets (registration_flow.py, marketplace.py, guided_app.py), as their prefixes
+COOKIE_PREFIXES = ("__Host-kg_flow_", "__Host-kg_csrf_", "__Host-kg_user", "__Host-kg_mp_flow", "__Host-kg_mp_sub",
+                   "__Host-kg_app_flow", "__Host-kg_app")
 
 
 def orgnr() -> str:

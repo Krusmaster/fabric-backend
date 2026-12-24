@@ -33,7 +33,7 @@ after P1. Effort is in rounds of one session: S = part of a round, M = one round
 | --- | --- | --- | --- |
 | 1 | Motion: the map draws its links in sequence on first view (IntersectionObserver), off with prefers-reduced-motion | M | map.js already has a `still` option |
 | 2 | Illustrations: one drawn scene per *Security and proof* card and per step, in the mascots' style, without partner logos | L | SVG, inline, small |
-| 3 | A labelled synthetic-data screenshot of the Krusgraph Model item for the *Ways to use it* section | S | From the workload's dev server with synthetic data; never a customer tenant |
+| 3 | A labelled synthetic-data screenshot of the Krusgraph item for the *Ways to use it* section | S | From the workload's dev server with synthetic data; never a customer tenant |
 | 4 | The overview film back on the home page as a link, not inline | S | `film_html` |
 | 5 | Measure Core Web Vitals on the deployed site (LCP, CLS, INP) before and after, and record them in `docs/SITE.md` | S | Needs the deployed site |
 

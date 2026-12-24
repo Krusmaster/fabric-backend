@@ -8,7 +8,7 @@
   function MapView(box, opts) {
     const still = !!(opts && opts.still), summary = (opts && opts.summary) || (() => {});
     const NS = "http://www.w3.org/2000/svg";
-    let svg = null, edges = null, nodes = null, pos = {}, W = 760, H = 460, lit = [];
+    let svg = null, edges = null, nodes = null, pos = {}, W = 760, H = 460, lit = [], narrow = false;
     const groups = {};
     box.replaceChildren();
     const add = (parent, tag, attrs, text) => { const x = document.createElementNS(NS, tag); for (const k in attrs) x.setAttribute(k, attrs[k]); if (text != null) x.textContent = text; parent.append(x); return x; };
@@ -22,12 +22,19 @@
       const d = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
       return d(p, q, r) * d(p, q, t) < 0 && d(r, t, p) * d(r, t, q) < 0;
     };
+    // MB2: how close point p comes to the segment a-b (for the phone's ring, where a line can run under a third table)
+    const near = (p, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l));
+      return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+    };
     function cost(order, pairs) {
       const at = {}; order.forEach((t, i) => { at[t] = seats[i]; });
       let c = 0;
       const segs = pairs.map(([a, b]) => [at[a], at[b]]);
       segs.forEach(([a, b]) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]); c += l * l / 200; });   // a long line costs more than two short ones
       for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) if (cross(segs[i][0], segs[i][1], segs[j][0], segs[j][1])) c += 600;
+      if (narrow) segs.forEach(([a, b]) => seats.forEach((p) => { if (p !== a && p !== b && near(p, a, b) < 24) c += 900; }));
       return c;
     }
     function bestOrder(pairs) {
@@ -63,12 +70,18 @@
       bestOrder(pairs).forEach((t, i) => { pos[t] = seats[i]; slots[t].setAttribute("transform", `translate(${seats[i][0]} ${seats[i][1]})`); });
     }
     this.positions = () => Object.fromEntries(Object.keys(pos).map((t) => [t, pos[t].slice()]));
+    // MB2: on the tall (phone) map a line's label is kept inside the drawing instead of running off its edge
+    const fit = (t) => {
+      if (!narrow || !t.getComputedTextLength) return;
+      const L = t.getComputedTextLength(), x = +t.getAttribute("x");
+      if (L) t.setAttribute("x", Math.max(L / 2 + 2, Math.min(W - L / 2 - 2, x)));
+    };
     function edge(x, cls) {
       const a = pos[x.source], b = pos[x.target];
       if (!a || !b || lines[key(x.source, x.target, x.source_cols)]) return;
       const g = add(edges, "g", { class: "m-edge-g " + cls + (still ? "" : " in") });
       add(g, "line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "m-edge" });
-      if (x.rule) add(g, "text", { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 5, class: "m-rule", "text-anchor": "middle" }, x.rule);
+      if (x.rule) fit(add(g, "text", { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 5, class: "m-rule", "text-anchor": "middle" }, x.rule));
       // n177: the dashed "?" says what it is on hover (the founder, 9 November 2026); a wide invisible line takes the pointer
       if (/\bm-sug\b/.test(cls)) {
         add(g, "line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "m-hit" });
@@ -107,8 +120,8 @@
         g.classList.add("m-iface");
         const t = g.querySelector(".m-rule"), l = g.querySelector(".m-edge");
         const said = "interface · " + (x.source_cols || []).join(" + ");
-        if (t) t.textContent = said;
-        else add(g, "text", { x: (+l.getAttribute("x1") + +l.getAttribute("x2")) / 2, y: (+l.getAttribute("y1") + +l.getAttribute("y2")) / 2 - 5, class: "m-rule", "text-anchor": "middle" }, said);
+        if (t) { t.textContent = said; t.setAttribute("x", (+l.getAttribute("x1") + +l.getAttribute("x2")) / 2); fit(t); }
+        else fit(add(g, "text", { x: (+l.getAttribute("x1") + +l.getAttribute("x2")) / 2, y: (+l.getAttribute("y1") + +l.getAttribute("y2")) / 2 - 5, class: "m-rule", "text-anchor": "middle" }, said));
       });
       return tint;
     };
@@ -127,16 +140,25 @@
     this.update = (s) => {
       if (s.step === "keys") {
         const n = s.tables.length;
-        H = n > 10 ? 560 : 440;
+        // MB2: on a phone (the box under 600 px) the same ring is drawn tall instead of wide: the tables go down the right
+        // and back up the left, the two sides half a row apart so no two boxes meet, and the drawing is 1.25 times its
+        // size in px so the smallest label stays at 13 px. Same boxes, lines, rules and colours as on a wide screen.
+        const bw = box.clientWidth || Math.min(document.documentElement.clientWidth - 32, 760);
+        narrow = bw > 0 && bw < 600;
+        const half = Math.ceil(n / 2), ROW = 140;
+        W = narrow ? Math.max(260, Math.round(bw / 1.25)) : 760;
+        H = narrow ? (n === 1 ? 120 : 82 + (half - 1) * ROW + (n > half ? ROW / 2 : 0) + 22) : n > 10 ? 560 : 440;
         svg = document.createElementNS(NS, "svg");
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
         svg.setAttribute("aria-hidden", "true");
+        if (narrow) svg.classList.add("m-tall");
         edges = add(svg, "g", {}); nodes = add(svg, "g", {});
         box.replaceChildren(svg);
         const rx = W / 2 - 90, ry = H / 2 - 40;
+        const tall = (i) => i < half ? [W - 4 - 85, 61 + i * ROW] : [4 + 85, 61 + ROW / 2 + (n - 1 - i) * ROW];
         s.tables.forEach((t, i) => {
           const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
-          pos[t.name] = n === 1 ? [W / 2, H / 2] : [W / 2 + rx * Math.cos(a), H / 2 + ry * Math.sin(a)];
+          pos[t.name] = n === 1 ? [W / 2, H / 2] : narrow ? tall(i) : [W / 2 + rx * Math.cos(a), H / 2 + ry * Math.sin(a)];
           const [x, y] = pos[t.name], label = t.name.length > 18 ? t.name.slice(0, 17) + "…" : t.name, w = Math.max(84, Math.min(170, 8.4 * label.length + 22));
           // n177: the outer group carries the position (moved by place()), the inner one the class and its animation
           const at = add(nodes, "g", { transform: `translate(${x} ${y})`, "data-table": t.name });

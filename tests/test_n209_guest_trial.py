@@ -104,7 +104,7 @@ def test_the_pilot_page_has_the_guest_section_with_the_link(site):
     page = r.text
     assert 'id="guest-trial"' in page
     section = page.split('id="guest-trial"', 1)[1].split("</section>", 1)[0]
-    assert "Try it as a guest before the name is registered" in section
+    assert "Try it as a guest before it reaches your tenant" in section     # PV2: the name is registered (3 Dec 2026)
     assert 'href="https://github.com/Krusmaster/fabric-backend/blob/main/docs/GUEST-TRIAL.md"' in section
     for words in ("Org.Krusgraph", "synthetic", "dedicated workspace", "Guest users can access Microsoft Fabric",
                   "?ctid=", "F64", "Pro"):

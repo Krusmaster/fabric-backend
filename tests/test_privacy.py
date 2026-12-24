@@ -123,6 +123,7 @@ def test_no_personal_value_of_the_shop_seed_reaches_an_answer_without_the_parame
                 return {"data": {"customers": {"items": customers}}}
         return R()
     shop.setattr(requests, "post", endpoint)
+    shop.setattr(server, "find_item_by_name", lambda ws, name, headers, types=(): {"id": "api-1", "displayName": name, "type": "GraphQLApi"})
     answers_text.append(server.query_graphql("Sales", "shop_api", question="List the customers", tables=["customers"], source="shop_lh", schema="shop"))
     answers_text.append(server.gold_views_draft("Sales", "shop_lh", schema="shop"))
     answers_text.append(server.silver_notebook_draft("Sales", "shop_lh", schema="shop"))

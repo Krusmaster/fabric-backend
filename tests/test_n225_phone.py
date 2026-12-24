@@ -25,6 +25,7 @@ from fabric_backend.workload_api import BadRequest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "workload" / "Workload" / "app"
 PAGES = ROOT / "tests" / "fixtures" / "n225"
+PAGE_NAMES = ("review", "decide", "outputs", "dry-run", "create-confirm", "product", "catalog", "catalog-gate", "catalog-written", "copilot")
 WS = "aaaaaaaa-0000-4000-8000-000000000001"
 ITEM = "cccccccc-0000-4000-8000-000000000003"
 
@@ -83,7 +84,8 @@ def test_the_app_card_says_what_create_gives_and_nothing_more():
         assert said in line
     kinds = (APP / "items" / "ModelItem" / "buildWords.ts").read_text()
     assert "three commands" not in kinds and "Create makes the App item" not in kinds
-    # SM3: a new item ticks the default build (pipeline, semantic model, data agent); the App stays unticked unless ticked
+    # SM3 and U1: a new item ticks the suggested set (stepWords.SUGGESTED_SET, which holds the chat's default build: the
+    # pipeline, the semantic model and the data agent); the App stays unticked unless ticked
     assert "enabled: saved.length === 0 && STARTS_ON.includes(k.kind)" in kinds
     steps = (APP / "items" / "ModelItem" / "stepWords.ts").read_text()
     assert 'DEFAULT_BUILD = ["pipeline", "semantic_model", "data_agent"]' in steps and "rayfin_app" not in steps
@@ -112,11 +114,13 @@ def runs():
 
 
 def test_the_pages_are_rendered():
-    assert {p.stem for p in PAGES.glob("*.html")} == {"review", "outputs", "product", "catalog"}   # CA1: the catalog step
+    # CA1: the catalog step; W3: the catalog's write beside Prepare again, its finish, and the agent's Copilot step;
+    # U1: the dry run as summary cards; U2: the review's Decide screen
+    assert {p.stem for p in PAGES.glob("*.html")} == set(PAGE_NAMES)
 
 
 def test_no_horizontal_scroll_at_375_412_and_1280(runs):
-    assert {(r["file"], r["width"]) for r in runs} == {(f"{p}.html", w) for p in ("review", "outputs", "product", "catalog") for w in (375, 412, 1280)}
+    assert {(r["file"], r["width"]) for r in runs} == {(f"{p}.html", w) for p in PAGE_NAMES for w in (375, 412, 1280)}
     for r in runs:
         assert r["scroll"] <= 0, (r["file"], r["width"], r["scroll"])
         assert r["wide"] == [], (r["file"], r["width"], r["wide"])

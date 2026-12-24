@@ -1,7 +1,7 @@
-# Trying the Krusgraph Model as a B2B guest, before the name is registered
+# Trying the Krusgraph item as a B2B guest, before the name is registered
 
 Round n209, 11 November 2026. For the publisher's administrators (Kruse Consulting AB, in its own tenant): how outside
-Fabric users try the **Krusgraph Model** item of the development workload **`Org.Krusgraph`** as Microsoft Entra B2B
+Fabric users try the **Krusgraph** item of the development workload **`Org.Krusgraph`** as Microsoft Entra B2B
 guests in the publisher's tenant, before Microsoft registers the permanent name `Krusgraph.Modeler`
 (`docs/WORKLOAD-PUBLISH.md`, step 1). The same summary is on the site at `https://krusgraph.com/pilot/fabric`.
 
@@ -108,7 +108,7 @@ in a relevant security group can use unverified workload items, regardless of wh
 The names in the tenant-settings index [G4] are the ones used above.
 
 **Unverified:** that a B2B guest in the scope of "Users can see and work with additional workloads not validated by
-Microsoft" sees **Krusgraph Model** under **+ New item** for an `Org.*` workload; no Learn page says how these settings
+Microsoft" sees **Krusgraph** under **+ New item** for an `Org.*` workload; no Learn page says how these settings
 apply to guests. **Unverified:** whether a guest must consent to the workload's Entra app on first use, or whether the
 publisher's admin consent already covers guests in the publisher's tenant. Learn says only: "The first time a user
 works with a workload, they must consent to use the Microsoft Entra ID application. Tenant admins can consent on behalf
@@ -118,7 +118,7 @@ of the organization by accessing or creating the workload's item type." [G5]
 
 Workspace → **Manage access** → add the trial's security group (or each guest, once they are in the directory [G2]).
 
-- **Contributor** for guests who create Krusgraph Model items and the outputs. Learn's table gives Contributor the rights
+- **Contributor** for guests who create Krusgraph items and the outputs. Learn's table gives Contributor the rights
   to create and modify warehouse and database items, read lakehouse data through OneLake APIs, Spark and the Lakehouse
   explorer (ReadAll), and write or delete pipelines and notebooks, but not to add people or delete the workspace [G8].
 - **Viewer** for guests who only look. Learn: Viewer can "Connect to SQL analytics endpoint of Lakehouse or the
@@ -126,7 +126,7 @@ Workspace → **Manage access** → add the trial's security group (or each gues
 - Keep **Admin** and **Member** for the publisher's own people: Admin can "Add or remove people, including other
   admins" and Member can "Add members or others with lower permissions" [G8].
 
-**Unverified:** which role the Krusgraph Model item itself needs for each output when the user is a guest; the editor
+**Unverified:** which role the Krusgraph item itself needs for each output when the user is a guest; the editor
 runs with the signed-in person's own Fabric permissions, so the rights above apply, but no run with a guest has been
 made.
 
@@ -153,7 +153,7 @@ the rest. A guest with access to several tenants can also switch with the tenant
 
 ## 7. Licences: Power BI items on a capacity smaller than F64
 
-The Krusgraph Model item, the lakehouse, the API for GraphQL, notebooks and pipelines are non-Power BI Fabric items. A
+The Krusgraph item, the lakehouse, the API for GraphQL, notebooks and pipelines are non-Power BI Fabric items. A
 **semantic model** and a **report** are Power BI items [G7].
 
 What Learn states [G7]:
@@ -165,8 +165,8 @@ What Learn states [G7]:
 - "On F SKUs smaller than F64, each user viewing Power BI content must have Pro, PPU, or an individual trial. On F64 or
   larger, users with only a Free license and a viewer role can view Power BI content."
 
-So on an F2 to F32 capacity, a guest who creates the semantic model or the report from the Krusgraph Model item, or who
-opens them, needs Pro, PPU or an individual trial. With only a Free licence a guest can still create the Krusgraph Model
+So on an F2 to F32 capacity, a guest who creates the semantic model or the report from the Krusgraph item, or who
+opens them, needs Pro, PPU or an individual trial. With only a Free licence a guest can still create the Krusgraph item
 and its non-Power BI outputs.
 
 Where the guest's licence can come from, per Learn's B2B page [G2]: "Assign a Power BI Pro or a Premium Per User (PPU)
@@ -181,7 +181,7 @@ reports in the publisher's workspace. Learn's B2B page describes both licence so
 not say so for creating Power BI items. If the trial includes the semantic model or the report, the safe choice is a Pro
 or PPU licence assigned in the publisher's tenant, or a trial that leaves those two outputs out. Learn also lists
 "Direct publishing from Power BI desktop to the Power BI service" among the experiences guests do not have [G2]; the
-Krusgraph Model creates its items through Fabric's REST API, not from Desktop.
+Krusgraph item creates its items through Fabric's REST API, not from Desktop.
 
 ## 8. During the trial
 
@@ -207,7 +207,7 @@ In this order:
 3. **The guest accounts**: Microsoft Entra admin center → **Entra ID → Users**, select each guest, **Delete user**.
    Learn: "When no longer needed, delete the test guest user." [G1] Then delete the trial's security group.
 4. **The workspace**: delete the trial workspace (Admin role: "Update and delete the workspace." [G8]), with the
-   Krusgraph Model items, `shop_lh` and every output made in it. Delete the Krusgraph Model items before the workload
+   Krusgraph items, `shop_lh` and every output made in it. Delete the Krusgraph items before the workload
    is ever deactivated (`docs/WORKLOAD-DEV.md`, section 7).
 5. **Tenant settings**: take the trial's group out of the scope of "Guest users can access Microsoft Fabric" and "Users
    can see and work with additional workloads not validated by Microsoft"; turn "Guest users can access Microsoft
@@ -239,5 +239,5 @@ All read on learn.microsoft.com on **11 November 2026**. "Learn commit" is the `
 | U2 | Whether a guest must consent to the workload's Entra app, or the publisher's admin consent covers guests | [G5] speaks of "a user" and "tenant admins" only |
 | U3 | The exact link form `https://app.fabric.microsoft.com/groups/<workspace id>?ctid=<tenant id>` | [G6] says the CTID parameter is appended; it does not spell out the query string |
 | U4 | A Pro or PPU licence from the guest's **home** tenant lets the guest **create** semantic models and reports in the publisher's workspace | [G2] describes the guest's own licence for viewing shared content only |
-| U5 | Which workspace role the Krusgraph Model needs per output for a guest | No run with a guest yet |
+| U5 | Which workspace role the Krusgraph item needs per output for a guest | No run with a guest yet |
 | U6 | The steps to unassign a licence from a guest | [G2] links to assigning licences only |

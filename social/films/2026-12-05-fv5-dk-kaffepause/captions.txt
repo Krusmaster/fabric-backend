@@ -1,0 +1,30 @@
+DRAFT, 2026-12-05, round FV5-DK. Not approved. Do not post before a yes. Danskan kontrolleras av en dansktalande före publicering.
+
+DANSK TEKST (LINKEDIN / INSTAGRAM REELS, 9:16)
+
+Hvilken kunde fik lovet hvilken leveringsdato? Kunderne ligger i CRM, ordrerne i ERP, og begge ligger allerede i Fabric.
+
+Bed Krusgraph om en Power BI-rapport. Den finder tabellerne, kontrollerer koblingen på rækkerne og viser en prøvekørsel med navnene. Sig ja, hold en kaffepause, og kom tilbage til en datapipeline, en semantisk model og en Power BI-rapport, læst tilbage og sammenlignet med prøvekørslen.
+
+Lige tilpas mange klik. Hyggeligt.
+
+Vist på syntetiske demodata; Alpha ApS og dens kunder er opdigtede. Krusgraph er uafhængig og ikke tilknyttet Microsoft. AI-genereret stemme.
+
+#MicrosoftFabric #PowerBI #Data #Danmark #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (LINKEDIN / INSTAGRAM REELS, 9:16)
+
+Which customer was promised which delivery date? The customers are in the CRM, the orders in the ERP, and both are already in Fabric.
+
+Ask Krusgraph for a Power BI report. It finds the tables, checks the link on the rows and shows a dry run with the names. Say yes, take a coffee break (a "kaffepause"), and come back to a data pipeline, a semantic model and a Power BI report, read back and compared with the dry run.
+
+Just enough clicks. Hyggeligt.
+
+Shown on synthetic demo data; Alpha ApS and its customers are invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.
+
+#MicrosoftFabric #PowerBI #Data #Denmark #Krusgraph
+
+krusgraph.com

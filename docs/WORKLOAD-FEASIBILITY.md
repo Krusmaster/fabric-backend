@@ -149,7 +149,7 @@ above [S8]; the MCP app's URI is `https://krusgraph.com/mcp`. A second app is th
 
 - Workload name: `Krusgraph.<Workload>` with the workload part at most 32 characters, e.g. `Krusgraph.Modeler`; item
   type `Krusgraph.Modeler.Model` (the starter kit names types `{{WORKLOAD_NAME}}.HelloWorld`) [S7][S28].
-- Display name "Krusgraph Model". Generic words such as "AI" or "Agent" without a qualifier are not allowed [S9].
+- Display name "Krusgraph Model" (IR1, 2 December 2026: now "Krusgraph", as in the films; the type stays `Model`). Generic words such as "AI" or "Agent" without a qualifier are not allowed [S9].
 - During development use `Org.Krusgraph`; the `Org.` form needs no registration [S3]. Do not upload a `Krusgraph.*`
   package until the publisher name is final, because the first upload reserves it for good [S3].
 

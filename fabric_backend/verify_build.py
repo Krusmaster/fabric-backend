@@ -19,7 +19,9 @@ Four kinds of checks, each ending in one of three states (STATES), never in a gu
                       table and schema, relationship types and their ends
      API for GraphQL  types, fields, relationships with their cardinality, what can be written
      pipeline         the steps in order, what each waits for, the notebook each runs
-     notebook         the code, line by line (the metadata lines, which hold ids, are left out)
+     notebook         the code cells' sources, line by line (the markers, the metadata blocks, which hold ids, and the
+                      markdown are left out, as Fabric writes them its own way; AP3b); a notebook an earlier
+                      Krusgraph wrote is said to be one
 2. The figures. For each card of the report (or each measure of the model when there is no report) the same number is
    computed from the rows the model reads, with one SQL statement, and put beside the model's own number (a DAX query,
    when the caller can run one). A measure whose expression is not one of the forms the rules translate is "not
@@ -29,6 +31,13 @@ Four kinds of checks, each ending in one of three states (STATES), never in a gu
    SUMX over line rows of a RELATED header amount, and a figure that equals a header amount summed over its lines.
 4. State. A semantic model that was never refreshed, a pipeline that never ran, an ontology whose graph is not there,
    an App item that is still empty: each with the one action that fixes it.
+5. Schema shortcuts (round MLF). Each shortcut the workload's Create the shortcuts made (round MLB2, outputs.json's
+   `shortcuts`) read back with one GET and compared with what its dry run promised: present, missing, or present with
+   another target (shortcut_line).
+
+6. Hand-over (round OC10). For a built semantic model, ontology or data agent, the one thing a person needs to ask it
+   from Microsoft's answer surfaces (handover.py, from public Microsoft Learn pages, not tried by us): the answer's
+   `handover`, left out when nothing built has a route.
 
 A time budget (budget.py) covers the call: what it did not reach is "not checked (time)", never "verified".
 """
@@ -52,9 +61,9 @@ MAX_DIFFERENCES = 40                 # per item, in the answer; the count is alw
 MAX_FIGURES = 12
 KINDS = ("semantic_model", "report", "ontology", "api", "pipeline", "notebook", "app")
 TYPE_OF = {"semantic_model": "SemanticModel", "report": "Report", "ontology": "Ontology", "api": "GraphQLApi",
-           "pipeline": "DataPipeline", "notebook": "Notebook", "app": "AppBackend"}
+           "pipeline": "DataPipeline", "notebook": "Notebook", "app": "AppBackend", "shortcut": "Shortcut"}
 WORD_OF = {"semantic_model": "semantic model", "report": "report", "ontology": "ontology", "api": "API for GraphQL",
-           "pipeline": "pipeline", "notebook": "notebook", "app": "App"}
+           "pipeline": "pipeline", "notebook": "notebook", "app": "App", "shortcut": "schema shortcut"}
 ROUTE_OF = {"semantic_model": "semanticModels", "report": "reports", "ontology": "ontologies", "pipeline": "dataPipelines",
             "notebook": "notebooks"}
 
@@ -141,6 +150,205 @@ def compare_model(expected_parts: dict[str, str], actual_parts: dict[str, str], 
             "checked": {"tables": len(exp["tables"]), "relationships": len(exp["relationships"]), "active": active,
                         "inactive": len(exp["relationships"]) - active, "measures": len(em),
                         "combined_key_columns": len(combined_of)}}
+
+
+# ------------------------------------------------------------------ SD1: the diff an update would make --------------
+#
+# A public question (December 2026): "Does the dry run show a diff of the model, or just row counts?" An update of a
+# semantic model replaces its definition (updateDefinition), so the dry run of create_semantic_model, and the data
+# product page's Update, now say what it would add, change and remove, read with the same TMDL reader (from_tmdl) and
+# compared by the same keys as compare_model above. By rules: no AI, no row values, a deterministic order.
+
+DIFF_KINDS = ("tables", "columns", "relationships", "measures")
+_ONE = {"tables": "table", "columns": "column", "relationships": "relationship", "measures": "measure"}
+DIFF_NAMES_SHOWN = 5                    # names in the one-line summary per group; the lists below hold all of them
+OUTSIDE_SAID = ("In the live model and not in the plan: the update removes these. Items added outside Krusgraph (by hand "
+                "in Power BI or the portal) are marked; build under another name, or add them to the plan, to keep them.")
+
+
+def _model_of(definition) -> dict:
+    """A TMDL definition ({path: text}) or a model shape from_tmdl already read."""
+    from . import model_compare as mc
+    if isinstance(definition, dict) and isinstance(definition.get("tables"), dict) and "relationships" in definition:
+        return definition
+    return mc.from_tmdl(definition or {})
+
+
+def _krusgraph_tag(model_name: str | None, *parts: str) -> str | None:
+    """The lineageTag Krusgraph gives an object of a model of this name (semantic_model._tag); None without a name."""
+    if not model_name:
+        return None
+    from . import semantic_model as sm
+    return sm._tag(model_name, *parts)
+
+
+def _cardinality(r: dict) -> str:
+    return f"{r.get('from_cardinality') or 'many'}-to-{r.get('to_cardinality') or 'one'}"
+
+
+def _rel_entry(r: dict) -> dict:
+    return {"from": f"{r.get('from_table')}.{r.get('from_column')}", "to": f"{r.get('to_table')}.{r.get('to_column')}",
+            "active": bool(r.get("active", True)), "cardinality": _cardinality(r), "cross_filter": r.get("cross_filter") or "oneDirection"}
+
+
+def _col_entry(table: str, c: dict, combined_of: dict) -> dict:
+    out = {"table": table, "column": c["name"], "data_type": c.get("data_type"), "key": bool(c.get("is_key"))}
+    comb = combined_of.get((table.lower(), c["name"].lower()))
+    if comb:
+        out["combined_key"] = list(comb.get("combines") or [])
+    return out
+
+
+def _changes(pairs: list[tuple[str, object, object]]) -> list[dict]:
+    return [{"what": what, "from": a, "to": b} for what, a, b in pairs if a != b]
+
+
+def _plural(n: int, kind: str) -> str:
+    one = _ONE[kind]
+    return f"{n} {one}" if n == 1 else f"{n} {kind}"
+
+
+def _and(pieces: list[str]) -> str:
+    if len(pieces) <= 1:
+        return "".join(pieces)
+    if len(pieces) == 2:
+        return f"{pieces[0]}, and {pieces[1]}" if any(" and " in x for x in pieces) else f"{pieces[0]} and {pieces[1]}"
+    return ", ".join(pieces[:-1]) + ", and " + pieces[-1]
+
+
+def _named(item: dict, kind: str) -> str:
+    if kind == "tables":
+        return item["table"]
+    if kind == "columns":
+        return f"{item['table']}[{item['column']}]"
+    if kind == "measures":
+        return f"[{item['measure']}]"
+    return f"{item['from']} -> {item['to']}"
+
+
+def _counted(groups: dict[str, list]) -> str:
+    """"2 tables, 1 column and 3 measures" (no comma before "and": the line's own parts are joined with ", and")."""
+    parts = [_plural(len(groups[k]), k) for k in DIFF_KINDS if groups.get(k)]
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _names(items: list[tuple[str, dict]]) -> str:
+    shown = [_named(i, k) for k, i in items[:DIFF_NAMES_SHOWN]]
+    more = len(items) - len(shown)
+    return ", ".join(shown) + (f" and {more} more" if more > 0 else "")
+
+
+def semantic_model_diff(live_definition, planned_definition, combined: list[dict] | None = None,
+                        model_name: str | None = None) -> dict:
+    """What an update of the live semantic model with the planned definition would add, change and remove.
+
+    Both sides are TMDL definitions ({path: text}, as getDefinition returns them and semantic_model.draft makes them),
+    or model shapes model_compare.from_tmdl read. Compared per kind, names matched without regard to case:
+      tables         added, removed, changed (the source table it reads)
+      columns        of the tables on both sides: added, removed, changed (data type, key, the combined key it holds)
+      relationships  by both ends: added, removed, changed (active or inactive, cardinality, cross-filter)
+      measures       by name: added, removed, changed (expression, or moved to another table: its level)
+    Everything removed is in the live model and not in the plan; `outside_plan` lists it once more, and with
+    `model_name` each item says whether Krusgraph made it (its lineageTag is the one semantic_model gives that object
+    in a model of that name) or it was added outside Krusgraph. `combined`: the plan's combined key columns
+    ([{table, column, combines}]). Pure: no Fabric, no rows, no AI; every list in a fixed order."""
+    live, plan = _model_of(live_definition), _model_of(planned_definition)
+    combined_of = {(c["table"].lower(), c["column"].lower()): c for c in combined or []}
+    groups = {verb: {k: [] for k in DIFF_KINDS} for verb in ("added", "changed", "removed")}
+    lt, pt = {t.lower(): t for t in live["tables"]}, {t.lower(): t for t in plan["tables"]}
+
+    def outside(tag: str | None, *parts: str) -> bool:
+        want = _krusgraph_tag(model_name, *parts)
+        return not (want and tag and str(tag).strip().lower() == want.lower())
+
+    for low in sorted(set(pt) - set(lt)):
+        groups["added"]["tables"].append({"table": pt[low]})
+    for low in sorted(set(lt) - set(pt)):
+        t = live["tables"][lt[low]]
+        groups["removed"]["tables"].append({"table": lt[low], "added_outside_krusgraph": outside(t.get("lineage_tag"), "table", lt[low])})
+    for low in sorted(set(lt) & set(pt)):
+        a, b = live["tables"][lt[low]], plan["tables"][pt[low]]
+        src = lambda t: f"{t.get('source_schema')}.{t.get('source')}" if t.get("source_schema") else t.get("source")
+        ch = _changes([("source", src(a), src(b))]) if b.get("source") else []
+        if ch:
+            groups["changed"]["tables"].append({"table": pt[low], "changes": ch})
+        ac, bc = {c.lower(): c for c in a["columns"]}, {c.lower(): c for c in b["columns"]}
+        for c in sorted(set(bc) - set(ac)):
+            groups["added"]["columns"].append(_col_entry(pt[low], b["columns"][bc[c]], combined_of))
+        for c in sorted(set(ac) - set(bc)):
+            col = a["columns"][ac[c]]
+            groups["removed"]["columns"].append({**_col_entry(lt[low], col, {}),
+                                                 "added_outside_krusgraph": outside(col.get("lineage_tag"), "column", lt[low], ac[c])})
+        for c in sorted(set(ac) & set(bc)):
+            x, y = a["columns"][ac[c]], b["columns"][bc[c]]
+            comb = combined_of.get((low, c))
+            ch = _changes([("data_type", x.get("data_type"), y.get("data_type")), ("key", bool(x.get("is_key")), bool(y.get("is_key")))])
+            if ch:
+                entry = {"table": pt[low], "column": bc[c], "changes": ch}
+                if comb:
+                    entry["combined_key"] = list(comb.get("combines") or [])
+                groups["changed"]["columns"].append(entry)
+    lr, pr = {_rel_key(r): r for r in live["relationships"]}, {_rel_key(r): r for r in plan["relationships"]}
+    for k in sorted(set(pr) - set(lr)):
+        groups["added"]["relationships"].append(_rel_entry(pr[k]))
+    for k in sorted(set(lr) - set(pr)):
+        r = lr[k]
+        groups["removed"]["relationships"].append({**_rel_entry(r), "added_outside_krusgraph": outside(
+            r.get("name"), "relationship", str(r.get("from_table")), str(r.get("from_column")), str(r.get("to_table")))})
+    for k in sorted(set(lr) & set(pr)):
+        a, b = lr[k], pr[k]
+        ch = _changes([("active", bool(a.get("active", True)), bool(b.get("active", True))), ("cardinality", _cardinality(a), _cardinality(b)),
+                       ("cross_filter", str(a.get("cross_filter") or "oneDirection"), str(b.get("cross_filter") or "oneDirection"))])
+        if ch:
+            groups["changed"]["relationships"].append({**_rel_entry(b), "changes": ch})
+    lm = {m.lower(): (t, m, mm) for t, tt in live["tables"].items() for m, mm in (tt.get("measures") or {}).items()}
+    pm = {m.lower(): (t, m, mm) for t, tt in plan["tables"].items() for m, mm in (tt.get("measures") or {}).items()}
+    for low in sorted(set(pm) - set(lm)):
+        t, m, _mm = pm[low]
+        groups["added"]["measures"].append({"table": t, "measure": m})
+    for low in sorted(set(lm) - set(pm)):
+        t, m, mm = lm[low]
+        groups["removed"]["measures"].append({"table": t, "measure": m, "added_outside_krusgraph": outside(mm.get("lineage_tag"), "measure", t, m)})
+    for low in sorted(set(lm) & set(pm)):
+        (ta, m, ma), (tb, _m, mb) = lm[low], pm[low]
+        ch = []
+        if ta.lower() != tb.lower():
+            ch.append({"what": "table", "from": ta, "to": tb})
+        if _norm_expr(ma.get("expression")) != _norm_expr(mb.get("expression")):
+            ch.append({"what": "expression", "from": _norm_expr(ma.get("expression")), "to": _norm_expr(mb.get("expression"))})
+        if ch:
+            groups["changed"]["measures"].append({"table": tb, "measure": _m, "changes": ch})
+
+    outside_items = [{"kind": _ONE[k], "name": _named(i, k), "added_outside_krusgraph": i["added_outside_krusgraph"]}
+                     for k in DIFF_KINDS for i in groups["removed"][k]]
+    counts = {verb: sum(len(v) for v in groups[verb].values()) for verb in groups}
+    nothing = not any(counts.values())
+    return {"added": groups["added"], "changed": groups["changed"], "removed": groups["removed"],
+            "outside_plan": {"said": OUTSIDE_SAID, "items": outside_items},
+            "counts": counts, "changes_nothing": nothing, "summary": diff_summary(groups),
+            "compared": {"live": {"tables": len(live["tables"]), "relationships": len(live["relationships"]), "measures": len(lm)},
+                         "plan": {"tables": len(plan["tables"]), "relationships": len(plan["relationships"]), "measures": len(pm)}},
+            "by": "rules: both definitions read with the same TMDL reader verify_build uses; no AI model, no row values"}
+
+
+def diff_summary(groups: dict) -> str:
+    """One line: "Update would add 2 measures, change 1 relationship, and remove 1 measure added outside the plan: [Margin %]"."""
+    pieces = []
+    if any(groups["added"].values()):
+        pieces.append("add " + _counted(groups["added"]))
+    if any(groups["changed"].values()):
+        pieces.append("change " + _counted(groups["changed"]))
+    ours = {k: [i for i in groups["removed"][k] if not i.get("added_outside_krusgraph")] for k in DIFF_KINDS}
+    theirs = {k: [i for i in groups["removed"][k] if i.get("added_outside_krusgraph")] for k in DIFF_KINDS}
+    if any(ours.values()):
+        pieces.append("remove " + _counted(ours) + " no longer in the plan: "
+                      + _names([(k, i) for k in DIFF_KINDS for i in ours[k]]))
+    if any(theirs.values()):
+        pieces.append("remove " + _counted(theirs) + " added outside the plan: "
+                      + _names([(k, i) for k in DIFF_KINDS for i in theirs[k]]))
+    if not pieces:
+        return "Update would change nothing: the live model already has this definition's tables, columns, relationships and measures."
+    return "Update would " + _and(pieces) + "."
 
 
 # ------------------------------------------------------------------ the report ----------------------------------------
@@ -376,6 +584,26 @@ def pipeline_steps(content: dict, names: dict[str, str] | None = None) -> list[d
     return out
 
 
+_SCHEMA_NAME = re.compile(r"^\s*schemaName:\s*(\S+)\s*$", re.M)
+
+
+def model_schemas(parts: dict) -> set[str]:
+    """W4: the schemas a semantic model's Direct Lake partitions read (schemaName in its TMDL tables), lower case."""
+    return {m.group(1).strip("'\"").lower() for path, text in (parts or {}).items()
+            if str(path).startswith("definition/tables/") for m in _SCHEMA_NAME.finditer(str(text or ""))}
+
+
+def model_basis(actual_schemas: set[str], gold_schema: str) -> str:
+    """W4 (the founder's tenant test, 24 November 2026): which dry run a semantic model is compared with, by rules. "gold":
+    the dry run of a build with gold views (DPM1: the model reads them), when every partition of the model in Fabric
+    reads the gold schema; "source" otherwise (the model on the plan's tables, or on silver). Only the choice between
+    the two dry runs is made from the item; what is compared (tables, relationships, measures) is the dry run's. Before,
+    a model built on gold was compared with the model on the source and read as "differs" for that alone."""
+    if actual_schemas and actual_schemas == {str(gold_schema or "").lower()}:
+        return "gold"
+    return "source"
+
+
 def compare_pipeline(expected: dict, actual: dict, expected_names: dict[str, str] | None = None,
                      actual_names: dict[str, str] | None = None, notebooks_known: bool = True) -> dict:
     """`expected_names` / `actual_names`: notebook id -> name on either side. With notebooks_known false the notebook a
@@ -400,23 +628,87 @@ def compare_pipeline(expected: dict, actual: dict, expected_names: dict[str, str
     return {"differences": out, "checked": {"steps": len(exp)}}
 
 
+_MARKER = re.compile(r"^#\s*(?:MARKDOWN|CELL|PARAMETERS CELL|METADATA)\s*\*+\s*$")
+_FABRIC_HEADER = "# Fabric notebook source"
+
+
+def notebook_cells(source: str) -> list[dict]:
+    """The cells of a notebook-content.py, as Fabric and Krusgraph both write it: [{kind, lines}] with kind "code",
+    "parameters" or "markdown". The header line, every "# METADATA" block and its "# META" lines, and the cell markers
+    themselves are left out; a cell's lines keep their text without trailing spaces, blank lines dropped. AP3b (the
+    founder's live run of 25 November 2026): Fabric gives a notebook back with its own markers and metadata blocks, so
+    the code is compared cell source by cell source, never marker by marker."""
+    cells: list[dict] = []
+    cur: dict | None = None
+    for raw in str(source or "").replace("\r\n", "\n").splitlines():
+        head = raw.strip()
+        if head == _FABRIC_HEADER:
+            continue
+        if _MARKER.match(head):
+            word = head.lstrip("#").strip().split("*")[0].strip().upper()
+            if word == "METADATA":
+                cur = None                                         # the block's "# META" lines belong to no cell
+                continue
+            cur = {"kind": {"MARKDOWN": "markdown", "PARAMETERS CELL": "parameters"}.get(word, "code"), "lines": []}
+            cells.append(cur)
+            continue
+        if raw.lstrip().startswith("# META") or not head:
+            continue
+        if cur is None:                                            # text before any marker (a bare .py): one code cell
+            cur = {"kind": "code", "lines": []}
+            cells.append(cur)
+        cur["lines"].append(raw.rstrip())
+    return [c for c in cells if c["lines"]]
+
+
 def _code_lines(source: str) -> list[str]:
-    """The notebook's code lines, without blank lines, META lines and the text of MARKDOWN cells. LT1 (17 Nov 2026):
-    Fabric stores a markdown cell in its own form (a blank "#" line gone, the next line written again), so on the three
-    notebooks of a pipeline created that day every line after the first markdown cell was reported as different. The
-    markdown is the notebook's description, not what runs; the code cells are compared."""
-    out, markdown = [], False
-    for ln in str(source or "").splitlines():
-        head = ln.strip()
-        if head.startswith("# MARKDOWN *"):
-            markdown = True
-            continue
-        if head.startswith(("# CELL *", "# PARAMETERS CELL *", "# METADATA *")):
-            markdown = False
-        if markdown or not head or ln.lstrip().startswith("# META"):
-            continue
-        out.append(ln.rstrip())
-    return out
+    """The notebook's code lines: the code and parameters cells' sources one after the other, without the markdown
+    cells, the metadata blocks, the markers and blank lines. LT1 (17 Nov 2026): Fabric stores a markdown cell in its own
+    form, so the markdown (the notebook's description, not what runs) is not compared. AP3b: nor are the cell markers,
+    which Fabric writes in its own way; a cell split in two or two cells joined is the same code."""
+    return [ln for c in notebook_cells(source) if c["kind"] != "markdown" for ln in c["lines"]]
+
+
+_PARAM = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=")
+
+
+def _parameters(source: str) -> list[str]:
+    return [m.group(1) for c in notebook_cells(source) if c["kind"] == "parameters" for ln in c["lines"] if (m := _PARAM.match(ln))]
+
+
+def _description(source: str) -> set[str]:
+    """The markdown cells' text lines, as a set: Fabric rewrites a markdown cell's layout (LT1), not its words."""
+    return {x for c in notebook_cells(source) if c["kind"] == "markdown" for ln in c["lines"] if (x := " ".join(ln.lstrip("#").split()))}
+
+
+EARLIER_VERSION = "built by an earlier version of Krusgraph; Update the build in place brings it to the current dry run"
+
+
+def earlier_version(expected: str, actual: str) -> list[str]:
+    """AP3b: the signs, by rules, that a Krusgraph notebook in Fabric was written by an earlier Krusgraph rather than
+    changed by a person: its parameters cell lacks parameters the current one has (RUN_ID and the alert settings came
+    on 11 November 2026, n200), or its description (Krusgraph's own markdown, which a person rarely edits) is another
+    version's. Empty when neither holds; then a difference is only a difference."""
+    signs = []
+    exp_p, act_p = _parameters(expected), _parameters(actual)
+    missing = [x for x in exp_p if x not in act_p]
+    if act_p and missing and set(act_p) <= set(exp_p):
+        signs.append(f"its parameters cell lacks {', '.join(missing[:4])}{' and more' if len(missing) > 4 else ''}, which "
+                     "later versions add")
+    exp_d, act_d = _description(expected), _description(actual)
+    if act_d and exp_d and act_d != exp_d and any("krusgraph" in x.lower() for x in act_d):
+        signs.append("its description is the one an earlier version wrote")
+    return signs
+
+
+_PLAN_ID_LINE = re.compile(r"""^\s*["']plan_id["']\s*:\s*["']plan-[0-9a-f]+["'],?\s*$""")
+
+
+def _version_line(ln: str, missing_parameters: set[str]) -> bool:
+    """VF1: a code line a new version of Krusgraph changes by itself: a comment, the plan's id (review.plan_id, a digest
+    whose form a version can change), or a parameter that later versions add."""
+    m = _PARAM.match(ln)
+    return ln.lstrip().startswith("#") or bool(_PLAN_ID_LINE.match(ln)) or bool(m and m.group(1) in missing_parameters)
 
 
 def compare_notebook(expected: str, actual: str) -> dict:
@@ -429,10 +721,35 @@ def compare_notebook(expected: str, actual: str) -> dict:
         ops = [op for op in difflib.SequenceMatcher(None, e, a, autojunk=False).get_opcodes() if op[0] != "equal"]
         differing = sum(max(i2 - i1, j2 - j1) for _, i1, i2, j1, j2 in ops)
         _, i1, _, j1, _ = ops[0]
-        out.append(_diff("code", f"The notebook's code differs from the dry run on {differing} line(s); the first is line {i1 + 1}"
-                                 + (f": {a[j1][:120]!r} in Fabric, {e[i1][:120]!r} in the dry run." if i1 < len(e) and j1 < len(a) else
-                                    f" (Fabric has {len(a)} lines, the dry run {len(e)}).")))
+        where = (f": {a[j1][:120]!r} in Fabric, {e[i1][:120]!r} in the dry run." if i1 < len(e) and j1 < len(a) else
+                 f" (Fabric has {len(a)} lines, the dry run {len(e)}).")
+        signs = earlier_version(expected, actual)
+        if signs:
+            # VF1: version_only when every line that differs is one a version change writes: a comment, the plan's id,
+            # or a parameter the earlier version did not have; any other line is a difference of its own
+            missing = set(_parameters(expected)) - set(_parameters(actual))
+            changed = [ln for _, x1, x2, y1, y2 in ops for ln in (*e[x1:x2], *a[y1:y2])]
+            only = all(_version_line(ln, missing) for ln in changed)
+            out.append(_diff("code", f"The notebook was {EARLIER_VERSION} ({'; '.join(signs)}). Its code differs from the dry "
+                                     f"run on {differing} line(s); the first is code line {i1 + 1}" + where
+                                     + ("" if only else " Some of those lines are not ones a version change writes."),
+                             earlier_version=True, version_only=only))
+        else:
+            out.append(_diff("code", f"The notebook's code differs from the dry run on {differing} line(s); the first is code "
+                                     f"line {i1 + 1}" + where))
     return {"differences": out, "checked": {"lines": len(e)}}
+
+
+def _guessed_marks(source: str) -> int:
+    """W5: the keys a pipeline notebook leaves unenforced as guessed: the check's "not_enforced" entries and silver's
+    not_checked_keys[...] lines (pipeline.NOT_ENFORCED, silver._table_cell)."""
+    return sum(1 for ln in _code_lines(source) if ln.lstrip().startswith(('"not_enforced":', "not_checked_keys[")))
+
+
+def enforces_fewer_keys(expected: str, actual: str) -> bool:
+    """W5: the notebook in Fabric enforces keys the dry run left as guessed: it was built on a key check (the Model's row
+    check, workload_api.checked_keys) the dry run did not have."""
+    return _guessed_marks(actual) < _guessed_marks(expected)
 
 
 # ------------------------------------------------------------------ 2. the figures ------------------------------------
@@ -444,7 +761,10 @@ _SUM = re.compile(rf"^\s*SUM\s*\(\s*{_DAX_T}\s*{_DAX_C}\s*\)\s*$", re.I)
 _DISTINCT = re.compile(rf"^\s*DISTINCTCOUNT\s*\(\s*{_DAX_T}\s*{_DAX_C}\s*\)\s*$", re.I)
 _SUMX_PRICE = re.compile(rf"^\s*SUMX\s*\(\s*{_DAX_T}\s*,\s*{_DAX_T}\s*{_DAX_C}\s*\*\s*RELATED\s*\(\s*{_DAX_T}\s*{_DAX_C}\s*\)\s*\)\s*$", re.I)
 _SUMX_RELATED = re.compile(rf"^\s*SUMX\s*\(\s*{_DAX_T}\s*,\s*RELATED\s*\(\s*{_DAX_T}\s*{_DAX_C}\s*\)\s*\)\s*$", re.I)
-FORMS = "COUNTROWS(table), SUM(table[column]), DISTINCTCOUNT(table[column]) and SUMX(lines, lines[quantity] * RELATED(table[price]))"
+_DIVIDE = re.compile(r"^\s*DIVIDE\s*\((.*)\)\s*$", re.I | re.S)
+_MEASURE_REF = re.compile(rf"^\s*{_DAX_C}\s*$")
+FORMS = ("COUNTROWS(table), SUM(table[column]), DISTINCTCOUNT(table[column]), SUMX(lines, lines[quantity] * RELATED(table[price])) "
+         "and DIVIDE(a, b) of those or of [measure] (LFD4)")
 
 
 def _t(name: str) -> str:
@@ -476,10 +796,76 @@ def _col(t: dict, column: str) -> str | None:
     return (c.get("source_column") or c["name"]) if c else None
 
 
+def _split_args(text: str) -> list[str] | None:
+    """The arguments of a DAX call at the top level (commas inside parentheses, brackets or quotes stay), or None."""
+    out, depth, cur, quote = [], 0, "", None
+    for ch in text:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+            continue
+        if ch in "'\"":
+            quote = ch
+        elif ch == "[":
+            quote = "]"
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+            continue
+        cur += ch
+    out.append(cur.strip())
+    return out if depth == 0 and not quote else None
+
+
+def _measure_expression(model: dict, name: str) -> str | None:
+    return next((m.get("expression") or "" for t in model["tables"].values() for n, m in (t.get("measures") or {}).items()
+                 if n.lower() == name.lower()), None)
+
+
+def _ratio_sql(model: dict, expr: str, default_schema: str) -> dict | None:
+    """LFD4: DIVIDE(numerator, denominator), each one of the other forms or a [measure] of the model in one of them. The
+    SQL divides the two numbers as DAX's DIVIDE does: NULL (BLANK) where the denominator is 0 or empty. A ratio of a
+    ratio is not a form (docs/CHANGES.md), so it is not translated either."""
+    m = _DIVIDE.match(expr)
+    if not m:
+        return None
+    args = _split_args(m.group(1))
+    if not args or len(args) != 2:
+        return {"why": "DIVIDE is translated with exactly two arguments, a numerator and a denominator"}
+    parts = []
+    for a in args:
+        ref = _MEASURE_REF.match(a)
+        if ref:
+            inner = _measure_expression(model, _c(ref.group(1)))
+            if inner is None:
+                return {"why": f"[{_c(ref.group(1))}] is not a measure of the model"}
+            a = _norm_expr(inner)
+        if _DIVIDE.match(a):
+            return {"why": "a ratio of a ratio is not one of the forms the rules translate"}
+        q = measure_sql(model, a, default_schema)
+        if "sql" not in q:
+            return {"why": f"a part of the ratio is not translated: {q['why']}"}
+        parts.append(q)
+    num, den = parts
+    return {"sql": (f"SELECT CASE WHEN d.v IS NULL OR d.v = 0 THEN NULL ELSE 1.0 * n.v / d.v END AS v "
+                    f"FROM ({num['sql']}) AS n CROSS JOIN ({den['sql']}) AS d"),
+            "table": num.get("table"), "ratio": True, "numerator": num["sql"], "denominator": den["sql"]}
+
+
 def measure_sql(model: dict, expression: str, default_schema: str = "dbo") -> dict:
     """{sql} that computes a measure's number from the rows its table reads, or {why} when the rules do not translate
-    the expression. T-SQL; the SQLite double of the tests rewrites COUNT_BIG."""
+    the expression. T-SQL; the SQLite double of the tests rewrites COUNT_BIG. LFD4 adds the ratio form DIVIDE(a, b)."""
     expr = _norm_expr(expression)
+    ratio = _ratio_sql(model, expr, default_schema)
+    if ratio is not None:
+        return ratio
     m = _COUNTROWS.match(expr)
     if m:
         src = _source_of(model, _t(m.group(1)))
@@ -613,11 +999,47 @@ def _why(e: BaseException) -> str:
 # app registration may not have yet; a 401/403 there says which one, so the person knows what to add in Entra.
 DATASET_SCOPES_HINT = ("the sign-in may lack the Power BI permission Dataset.Read.All or Dataset.ReadWrite.All; an "
                        "administrator adds it to the app registration in Microsoft Entra and grants consent")
+# W4 (the founder's tenant test, 24 November 2026: a model's refresh history answered HTTP 401): the delegated Power BI
+# permission the two reads need, named in a kind=consent answer as the creating tools name theirs (docs/SCOPES.md).
+DATASET_READ_SCOPE = "Dataset.Read.All"
+CONSENT_STEPS = (
+    "Microsoft Entra admin centre (entra.microsoft.com) → App registrations → All applications → the Krusgraph MCP app "
+    "(the app registration the MCP server signs in with).",
+    "API permissions → Add a permission → Microsoft APIs → Power BI Service → Delegated permissions.",
+    "Tick Dataset.Read.All (under Dataset) → Add permissions.",
+    "Grant admin consent for your organisation (a Global Administrator, Application Administrator or Cloud Application "
+    "Administrator) → Yes. The status shows 'Granted'.",
+    "Sign in to the connector again (disconnect and connect), so the next token carries the permission; then call "
+    "verify_build again.")
+
+
+def _consent_failure(e: BaseException) -> bool:
+    """A Power BI read refused for a missing permission: HTTP 401/403, or the on-behalf-of exchange asking for consent."""
+    if _why(e).startswith(("HTTP 401", "HTTP 403")):
+        return True
+    text = str(e)
+    return "AADSTS65001" in text or "consent_required" in text
 
 
 def _why_dataset(e: BaseException) -> str:
     why = _why(e)
-    return f"{why}: {DATASET_SCOPES_HINT}" if why.startswith(("HTTP 401", "HTTP 403")) else why
+    return f"{why}: {DATASET_SCOPES_HINT}" if _consent_failure(e) else why
+
+
+def consent_answer(lines: list[dict]) -> dict | None:
+    """W4: {error, kind: consent, scope, hint, steps} when a Power BI read of this call was refused for a missing
+    permission (the refresh history, or a figure's DAX query); None otherwise. The other lines stand."""
+    hit = [ln["item"] for ln in lines if (ln.get("state_check") or {}).get("kind") == "consent"
+           or any(DATASET_SCOPES_HINT in str(f.get("model_not_read") or "") for f in ln.get("figures") or [])]
+    if not hit:
+        return None
+    return {"error": f"Power BI refused reading {', '.join(sorted(set(hit)))} (the refresh history or a figure): the sign-in does "
+                     f"not carry the delegated permission {DATASET_READ_SCOPE}.",
+            "kind": "consent", "scope": DATASET_READ_SCOPE,
+            "hint": f"The operator adds Power BI Service → {DATASET_READ_SCOPE} (delegated) to the Krusgraph MCP app's registration "
+                    "in Microsoft Entra and grants admin consent (docs/SCOPES.md); the steps are below. Everything else in this "
+                    "answer was checked without it.",
+            "steps": list(CONSENT_STEPS)}
 
 
 # ------------------------------------------------------------------ 3. doubled totals ---------------------------------
@@ -705,6 +1127,7 @@ def model_state(refreshes) -> dict:
     """`refreshes`: the model's refresh history (Power BI: value of GET .../refreshes), newest first; or an exception."""
     if isinstance(refreshes, BaseException):
         return {"check": "refreshed", "state": NOT_CHECKED, "fix": REFRESH_FIX,
+                **({"kind": "consent", "scope": DATASET_READ_SCOPE} if _consent_failure(refreshes) else {}),   # W4
                 "said": f"Whether the model was ever refreshed was not read ({_why_dataset(refreshes)}). A new Direct Lake model shows no data "
                         "(\"Data refreshed: Invalid Date\", warning triangles) until it is refreshed once."}
     done = [r for r in refreshes or [] if str(r.get("status")) == "Completed"]
@@ -752,6 +1175,86 @@ def app_state() -> dict:
     return {"check": "published", "state": NOT_CHECKED, "fix": APP_FIX,
             "said": "Create makes the App item empty, and no documented call reads what an App holds: whether its pages were "
                     "published is not known here. It is empty until the package's one command has run."}
+
+
+# ------------------------------------------------------------------ MLF: schema shortcuts, read back ------------------
+# Round MLB2 left this line undone (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md): each schema shortcut Create the shortcuts made
+# is read back (OneLake Shortcuts - Get Shortcut, a GET; the caller reads, nothing here talks to Fabric) and compared
+# with what its dry run promised. The promise is outputs.json's record: Create wrote it from the dry run's own body
+# (shortcut_plan.create_body), so path, name and target are the dry run's. Three outcomes, by rules:
+#   present, same target      verified
+#   missing (Fabric: 404)     differs, "missing"
+#   present, another target   differs, one difference per field (workspace, item, path, or another kind of target)
+# A read that fails otherwise (no access, a missing permission, the network) is "not checked", with the reason.
+
+SHORTCUT_FIELDS = (("workspaceId", "workspace"), ("itemId", "item"), ("path", "path"))
+
+
+def _where_to(target: dict | None, names: dict | None = None) -> str:
+    """A shortcut's target in words: the source's names when the record has them, else the ids and the path."""
+    t = (target or {}).get("oneLake") or {}
+    n = names or {}
+    if n.get("workspace") and n.get("lakehouse") and n.get("schema"):
+        return f"{n['workspace']} / {n['lakehouse']} / {n['schema']}"
+    return f"workspace {t.get('workspaceId', '?')} / item {t.get('itemId', '?')} / {t.get('path', '?')}"
+
+
+def _same_part(field: str, a, b) -> bool:
+    a, b = str(a or ""), str(b or "")
+    if field == "path":
+        a, b = a.strip("/"), b.strip("/")
+    return a.lower() == b.lower()
+
+
+def compare_shortcut(expected: dict, actual: dict | None) -> dict:
+    """One schema shortcut: `expected` is outputs.json's record ({path, name, target: {oneLake: {workspaceId, itemId,
+    path}}}), `actual` what Fabric answered for it (Get Shortcut), or None when Fabric said it is not there. Ids and
+    paths are compared without regard to case, a path without its leading or trailing slash."""
+    want = (expected.get("target") or {}).get("oneLake") or {}
+    path = f"{expected.get('path') or 'Tables'}/{expected.get('name')}"
+    if actual is None:
+        return {"presence": "missing", "checked": {"shortcut": 1},
+                "differences": [_diff("missing", f"Missing: Fabric has no shortcut {path}; the dry run made one to "
+                                                  f"{_where_to(expected.get('target'))}.")]}
+    diffs = []
+    if not _same_part("path", actual.get("path"), expected.get("path") or "Tables") or not _same_part("name", actual.get("name"), expected.get("name")):
+        diffs.append(_diff("place", f"Fabric answered {actual.get('path')}/{actual.get('name')} for {path}."))
+    t = actual.get("target") or {}
+    got = t.get("oneLake")
+    if not isinstance(got, dict):
+        kind = t.get("type") or next((k for k in t if k != "type"), "unknown")
+        diffs.append(_diff("target", f"Target differs: it points at a {kind} target, not at OneLake as the dry run said."))
+    else:
+        for field, word in SHORTCUT_FIELDS:
+            if not _same_part(field, got.get(field), want.get(field)):
+                diffs.append(_diff("target", f"Target {word} differs: the dry run said {want.get(field)}, Fabric has {got.get(field)}.",
+                                   field=field, expected=want.get(field), actual=got.get(field)))
+    return {"presence": "present", "checked": {"shortcut": 1}, "differences": diffs}
+
+
+def shortcut_line(expected: dict, actual: dict | None = None, not_checked: str | None = None) -> dict:
+    """One verify line for one schema shortcut (line(), said in the shortcut's own words). `actual` None with no
+    `not_checked` means Fabric answered not found."""
+    name = str(expected.get("name") or "?")
+    where = _where_to(expected.get("target"), expected.get("source"))
+    if not_checked:
+        ln = line("shortcut", name, not_checked=not_checked)
+        ln["said"] = f"{name} (schema shortcut): {NOT_CHECKED}. Not read back: {not_checked}."
+        ln["presence"] = "not read"
+        return ln
+    cmp = compare_shortcut(expected, actual)
+    ln = line("shortcut", name, cmp)
+    ln["presence"] = cmp["presence"]
+    ln["target"] = expected.get("target")
+    if actual is not None:
+        ln["read_back"] = actual.get("target")
+    if cmp["presence"] == "missing":
+        ln["said"] = f"{name} (schema shortcut): {DIFFERS}. {cmp['differences'][0]['said']}"
+    elif cmp["differences"]:
+        ln["said"] = f"{name} (schema shortcut): {DIFFERS}. " + " ".join(d["said"] for d in cmp["differences"])
+    else:
+        ln["said"] = f"{name} (schema shortcut): {VERIFIED}. Present, pointing at {where} as the dry run said."
+    return ln
 
 
 # ------------------------------------------------------------------ the result ----------------------------------------
@@ -808,12 +1311,41 @@ def line(kind: str, name: str, definition: dict | None = None, not_checked: str 
     if notes:
         out["notes"] = notes
     out["state"] = worst(states)
-    out["said"] = f"{name} ({word}): {out['state']}. " + " ".join(parts)
+    if only_earlier_version(out):
+        # VF1 (the founder's live run of 29 November 2026): the state stays "differs", since the code in Fabric is not
+        # the dry run's, but an item whose every difference comes from an earlier Krusgraph is said to be one, apart
+        # from a real difference, with the one action that mends it; the differences are all still listed
+        out["earlier_version"] = True
+        out["said"] = f"{name} ({word}): {out['state']}, {EARLIER_VERSION_SHORT}. " + " ".join(parts)
+    else:
+        out["said"] = f"{name} ({word}): {out['state']}. " + " ".join(parts)
     return out
 
 
-def result(lines: list[dict], time_budget: dict | None = None, expected_note: str | None = None) -> dict:
-    """The answer: the label, the counts, one line per item, every SQL statement, the time budget."""
+EARLIER_VERSION_SHORT = "only because an earlier version of Krusgraph built it; Update the build in place mends it"
+
+
+def only_earlier_version(ln: dict) -> bool:
+    """VF1: True when an item differs and every difference comes from its being built by an earlier version of
+    Krusgraph (compare_notebook's earlier_version mark): no other definition difference, no figure that differs, no
+    doubled total and no state finding, and every differing code line one a version change writes (version_only). A
+    real difference beside a version one is a real difference."""
+    diffs = [d for d in ln.get("differences") or [] if isinstance(d, dict)]
+    if ln.get("state") != DIFFERS or not diffs or not all(d.get("earlier_version") and d.get("version_only") for d in diffs):
+        return False
+    if int(ln.get("differences_total") or len(diffs)) > len(diffs):
+        return False
+    if any(isinstance(f, dict) and f.get("state") == DIFFERS for f in ln.get("figures") or []) or ln.get("doubled_totals"):
+        return False
+    sc = ln.get("state_check")
+    return not (isinstance(sc, dict) and sc.get("state") == DIFFERS)
+
+
+def result(lines: list[dict], time_budget: dict | None = None, expected_note: str | None = None,
+           handover: dict | None = None) -> dict:
+    """The answer: the label, the counts, one line per item, every SQL statement, the time budget. `handover`
+    (handover.block, round OC10): the Hand-over block for the built items Microsoft documents a way to ask from Copilot;
+    left out when there is none."""
     counts = {s.replace(" ", "_"): sum(1 for ln in lines if ln["state"] == s) for s in STATES}
     figs = [f for ln in lines for f in ln.get("figures") or []]
     sql = []
@@ -826,15 +1358,25 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
                 sql.append({"item": ln["item"], "what": d["kpi"] + " (doubled total)", "sql": s})
     fixes = [{"item": ln["item"], **ln["fix"]} for ln in lines if ln.get("fix")]
     n = len(lines)
-    summary = (f"{n} item(s): {counts['verified']} verified, {counts['differs']} differ{'s' if counts['differs'] == 1 else ''}, "
-               f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
+    # VF1: the items that differ only because an earlier Krusgraph built them are counted apart in the summary; in
+    # `counts` they stay among "differs" (their state) and are also counted under "earlier_version"
+    earlier = sum(1 for ln in lines if ln.get("earlier_version"))
+    real = counts["differs"] - earlier
+    summary = (f"{n} item{'' if n == 1 else 's'}: {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
+               + (f"{earlier} built by an earlier version, " if earlier else "")
+               + f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
     if figs:
         fc = {s: sum(1 for f in figs if f["state"] == s) for s in STATES}
         summary += f" Figures: {fc[VERIFIED]} verified, {fc[DIFFERS]} differ{'s' if fc[DIFFERS] == 1 else ''}, {fc[NOT_CHECKED]} not checked."
-    out = {"label": LABEL, "summary": summary, "counts": {**counts, "items": n}, "lines": lines,
+    out = {"label": LABEL, "summary": summary, "counts": {**counts, **({"earlier_version": earlier} if earlier else {}), "items": n}, "lines": lines,
            "result_lines": [ln["said"] for ln in lines], "fixes": fixes, "sql": sql,
            "compared_with": expected_note or EXPECTED_FROM, "writes": "nothing: every call is a read",
            "review_by_ai": CLAUDE_INVITE}
+    consent = consent_answer(lines)                                  # W4: said as the creating tools say it
+    if consent:
+        out["consent"] = consent
     if time_budget:
         out["time_budget"] = time_budget
+    if handover:
+        out["handover"] = handover
     return out

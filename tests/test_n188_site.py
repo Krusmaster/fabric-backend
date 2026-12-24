@@ -4,20 +4,16 @@ The browser half runs tests/n188_browser.js."""
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, offering, server, workload_api
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,7 +46,7 @@ def test_the_three_points_and_the_sap_line_left_the_home_page_for_the_docs(clien
 
 
 def test_the_third_point_says_creates_only_for_what_the_model_item_creates():
-    """'Creates' is said for the Krusgraph Model item's outputs (workload_api.KINDS); the silver and gold tables fill when
+    """'Creates' is said for the Krusgraph item's outputs (workload_api.KINDS); the silver and gold tables fill when
     the pipeline runs, and /check stays a draft."""
     p3 = discovery.USP_POINTS[2]
     labels = {v["label"] for v in workload_api.KINDS.values()}
@@ -116,25 +112,11 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n188_browser.js"), base], capture_output=True, text=True, timeout=600)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_four_tiles_two_by_two_on_desktop_and_stacked_on_a_phone(browser):
@@ -198,6 +180,8 @@ def test_docs_menu_starts_with_which_krusgraph(client):
         html = client.get(path).text
         for nav in ('<nav class="docs-menu" aria-label="Docs">', '<details class="docs-menu-m"><summary>Docs menu</summary><nav aria-label="Docs">'):
             tree = html[html.index(nav) + len(nav):]
-            first = re.search(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', tree)
-            assert first.groups() == ("/choose", "Which Krusgraph should I use?"), (path, nav)
+            # DS1: it is the first entry of "Get started", right under the group's own link
+            gs = tree[tree.index('<a class="docs-group" href="/docs/get-started"'):]
+            first = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', gs)[1]
+            assert first == ("/choose", "Which Krusgraph should I use?"), (path, nav)
             assert tree[:tree.index("</nav>")].count('href="/choose"') == 1

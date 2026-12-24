@@ -1,6 +1,6 @@
 """Round SM4 (fewer doors, docs/SMOOTH/PLAN.md row 3): which tools the hosted server lists by default.
 
-Gustav, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
+The founder, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
 for the first time saw 48 doors. The default listing now holds the guided path's own tools: Start Krusgraph, the plan,
 the check, the review, the six creating tools of a data product, the catalog, the requirements match, the verifier,
 lineage and the two GraphQL readers. Every other tool is still registered and still answers a `tools/call` by its name
@@ -24,6 +24,7 @@ import re
 _NAMED = re.compile(r"\(([a-z]+(?:_[a-z]+)+)\b")      # "Label (create_pipeline with ...)": the tool a sentence names
 
 ADVANCED = "KRUSGRAPH_ADVANCED_TOOLS"
+CHANGES = "KRUSGRAPH_CHANGES"          # LFD5, LFD6: the change-by-chat tools (propose_change, apply_change), off by default
 _ON = {"1", "true", "yes", "on"}
 
 # The default listing, in the guided path's order (16 tools).
@@ -33,6 +34,28 @@ DEFAULT = (
     "create_pipeline", "create_semantic_model", "create_data_agent", "create_report", "create_backend", "create_ontology",
     "publish_catalog", "verify_build", "lineage", "describe_backend", "query_graphql",
 )
+
+# LFD5: with KRUSGRAPH_CHANGES=1 (an operator setting, off by default) the change tools are registered and listed after
+# the default ones; off, they are not registered at all and every listing is as before.
+CHANGE_TOOLS = ("propose_change", "apply_change")         # LFD6: apply_change, a creating tool
+
+
+def changes_on(environ=None) -> bool:
+    """KRUSGRAPH_CHANGES: the change-by-chat tools (docs/CHANGES.md). Read at import for registration."""
+    return (environ if environ is not None else os.environ).get(CHANGES, "").strip().lower() in _ON
+
+
+# MR1: with KRUSGRAPH_MATCH_RECORDS=1 (record_match.on, off by default) match_records is registered and listed after the
+# default ones, like the change tools: a switch that registers a tool nobody's client can see would switch on nothing.
+MATCH_TOOLS = ("match_records",)
+
+
+def default_names(environ=None) -> tuple[str, ...]:
+    """The default listing under the current settings: DEFAULT, the change tools when KRUSGRAPH_CHANGES is on and
+    match_records when KRUSGRAPH_MATCH_RECORDS is on (MR1)."""
+    from .record_match import on as match_on
+    return DEFAULT + (CHANGE_TOOLS if changes_on(environ) else ()) + (MATCH_TOOLS if match_on(environ) else ())
+
 
 # A draft and the creating tool whose dry run shows the same thing (the draft takes no name; the dry run does).
 ALIAS = {
@@ -54,7 +77,8 @@ CLAUSE = (f"{ADVANCED}=1 lists every tool; by default the listing holds the guid
 def sentence() -> str:
     """The instructions' sentence on the listing: a fact about what tools/list holds, never a request to the model.
     The same text whatever the setting, so the instructions do not depend on where the server runs."""
-    return (f"By default tools/list holds {len(DEFAULT)} tools: " + ", ".join(DEFAULT) + ". The other tools named here "
+    names = default_names()
+    return (f"By default tools/list holds {len(names)} tools: " + ", ".join(names) + ". The other tools named here "
             f"are registered and answer when called by name; the operator setting {ADVANCED}=1 lists them all. The "
             "drafts show what their creating tool's dry run shows.")
 
@@ -65,7 +89,7 @@ def advanced(environ=None) -> bool:
 
 def listed(name: str, environ=None) -> bool:
     """True when `name` is in tools/list under the current setting."""
-    return advanced(environ) or name in DEFAULT
+    return advanced(environ) or name in default_names(environ)
 
 
 def hidden(names, environ=None) -> list[str]:
@@ -81,7 +105,7 @@ def filter_tools(tools: list, environ=None) -> list:
 # ------------------------------------------------------------------ the cards' last state -----------------------------
 
 # Where a card hands back to the living start card: the step of start that comes after the tool's answer.
-_AFTER_DRY_RUN = ("semantic_model_draft", "ontology_draft", "silver_notebook_draft", "gold_views_draft",
+_AFTER_DRY_RUN = ("semantic_model_draft", "semantic_view_draft", "ontology_draft", "silver_notebook_draft", "gold_views_draft",
                   "drift_monitor_draft", "export_item_definitions", "create_views", "create_silver_notebook",
                   "create_gold_views", "create_drift_monitor")
 _AFTER_CHECK = ("validate_plan", "review_plan", "requirements_draft", "compare_semantic_model", "plan_drift")

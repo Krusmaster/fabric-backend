@@ -1,0 +1,126 @@
+{
+ "note": "SR6a: the findings of POST /workload/v1/check on the synthetic SAP demo (sap_demo36.rules_tables); tests/test_sr6a_workload_findings.py checks that the engine still writes them",
+ "findings": [
+  {
+   "id": "sap:D3:sap_vbak.MANDT+KUNNR>sap_kna1",
+   "rule": "D3",
+   "sentence": "SAP's dictionary declares 1:N between sap_kna1 and sap_vbak; 8 of 304 sap_kna1 rows have no sap_vbak row.",
+   "number": 8,
+   "source": "SAP Data Dictionary (DD08L), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:F3:posted",
+   "rule": "F3",
+   "sentence": "1 of 4220 invoices have no accounting document.",
+   "number": 1,
+   "source": "process flow (VBRK to BKPF), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:F4:order_item_->_delivery_item",
+   "rule": "F4",
+   "sentence": "For order item -> delivery item (LIPS.VGBEL/VGPOS), the document flow and the reference fields disagree on 1 pair(s).",
+   "number": 1,
+   "source": "process flow (VBFA against the reference fields), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:F4:delivery_item_->_invoice_item",
+   "rule": "F4",
+   "sentence": "For delivery item -> invoice item (VBRP.VGBEL/VGPOS), the document flow and the reference fields disagree on 1 pair(s).",
+   "number": 1,
+   "source": "process flow (VBFA against the reference fields), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:F7:VBTYP_N=Y",
+   "rule": "F7",
+   "sentence": "1 document flow row(s) carry the category 'Y', which no list of the SAP pack knows.",
+   "number": 1,
+   "source": "process flow (VBFA), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:D5:sap_vbfa.VBTYP_N",
+   "rule": "D5",
+   "sentence": "1 sap_vbfa row(s) hold a VBTYP_N value outside its fixed values ('Y').",
+   "number": 1,
+   "source": "SAP Data Dictionary (DD07T), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "contract_id": "d5-sap_vbfa-VBTYP_N",
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:C1:sap_vbak.AUART",
+   "rule": "C1",
+   "sentence": "9 sap_vbak row(s) carry an order type that sap_tvak does not have (SO).",
+   "number": 9,
+   "source": "SAP customizing, counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "contract_id": "c1-sap_vbak-AUART",
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:C3-1:rule",
+   "rule": "C3-1",
+   "sentence": "Items of a category that is not relevant for billing should have no invoice; 3 of 13 have one.",
+   "number": 3,
+   "source": "SAP customizing (TVAP), counted against the process flow",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "contract_id": "c3-1",
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "sap:C4:company_code",
+   "rule": "C4",
+   "sentence": "1 of 4221 invoices carry another company code than their sales organisation's.",
+   "number": 1,
+   "source": "SAP customizing (TVKO), counted",
+   "choices": {
+    "accepted": "This is a rule here: the rows that do not follow it are to be looked at.",
+    "rejected": "Not a rule here: the rows are as they should be."
+   },
+   "contract_id": "c4",
+   "review": "proposed",
+   "reason": ""
+  }
+ ]
+}

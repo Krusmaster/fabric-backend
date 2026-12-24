@@ -113,7 +113,9 @@ def test_every_page_states_the_same_permissions(client, name):  # noqa: F811
 def test_the_permission_table_is_the_generated_one(client, path):  # noqa: F811
     page = client.get(path).text
     listed = re.findall(r"<tr><td><code>([\w.]+)</code> \(", page)
-    assert listed == access.scopes(), path
+    # W7: the table lists GRANTED (the deploy check's set) and then Dataset.Read.All (Power BI Service, since 24 November 2026)
+    assert listed == access.scopes() + ["Dataset.Read.All"], path
+    assert [g.scope for g in access.table_grants()] == listed
     assert f"read from the code on {access.AS_OF}" in page and "Runs or schedules anything?" in page
 
 
@@ -148,7 +150,8 @@ def _visitor(tool, phrase):
     """n234: a visitor page may say the tool's plain word (tool_status.plain) instead of the record; that word is
     "experimental" only for a tool experimental() calls so, never "tested end to end" or "tried live"."""
     word = ts.plain(tool)
-    return bool(word) and phrase.strip().lower().rstrip(".;") == word
+    first = re.split(r"[.;]\s", phrase.strip() + " ", maxsplit=1)[0]   # DISC: the plain text runs on into the next item
+    return bool(word) and first.strip().lower().rstrip(".;") == word
 
 
 def _wrong(tool, phrase):
@@ -216,6 +219,6 @@ def test_the_start_page_step_links_land_on_a_step(client):  # noqa: F811
     start = client.get("/start").text
     for n in "123":
         assert f'id="step-{n}"' in start
-    assert 'href="#step-1"' in start
+    assert 'href="#guide"' in start and 'id="guide"' in start          # CN1: the path card leads to the step-by-step guide
     js = (ROOT / "fabric_backend/static/site.js").read_text(encoding="utf-8")
-    assert "hashchange" in js
+    assert "hashchange" in js and "'step-3'" in js and "'step-1'" in js     # CN1: the old anchors open Claude and the IT box

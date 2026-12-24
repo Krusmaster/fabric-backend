@@ -4,7 +4,9 @@
  * colour alone) and one button. Cards wrap to one column on a phone (ModelItem.scss, .kg-next).
  * WB4: below them, Recommended analyses (analysisPlan.ts): analysis_plan's ranking on this item, once the check passed.
  */
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { AnalysisContext, StarterContext } from "./nextContexts";
+import type { StarterAnswer } from "./nextContexts";
 import { Badge, Body1, Button, Caption1, Checkbox, Subtitle2 } from "@fluentui/react-components";
 import { Open20Regular, Play20Regular } from "@fluentui/react-icons";
 import { CopyText, FileActions, OutLink } from "./fileOffer";
@@ -22,22 +24,10 @@ import { CreatedActions } from "./RunNowView";
 import { outputTable } from "./runNow";
 import { analysisName, ipynbCells, madeFor, pickedByDefault } from "./advancedAnalytics";
 
-/** WB10 (#64): the Data Science starter's Dry run, then Create (POST /workload/v1/starter): the notebook in the item's
- * workspace, attached to the source lakehouse. Never run by Krusgraph. */
-export interface StarterAnswer {
-  would: "create" | "exists" | "created";
-  name: string;
-  words: string;
-  confirm: string | null;
-  created?: CreatedItem;
-  /** ED3: the lakehouse the notebook is attached to (the data product's silver and gold), for Run now's preview */
-  lakehouse_id?: string;
-}
-export interface StarterSource {
-  run: (opts: { name: string; cells: string[]; dryRun: boolean; confirm?: string | null; output?: string }) => Promise<StarterAnswer>;
-  onCreated?: (item: CreatedItem) => void;
-}
-export const StarterContext = createContext<StarterSource | undefined>(undefined);
+// PERF1: the starter's and the analyses' contexts live in nextContexts.ts, so the editor can provide them without
+// loading this file (lazyParts.tsx loads it when the next steps are first shown); re-exported here as before.
+export { AnalysisContext, StarterContext } from "./nextContexts";
+export type { AnalysisSource, StarterAnswer, StarterSource } from "./nextContexts";
 
 function StarterCreate(props: { name: string; cells: string[]; output?: string }) {
   const source = useContext(StarterContext);
@@ -126,8 +116,8 @@ export function ThreeStages(props: { plan: NonNullable<NextStep["advanced"]>; fe
   const ws = (props.created ?? []).find((c) => c.workspace)?.workspace;
   return (
     <section className="kg-adv" aria-labelledby="kg-adv-title">
-      <Subtitle2 as="h3" id="kg-adv-title">From the feature table to predictions in gold</Subtitle2>
-      <Caption1>
+      <Subtitle2 as="h3" block id="kg-adv-title">From the feature table to predictions in gold</Subtitle2>
+      <Caption1 as="p" block className="kg-wrap-text">
         Each analysis in three stages, written by rules from the proven keys and links; no AI. Stage 2 logs one baseline model
         to the ML experiment {plan.experiment} and registers it; stage 3 scores with it into gold, where the next semantic
         model dry run adds the table. Nothing leaves Fabric.
@@ -136,8 +126,8 @@ export function ThreeStages(props: { plan: NonNullable<NextStep["advanced"]>; fe
       <ol className="kg-adv-list">
         {plan.analyses.map((a) => (
           <li key={a.analysis} className="kg-adv-analysis" data-stages={a.analysis}>
-            <Subtitle2 as="h4">{a.title}</Subtitle2>
-            <Body1>{a.why}</Body1>
+            <Subtitle2 as="h4" block>{a.title}</Subtitle2>
+            <Body1 as="p" block className="kg-wrap-text">{a.why}</Body1>
             <ol className="kg-adv-stages" aria-label={`${a.title}: the stages`}>
               {a.stages.map((s, i) => (
                 <StageRow key={s.stage} n={i + 1} s={s} analysis={a} made={stageMade(s, props.created)} featureCells={props.featureCells}
@@ -163,11 +153,6 @@ export function ThreeStages(props: { plan: NonNullable<NextStep["advanced"]>; fe
 
 // ------------------------------------------------------------------ WB4: Recommended analyses ------------------------
 
-/** WB4: the engine's analysis_plan on this item (POST /workload/v1/analysis). Read-only; set by the editor. */
-export interface AnalysisSource {
-  run: () => Promise<AnalysisAnswer>;
-}
-export const AnalysisContext = createContext<AnalysisSource | undefined>(undefined);
 
 /** One answer per source, schema and check, kept while the tab is open: the result view and the Data product page show
  * the same ranking without counting the rows again. */
@@ -423,30 +408,9 @@ function StepCard(props: { step: NextStep; onBuild: (outputs: OutputKind[]) => v
   );
 }
 
-/** W13: what the check proved, as tiles a person can read at a glance: rows counted, keys unique, links holding,
- * orphans, duplicate keys; and the doubled total the proven grain prevents (Onto's sentence). */
-export function ProofStrip(props: { review: NextInput["review"] }) {
-  const p = proofOf(props.review);
-  if (!p.keysChecked && !p.linksChecked) return null;
-  const tiles: [string, string][] = [
-    [p.rows.toLocaleString("en-US"), "rows counted"],
-    [`${p.keysPassed} of ${p.keysChecked}`, "keys unique"],
-    [`${p.linksPassed} of ${p.linksChecked}`, "links holding"],
-    [p.orphans.toLocaleString("en-US"), p.orphans === 1 ? "orphan" : "orphans"],
-    [p.duplicates.toLocaleString("en-US"), p.duplicates === 1 ? "duplicate key" : "duplicate keys"],
-  ];
-  const grain = grainLine(p.grains[0]);
-  return (
-    <section aria-label="What the check proved">
-      <ul className="kg-proof">
-        {tiles.map(([n, what]) => (
-          <li key={what}><strong>{n}</strong><Caption1>{what}</Caption1></li>
-        ))}
-      </ul>
-      {grain && <Body1 data-say="onto"><strong>Onto:</strong> {grain}</Body1>}
-    </section>
-  );
-}
+// PERF1: ProofStrip is in proofStrip.tsx (the check's tiles on Decide show without this file); re-exported as before.
+import { ProofStrip } from "./proofStrip";
+export { ProofStrip };
 
 export function NextStepsPanel(props: NextInput & { onBuild: (outputs: OutputKind[]) => void; onAnalytics?: () => void; now?: Date }) {
   const { proof, steps, waiting } = nextSteps(props);
@@ -487,15 +451,16 @@ export function NextStepsPanel(props: NextInput & { onBuild: (outputs: OutputKin
   );
 }
 
-/** ED3: "Advanced analytics", one section on the Data product step (Gustav: "vart är advanced analytics-spåret?"). */
+/** ED3: "Advanced analytics", one section on the Data product step (the founder: "vart är advanced analytics-spåret?"). */
 export function AdvancedAnalytics(props: { review: NextInput["review"]; source: NextInput["source"]; created?: CreatedItem[] }) {
   if (!proofOf(props.review).keysPassed) return null;
   // AA1: the Data Science card's grain, in three stages (feature table, model, predictions in gold)
   const stages = nextSteps({ review: props.review, created: props.created ?? [], source: props.source }).steps.find((s) => s.id === "ds-features");
   return (
     <section className="kg-advanced" id="kg-advanced-analytics" aria-labelledby="kg-advanced-title">
-      <Subtitle2 as="h2" id="kg-advanced-title">Advanced analytics</Subtitle2>
-      <Caption1>
+      {/* tabIndex -1: Go to Advanced analytics moves the focus here (not in the Tab order) */}
+      <Subtitle2 as="h2" block id="kg-advanced-title" tabIndex={-1}>Advanced analytics</Subtitle2>
+      <Caption1 as="p" block className="kg-wrap-text">
         Notebooks Krusgraph writes by rules on this data product's proven keys and links, created in this item's workspace
         on the data product's lakehouse. No AI, and Krusgraph trains no model: the notebooks are yours to run.
       </Caption1>

@@ -119,10 +119,17 @@ export function togglesOn(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
 }
 
-/** What a screen reader hears for a box: its label, its lines, whether this build makes it, whether it has code. */
-export function boxLabel(n: FlowNode, open: boolean): string {
+/** What a screen reader hears for a box: its label, its lines, whether this build makes it, whether it has code.
+ * U1 (WCAG 2.5.3, label in name; A11Y1's finding): the name starts with the box's visible text as drawn (`shown`: the
+ * label and lines as layoutFlow cut them to fit, then the rule pills), so a speech user can say what they see; the
+ * full lines, when a cut one differs, and the rest follow after it. */
+export function boxLabel(n: FlowNode, open: boolean, shown?: { label: string; lines: string[] }): string {
   const what = n.column === "pipeline" ? "Pipeline step" : n.kind_label ?? n.column.charAt(0).toUpperCase() + n.column.slice(1);
   const built = n.column === "bronze" ? "the source" : n.built ? "part of this build" : "not part of this build";
   const code = n.code ? (open ? "; code shown below" : "; press Enter to show its code") : "";
-  return `${what} ${n.label}: ${n.lines.filter(Boolean).join("; ")}${n.lines.length ? "; " : ""}${built}${code}`;
+  const seen = shown ?? { label: n.label, lines: n.lines };
+  const visible = [seen.label, ...seen.lines.filter(Boolean), ...n.pills.slice(0, 6)].join(" ");
+  const full = n.lines.filter(Boolean);
+  const cut = full.join(" ") !== seen.lines.filter(Boolean).join(" ") || seen.label !== n.label;
+  return `${visible}. ${what}${cut ? ` ${n.label}: ${full.join("; ")}` : ""}; ${built}${code}`;
 }

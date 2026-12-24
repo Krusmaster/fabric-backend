@@ -53,11 +53,11 @@ All pages were read on Microsoft Learn on 17 November 2026; each page's own date
 | Apply or remove tags on an item | `POST .../items/{id}/applyTags`, `/unapplyTags` ([Apply Tags](https://learn.microsoft.com/en-us/rest/api/fabric/core/tags/apply-tags), 2026-09-15): "contributor or higher role on the workspace"; 10 per item ([tags overview](https://learn.microsoft.com/en-us/fabric/governance/tags-overview), 2026-03-11) | you (Contributor+) | `ItemMetadata.ReadWrite.All` or `Item.ReadWrite.All` | applies tags that exist, only adds |
 | Create tenant or domain tags | `POST /v1/admin/tags/bulkCreateTags` ([Bulk Create Tags](https://learn.microsoft.com/en-us/rest/api/fabric/admin/tags/bulk-create-tags), 2026-09-15): "administrator rights such as Fabric administrator"; a domain admin creates domain tags in the admin portal ([tags-define](https://learn.microsoft.com/en-us/fabric/governance/tags-define), 2025-09-04); names of at most 40 characters | Fabric admin (domain admin in the portal) | `Tenant.ReadWrite.All` | handover |
 | Create a domain or subdomain | `POST /v1/admin/domains` with `parentDomainId` for a subdomain ([Create Domain](https://learn.microsoft.com/en-us/rest/api/fabric/admin/domains/create-domain), 2026-11-09): "The caller must be a Fabric administrator". A domain admin may create subdomains in the portal ([domains](https://learn.microsoft.com/en-us/fabric/governance/domains), 2025-05-01) | Fabric admin | `Tenant.ReadWrite.All` | handover |
-| Assign a workspace to a domain | `POST /v1/workspaces/{ws}/assignToDomain` ([Assign To Domain](https://learn.microsoft.com/en-us/rest/api/fabric/core/workspaces/assign-to-domain), 2026-09-15): "contributor permissions or be a domain Admin" and "workspace admin role". Domain contributors are everyone by default ([domains](https://learn.microsoft.com/en-us/fabric/governance/domains)) | workspace admin who is a domain contributor | `Workspace.ReadWrite.All` | handover. The apps do not hold this scope, and adding it is Gustav's decision |
+| Assign a workspace to a domain | `POST /v1/workspaces/{ws}/assignToDomain` ([Assign To Domain](https://learn.microsoft.com/en-us/rest/api/fabric/core/workspaces/assign-to-domain), 2026-09-15): "contributor permissions or be a domain Admin" and "workspace admin role". Domain contributors are everyone by default ([domains](https://learn.microsoft.com/en-us/fabric/governance/domains)) | workspace admin who is a domain contributor | `Workspace.ReadWrite.All` | handover. The apps do not hold this scope, and adding it is the founder's decision |
 | Bulk-assign workspaces | `POST /v1/admin/domains/{id}/assignWorkspaces` ([by ids](https://learn.microsoft.com/en-us/rest/api/fabric/admin/domains/assign-domain-workspaces-by-ids), 2026-09-15) | Fabric admin | `Tenant.ReadWrite.All` | handover |
 | Promote | no REST API: the Fabric and Power BI REST tables of contents have no endorse, certify or promote entry. Item settings only ([promote and certify](https://learn.microsoft.com/en-us/fabric/fundamentals/endorsement-promote-certify), 2024-07-11): "you must have write permissions" | a person with write permission | none | **never**: shows the evidence instead |
 | Certify, master data | the same: "Only authorized reviewers (defined by the Fabric administrator) can certify items"; certification can be delegated to domain admins ([endorsement overview](https://learn.microsoft.com/en-us/fabric/governance/endorsement-overview)) | a named reviewer | none | **never** |
-| Owner or contact | no API found: Update Item has only displayName and description | none | none | puts the owner in the description, the contract and the handover |
+| Owner or contact | no API found: Update Item has only displayName and description | none | none | keeps the owner on the card, in the contract and the handover; never in a description (W3: a later owner change would leave a stale name) |
 | Find items | `POST /v1/catalog/search` ([Catalog Search](https://learn.microsoft.com/en-us/rest/api/fabric/core/catalog/search), preview, 2026-11-16): searches display name, workspace name and description, not tags; returns only what the caller can access | you | `Catalog.Read.All` | not called: the description is what makes an item findable |
 
 OneLake catalog: the item details pane shows the description, owner, tags and endorsement; Explore filters by tag and
@@ -179,7 +179,35 @@ Tags are applied by id: an administrator creates the ones the tenant does not ha
 calls). The catalog search matches the description, not the tags, so the quality line is what makes a checked item
 findable there; the tags filter in the OneLake catalog.
 
-## Decisions for Gustav
+## About this data product (DPO1)
+
+A data product built from a Krusgraph Model item can carry who answers for it, what it is for and what it promises.
+On the Data product page, the section About this data product (shown when the operator sets `KRUSGRAPH_DPO1=1`, or
+when the item already keeps an About) takes three fields the person types: a purpose in one or two sentences, how often
+the owner says it is refreshed (daily, hourly, on demand or their own words) and where questions about the data go.
+The owner is the one the Owner section above already keeps; it is typed or picked from the workspace's people, never
+looked up in Entra. The fields are kept in the item's `outputs.json` under `about`; nothing is kept elsewhere.
+
+The section also shows the contract Krusgraph already knows: each key with the rule that found it and what its last
+count said, the time of that count, and the tables and columns the data product exposes (from `review.json`; names,
+rules and states only, never a row value).
+
+When at least one field is typed, Publish to OneLake catalog adds them where a reader looks for them:
+
+| Where | What |
+| --- | --- |
+| each `contracts/<product>.odcs.yaml` | `description.purpose` (Krusgraph's proposed purpose moves to the start of `usage`), `team` with the owner as a member with role `owner`, `support` with the contact (a `mailto:` link for an e-mail address) and `slaProperties` with property `frequency` for the stated refresh; the commented freshness block is then left out |
+| `handover/data-product.md` | the About lines once, then per data product its keys with rule and last check, the date of the count, and its tables and columns |
+| the card in the answer | `about` and `about_contract` |
+
+The descriptions and tags written to Fabric do not change, and neither does the confirm value: the About fields are
+never written into an item's description. A stated refresh is the owner's statement; Krusgraph schedules nothing from
+it. With `KRUSGRAPH_DPO1` on, a data agent built from the item also gets a short section About this data product at
+the end of its instructions, so it can say who owns the data and what it is for. With no field typed, every answer and
+file is byte for byte as before (`tests/test_dpo1_product_about.py`, `dpo1About.test.tsx`). Not run in a Fabric tenant
+yet (docs/LIVE-TEST.md).
+
+## Decisions for the founder
 
 1. Whether to add `Tag.Read.All` to the apps, so tags can be found by name. This is an Entra change and needs-gustav.
 2. Whether to add `Workspace.ReadWrite.All`, so the workspace admin can assign the domain from the step. It is not

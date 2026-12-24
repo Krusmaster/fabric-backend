@@ -3,6 +3,7 @@
  * rendered pages the browser test opens (dataProductPage.test.ts writes them to tests/fixtures/n198/). Synthetic shop
  * names only.
  */
+import type { ModelDiff } from "./modelDiff";
 import { BuildCard } from "./engineClient";
 import { OutputsDefinition } from "./ModelItemDefinition";
 import { LeftoversAnswer, RetireAnswer, StatusAnswer, outOfDate } from "./productWords";
@@ -71,6 +72,83 @@ export const UPDATE_CARDS: BuildCard[] = [
 ];
 export const UPDATES = outOfDate(UPDATE_CARDS);
 
+/** SD1: the semantic model's Update after its dry run: the diff against the model in Fabric, as
+ * verify_build.semantic_model_diff answers it for a live model with a measure added by hand in Power BI ([Margin %])
+ * and a plan with two more measures and one relationship made inactive (tests/test_sd1_model_diff.py, the same case). */
+export const MODEL_DIFF: ModelDiff = {
+  "added": {
+    "tables": [],
+    "columns": [],
+    "relationships": [],
+    "measures": [
+      {
+        "table": "orders",
+        "measure": "Average order"
+      },
+      {
+        "table": "orders",
+        "measure": "Order count"
+      }
+    ]
+  },
+  "changed": {
+    "tables": [],
+    "columns": [],
+    "relationships": [
+      {
+        "from": "order_items.product_id",
+        "to": "products.product_id",
+        "active": false,
+        "cardinality": "many-to-one",
+        "cross_filter": "oneDirection",
+        "changes": [
+          {
+            "what": "active",
+            "from": true,
+            "to": false
+          }
+        ]
+      }
+    ],
+    "measures": []
+  },
+  "removed": {
+    "tables": [],
+    "columns": [],
+    "relationships": [],
+    "measures": [
+      {
+        "table": "orders",
+        "measure": "Margin %",
+        "added_outside_krusgraph": true
+      }
+    ]
+  },
+  "outside_plan": {
+    "said": "In the live model and not in the plan: the update removes these. Items added outside Krusgraph (by hand in Power BI or the portal) are marked; build under another name, or add them to the plan, to keep them.",
+    "items": [
+      {
+        "kind": "measure",
+        "name": "[Margin %]",
+        "added_outside_krusgraph": true
+      }
+    ]
+  },
+  "counts": {
+    "added": 2,
+    "changed": 1,
+    "removed": 1
+  },
+  "changes_nothing": false,
+  "summary": "Update would add 2 measures, change 1 relationship, and remove 1 measure added outside the plan: [Margin %]."
+};
+export const UPDATE_DIFF_CARDS: BuildCard[] = [
+  card("semantic_model", "Semantic model", "demo_lh_model", { would: "update", built_from: differs, confirm_update: "upd-8899aabbccddeeff",
+    answer: { dry_run: true, diff_state: "compared", diff_summary: MODEL_DIFF.summary, changes_nothing: false, diff: MODEL_DIFF } }),
+  card("silver_notebook", "Silver notebook", "silver_shop", { already_built: true }),
+];
+export const UPDATES_DIFF = outOfDate(UPDATE_DIFF_CARDS);
+
 export const DELETE_DRY_RUN: RetireAnswer = {
   scope: "delete", leftovers: false, dry_run: true, product: "Shop sales", confirm: "ret-0011223344556677",
   words: "4 item(s) would be deleted from Fabric. Type the data product's name, Shop sales, to confirm.",
@@ -117,7 +195,7 @@ export const LEFTOVERS: LeftoversAnswer = {
 
 export const LEFTOVERS_UNREAD: LeftoversAnswer = {
   unread_models: ["their_model"],
-  leftovers: LEFTOVERS.leftovers.map((x) => ({ ...x, delete_ok: false, why: "Another Krusgraph Model (their_model) could not be read, so this item may be one of its outputs." })),
+  leftovers: LEFTOVERS.leftovers.map((x) => ({ ...x, delete_ok: false, why: "Another Krusgraph item (their_model) could not be read, so this item may be one of its outputs." })),
 };
 
 export const FRESH: OutputsDefinition = { version: 1, outputs: [], created: [made(IDS.silver, "Notebook", "silver_shop", "silver_notebook")] };

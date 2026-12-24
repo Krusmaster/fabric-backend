@@ -13,6 +13,7 @@
  * into index.html from its own KRUSGRAPH_WORKLOAD_APP_ID_URI (fabric_backend/workload_host.py), so a new Entra app needs
  * no new image.
  */
+import type { Landing } from "./afterMirroring";
 import type { ReadOnlySource, SapOffer } from "./sourceWords";
 import { WorkloadClientAPI } from "@ms-fabric/workload-client";
 import { PlanMark, ReviewFile } from "./ModelItemDefinition";
@@ -20,15 +21,39 @@ import { MapData } from "./cardMap";
 import { CheckTotals } from "./modelWords";
 import { getWorkloadName } from "../../controller/ConfigurationController";
 import type { WaitKind, WaitSignal } from "./waitWords";
+import type { RolesCard } from "./roleWords";
+import type { SharedCustomerAnswer } from "./matchWords";
+import type { CrossLinksAnswer } from "./linkWords";
+import type { DocumentLinksAnswer } from "./documentLinkWords";
+import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
   error: string;
   kind: string;
   hint?: string;
+  /** kind upgrade (entitlements.py, billing.py): the Marketplace offer */
+  upgrade_url?: string;
+  /** WB8: the request's correlation id, the reference support looks up in the engine's log */
+  correlation_id?: string;
+}
+
+/** WB8 (requirement 2.4): the header the engine logs on every line of a request (workload_api.CORRELATION_HEADER). */
+export const CORRELATION_HEADER = "x-krusgraph-correlation-id";
+
+/** A fresh id per engine call: the browser's UUID, or 32 random hex characters where randomUUID is missing. */
+export function newCorrelationId(): string {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(b);
+  else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 export interface ReviewAnswer {
   review: ReviewFile;
+  /** CS1: what changed since the item's saved review.json (fabric_backend/since_last.py); absent from an older engine */
+  since_last?: SinceLast;
   summary: string;
   attention: string[];
   counts: { keys: number; relationships: number; review: Record<string, number>; open_questions: number };
@@ -39,12 +64,18 @@ export interface ReviewAnswer {
   schema_used?: SchemaUsed;
   /** n201: the item type the engine read (Lakehouse, Warehouse, SQLDatabase, MirroredDatabase) */
   source_kind?: string;
+  /** AM1 (I-41): what landed the tables, a hint shown and never applied (fabric_backend/landing.py) */
+  landing?: Landing;
   /** n201: a read-only source: where the build writes, and what mirroring delivers */
   read_only?: ReadOnlySource;
   /** n201: the SAP pack's keys and links in this review, each "from the SAP pack" with its public sources */
   sap?: SapOffer;
   /** n222: domain_draft's proposal as suggested data products (workload_api.suggest_products); null if not made */
   suggested_products?: SuggestedProducts | null;
+  /** TBL1: a lakehouse's tables its SQL analytics endpoint does not show yet; absent for other sources and older engines */
+  table_gap?: TableGap;
+  /** TBL1: the outcome of Sync SQL endpoint, only on the review the button asked for */
+  sql_endpoint_sync?: SqlEndpointSync;
 }
 
 /** n222: one link that crosses to another suggestion: this one provides the key, or consumes the other's. */
@@ -71,6 +102,8 @@ export interface SuggestedProduct {
 
 export interface SuggestedProducts {
   products: SuggestedProduct[];
+  /** GOLD2: why there is no suggestion (workload_api.no_products_reason), when there is none */
+  why_none?: string;
   unassigned: { table: string; reason: string }[];
   checked: boolean;
   from: string;
@@ -106,6 +139,33 @@ export interface CheckAnswer extends ReviewAnswer {
 export interface Corrections {
   keys?: Record<string, string[]>;
   confirmed?: { source: string; source_cols: string[]; target: string; target_cols: string[] }[];
+  /** TBL1: only when the person pressed Sync SQL endpoint: Fabric syncs the SQL analytics endpoint, then the review reads */
+  sync_sql_endpoint?: true;
+}
+
+/** TBL1 (fabric_backend/table_gap.py): Fabric's own list of the lakehouse's tables against what its SQL analytics endpoint
+ * showed. gap: Delta tables not visible yet (missing); not_tables: entries under Tables/ that are not Delta tables;
+ * skipped: a lakehouse with schemas (Fabric's list does not cover it); not_read: the list could not be read. */
+export interface TableGap {
+  state: "gap" | "not_tables" | "no_gap" | "skipped" | "not_read";
+  words: string[];
+  missing?: string[];
+  not_tables?: { name: string; why: string }[];
+  /** SEE1: shortcuts under Tables/ whose target could not be read as a Delta table */
+  unreachable_shortcuts?: string[];
+  /** SEE1: each cause by name: not_synced, shortcut_unreachable, folder_no_delta, file_not_delta, other_schema */
+  causes?: { cause: string; words: string; names: string[] }[];
+  /** the explicit action, whenever something is missing; absent when nothing is */
+  offer?: { label: string; does: string; delegated_scope: string; role: string };
+}
+
+/** TBL1: how the Sync SQL endpoint the person pressed went (synced, accepted, or failed with error, kind and hint). */
+export interface SqlEndpointSync {
+  state: "synced" | "accepted" | "failed";
+  words?: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
 }
 
 export interface LeftOut {
@@ -159,6 +219,8 @@ export interface OutputRequest {
   jobs?: PipelineJobs;
   /** n185: the data agent's layer and its Publish / Microsoft 365 Copilot ticks, both off unless ticked */
   agent?: AgentOptions;
+  /** BL58 (BL46): the semantic model's ticked row-level security roles, by column; sent only when one is ticked */
+  roles?: string[];
 }
 
 /** n185: a schedule as the engine takes it (pipeline_jobs.schedule_spec). */
@@ -246,7 +308,10 @@ export interface AgentCard {
   publish: boolean;
   copilot: boolean;
   where_examples: string;
-  selection?: { layer: string; schema: string; selected: number | null; deselected: number; one_layer: boolean; words: string };
+  selection?: { layer: string; schema: string; selected: number | null; deselected: number; one_layer: boolean; words: string;
+    /** W2: the layer's table count, the tables the data source's tree did not list (yet), and the bounded wait after the run */
+    total?: number; missing?: string[]; own_deselected?: number;
+    waited?: { attempts: number; seconds: number; missing: string[]; refresh?: { status: string; http?: number; why?: string; doc?: string } } };
   examples?: { status: string; count?: number; valid?: number; invalid?: number; validating?: number; invalid_examples?: { question: string; reason?: string }[];
     /** n197: not_checked: why (the run writes the tables) */
     words?: string; rechecked?: number;
@@ -330,6 +395,8 @@ export interface BuildCard {
   after_run?: "waiting" | "stopped";
   /** n197: why it was held back or stopped, in plain words */
   after_run_words?: string;
+  /** FOLDER1: an item that cannot go in the folder (the ontology: Fabric's Create Ontology takes no folder) */
+  folder_note?: string;
   /** n179: every item of the output was already in the workspace from an earlier Create; nothing was written */
   already_built?: boolean;
   /** n209: what Create does (or did) for this output, the same word in the dry run and in Create (workload_api.decision_of) */
@@ -366,6 +433,8 @@ export interface BuildCard {
   agent?: AgentCard;
   /** ED2: the semantic model's one line: what it reads */
   reads?: string;
+  /** BL58 (BL46, workload_api.role_card): the row-level security roles the model's dry run proposes, off by default */
+  roles?: RolesCard;
 }
 
 /** n180 (workload_api.refresh_new_model): planned in the dry run; refreshed, refreshing (still running when the wait
@@ -427,6 +496,19 @@ export interface DataProduct {
 
 /** n221: where the build's outputs go: the workspace, whose it is (this item's or the source's) and the words the dry
  * run's first line starts with */
+/** FOLDER1: the workspace folder of this Krusgraph item's build: reuse (exists), create (the dry run), created or reused
+ * (Create), or root (no folder: the items go to the top of the workspace, and error/kind/hint say why) */
+export interface BuildFolder {
+  name: string;
+  id: string | null;
+  action: "reuse" | "create" | "created" | "reused" | "root";
+  how?: string;
+  words: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
+}
+
 export interface BuildPlace {
   workspace_id: string;
   name: string;
@@ -436,12 +518,31 @@ export interface BuildPlace {
   words: string;
 }
 
+/** GOLD2: why the plan has no fact table and what gold holds instead (gold.no_fact_reason), on the gold views' and the
+ * pipeline's answer. */
+export interface NoFact {
+  kind: "no_fact";
+  words: string;
+  why: string[];
+  fix: string[];
+  tables?: number;
+  keyed?: number;
+  links?: number;
+  entity_views?: string[];
+}
+
 export interface ManyAnswer {
   dry_run: boolean;
+  /** BL54 in the editor (W1): the dry run's line on workspace roles (proposed, nothing written; workspace_access.dry_run_line) */
+  access?: string;
+  /** BL54 in the editor (W1): the dry run's line on the data contract, when the build has a data product */
+  contract?: string;
   /** n201: the lakehouse a read-only source's silver, gold and check are written to, and how it was chosen. n221: also
    * the lakehouse of the build's workspace when the source is in another one (how: made or create, workspace_id) */
   target?: { lakehouse: string; id: string; how: "chosen" | "default" | "made" | "create"; words: string; workspace_id?: string };
   build_in?: BuildPlace;
+  /** FOLDER1: the folder the items go to, or why they go to the top of the workspace */
+  folder?: BuildFolder;
   /** n221: the lakehouse Create made first, when the person ticked it */
   lakehouse_made?: { id: string; name: string; workspace: string; made: boolean };
   /** ED2: the lakehouse silver and gold go to, named and checked against the workspace before Create: "Create will make
@@ -451,6 +552,8 @@ export interface ManyAnswer {
   error?: string;
   kind?: string;
   hint?: string;
+  /** WB8, AT1 (2.4): with error, the request's Reference for support */
+  correlation_id?: string;
   outputs: BuildCard[];
   order: OutputKind[];
   left_out_by_review: LeftOut[];
@@ -460,6 +563,12 @@ export interface ManyAnswer {
   products?: ChosenProductAnswer[];
   flow?: DataFlow | null;
   refused: number;
+  /** MLC / MLC2: the Customer shared across the systems, from the accepted links only, and what Create builds of it */
+  shared_customer?: SharedCustomerAnswer;
+  /** MLD: the accepted links between schemas Create builds (rule X3) */
+  cross_links?: CrossLinksAnswer;
+  /** DEC1: the bridges Create builds from the accepted links between documents (document_links.dry_run) */
+  document_links?: DocumentLinksAnswer;
   /** n180: outputs whose existing items wait for Update or a new name */
   to_decide?: number;
   note: string;
@@ -480,6 +589,11 @@ export interface SourceRequest {
    * notebook, gold views and pipeline write. */
   silver_schema?: string;
   gold_schema?: string;
+  /** WB5: a CSN file chosen in the editor; the engine uses it like a CSN in the lakehouse's Files, for this call only */
+  csn_upload?: { name: string; csn: Record<string, unknown> };
+  /** FOLDER1: the folder this Krusgraph item builds into: its display name, and the folder id an earlier Create used
+   * (outputs.json `folder`); the engine finds or makes it and puts what it creates there */
+  folder?: { name: string; id?: string };
 }
 
 export class EngineCallError extends Error {
@@ -499,7 +613,7 @@ export function lostAnswer(route: string, seconds: number, aborted: boolean): En
     hint:
       route === "build"
         ? "It may still be running in Fabric. Reopen the item in a minute and choose Create again: what is already built is shown as built and skipped, and only the rest is tried."
-        : "Check the connection and try again. If Krusgraph Model keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
+        : "Check the connection and try again. If Krusgraph keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
   };
 }
 
@@ -620,7 +734,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle" | "cleanup" | "scan";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -636,12 +750,17 @@ async function call<T>(
   const stop = () => { if (opts.signal?.aborted) throw cancelled(); };
   stop();
   let first: any;
+  let cid: string | undefined;   // AT1 (2.4): the request's correlation id, the reference of every error of its operation
   if (opts.resume) {
     first = { operation_id: opts.resume, status: "running" };
   } else {
     first = await callOnce<any>(workloadClient, route, body, Math.min(waitMs || REQUEST_WAIT_MS, REQUEST_WAIT_MS), fetchImpl,
       route !== "operation" && route !== "pipeline-run", opts.signal);
     stop();
+    if (first) {
+      cid = first.__cid;
+      delete first.__cid;
+    }
     if (!first || first.__status !== 202) {
       if (first) delete first.__status;
       return first as T;
@@ -665,7 +784,7 @@ async function call<T>(
       // a phone asleep, a network change, a busy engine: reading again is always safe. A 404 can be the other replica
       // of an engine that keeps operations in memory (one replica per read); after NOT_FOUND_READS in a row it is lost.
       if (e instanceof EngineCallError && e.status === 404 && ++notFound >= NOT_FOUND_READS) {
-        throw new EngineCallError(lostOperation({ lost: "The Krusgraph engine no longer knows this step." } as OperationState), 0);
+        throw new EngineCallError(withReference(lostOperation({ lost: "The Krusgraph engine no longer knows this step." } as OperationState), cid), 0);
       }
       misses++;
       if (misses >= 2) opts.onWait?.({ kind: "network" });
@@ -675,18 +794,26 @@ async function call<T>(
     misses = 0;
     if (state.status === "done") {
       const http = state.http ?? 200;
-      if (http >= 400 || state.answer?.error) throw new EngineCallError(state.answer as EngineError, http);
+      if (http >= 400 || state.answer?.error) throw new EngineCallError(withReference(state.answer as EngineError, cid), http);
       return state.answer as T;
     }
-    if (state.status === "lost") throw new EngineCallError(lostOperation(state), 0);
+    if (state.status === "lost") throw new EngineCallError(withReference(lostOperation(state), cid), 0);
     opts.onProgress?.(state);
     opts.onWait?.(waitOf(route, state));
   }
-  throw new EngineCallError({
+  throw new EngineCallError(withReference({
     error: `The Krusgraph engine is still working on this ${route === "build" ? "step" : "request"}` + (misses ? " (the last reads did not get through)" : "") + ".",
     kind: "no_answer",
     hint: "Nothing is lost: reopen the item later and it shows where it is, or choose Try again.",
-  }, 0);
+  }, cid), 0);
+}
+
+/** AT1 (2.4): an error of a background operation carries the correlation id of the request that started it (the engine
+ * puts it in the operation's answer; the editor adds it when the engine did not, or when the operation was lost), so the
+ * Reference for support leads to that request's lines in the engine's log, not to a poll's. */
+export function withReference(answer: EngineError, cid?: string): EngineError {
+  if (!cid || !answer || typeof answer !== "object" || answer.correlation_id) return answer;
+  return { ...answer, correlation_id: cid };
 }
 
 /** n223: the engine's token, asked of the Fabric host once and kept until five minutes before it expires. Every request
@@ -750,17 +877,18 @@ async function callOnce<T>(
   const onCancel = () => abort?.abort();
   cancel?.addEventListener?.("abort", onCancel);
   let response: Response;
+  const cid = newCorrelationId();
   try {
     response = await fetchImpl(`${base}/workload/v1/${route}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(background ? { Prefer: "respond-async" } : {}) },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", [CORRELATION_HEADER]: cid, ...(background ? { Prefer: "respond-async" } : {}) },
       body: JSON.stringify(body),
       ...(abort ? { signal: abort.signal } : {}),
     });
   } catch (e) {
     if (cancel?.aborted) throw cancelled();
     // n179: "Failed to fetch" carries no reason; say what it means for this request instead
-    throw new EngineCallError(lostAnswer(route, Math.round((Date.now() - started) / 1000), !!abort?.signal.aborted), 0);
+    throw new EngineCallError({ ...lostAnswer(route, Math.round((Date.now() - started) / 1000), !!abort?.signal.aborted), correlation_id: cid }, 0);
   } finally {
     if (timer) clearTimeout(timer);
     cancel?.removeEventListener?.("abort", onCancel);
@@ -773,9 +901,13 @@ async function callOnce<T>(
   }
   if (!response.ok || (answer as EngineError).error) {
     if (response.status === 401) forgetToken(workloadClient);
-    throw new EngineCallError(answer as EngineError, response.status);
+    const err = answer as EngineError;
+    throw new EngineCallError({ ...err, correlation_id: err.correlation_id || response.headers?.get?.(CORRELATION_HEADER) || cid }, response.status);
   }
-  if (background) (answer as any).__status = response.status;
+  if (background) {
+    (answer as any).__status = response.status;
+    (answer as any).__cid = response.headers?.get?.(CORRELATION_HEADER) || cid;
+  }
   return answer as T;
 }
 
@@ -796,12 +928,13 @@ export function review(
   corrections: Corrections = {},
   opts: CallOptions = {}
 ): Promise<ReviewAnswer> {
-  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections }, REQUEST_WAIT_MS, undefined, opts);
+  // CS1: since_last asks for what changed since the saved review.json (absent from the answer without a saved one)
+  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections, ...(previous ? { since_last: true } : {}) }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 /** Counts the review's keys and relationships in the rows (validate_plan's queries). Read-only; changes nothing. */
 export function check(workloadClient: WorkloadClientAPI, source: SourceRequest, reviewFile: ReviewFile, opts: CallOptions = {}): Promise<CheckAnswer> {
-  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile }, REQUEST_WAIT_MS, undefined, opts);
+  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile, since_last: true }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 export function build(
@@ -825,14 +958,97 @@ export interface SchemasAnswer {
   schemas: { schema: string; tables: number }[];
   preselect: string | null;
   note: string;
+  /** MLB1: only when asked (with_kind), for a lakehouse added to several: its type and whether it has schemas */
+  item_type?: string;
+  schemas_enabled?: boolean;
+  /** FIX1: with with_kind, the workspace the lakehouse is in */
+  workspace_id?: string;
+  /** FIX1: found elsewhere than the request said (another workspace, or the lakehouse of a SQL endpoint's id) */
+  located?: { workspace_id: string; item_id: string; name?: string; how: string[]; words: string };
 }
 
 export function schemas(
   workloadClient: WorkloadClientAPI,
-  source: { workspace: string; source: string; source_name: string },
+  source: { workspace: string; source: string; source_name: string; with_kind?: boolean; workspace_name?: string },
   opts: CallOptions = {}
 ): Promise<SchemasAnswer> {
   return call<SchemasAnswer>(workloadClient, "schemas", source, REQUEST_WAIT_MS, undefined, opts);
+}
+
+/** MLB1: one proposed schema shortcut (fabric_backend/shortcut_plan.plan). */
+export interface ShortcutEntry {
+  name: string;
+  path: string;
+  state: "create" | "reused" | "in_place";
+  source: { workspace_id: string; workspace: string; lakehouse: string; item_id: string; schema: string; tables?: number | null };
+  target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+  clash?: string;
+}
+
+/** MLB1: the shortcuts' dry run (POST /workload/v1/shortcuts/plan). Read-only: nothing is created. */
+export interface ShortcutPlanAnswer {
+  shortcuts: ShortcutEntry[];
+  refused: { workspace_id?: string; item_id?: string; lakehouse?: string; reason: string }[];
+  clashes: { name: string; why: string }[];
+  product: { workspace_id?: string; item_id?: string; name: string; create?: boolean; suggested?: boolean; refused?: string; error?: string };
+  schema: string;
+  scope: { needs: string; granted: boolean };
+  conflict_policy: "Abort";
+  deletes: 0;
+  create: { ready: boolean; why: string[] };
+  plan: { possible: boolean; why: string };
+  lines: { kind: string; text: string }[];
+  dry_run: true;
+  note: string;
+  /** MLB2: what Create the shortcuts sends back; null while Create is off (create.why says why) */
+  confirm?: string | null;
+}
+
+export interface ShortcutPlanRequest {
+  workspace: string;
+  source: string;
+  source_name: string;
+  sources: { workspace: string; source: string; source_name: string; schemas: string[]; workspace_name?: string }[];
+  /** null: the lakehouse rule L2 suggests, or a new one; "new": a new one */
+  product: { workspace: string; source: string; source_name: string } | "new" | null;
+  item_name?: string;
+}
+
+export function shortcutsPlan(workloadClient: WorkloadClientAPI, body: ShortcutPlanRequest, fetchImpl?: Fetch): Promise<ShortcutPlanAnswer> {
+  return callOnce<ShortcutPlanAnswer>(workloadClient, "shortcuts/plan", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** MLB2: one shortcut Create made, kept in outputs.json's `shortcuts` (never a token). */
+export interface ShortcutMade {
+  type: "Shortcut";
+  id: string;
+  name: string;
+  workspace: string;
+  output: "shortcut";
+  path: string;
+  target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+  /** MLF: the source's names (workspace, lakehouse, schema), for the Data product page; absent in records made before */
+  source?: { workspace: string; lakehouse: string; schema: string };
+}
+
+/** MLB2: Create the shortcuts (POST /workload/v1/shortcuts/create with dry_run false and the dry run's confirm). */
+export interface ShortcutCreateAnswer {
+  product: { workspace_id: string; item_id: string; name: string; made: boolean };
+  created: ShortcutMade[];
+  exists: string[];
+  conflict_policy: "Abort";
+  deletes: 0;
+  /** the schemas joined by "+", and the product as the item's source from now on; absent when the plan could not run */
+  schema?: string;
+  source?: { workspace: string; source: string; source_name: string; schema: string };
+  plan?: { possible: boolean; schema?: string; tables?: number; by_schema?: Record<string, number>; why?: string; error?: string };
+  lines: { kind: string; text: string }[];
+}
+
+/** MLB2: Create the shortcuts the dry run showed, in the background (it waits until Fabric lists them, up to a minute or
+ * more); never a delete. An error answer (consent, a 409, the confirm) comes back as EngineCallError. */
+export function shortcutsCreate(workloadClient: WorkloadClientAPI, body: ShortcutPlanRequest & { confirm: string }, opts: CallOptions = {}, fetchImpl?: Fetch): Promise<ShortcutCreateAnswer> {
+  return call<ShortcutCreateAnswer>(workloadClient, "shortcuts/create", { ...body, dry_run: false }, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
 /** n179: Create of one output (only: [its kind]; skip_built: already built is shown as built, not written again). */
@@ -853,7 +1069,7 @@ export function buildOne(
     workloadClient,
     "build",
     { ...source, outputs, only: [output.kind], review: reviewFile, dry_run: false, product: null, created,
-      skip_built: !extra.after_run, ...extra },
+      skip_built: !(extra.after_run || extra.select_tables), ...extra },
     BUILD_WAIT_MS,
     fetchImpl,
     opts
@@ -869,6 +1085,8 @@ export interface StepExtra {
   create_id?: string;
   pending?: PendingItem[];
   refresh_only?: boolean;
+  /** W2: the agent card's Select tables now: the agent's step again, its tables waited for (bounded) and selected */
+  select_tables?: boolean;
 }
 
 /** n197: an item a Create sent to Fabric, recorded before its answer (outputs.json pending). */
@@ -934,7 +1152,7 @@ export function finish(
 }
 
 /** n174: several outputs in one call, each through its MCP tool (workload_api.run_build_many). `created` is
- * outputs.json's list: the items this Model built and may update in place; anything else of the same name is refused. */
+ * outputs.json's list: the items this Krusgraph item built and may update in place; anything else of the same name is refused. */
 export function buildMany(
   workloadClient: WorkloadClientAPI,
   source: SourceRequest,
@@ -980,7 +1198,7 @@ export function drawio<T>(workloadClient: WorkloadClientAPI, body: object, fetch
   return callOnce<T>(workloadClient, "drawio", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
-/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Model built are
+/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Krusgraph item built are
  * read back and compared with their dry run by rules, the report's cards are counted again from the rows, and the next
  * steps of the data product come with it. Read-only; it may read for a while, so it goes through the background path. */
 export function verify<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
@@ -994,6 +1212,13 @@ export function catalog<T>(workloadClient: WorkloadClientAPI, body: object, fetc
   return call<T>(workloadClient, "catalog", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
+/** W3: the data agent card's "Make it available in Copilot" (POST /workload/v1/agent-publish, workload_api.run_agent_publish):
+ * a dry run that reads the agent and Microsoft 365 Copilot's requirements; with dry_run false and the dry run's confirm,
+ * publishing in Fabric once. Only ever sent on the person's click. */
+export function agentPublish<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "agent-publish", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
 /** WB10 (#57): a file the editor offers, kept by the engine ten minutes behind a signed single-use link
  * (POST /workload/v1/file, fabric_backend/file_links.py); the editor opens the link with the host's openBrowserTab. */
 export function file<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
@@ -1002,6 +1227,24 @@ export function file<T>(workloadClient: WorkloadClientAPI, body: object, fetchIm
 
 /** WB10 (#64): the Data Science starter notebook, created in the item's workspace (POST /workload/v1/starter). A dry run
  * unless dry_run is false and the dry run's confirm is sent back; never run by Krusgraph, never overwriting. */
+/** WB5: Load SAP demo data (POST /workload/v1/sap-demo, fabric_backend/workload_api.run_sap_demo): the sap_demo36
+ * generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
+export function sapDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "sap-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** MLC: Load the multi-system demo (POST /workload/v1/multi-demo, fabric_backend/workload_api.run_multi_demo): the
+ * multi_system_demo generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
+export function multiDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "multi-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** WB9: the pilot's self-check (POST /workload/v1/selfcheck, fabric_backend/workload_api.run_selfcheck): consent,
+ * capacity, workspace access and a lakehouse, read as the signed-in user. Read only. */
+export function selfcheck<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "selfcheck", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
 export function starter<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
   return callOnce<T>(workloadClient, "starter", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
@@ -1020,6 +1263,42 @@ export function analysis<T>(workloadClient: WorkloadClientAPI, body: object, fet
   return call<T>(workloadClient, "analysis", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
+/** LC3: the Lifecycle tab (POST /workload/v1/lifecycle, fabric_backend/workload_api.run_lifecycle): one action on the
+ * record /app's Lifecycle view keeps. Reading the tab (view) runs the report's rules, so it goes through the background
+ * path; approve_state reads one item being written, a short read of its own. Writes only on approve_confirm and
+ * approve_item, reject and undo_confirm, each after its own dry run or dialog. */
+export function lifecycle<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  if (body.action === "approve_state") {
+    return callOnce<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+  }
+  return call<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
+/** SWV1: the Clean up tab (POST /workload/v1/cleanup, fabric_backend/guided_cleanup.py), on the item's own workspace.
+ * Reading runs the cost sweep's rules, so it goes through the background path; writes only on confirm and undo_confirm,
+ * each after its own dry run and typed words. The route exists only while KRUSGRAPH_SWEEP is on. */
+export function cleanup<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  return call<T>(workloadClient, "cleanup", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
+/** PRESCAN1: the names pass's answer (POST /workload/v1/scan, fabric_backend/prescan.py). `scan` is what the item keeps
+ * as scan.json; `hidden` counts saved sources this sign-in cannot list, which are left out. */
+export interface ScanAnswer {
+  scan: import("./ModelItemDefinition").ScanFile;
+  hidden: number;
+  read: number;
+  tables: number;
+  sources_listed: number;
+  note: string;
+}
+
+/** PRESCAN1: the names pass over the item's own workspace (read true), or the saved scan.json shown again for the sources
+ * this sign-in can list (read false). Only metadata is read; nothing is written to Fabric. */
+export function scan(workloadClient: WorkloadClientAPI, body: { workspace: string; item_id?: string; read: boolean; resume_from?: number;
+  previous?: import("./ModelItemDefinition").ScanFile | null }, opts: CallOptions = {}, fetchImpl?: Fetch): Promise<ScanAnswer> {
+  return call<ScanAnswer>(workloadClient, "scan", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
 /** n213: the organisation's trial or subscription (POST /workload/v1/access, fabric_backend/billing.py). Opening the item
  * calls it, which is also what starts the 30-day trial. `words` is the one quiet line ("" when there is nothing to say). */
 export interface AccessAnswer {
@@ -1029,6 +1308,10 @@ export interface AccessAnswer {
   trial_ends?: string;
   offer_url?: string;
   notice?: string;
+  /** SWV1: present only while the engine's Clean up view is on; `apply` says whether it may switch schedules */
+  cleanup?: { apply: boolean };
+  /** PRESCAN1: present only while the engine's KRUSGRAPH_PRESCAN is on: the names pass and its first screen */
+  prescan?: { max_sources: number; max_tables: number };
 }
 
 export async function access(workloadClient: WorkloadClientAPI, fetchImpl?: Fetch): Promise<AccessAnswer | null> {

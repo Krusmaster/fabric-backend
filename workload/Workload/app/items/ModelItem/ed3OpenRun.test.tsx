@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ED3 (Gustav's editor test of 21 November 2026, part 3): Open in Fabric on every created item (a new tab), Run now
+// ED3 (the founder's editor test of 21 November 2026, part 3): Open in Fabric on every created item (a new tab), Run now
 // with its states and the output's preview, one line after Create (never the same sentence twice), the stale check said
 // once, and Advanced analytics with the analyses analysis_plan recommends. Synthetic shop schema; a fake engine only.
 import React from "react";
@@ -27,7 +27,7 @@ const LH = "33333333-3333-3333-3333-333333333333";
 
 describe("Open in Fabric: the item's own page, per item type", () => {
   it.each([
-    ["Notebook", "synapsenotebooks"], ["DataPipeline", "pipelines"], ["Report", "reports"], ["SemanticModel", "semanticmodels"],
+    ["Notebook", "synapsenotebooks"], ["DataPipeline", "pipelines"], ["Report", "reports"], ["DataAgent", "aiskills"],
     ["Lakehouse", "lakehouses"], ["GraphQLApi", "graphql"], ["Ontology", "ontologies"],
   ])("%s opens /groups/<ws>/%s/<id>", (type, path) => {
     expect(fabricItemUrl({ id: NB, workspaceId: WS, type })).toBe(`${FABRIC_PORTAL}/groups/${WS}/${path}/${NB}`);
@@ -115,7 +115,7 @@ describe("the Data Science card after Create", () => {
     expect(card.textContent).toContain(RUN_ONLY_WHEN);
     expect(card.textContent).not.toContain("Dry run");
   });
-  it("never says the same thing twice (Gustav: 'open it and run it' and 'run it yourself')", () => {
+  it("never says the same thing twice (the founder: 'open it and run it' and 'run it yourself')", () => {
     act(() => root.render(
       <RunContext.Provider value={{ run: vi.fn() }}>
         <NextStepsPanel review={REVIEW} created={[made]} source={SOURCE} onBuild={() => {}} />

@@ -132,7 +132,7 @@ Code read on 9 November 2026 at `a6b4c2a`.
 | Entity types | One per keyed table, named from the table | Done | `fabric_backend/ontology.py` (`ontology_parts`, `entity_name`) |
 | Properties and types | Column types mapped to ontology types; `decimal(p,s)` binds as string | Done | `ontology.py` `_TYPES`, `prop_type` |
 | Keys | Inferred (rules K0-K5), checked against rows for uniqueness and empty values | Done | `infer.py`; `evidence.py` `validate` |
-| Relationships | Inferred (rules R0-R5), each checked against the rows for orphans | Done | `infer.py`; `evidence.py` `validate`; `ontology.py` `entityRelationships.tmdl` |
+| Relationships | Inferred (rules R0–R6), each checked against the rows for orphans | Done | `infer.py`; `evidence.py` `validate`; `ontology.py` `entityRelationships.tmdl` |
 | Data bindings | Direct Lake binding to the source lakehouse; a binding checklist for the portal route | Done | `ontology.py` `ontology_parts`, `bindings` |
 | Create and update the item | `ontology_draft` (read only), `create_ontology` (dry run by default, updates in place). Created live on 28 October 2026. | Done | `server.py:876`, `server.py:916`; `deploy.py:359`; `tool_status.py` |
 | Namespaces | One namespace, `default`, per ontology | Partial | `ontology.py:157`, `:178` |
@@ -147,7 +147,7 @@ Code read on 9 November 2026 at `a6b4c2a`.
 | Semantic model | Direct Lake TMDL from the plan, relationships with cardinality, date table, measures. Created live on 29 October 2026. | Done | `semantic_model.py`; `server.py:967`, `:1471` |
 | Model descriptions | On measures and the date table only; not on tables or columns | Partial | `semantic_model.py:244`, `:452` |
 | Linguistic schema / prep data for AI | Not written | Missing | n/a |
-| Data agent instructions | AI instructions, data source instructions and example questions from the plan | Done (no recorded live run) | `data_agent.py`; `server.py:1687` |
+| Data agent instructions | AI instructions, data source instructions and example questions from the plan | Done (created live once from the start card on 26 November 2026, not read back) | `data_agent.py`; `server.py:1687` |
 | Domains, data products | Proposed domains from the graph, each with an ODCS v3.2.0 contract | Partial (draft; no Fabric domain is created) | `domains.py` |
 | OneLake catalog | Item descriptions and tags drafted with the exact REST calls; not sent | Partial | `catalog.py`; `server.py` `export_item_definitions` with `items=["catalog"]` |
 | Several sources in one plan | One source and one schema per plan; shortcuts into one lakehouse work today | Missing (design note exists) | `docs/MULTI-SOURCE.md` |
@@ -316,7 +316,7 @@ Krusgraph's view, based on the public pages cited below.
 
 ### Krusgraph builds the data product on top
 
-The Krusgraph Model item is the data product's manifest: its sources, the checked keys and links, the outputs with
+The Krusgraph item is the data product's manifest: its sources, the checked keys and links, the outputs with
 their ids, and (to add, section 3.2 piece 2) owner, version and contract. From one checked plan it builds the semantic
 model, ontology, data agent, API and app. Fabric's catalog, domains, labels and Purview then govern those items as
 they govern any other.
@@ -356,7 +356,7 @@ Round n186. A design text, docs only, nothing implemented here. Written 10 Novem
 (the pieces) and section 6 (where Krusgraph fits). Every statement about Microsoft products rests on the public Learn
 pages already cited in section 6, or is marked Unverified.
 
-**Where we are.** From one checked plan the Krusgraph Model item creates silver and gold, a pipeline, a semantic model
+**Where we are.** From one checked plan the Krusgraph item creates silver and gold, a pipeline, a semantic model
 (refreshed once), a report, an API for GraphQL, an ontology, a data agent and an App (Rayfin, preview). For each output
 it keeps the plan id and the schema fingerprint in `outputs.json` (`workload_api.py`, `plan_mark()` and `created[].plan`).
 Its dry run already proposes domains: on the shop, `customers` (addresses, customers, order_items, orders) and
@@ -424,7 +424,7 @@ interfaces and which interfaces become inner links.
 
 #### The Fabric shape: one item per data product
 
-Recommendation: **one Krusgraph Model item per data product.** Reasons:
+Recommendation: **one Krusgraph item per data product.** Reasons:
 
 1. `outputs.json` already means "the items this Model built and may update". One product per item keeps that promise
    simple: Create and a later cleanup (section 3.2 piece 7) never touch another product's items.
@@ -438,7 +438,7 @@ Recommendation: **one Krusgraph Model item per data product.** Reasons:
 The cost: shared entities and the overview need to read more than one item. The overview (8.2) reads every Krusgraph
 Model item the user can open in the chosen workspaces, through their item definitions. No new item type is needed.
 
-How the split happens in the item: after the user accepts the domains, the item offers **Make one Krusgraph Model per
+How the split happens in the item: after the user accepts the domains, the item offers **Make one Krusgraph item per
 data product**. The current item keeps the first product. For each other product a new item is created in a workspace
 the user picks, with the same source, its own tables and the same plan id. The dry run lists these items before
 anything is made.
@@ -460,7 +460,7 @@ anything is made.
 | P2 | Accept, split and merge domains in the item | `domains.propose()` | M |
 | P3 | One namespace per product in the ontology | `ontology.py` (namespace parameter exists) | S |
 | P4 | Health line per product | `evidence.py`, `monitor.py` | M |
-| P5 | One item per product (Make one Krusgraph Model per data product) | none | M |
+| P5 | One item per product (Make one Krusgraph item per data product) | none | M |
 | P6 | Shared entities as bound copies, checked equal | none | M |
 
 ### 8.2 Visualisation in layers
@@ -615,7 +615,7 @@ rules, and Krusgraph for Claude.
 4. **Health per data product.** One line from the row check and the drift monitor: green, amber, red, in words and
    colour. Add the drift monitor as an optional output of the item. Engine and Workload, effort M.
 
-5. **One item per data product.** Add "Make one Krusgraph Model per data product": a dry run lists the new items and
+5. **One item per data product.** Add "Make one Krusgraph item per data product": a dry run lists the new items and
    their workspaces; Create makes them with the same source and plan id. Workload, effort M.
 
 6. **The overview and the breadcrumb.** Draw layer (a) from the products' `outputs.json`, with interface lines and
@@ -628,3 +628,30 @@ rules, and Krusgraph for Claude.
    user approves, and show the domain steps an administrator takes. Engine and Docs, effort S. Never sets endorsement.
 
 Lifecycle (health over time, suggested fixes, autonomy levels, the Lifecycle view and the opt-in Claude agent in the customer's own Azure): `docs/LIFECYCLE-DESIGN.md` (n191).
+
+## 9. One shared ontology over SAP and Dynamics 365 (ON1, 25 November 2026)
+
+**Not run against Fabric.** Unit tests on synthetic data only (`tests/test_on1_shared_ontology.py`).
+
+`fabric_backend/shared_ontology.py` drafts one ontology over a plan of several sources (`schema="sap+d365"`) once the
+person has accepted a counted match ([SMOOTH/COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md), section 7):
+
+| Entity type | When | Bound to | Records |
+| --- | --- | --- | --- |
+| Shared (`Customer`, `Product`) | the concept's match is accepted | `gold.dim_customer`, `gold.dim_product`, keyed on the conformed key | both source tables and their keys, the match's id, rule and counts (matched, ambiguous, only in each source) |
+| Single-source (`SapOrder`, `D365Order`, `D365Opportunity`, `SapDelivery`, ...) | the concept has no accepted match, or only one source has it | the source table in the product lakehouse, or the fact table re-keyed to `customer_key` (a view before ON2) | its one source table and key |
+
+A relationship type is written only when the plan proves it: a re-keyed fact to the shared Customer (its plan link to
+the party table plus the accepted match), or a single-column plan link inside one source. The rest is listed under
+`notes` with the reason. The definition follows `ontology.py`'s generation-2 layout, each entity type with its own
+`schemaName` and its sources and match in its description. `create_ontology` shows it as a dry run; `dry_run=false`
+answers `not_yet` until the pipeline builds the gold it binds to. One namespace (`default`) as everywhere else
+(section 8.4, round 3).
+
+**ON2 (25 November 2026).** The pipeline builds that gold: `create_pipeline` on the same path writes one notebook that
+creates `gold.dim_customer`, `gold.dim_product` and the re-keyed facts as Delta tables, ambiguous rows kept apart
+(single-source entity types bind to their source tables, which are already there). `create_ontology` with
+`dry_run=false` reads the gold schema; when every bound table and column is there it creates the shared ontology by the
+usual create path, otherwise `not_yet` names the pipeline. `verify_build` compares the created ontology with the dry
+run. Fake Fabric that records writes, and the gold SQL on SQLite (`tests/test_on2_shared_gold.py`); **not run against
+Fabric** ([SMOOTH/COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md), section 8).

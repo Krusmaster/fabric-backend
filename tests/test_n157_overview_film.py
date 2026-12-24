@@ -33,7 +33,7 @@ def _film(html):
 def test_the_film_is_in_the_hero_under_the_buttons(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    assert hero.index("hero-ctas") < hero.index('<div class="film film-hero" id="film">') < hero.index('<figure class="session"')
+    assert hero.index("hero-ctas") < hero.index('<div class="film film-hero" id="film">') < hero.index('id="demo-film"')   # YT1
     assert '<section class="wrap film"' not in html and '<h2 id="film-h">See how it works</h2>' not in html   # n196: no heading
     sec = _film(html)
     assert "About 45 seconds" not in sec and "film-note" not in sec    # n160: the visible note is gone
@@ -50,7 +50,7 @@ def test_the_video_element(client):
     track = re.search(r"<track([^>]*)>", sec).group(1)
     assert 'kind="captions"' in track and 'srclang="en"' in track and " default" in track
     assert 'src="/static/media/krusgraph-overview.en.vtt"' in track
-    assert sec.count("<video") == 1 and client.get("/").text.count("<video") == 1
+    assert sec.count("<video") == 1 and client.get("/").text.count("<video") == 2   # APFILM1: the app film is the second
 
 
 def test_no_external_url_in_the_film_section(client):
@@ -72,7 +72,45 @@ def test_the_files_exist_and_are_small_enough():
     assert 0 <= head.find(b"moov") < head.find(b"mdat") or (head.find(b"moov") >= 0 and head.find(b"mdat") < 0)  # faststart
     # n242: the SAP film's web version (tests/test_n242_sap_film.py) is the only other film here
     sap = {"krusgraph-sap-to-report.mp4", "krusgraph-sap-to-report-poster.webp", "krusgraph-sap-to-report.en.vtt"}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap])   # only the web versions; the masters stay out
+    # ON3: the shared-ontology film's web version on the docs page "Shared ontology" (tests/test_on3_shared_ontology_page.py)
+    shared = {"krusgraph-shared-ontology.mp4", "krusgraph-shared-ontology-poster.webp", "krusgraph-shared-ontology.en.vtt"}
+    # MF2: the manifesto film's web version on /docs/why (tests/test_mf1_why_page.py)
+    why = {"krusgraph-why.mp4", "krusgraph-why-poster.webp", "krusgraph-why.en.vtt"}
+    # GR2: the golden record vision film's web version on "Match records across systems" (tests/test_gr2_golden_record_film.py)
+    golden = {"krusgraph-golden-record.mp4", "krusgraph-golden-record-poster.webp", "krusgraph-golden-record.en.vtt"}
+    # CN1: the short film "Add Krusgraph to Claude" on /start (tests/test_cn1_start_guide.py)
+    connect = {"krusgraph-connect-short.mp4", "krusgraph-connect-short-poster.webp", "krusgraph-connect-short.en.vtt"}
+    # VS1: the three new vision films on "Vision" (tests/test_vs1_vision_films.py); film 2 there is the golden record above
+    vision = {f"krusgraph-vision-{n}{x}" for n in ("business", "less-waste", "purpose")
+              for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DW1: the 17 docs explainer films, each on its docs page (tests/test_dw1_docs_films.py)
+    from tests.test_dw1_docs_films import SLUGS
+    docs = {f"krusgraph-docs-{s}{x}" for s in SLUGS for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DV1: the six tutorials and the two Krusgraph for Fabric films (tests/test_dv1_docs_videos.py)
+    from tests.test_dv1_docs_videos import SLUGS as DV1
+    guide = {f"krusgraph-{s}{x}" for s in DV1 for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-BPS3: film A, "Business Process Solutions explained", on its docs page (tests/test_bps_film_a.py)
+    bps = {f"krusgraph-business-process-solutions-explained{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-CJ: the film "Copilot Studio, Joule and Krusgraph" on its docs page (tests/test_doc_cj_film.py)
+    cj = {f"krusgraph-cj-route{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-MK2: the Measure Killer film on its docs page (tests/test_mk_film.py)
+    mk = {f"krusgraph-measure-killer{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-MON2: the Monitor ERP film on its docs page (tests/test_mon_film.py)
+    mon = {f"krusgraph-monitor-erp{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # LANG1: the voiced "fika" film on /de, /ch, /dk and /sv, captions in the page's language (tests/test_lang1_language_pages.py)
+    fika = {f"krusgraph-fika-{k}{x}" for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv")) for x in (".mp4", "-poster.webp", f".{v}.vtt")}
+    # LANG2: the three voiced VIS1 films on /de, /ch and /dk, and VIS2-SV: on /sv (tests/test_lang2_vision_films.py)
+    vis1 = {f"krusgraph-vis1-{f}-{k}{x}" for f in ("vision", "why", "open") for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv"))
+            for x in (".mp4", "-poster.webp", f".{v}.vtt")}
+    # MIGDOCS1: the two films on "Krusgraph for migration" (tests/test_migdocs1_migration_page.py)
+    mig = {f"krusgraph-migration-{s}{x}" for s in ("explained", "erp-project") for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # YT1: the poster of the home page's YouTube film (the film itself is on YouTube; tests/test_yt1_home_youtube.py)
+    yt = {"krusgraph-demo-film-poster.webp"}
+    # APFILM1: the Krusgraph app film on the home page and the Videos page (tests/test_apfilm1_site.py)
+    app = {"krusgraph-app-film-en.mp4", "krusgraph-app-film-en-vertical.mp4", "krusgraph-app-film-en.vtt", "krusgraph-app-film-en-poster.webp"}
+    # SOME2: two vertical social films, served only for the social scheduler; no page links them
+    social = {"krusgraph-social-unstructured-data-vertical.mp4", "krusgraph-social-new-year-vertical.mp4"}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon, *mig, *yt, *app, *social])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -126,5 +164,14 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
     assert "<video" not in client.get("/blog").text
     for post in pages.BLOG_POSTS:
         assert "<video" not in client.get(f"/blog/{post['slug']}").text
-    sub = [p["path"] for p in pages.docs_pages() if p["path"] != "/docs"]
-    assert sub and all("<video" not in client.get(p).text for p in sub[:6])
+    # MF2: /docs/why has its own film (the manifesto, tests/test_mf1_why_page.py), never the overview film
+    assert "krusgraph-overview" not in client.get("/docs/why").text
+    # VS1: /docs/why/vision has the four vision films (tests/test_vs1_vision_films.py), never the overview film
+    assert "krusgraph-overview" not in client.get("/docs/why/vision").text
+    sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why", "/docs/why/vision")]
+    # DV1: a tutorial or a Krusgraph for Fabric film on some docs pages (tests/test_dv1_docs_videos.py), never this film
+    guide = {f["page"] for f in pages.GUIDE_FILMS} | {pages.VIDEOS_PAGE}
+    # DOC-CJ: the page "Copilot Studio, Joule and Krusgraph" has its own film (tests/test_doc_cj_film.py)
+    guide |= {"/docs/get-started/copilot-studio-joule-and-krusgraph"}
+    assert sub and all("<video" not in client.get(p).text for p in sub[:6] if p not in guide)
+    assert all("krusgraph-overview" not in client.get(p).text for p in sub[:6])

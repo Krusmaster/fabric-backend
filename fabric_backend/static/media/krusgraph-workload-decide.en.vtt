@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:05.730
+Who decides which joins are right
+in your model? You do. Here's how.
+
+00:00:05.750 --> 00:00:06.530
+Open Krusgraph.
+
+00:00:06.550 --> 00:00:10.920
+On Check, click Next: Decide.
+
+00:00:10.940 --> 00:00:14.280
+Click Show the 13, one by one.
+
+00:00:14.300 --> 00:00:18.090
+Each key and link shows
+its rule and its count.
+
+00:00:18.110 --> 00:00:20.640
+Accept or Reject each one.
+
+00:00:20.660 --> 00:00:24.230
+Or click Accept all 13 that passed.
+
+00:00:24.250 --> 00:00:27.110
+That opens the dry run: 8 outputs,
+
+00:00:27.130 --> 00:00:30.390
+and nothing created or changed in Fabric.
+
+00:00:30.410 --> 00:00:33.200
+No model guessed. You decided.
+
+00:00:33.220 --> 00:00:36.300
+Krusgraph for Fabric is in public preview.
+
+00:00:36.320 --> 00:00:41.070
+Ask at krusgraph.com,
+or your Microsoft sales representative.

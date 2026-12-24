@@ -1,4 +1,4 @@
-"""Round n201: the Krusgraph Model reads mirrored databases (SAP mirrored through SAP Datasphere among them), warehouses and
+"""Round n201: the Krusgraph item reads mirrored databases (SAP mirrored through SAP Datasphere among them), warehouses and
 SQL databases, and writes what it builds with Spark to a lakehouse the person picks.
 
 What Microsoft Learn says, read on 11 November 2026 from learn.microsoft.com (each page's ms.date):
@@ -126,7 +126,7 @@ def no_target_words(source_name: str, source_type: str, how: str, chosen: str | 
 
 
 # ------------------------------------------------------------------ n221: a build in another workspace ------------------
-# The Krusgraph Model builds in its own workspace by default, and its source may be a lakehouse of another workspace. Its
+# The Krusgraph item builds in its own workspace by default, and its source may be a lakehouse of another workspace. Its
 # silver notebook is attached to a lakehouse of the build's workspace (its default lakehouse: "if multiple lakehouse are
 # added into the notebook, make sure when Spark SQL is used, the target lakehouse and the current default lakehouse are
 # from the same workspace", Explore the lakehouse data with a notebook, learn.microsoft.com/fabric/data-engineering/
@@ -143,7 +143,7 @@ PLANNED_LAKEHOUSE = "<the lakehouse Create makes first>"
 
 
 def cross_target_words(target: dict, how: str, source_name: str, source_kind: str, workspace_name: str) -> str:
-    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph Model builds in"
+    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph item builds in"
     head = (f"The silver tables, the gold views and the pipeline's check are written to the lakehouse {target.get('displayName')} "
             f"in {where}")
     tail = {"chosen": " (your choice).",
@@ -158,7 +158,7 @@ def cross_target_words(target: dict, how: str, source_name: str, source_kind: st
 
 
 def no_cross_target_words(how: str, chosen: str | None, workspace_name: str) -> str:
-    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph Model builds in"
+    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph item builds in"
     if how == "not_found":
         return (f"The lakehouse {chosen!r} is not a lakehouse of {where}; nothing was written. Choose a lakehouse of that "
                 "workspace under Lakehouse for silver and gold.")
@@ -168,6 +168,51 @@ def no_cross_target_words(how: str, chosen: str | None, workspace_name: str) -> 
 
 
 # ------------------------------------------------------------------ the SAP pack in the review -------------------------
+
+CLIENT_WORDS = "SAP client: part of every key and every link"
+
+
+def sap_fields(plan, pack: dict, tables: dict) -> dict:
+    """WB5: the SAP fields of the plan's SAP tables in plain words, only from what the pack documents: a key column
+    ("part of the key", the client column "SAP client"), and a link column with the role the pack gives its link
+    ("links to the customer"). Columns the pack says nothing about are left out; nothing is guessed.
+    {plan table: [{"column", "words"}]}, in the table's column order."""
+    from . import sap_pack
+    roles: dict[tuple[str, str], list[str]] = {}
+    for r in pack.get("relationships", []):
+        role = r.get("role")
+        if not role:
+            continue
+        for c in r.get("source_cols", []):
+            if c.upper() in sap_pack.CLIENT_COLUMNS:
+                continue
+            got = roles.setdefault((r["source"], c.upper()), [])
+            words = role.replace("_", " ")
+            if words not in got:
+                got.append(words)
+    out: dict[str, list[dict]] = {}
+    for t in plan.schema:
+        ptab = tables.get(t.name)
+        if not ptab or ptab not in pack.get("tables", {}):
+            continue
+        key = [c.upper() for c in pack["tables"][ptab].get("key", [])]
+        rows = []
+        for col in t.columns:
+            u = col.name.upper()
+            said = []
+            if u in sap_pack.CLIENT_COLUMNS and u in key:
+                said.append(CLIENT_WORDS)
+            elif u in key:
+                said.append("part of the key")
+            link = roles.get((ptab, u))
+            if link:
+                said.append("links to the " + " or the ".join(link[:3]))
+            if said:
+                rows.append({"column": col.name, "words": "; ".join(said)})
+        if rows:
+            out[t.name] = rows
+    return out
+
 
 def sap_offer(plan) -> dict | None:
     """The SAP pack's keys and links in the plan, by review item id, each marked SAP_FROM with the pack's public sources
@@ -206,7 +251,7 @@ def sap_offer(plan) -> dict | None:
         if hit is None:
             continue
         items[rel_id(r.source, r.source_cols, r.target)] = {"from": SAP_FROM, "module": hit["module"], "sources": cite(hit["sources"])}
-    return {"pack": "sap", "label": "SAP pack", "items": items, "tables": dict(tables),
+    return {"pack": "sap", "label": "SAP pack", "items": items, "tables": dict(tables), "fields": sap_fields(plan, p, tables),
             "status": pack.get("status", "documented, not verified against data"),
             "client_dropped": bool(pack.get("client_dropped")),
             "note": ("These keys and links are " + SAP_FROM + ": the pack's documentation of SAP's tables, with its public "

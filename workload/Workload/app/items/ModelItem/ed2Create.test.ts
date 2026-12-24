@@ -1,4 +1,4 @@
-// ED2: Gustav's editor test of 21 November 2026, part 2. The build order, the dry run's blocker, Fix and finish, the
+// ED2: the founder's editor test of 21 November 2026, part 2. The build order, the dry run's blocker, Fix and finish, the
 // same error once, the freshest review, this build's items and earlier builds, one owner and one plan sentence.
 import { describe, expect, it } from "vitest";
 import {
@@ -69,7 +69,7 @@ describe("the dry run's blocker", () => {
 
   it("a name taken: Create off, one line, Use free names", () => {
     const b = createBlocker(dry([card("graphql", { label: "API for GraphQL",
-      refusal: { error: "GraphQLApi 'shop_api' already exists in this workspace and was not built by this Krusgraph Model; nothing was written.", kind: "already_exists" } })]));
+      refusal: { error: "GraphQLApi 'shop_api' already exists in this workspace and was not built by this Krusgraph item; nothing was written.", kind: "already_exists" } })]));
     expect(b?.fix).toBe("free_names");
     expect(b?.button).toBe("Use free names");
     expect(b?.line.startsWith("Create is off: GraphQLApi 'shop_api' already exists")).toBe(true);

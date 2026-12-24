@@ -143,7 +143,7 @@ describe("the run on the card", () => {
 describe("the Next list and Keep it up to date", () => {
   const finish = (pipeRun?: string, published?: boolean, schedule = false) => {
     const lc = lastCreateOf([card("pipeline", { jobs: { run_once: !!pipeRun, schedule: schedule ? defaultSchedule() : null, permission: GRANTED, words: [],
-      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"] } } : {}),
+      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"], run_id: "run-1" } } : {}),
       ...(schedule ? { schedule_result: { status: "Succeeded", id: "s" } } : {}) } }),
       card("data_agent", published ? { agent: { layer: "silver", publish: true, copilot: false, where_examples: "", published: true } } : {})],
       "demo", "2026-11-09T20:00:00Z");
@@ -152,7 +152,9 @@ describe("the Next list and Keep it up to date", () => {
 
   it("drops 'run the pipeline' when the run succeeded, and follows a running one", () => {
     expect(nextSteps(finish()).join(" ")).toContain("Run the pipeline demo_lh_pipeline once");
-    expect(nextSteps(finish("Running"))[0]).toBe("Follow the run of demo_lh_pipeline in Fabric (the link on its card); Krusgraph started it.");
+    // W1: a started run is followed, and what comes after it says "when the run has succeeded"
+    expect(nextSteps(finish("Running"))[0]).toBe("Follow the run of demo_lh_pipeline in Fabric (the link on its card); Krusgraph started it. " +
+      "When it has succeeded, the silver and gold tables are filled and the steps below read them.");
     const done = withRunEnd(finish("Running"), "Succeeded", true)!;
     expect(nextSteps(done).join(" ")).not.toContain("Run the pipeline");
     expect(nextSteps(done).join(" ")).toContain("it is published, so people with access to the workspace can use it");
@@ -163,7 +165,7 @@ describe("the Next list and Keep it up to date", () => {
     const k = keepUpToDate(finish(undefined, false, true));
     expect(k[0]).toContain("runs on its schedule, daily at 06:00 Europe/Stockholm");
     expect(keepUpToDate(finish())[0]).toContain("the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric)");
-    expect(k[1]).toContain("open this Krusgraph Model item again and choose “Check against the rows again”");
+    expect(k[1]).toContain("open this Krusgraph item again and choose “Check against the rows again”");
     expect(k[1]).toContain("Update or a new name");
   });
 });

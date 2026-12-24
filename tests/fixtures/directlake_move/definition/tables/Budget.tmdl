@@ -1,0 +1,21 @@
+table Budget
+
+	column month
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: month
+
+	column amount
+		dataType: decimal
+		summarizeBy: sum
+		sourceColumn: amount
+
+	partition Budget = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\plans\budget-2027.xlsx"), null, true),
+				    sheet = Source{[Item="Budget",Kind="Sheet"]}[Data],
+				    typed = Table.TransformColumnTypes(sheet, {{"month", type date}, {"amount", type number}})
+				in
+				    typed

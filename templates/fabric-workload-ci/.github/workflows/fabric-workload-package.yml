@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: MIT
+# Part of the Fabric workload CI template. You may copy, change and redistribute this file under the MIT License;
+# keep this header and the template's LICENSE file. Derived from .github/workflows/workload-package.yml in the
+# MIT-licensed repository https://github.com/Krusmaster/fabric-backend, with every product-specific value removed.
+#
+# When the Fabric workload manifest changes on main: build the .nupkg, run the manifest checks, pick a version that
+# only grows, tag the commit <prefix><version>, keep the package as the run's artifact, and open or update one issue
+# with the diff and the portal upload steps. It never uploads: Microsoft documents no API for the workload package
+# upload (see README.md). It calls no Fabric, Entra or Azure endpoint and needs no secret.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables); none is a secret:
+#   FABRIC_WORKLOAD_NAME             required, e.g. Org.MyWorkload or Publisher.MyWorkload
+#   FABRIC_WORKLOAD_FRONTEND_APP_ID  required, the workload's Microsoft Entra app, Application (client) ID
+#   FABRIC_WORKLOAD_FRONTEND_URL     required, the hosted frontend, https://<host>[/<segment>]
+#   FABRIC_WORKLOAD_MANIFEST_DIR     optional, default Workload/Manifest (the Extensibility Toolkit's layout)
+#   FABRIC_WORKLOAD_MIN_VERSION      optional, one above the highest version you already uploaded by hand
+#   FABRIC_WORKLOAD_BASELINE_REF     optional, the commit whose manifest you uploaded last (the first diff's start)
+# Without the three required variables the run only writes a notice and builds nothing.
+name: Fabric workload package
+on:
+  push:
+    branches: [main]
+    # GitHub reads these before any variable exists: edit the first line if your manifest is elsewhere
+    paths:
+      - "Workload/Manifest/**"
+      - ".github/fabric-workload-ci/**"
+      - ".github/workflows/fabric-workload-package.yml"
+  workflow_dispatch:
+    inputs:
+      offer_unchanged:
+        description: "Open the issue even when only the version would change"
+        type: boolean
+        default: false
+permissions: {}
+# One package build at a time, so two runs cannot take the same version
+concurrency: { group: fabric-workload-package, cancel-in-progress: false }
+jobs:
+  no-variable:
+    if: vars.FABRIC_WORKLOAD_NAME == '' || vars.FABRIC_WORKLOAD_FRONTEND_APP_ID == '' || vars.FABRIC_WORKLOAD_FRONTEND_URL == ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          msg="Skipped: set the repository variables FABRIC_WORKLOAD_NAME, FABRIC_WORKLOAD_FRONTEND_APP_ID and FABRIC_WORKLOAD_FRONTEND_URL (Settings > Secrets and variables > Actions > Variables). No package was built."
+          echo "::notice::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+  package:
+    if: vars.FABRIC_WORKLOAD_NAME != '' && vars.FABRIC_WORKLOAD_FRONTEND_APP_ID != '' && vars.FABRIC_WORKLOAD_FRONTEND_URL != ''
+    runs-on: ubuntu-latest
+    # contents: write only to push the <prefix><version> tag; issues: write for the one package issue. Nothing else.
+    permissions: { contents: write, issues: write }
+    env:
+      NAME: ${{ vars.FABRIC_WORKLOAD_NAME }}
+      APP_ID: ${{ vars.FABRIC_WORKLOAD_FRONTEND_APP_ID }}
+      FRONTEND_URL: ${{ vars.FABRIC_WORKLOAD_FRONTEND_URL }}
+      MANIFEST_DIR: ${{ vars.FABRIC_WORKLOAD_MANIFEST_DIR || 'Workload/Manifest' }}
+      MIN_VERSION: ${{ vars.FABRIC_WORKLOAD_MIN_VERSION || '1.0.0' }}
+      INITIAL_REF: ${{ vars.FABRIC_WORKLOAD_BASELINE_REF }}
+      TAG_PREFIX: workload-pkg/
+      TOOL: .github/fabric-workload-ci/fabric_workload_ci.py
+      GH_TOKEN: ${{ github.token }}
+      OFFER_UNCHANGED: ${{ inputs.offer_unchanged || false }}
+    steps:
+      # the tags: the next version is one above the highest <prefix><version> tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, fetch-tags: true }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: What the package is compared with
+        id: base
+        run: |
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title,body,author > "$RUNNER_TEMP/issues.json"
+          python "$TOOL" baseline --issues "$RUNNER_TEMP/issues.json" --initial-ref "$INITIAL_REF" --tag-prefix "$TAG_PREFIX" | tee -a "$GITHUB_OUTPUT"
+      - name: Build, check and compare (uploads nothing)
+        id: build
+        env: { PREVIOUS_REF: "${{ steps.base.outputs.previous_ref }}" }
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/package"
+          python "$TOOL" package --manifest "$MANIFEST_DIR" --name "$NAME" --frontend-app-id "$APP_ID" \
+            --frontend-url "$FRONTEND_URL" --min-version "$MIN_VERSION" --tag-prefix "$TAG_PREFIX" \
+            --previous-ref "$PREVIOUS_REF" --out "$RUNNER_TEMP/package" --summary-json "$RUNNER_TEMP/summary.json" \
+            | tee "$RUNNER_TEMP/package/diff.txt"
+          python "$TOOL" outputs --summary "$RUNNER_TEMP/summary.json" | tee -a "$GITHUB_OUTPUT"
+          { echo '```text'; cat "$RUNNER_TEMP/package/diff.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # Your own manifest tests go here (for example XSD validation with xmllint, or pytest). A failing step stops the
+      # run before anything is tagged or offered.
+      - name: Keep the package and the diff
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workload-package-${{ steps.build.outputs.name }}-${{ steps.build.outputs.version }}
+          path: |
+            ${{ runner.temp }}/package/${{ steps.build.outputs.file }}
+            ${{ runner.temp }}/package/diff.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Nothing changed for Fabric
+        if: steps.build.outputs.changed != 'true' && env.OFFER_UNCHANGED != 'true'
+        run: |
+          echo "No change for Fabric: an upload would only raise the version. No tag, no issue." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tag the version and open or update the issue
+        if: steps.build.outputs.changed == 'true' || env.OFFER_UNCHANGED == 'true'
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PREVIOUS_REF: ${{ steps.base.outputs.previous_ref }}
+          BASELINE_NOTE: ${{ steps.base.outputs.baseline_note }}
+          ISSUE: ${{ steps.base.outputs.issue }}
+          CLOSE_ISSUE: ${{ steps.base.outputs.close_issue }}
+        run: |
+          # a version is offered once: the tag push fails if the tag exists, and the issue is not touched
+          git tag "$TAG_PREFIX$VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG_PREFIX$VERSION"
+          python "$TOOL" title --summary "$RUNNER_TEMP/summary.json" > "$RUNNER_TEMP/title.txt"
+          python "$TOOL" body --summary "$RUNNER_TEMP/summary.json" --artifact-url "$ARTIFACT_URL" \
+            --run-url "$RUN_URL" --previous-ref "$PREVIOUS_REF" --baseline-note "$BASELINE_NOTE" > "$RUNNER_TEMP/body.md"
+          if [ -n "$CLOSE_ISSUE" ]; then
+            gh issue close "$CLOSE_ISSUE" --repo "$GITHUB_REPOSITORY" --comment "Marked uploaded. The next package, $NAME $VERSION, has a new issue."
+          fi
+          if [ -n "$ISSUE" ]; then
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --title "$(cat "$RUNNER_TEMP/title.txt")" --body-file "$RUNNER_TEMP/body.md"
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Updated to $NAME $VERSION: the earlier package here was not marked uploaded, so this one replaces it ($RUN_URL)."
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat "$RUNNER_TEMP/title.txt")" --body-file "$RUNNER_TEMP/body.md"
+          fi

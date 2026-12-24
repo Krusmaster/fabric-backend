@@ -581,7 +581,7 @@ def test_an_answer_over_the_limit_leaves_out_the_largest_notebook_first(lakehous
 
 def test_the_data_product_page_s_own_request_reads_the_model_s_definition(api, monkeypatch):
     """n198's page sends {workspace, item_id, product}; the engine reads source.json (the lakehouse, or the target of a
-    read-only source) and outputs.json (the plan id) from the Model item's definition, as the user, and answers with the
+    read-only source) and outputs.json (the plan id) from the Krusgraph item's definition, as the user, and answers with the
     word, a sentence and checked_at at the top, which productWords.healthWords shows."""
     import base64
     from fabric_backend import lineage

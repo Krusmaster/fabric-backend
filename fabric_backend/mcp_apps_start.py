@@ -13,9 +13,17 @@ What the card draws, all from the answer (start_flow.guide), never invented by t
   a creating tool only as a dry run (no dry_run argument: the tool's default is true), except on step 5 after the
   user's confirmation of exactly that name (the answer's confirmed_by_user), and even then it is armed by a first
   click and runs on the second, as n218's Create does;
+- SC1: step 5's confirmation draws the names as checkboxes when the answer has `optional` (the API for GraphQL and the
+  ontology, unticked); "Confirm these names" sends the ticked ones;
 - "Next": the `start` call in `after`. Its answer replaces the card's content, so the card walks the path in place.
 
-WB12 (Gustav's chat test in claude.ai, 18 November 2026, issues #66-#77), all drawn from the answer:
+BL47 (issue #104, second part): an older card folds to "Moved on: step N" also when the user typed and Claude opened
+the newer card. Before, it learnt of that only over a BroadcastChannel, which two frames of one claude.ai conversation
+may not share. Now it also asks the start tool, read only (`step="latest"`: the flow's newest sequence number from
+flow_state.latest, nothing recorded), when its first answer is drawn, when it comes back into view and when the page is
+shown again, and folds when the path's number is newer than the one it drew. A card's own taps never fold it.
+
+WB12 (the founder's chat test in claude.ai, 18 November 2026, issues #66-#77), all drawn from the answer:
 - steps 1-3 list what the account can open as buttons (`kind: "choose"`, each calls start with the choice set), with a
   search box when there are more than eight, and a disabled button with its reason (a schema without tables);
 - step 6 draws each open decision with its counted evidence and its Accept, Reject and Skip buttons (`kind: "decide"`,
@@ -45,7 +53,7 @@ from . import start_flow
 
 CARD_URI = "ui://krusgraph/start-card.html"
 READS = ("list_workspaces", "list_sources", "plan_backend", "validate_plan", "review_plan")
-ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS}}
+ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS + start_flow.BUILDS_FLAT}}
 
 
 def tool_meta(on: bool | None = None) -> dict | None:
@@ -110,6 +118,9 @@ details.st-done[open] > summary { margin-bottom: 4px }
 .st-tiles li { border: 1px solid var(--kg-line); border-radius: 10px; padding: 6px 8px; display: grid }
 .st-tiles strong { font-size: 18px; font-variant-numeric: tabular-nums }
 .st-tiles span { font-size: 12.5px; color: var(--kg-muted) }
+.st-picks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px }
+.st-picks label { display: flex; gap: 8px; align-items: center; min-height: 32px; overflow-wrap: anywhere }
+.st-picks input { width: 20px; height: 20px; flex: none; accent-color: var(--kg-ink); margin: 0 }
 .st-choices { display: flex; flex-wrap: wrap; gap: 6px }
 .st-choices button { display: grid; text-align: left; justify-items: start; border-radius: 12px; max-width: 100%;
   overflow-wrap: anywhere }
@@ -230,7 +241,7 @@ __READ_JS__
     return a.kind !== "create";
   }
   // WB15: one living card. Every start button runs here, one at a time (busy): the buttons that call start are off
-  // while a call runs, so taps 1-2 s apart cannot overtake each other (Gustav's Accept, Reject, Accept); an answer older
+  // while a call runs, so taps 1-2 s apart cannot overtake each other (the founder's Accept, Reject, Accept); an answer older
   // than the one drawn (the server's seq) is not drawn. Where the host runs no tool from the card, the step goes to the
   // chat in plain words (never a tool's name or arguments) and this card folds to one line: Claude's answer brings the
   // next card.
@@ -251,6 +262,35 @@ __READ_JS__
     line.textContent = "Moved on: step " + (myStep || 1) + ". The path goes on in the newest Krusgraph card.";
     line.hidden = false;
     if (typeof reportSize === "function") reportSize();
+  }
+  // BL47 (issue #104, second part): where two cards of one conversation cannot talk (no shared BroadcastChannel), a
+  // card asks the start tool, read only (step "latest": no sequence number taken, nothing recorded), whether a newer
+  // card has moved its path on, and folds as above when one has. It asks when its first answer is drawn (a reloaded
+  // conversation draws every old card again), when it comes back into view and when the page is shown again; at most
+  // once every CHECK_GAP ms, only on a host that runs tools from the card, never while a call of its own runs, and an
+  // answer that crossed a call of its own is not used.
+  var myFlow = null, checking = false, lastCheck = 0, ownCalls = 0, wasOut = false, CHECK_GAP = 4000;
+  function checkLatest() {
+    if (moved || busy || checking || !myFlow || !lastSeq || !canCallTools()) return;
+    var now = Date.now();
+    if (now - lastCheck < CHECK_GAP) return;
+    lastCheck = now; checking = true;
+    var calls = ownCalls, seen = lastSeq;
+    callTool("start", { workspace: myFlow.workspace, source: myFlow.source, schema: myFlow.schema, step: "latest" }, function () {}).then(function (r) {
+      checking = false;
+      var d = answerOf(r), l = isObj(d) && isObj(d.latest) ? d.latest : null;
+      if (l && typeof l.seq === "number" && l.seq > seen && seen === lastSeq && calls === ownCalls && !busy) moveOn();
+    }, function () { checking = false; });
+  }
+  function watchLatest() {
+    var m = document.getElementById("main");
+    if (window.IntersectionObserver && m) new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) wasOut = true;
+        else if (wasOut) { wasOut = false; checkLatest(); }
+      });
+    }).observe(m);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") checkLatest(); });
   }
   function setBusy(on) {
     Array.prototype.forEach.call(document.querySelectorAll("main button[data-start]"), function (x) {
@@ -278,7 +318,7 @@ __READ_JS__
     if (busy || moved) return;
     out.hidden = false; out.textContent = "";
     if (!canCallTools()) { if (b) b.disabled = true; handOff(ask, out, b); return; }
-    busy = true; setBusy(true);
+    busy = true; setBusy(true); ownCalls++;
     var wait = waitView(act || { label: b ? b.textContent : "" }); out.appendChild(wait.el);
     callTool("start", JSON.parse(JSON.stringify(args)), function () { wait.note(stillWaiting(ask)); }).then(function (r) {
       wait.stop(); busy = false; setBusy(false); out.textContent = ""; out.hidden = true; render(r);
@@ -289,6 +329,8 @@ __READ_JS__
     });
   }
   // A tool's answer inside this card: its few lines (kg_card), the long lists folded; never another coach or buttons
+  var picks = null;                                         // SC1: step 5's checkboxes, when it offers more than the defaults
+  function picked() { return (picks || []).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
   function stepAnswer(tool, r) {
     var d = answerOf(r), box = el("div", null, "nx-res st-res");
     box.appendChild(resultView(tool, r));
@@ -318,9 +360,13 @@ __READ_JS__
         out.hidden = false; out.textContent = "Tap again to create " + a.arguments.name + ". Nothing has been created yet.";
         return;
       }
-      var args = JSON.parse(JSON.stringify(a.arguments));
+      var args = JSON.parse(JSON.stringify(a.arguments)), ask = askOf(a);
+      if (a.kind === "confirm" && picks) {                    // SC1: the names ticked are the names confirmed
+        args.create = picked(); if (!args.create.length) return;
+        ask = "Yes, use the names " + args.create.join(", ") + ".";
+      }
       var act = { kind: a.kind, label: a.label, name: a.arguments.name };        // n227: the progress state
-      if (a.tool === "start") { startCall(args, askOf(a), out, b, act); return; }
+      if (a.tool === "start") { startCall(args, ask, out, b, act); return; }
       if (create) {                                           // n227: a Create is never sent twice from the card
         act.unknown = function (box) { statusRow(a, "name", box); };
         runOrSay(a.tool, args, askOf(a), out, b, function (r) {
@@ -488,8 +534,15 @@ __READ_JS__
     verdict.hidden = false;
     if (!d) { verdict.textContent = "The card could not read the answer; it is in the text of the tool result."; return; }
     if (readable(d.error)) { document.getElementById("coach").hidden = true; verdict.textContent = d.error + (readable(d.hint) ? " " + d.hint : ""); return; }
+    if ("latest" in d && !isObj(d.step)) {                    // BL47: the read-only check, drawn on its own
+      document.getElementById("coach").hidden = true;
+      verdict.textContent = "Only a check whether a newer card has moved the path on. Nothing was recorded."; return;
+    }
     var st = isObj(d.step) ? d.step : {};
     myStep = Number(st.n) || 0;
+    var ch = isObj(d.chosen) ? d.chosen : {};
+    myFlow = !d.sample && readable(ch.workspace) && readable(ch.source) && readable(ch.schema)
+      ? { workspace: String(ch.workspace), source: String(ch.source), schema: String(ch.schema) } : null;
     document.getElementById("title").textContent = (st.n ? "Step " + st.n + " of " + st.of + ": " + (readable(st.short) || st.title) : "Start Krusgraph")
       + (d.sample ? " (sample)" : "");
     var coached = drawCoach(d);
@@ -506,9 +559,27 @@ __READ_JS__
     if (Array.isArray(f.decisions)) drawDecisions(d, f, box);
     if (Array.isArray(f.doubled)) more.appendChild(listOf(f.doubled));
     if (Array.isArray(f.dry_runs)) more.appendChild(listOf(f.dry_runs.filter(isObj).map(function (x) { return x.name + ": " + x.line; })));
+    picks = null;
     if (Array.isArray(d.would_create) && d.would_create.length && d.needs_confirmation) {
-      box.appendChild(listOf(d.would_create.filter(isObj).map(function (w) { return w.name; })));
+      var opt = Array.isArray(d.optional) ? d.optional.filter(function (o) { return isObj(o) && readable(o.name); }) : [];
+      if (!opt.length) box.appendChild(listOf(d.would_create.filter(isObj).map(function (w) { return w.name; })));
+      else {                                                  // SC1: the defaults ticked, the API and the ontology unticked
+        var ul = el("ul", null, "st-picks"); picks = [];
+        d.would_create.filter(isObj).map(function (w) { return { name: w.name, on: true }; })
+          .concat(opt.map(function (o) { return { name: o.name, on: false, what: o.what }; })).forEach(function (w) {
+            var li = el("li"), lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = w.on; cb.value = w.name;
+            cb.setAttribute("data-name", w.name); lab.appendChild(cb); lab.appendChild(el("span", w.name));
+            if (!w.on && readable(w.what)) lab.appendChild(el("span", w.what.replace(/^an? /, ""), "muted"));
+            li.appendChild(lab); ul.appendChild(li); picks.push(cb);
+            cb.addEventListener("change", function () {
+              var cf = document.querySelector('button[data-kind="confirm"]');
+              if (cf) cf.disabled = !picked().length;
+            });
+          });
+        box.appendChild(ul);
+      }
     }
+    strings(d.renamed).forEach(function (x) { box.appendChild(el("p", x, "muted")); });   // SC1: a taken name, said plainly
     if (readable(f.summary) && key === "map") box.appendChild(el("p", f.summary));
     if (box.childNodes.length) answer.appendChild(box);
     // everything else is under Details
@@ -565,7 +636,7 @@ __READ_JS__
       return;
     }
     if (m.method === "ui/notifications/tool-input") input = (m.params && m.params.arguments) || {};
-    else if (m.method === "ui/notifications/tool-result") render(m.params);
+    else if (m.method === "ui/notifications/tool-result") { render(m.params); setTimeout(checkLatest, 1200); }
     else if (m.method === "ui/notifications/tool-cancelled") { document.getElementById("verdict").textContent = "The call was cancelled."; mascotsQuiet(); }
     else if (m.method === "ui/resource-teardown" && m.id != null) send({ jsonrpc: "2.0", id: m.id, result: {} });
     else if (m.method === "ping" && m.id != null) send({ jsonrpc: "2.0", id: m.id, result: {} });
@@ -581,6 +652,7 @@ __SIZE_JS__
     if (isObj(r) && isObj(r.hostContext) && isObj(r.hostContext.toolInfo) && isObj(r.hostContext.toolInfo.tool)) tool = r.hostContext.toolInfo.tool.name || "";
     notify("ui/notifications/initialized");
     watchSize();
+    watchLatest();
   }, function () { document.getElementById("verdict").textContent = "The host did not start the card; the answer is in the text of the tool result."; });
 })();
 </script>

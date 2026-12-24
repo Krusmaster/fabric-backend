@@ -4,7 +4,7 @@
 # The service principal needs: the workspaces it should see (Contributor), and the tenant setting
 # "Service principals can call Fabric public APIs". Put TLS in front (the directory requires https).
 
-# n168: the Krusgraph Model editor (workload/Workload), production build. The server serves it on KRUSGRAPH_WORKLOAD_HOST
+# n168: the Krusgraph editor (workload/Workload), production build. The server serves it on KRUSGRAPH_WORKLOAD_HOST
 # (fabric_backend/workload_host.py). Built here, in Azure (az acr build), so nothing is built on anyone's machine. The
 # engine URL and scope are left empty: the editor calls /workload/v1 on its own host and reads the scope from the meta
 # tag the server writes into index.html. A Node LTS line, pinned to one release.

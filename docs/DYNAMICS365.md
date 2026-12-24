@@ -7,6 +7,11 @@ No., spreads every table over companies, and keeps its header amounts as FlowFie
 dynamics365 pack says these things per table and per relationship, with the public page each claim rests on, and the
 engine uses it before the name rules, as it uses the SAP pack ([SAP.md](SAP.md)).
 
+**Status (ON1, 25 November 2026).** Dynamics 365 can now be combined with SAP in one data product: the customer
+(`account`, or Business Central's `Customer`) and the product (`product`, or `Item`) are matched to SAP's KNA1 and MARA
+by rules with counts, and one shared Fabric IQ ontology is drafted over both ("Combined with SAP" below). Unit tests on
+synthetic data only; **not run against Fabric**.
+
 The pack describes tables, not a connector: it holds no credentials, endpoints or extraction logic and connects to
 nothing ([PACKS.md](PACKS.md), "What a pack is, and is not"). Microsoft product names are used only as names.
 Krusgraph is independent and not affiliated with Microsoft.
@@ -47,7 +52,7 @@ currency.
 
 | Route | Table names | Columns | Read by the pack |
 | --- | --- | --- | --- |
-| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes |
+| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes; since round DV1 also when every table is an ordinary word (`account`, `contact`), by the system columns (rule `Link to Fabric landing`, docs/PACKS.md step 6) |
 | Dataverse Web API (a pipeline of your own) | as the pipeline names them | lookups as `_<name>_value` | yes: `_parentaccountid_value` is read as `parentaccountid` |
 | Business Central: SQL database copy (on premises) | `<company>$<table>$<app id>`, dots as underscores (`Cust_ Ledger Entry`) | `Document No_` | yes, without a company column |
 | Business Central: bc2adls (unsupported, archived) | `<Table>-<id>` (`SalesHeader-36`) | `<Field>-<id>` (`DocumentNo-3`), `$Company` | yes |
@@ -143,6 +148,7 @@ Every page was opened on 17 November 2026; the module files carry each page's `m
 | System columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; soft and hard deletes | `azure-synapse-link-select-fno-data` (2026-11-03), `export-data-lake-faq` (2026-11-06) | Verified on Learn; the two pages differ on 28 or 30 days, and one sentence on filtering `isDelete` reads reversed |
 | Choice labels in metadata tables; TargetMetadata names lookups by logical name | `azure-synapse-link-choice-labels` (2022-04-27) | Verified on Learn |
 | `_<name>_value` lookups; multi-table lookups | `webapi/web-api-properties` (2022-04-06), `webapi/multitable-lookup` (2026-10-27) | Verified on Learn |
+| No standard column on `salesorder`, `quote`, `invoice` or `opportunity` holds another system's document number (no purchase order or external reference column); `ordernumber`, `quotenumber`, `invoicenumber` are Dataverse's own numbers; `lastbackofficesubmit` is a date | `dynamics365/developer/reference/entities/<t>` for the four, ms.date 2026-09-18, read 21 December 2026 (round XL2) | Read on Learn; so the document links (XSYS1-DESIGN.md 3.4) read no Dataverse field as D1 |
 | That every lookup column in the Fabric lakehouse is named by its logical name | none found | **Unverified**: no page read says so |
 | How a type column of a multi-table lookup is spelled and valued in the lake | none found | **Unverified** |
 | Business Central table numbers and field names | Learn base application table reference, ms.date 2024-10-01 (17 pages) | Verified on Learn |
@@ -198,8 +204,45 @@ without an orphan. Not run on a `$metadata` exported from a real environment.
 **Limits.** The type column of a multi-table lookup is read as `<lookup>type` (`customeridtype`), as the pack and the
 demo do; that spelling is still **unverified** (the table above). Learn says `systemuser` and `team` take their key
 `ownerid` from the abstract `principal`; a lake that lands `systemuserid` then reports the table as not matched rather
-than guessing. Only the first `Schema` namespace is read. The candidates are not fed to the plan yet: that is the next
-step, after the smooth chain, because it touches `infer.py`.
+than guessing. Only the first `Schema` namespace is read.
+
+**Fed to the plan (round BL42, 23 November 2026).** `dataverse_meta.plan(schema, model)` gives the plan with the declared
+keys and plain lookups first, the way `csn.plan` does for a CSN: rule "Dataverse metadata", and `validate_plan` counts
+them in your rows like any other link. Multi-table lookups and many-to-manys stay in the report (`plan.dataverse`), not
+applied; a key you give still wins. From the command line:
+
+```bash
+krusgraph plan --folder ./landing --dataverse-metadata metadata.xml
+```
+
+It takes a saved file and refuses a URL. Unit tests only (`tests/test_bl42_dataverse_plan.py`, synthetic metadata and
+demo lake). Next: read the file from the lakehouse's Files in the hosted tools and the workload item (`server.py`), as
+the CSN file is.
+
+## Combined with SAP (ON1)
+
+Round ON1, 25 November 2026 ([SMOOTH/COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md), section 7). With SAP and
+Dynamics 365 as two schemas of one lakehouse (`schema="sap+d365"`):
+
+- **Built:** the customer match (`account.accountnumber`, or a custom column that names SAP such as
+  `new_sapcustomerno`, against `KNA1.KUNNR`; Business Central's `Customer` takes part through a column such as
+  `SAP_Customer_No`) and the product match (`product.productnumber` against `MARA.MATNR`; `Item` likewise), each
+  counted as matched, ambiguous, only in SAP and only in Dynamics 365, compared after trimming, case folding and
+  stripping leading zeros. Link to Fabric's system columns (`Id`, `versionnumber`, ...) are never a match key. Once the
+  person accepts a match, `create_ontology` drafts one shared ontology: Customer and Product shared, every other
+  concept one entity type per source, relationships only where the plan proves them.
+- **Built in ON2:** the gold in the pipeline. With a match accepted, `create_pipeline` builds `gold.dim_customer`,
+  `gold.dim_product` and the re-keyed facts (one notebook, ambiguous rows kept apart), and `create_ontology` with
+  `dry_run=false` creates the shared ontology once that gold is in the lakehouse (`not_yet`, naming the pipeline,
+  until then); `verify_build` reads it back. Fake Fabric only ([SMOOTH/COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md),
+  section 8).
+- **Not built:** the combined semantic model over this gold; Order and Invoice across
+  sources (no rule matches them); the filtered lookups (`customerid`, `ownerid`) as relationships; lines and products
+  related to the shared Product; the agent over both; Business Central counted on rows (names only in the tests).
+
+On the synthetic pair `tests/fixtures/sap_dynamics.py`: customers 3 matched, 2 ambiguous (two accounts carry customer
+13), 2 only in SAP, 1 only in Dynamics 365; products 2 matched, 2 only in SAP, 1 only in Dynamics 365. Nothing here
+was checked on a real environment's rows.
 
 ## Next
 

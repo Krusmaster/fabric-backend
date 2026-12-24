@@ -26,7 +26,7 @@ the steps, and on the Data product page of each stage says what is there and wha
 | Ontology | IQ items, Ontology (preview): Verified (S1) | Ontology (preview): Verified (S2) | |
 | Data agent | Data Agents: Verified (S1) | Data Agents: Verified (S2) | Publishing per stage stays a step in the stage (Unverified whether a published state travels) |
 | App (Rayfin, preview) | Not listed (S1) | Not listed (S2) | Built per stage with its one command, as today |
-| The Krusgraph Model item itself | Not listed (S1); a workload item's definition is stored "using the same format applied by public APIs and CI/CD processes" (S7) | Not listed (S2) | Unverified whether Git sync carries a workload item. Until it is verified, each stage has its own Krusgraph Model item |
+| The Krusgraph item itself | Not listed (S1); a workload item's definition is stored "using the same format applied by public APIs and CI/CD processes" (S7) | Not listed (S2) | Unverified whether Git sync carries a workload item. Until it is verified, each stage has its own Krusgraph item |
 
 Data is never copied by a deployment pipeline ("Data isn't copied. Only metadata is copied", S3). Neither is a
 workspace's or an item's permissions.
@@ -78,7 +78,7 @@ an explicit choice by the customer's administrator.
    (selective deploy), a dry run first (the compare of step 3), the person's confirmation, and the operation followed to
    its end. Never to prod. Needs `Pipeline.Deploy`, behind the administrator's choice.
 
-Open questions for Microsoft: whether a workload item (the Krusgraph Model) can be synced with Git and deployed; whether
+Open questions for Microsoft: whether a workload item (the Krusgraph item) can be synced with Git and deployed; whether
 a pipeline's schedules and a data agent's published state travel with a deployment.
 
 ## Sources (opened 11 November 2026)

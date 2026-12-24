@@ -1,0 +1,51 @@
+WEBVTT
+
+00:00:00.740 --> 00:00:02.320
+Claude is the MCP client.
+
+00:00:02.340 --> 00:00:08.230
+Krusgraph is a remote server,
+over streamable HTTP.
+
+00:00:08.250 --> 00:00:10.850
+The first call gets a 401.
+
+00:00:10.870 --> 00:00:13.690
+Claude registers itself, you approve it,
+
+00:00:13.710 --> 00:00:16.380
+and you sign in with Microsoft Entra.
+
+00:00:16.400 --> 00:00:19.380
+Claude's token is for Krusgraph only.
+
+00:00:19.400 --> 00:00:21.980
+Krusgraph exchanges it on your behalf,
+
+00:00:22.000 --> 00:00:25.270
+so Fabric sees you, with your permissions.
+
+00:00:25.290 --> 00:00:30.530
+Claude lists the tools, picks one,
+like start, and calls it.
+
+00:00:30.550 --> 00:00:35.500
+The answer: counts,
+or an error with a kind and a hint.
+
+00:00:35.520 --> 00:00:37.680
+Cards render in Claude.
+
+00:00:37.700 --> 00:00:40.180
+A button sends its own tool call,
+
+00:00:40.200 --> 00:00:43.630
+and the next answer tells
+Claude what the card did.
+
+00:00:43.650 --> 00:00:49.260
+Creating is a dry run first,
+and real only after your yes.
+
+00:00:49.820 --> 00:00:52.650
+Krusgraph. Count first.

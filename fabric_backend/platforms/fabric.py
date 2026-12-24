@@ -24,6 +24,7 @@ from .base import Builder, Platform, connection
 
 GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 LOGIN_TIMEOUT = 30      # seconds to log in to the SQL analytics endpoint
+APPLICATION_NAME = "Krusgraph"   # DMS1: the ODBC APP keyword of every connection Krusgraph opens to a SQL analytics endpoint
 QUERY_TIMEOUT = 120     # seconds per metadata query
 SOURCE_ROUTES = {"Lakehouse": "lakehouses", "Warehouse": "warehouses", "SQLDatabase": "sqlDatabases", **ENDPOINT_ITEM_ROUTES}
 
@@ -114,7 +115,10 @@ def connect(item: dict, sql_token: str, login_timeout: int = LOGIN_TIMEOUT, quer
         raise RuntimeError("source has no SQL endpoint connection string yet")
     tok = sql_token.encode("utf-16-le")
     attrs = {1256: struct.pack("<i", len(tok)) + tok}      # SQL_COPT_SS_ACCESS_TOKEN
-    dsn = f"Driver={{ODBC Driver 18 for SQL Server}};Server={item['sql_host']};Database={item['sql_db']};Encrypt=yes"
+    # DMS1: APP names the connection, so Krusgraph's own statements can be told apart in Query Insights and the DMVs
+    # (program_name in queryinsights.exec_sessions_history and sys.dm_exec_sessions; docs/CAPACITY-COST.md, step 3).
+    dsn = (f"Driver={{ODBC Driver 18 for SQL Server}};Server={item['sql_host']};Database={item['sql_db']};Encrypt=yes;"
+           f"APP={APPLICATION_NAME}")
     delays = RETRY_DELAYS if delays is None else tuple(delays)
     wait = sleep or _sleep
 

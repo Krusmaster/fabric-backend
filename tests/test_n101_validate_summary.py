@@ -97,7 +97,8 @@ def test_failing_and_not_counted_checks_are_all_there_with_their_counts():
     assert s["attention"]["keys"] == failing_keys                   # whole entries: counts, rule, verdict
     assert s["attention"]["relationships"] == failing_rels
     assert any(r["verdict"].startswith("no rows with a value") for r in s["attention"]["relationships"])   # not counted
-    assert s["needs_attention"] == len(failing_keys) + len(failing_rels)
+    # LINK1: 84 relationships (79 before) leave three amount levels beyond max_items=200, not counted: shown, never passed
+    assert s["needs_attention"] == len(failing_keys) + len(failing_rels) + len(s["attention"].get("amount_levels", []))
     assert s["summary"] == full["summary"] and s["note"] == full["note"]
     t = s["totals"]
     assert t["keys"]["checked"] == len(full["keys"]) and t["keys"]["failed"] == 1
@@ -158,7 +159,7 @@ def test_an_invalid_detail_from_the_tools_is_bad_input_before_any_query(monkeypa
 
 
 # The measured sizes (characters of the tool's JSON). Pinned so the documentation cannot drift from them.
-SIZES = {"shop": (6610, 3197), "adventureworks": (101473, 12387)}   # F2: each of the 19 relationships with orphans carries `recount` (here "not counted: the re-count could not run": the double has no answer for that statement): 100004 and 10905 before; n226: counted in check_order, so the double's "second key" (the one with duplicates) is SalesOrderHeader, whose links then carry the warning: 99676 and 9946 before; n103 added next_steps: 2246 and 8241 before; n106 the flat-table count in amount_levels: 62235 before; n108 the combined statements with their relationships' own SQL (full only): 5312 and 62634 before
+SIZES = {"shop": (6610, 3197), "adventureworks": (114350, 16655)}   # LINK1: the five TerritoryID links, the SalesTerritory key and three amount levels not counted within max_items: 101473 and 12387 before; F2: each of the 19 relationships with orphans carries `recount` (here "not counted: the re-count could not run": the double has no answer for that statement): 100004 and 10905 before; n226: counted in check_order, so the double's "second key" (the one with duplicates) is SalesOrderHeader, whose links then carry the warning: 99676 and 9946 before; n103 added next_steps: 2246 and 8241 before; n106 the flat-table count in amount_levels: 62235 before; n108 the combined statements with their relationships' own SQL (full only): 5312 and 62634 before
 
 
 @pytest.mark.parametrize("name", ["shop", "adventureworks"])
@@ -180,8 +181,8 @@ def test_the_hosted_tool_answers_measure_the_same_on_the_shop():
     # n226: evidence, coverage and time_budget on both; without them the sizes are those of before
     bare = {e["args"].get("detail", "summary"): len(_text({k: v for k, v in e["answer"].items() if k not in ("evidence", "coverage", "time_budget", "data_products")}))
             for e in calls if e["args"]["source"] == "demo_lh"}
-    assert bare == {"full": 8175, "summary": 3197}
-    assert sizes == {"full": 9479, "summary": 4501}
+    assert bare == {"full": 8188, "summary": 3210}       # BL39: the one count's sentence, 13 characters longer (8175, 3197 before)
+    assert sizes == {"full": 9492, "summary": 4514}       # (9479, 4501 before)
 
 
 def test_sap_verify_refuses_a_summary_and_asks_for_the_full_answer(tmp_path, capsys):

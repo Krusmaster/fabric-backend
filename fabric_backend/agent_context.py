@@ -10,6 +10,8 @@ The agent gets, in the shapes the Fabric data agent documentation describes:
   the header amounts that must not be summed over line rows (amounts.check, and validate_plan's amount_levels with the
   n106 flat-table findings when the plan was counted);
 - a data source description;
+- (DESC1) the column texts a landed SAP text table or a declared rules file gives, as in data_dictionary's notebook
+  draft (descriptions.declared), personal-data columns left out; nothing is added for a plan without them;
 - three to five example questions with their T-SQL from answer_query_draft (answers.draft), each over safe joins only,
   with a comment that names the joins.
 
@@ -36,6 +38,7 @@ source instructions to the same 15,000 characters and the description to 1,000, 
 """
 from __future__ import annotations
 
+from .multi_schema import source_object as _so, schema_words as _sw
 from .infer import Plan, RULES, _singulars, _words
 
 MAX_INSTRUCTIONS = 15_000          # agent instructions: documented
@@ -46,6 +49,7 @@ EXAMPLES_RETRIEVED = 4             # "typically the top four": documented
 MIN_EXAMPLES, MAX_EXAMPLES = 3, 5
 MAX_ATTEMPTS = 30                  # answer_query_draft calls per build: a bound on time for wide schemas
 MAX_PATH_HOPS = 3
+GUARD_LINE_MAX = 3_000             # AG2: the Agent Guard line in the instructions; longer lists end with "and N more"
 
 LIMITS = {
     "instructions": {"max_chars": MAX_INSTRUCTIONS, "source": "fabric-docs docs/data-science/how-to-create-data-agent.md, ms.date 05/20/2026"},
@@ -104,7 +108,9 @@ def _on(r) -> str:
 
 
 def _not_counted(plan: Plan, r, validated: bool) -> str:
-    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you"}.get(r.rule, "inferred from the names")
+    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you",
+              "X3": "a link between two schemas you accepted after its values were counted",
+              "X4": "a link between two schemas by a weaker name you accepted after its values were counted"}.get(r.rule, "inferred from the names")
     if validated:
         return f"{origin}; not counted (validate_plan's max_items was used up)"
     return f"{origin}; not counted: create_data_agent with validate=true counts it"
@@ -202,6 +208,28 @@ def repeated_amounts(plan: Plan, validation: dict | None = None) -> list[dict]:
                                         f"{e['header_column']}. Never SUM it over the {e['table']} rows: take it once per "
                                         f"{e['header_column']} (MAX per {e['header_column']}), then sum.")})
     return out
+
+
+# ------------------------------------------------------------------ Agent Guard (AG2) ---------
+
+def guard_line(plan: Plan, limit: int = GUARD_LINE_MAX) -> str:
+    """One instruction line: join only on the plan's relationships, listed from the plan (many side first), within
+    `limit` characters; a longer list ends with how many more the data source instructions list."""
+    rels = [f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}" for r in plan.relationships]
+    if not rels:
+        return ("- Relationships (Agent Guard): the plan has no relationship between these tables, so answer from one "
+                "table at a time and ask before you join two.")
+    head = ("- Relationships (Agent Guard): join tables only on these relationships of the plan, on all of their columns; "
+            "for any other join, say that the plan does not cover it and ask first: ")
+    shown = []
+    for i, r in enumerate(rels):
+        more = len(rels) - i - 1
+        tail = f"; and {more} more in the data source instructions." if more else "."
+        if len(head + "; ".join(shown + [r]) + tail) > limit:
+            break
+        shown.append(r)
+    more = len(rels) - len(shown)
+    return head + "; ".join(shown) + (f"; and {more} more in the data source instructions." if more else ".")
 
 
 # ------------------------------------------------------------------ examples ------------------
@@ -355,7 +383,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     by_table = {n["table"]: n for n in names}
 
     # agent instructions, in the headings data-agent-configurations.md recommends
-    terms = [f"- {n['entity']} ({n['words']}" + (f"; {n['pack_name']}" if n.get("pack_name") else "") + f"): table {schema}.{n['table']}"
+    terms = [f"- {n['entity']} ({n['words']}" + (f"; {n['pack_name']}" if n.get("pack_name") else "") + f"): table {_so(schema, n['table'])}"
              for n in names]
     status = ("Every join below was counted against the rows by validate_plan; only joins that held are called safe."
               if j["validated"] else
@@ -363,6 +391,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
               "create_data_agent with validate=true counts them.")
     common = ["- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. "
               "For any other join, say that it is not checked and ask before you use it.",
+              guard_line(plan),
               "- Two tables that both point at the same table: aggregate each to that table's key first, then join; "
               "joining them row by row multiplies rows."]
     if amts:
@@ -376,9 +405,9 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
                         + "; ".join(f"{f['table']}.{f['column']}" for f in privacy.findings(personal_data))
                         + ". Group by the table's key instead.")
     agent_sections = [
-        ("## Objective", [f"You answer questions about the {source_name} data (schema {schema}) with T-SQL on its SQL analytics "
+        ("## Objective", [f"You answer questions about the {source_name} data ({_sw(schema)}) with T-SQL on its SQL analytics "
                           "endpoint. Keys and relationships were inferred from names and carry the rule that produced them. " + status], 0, ""),
-        ("## Data sources", [f"- {source_name} ({item_kind}), schema {schema}: {len(names)} table(s)."], 0, ""),
+        ("## Data sources", [f"- {source_name} ({item_kind}), {_sw(schema)}: {len(names)} table(s)."], 0, ""),
         ("## Key terminology", terms, 3, "key terminology lines (one per table)"),
         ("## Response guidelines", response, 0, ""),
         ("## Handling common topics", common, 0, ""),
@@ -391,7 +420,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
         key, rule = plan.keys.get(t.name, ([], "K3"))
         cols = [c for c in t.column_names if (t.name, c) not in personal_data or c in key]
         grain = (f"one row per {'+'.join(key)} (rule {plan.label(rule)})" if key else "no key found (rule K3): do not join to it as a dimension")
-        head = f"- {schema}.{t.name} ({by_table[t.name]['entity']}): {grain}"
+        head = f"- {_so(schema, t.name)} ({by_table[t.name]['entity']}): {grain}"
         tables_full.append(head + f"; columns {', '.join(cols)}")
         tables_short.append(head)
     safe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} ({e['name']}, rule {plan.label(e['rule'])}, many-to-one; {e['checked']})"
@@ -405,10 +434,14 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     amount_lines = [f"- {a['instruction']} ({a['status']}; {a['via']})" for a in amts]
     used = {plan.keys.get(t.name, ([], "K3"))[1] for t in plan.schema} | {r.rule for r in plan.relationships}
     rules = [f"- {k}: {v.split(' (')[0]}" for k, v in RULES.items() if k in used and k != "confirmed"]
+    from . import descriptions as _descriptions                       # DESC1: the declared column texts the notebook draft sets
+    column_lines = _descriptions.declared(plan, personal_data)
+
     def ds_sections(tables):
         return [
-            ("## General knowledge", [f"Tables live in schema {schema} of {source_name}. {status}"], 0, ""),
+            ("## General knowledge", [f"Tables live in {_sw(schema)} of {source_name}. {status}"], 0, ""),
             ("## Table descriptions", tables, 5, "table descriptions"),
+            ("## Column descriptions (declared)", column_lines, 6, "declared column descriptions"),
             ("## Safe joins (checked, many-to-one)", safe_lines, 0, ""),
             ("## Safe paths", path_lines, 4, "safe paths"),
             ("## Joins that are not safe", unsafe_lines, 2, "joins that are not safe"),
@@ -420,7 +453,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
         ds_text, cut_ds = _fit(ds_sections(tables_short), MAX_DATASOURCE_INSTRUCTIONS)
         cut_ds.insert(0, {"left_out": len(tables_full), "what": "column lists in the table descriptions"})
 
-    description_parts = [f"{source_name}, schema {schema}: " + ", ".join(n["words"] for n in names)]
+    description_parts = [f"{source_name}, {_sw(schema)}: " + ", ".join(n["words"] for n in names)]
     description = description_parts[0]
     cut_desc = []
     if len(description) > MAX_DESCRIPTION:

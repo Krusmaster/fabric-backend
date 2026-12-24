@@ -44,7 +44,7 @@ export function App({ history, workloadClient }: AppProps) {
             </div>
         </Route>    
         <Switch>
-            {/* The Krusgraph Model editor (renamed from the starter kit's HelloWorld item) */}
+            {/* The Krusgraph editor (renamed from the starter kit's HelloWorld item) */}
             <Route path="/ModelItem-editor/:itemObjectId">
                 {/* n215: a render error shows its text and Reload instead of a white page */}
                 <EditorErrorBoundary>
