@@ -58,6 +58,8 @@ import json
 import re
 import time
 
+from . import linear_text as _lt
+
 CLASSES = ("duplicate_keys", "sums_mismatch", "orphan_spike")
 OPTIONS = {"duplicate_keys": ("other_key", "dedup_step"), "sums_mismatch": ("model_relationship",),
            "orphan_spike": ("quarantine",)}
@@ -440,8 +442,9 @@ def _model(tokens, p: dict) -> tuple[dict | None, str]:
     return {"name": str(listed.get("displayName") or m["name"]), "item_id": str(m["id"]), "workspace": ws, "parts": parts}, ""
 
 
-_REL = re.compile(r"^relationship\s+(.+?)\s*$")
-_PROPLINE = re.compile(r"^\t([A-Za-z]+):\s*(.*?)\s*$")
+# SEC4a: the name and the value are trimmed by linear_text.trimmed_rest (the same results as ^relationship\s+(.+?)\s*$
+# and ^\t([A-Za-z]+):\s*(.*?)\s*$, in linear time).
+_PROPLINE = re.compile(r"^\t([A-Za-z]+):(.*)$")
 
 
 def relationships(text: str) -> list[dict]:
@@ -449,16 +452,16 @@ def relationships(text: str) -> list[dict]:
     lines = text.split("\n")
     out = []
     for i, x in enumerate(lines):
-        m = _REL.match(x)
-        if not m:
+        name = _lt.trimmed_rest(x[12:], True) if x.startswith("relationship") else None
+        if name is None:
             continue
         end = next((j for j in range(i + 1, len(lines)) if lines[j] and not lines[j].startswith(("\t", " "))), len(lines))
         props = {}
         for j in range(i + 1, end):
             pm = _PROPLINE.match(lines[j])
             if pm:
-                props[pm.group(1)] = (j, pm.group(2))
-        out.append({"name": m.group(1), "start": i, "end": end, "props": props})
+                props[pm.group(1)] = (j, _lt.trimmed_rest(pm.group(2), False))
+        out.append({"name": name, "start": i, "end": end, "props": props})
     return out
 
 
