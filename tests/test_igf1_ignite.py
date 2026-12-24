@@ -366,7 +366,7 @@ def test_the_website_is_the_same_with_the_switch_on_and_off(monkeypatch):
 
 # ------------------------------------------------------------------ the listing size guard, switch on ------------------
 
-READ_ONLY_CAP = 84_850          # the cap of tests/test_tool_descriptions.py::test_read_only_listing_stays_small, unchanged
+READ_ONLY_CAP = 86_250          # the cap of tests/test_tool_descriptions.py::test_read_only_listing_stays_small (MIGDL1: 86 250)
 
 
 def _read_only_size() -> int:

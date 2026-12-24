@@ -1,0 +1,24 @@
+relationship 0b0e0000-0000-4000-8000-0000000000r1
+	fromColumn: orders.customer_id
+	toColumn: Customer.customer_id
+
+relationship 0b0e0000-0000-4000-8000-0000000000r2
+	fromColumn: 'Order Lines'.order_id
+	toColumn: orders.order_id
+
+relationship 0b0e0000-0000-4000-8000-0000000000r3
+	fromColumn: 'Order Lines'.product_id
+	toColumn: products.product_id
+
+relationship 0b0e0000-0000-4000-8000-0000000000r4
+	fromColumn: addresses.customer_id
+	toColumn: Customer.customer_id
+
+relationship 0b0e0000-0000-4000-8000-0000000000r5
+	fromColumn: products.category_id
+	toColumn: categories.id
+
+relationship 0b0e0000-0000-4000-8000-0000000000a1
+	joinOnDateBehavior: datePartOnly
+	fromColumn: orders.order_date
+	toColumn: LocalDateTable_5d3c1f0e.Date

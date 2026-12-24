@@ -15,7 +15,7 @@ Authentication, in order:
      "custom connection" model Lovable's Fabric connector uses: one principal, no per-user identity.
 The server stores nothing: no tokens beyond their lifetime, no data, no query results.
 
-Tools (all annotated for the Claude directory): forty-nine, from start to semantic_view_draft; docs page
+Tools (all annotated for the Claude directory): fifty, from start to directlake_move_draft; docs page
 /docs lists them. Around every tool: fair-use limits (limits.py), anonymous usage counts (usage.py) and the dormant paid-plan
 check (entitlements.py).
 """
@@ -3370,6 +3370,34 @@ MODEL_READ_SPEC = ("fabric-rest-api-specs a96c37a semanticModel/swagger.json, It
                    "docs/SCOPES.md has the comparison.")
 
 
+def _model_tmdl(workspace_id: str, workspace: str, model: str, tmdl, headers: dict) -> tuple[dict, dict, str | None]:
+    """A semantic model's TMDL files and how they were read: `tmdl` as given (no call), or Fabric's getDefinition with
+    the permission MODEL_READ_SCOPE names. Returns (parts, meta, None), or ({}, {}, the error's JSON) when the model is
+    not found or Fabric refuses the read. Shared by compare_semantic_model and directlake_move_draft (MIGDL1)."""
+    meta = {"name": model or "(from tmdl)", "read_with": "TMDL files given in `tmdl`; no call to the model"}
+    if tmdl:
+        return dict(tmdl), meta, None
+    item = {"id": model} if _GUID.match(model.strip()) else find_item_by_name(workspace_id, model, headers, ("SemanticModel",))
+    if not item:
+        return {}, {}, json.dumps({"error": f"no semantic model named {model!r} in workspace {workspace}", "kind": "not_found",
+                                   "hint": "Check the name in the Fabric portal (the model's own name, not its report's), or pass its id."}, indent=2)
+    meta = {"name": model, "id": item["id"], "read_with": "Fabric getDefinition (TMDL)", "delegated_scope": MODEL_READ_SCOPE,
+            "spec": MODEL_READ_SPEC}
+    try:
+        return _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"), meta, None
+    except requests.HTTPError as e:
+        status = int(getattr(e.response, "status_code", 0) or 0)
+        if status in (401, 403):
+            return {}, {}, json.dumps({"error": f"Fabric refused reading the definition of {model!r} (HTTP {status}): reading a semantic "
+                                                f"model's relationships needs the delegated permission {MODEL_READ_SCOPE} and write "
+                                                "permission on the model.",
+                                       "kind": "consent", "scope": MODEL_READ_SCOPE,
+                                       "hint": "The operator adds the permission to the Entra app and an administrator consents (docs/SCOPES.md); "
+                                               "it is the same one create_semantic_model needs. Meanwhile pass the model's TMDL files as `tmdl` "
+                                               "(from a PBIP folder or the workspace's Git repository): that needs no permission."}, indent=2)
+        raise
+
+
 @mcp.tool(title="Compare a Power BI semantic model with the plan", annotations=RO)
 @safe
 def compare_semantic_model(workspace: _p.Workspace, source: _p.Source, model: _p.CompareModel = "", schema: _p.Schema = "dbo", keys: _p.Keys = None,
@@ -3395,31 +3423,10 @@ def compare_semantic_model(workspace: _p.Workspace, source: _p.Source, model: _p
         schema = p.schema.schema                                   # n175: the name the metadata returns
     try:
         workspace_id = _workspace_id(workspace, headers)
-        meta = {"name": model or "(from tmdl)", "read_with": "TMDL files given in `tmdl`; no call to the model"}
-        if tmdl:
-            parts = dict(tmdl)
-            m = _mc.from_tmdl(parts)
-        else:
-            item = {"id": model} if _GUID.match(model.strip()) else find_item_by_name(workspace_id, model, headers, ("SemanticModel",))
-            if not item:
-                return json.dumps({"error": f"no semantic model named {model!r} in workspace {workspace}", "kind": "not_found",
-                                   "hint": "Check the name in the Fabric portal (the model's own name, not its report's), or pass its id."}, indent=2)
-            meta = {"name": model, "id": item["id"], "read_with": "Fabric getDefinition (TMDL)", "delegated_scope": MODEL_READ_SCOPE,
-                    "spec": MODEL_READ_SPEC}
-            try:
-                parts = _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL")
-                m = _mc.from_tmdl(parts)
-            except requests.HTTPError as e:
-                status = int(getattr(e.response, "status_code", 0) or 0)
-                if status in (401, 403):
-                    return json.dumps({"error": f"Fabric refused reading the definition of {model!r} (HTTP {status}): reading a semantic "
-                                                f"model's relationships needs the delegated permission {MODEL_READ_SCOPE} and write "
-                                                "permission on the model.",
-                                       "kind": "consent", "scope": MODEL_READ_SCOPE,
-                                       "hint": "The operator adds the permission to the Entra app and an administrator consents (docs/SCOPES.md); "
-                                               "it is the same one create_semantic_model needs. Meanwhile pass the model's TMDL files as `tmdl` "
-                                               "(from a PBIP folder or the workspace's Git repository): that needs no permission."}, indent=2)
-                raise
+        parts, meta, refused = _model_tmdl(workspace_id, workspace, model, tmdl, headers)
+        if refused:
+            return refused
+        m = _mc.from_tmdl(parts)
         validation = data = None
         if execute is not None:
             budget = max(1, min(int(max_items), 200))
@@ -3448,6 +3455,34 @@ def compare_semantic_model(workspace: _p.Workspace, source: _p.Source, model: _p
     out["note"] = ("Unit-tested against a model fixture over the shop schema and Microsoft's sample PBIP model. "
                    + _tool_status.answer_note("compare_semantic_model") + " The comparison reads names and metadata only, no rows from the model.")
     return _bounded(out, MAX_RESULT_CHARS)
+
+
+# MIGDL1 (round 1 of 2): what blocks moving an Import model to Direct Lake (directlake_move.py, docs/DIRECT-LAKE-MOVE.md).
+# Read-only; the model is read as compare_semantic_model reads it (_model_tmdl). Registered by default (Gustav, 22 December
+# 2026); outside the default listing of 16, like compare_semantic_model.
+@mcp.tool(title="Direct Lake move blockers", annotations=RO)
+@safe
+def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.MoveModel = "", schema: _p.Schema = "dbo",
+                          tmdl: _p.MoveTmdl = None, ctx: Context = None) -> str:
+    """What blocks moving an Import model to Direct Lake on source: per table straight over, to redo (reason, Learn
+    rule) or missing; measures flagged. Needs model (as compare_semantic_model) or tmdl. Returns JSON; changes nothing.
+    Errors: {error, kind, hint}."""
+    from . import directlake_move as _dlm
+    if not model and not tmdl:
+        return json.dumps({"error": "Name the semantic model (`model`, its name or id), or pass its definition files as `tmdl`.",
+                           "kind": "bad_input", "hint": "The same model compare_semantic_model reads: a name or id in the workspace, "
+                                                        "or the TMDL files of a PBIP folder or the workspace's Git repository."}, indent=2)
+    p, _, headers = _plan(workspace, source, schema, None, None, ctx)
+    workspace_id = _workspace_id(workspace, headers)
+    parts, meta, refused = _model_tmdl(workspace_id, workspace, model, tmdl, headers)
+    if refused:
+        return refused
+    out = _dlm.report(p, parts)
+    out = {"summary": out.pop("summary"), "model": meta, "source": {"workspace": workspace, "source": source,
+                                                                    "schema": p.schema.schema}, **out}
+    out["note"] = ("A draft report by fixed rules, unit-tested on synthetic TMDL fixtures; not run against Fabric. It reads names "
+                   "and metadata only, no rows, and changes neither the model nor its reports.")
+    return _bounded(out, MAX_RESULT_CHARS, "Pass fewer TMDL files in `tmdl` (one table's file and relationships.tmdl).")
 
 
 @mcp.tool(title="Shortest join path between two tables", annotations=RO)

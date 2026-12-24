@@ -1,0 +1,48 @@
+table orders
+	lineageTag: 0b0e0000-0000-4000-8000-000000000001
+
+	measure 'Order count' = COUNTROWS(orders)
+		formatString: 0
+
+	measure 'Budget total' = SUM(Budget[amount])
+
+	measure 'Swedish customers' = CALCULATE(COUNTROWS(Customer), Customer[country] = "Sweden")
+
+	measure 'Top share' = DIVIDE(COUNTROWS('Top customers'), [Order count])
+
+	column order_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column order_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: order_date
+
+		variation Variation
+			isDefault
+			relationship: 0b0e0000-0000-4000-8000-0000000000a1
+			defaultHierarchy: LocalDateTable_5d3c1f0e.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column ship_to_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: ship_to_id
+
+	partition orders = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("example.datawarehouse.fabric.microsoft.com", "shop_lh"),
+				    nav = Source{[Schema="shop",Item="orders"]}[Data]
+				in
+				    nav

@@ -99,4 +99,7 @@ def test_read_only_listing_stays_small():
     # DESC1: comments on data_dictionary (a notebook draft of table and column comments; one short phrase), paid for by
     # dropping "Default none." from the shared confirmed text: 84 451 before, 84 311 after (84 663 with
     # KRUSGRAPH_IGNITE=1); the cap is not raised
-    assert size <= 84_850, f"read-only tools/list is {size} characters"
+    # 86 250 since MIGDL1: directlake_move_draft on by default (founder decision, 22 December 2026), about 1 400
+    # characters after its own texts were cut to the minimum (no keys or confirmed, short model and tmdl texts): 85 859 after, 86 211 with
+    # KRUSGRAPH_IGNITE=1 (test_igf1_ignite); no other tool's text was shortened for it
+    assert size <= 86_250, f"read-only tools/list is {size} characters"
