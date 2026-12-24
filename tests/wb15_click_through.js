@@ -1,4 +1,4 @@
-// WB15: the guided path clicked through end to end, only with the card's own buttons, the way Gustav used it on his
+// WB15: the guided path clicked through end to end, only with the card's own buttons, the way the founder used it on his
 // phone on 19 November 2026 (claude.ai Android, about 390 px, light and dark). One Start Krusgraph card in a frame under
 // a fake host; every tools/call the card makes goes to the real hosted tools on the synthetic SAP demo (the Python side
 // of tests/test_wb15_click_through.py answers them over HTTP on 127.0.0.1).

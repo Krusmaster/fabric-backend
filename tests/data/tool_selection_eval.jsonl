@@ -1,0 +1,57 @@
+{"id": "en-b01", "lang": "en", "register": "business", "prompt": "I'm new to this. What can you do with my Fabric data?", "expected_tool": "start", "listing": "default"}
+{"id": "en-b02", "lang": "en", "register": "business", "prompt": "Help me with my SAP data in Fabric", "expected_tool": "start", "listing": "default"}
+{"id": "en-b03", "lang": "en", "register": "business", "prompt": "Our revenue looks twice as big when we join orders to order lines. Can you check why?", "expected_tool": "validate_plan", "listing": "default"}
+{"id": "en-b04", "lang": "en", "register": "business", "prompt": "How are the tables in our lakehouse connected to each other?", "expected_tool": "plan_backend", "listing": "default"}
+{"id": "en-b05", "lang": "en", "register": "business", "prompt": "I want a Power BI report on top of our sales model", "expected_tool": "create_report", "listing": "default"}
+{"id": "en-b06", "lang": "en", "register": "business", "prompt": "Build a semantic model for Power BI from the lakehouse", "expected_tool": "create_semantic_model", "listing": "default"}
+{"id": "en-b07", "lang": "en", "register": "business", "prompt": "Can we get a chat assistant in Fabric that answers questions about our sales?", "expected_tool": "create_data_agent", "listing": "default"}
+{"id": "en-b08", "lang": "en", "register": "business", "prompt": "We need an API so our web app can read customers and orders", "expected_tool": "create_backend", "listing": "default"}
+{"id": "en-b09", "lang": "en", "register": "business", "prompt": "What breaks if I rename a column in the customers table?", "expected_tool": "lineage", "listing": "default"}
+{"id": "en-b10", "lang": "en", "register": "business", "prompt": "Did the report you just built come out right?", "expected_tool": "verify_build", "listing": "default"}
+{"id": "en-b11", "lang": "en", "register": "business", "prompt": "Publish our data products to the OneLake catalog", "expected_tool": "publish_catalog", "listing": "default"}
+{"id": "en-b12", "lang": "en", "register": "business", "prompt": "Here is what finance wants to see from SAP. Which of these requirements can we answer?", "expected_tool": "requirements_draft", "listing": "default"}
+{"id": "en-b13", "lang": "en", "register": "business", "prompt": "Give me the reviewed plan as a file to keep in our Git repository", "expected_tool": "review_plan", "listing": "default"}
+{"id": "en-b14", "lang": "en", "register": "business", "prompt": "Set up a pipeline that turns the raw tables into silver and gold", "expected_tool": "create_pipeline", "listing": "default"}
+{"id": "en-b15", "lang": "en", "register": "business", "prompt": "We want an ontology in Fabric IQ for our order data", "expected_tool": "create_ontology", "listing": "default"}
+{"id": "en-b16", "lang": "en", "register": "business", "prompt": "How many orders did each customer place last month? Ask the GraphQL API.", "expected_tool": "query_graphql", "listing": "default"}
+{"id": "en-b17", "lang": "en", "register": "business", "prompt": "Write hand-over documentation of our tables and columns for the new team", "expected_tool": "data_dictionary", "listing": "advanced"}
+{"id": "en-b18", "lang": "en", "register": "business", "prompt": "Which analyses can we run on our SAP order-to-cash data?", "expected_tool": "analysis_plan", "listing": "advanced"}
+{"id": "en-b19", "lang": "en", "register": "business", "prompt": "Is our API ready for building an app on?", "expected_tool": "app_readiness", "listing": "advanced"}
+{"id": "en-b20", "lang": "en", "register": "business", "prompt": "Write me a Lovable prompt for an app on our GraphQL API", "expected_tool": "app_starter", "listing": "advanced"}
+{"id": "en-b21", "lang": "en", "register": "business", "prompt": "Compare our existing Power BI model with what the data says", "expected_tool": "compare_semantic_model", "listing": "advanced"}
+{"id": "en-b22", "lang": "en", "register": "business", "prompt": "Which SAP tables do you recognise in our lakehouse?", "expected_tool": "sap_pack_draft", "listing": "advanced"}
+{"id": "en-b23", "lang": "en", "register": "business", "prompt": "We are moving off Qlik. Read this load script and tell us the keys.", "expected_tool": "qlik_plan", "listing": "advanced"}
+{"id": "en-b24", "lang": "en", "register": "business", "prompt": "Translate these Qlik master measures to DAX", "expected_tool": "qlik_measures_draft", "listing": "advanced"}
+{"id": "en-b25", "lang": "en", "register": "business", "prompt": "Are there links between our tables that we have missed?", "expected_tool": "suggest_relationships", "listing": "advanced"}
+{"id": "en-t01", "lang": "en", "register": "technical", "prompt": "Infer primary keys and foreign keys for the dbo schema in the warehouse", "expected_tool": "plan_backend", "listing": "default"}
+{"id": "en-t02", "lang": "en", "register": "technical", "prompt": "Run the orphan check and key uniqueness test on the lakehouse schema", "expected_tool": "validate_plan", "listing": "default"}
+{"id": "en-t03", "lang": "en", "register": "technical", "prompt": "Give me Direct Lake TMDL for a semantic model over these tables", "expected_tool": "create_semantic_model", "listing": "default"}
+{"id": "en-t04", "lang": "en", "register": "technical", "prompt": "Emit OpenLineage events for everything that reads the shop source", "expected_tool": "lineage", "listing": "default"}
+{"id": "en-t05", "lang": "en", "register": "technical", "prompt": "Which types and query fields does the GraphQL API expose?", "expected_tool": "describe_backend", "listing": "default"}
+{"id": "en-t06", "lang": "en", "register": "technical", "prompt": "Show me the first rows of VBAK so I can see what the columns hold", "expected_tool": "sample_rows", "listing": "advanced"}
+{"id": "en-t07", "lang": "en", "register": "technical", "prompt": "What is the shortest join path from invoices to customers, with the SQL?", "expected_tool": "join_path", "listing": "advanced"}
+{"id": "en-t08", "lang": "en", "register": "technical", "prompt": "Generate a dbt schema.yml with unique and not_null tests on the keys", "expected_tool": "dbt_schema", "listing": "advanced"}
+{"id": "en-t09", "lang": "en", "register": "technical", "prompt": "Diff today's plan against the existing GraphQL API before I redeploy", "expected_tool": "plan_drift", "listing": "advanced"}
+{"id": "en-t10", "lang": "en", "register": "technical", "prompt": "List the workspaces my account can see", "expected_tool": "list_workspaces", "listing": "advanced"}
+{"id": "en-t11", "lang": "en", "register": "technical", "prompt": "Which lakehouses and warehouses are in this workspace?", "expected_tool": "list_sources", "listing": "advanced"}
+{"id": "en-t12", "lang": "en", "register": "technical", "prompt": "Export the item definitions in Fabric's Git format", "expected_tool": "export_item_definitions", "listing": "advanced"}
+{"id": "en-t13", "lang": "en", "register": "technical", "prompt": "Create wide T-SQL views over the facts and their dimensions", "expected_tool": "create_views", "listing": "advanced"}
+{"id": "en-t14", "lang": "en", "register": "technical", "prompt": "Classify the tables as fact, dimension or bridge and find the subject areas", "expected_tool": "analyze_schema", "listing": "advanced"}
+{"id": "sv-b01", "lang": "sv", "register": "business", "prompt": "Hjälp mig komma igång med Krusgraph", "expected_tool": "start", "listing": "default"}
+{"id": "sv-b02", "lang": "sv", "register": "business", "prompt": "Varför blir omsättningen dubbelt så stor när vi kopplar order mot orderrader?", "expected_tool": "validate_plan", "listing": "default"}
+{"id": "sv-b03", "lang": "sv", "register": "business", "prompt": "Hur hänger tabellerna i vårt lakehouse ihop?", "expected_tool": "plan_backend", "listing": "default"}
+{"id": "sv-b04", "lang": "sv", "register": "business", "prompt": "Bygg en semantisk modell för Power BI", "expected_tool": "create_semantic_model", "listing": "default"}
+{"id": "sv-b05", "lang": "sv", "register": "business", "prompt": "Vi vill ha en rapport i Power BI ovanpå modellen", "expected_tool": "create_report", "listing": "default"}
+{"id": "sv-b06", "lang": "sv", "register": "business", "prompt": "Kan vi få en dataagent som svarar på frågor om försäljningen?", "expected_tool": "create_data_agent", "listing": "default"}
+{"id": "sv-b07", "lang": "sv", "register": "business", "prompt": "Vad påverkas om vi tar bort kolumnen kundnr?", "expected_tool": "lineage", "listing": "default"}
+{"id": "sv-b08", "lang": "sv", "register": "business", "prompt": "Skapa en ontologi i Fabric IQ", "expected_tool": "create_ontology", "listing": "default"}
+{"id": "sv-b09", "lang": "sv", "register": "business", "prompt": "Publicera dataprodukterna i OneLake-katalogen", "expected_tool": "publish_catalog", "listing": "default"}
+{"id": "sv-b10", "lang": "sv", "register": "business", "prompt": "Här är kraven från ekonomi. Vilka kan vi besvara med SAP-datan?", "expected_tool": "requirements_draft", "listing": "default"}
+{"id": "sv-b11", "lang": "sv", "register": "business", "prompt": "Kolla att rapporten du byggde blev rätt", "expected_tool": "verify_build", "listing": "default"}
+{"id": "sv-b12", "lang": "sv", "register": "business", "prompt": "Skriv dokumentation över tabeller och kolumner till överlämningen", "expected_tool": "data_dictionary", "listing": "advanced"}
+{"id": "sv-t01", "lang": "sv", "register": "technical", "prompt": "Kontrollera nycklarna i shop-schemat", "expected_tool": "validate_plan", "listing": "default"}
+{"id": "sv-t02", "lang": "sv", "register": "technical", "prompt": "Bygg ett GraphQL-API över lakehouset", "expected_tool": "create_backend", "listing": "default"}
+{"id": "sv-t03", "lang": "sv", "register": "technical", "prompt": "Ta fram en pipeline med silver- och guldnotebooks", "expected_tool": "create_pipeline", "listing": "default"}
+{"id": "sv-t04", "lang": "sv", "register": "technical", "prompt": "Kör en GraphQL-fråga: hur många order har varje kund lagt?", "expected_tool": "query_graphql", "listing": "default"}
+{"id": "sv-t05", "lang": "sv", "register": "technical", "prompt": "Visa några rader ur tabellen KNA1", "expected_tool": "sample_rows", "listing": "advanced"}
+{"id": "sv-t06", "lang": "sv", "register": "technical", "prompt": "Vilka arbetsytor har jag tillgång till?", "expected_tool": "list_workspaces", "listing": "advanced"}

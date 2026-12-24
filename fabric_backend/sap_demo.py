@@ -350,8 +350,9 @@ for name, cols in types.items():
 '''
 
 
-def sqlite(prefix: str = PREFIX, schema: str = "sap", full: bool = False):
-    """(Schema, execute) over the demo rows in an in-memory SQLite database, the way the tests and a local run use them."""
+def sqlite(prefix: str = PREFIX, schema: str = "sap", full: bool = False, tilde: bool = False):
+    """(Schema, execute) over the demo rows in an in-memory SQLite database, the way the tests and a local run use them.
+    tilde=True (round TB3) names every column TABLE~FIELD (`VBAK~VBELN`), as `sap-demo mirror --tilde-names` writes them."""
     import sqlite3
 
     from .dialects import sqlite_sql
@@ -361,6 +362,7 @@ def sqlite(prefix: str = PREFIX, schema: str = "sap", full: bool = False):
     info = []
     for name, (cols, kinds, rows) in (tables(full=True) if full else tables()).items():
         t = prefix + name.lower()
+        cols = [f"{name}~{c}" for c in cols] if tilde else cols
         con.execute(f"CREATE TABLE {schema}.[{t}] ({', '.join(f'[{c}]' for c in cols)})")
         con.executemany(f"INSERT INTO {schema}.[{t}] VALUES ({','.join('?' * len(cols))})", rows)
         info += [(schema, t, c, "decimal" if k != "string" else "nvarchar", i) for i, (c, k) in enumerate(zip(cols, kinds), 1)]

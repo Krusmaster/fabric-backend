@@ -23,7 +23,8 @@ def test_a_full_run_carries_the_hand_set_list_and_says_so(capsys):
     env = manifest_env(LEGACY, existing_app(**{VAR: TWO}))
     assert env[VAR] == TWO
     out = capsys.readouterr().out
-    assert out.count(f'Behåller {VAR}={TWO} som sattes för hand i appen; lägg till "catalog_write_workspaces"') == 1
+    assert out.count(f'Behåller {VAR} som sattes för hand i appen (värdet skrivs inte ut); lägg till "catalog_write_workspaces"') == 1
+    assert ONE not in out                        # REV: the deploy workflow's log is public: the name, never the ids
 
 
 def test_without_an_old_value_nothing_is_set(capsys):
@@ -44,4 +45,6 @@ def test_update_keeps_the_hand_set_list(monkeypatch, tmp_path, capsys):
     (tmp_path / "krusgraph.json").write_text(json.dumps(fa.EXPECTED), encoding="utf-8")
     fa.run_main(monkeypatch, tmp_path, cloud, "--update")
     assert cloud.env()[VAR] == ONE and cloud.env()["KRUSGRAPH_BUILD"] == "src-new"
-    assert f"Behåller {VAR}={ONE}" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"Behåller {VAR} som sattes för hand" in out
+    assert ONE not in out                        # REV: --update runs in the public deploy workflow: never the value

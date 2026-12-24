@@ -1,0 +1,551 @@
+{
+ "schema": "sap",
+ "data": "the synthetic SAP demo, fabric_backend/sap_demo.py (17 tables, schema sap, tables named sap_<table>)",
+ "answer_key": "written by hand from the SAP pack's relationship list (fabric_backend/packs/sap/order_to_cash.json and business_partner.json, which cite SAP's public documentation) before the harness ran; not from plan_backend's or join_path's answer",
+ "written": "2026-12-16, round GRAPH1-M0",
+ "format": "path: the hops from start to end; on: [column of `from`, column of `to`] pairs",
+ "questions": [
+  {
+   "id": "sap-01",
+   "question": "How does a sales order item connect to its sales order header?",
+   "start": "sap_vbap",
+   "end": "sap_vbak",
+   "path": [
+    {
+     "from": "sap_vbap",
+     "to": "sap_vbak",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-02",
+   "question": "How does a schedule line connect to its sales order item?",
+   "start": "sap_vbep",
+   "end": "sap_vbap",
+   "path": [
+    {
+     "from": "sap_vbep",
+     "to": "sap_vbap",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ],
+      [
+       "POSNR",
+       "POSNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-03",
+   "question": "How does a sales order header connect to its sold-to customer?",
+   "start": "sap_vbak",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_vbak",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "KUNNR",
+       "KUNNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-04",
+   "question": "How does a sales order item connect to its material?",
+   "start": "sap_vbap",
+   "end": "sap_mara",
+   "path": [
+    {
+     "from": "sap_vbap",
+     "to": "sap_mara",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "MATNR",
+       "MATNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-05",
+   "question": "How does a material description connect to its material?",
+   "start": "sap_makt",
+   "end": "sap_mara",
+   "path": [
+    {
+     "from": "sap_makt",
+     "to": "sap_mara",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "MATNR",
+       "MATNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-06",
+   "question": "How does a delivery item connect to its delivery header?",
+   "start": "sap_lips",
+   "end": "sap_likp",
+   "path": [
+    {
+     "from": "sap_lips",
+     "to": "sap_likp",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-07",
+   "question": "How does a delivery item connect to the sales order item it delivers?",
+   "start": "sap_lips",
+   "end": "sap_vbap",
+   "path": [
+    {
+     "from": "sap_lips",
+     "to": "sap_vbap",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VGBEL",
+       "VBELN"
+      ],
+      [
+       "VGPOS",
+       "POSNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-08",
+   "question": "How does a billing item connect to its billing header?",
+   "start": "sap_vbrp",
+   "end": "sap_vbrk",
+   "path": [
+    {
+     "from": "sap_vbrp",
+     "to": "sap_vbrk",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-09",
+   "question": "How does a billing item connect to the sales order item it bills?",
+   "start": "sap_vbrp",
+   "end": "sap_vbap",
+   "path": [
+    {
+     "from": "sap_vbrp",
+     "to": "sap_vbap",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "AUBEL",
+       "VBELN"
+      ],
+      [
+       "AUPOS",
+       "POSNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-10",
+   "question": "How does a billing header connect to its payer?",
+   "role": "payer",
+   "start": "sap_vbrk",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_vbrk",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "KUNRG",
+       "KUNNR"
+      ]
+     ]
+    }
+   ],
+   "note": "two roles to KNA1: sold-to (KUNAG) and payer (KUNRG); this question asks for the payer"
+  },
+  {
+   "id": "sap-11",
+   "question": "How does a sales order header connect to its sales organization?",
+   "start": "sap_vbak",
+   "end": "sap_tvko",
+   "path": [
+    {
+     "from": "sap_vbak",
+     "to": "sap_tvko",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VKORG",
+       "VKORG"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-12",
+   "question": "How does a customer connect to its address?",
+   "start": "sap_kna1",
+   "end": "sap_adrc",
+   "path": [
+    {
+     "from": "sap_kna1",
+     "to": "sap_adrc",
+     "on": [
+      [
+       "MANDT",
+       "CLIENT"
+      ],
+      [
+       "ADRNR",
+       "ADDRNUMBER"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-13",
+   "question": "How does an e-mail address connect to its address?",
+   "start": "sap_adr6",
+   "end": "sap_adrc",
+   "path": [
+    {
+     "from": "sap_adr6",
+     "to": "sap_adrc",
+     "on": [
+      [
+       "CLIENT",
+       "CLIENT"
+      ],
+      [
+       "ADDRNUMBER",
+       "ADDRNUMBER"
+      ],
+      [
+       "DATE_FROM",
+       "DATE_FROM"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-14",
+   "question": "How does a contact person connect to its customer?",
+   "start": "sap_knvk",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_knvk",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "KUNNR",
+       "KUNNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-15",
+   "question": "How does a document partner row connect to its sales order header?",
+   "start": "sap_vbpa",
+   "end": "sap_vbak",
+   "path": [
+    {
+     "from": "sap_vbpa",
+     "to": "sap_vbak",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-16",
+   "question": "How does a document flow row connect to its preceding sales order item?",
+   "start": "sap_vbfa",
+   "end": "sap_vbap",
+   "path": [
+    {
+     "from": "sap_vbfa",
+     "to": "sap_vbap",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELV",
+       "VBELN"
+      ],
+      [
+       "POSNV",
+       "POSNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-17",
+   "question": "How does a schedule line connect to the sold-to customer of its order?",
+   "start": "sap_vbep",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_vbep",
+     "to": "sap_vbap",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ],
+      [
+       "POSNR",
+       "POSNR"
+      ]
+     ]
+    },
+    {
+     "from": "sap_vbap",
+     "to": "sap_vbak",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    },
+    {
+     "from": "sap_vbak",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "KUNNR",
+       "KUNNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-18",
+   "question": "How does a billing item connect to the payer of its billing document?",
+   "role": "payer",
+   "start": "sap_vbrp",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_vbrp",
+     "to": "sap_vbrk",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VBELN",
+       "VBELN"
+      ]
+     ]
+    },
+    {
+     "from": "sap_vbrk",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "KUNRG",
+       "KUNNR"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-19",
+   "question": "How does a sales order header connect to its company code?",
+   "start": "sap_vbak",
+   "end": "sap_t001",
+   "path": [
+    {
+     "from": "sap_vbak",
+     "to": "sap_tvko",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "VKORG",
+       "VKORG"
+      ]
+     ]
+    },
+    {
+     "from": "sap_tvko",
+     "to": "sap_t001",
+     "on": [
+      [
+       "MANDT",
+       "MANDT"
+      ],
+      [
+       "BUKRS",
+       "BUKRS"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sap-20",
+   "question": "How does an e-mail address connect to the customer that owns the address?",
+   "start": "sap_adr6",
+   "end": "sap_kna1",
+   "path": [
+    {
+     "from": "sap_adr6",
+     "to": "sap_adrc",
+     "on": [
+      [
+       "CLIENT",
+       "CLIENT"
+      ],
+      [
+       "ADDRNUMBER",
+       "ADDRNUMBER"
+      ],
+      [
+       "DATE_FROM",
+       "DATE_FROM"
+      ]
+     ]
+    },
+    {
+     "from": "sap_adrc",
+     "to": "sap_kna1",
+     "on": [
+      [
+       "CLIENT",
+       "MANDT"
+      ],
+      [
+       "ADDRNUMBER",
+       "ADRNR"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "role": "role: added in round JPATH1, the words of the question that name the role, passed to join_path(role=...); the keys are unchanged"
+}

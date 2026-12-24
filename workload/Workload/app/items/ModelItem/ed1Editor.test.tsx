@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ED1 (Gustav's editor test of 21 November 2026, shop_lh / shop): one sign-in, one approval, every other choice a visible
+// ED1 (the founder's editor test of 21 November 2026, shop_lh / shop): one sign-in, one approval, every other choice a visible
 // default. The Choose step's decisions are counted on the rendered step, the way docs/SMOOTH/AUDIT.md section 9 counts
 // them: every enabled checkbox, radio group, text box, dropdown, button and "Permissions" fold visible without opening
 // anything; the Dry run button (the step's one action) and the folds More outputs and About are not counted.
@@ -138,7 +138,7 @@ describe("ED1 2: no sentence runs into the next", () => {
       expect(m ? JSON.stringify(text.slice(Math.max(0, m.index! - 60), m.index! + 40)) : "").toBe("");
     }
   });
-  it("finds the join Gustav saw", () => {
+  it("finds the join the founder saw", () => {
     expect("written to a lakehouse of this workspace.Silver and gold go to").toMatch(JOINED);
     expect("e.g. a lakehouse. Silver").not.toMatch(JOINED);
   });
@@ -161,14 +161,16 @@ describe("ED1 5: keys and links", () => {
   const review = (items: unknown[]) => ({ format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "shop" }, items, open_questions: [] as unknown[] });
   const view = (r: unknown) => renderToStaticMarkup(
     <ReviewView review={r as never} answered={{}} map={undefined as never} source={SRC} onDecide={() => {}} onAcceptAll={() => {}}
-      onCheck={() => {}} onChoice={() => {}} mascotsOn={false} onToggleMascots={() => {}} checking={false} sap={undefined as never} />
+      onCheck={() => {}} onChoice={() => {}} mascotsOn={false} onToggleMascots={() => {}} checking={false} sap={undefined as never} part="decide" />
   );
 
   it("hides Accept all when nothing passed", () => {
+    // U2: Accept all that passed is Decide's primary, in the foot bar, with the count in its words
     const html = view(review([item("orders", { status: "not_checked" })]));
-    expect(html).not.toContain("Accept all that passed the check (0)");
+    expect(html).not.toMatch(/Accept (all|the)[^<]*passed/);
     expect(html).not.toContain("Accept all (0)");
-    expect(view(review([item("orders", { status: "passed", result: { rows: 5 } })]))).toContain("Accept all that passed the check (1)");
+    expect(view(review([item("orders", { status: "passed", result: { rows: 5 } })]))).toContain("Accept the one that passed");
+    expect(view(review(["a", "b"].map((t) => item(t, { status: "passed", result: { rows: 5 } }))))).toContain("Accept all 2 that passed");
   });
 
   it("says which items were not checked and why, in one line", () => {

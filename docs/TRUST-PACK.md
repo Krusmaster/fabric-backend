@@ -11,16 +11,20 @@ by one person (`SECURITY.md`).
 Updated in round n212 (11 November 2026): a Standards table at the end of section 9, the same as on `/trust`, and the
 lines that still said no tool deletes anything (the data product page's Delete from Fabric came in round n198).
 
+Updated in round TR1 (9 December 2026): the status rows for the attestation, the workload name, the workload app's
+publisher verification, the Marketplace offer and the BCDR plan, as `WORKLOAD-ATTESTATION.md` states them on 9 December
+2026 (round AT1).
+
 Related files, read for this pack: `docs/TRUST.md` (every statement with its source), `docs/SECURITY.md` (sign-in
 review), `docs/SCOPES.md` (permissions per tool), `docs/DPA-DRAFT.md`, `docs/ISO27001-SELF-ASSESSMENT.md`,
-`docs/WORKLOAD-PUBLISH.md`, the draft attestation `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`,
+`docs/WORKLOAD-PUBLISH.md`, the attestation `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`,
 `docs/LIFECYCLE-DESIGN.md`, `docs/CONNECT-DESIGN.md`. How a pilot starts and ends: `docs/PILOT-ONBOARDING.md`.
 
 ## 1. The two ways a customer uses Krusgraph
 
 | | Krusgraph for Fabric (the workload) | Krusgraph for Claude (the MCP server) |
 | --- | --- | --- |
-| What it is | The item **Krusgraph Model** inside Microsoft Fabric | An MCP server the person adds to Claude or another MCP client |
+| What it is | The item **Krusgraph** inside Microsoft Fabric | An MCP server the person adds to Claude or another MCP client |
 | Code | `workload/` (editor), `fabric_backend/workload_api.py`, `fabric_backend/workload_host.py` (engine routes) | `fabric_backend/server.py`, `fabric_backend/mcp_server.py` |
 | Address | `https://workload.krusgraph.com` | `https://krusgraph.com/mcp` |
 | Entra app | `Krusgraph workload (dev)`, client id `853a0cf0-7d35-42b7-b384-26178755a72a` (`docs/WORKLOAD-PUBLISH.md`) | the Krusgraph app; its client id is set at deploy time and shown on `https://krusgraph.com/it` (`deploy/azure_containerapp.py`) |
@@ -50,13 +54,13 @@ data by name are masked unless the person asks (`fabric_backend/privacy.py`).
 
 | What | Where | Holds | Kept | Source |
 | --- | --- | --- | --- | --- |
-| `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph Model item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
+| `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
 | The items Krusgraph builds (notebooks, views, pipeline, semantic model, report, API for GraphQL, ontology, data agent, App) | The customer's workspace | Ordinary Fabric items | Until the customer deletes them | `docs/LIFECYCLE-DESIGN.md` §0 |
-| Tokens | Server memory only, keyed by a hash | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
+| Access tokens | Server memory only, keyed by a hash | The access token the client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
 | Workload console log | Azure Log Analytics, Sweden Central, when switched on | One JSON line per route: route, output, kind, duration. "No token, no body, no table contents, no item names" | `log_retention_days`, 30 to 730 days; 0 means not stored | `workload_api.py` (`log`), `deploy/azure_containerapp.py`, `deploy/krusgraph.example.json` |
 | MCP usage record | Same | Tool name, outcome kind, duration, dry run, optionally a salted hash of the tenant id. No user id, no IP address | Same | `fabric_backend/usage.py`, `fabric_backend/page_templates/PRIVACY.md` |
 | Rate-limit counters | Server memory, per replica | Salted hashes of user id and tenant id | Rolling minutes and hours | `fabric_backend/limits.py` |
-| Sign-in records for MCP clients other than Claude | Azure Table Storage, Sweden Central, encrypted with Krusgraph's own key | The sign-in in progress, Microsoft's tokens, Microsoft's refresh token | 10 minutes; 60 seconds; at most 90 days | `fabric_backend/registration_store.py`, `docs/CLIENT-REGISTRATION.md` |
+| Sign-in records for clients that sign in at `/mcp/connect` (Claude's connector dialog since n169, and other MCP clients) | Azure Table Storage, Sweden Central, encrypted (AES-256-GCM) with Krusgraph's own key | The sign-in in progress, Microsoft's tokens, Microsoft's refresh token | 10 minutes; 60 seconds; at most 90 days from the first sign-in | `fabric_backend/registration_store.py`, `docs/CLIENT-REGISTRATION.md` |
 | The pilot's tenant id | `deploy/krusgraph.json` (`workload_allowed_tenants`), git-ignored, never in the repository | The tenant id only | Until the pilot ends | `docs/WORKLOAD-PUBLISH.md`, A2 |
 
 The live log retention is not in the repository. `https://krusgraph.com/it` renders the live value. **To confirm by the
@@ -85,8 +89,9 @@ TODO 8).
 - **No long-lived tokens.** "Krusgraph holds no long-lived tokens. Every call runs as the signed-in user, on behalf of
   that user, while the item is open" (`docs/LIFECYCLE-DESIGN.md`, §0). Anything that runs while nobody is looking runs
   inside the customer's Fabric, under the customer's own identity, in the pipeline Krusgraph made.
-  The one exception is on the MCP path: for MCP clients other than Claude, Microsoft's refresh token is kept encrypted
-  for at most 90 days (section 2). Krusgraph for Fabric keeps no refresh token.
+  The one exception is on the MCP path: for a client that signs in at `/mcp/connect` (Claude's connector dialog
+  included), Microsoft's refresh token is kept encrypted for at most 90 days from the first sign-in (section 2); a
+  Claude connector added earlier at `/mcp` leaves none. Krusgraph for Fabric keeps no refresh token.
 - Tokens are checked before anything runs: RS256 signature against Microsoft's keys, expiry, audience, issuer, the
   delegated scope, and the tenant allow-list. 20 cases are tested (`docs/SECURITY.md`, `tests/test_security.py`,
   `tests/test_entra.py`).
@@ -104,7 +109,7 @@ TODO 8).
 
 ### Krusgraph for Fabric: the workload app `853a0cf0-…`
 
-From the draft attestation (`WORKLOAD-ATTESTATION.md`, "Microsoft Entra Access") and `docs/WORKLOAD-DEV.md` (§7).
+From the attestation (`WORKLOAD-ATTESTATION.md`, "Microsoft Entra Access") and `docs/WORKLOAD-DEV.md` (§7).
 Which of the narrow or broad scopes are granted on the app today is **To confirm by the founder** (Entra → App
 registrations → API permissions); the customer's admin sees the exact list on the consent screen.
 
@@ -114,6 +119,7 @@ registrations → API permissions); the customer's admin sees the exact list on 
 | `Workspace.Read.All` (Power BI Service) | List the workspace and its lakehouses | Yes |
 | `Lakehouse.Read.All` (Power BI Service) | Read the lakehouse and its SQL endpoint | Yes |
 | `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All`, `DataAgent.ReadWrite.All` (Power BI Service) | Create or update only the items the person chooses, after the dry run | Yes, for Create |
+| `Workspace.ReadWrite.All` (Power BI Service) | Since 18 December 2026: create workspace folders, the one the Krusgraph item's outputs go in and, when Archive is switched on, `_Archive`; when Archive is switched on, move Krusgraph's own items into `_Archive` and back. Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace; the permission itself allows changing workspaces, within the person's own workspace role | Yes, for the folder (without it the items go to the top of the workspace) and for Archive |
 | `user_impersonation` (Azure SQL Database) | Read column metadata and run the counting queries of the check on the SQL analytics endpoint | Yes |
 | `Dataset.ReadWrite.All` (Power BI Service) | One refresh of the new semantic model after Create | Optional |
 | `DataPipeline.Execute.All` (Power BI Service) | Run once or Schedule the new pipeline, only when the person ticks it | Optional |
@@ -175,7 +181,7 @@ list Anthropic at all for the Claude paths is a question for the lawyers (sectio
 | Step | Who | Where | Effect |
 | --- | --- | --- | --- |
 | Remove admin consent, or delete the app | The customer's Entra admin | Entra admin centre → **Enterprise applications** → the Krusgraph app (or Krusgraph workload app) → **Permissions** or **Properties → Delete** | No new tokens. A token already issued stays valid until it expires (60 to 90 minutes; `docs/SECURITY.md`, open question 1) |
-| Delete the Krusgraph Model items | A user or workspace admin | The Fabric workspace | Removes `review.json`, `outputs.json` and the rest |
+| Delete the Krusgraph items | A user or workspace admin | The Fabric workspace | Removes `review.json`, `outputs.json` and the rest |
 | Delete the items Krusgraph built, if not wanted | A user or workspace admin | The Fabric workspace, or Delete from Fabric on the data product page (a dry run, then the data product's name typed) | Krusgraph deletes nothing on its own (`fabric_backend/product_life.py`) |
 | Turn off the tenant setting | The customer's Fabric admin | Admin portal → Tenant settings → Additional workloads | The workload is hidden |
 | Remove the tenant from Krusgraph's lists | Krusgraph | `workload_allowed_tenants`, Fabric's Publish tab (`docs/WORKLOAD-PUBLISH.md`, "Withdrawing a pilot") | The engine stops answering at once |
@@ -186,18 +192,19 @@ list Anthropic at all for the Claude paths is a question for the lawyers (sectio
 | Item | Status | Source |
 | --- | --- | --- |
 | Microsoft Entra publisher verification, Krusgraph app (MCP) | The /it page states it is verified (Kruse Consulting AB, domain krusgraph.com). The record is in Entra, not in the repository. **To confirm by the founder** with a screenshot of the consent screen | `fabric_backend/page_templates/it.html` (`#verified-publisher`), `docs/TRUST.md` |
-| Microsoft Entra publisher verification, workload app `853a0cf0-…` | **Not yet.** Also to rename the app from "Krusgraph workload (dev)" | `docs/WORKLOAD-PUBLISH.md`, step 2; `WORKLOAD-ATTESTATION.md` |
-| Fabric workload vendor attestation (`Krusgraph.Modeler`) | **Draft.** Written, not signed, not sent to Microsoft, not accepted. Open points marked Not yet | `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, `docs/WORKLOAD-PUBLISH.md`, step 6 |
-| Fabric workload name `Krusgraph.Modeler` | **Not registered.** Upload refused; support ticket with Microsoft | `docs/WORKLOAD-PUBLISH.md`, step 1 |
+| Microsoft Entra publisher verification, workload app `853a0cf0-…` | **Done.** Whether the app's name matches the workload is **to confirm** | `WORKLOAD-ATTESTATION.md`, "Microsoft Entra Access"; `docs/WORKLOAD-PUBLISH.md`, step 2 |
+| Fabric workload vendor attestation (`Krusgraph.Modeler`) | **Published**, last updated 9 December 2026, no longer marked Draft. Open points marked Not yet or To confirm. Not signed; Microsoft's Preview review not done | `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, `docs/WORKLOAD-PUBLISH.md`, step 6 |
+| Fabric workload name `Krusgraph.Modeler` | **Registered** on 3 December 2026 by the upload of version 1.0.1987, active in the publisher's tenant; published to selected pilot tenants and to Microsoft's Fabric test tenant, shown in Workload Hub as "Krusgraph (preview)". Not yet: the validator run with the Preview stage from a second tenant, Microsoft's Preview review, a public listing in Workload Hub | `WORKLOAD-ATTESTATION.md`, "Workload Information"; `docs/WORKLOAD-PUBLISH.md`, steps 1, 3 and 4 |
+| Microsoft Marketplace offer | **Live** since 8 December 2026: the transactable SaaS offer `krusgraph`, Team and Business plans, each with a one-month free trial, activated automatically on purchase | `WORKLOAD-ATTESTATION.md`, "Monetization"; `fabric_backend/offering.py` (`MARKETPLACE_LISTING_URL`) |
 | ISO/IEC 27001 | **Not held.** A self-assessment against the 93 Annex A controls exists; it is not a certification | `docs/ISO27001-SELF-ASSESSMENT.md`, `SECURITY.md` |
 | SOC 2 | **Not held** | `SECURITY.md` |
-| Penetration test, independent security assessment | **Not done.** Who and when: **To confirm by the founder** | `WORKLOAD-ATTESTATION.md`, "Security general"; `docs/WORKLOAD-PUBLISH.md`, TODO 5 |
-| Privacy review | **Not done** | `docs/WORKLOAD-PUBLISH.md`, TODO 6 |
+| Penetration test, independent security assessment | **Not done.** A penetration test is planned; no date fixed yet | `WORKLOAD-ATTESTATION.md`, "Security general"; `docs/WORKLOAD-PUBLISH.md`, TODO 5 |
+| Privacy review | **Not done.** A review by a lawyer is planned; no date fixed yet | `docs/WORKLOAD-PUBLISH.md`, TODO 6 |
 | Conditional Access | **Not tested** | `WORKLOAD-ATTESTATION.md` |
 | GDPR roles | Working position: the customer is the **controller**; Kruse Consulting AB is the **processor** for the hosted service. `docs/DPA-DRAFT.md` notes this should be confirmed by each side's lawyer, since Krusgraph holds no table contents | `docs/DPA-DRAFT.md` |
 | Data processing agreement | **Template to be drafted with a lawyer.** `docs/DPA-DRAFT.md` is a project draft, not legal text and not reviewed | `docs/DPA-DRAFT.md` |
-| Business continuity and disaster recovery plan | **Not written.** No RTO or RPO | `WORKLOAD-ATTESTATION.md` |
-| Service level agreement | **None.** Support by email, best effort, one person | `SECURITY.md`, `WORKLOAD-ATTESTATION.md` |
+| Business continuity and disaster recovery plan | **Written, not rehearsed.** RTO and RPO stated as targets, not measurements; a rehearsal is described, not yet run | `docs/BCDR.md`, `docs/BCDR-REHEARSAL.md`, `WORKLOAD-ATTESTATION.md` |
+| Service level agreement | **None** during Preview. Support by email, best effort, one person | `SECURITY.md`, `WORKLOAD-ATTESTATION.md` |
 
 ### Standards, one row each (round n212)
 
@@ -210,11 +217,12 @@ reading of the repository; none of these rows says Krusgraph meets a standard.
 | ISO/IEC 27001:2022 | A self-assessment against the 93 Annex A controls (`docs/ISO27001-SELF-ASSESSMENT.md`, updated in n212 for the incident process and the supplier pack) | No certification, no certification body, no external audit; controls marked missing remain (access review, the maintainer's devices, independent review) | Close the missing rows; an independent review (5.35); the certification decision stays **To confirm by the founder** (below) |
 | NIS2 (Directive (EU) 2022/2555) and the cybersäkerhetslag (SFS 2025:1506) | `docs/SECURITY-SUPPLIER.md` (roles, subcontractors, Article 21 measures), `docs/INCIDENT-RESPONSE.md`, the disclosure policy at `/security` | No assessment by an authority or a lawyer; the notification time is a proposal; no penetration test; no SLA | Re-read the legal sources against the primary texts; the founder confirms the notification time; an external penetration test |
 | GDPR | `/privacy` (`fabric_backend/page_templates/PRIVACY.md`), no table contents stored (section 2), the sub-processor list (section 7), data in Sweden Central, `docs/DPA-DRAFT.md` | The DPA is a project draft, not legal text and not signed; no privacy review | The DPA written with a lawyer (clauses below); a privacy review |
-| Microsoft's publisher requirements for Fabric workloads and Marketplace | Entra publisher verification of the Krusgraph app (MCP), stated on `/it` (screenshot **To confirm by the founder**); the vendor attestation at `/workload/attestation` (`fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, Microsoft's template, `docs/HUB-ATTESTATION.md`); the Marketplace policy notes (`docs/MARKETPLACE-CERTIFICATION-NOTES.md`) | The attestation is a draft, not signed, not accepted by Microsoft; no publisher verification for the workload app; `Krusgraph.Modeler` not registered; no Marketplace listing | Publisher verification of the workload app (`docs/WORKLOAD-PUBLISH.md`, step 2), the name registered (step 1), the attestation signed (step 6) |
+| Microsoft's publisher requirements for Fabric workloads and Marketplace | Entra publisher verification of the Krusgraph app (MCP), stated on `/it` (screenshot **To confirm by the founder**); the vendor attestation at `/workload/attestation` (`fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, Microsoft's template, `docs/HUB-ATTESTATION.md`); the Marketplace policy notes (`docs/MARKETPLACE-CERTIFICATION-NOTES.md`) | The attestation is not signed and not reviewed by Microsoft; Microsoft's Preview review not done; no public listing in Workload Hub; the workload app's name matching the workload is to confirm. Done since: publisher verification of the workload app, the name registered, the Marketplace offer live (8 December 2026) | The validator run with the Preview stage from a second tenant (`docs/WORKLOAD-PUBLISH.md`, step 7), then Microsoft's Preview review |
+| Accessibility (WCAG 2.1, levels A and AA; round A11Y1, 30 November 2026) | axe-core 4.14.0 (pinned in `tests/fixtures/a11y1_axe/`) in CI on every sitemap page and the editor's fixture pages (`tests/fixtures/n198/`, `n225/`), at 375 and 1280 px, light and dark (`tests/test_a11y1_axe.py`); the live editor in the W13 harness when the workload's packages are installed; findings in `docs/ACCESSIBILITY.md`, the statement at `/accessibility` | No statement that the site or the editor meets WCAG; no screen-reader, magnifier or voice-control test; the editor not checked in Fabric's own frame and themes; the dry run's data flow boxes (FlowView) left to round U1 | A manual screen-reader and keyboard pass, then the editor in Fabric's light and dark themes |
 
-`/trust` also says in one sentence what `/robots.txt` asks (round n212): search engines and the fetchers an AI assistant
-uses for a person's question may read the site; the crawlers their vendors document as collecting AI training data are
-asked not to; it is a request, not a technical block (`fabric_backend/discovery.py`, `docs/SITE.md`).
+`/trust` also says in one sentence what `/robots.txt` asks (rounds n212 and SE1): every crawler may read the site,
+AI training crawlers included (the founder's decision of 29 November 2026, replacing n212's opt-out); private paths
+(the MCP endpoints, sign-in) are kept out; it is a request, not a technical block (`fabric_backend/discovery.py`, `docs/SITE.md`).
 
 **When ISO 27001 or SOC 2 would make sense.** A certification is a cost in money and time for a one-person company.
 It makes sense when buyers make it a hard gate in procurement, more than once; when there is revenue to pay for the
@@ -274,14 +282,14 @@ apply to how Krusgraph works. **To confirm by the founder** = the repository can
 | 11 | Do you use customer data to train AI models? | Not applicable | Krusgraph for Fabric uses no AI model. Krusgraph trains no model | `offering.py` (`NO_AI`) |
 | 12 | Data location? | Today | Azure Sweden Central (EU) only | `deploy/krusgraph.example.json`, `deploy/azure_containerapp.py` |
 | 13 | Data deletion on request or at contract end? | Today, partly | The customer deletes its items itself. Krusgraph removes the tenant id from its lists. Logs age out at the retention setting; deleting log lines earlier on request: **To confirm by the founder** | `docs/WORKLOAD-PUBLISH.md`, `docs/DPA-DRAFT.md` §5 |
-| 14 | Logging and monitoring? | Today, partly | Content-free usage and route logs; `/health`; alert commands written but not yet run. Fabric activity id not yet in logs | `fabric_backend/usage.py`, `workload_api.py` (`log`), `docs/OPERATIONS.md` §4, `docs/SECURITY.md` open question 11 |
+| 14 | Logging and monitoring? | Today, partly | Content-free usage and route logs; `/health`; alert commands written but not yet run. A correlation id per workload request on every log line and in every error (since WB8, 23 November 2026; not yet seen live); the Fabric activity id is logged beside it only when Fabric sends one | `fabric_backend/usage.py`, `workload_api.py` (`log`), `docs/OPERATIONS.md` §4, `docs/SECURITY.md` open question 11 |
 | 15 | Log retention? | To confirm by the founder | A setting from 30 to 730 days; the live value is on `/it` | `deploy/azure_containerapp.py`, `docs/TRUST.md` "Logs" |
 | 16 | Backups? | Today, partly | Customer state lives in the customer's Fabric, not with Krusgraph. `--backup` exports the MCP sign-in table; not yet run against the live subscription. The service is rebuilt from the public repository with one script | `docs/OPERATIONS.md` §8.3, `WORKLOAD-ATTESTATION.md` |
-| 17 | Business continuity and disaster recovery? | Planned | No written plan, RTO or RPO. A continuity section says what someone else needs if the maintainer is unavailable | `docs/OPERATIONS.md` §9, `docs/WORKLOAD-PUBLISH.md` TODO 11 |
+| 17 | Business continuity and disaster recovery? | Today, partly | A written plan with RTO and RPO as targets, not rehearsed; a rehearsal is described, not yet run. A continuity section says what someone else needs if the maintainer is unavailable | `docs/BCDR.md`, `docs/BCDR-REHEARSAL.md`, `docs/OPERATIONS.md` §9 |
 | 18 | Incident response? | Today, partly | A reporting address, a disclosure policy (`/security`), `security.txt` and a written process for a one-person supplier (detect, assess, contain, notify, review). The time to notify customers is a proposal: **To confirm by the founder**. Alerts not yet switched on | `SECURITY.md`, `docs/INCIDENT-RESPONSE.md`, `docs/ISO27001-SELF-ASSESSMENT.md` 5.24 to 5.28 |
 | 19 | Breach notification to customers? | To confirm by the founder | To be set in the DPA (channel and time limit) | `docs/DPA-DRAFT.md` §5 |
-| 20 | Vulnerability management? | Today | Pinned Python dependencies, weekly `pip-audit`, Dependabot for Python and GitHub Actions, an SBOM on every push. The editor's npm dependencies are not watched by Dependabot: **To confirm by the founder** | `deploy/constraints.txt`, `.github/workflows/audit.yml`, `.github/dependabot.yml`, `.github/workflows/sbom.yml` |
-| 21 | Penetration testing? | Planned | Not done. Who and when: **To confirm by the founder** | `docs/WORKLOAD-PUBLISH.md` TODO 5 |
+| 20 | Vulnerability management? | Today | Pinned Python dependencies, weekly `pip-audit`, Dependabot for Python, GitHub Actions and the editor's npm packages (monthly; npm major versions are left out and moved in rounds of their own), an SBOM on every push | `deploy/constraints.txt`, `.github/workflows/audit.yml`, `.github/dependabot.yml`, `.github/workflows/sbom.yml` |
+| 21 | Penetration testing? | Planned | Not done. Planned; no date fixed yet (the attestation states this variance, 3 December 2026) | `WORKLOAD-ATTESTATION.md` "Security general"; `docs/WORKLOAD-PUBLISH.md` TODO 5 |
 | 22 | Secure development? | Today | Open source; automated tests on every push, including token validation; security review of sign-in with each case tied to a test; error text scrubbed of tokens | `.github/workflows/ci.yml`, `docs/SECURITY.md`, `fabric_backend/errors.py` |
 | 23 | Who has access to production? Staff access? | To confirm by the founder | One person maintains the service. The roles needed are named; who holds them is outside the repository. Azure and Entra admin sign-in use Microsoft's mandatory MFA | `SECURITY.md`, `docs/ISO27001-SELF-ASSESSMENT.md` 5.17, 8.2 |
 | 24 | Background checks, security training? | Not applicable / To confirm by the founder | One-person company | `SECURITY.md` |

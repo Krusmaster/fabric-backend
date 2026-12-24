@@ -23,7 +23,7 @@ may not share. Now it also asks the start tool, read only (`step="latest"`: the 
 flow_state.latest, nothing recorded), when its first answer is drawn, when it comes back into view and when the page is
 shown again, and folds when the path's number is newer than the one it drew. A card's own taps never fold it.
 
-WB12 (Gustav's chat test in claude.ai, 18 November 2026, issues #66-#77), all drawn from the answer:
+WB12 (the founder's chat test in claude.ai, 18 November 2026, issues #66-#77), all drawn from the answer:
 - steps 1-3 list what the account can open as buttons (`kind: "choose"`, each calls start with the choice set), with a
   search box when there are more than eight, and a disabled button with its reason (a schema without tables);
 - step 6 draws each open decision with its counted evidence and its Accept, Reject and Skip buttons (`kind: "decide"`,
@@ -53,7 +53,7 @@ from . import start_flow
 
 CARD_URI = "ui://krusgraph/start-card.html"
 READS = ("list_workspaces", "list_sources", "plan_backend", "validate_plan", "review_plan")
-ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS}}
+ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS + start_flow.BUILDS_FLAT}}
 
 
 def tool_meta(on: bool | None = None) -> dict | None:
@@ -241,7 +241,7 @@ __READ_JS__
     return a.kind !== "create";
   }
   // WB15: one living card. Every start button runs here, one at a time (busy): the buttons that call start are off
-  // while a call runs, so taps 1-2 s apart cannot overtake each other (Gustav's Accept, Reject, Accept); an answer older
+  // while a call runs, so taps 1-2 s apart cannot overtake each other (the founder's Accept, Reject, Accept); an answer older
   // than the one drawn (the server's seq) is not drawn. Where the host runs no tool from the card, the step goes to the
   // chat in plain words (never a tool's name or arguments) and this card folds to one line: Claude's answer brings the
   // next card.

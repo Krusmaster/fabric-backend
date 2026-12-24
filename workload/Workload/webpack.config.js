@@ -20,9 +20,18 @@ module.exports = {
     mode: "production",
     entry: "./app/index.ts",
     output: {
-        filename: "bundle.[fullhash].js",
+        // PERF1: each file is named by its own content, so a release changes only the files whose code changed; the
+        // others (React and Fluent UI, the Fabric client) keep their names and stay in the browser's cache (the server
+        // sends them as immutable, fabric_backend/workload_host.py). Before, one hash for the whole build renamed them all.
+        filename: "bundle.[contenthash].js",
+        chunkFilename: "[id].bundle.[contenthash].js",
         path: path.resolve(__dirname, "dist"),
         publicPath: '/',
+    },
+    optimization: {
+        runtimeChunk: "single",        // PERF1: the chunk map in its own small file, so the main bundle keeps its name too
+        moduleIds: "deterministic",
+        chunkIds: "deterministic",
     },
     plugins: [
         new CleanWebpackPlugin(),
@@ -36,7 +45,7 @@ module.exports = {
             "process.env.KRUSGRAPH_ENGINE_URL": JSON.stringify(process.env.KRUSGRAPH_ENGINE_URL || ''),
             "process.env.KRUSGRAPH_ENGINE_SCOPE": JSON.stringify(process.env.KRUSGRAPH_ENGINE_SCOPE || ''),
             // Krusgraph ED1: the same icon files, byte for byte, also inside the bundle as data: URLs, so an output card's
-            // icon never depends on a second request (Gustav's editor test, 21 November 2026: broken icons on the cards)
+            // icon never depends on a second request (the founder's editor test, 21 November 2026: broken icons on the cards)
             "process.env.KRUSGRAPH_FABRIC_ICONS": JSON.stringify(JSON.stringify(Object.fromEntries(Object.keys(FABRIC_ICONS.files).map((file) => [
                 file, "data:image/svg+xml;base64," + require("fs").readFileSync(path.join(__dirname, FABRIC_ICONS.sourceDir, file)).toString("base64"),
             ])))),

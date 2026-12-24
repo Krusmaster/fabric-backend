@@ -1,5 +1,6 @@
-"""n145: /blog and its first post. The post is the Markdown file Gustav reviewed, served unchanged at <path>.md and
+"""n145: /blog and its first post. The post is the Markdown file the founder reviewed, served unchanged at <path>.md and
 rendered the way /docs is; its title, meta description and JSON-LD (Article, FAQPage) are read from that file."""
+import codecs as _codecs
 import hashlib
 import html as _html
 import json
@@ -11,9 +12,15 @@ from starlette.testclient import TestClient
 
 from fabric_backend import pages, server
 
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
+
 SLUG = "fabric-totals-double-after-join"
 POST = "/blog/" + SLUG
-FILE = Path(pages.__file__).parent / "page_templates" / f"BLOG-{SLUG}.md"
+FILE = Path(pages.__file__).parent / "page_templates" / "blog" / f"{SLUG}.md"      # BLOG1: front matter, then the article
+BODY = pages.blog_split(FILE.read_text(encoding="utf-8"))[1]
 
 
 @pytest.fixture
@@ -34,7 +41,8 @@ def _plain(fragment: str) -> str:
 
 
 def test_the_post_file_is_the_reviewed_article():
-    assert hashlib.sha256(FILE.read_bytes()).hexdigest().startswith("1f6a337a6168fb3b")
+    """BLOG1: the article after the front matter is byte for byte the reviewed file."""
+    assert hashlib.sha256(BODY.encode("utf-8")).hexdigest().startswith("1f6a337a6168fb3b")
 
 
 def test_both_pages_answer_and_the_markdown_is_the_file(client):
@@ -43,7 +51,7 @@ def test_both_pages_answer_and_the_markdown_is_the_file(client):
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
     r = client.get(POST + ".md")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
-    assert r.content == FILE.read_bytes()
+    assert r.text == BODY
     assert client.get("/blog/no-such-post").status_code == 404
 
 
@@ -51,12 +59,12 @@ def test_the_article_body_is_the_file_rendered(client):
     """Every heading, paragraph, list item, table cell and code line of the file is on the page, in the file's order."""
     page = client.get(POST).text
     body = page[page.index("<article"):page.index("</article>")]
-    expected = _plain(pages._md_to_html(FILE.read_text(encoding="utf-8")))
+    expected = _plain(pages._md_to_html(BODY))
     shown = _plain(body)
-    byline = "7 November 2026 · Gustav Kruse, Kruse Consulting AB"
+    byline = "7 November 2026"
     assert byline in shown
     assert expected in shown.replace(byline + " ", "")
-    for line in FILE.read_text(encoding="utf-8").splitlines():                    # the SQL as written, line by line
+    for line in BODY.splitlines():                                              # the SQL as written, line by line
         if line.startswith(("SELECT", "FROM", "JOIN", "  ", "WITH", "GROUP", "HAVING", ")", "WHERE")):
             assert _html.escape(line, quote=False) in body or _html.escape(line) in body, line
 
@@ -64,13 +72,13 @@ def test_the_article_body_is_the_file_rendered(client):
 def test_json_ld_is_the_article_and_its_faq(client):
     page = client.get(POST).text
     blocks = _json_ld(page)
-    art = next(b for b in blocks if b["@type"] == "Article")
+    art = next(b for b in blocks if b["@type"] == "BlogPosting")                 # BLOG1: was Article
     faq = next(b for b in blocks if b["@type"] == "FAQPage")
-    md = FILE.read_text(encoding="utf-8")
-    assert art["headline"] == md.splitlines()[0][2:] == "Why Your Fabric Totals Double When You Join Orders to Order Lines"
-    assert art["datePublished"] == "2026-11-07" and art["author"]["name"] == "Gustav Kruse"
+    assert art["headline"] == BODY.splitlines()[0][2:] == "Why Your Fabric Totals Double When You Join Orders to Order Lines"
+    assert art["datePublished"] == "2026-11-07" and art["author"]["name"] == "Krusgraph"
     assert art["publisher"] == {"@type": "Organization", "name": "Kruse Consulting AB", "url": "https://krusgraph.test/"}
-    assert art["url"] == "https://krusgraph.test" + POST and "image" not in art
+    assert art["url"] == "https://krusgraph.test" + POST
+    assert art["image"] == "https://krusgraph.test/static/blog/shop-sample-total-doubles.webp"                 # BLOG1
     qs = [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]]
     assert [q for q, _ in qs] == ["Why does my revenue double when I join two Fabric tables?",
                                   "Does SELECT DISTINCT fix duplicate rows after a many-to-many join?"]
@@ -86,12 +94,12 @@ def test_json_ld_is_the_article_and_its_faq(client):
 def test_head_has_description_canonical_and_open_graph(client):
     page = client.get(POST).text
     desc = re.search(r'<meta name="description" content="([^"]+)">', page).group(1)
-    quick = re.search(r"\*\*Quick answer:\*\* (.+)", FILE.read_text(encoding="utf-8")).group(1).replace("`", "")
-    assert len(desc) < 160 and desc.endswith("…") and quick[1:].startswith(desc[1:-1]) and desc[0] == "A"
+    assert len(desc) < 160 and desc == pages.blog_split(FILE.read_text(encoding="utf-8"))[0]["description"]     # BLOG1
     assert f'<link rel="canonical" href="https://krusgraph.test{POST}">' in page
     assert f'<meta property="og:description" content="{desc}">' in page and '<meta property="og:type" content="article">' in page
     assert '<meta property="og:title" content="Why Your Fabric Totals Double When You Join Orders to Order Lines — Krusgraph blog">' in page
-    assert '<meta property="og:image" content="https://krusgraph.test/static/og.png">' in page and (Path(pages.STATIC_DIR) / "og.png").exists()
+    assert '<meta property="og:image" content="https://krusgraph.test/static/blog/shop-sample-total-doubles.webp">' in page   # BLOG1
+    assert '<meta property="og:image" content="https://krusgraph.test/static/og.png">' in client.get("/blog").text
     assert f'<link rel="alternate" type="text/markdown" href="{POST}.md"' in page
     assert '<link rel="canonical" href="https://krusgraph.test/blog">' in client.get("/blog").text
 
@@ -108,7 +116,7 @@ def test_index_lists_the_post_with_date_and_author(client):
     page = client.get("/blog").text
     main = page[page.index("<main"):page.index("</main>")]
     assert f'<a href="{POST}">Why Your Fabric Totals Double When You Join Orders to Order Lines</a>' in main
-    assert '<time datetime="2026-11-07">7 November 2026</time> · Gustav Kruse, Kruse Consulting AB' in main
+    assert '<time datetime="2026-11-07">7 November 2026</time></p>' in main and _r("Thfgni Xehfr") not in main
 
 
 def test_footer_sitemap_and_llms_list_the_blog(client):

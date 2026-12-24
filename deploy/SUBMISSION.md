@@ -67,7 +67,7 @@ regardless. After the listing: turn security defaults back on or disable the rev
 
 **1 Connection** — `https://krusgraph.com/mcp`, one URL for every user.
 
-**2 Tools** — read from the server's code: 49 tools, 38 read-only, 11 write (`create_backend`, `create_views`,
+**2 Tools** — read from the server's code: 50 tools, 39 read-only, 11 write (`create_backend`, `create_views`,
 `create_semantic_model`, `create_data_agent`, `create_ontology`, `create_silver_notebook`, `create_gold_views`,
 `create_drift_monitor`, `create_report`, `create_pipeline`, `publish_catalog`: destructive, idempotent, never delete; all dry-run by default). New since
 the earlier submission (22 tools, 18 read-only, 4 write) include `sap_pack_draft` and `domain_draft`, and the three Qlik drafts `qlik_plan`, `qlik_measures_draft` and `qlik_reconcile_draft` (in main, not yet deployed), and the analysis pack's `analysis_plan` and `analysis_notebook_draft` (round AP2), and `semantic_view_draft` (round BL64). `tests/test_submission.py` keeps
@@ -111,6 +111,7 @@ pass through transiently under their permissions); no sponsored content.
 
 **8 Test & launch** — reviewer instructions in the portal (account, password, ten questions against `demo` with the
 expected answers, what the write tools do for a Viewer). Self-tested: yes.
+Add to the reviewer instructions, once the demo capacity runs on demand (`docs/DEMO-CAPACITY-ON-DEMAND.md`): *"The demo workspace's Fabric capacity sleeps when nobody uses it. The first call that reads data may answer 'Fabric is starting for the demo; try again in about a minute.' Ask the same question again after a minute."*
 
 **9 Compliance** — seven acknowledgements, ticked by the maintainer; additional notes on the operator, OAuth/OBO, no
 storage, write tools never delete, synthetic review data.

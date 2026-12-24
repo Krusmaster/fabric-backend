@@ -1,6 +1,6 @@
 # Krusgraph workload for Microsoft Fabric (phase 1)
 
-The **Krusgraph Model** item: in a Fabric workspace, **+ New item → Krusgraph Model** opens this editor inside Fabric.
+The **Krusgraph** item: in a Fabric workspace, **+ New item → Krusgraph** opens this editor inside Fabric.
 Choose a lakehouse, review the keys and relationships Krusgraph found (open items first, K and R rule pills, Accept and
 Reject), see a dry run and create an API for GraphQL. The engine is the Python server in this repository
 (`fabric_backend/workload_api.py`); the editor calls it with a token Fabric issues for the workload's own Entra app.

@@ -3,7 +3,7 @@
 **Status (SM7, 21 November 2026).** Built in `fabric_backend/combine.py` and on the start card: rules M0, M1 and M2 with
 counts (section 2), the match decision as one tap kept in the flow state (section 3), and the conformed gold
 (`xref_customer`, `dim_customer`, re-keyed facts) as Spark SQL plus one semantic model dry run over it (section 4). Two
-choices differ from the text below and are Gustav's to confirm: the **master** is the side the match points at (SAP's
+choices differ from the text below and are the founder's to confirm: the **master** is the side the match points at (SAP's
 KNA1 for M0), not the side with the most keys, because two CRM accounts may point at one SAP customer and a master per
 account would give that customer two keys and double its SAP totals; and when the side pointed at has a tenant column
 (MANDT) and the other has none, the match runs **within the tenant with the most rows**. Properties are carried per
@@ -17,6 +17,10 @@ synthetic SAP + Dataverse pair only; **not run against Fabric**. Not built yet (
 the gold in the pipeline (so creating the shared ontology answers `not_yet`), the agent over the combined sources,
 catalog publish, survivorship choices, a matched or unioned Order and Invoice, and the Product decision on the start
 card (it is accepted from the ontology dry run's action).
+
+**Status (MLC, 2 December 2026).** The same rules for any number of systems in the workload editor, with two review
+rules (M5 name, M6 domain) and the overlap counted both ways: `fabric_backend/cross_match.py`, measured on a four-system
+demo in [../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md). This module and the chat's path are unchanged.
 
 **The case.** SAP holds orders and customers. A CRM such as Salesforce holds accounts, opportunities and cases. The
 business wants one question answered over both, for example "revenue and open opportunities per customer". It wants one

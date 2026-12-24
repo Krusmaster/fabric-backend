@@ -166,14 +166,14 @@ _EMAIL = re.compile(r"[^\s()<>,;]+@[^\s()<>,;]+")
 
 
 def owner_name(owner: str | None) -> str | None:
-    """ED3 (Gustav: 'Owner: <name> (<email>)' in a description): the owner's name only, never an e-mail address. A
+    """ED3 (the founder: 'Owner: <name> (<email>)' in a description): the owner's name only, never an e-mail address. A
     value that is only an address gives no name at all."""
     v = " ".join(_EMAIL.sub("", str(owner or "")).replace("()", "").replace("<>", "").split()).strip(" ,;")
     return v or None
 
 
 def description(name: str, tables: list[str], schema: str, ev: dict) -> str:
-    """W3 (Gustav's run of 23 November 2026): no owner in the text. The owner is the card's own field (and the contract's
+    """W3 (the founder's run of 23 November 2026): no owner in the text. The owner is the card's own field (and the contract's
     and the handover's); written into a description, a later owner change would leave a stale name behind."""
     ents = [words(entity_name(t)) for t in tables]
     head = f"Data product {name} ({schema}):"
@@ -208,14 +208,21 @@ def glossary(p, tables: list[str], schema: str) -> list[dict]:
 
 
 def cards(p, schema: str, source: str = "", validation: dict | None = None, checked_on: str | None = None,
-          owners: dict | None = None, names: dict | None = None) -> dict:
+          owners: dict | None = None, names: dict | None = None, about: dict | None = None) -> dict:
     """{"products": [card], "unassigned": [...]}: one card per grouping domain_draft proposes. `owners` and `names`
-    map a product's slug to the owner and the name the person chose."""
+    map a product's slug to the owner and the name the person chose. DPO1: `about` (product_about.clean), the owner's
+    purpose, contact and stated refresh: into each contract and the card's `about`; None changes nothing."""
     owners, names = owners or {}, names or {}
-    # ED3 (Gustav: one 'customers' product of 5 tables while the plan has two): ED2's one grouping (domains.data_products,
+    # ED3 (the founder: one 'customers' product of 5 tables while the plan has two): ED2's one grouping (domains.data_products,
     # the plan's rules only), one ODCS contract per data product of it
     d = _domains.data_products(p)
-    d["contracts"] = {x["slug"]: _domains.contract(p, x, d["interfaces"], schema, source, validation) for x in d["domains"]}
+    def _about(slug: str) -> dict | None:
+        if not about:
+            return None
+        owner = (owners.get(slug) or "").strip() or about.get("owner")
+        return {**about, **({"owner": owner} if owner else {})}
+    d["contracts"] = {x["slug"]: _domains.contract(p, x, d["interfaces"], schema, source, validation,
+                                                   **({"about": _about(x["slug"])} if about else {})) for x in d["domains"]}
     d["domains_as_products"] = [{"name": (names.get(x["slug"]) or x["name"]).strip(), "tables": x["tables"]} for x in d["domains"]]
     out = []
     for dom in d["domains"]:
@@ -236,4 +243,8 @@ def cards(p, schema: str, source: str = "", validation: dict | None = None, chec
             "evidence": ev,
             "quality_rules": _quality.rules(p, dom["tables"], schema, validation, checked_on),
         })
+        if about:                                      # DPO1: only when the person typed something
+            from .. import product_about as _pa
+            out[-1]["about"] = _about(dom["slug"])
+            out[-1]["about_contract"] = _pa.contract(p, dom["tables"], schema, validation, checked_on)
     return {"products": out, "unassigned": d["unassigned"], "interfaces": d["interfaces"]}

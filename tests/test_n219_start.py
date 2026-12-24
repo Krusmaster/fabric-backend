@@ -198,7 +198,7 @@ def test_the_card_is_there_only_with_the_flag():
     html = mcp_apps_start.card_html()
     assert "<script src" not in html and "fetch(" not in html and "@import" not in html
     assert set(mcp_apps_start.ALLOWED) == {"start", "list_workspaces", "list_sources", "plan_backend", "validate_plan",
-                                           "review_plan"} | WRITERS
+                                           "review_plan"} | WRITERS | {"create_silver_notebook"}   # LS1: without schemas
 
 
 def _res(a: dict) -> dict:
@@ -217,7 +217,10 @@ def _browse(tmp_path, data: dict) -> dict:
 
 
 def _calls(out, method="tools/call"):
-    return [m["params"] for m in out["log"] if m.get("method") == method]
+    calls = [dict(m["params"]) for m in out["log"] if m.get("method") == method]
+    if method == "tools/call":                           # SC2: every card call carries the card's mark, and only that
+        assert all(c.pop("_meta", None) == {"io.krusgraph/from": "card"} for c in calls), calls
+    return calls
 
 
 @needs_browser

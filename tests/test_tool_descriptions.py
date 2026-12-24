@@ -92,4 +92,14 @@ def test_read_only_listing_stays_small():
     # (84 596 after; the cap is not raised)
     # 84 700 since W4: source_workspace on verify_build (a source in another workspace than the build; one short phrase),
     # partly paid for by cutting verify_build's description: 84 682 after
-    assert size <= 84_700, f"read-only tools/list is {size} characters"
+    # 84 850 since AG1: query on validate_plan (an agent's SELECT checked against the plan; one short phrase), partly
+    # paid for by a shorter sql_sums text: 84 802 after
+    # RCPT1: receipt on validate_plan (krusgraph-receipt.md; one short phrase), paid for by shorter max_items and profile
+    # texts: 84 488 before, 84 451 after (84 803 with KRUSGRAPH_IGNITE=1); the cap is not raised
+    # DESC1: comments on data_dictionary (a notebook draft of table and column comments; one short phrase), paid for by
+    # dropping "Default none." from the shared confirmed text: 84 451 before, 84 311 after (84 663 with
+    # KRUSGRAPH_IGNITE=1); the cap is not raised
+    # 86 250 since MIGDL1: directlake_move_draft on by default (founder decision, 22 December 2026), about 1 400
+    # characters after its own texts were cut to the minimum (no keys or confirmed, short model and tmdl texts): 85 859 after, 86 211 with
+    # KRUSGRAPH_IGNITE=1 (test_igf1_ignite); no other tool's text was shortened for it
+    assert size <= 86_250, f"read-only tools/list is {size} characters"

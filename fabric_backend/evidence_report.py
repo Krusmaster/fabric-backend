@@ -169,7 +169,7 @@ def report(plan, validation: dict | None = None, decisions: list[dict] | None = 
                        "passed": c["verdict"].startswith("holds")})
         if c["orphans"]:
             fx = fixes.for_orphans(schema, r.source, list(r.source_cols), r.target, list(r.target_cols), label(r.rule), c["rows_with_value"],
-                                   c["orphans"], plan.keys.get(r.source, ([], ""))[0], dialect, blank_is_none=r.rule == "SAP pack",
+                                   c["orphans"], plan.keys.get(r.source, ([], ""))[0], dialect, blank_is_none=r.rule in ("SAP pack", "SAP DDIC"),
                                    target_unique=evidence.target_key_unique(v.get("keys", []), r.target, r.target_cols),
                                    in_silver=not extended,
                                    query=evidence.extended_sql(schema, r, dialect) if extended else None)

@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:03.926
+This is Krusgraph, explained simply.
+
+00:00:04.600 --> 00:00:07.443
+Imagine a box of loose receipts and notes.
+
+00:00:07.443 --> 00:00:11.301
+One receipt has a customer number, one note has an order.
+
+00:00:11.301 --> 00:00:15.762
+They only become useful once you know what belongs together.
+
+00:00:16.162 --> 00:00:23.123
+Companies keep their data the same way, in many tables in Microsoft Fabric: customers, orders, products.
+
+00:00:23.123 --> 00:00:26.871
+To use them together, you need to know how they connect:
+
+00:00:26.871 --> 00:00:31.087
+which column in one table points to which row in another.
+
+00:00:31.487 --> 00:00:34.156
+Today, someone works that out by hand.
+
+00:00:34.156 --> 00:00:39.122
+It's easy to make mistakes, like a total that gets counted twice.
+
+00:00:39.522 --> 00:00:43.736
+Krusgraph reads the tables and proposes how they connect.
+
+00:00:43.736 --> 00:00:47.315
+It does this with fixed rules, not guesses.
+
+00:00:47.715 --> 00:00:51.749
+Then every proposal is checked against the actual rows:
+
+00:00:51.749 --> 00:00:54.609
+how much matches, and how much doesn't?
+
+00:00:54.609 --> 00:00:58.129
+Anything unclear is shown to a person to decide.
+
+00:00:58.129 --> 00:00:59.922
+Nothing is guessed.
+
+00:01:00.322 --> 00:01:05.115
+From that checked plan, Krusgraph can build what's needed in Fabric:
+
+00:01:05.115 --> 00:01:07.653
+an API, a Power BI model and report,
+
+00:01:07.653 --> 00:01:11.671
+and a data agent you can ask questions in plain language.
+
+00:01:11.671 --> 00:01:17.075
+It shows a dry run first, and nothing is built until a person says yes.
+
+00:01:17.475 --> 00:01:22.402
+Everything runs with the person's own Microsoft sign-in and permissions.
+
+00:01:22.402 --> 00:01:26.781
+Krusgraph is open source and independent, not made by Microsoft.
+
+00:01:26.781 --> 00:01:29.918
+Loose notes in, checked connections out.

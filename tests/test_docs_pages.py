@@ -47,7 +47,7 @@ def test_menu_links_answer_and_mark_the_current_page(client):
     html = client.get("/docs").text
     menu = re.search(r'<nav class="docs-menu"[^>]*>(.*?)</nav>', html, re.S).group(1)
     hrefs = re.findall(r'href="([^"#]+)"', menu)
-    assert set(x["path"] for x in pages.docs_pages()) | {"/choose", "/start", "/it", "/lovable", "/getting-started"} == set(hrefs)   # n177: /choose; BL53: /getting-started
+    assert set(x["path"] for x in pages.docs_pages()) | {"/choose", "/ways", "/start", "/it", "/lovable", "/getting-started"} == set(hrefs)   # n177: /choose; BL53: /getting-started; WAYS1: /ways
     for h in hrefs:
         assert client.get(h).status_code == 200, h
     for x in pages.docs_pages():
@@ -65,6 +65,9 @@ def test_old_anchors_have_a_page(client):
     where = json.loads(data)
     assert where == pages.docs_anchors() and len(where) > 25
     for anchor, path in where.items():
+        if anchor in pages.DOCS_ANCHOR_ALIASES and f'id="{anchor}"' not in client.get(path).text:   # DS1: a renamed group
+            assert path == pages.DOCS_ANCHOR_ALIASES[anchor] and client.get(path).status_code == 200, anchor
+            continue
         assert path.startswith("/docs/") and f'id="{anchor}"' in client.get(path).text, anchor
     for anchor in ("test-status", "first-time-errors", "databricks-draft-only", "fabric-iq-the-same-graph-as-an-ontology", "tool-reference"):
         assert anchor in where

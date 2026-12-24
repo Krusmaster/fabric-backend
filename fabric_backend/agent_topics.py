@@ -32,8 +32,11 @@ from __future__ import annotations
 
 import re
 
+from .multi_schema import source_object as _so, schema_words as _sw
 from .evidence import qi
+from .multi_schema import qt as _qt
 from .infer import Plan
+from .prefixed_names import plain
 
 TOPIC_PREFIX = "krusgraph-"                 # Krusgraph writes and replaces only topic files with this prefix
 MAX_TOPIC_CHARS_PER_SOURCE = 1_000_000      # documented: "up to 1 million characters of topic content" per SQL source
@@ -134,7 +137,7 @@ def evidence_line(v: dict | None, target: str) -> str:
 def _table_lines(plan: Plan, t, schema: str, refs: dict, names: dict, entries: dict, personal: dict) -> list[str]:
     key, rule = plan.keys.get(t.name, ([], "K3"))
     entry = entries.get(names.get(t.name, ""), {})
-    head = f"- `{schema}.{t.name}`"
+    head = f"- `{_so(schema, t.name)}`"
     if entry.get("en"):
         head += f" ({names[t.name]}: {entry['en']})"
     head += (f": one row per {' + '.join(key)} (key rule {plan.label(rule)})." if key else
@@ -149,10 +152,11 @@ def _table_lines(plan: Plan, t, schema: str, refs: dict, names: dict, entries: d
         if c in key:
             said.append("part of the key")
         said += [f"points at {x}" for x in refs.get((t.name, c), [])]
+        field = plain(t.name, c)                       # TB3: VBAK~NETWR is the pack's NETWR
         for a in entry.get("amounts", []):
-            if a.get("column", "").lower() == c.lower():
+            if a.get("column", "").lower() == field.lower():
                 said.append(f"an amount at {a.get('level', 'its')} level, in the currency of {a.get('currency')}")
-        if c.upper() in (entry.get("delta") or []):
+        if field.upper() in (entry.get("delta") or []):
             said.append("a date the pack lists for changes (delta)")
         if said:
             lines.append(f"  - `{c}`: {'; '.join(said)}.")
@@ -300,8 +304,8 @@ def templates(plan: Plan, schema: str, safe: list[dict], validation: dict | None
         sql = "\n".join([f"-- Template from the checked join {e['on']} (rule {plan.label(r.rule)}; {evidence_line(v, r.target)}).",
                          *_filter_comments(plan, r.source, "t", r.target, list(r.target_cols), safe, list(delta)),
                          f"SELECT TOP ({TOP}) {group}, COUNT_BIG(*) AS {count}",
-                         f"FROM {qi(schema)}.{qi(r.source)} AS s",
-                         f"JOIN {qi(schema)}.{qi(r.target)} AS t ON {on}",
+                         f"FROM {_qt(schema, r.source, qi)} AS s",
+                         f"JOIN {_qt(schema, r.target, qi)} AS t ON {on}",
                          f"GROUP BY {group}",
                          f"ORDER BY {count} DESC"])
         out.append({"question": q, "query": sql, "from": f"checked join {r.source} -> {r.target}",

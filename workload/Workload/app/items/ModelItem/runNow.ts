@@ -1,5 +1,5 @@
 /**
- * ED3 (Gustav, 21 November 2026, after Create: "sen kanske se resultatet?"): Run now on a notebook or pipeline Krusgraph
+ * ED3 (the founder, 21 November 2026, after Create: "sen kanske se resultatet?"): Run now on a notebook or pipeline Krusgraph
  * created. Pure functions (runNow.test.ts): the states a run goes through, one line per state with Fabric's message once,
  * when to read it again, and the preview of the table the run wrote. Never automatic: only the person's click starts a
  * run (POST /workload/v1/run, fabric_backend/workload_api.run_item, Fabric's Job Scheduler as the signed-in user).

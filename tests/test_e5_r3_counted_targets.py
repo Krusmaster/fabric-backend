@@ -1,5 +1,5 @@
 """E5 (23 November 2026, XB1 from BL51/BL63): when R3 gives the same columns several target tables, validate_plan's
-counts decide between them (Gustav's option (b)), instead of listing every R3 target under `ambiguous`.
+counts decide between them (the founder's option (b)), instead of listing every R3 target under `ambiguous`.
 
 - validate_plan counts every target of such a group in the same answer: check_order keeps a group's keys and links
   together, and a max_items cut never falls inside a group;

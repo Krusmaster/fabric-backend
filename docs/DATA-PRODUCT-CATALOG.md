@@ -1,14 +1,14 @@
 # A catalog of classic data products, and what the packs cover of it
 
 Round DP1, 21 November 2026. Design, data and a gap report; no matcher for unknown tables yet, no change to the site,
-the tools or the Krusgraph Model item, and no call to Fabric.
+the tools or the Krusgraph item, and no call to Fabric.
 
 **What this rests on.** The catalog is written from general data-modelling knowledge (facts and dimensions, grain,
 business keys). The mapping of the packs' tables to it rests on the packs, and the packs rest on public documentation
 and synthetic demos (docs/PACKS.md). Nothing here has been verified on a customer system. Where a table outside a pack
 is named below (in "What is missing"), it is named from general knowledge and has not been checked.
 
-The goal, in Gustav's words: "Vi vill kunna ge rekommendationer på dataprodukter för alla tabeller som kan tänkas
+The goal, in the founder's words: "Vi vill kunna ge rekommendationer på dataprodukter för alla tabeller som kan tänkas
 finnas". The way there is to start from the data products a business usually wants and the keys that make them
 unique, map the systems' raw tables to them, and only then (next round) suggest products for tables nobody has mapped.
 

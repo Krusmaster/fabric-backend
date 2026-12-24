@@ -1,4 +1,4 @@
-"""AA1: from the feature table to a model and to predictions in gold (Gustav, 21 November 2026: the Data Science starter
+"""AA1: from the feature table to a model and to predictions in gold (the founder, 21 November 2026: the Data Science starter
 ran in Fabric; next, a model and predictions that land in gold and in the semantic model).
 
 The notebooks are advanced_stages.py's templates. Here they are parsed, made into .ipynb, and run cell by cell on the

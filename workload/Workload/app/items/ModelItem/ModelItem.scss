@@ -1,4 +1,4 @@
-// Krusgraph Model editor styles. Fabric design tokens (Fluent UI CSS variables), so light and dark themes both work.
+// Krusgraph editor styles. Fabric design tokens (Fluent UI CSS variables), so light and dark themes both work.
 // n173: the one exception is the mascots' own colours (Onto green, Thinker violet, Builder coral, from the site's
 // mascots.js via cardMap.generated.ts), used only for the figures and the bubbles' edge, never to carry information.
 .krusgraph-view {
@@ -34,6 +34,8 @@
   padding: var(--spacingVerticalS) var(--spacingHorizontalS);
   border-bottom: 1px solid var(--colorNeutralStroke2);
 }
+// U2: on the map's list a row has no Accept and Reject (they are on Decide, next to the evidence)
+.krusgraph-row-read { grid-template-columns: 5.5rem minmax(0, 1fr) 7rem 7.5rem; }
 
 /* n209: a link the rows hold says so under its Accept and Reject; rejecting it says what the outputs lose */
 .krusgraph-row-holds,
@@ -87,6 +89,32 @@
 .krusgraph-pill {
   cursor: help;
   justify-self: start;
+}
+
+// SR6a: the SAP findings on Decide, one card each (FindingsView.tsx)
+.kg-findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalS);
+  margin-top: var(--spacingVerticalL);
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+.kg-finding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalXS);
+  padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+.kg-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacingHorizontalS);
 }
 
 .krusgraph-actions,
@@ -635,12 +663,41 @@
   .kg-next-actions .fui-Button, .kg-primary-row .fui-Button { min-height: 44px; flex: 1 1 100%; }
 }
 
-// W13: the ribbon's labels stay on one line, and give way to icon-only buttons (with their tooltips and aria-labels) when
-// the editor's frame is narrow: a labelled ribbon wrapped and cut off Next and Back at 390 px (the kit has no overflow).
+// W13: the ribbon's labels stay on one line. U2 (backlog U-02): at narrow widths they stay too; what does not fit moves,
+// with its label, into the ribbon's More menu (RibbonToolbar.tsx, Fluent Overflow), instead of W13's icon-only buttons.
 .ribbon-action-label { white-space: nowrap; }
-@media (max-width: 640px) {
-  .ribbon-action-label { display: none; }
+.ribbon-container .toolbarContainer > .ribbon-overflow { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ribbon-overflow-item { display: inline-flex; flex: 0 0 auto; }
+
+// ------------------------------------------------------------------ U2: the step's heading, the foot bar, Map and Decide
+// docs/WORKLOAD-UX-DESIGN.md sections 3, 4.2, 4.3 and 9: one h1 per step; one primary action per screen, in a bar that
+// sticks to the foot of the canvas, full width and 44 px high on a narrow canvas; the rule behind a tap.
+.kg-step-title { margin: 0; }
+.kg-step-source { margin: 0; color: var(--colorNeutralForeground2); }
+.kg-map-tiles li { min-width: 96px; }
+.kg-foot {
+  position: sticky; bottom: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  margin: 16px 0 0; padding: 12px 0;
+  background: var(--colorNeutralBackground1); border-top: 1px solid var(--colorNeutralStroke2);
 }
+.kg-foot-hint { margin: 0; flex: 1 1 240px; color: var(--colorNeutralForeground2); }
+.kg-foot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.kg-foot-only { padding-top: 0; }
+@container (max-width: 640px) {
+  .kg-foot { padding: 8px 0; gap: 4px; }
+  .kg-foot-actions { margin-left: 0; flex: 1 1 100%; }
+  // Back keeps its own width beside the primary; the primary (and a secondary) take the rest, 44 px high
+  .kg-foot-actions .fui-Button { min-height: 44px; flex: 1 1 0; min-width: 0; }
+  .kg-foot-actions .fui-Button[data-foot="back"] { flex: 0 0 auto; }
+}
+.kg-decide-list > summary { cursor: pointer; padding: 8px 0; font-weight: var(--fontWeightSemibold); }
+.krusgraph-pill-button {
+  background: none; border: none; padding: 2px; margin: 0; cursor: pointer; border-radius: var(--borderRadiusMedium);
+  display: inline-flex; align-items: center; justify-self: start;
+  &:focus-visible { outline: 2px solid var(--colorStrokeFocus2); outline-offset: 1px; }
+}
+.krusgraph-rule-popover { max-width: 320px; }
 
 /* CA1: Publish to OneLake catalog (CatalogPanel.tsx). One column; each change its own block, nothing scrolls sideways. */
 .kg-catalog { margin: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; max-width: 880px; }
@@ -789,7 +846,7 @@
 .kg-empty-onto { width: 100%; text-align: left; }
 .kg-empty-onto .krusgraph-mascots { margin: 0 0 8px; padding: 0; }
 
-// W1 (Gustav's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
+// W1 (the founder's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
 // the suggested data products) as wide as the output cards above it (.krusgraph-outputs, 880 px)
 .kg-stack {
   display: grid;
@@ -841,7 +898,7 @@
   }
 }
 
-// W1 (Gustav's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
+// W1 (the founder's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
 // line ran past the panel's right edge: headings and sentences are blocks, and long words and lines wrap
 .kg-advanced,
 .kg-adv {
@@ -855,4 +912,153 @@
   overflow-wrap: anywhere;
   white-space: normal;
   max-width: 100%;
+}
+
+// U1 (docs/WORKLOAD-UX-DESIGN.md 4.4): the dry run as summary cards. One summary card with the selected border (as the
+// data product's), one card per output (icon, label, state badge, name, one sentence), the full card behind Show details.
+.kg-dry-summary {
+  max-width: 880px;
+  box-sizing: border-box;
+  border: 2px solid var(--colorBrandStroke1);
+  gap: var(--spacingVerticalXS);
+
+  h2, p {
+    margin: 0;
+  }
+}
+
+.kg-summary-cards {
+  display: grid;
+  gap: var(--spacingVerticalS);
+  max-width: 880px;
+  min-width: 0;
+}
+
+.kg-summary-card {
+  min-width: 0;
+
+  > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.kg-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacingHorizontalS);
+}
+
+.kg-card-details,
+.kg-dry-product,
+.kg-left-out {
+  max-width: 880px;
+  min-width: 0;
+
+  > summary {
+    cursor: pointer;
+    padding: 6px 0;
+  }
+}
+
+.kg-card-details[open] > summary {
+  margin-bottom: var(--spacingVerticalXS);
+}
+
+// the Change drawer: the choices as on the page they were, without the page's own heading; Dry run again at its foot
+.kg-change-drawer .krusgraph-view {
+  padding: 0;
+}
+
+.kg-drawer-primary {
+  position: sticky;
+  bottom: 0;
+  padding: var(--spacingVerticalS) 0;
+  background: var(--colorNeutralBackground1);
+}
+
+@media (max-width: 600px) {
+  .kg-dry-summary,
+  .kg-summary-cards,
+  .kg-card-details,
+  .kg-dry-product,
+  .kg-left-out {
+    max-width: none;
+  }
+
+  .kg-card-details > summary,
+  .kg-dry-product > summary,
+  .kg-left-out > summary {
+    min-height: 44px;
+    padding: 12px 0;
+    box-sizing: border-box;
+  }
+
+  .kg-drawer-primary .fui-Button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+// AM1 (U-26): the after-mirroring path: its button on the first screen, and what landed the tables in the review and
+// beside the dry run's summary card. Tokens only, so light and dark follow the host theme.
+.kg-after-mirroring {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.krusgraph-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--colorBrandStroke1);
+  overflow-wrap: anywhere;
+
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  li[data-state="now"] {
+    font-weight: 600;
+  }
+}
+
+/* LC3: the Lifecycle tab (LifecycleView.tsx): one column, each block on its own; a diff wraps instead of scrolling the page */
+.kg-lifecycle {
+  .kg-lc-part { margin: 16px 0; }
+  .kg-lc-plain { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .kg-lc-proposal, .kg-lc-dialog { border: 1px solid var(--colorNeutralStroke2, #d1d1d1); border-radius: 6px; padding: 8px 12px; }
+  .kg-lc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .kg-lc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .kg-lc-reason { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-width: 640px; }
+  .kg-lc-pick { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  .kg-lc-pick label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+  .kg-lc-pick select { max-width: 100%; }
+  .kg-lc-diff { white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+}
+
+/* SWV1: the Clean up tab (CleanupView.tsx): one column; code and receipts wrap instead of scrolling the page sideways */
+.kg-cleanup {
+  .kg-cu-part { margin: 16px 0; }
+  .kg-cu-plain { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .kg-cu-card, .kg-cu-row { border: 1px solid var(--colorNeutralStroke2, #d1d1d1); border-radius: 6px; padding: 8px 12px; min-width: 0; }
+  .kg-cu-card p, .kg-cu-row p { margin: 4px 0; overflow-wrap: anywhere; }
+  .kg-cu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .kg-cu-actions button, .kg-cu-code > summary { min-height: 44px; }
+  .kg-cu-code > summary { display: flex; align-items: center; cursor: pointer; }
+  .kg-cu-code pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; padding: 8px;
+    background: var(--colorNeutralBackground2); border-radius: 4px; }
+  .kg-cu-consent { border-left: 4px solid var(--colorPaletteMarigoldBorderActive, #c19c00); padding: 4px 12px; margin: 8px 0; }
+  .kg-cu-choice .fui-Radio { min-height: 44px; align-items: center; }
+  .kg-cu-typed { margin-top: 12px; max-width: 640px; }
+  .kg-cu-typed input { min-height: 36px; }
+  .kg-cu-status:empty { display: none; }
+  .kg-cu-h { font-size: var(--fontSizeBase400); line-height: var(--lineHeightBase400); font-weight: var(--fontWeightSemibold); margin: 8px 0 4px; }
 }

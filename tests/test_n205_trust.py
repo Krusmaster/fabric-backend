@@ -5,27 +5,24 @@
 - Every hosted tool's title ends in "(experimental)" exactly when tool_status.experimental() says so; its name never
   changes. README.md's status block equals tool_status.readme_status_md().
 - /choose has the comparison "Why not just Microsoft's tools?" with its five rows; /docs links to it.
-- /pricing says what is free today, that the code stays MIT and that a Marketplace team plan is planned with no price.
+- /pricing says what is free today, that the code stays MIT, and that the plans are in Microsoft Marketplace, which
+  shows their prices: the site shows none (the founder, 8 December 2026).
 - README's first line, its Roadmap, and docs/FOUNDER-TODO.md.
 The browser half runs tests/n205_browser.js (375 and 1280 px)."""
 from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import offering, server, tool_status as ts
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -61,10 +58,14 @@ def test_trust_renders_with_every_part_the_brief_names(client):
                  "Sweden Central", "Sub-processors", "Sign-in and delegated permissions", "How to revoke access",
                  "What is and is not in place", "Answers to a standard security questionnaire"):
         assert part in text, part
-    # the status table: no certification held, the attestation a draft, no penetration test
+    # the status table: no certification held, the attestation published (TR1, 9 Dec 2026), no penetration test
     assert "holds no certification" in text and "Not held" in text
-    assert re.search(r"vendor attestation \(Krusgraph\.Modeler\) Draft", text)
+    assert re.search(r"vendor attestation \(Krusgraph\.Modeler\) Published at /workload/attestation", text)
     assert re.search(r"Penetration test or independent security assessment Not done", text)
+    # BCDR2: the plan exists (docs/BCDR.md), its rehearsal is described and not run; never "Not written" again
+    assert re.search(r"Business continuity and disaster recovery plan Written \(\s*docs/BCDR\.md\s*\); not rehearsed\..*"
+                     r"not measurements\. A rehearsal is described in BCDR-REHEARSAL\.md\s*, not yet run", text)
+    assert "No written plan, RTO or RPO" not in text and "Not written; no RTO or RPO" not in text
     # the thirty questionnaire rows
     rows = re.findall(r"<tr><td>(\d+)</td>", _main(r.text))
     assert rows == [str(i) for i in range(1, 31)]
@@ -135,7 +136,8 @@ def test_experimental_follows_the_short_status_the_site_uses():
                                                             "qlik_plan", "qlik_measures_draft",        # Q2: unit tests only
                                                             "qlik_reconcile_draft", "analysis_plan", "analysis_notebook_draft",
                                                             "requirements_draft",         # RQ1: unit tests only
-                                                            "semantic_view_draft"}        # BL64: unit tests only
+                                                            "semantic_view_draft",        # BL64: unit tests only
+                                                            "directlake_move_draft"}      # MIGDL1: unit tests only
     # create_pipeline created pipeline_shop live and it ran in Fabric (RAN_LIVE): created live, not a draft
     assert ts.short("create_pipeline") == "created live"
 
@@ -179,13 +181,18 @@ def test_docs_link_to_the_comparison(client):
 
 # ------------------------------------------------------------------ 4. /pricing ----------------------------------------
 
-def test_pricing_says_what_is_free_and_that_marketplace_is_planned_without_a_price(client):
+def test_pricing_says_what_is_free_and_what_a_marketplace_plan_adds(client):
+    """PT1 (go-live): the free line names the check, the connector and the open-source code; a plan through Microsoft
+    Marketplace adds creating (no longer "planned", no longer "no price yet")."""
     text = _plain(_main(client.get("/pricing").text))
-    para = text.split("Free today:", 1)[1].split(".", 3)
+    para = text.split("Free without a plan:", 1)[1].split(".", 3)
     para = ".".join(para[:3])
     assert "Check my tables" in para and "connector" in para and "open-source code" in para
-    assert "The open code stays under the MIT licence. A paid team plan through Microsoft Marketplace is planned; it has no price yet" in text
-    assert not re.search(r"(SEK|EUR|€|\$)\s*\d", text)
+    assert "The open-source code stays under the MIT licence, and the copy you run yourself is never limited" in text
+    assert "a plan adds creating items in Microsoft Fabric" in text
+    assert "is planned" not in text and "no price yet" not in text
+    assert "Prices and plans are shown in Microsoft Marketplace." in text and "See Krusgraph in Microsoft Marketplace" in text
+    assert not re.search(r"\b(?:USD|EUR|SEK)\s?\d|\d\s?(?:USD|EUR|SEK|kr)\b|[$€]\s?\d|a month\b", text), "no prices on /pricing"
 
 
 # ------------------------------------------------------------------ 5. findability -----------------------------------
@@ -196,8 +203,9 @@ def test_readme_first_line_and_roadmap():
     roadmap = README.split("\n## Roadmap\n", 1)[1].split("\n## ", 1)[0]
     items = [ln for ln in roadmap.splitlines() if ln.startswith("- ")]
     assert len(items) == 5 and all("(planned)" in ln for ln in items)
-    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Marketplace"):
+    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Portability"):
         assert what in roadmap, what
+    assert "Marketplace" not in roadmap                     # PT1: on sale from go-live day, so no longer planned
 
 
 def test_founder_todo_lists_the_github_settings():
@@ -219,25 +227,11 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n205_browser.js"), base], capture_output=True, text=True, timeout=300)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_trust_at_375_and_1280(browser):

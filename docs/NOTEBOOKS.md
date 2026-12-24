@@ -71,11 +71,47 @@ A notebook and a pipeline. Every night the pipeline runs the notebook, which:
 3. when something changed, finds what it reaches: the GraphQL APIs, semantic models, data agents and (when the
    runtime has the Fabric Data Warehouse connector) views that use the changed tables, with `lineage`'s logic, and per
    GraphQL API what a `create_backend` re-run would drop, with `plan_drift`'s comparison;
-4. sends a short summary to `webhook_url` ("Column country in table customers disappeared — used by GraphQL API
-   shop_api, view krusgraph.vw_orders.") as an Adaptive Card message, only when something changed (`notify = "always"`
-   for every night);
+4. when `webhook_url` is set, sends a short summary there ("Column country in table customers disappeared — used by
+   GraphQL API shop_api, view krusgraph.vw_orders.") as an Adaptive Card message, only when something changed
+   (`notify = "always"` for every night);
 5. saves today's plan as a new row in `krusgraph.plans` (`krusgraph_plans` on a lakehouse without schemas). A failed
-   webhook stops the run before the save, so the next night reports the same changes again.
+   webhook stops the run before the save, so the next night reports the same changes again;
+6. hands `alert`, the title and the summary to the pipeline in its exit value; the pipeline e-mails it (below).
+
+### The e-mail alert (default; no Key Vault, no webhook)
+
+Since round ALERT1 the pipeline has, after the Notebook activity, an **If Condition** ("If the run found changes") with
+one **Office 365 Outlook** activity ("E-mail the summary", type `Office365Email`). It sends the notebook's title and
+summary to the pipeline parameter `alert_email` when the run found changes (or every night with `notify = "always"`).
+
+- **Who gets it.** By default your own address, read from your sign-in (`preferred_username`, else `upn`); the dry run
+  shows it under `alert.to`. Pass `alert_email` to choose one to five other addresses (separated by `;`), or
+  `alert_email="off"` for no e-mail activity: the pipeline is then exactly the one from before ALERT1. In Fabric the
+  address is the pipeline parameter `alert_email` and can be changed there. It is not written in the notebook, and
+  Krusgraph does not log it.
+- **Who sends it.** Krusgraph never sends e-mail. Your own Fabric sends it, during a pipeline run, from the account of
+  the Outlook connection on the activity. Nothing is sent when the items are created.
+- **The one step in Fabric.** Krusgraph cannot create the Outlook connection: that needs `Connection.ReadWrite.All`,
+  which the app does not ask for. So the activity is created **Inactive** (marked Succeeded, so a run is not affected).
+  Open it, choose or create an Office 365 Outlook connection under Settings (your own sign-in), and set it Active. If
+  you already have such a connection, pass its id as `alert_connection` and the activity is created Active with it.
+- **When the e-mail fails.** The plan is already saved, so the next night does not repeat the changes; the pipeline run
+  shows the failed activity. A failed notebook is a failed run: Fabric's own free e-mail for failed scheduled runs (see
+  [HEALTH.md](HEALTH.md), section 3) covers that.
+- **The webhook stays.** `webhook_url` works as before and can be set as well as the e-mail.
+
+The activity's JSON follows Learn's *DataPipeline definition - Microsoft Fabric REST APIs* (`Office365Email` with `to`,
+`subject`, `body` and `externalReferences.connection`; `IfCondition` with an `Expression`; `state` and
+`onInactiveMarkAs`). The Outlook activity itself is described in *Office 365 Outlook activity - Microsoft Fabric*.
+Unverified until the first live run: the notebook's exit value at `output.result.exitValue` (the Notebook activity page
+does not name the path), and whether Fabric accepts an Inactive `Office365Email` activity without a connection.
+
+Why this option (Learn, read 22 December 2026): *NotebookUtils (former MSSparkUtils) for Fabric* has no e-mail or
+notification function (`notebookutils.businessEvents` needs an event schema set and a consumer); *Set up job alerts in
+the Monitor hub (preview)* and *Job Scheduler in Microsoft Fabric* describe the free failure e-mail, set in the portal
+only, for scheduled runs only; *Reflex definition - Microsoft Fabric REST APIs* and *Items - Create Reflex* allow an
+Activator by REST with `Item.ReadWrite.All`, but its sources are eventstreams, KQL, the Real-Time hub and a simulator,
+not a lakehouse table, and Learn says to copy a rule's template from one made in the portal.
 
 The logic is the library's (`fabric_backend.monitor`, `lineage`, `drift`), installed in the notebook with
 `%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (`v0.8.0` today): by
@@ -90,15 +126,15 @@ pushed later changes what the monitor does until you choose it. `library_ref` na
 show the address, and a failed webhook call reports only the kind of failure, never the address (it carries its own
 `sig=` key). Not checked: whether Fabric's snapshot of a notebook run shows the parameter cell the pipeline injects;
 treat the snapshot as readable by whoever can open the run, and rotate the workflow's URL if that matters. The
-activity does not retry, so a run that sent its message and then failed cannot send it twice. For Teams: a workflow "When a Teams webhook request is received" that posts to a channel. For e-mail: a Power
-Automate flow "When an HTTP request is received" → "Send an email (V2)", or add Fabric's Office 365 Outlook activity to
-the pipeline after the notebook (the notebook's exit value carries the title and the lines). The Fabric REST calls of
+activity does not retry, so a run that sent its message and then failed cannot send it twice. For Teams: a workflow "When a Teams webhook request is received" that posts to a channel. For e-mail
+without the webhook, see the e-mail alert above. The Fabric REST calls of
 step 3 use the identity that runs the notebook (`notebookutils.credentials.getToken('pbi')`).
 
 `create_drift_monitor` creates or updates the notebook (`name`) and the pipeline (`name_nightly`), then adds a daily
 schedule at `at` in `time_zone` (a Windows time zone id, default `W. Europe Standard Time`) unless a daily schedule at
-that time exists. After creating: set `webhook_url`, open the Notebook activity once and check its Connection (choose
-your account or the workspace identity if Fabric asks), and run the pipeline once by hand to save the baseline.
+that time exists. After creating: choose the Outlook connection on the e-mail activity and set it Active (unless you
+passed `alert_connection`), optionally set `webhook_url`, open the Notebook activity once and check its Connection
+(choose your account or the workspace identity if Fabric asks), and run the pipeline once by hand to save the baseline.
 
 Sources: fabric-rest-api-specs a96c37a `dataPipeline/swagger.json` (`Items_CreateDataPipeline`,
 `Items_UpdateDataPipelineDefinition`, `BackgroundJobs_ScheduleExecute`; at most 20 schedules per pipeline; the

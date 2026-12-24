@@ -306,7 +306,7 @@ last rebase onto n157's and n159's releases the suite was run again on `e5be622`
 | L18 | fixed (`e5be622`): the Cursor step names `KRUSGRAPH_CLIENT_REGISTRATION_DCR=1` |
 | L19 | fixed in part (`e5be622`): `NOTEBOOKS.md`, `SEGMENTATION.md`, `DEPLOY-NEXT.md`, `INFERENCE.md`, `SITE.md`, the risk register. Left open: `deploy/azure_containerapp.py` still sets and reads back `KRUSGRAPH_ONTOLOGY_WRITE` and `deploy/KRUSGRAPH-START.md` still describes it; n159 claimed Deployment and changed those files the same hour, so they are left to a Deployment round |
 | L20 | fixed (`e5be622`): `data-label-check` / `data-label-connect` on the launch button |
-| L21 | not reproduced: the repository's records do not show a 29 October run of questions 1 and 2, and whether the operations features are switched on at krusgraph.com is not in the repository; neither could be confirmed from here. `home.html` was n157's until its release; no change made. Left for Gustav |
+| L21 | not reproduced: the repository's records do not show a 29 October run of questions 1 and 2, and whether the operations features are switched on at krusgraph.com is not in the repository; neither could be confirmed from here. `home.html` was n157's until its release; no change made. Left for the founder |
 
 Probes: the review's probes as a script (H1, M1, M2, M4, M5, L1, L3, L4, L6, L7, L8, L9, L13, L16, L17) reproduce all
 fifteen on `b2bcb84` and none on n158; M3, L10 and L12 were rechecked in Chromium by the new browser tests, which

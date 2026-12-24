@@ -1,5 +1,5 @@
 /**
- * W3 (Gustav's run of 23 November 2026): the data agent card's guidance and its "Make it available in Copilot" step, in
+ * W3 (the founder's run of 23 November 2026): the data agent card's guidance and its "Make it available in Copilot" step, in
  * words and as data. Pure functions, no React (w3Copilot.test.tsx). The step calls POST /workload/v1/agent-publish
  * (workload_api.run_agent_publish, which reuses agent_publish.py): a dry run that shows what Microsoft requires and what
  * would be done, then publishing in Fabric only after the person ticks and chooses Publish as me. Publish to Agent Store

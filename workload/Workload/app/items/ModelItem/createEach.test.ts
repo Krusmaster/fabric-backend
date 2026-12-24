@@ -144,6 +144,12 @@ describe("modelFacts", () => {
     expect(modelFacts("one line\nmore")).toEqual(["one line"]);
     expect(modelFacts({ tables: 1, relationships_active: 0, measures: [], date_table: null })).toContain("No date table: no date column to relate one to");
   });
+  it("BIN1: says which binary columns Direct Lake made it leave out, and nothing when there are none", () => {
+    const said = "Binary columns are not allowed in a Direct Lake table; Krusgraph left out: fact_sale.photo, stock_item.photo.";
+    const base = { tables: 2, relationships_active: 1, measures: [] as unknown[], date_table: null as unknown };
+    expect(modelFacts({ ...base, binary_columns_left_out: { columns: [{}, {}], said } })).toContain(said);
+    expect(modelFacts(base).join(" ")).not.toContain("inary");
+  });
 });
 
 describe("schemaToUse", () => {
@@ -163,11 +169,11 @@ describe("schemaToUse", () => {
   });
 });
 
-// n207: the audit of 11 November 2026. The dry run refused an output (an item of its name that this Model did not build),
+// n207: the audit of 11 November 2026. The dry run refused an output (an item of its name that this Krusgraph item did not build),
 // Create sent it anyway with its names recorded as pending, and the engine adopted the colleague's item. Create now never
 // sends a step its dry run refused: its card is the dry run's refusal, and the other outputs go on.
 describe("createEach after a dry run that refused an output", () => {
-  const refusal = { error: "SemanticModel 'demo_lh_model' already exists in this workspace and was not built by this Krusgraph Model; nothing was written.",
+  const refusal = { error: "SemanticModel 'demo_lh_model' already exists in this workspace and was not built by this Krusgraph item; nothing was written.",
     kind: "already_exists", hint: "Choose another name." };
   const preview = (outputs: OutputRequest[], refused: OutputRequest["kind"][]): ManyAnswer => ({
     dry_run: true, order: outputs.map((o) => o.kind), left_out_by_review: [], refused: refused.length, note: "", created: [],

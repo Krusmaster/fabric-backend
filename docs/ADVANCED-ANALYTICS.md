@@ -117,4 +117,4 @@ makes a valid `.ipynb`. They also check the grain check, the value taken from th
 table the notebook did not write is never replaced, the too-few-rows sentence, the gold tables' columns, and the semantic
 model with and without prediction tables. In CI the tests that need pandas and scikit-learn are skipped where those
 packages are not installed. `advancedStages.test.tsx` checks that the editor fills the templates exactly as the Python
-does, and that ED3's section shows the three stages, with Open in Fabric and Run now once a stage is created. None of this has run in Fabric yet. The next live test is Gustav's.
+does, and that ED3's section shows the three stages, with Open in Fabric and Run now once a stage is created. None of this has run in Fabric yet. The next live test is the founder's.

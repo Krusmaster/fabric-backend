@@ -35,13 +35,17 @@ def _section(home: str) -> str:
 
 
 def test_eight_points_in_the_founders_order():
-    """Each point has a short line for the home page (one sentence or two, under 140 characters) and a line for the docs."""
+    """Each point has a line for the docs; HC1: the home page shows the title and, where a point has them, its status words."""
     ps = why.points()
     assert [p["id"] for p in ps] == ["no-guessing", "a-person-decides", "fabric-building-blocks", "light-on-resources",
                                      "run-it-yourself", "free-and-workload", "who-makes-it", "not-one-platform"]
     for p in ps:
         assert p["links"] and len(re.split(r"(?<=[.;])\s", p["line"])) <= 6, p["id"]      # one line, not a paragraph
-        assert len(p["short"]) <= 140, p["id"]
+        assert "short" not in p and len(p.get("qual", "")) <= 60, p["id"]
+    assert {p["id"]: p["qual"] for p in ps if "qual" in p} == {"run-it-yourself": "local server: experimental",
+                                                             "free-and-workload": "Workload: public preview, Workload Hub listing planned",
+                                                             "who-makes-it": "Based in Uppsala, Sweden, and Bern, Switzerland",
+                                                             "not-one-platform": "Databricks: draft only"}
 
 
 def test_the_docs_page_renders_second_in_the_menu(client):
@@ -56,7 +60,7 @@ def test_the_docs_page_renders_second_in_the_menu(client):
     hrefs = re.findall(r'href="([^"#]+)"', menu)
     # MF1: the manifesto "Why Krusgraph" (/docs/why) comes first after the overview, the eight points right after it
     assert hrefs.index(why.PAGE) == hrefs.index("/docs/why") + 1 == hrefs.index("/docs") + 2 < hrefs.index("/docs/get-started")
-    assert pages.DOCS_GROUPS[1] == "Why Krusgraph"
+    assert pages.DOCS_GROUPS[1] == "Why"                                        # DS1: the group "Why", W8's page in it
     assert 'href="/docs/why-krusgraph"' in client.get("/docs").text          # the overview's "Why" links it
 
 
@@ -67,7 +71,7 @@ def test_the_home_page_has_the_compact_section_and_links_the_page(client):
     sec = _section(main)
     assert f'href="{why.PAGE}"' in sec and sec.count("<li ") == 8
     for p in why.points():
-        assert _plain(p["short"]) in _plain(sec)
+        assert p.get("qual", "") in _plain(sec)
         assert f'id="why-{p["id"]}"' in sec and _plain(p["title"]).replace("'", "’") in _plain(sec).replace("'", "’")
     assert "{{" not in sec and 'class="btn' not in sec                     # the page keeps its four buttons
 
@@ -120,15 +124,15 @@ def test_no_price_no_sales_word_and_true_status(client):
         assert not re.search(r"[€$£]|\b(?:eur|usd|sek|chf|kr)\b|per month|per user|/month", low), low[:200]
         for w in SALES + ("fast", "faster", "certified", "partner", "endorsed", "guarantee", "hallucinat", "best"):
             assert w not in low, w
-        # the workload and Marketplace as the status pages say: a pilot (preview); listing and Marketplace planned
-        assert "pilot (preview)" in low and "marketplace" in low and "planned" in low and "available today" not in low
+        # the workload as the status pages say: public preview (PP1), Workload Hub listing planned; APFILM1: on Microsoft Marketplace
+        assert "public preview" in low and "pilot (preview)" not in low and "marketplace" in low and "planned" in low and "available today" not in low
         assert "based in uppsala, sweden, and bern, switzerland" in low and "swiss company" not in low
         assert "databricks: draft only" in low
     assert "planned, not available yet" in _plain(page).lower() and "mirrored databases (experimental)" in _plain(page).lower()
     from fabric_backend import offering
-    assert "pilot (preview)" in offering._status_fabric().lower() and "planned, not available" in offering._status_fabric()
+    assert "public preview" in offering._status_fabric().lower() and "planned, not available" in offering._status_fabric()
 
 
 def test_the_page_is_in_the_sitemap_and_llms_txt(client):
     assert f"https://krusgraph.test{why.PAGE}</loc>" in client.get("/sitemap.xml").text
-    assert f"[Why choose Krusgraph](https://krusgraph.test{why.PAGE})" in client.get("/llms.txt").text
+    assert f"[Why: Why choose Krusgraph](https://krusgraph.test{why.PAGE})" in client.get("/llms.txt").text   # DS1: a page of "Why"

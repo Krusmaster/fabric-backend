@@ -38,7 +38,7 @@ CLI-Anything accepts a standalone repository with a registry-only pull request t
 Notes on the fields: `homepage` is meant to be the target software's own homepage, which for Krusgraph is our site.
 `category` is one of theirs (`database`; `knowledge` would also fit). `version` follows `pyproject.toml`.
 
-## What Gustav must approve before anyone submits it
+## What the founder must approve before anyone submits it
 
 1. **Repository link**: list `https://github.com/Krusmaster/fabric-backend` (public) as `source_url`, and its `main`
    as the install source, or wait for a PyPI package first (a separate decision: a package name and an upload, which

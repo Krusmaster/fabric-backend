@@ -22,6 +22,11 @@ console.log('*******************************************************************
 module.exports = merge(baseConfig, {
     mode: "development",
     devtool: "eval",
+    // PERF1: the development server keeps one hash per build (hot reload), as before
+    output: {
+        filename: "bundle.[fullhash].js",
+        chunkFilename: "[id].bundle.[fullhash].js",
+    },
     cache: {
         type: 'filesystem',
         maxMemoryGenerations: 3,

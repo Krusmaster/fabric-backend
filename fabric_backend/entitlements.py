@@ -7,8 +7,10 @@ how someone sees what a paid feature would do.
 
 Paid features (docs/ENTITLEMENTS.md; reading is free, creating and operating is paid):
   create         the creating tools with dry_run=false: create_semantic_model, create_views, create_data_agent,
-                 create_ontology, create_silver_notebook (create_backend stays free: one API per workspace is the free
-                 tier, and counting APIs needs a store of call records, which does not exist)
+                 create_ontology, create_silver_notebook, create_gold_views, create_pipeline, create_report and
+                 publish_catalog (create_backend stays free: one API per workspace is the free tier, and counting APIs
+                 needs a store of call records, which does not exist). Round ENT1: every creating tool
+                 (switches.creates) but create_backend is here or in drift_monitor, and a test keeps it so
   lineage        lineage
   drift_monitor  drift_monitor_draft and create_drift_monitor, its dry run included (the dry run returns the same
                  notebook and pipeline as the draft, so a free dry run would give the paid feature away)
@@ -22,6 +24,14 @@ Where the entitlements come from (KRUSGRAPH_ENTITLEMENTS_SOURCE):
          Data Reader" on the table) and kept in memory for five minutes
 A source that cannot be read answers as "not entitled" for that call and says so in the error, so a storage outage
 never hands out paid features and never takes the free ones away.
+
+APBUY1: forget(tid) drops what this process has cached for one organisation (the table's five minutes, and the
+Marketplace row's minute in marketplace.Subscriptions), so a subscription that was just activated is read at once: /app
+calls it before each Create and on "Check again". A Marketplace row recorded by this process (the landing page's
+activation, the webhook) already drops its own cache; and marketplace.features() reads a row again, uncached, when the
+cached one is not active, so a paid MCP call right after a purchase recorded on another replica is not refused from the
+cache either. With KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE on (app_trial.py, off by default), a running trial row of the
+organisation (PartitionKey "trial", the row billing.py and tenant_access.py share) counts as every paid feature too.
 
 Microsoft Marketplace (n171, marketplace.py, also off unless KRUSGRAPH_MARKETPLACE=1): with both flags on, a tenant with
 an active Marketplace subscription has every paid feature, the upgrade answer links to the offer
@@ -38,7 +48,8 @@ import time
 from urllib.parse import quote, urlsplit
 
 FEATURES = {
-    "create": {"create_semantic_model", "create_views", "create_data_agent", "create_ontology", "create_silver_notebook"},
+    "create": {"create_semantic_model", "create_views", "create_data_agent", "create_ontology", "create_silver_notebook",
+               "create_gold_views", "create_pipeline", "create_report", "publish_catalog"},
     "lineage": {"lineage"},
     "drift_monitor": {"drift_monitor_draft", "create_drift_monitor"},
 }
@@ -152,6 +163,20 @@ _source = None
 _source_lock = threading.Lock()
 
 
+def forget(tid: str | None) -> None:
+    """APBUY1: drop this process's cached entitlement of one organisation (never builds a source or a store)."""
+    tid = (tid or "").strip().lower()
+    if not tid:
+        return
+    src = _source
+    if isinstance(src, TableSource):
+        with src._lock:
+            src._cache.pop(tid, None)
+    from . import app_trial, marketplace
+    marketplace.forget(tid)
+    app_trial.forget(tid)
+
+
 def source():
     global _source
     with _source_lock:
@@ -160,6 +185,12 @@ def source():
             _source = TableSource(os.environ.get("KRUSGRAPH_ENTITLEMENTS_TABLE", "")) if kind == "table" else EnvSource()
             _source._kind = kind
         return _source
+
+
+def _error_text(e: BaseException) -> str:
+    """SEC3: a storage or Marketplace error in a few words, without values, hosts, addresses or logins."""
+    from .propose import error_text
+    return error_text(e)
 
 
 def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
@@ -172,8 +203,11 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
         try:
             have = source().features(tid)
         except Exception as e:  # noqa: BLE001 — an unreadable source denies the paid feature, never more
-            have, note = set(), f" (the entitlement could not be read: {str(e)[:120]})"
+            have, note = set(), f" (the entitlement could not be read: {_error_text(e)})"
         if "*" in have or feature in have:
+            return None
+        from . import invoice_entitlements          # INV1: an active invoiced row counts as a subscription
+        if invoice_entitlements.allows(tid):
             return None
         if _marketplace():
             from . import marketplace
@@ -181,7 +215,10 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
                 if marketplace.features(tid):
                     return None
             except Exception as e:  # noqa: BLE001 — the same rule for the Marketplace rows
-                note = f" (the subscription could not be read: {str(e)[:120]})"
+                note = f" (the subscription could not be read: {_error_text(e)})"
+        from . import app_trial                  # APBUY1: an organisation's trial started in /app (switch off by default)
+        if app_trial.allows(tid):
+            return None
     what = {"create": "Creating items in Fabric", "lineage": "Lineage across the workspace",
             "drift_monitor": "The nightly drift monitor"}[feature]
     if _marketplace():

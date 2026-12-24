@@ -12,10 +12,10 @@
 <section class="wrap" style="padding-top:0">
   <div class="grid-2">
     <div class="card" id="contact">
-      <h2 class="h3">Email Gustav</h2>
+      <h2 class="h3">Email the founder</h2>
       <p class="muted">Write to {{CONTACT}}. If a tool answered with an error, include the three fields from that answer, <code>error</code>, <code>kind</code> and <code>hint</code>, together with the tool’s name and what you asked Claude. Leave out tokens, passwords and customer data.</p>
       <p class="muted tiny">Support is provided as available, with no guaranteed response time.</p>
-      <div class="ctas"><a class="btn primary" href="mailto:{{CONTACT}}?subject=Help%20with%20{{PRODUCT_URL}}">Email Gustav</a></div>
+      <div class="ctas"><a class="btn primary" href="mailto:{{CONTACT}}?subject=Help%20with%20{{PRODUCT_URL}}">Email the founder</a></div>
     </div>
     <div class="card" id="report">
       <h2 class="h3">Report a bug or a schema that came out wrong</h2>
@@ -30,7 +30,7 @@
       <li><code>sign_in</code>: the connector’s sign-in has expired or was never completed. In Claude, disconnect and reconnect {{PRODUCT}}, then finish the Microsoft sign-in.</li>
       <li><code>consent</code>: your Entra admin hasn’t approved {{PRODUCT}} yet, or the tool needs a permission the hosted app doesn’t have. Send your admin the consent link on <a href="/start">the set-up guide</a>.</li>
       <li><code>no_access</code>: the workspace or item isn’t shared with you. Ask its owner for Viewer to read and plan, or Contributor to create.</li>
-      <li><code>capacity</code>: the workspace has no active Fabric capacity. Assign or resume one under Workspace settings → License info.</li>
+      <li><code>capacity</code>: the workspace has no active Fabric capacity. Assign the workspace to an active one under Workspace settings → Workspace type → Edit, or have its administrator resume the paused one.</li>
       <li><code>schema_not_found</code>: the schema has no tables for this sign-in. A lakehouse without schemas keeps its tables in <code>dbo</code>.</li>
     </ul>
     <p class="muted" style="margin-bottom:0">The exact steps for each are in the docs: <a href="/docs#first-time-errors">First-time errors</a>.</p>

@@ -5,13 +5,14 @@
 
 A model that is not refreshed after the load shows yesterday's numbers as today's. `schedules.draft` writes down, as a
 dry run, how a Krusgraph data product would be kept current: when the pipeline runs, and when the semantic model is
-refreshed. It sends nothing. **Create does not use it yet** (see "What wiring Create needs" below).
+refreshed. It sends nothing. Since round OPS1 (22 December 2026) it is wired in: `keep_fresh.propose` uses it for the
+dry run after a build, and [OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md) says what is sent on confirm and how.
 
 ## What it drafts
 
 ```python
 from fabric_backend import schedules
-d = schedules.draft(outputs, timezone="UTC", time="02:00")   # outputs: a Krusgraph Model's outputs.json
+d = schedules.draft(outputs, timezone="UTC", time="02:00")   # outputs: a Krusgraph item's outputs.json
 schedules.preview(d)
 # ["Pipeline shop_pipeline runs daily at 02:00 UTC.",
 #  "Model shop_model refreshes after it, once the check has passed."]
@@ -74,7 +75,11 @@ token.
 
 ## What wiring Create needs
 
-Nothing calls `schedules.draft` today; `create_pipeline`'s existing Schedule choice (`pipeline_jobs.py`, round n185) is
+Done in round OPS1 (`fabric_backend/keep_fresh.py`, [OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md)): steps 1 and 2
+below, with the refresh after a run that succeeded done by Krusgraph itself instead of step 3 (the activity's JSON is
+still not documented), and step 4 left for the maintainer. What follows is the plan as BL27 wrote it.
+
+Before OPS1, nothing called `schedules.draft`; `create_pipeline`'s existing Schedule choice (`pipeline_jobs.py`, round n185) is
 unchanged. To use the draft, a later round (outside the files this round may touch) would:
 
 1. In SM2's closing step, call `schedules.preview(schedules.draft(outputs, ...))` and show the sentences next to

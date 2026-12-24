@@ -30,7 +30,7 @@ export function defaultSchedule(): ScheduleChoice {
   return { every: "day", at: "06:00", time_zone: DEFAULT_TIME_ZONE };
 }
 
-/** ED2 (Gustav's editor test of 21 November 2026: "Creating runs nothing and schedules nothing"): the pipeline runs once
+/** ED2 (the founder's editor test of 21 November 2026: "Creating runs nothing and schedules nothing"): the pipeline runs once
  * after Create by default, so the first Create gives filled tables; no schedule stays the default. Both change under
  * Change on the Choose step. */
 export const DEFAULT_JOBS: PipelineJobs = { run_once: true, schedule: null };
@@ -114,7 +114,7 @@ export function recordSchedule(rec: PipelineJobsRecord | undefined, pipe: Create
   return { ...base, schedules: [...base.schedules.filter((x) => x.id !== r.id), entry] };
 }
 
-/** The schedule ids this Model made: sent with every Create, so the engine updates them and never adds a second. */
+/** The schedule ids this Krusgraph item made: sent with every Create, so the engine updates them and never adds a second. */
 export function scheduleIds(rec: PipelineJobsRecord | undefined): string[] {
   return (rec?.schedules ?? []).map((s) => s.id);
 }
@@ -175,7 +175,7 @@ export function exampleWords(ex: AgentCard["examples"]): { lines: string[]; inva
   };
 }
 
-/** W1 (Gustav's Create of 23 November 2026): "selected 0 of 7 tables in silver (silver)": the agent was made while the
+/** W1 (the founder's Create of 23 November 2026): "selected 0 of 7 tables in silver (silver)": the agent was made while the
  * pipeline's run was still writing silver, so none of its tables could be selected. After a run that succeeded the
  * editor sends the agent again (ModelItemEditor followRun, step 3, `after_run`), which selects them; that happens only
  * while the item is open (or when it is opened again and follows the run). The card says so plainly. */

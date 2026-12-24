@@ -52,7 +52,7 @@ currency.
 
 | Route | Table names | Columns | Read by the pack |
 | --- | --- | --- | --- |
-| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes |
+| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes; since round DV1 also when every table is an ordinary word (`account`, `contact`), by the system columns (rule `Link to Fabric landing`, docs/PACKS.md step 6) |
 | Dataverse Web API (a pipeline of your own) | as the pipeline names them | lookups as `_<name>_value` | yes: `_parentaccountid_value` is read as `parentaccountid` |
 | Business Central: SQL database copy (on premises) | `<company>$<table>$<app id>`, dots as underscores (`Cust_ Ledger Entry`) | `Document No_` | yes, without a company column |
 | Business Central: bc2adls (unsupported, archived) | `<Table>-<id>` (`SalesHeader-36`) | `<Field>-<id>` (`DocumentNo-3`), `$Company` | yes |
@@ -148,6 +148,7 @@ Every page was opened on 17 November 2026; the module files carry each page's `m
 | System columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; soft and hard deletes | `azure-synapse-link-select-fno-data` (2026-11-03), `export-data-lake-faq` (2026-11-06) | Verified on Learn; the two pages differ on 28 or 30 days, and one sentence on filtering `isDelete` reads reversed |
 | Choice labels in metadata tables; TargetMetadata names lookups by logical name | `azure-synapse-link-choice-labels` (2022-04-27) | Verified on Learn |
 | `_<name>_value` lookups; multi-table lookups | `webapi/web-api-properties` (2022-04-06), `webapi/multitable-lookup` (2026-10-27) | Verified on Learn |
+| No standard column on `salesorder`, `quote`, `invoice` or `opportunity` holds another system's document number (no purchase order or external reference column); `ordernumber`, `quotenumber`, `invoicenumber` are Dataverse's own numbers; `lastbackofficesubmit` is a date | `dynamics365/developer/reference/entities/<t>` for the four, ms.date 2026-09-18, read 21 December 2026 (round XL2) | Read on Learn; so the document links (XSYS1-DESIGN.md 3.4) read no Dataverse field as D1 |
 | That every lookup column in the Fabric lakehouse is named by its logical name | none found | **Unverified**: no page read says so |
 | How a type column of a multi-table lookup is spelled and valued in the lake | none found | **Unverified** |
 | Business Central table numbers and field names | Learn base application table reference, ms.date 2024-10-01 (17 pages) | Verified on Learn |

@@ -17,7 +17,7 @@ No customer names, prices or notes go in this repository: they are kept in Krusg
 
 ## At the start of the call (5 minutes)
 
-- [ ] The user opens a new Krusgraph Model item and runs **Is everything ready? Check this workspace** on the first
+- [ ] The user opens a new Krusgraph item and runs **Is everything ready? Check this workspace** on the first
       screen. It reads, as the user, and changes nothing:
   - admin consent: the permissions on the user's sign-in;
   - Fabric capacity: whether the workspace has one (Workspaces - List Workspaces, `capacityId`);

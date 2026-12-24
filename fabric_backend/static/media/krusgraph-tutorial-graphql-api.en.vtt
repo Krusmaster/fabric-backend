@@ -1,0 +1,32 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:04.550
+Want an API for GraphQL on your lakehouse?
+Here's how.
+
+00:00:04.570 --> 00:00:10.540
+Open Claude. Click +, Plugins,
+Add, Add custom connector.
+
+00:00:10.560 --> 00:00:17.050
+Name it Krusgraph,
+and paste krusgraph.com/mcp/connect
+
+00:00:17.070 --> 00:00:20.130
+Allow, and sign in with Microsoft.
+
+00:00:20.150 --> 00:00:22.960
+Then type: Start Krusgraph
+
+00:00:22.980 --> 00:00:26.200
+Pick your lakehouse, and ask for the API.
+
+00:00:26.220 --> 00:00:30.300
+Dry run: 7 types, 14 relationship fields.
+
+00:00:30.320 --> 00:00:35.190
+Say yes, and the API for
+GraphQL is created in Fabric.
+
+00:00:36.320 --> 00:00:39.020
+Try it at krusgraph.com

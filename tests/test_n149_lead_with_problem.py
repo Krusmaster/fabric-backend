@@ -51,22 +51,27 @@ def test_the_two_ways_in_have_one_label_each(client, path):
 def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    assert "<h1>Why is your total twice what finance says?</h1>" in hero
-    assert ('<p class="lede">Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts '
-            'behind every link.</p>') in hero
+    assert "<h1>Loose notes in. Checked connections out.</h1>" in hero                                  # HERO1
+    assert ('<p class="lede">Krusgraph works out how your Fabric tables belong together, and counts it against your rows '
+            'before anything is built.</p>') in hero
     ctas = re.search(r'<div class="ctas hero-ctas" id="connect">(.*?)</div>', hero, re.S).group(1)
-    assert _buttons(ctas) == [("/check", CHECK), ("/start", CONNECT)] and "<details" not in ctas and "▾" not in hero
-    # n196: the small before and after left the home page; the film is directly under the buttons, then the replay
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    # HERO1: one primary button; HOME2: the Marketplace listing beside it, no "Connect to my Fabric"
+    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas and 'href="/start"' not in ctas
+    assert f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>' in ctas
+    # n196: the small before and after left the home page; the film is directly under the buttons, then (YT1) the
+    # YouTube film where the replay was; the replay is on the docs page "What you can ask"
     assert 'class="ba-mini"' not in html
-    assert hero.index("hero-ctas") < hero.index('id="film"') < hero.index('<figure class="session"')
-    assert html.count('<figure class="session"') == 1 and 'class="wrap replay"' not in html
+    assert hero.index("hero-ctas") < hero.index('id="film"') < hero.index('id="demo-film"')
+    assert '<figure class="session"' not in html and 'class="wrap replay"' not in html
 
 
-def test_one_guided_demo_button_after_the_total_that_doubles(client):
+def test_no_guided_demo_card_or_total_that_doubles_on_the_home_page(client):
+    # HOME2: the founder took both boxes off the home page; the guided demo stays on /check
     html = client.get("/").text
     main = html[html.index("<main"):html.index("</main>")]
-    demo = [m.start() for m in re.finditer(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', main)]
-    assert len(demo) == 1 and main.index('id="example"') < demo[0] < main.index('id="paths"')
+    assert not re.search(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', main)
+    assert 'id="example"' not in main and 'id="demo"' not in main and "The order total, doubled" not in main
 
 
 @pytest.mark.parametrize("path", ["/", "/check", "/use-cases", "/docs", "/pricing", "/start"])
@@ -90,11 +95,15 @@ def test_the_status_is_said_once_by_the_tools_list(client):
 
 
 def test_the_client_chooser_is_on_start_in_the_step_that_adds_the_connector(client):
+    """CN1: the chooser on /start became the guide's client picker; the Claude tab carries #step-3, and the IT box the
+    consent link and an e-mail to copy (the note to the admin, with a subject)."""
     home, start = client.get("/").text, client.get("/start").text
     assert "data-connect" not in home and "connect-pop" not in home
-    step3 = start.split('data-pane="3" id="step-3"', 1)[1].split('<details id="access"', 1)[0]
-    assert '<details class="connect connect-start" data-connect id="connect">' in step3
-    assert "Open Claude’s connectors" in step3 and "Copy a note to your admin" in step3
+    claude = start.split('id="claude"', 1)[1].split('id="cursor"', 1)[0]
+    assert 'id="step-3"' in claude and '<code id="mcp-url">' in claude and "Add custom connector" in claude
+    it = start.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    assert "Grant admin consent in Entra" in it and 'href="#it-email"' in it      # ONB1: the e-mail is step 2 at the top
+    assert "Copy the message" in start.split('id="it-email"', 1)[1].split('id="first-check"', 1)[0]
 
 
 def test_start_has_no_check_line_and_no_what_you_need_box_and_step_3_still_works(client):
@@ -105,8 +114,8 @@ def test_start_has_no_check_line_and_no_what_you_need_box_and_step_3_still_works
     hero = re.search(r'<section class="hero wrap".*?</section>', html, re.S).group(0)
     assert "Coming from /check?" not in html and "start-from-check" not in html
     assert "start-needs" not in html and "What you need</summary>" not in html
-    assert 'id="step-3"' in html and "Add the connector" in html
-    steps = html.split('id="step-1"', 1)[1].split('<details id="access"', 1)[0]
+    assert 'id="step-3"' in html and "Add a custom connector" in html            # CN1: the Claude tab's step 2
+    steps = html.split('id="guide"', 1)[1].split('<details id="access"', 1)[0]           # CN1: the guide
     assert "admin" in steps and "capacity" in steps and "Microsoft work account" in steps
     assert "start-from-check" not in CSS_TEXT() and "start-needs" not in CSS_TEXT()
 
@@ -140,8 +149,7 @@ def test_blog_is_in_the_main_navigation(client, path):
 
 def test_the_article_is_linked_from_the_home_page_and_the_check_example(client):
     home = client.get("/").text
-    example = home[home.index('id="example"'):home.index("</section>", home.index('id="example"'))]
-    assert f'<a href="{ARTICLE}">Read the full walkthrough →</a>' in example
+    assert 'id="example"' not in home and "Read the full walkthrough" not in home      # HOME2: the box left the home page
     check = client.get("/check").text
     examples = check[check.index('class="check-examples"'):check.index('class="check-box"')]
     assert 'data-example="sample"' in examples and f'href="{ARTICLE}"' in examples.split("</div>", 1)[1] and "A total that doubles" in examples

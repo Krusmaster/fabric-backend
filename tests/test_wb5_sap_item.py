@@ -86,8 +86,10 @@ def test_load_sap_demo_data_is_a_dry_run_first_then_one_notebook_never_run(api):
     assert dry["would"] == "create" and dry["runs"] is False and dry["confirm"].startswith("sapdemo-")
     assert dry["target_schema"] == "sap_demo36" and "does not run it" in dry["words"] and dry["tables"] >= 10
     assert _writes(fake) == [] and not fake.created
-    no = _post(client, "/sap-demo", {**body, "dry_run": False, "confirm": "sapdemo-0"}, tok(priv)).json()
+    refused = _post(client, "/sap-demo", {**body, "dry_run": False, "confirm": "sapdemo-0"}, tok(priv))
+    no = refused.json()
     assert no["kind"] == "not_allowed" and not fake.created
+    assert refused.status_code == 403                    # REV: a refusal is the caller's to fix, not a 502 from upstream
     out = _post(client, "/sap-demo", {**body, "dry_run": False, "confirm": dry["confirm"]}, tok(priv)).json()
     assert out["would"] == "created" and out["created"]["output"] == "sap_demo36"
     assert [c["route"] for c in fake.created] == ["notebooks"]
@@ -102,3 +104,9 @@ def test_load_sap_demo_data_refuses_dbo_silver_and_gold(api):
     client, _, _, priv = api
     for bad in ("dbo", "sap_silver", "SAP_GOLD", "a b"):
         assert _post(client, "/sap-demo", {**SRC, "source": gs.LH, "target_schema": bad}, tok(priv)).status_code == 400
+
+
+def test_every_refusal_kind_of_the_workload_routes_has_a_client_status():
+    # REV: a kind missing from STATUS was answered 502 (as if Fabric had failed); these are refusals the editor fixes
+    assert workload_api.STATUS["not_allowed"] == 403 and workload_api.STATUS["needs_permission"] == 403
+    assert workload_api.STATUS["bad_owner"] == 400

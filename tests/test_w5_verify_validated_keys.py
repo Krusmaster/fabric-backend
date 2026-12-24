@@ -1,6 +1,6 @@
 """W5 (24 November 2026, after W4 was deployed): verify_build compares the pipeline's notebooks with the keys Create used.
 
-The Krusgraph Model's Create builds silver and the check on the keys its row check passed (workload_api.checked_keys
+The Krusgraph item's Create builds silver and the check on the keys its row check passed (workload_api.checked_keys
 into Plan.checked_keys: silver removes duplicates on them, the check enforces them). verify_build rebuilt the dry run
 from the plan alone, so those keys came out guessed: the silver notebook read "differs" from its `# Key ... (rule K2`
 comment on, and the check notebook from `"rule": "K2"` (Fabric) against `"not_enforced": ...` (the dry run), with nothing
@@ -50,7 +50,7 @@ def _built_with(fabric, rv: dict) -> dict:
 
 
 def _with_model(fabric, monkeypatch, rv: dict, created_id: str = "p-1"):
-    """A Krusgraph Model in the workspace whose outputs.json lists the pipeline and whose review.json holds the checks."""
+    """A Krusgraph item in the workspace whose outputs.json lists the pipeline and whose review.json holds the checks."""
     fabric.items.append({"id": MODEL_ITEM, "displayName": "shop_product", "type": "Org.Krusgraph.Model"})
     parts = fabric.parts
 
@@ -96,7 +96,7 @@ def test_keys_validated_at_create_are_read_from_the_model_and_verify(fabric, mon
     out = verify()
     assert {x["state"] for x in out["lines"]} == {"verified"}, out["result_lines"]
     for n in ("silver_shop", "pipeline_shop_check"):
-        assert line(out, n)["notes"] == ["Keys as the key checks the Krusgraph Model shop_product recorded at Create."]
+        assert line(out, n)["notes"] == ["Keys as the key checks the Krusgraph item shop_product recorded at Create."]
     assert f"items/{MODEL_ITEM}" in fabric.reads
 
 
@@ -127,7 +127,7 @@ def test_the_model_editor_s_verify_hands_its_review_s_key_checks(fabric, rows):
                                          "review": rv, "created": created}))
     assert [x["item"] for x in out["lines"]] == ["pipeline_shop", *NOTEBOOKS]
     assert {x["state"] for x in out["lines"]} == {"verified"}, out["result_lines"]
-    assert line(out, "silver_shop")["notes"] == ["Keys as the key checks of this Model's review."]
+    assert line(out, "silver_shop")["notes"] == ["Keys as the key checks of this Krusgraph item's review."]
 
 
 # ------------------------------------------------------------------ 2. no record: counted again ----------------------

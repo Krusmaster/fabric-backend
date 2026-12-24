@@ -9,7 +9,7 @@
  * Krusgraph logo or a mascot. The package has no item icon for an API for GraphQL; that card shows the package's
  * generic item placeholder, with "API for GraphQL" as its text.
  *
- * WB11 (Gustav, 18 Nov 2026: more Microsoft icons for the items you can choose to create): the same icons, from the same
+ * WB11 (the founder, 18 Nov 2026: more Microsoft icons for the items you can choose to create): the same icons, from the same
  * package, beside every Fabric item type the editor names: the next steps' cards, the data product's list, Retire, the
  * catalog's "What would be written as you" and the source. `types` maps Fabric's REST item type to its icon; a type
  * without an icon in the package (API for GraphQL, Activator) shows the generic item icon (`fallback`), and a type not
@@ -24,7 +24,7 @@ export interface ItemIcon {
 
 export const ICON_PACKAGE = `${ICONS.package}@${ICONS.version}`;
 
-/** ED1 (Gustav's editor test, 21 November 2026: a broken image beside every output card's title): the production build
+/** ED1 (the founder's editor test, 21 November 2026: a broken image beside every output card's title): the production build
  * carries each icon file, byte for byte, as a data: URL (webpack.config.js, KRUSGRAPH_FABRIC_ICONS), so the icon shows
  * without a second request to the host; img-src allows data: (fabric_backend/workload_host.py). Without the build (unit
  * tests, the dev server) the served copy under /assets/fabric-icons/ is used, as before. */

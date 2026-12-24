@@ -242,13 +242,16 @@ export function questions(review: ReviewFile | undefined, answered: Record<strin
       });
       continue;
     }
-    const m = /^Which table does ([^.]+)\.(\S+) refer to: (.+)\?/.exec(q.question);
+    const m = /^Which table does ([^.]+)\.(\S+) refer to: (.+?)\?([\s\S]*)$/.exec(q.question);
     if (m) {
-      const [, source, column, targets] = m;
+      const [, source, column, targets, rest] = m;
+      // GOLD2: a link the rows proposed (review.proposed_questions) carries its counts after the question; shown with it
+      const counted = /^\s*(Proposed from the rows, not applied: [\s\S]*\.)\s+Add it with confirmed/.exec(rest ?? "")?.[1];
       const choices: Choice[] = targets.split(" or ").map((t) => t.trim()).filter((t) => (snap[t]?.key ?? []).length === 1)
         .map((t) => ({ label: `It points to ${t}`, action: { kind: "link" as const, source, column, target: t, targetColumns: snap[t].key } }));
       choices.push({ label: "Leave it unlinked", action: { kind: "keep", about: q.about } });
-      out.push({ about: q.about, text: `${source}.${column} could point to ${listed(targets.split(" or "))}. Which one?`, choices });
+      out.push({ about: q.about, text: `${source}.${column} could point to ${listed(targets.split(" or "))}. Which one?` +
+        (counted ? ` ${counted}` : ""), choices });
       continue;
     }
     const plain = q.question.replace(/\s*\(?\b(?:with|use) (?:keys|confirmed)\b\)?/g, "");

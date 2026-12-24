@@ -2,7 +2,7 @@
 
 Round n167, 8 November 2026. Documentation only: no product code, nothing created, signed up for or changed in Partner
 Center, Fabric, Entra or Azure. This continues `docs/WORKLOAD-FEASIBILITY.md` (n153, sources `[Sn]`) and
-`docs/WORKLOAD-DEV.md` (n166, phase 1: the item "Krusgraph Model" as `Org.Krusgraph` through DevGateway). It answers
+`docs/WORKLOAD-DEV.md` (n166, phase 1: the item "Krusgraph" as `Org.Krusgraph` through DevGateway). It answers
 two questions: how a Fabric user in another organisation gets to add and use the item, and how Kruse Consulting AB gets
 paid for it through Microsoft. The founder's target is **Tuesday 17 November 2026**; section 4 says what fits by then.
 

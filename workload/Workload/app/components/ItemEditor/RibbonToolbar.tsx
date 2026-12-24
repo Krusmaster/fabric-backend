@@ -1,5 +1,8 @@
 import React from "react";
-import { Toolbar, ToolbarDivider } from '@fluentui/react-toolbar';
+import { Toolbar, ToolbarButton, ToolbarDivider } from '@fluentui/react-toolbar';
+// Krusgraph (U2): the ribbon's More menu (Fluent Overflow), so labels stay at narrow widths
+import { Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, Overflow, OverflowItem, useIsOverflowItemVisible, useOverflowMenu } from '@fluentui/react-components';
+import { MoreHorizontal24Regular } from '@fluentui/react-icons';
 import { RibbonToolbarAction, FluentIconComponent } from './RibbonToolbarAction';
 import { DropdownMenuItem, RibbonActionButtonImpl } from './RibbonActionButton';
 
@@ -71,6 +74,12 @@ export interface RibbonAction {
    * stays icon only (Learn, publishing requirements for items, 3.4)
    */
   showLabel?: boolean;
+
+  /**
+   * Krusgraph (U2): how late the action moves into the ribbon's More menu when the ribbon is narrow; a higher priority
+   * overflows later. Save and the current step's own action are kept outside.
+   */
+  priority?: number;
   
   /**
    * Whether this action should be hidden
@@ -170,6 +179,52 @@ export interface RibbonToolbarProps {
  * <RibbonToolbar actions={actions} />
  * ```
  */
+/**
+ * Krusgraph (U2, backlog U-02; docs/WORKLOAD-UX-DESIGN.md section 5): at narrow widths the labels stay. The toolbar is a
+ * Fluent `Overflow`: the actions that do not fit move, with their labels, into a **More** menu (`Menu` and `MenuItem`),
+ * lowest `priority` first, instead of the kit's ribbon cutting them off or (W13) hiding their labels. Every button keeps
+ * the `subtle` appearance (Learn, publishing requirements for items, 3.2).
+ */
+const MoreMenu: React.FC<{ actions: RibbonActionType[] }> = ({ actions }) => {
+  const { ref, isOverflowing, overflowCount } = useOverflowMenu<HTMLButtonElement>();
+  if (!isOverflowing) return null;
+  return (
+    <Menu>
+      <MenuTrigger disableButtonEnhancement>
+        <ToolbarButton ref={ref} appearance="subtle" icon={<MoreHorizontal24Regular />} aria-label={`More (${overflowCount} more actions)`}
+          data-testid="ribbon-more-btn">
+          <span className="ribbon-action-label">More</span>
+        </ToolbarButton>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList>
+          {actions.map((action) => <MoreItem key={action.key} action={action} />)}
+        </MenuList>
+      </MenuPopover>
+    </Menu>
+  );
+};
+
+const MoreItem: React.FC<{ action: RibbonActionType }> = ({ action }) => {
+  const visible = useIsOverflowItemVisible(action.key);
+  if (visible) return null;
+  const Icon = action.icon;
+  if (isDropdownAction(action)) {
+    return (
+      <>
+        {action.dropdownItems.filter((d) => !d.hidden).map((d) => (
+          <MenuItem key={d.key} disabled={d.disabled || action.disabled} onClick={() => void d.onClick()}>{d.label}</MenuItem>
+        ))}
+      </>
+    );
+  }
+  return (
+    <MenuItem icon={Icon ? <Icon /> : undefined} disabled={action.disabled} onClick={() => void action.onClick()}>
+      {action.label || action.ariaLabel || action.tooltip}
+    </MenuItem>
+  );
+};
+
 export const RibbonToolbar: React.FC<RibbonToolbarProps> = ({
   actions,
   className = ''
@@ -178,46 +233,53 @@ export const RibbonToolbar: React.FC<RibbonToolbarProps> = ({
   const visibleActions = actions.filter(action => !action.hidden);
   
   return (
-    <Toolbar className={className}>
-      {visibleActions.map((action, index) => (
-        <React.Fragment key={action.key}>
-          {isDropdownAction(action) ? (
-            // Render dropdown action using RibbonActionButton
-            <RibbonActionButtonImpl
-              action={{
-                key: action.key,
-                icon: action.icon,
-                label: action.label || '',
-                onClick: action.onClick,
-                disabled: action.disabled,
-                testId: action.testId,
-                tooltip: action.tooltip,
-                appearance: action.appearance,
-                ariaLabel: action.ariaLabel,
-                dropdownItems: action.dropdownItems
-              }}
-            />
-          ) : (
-            // Render regular action using RibbonToolbarAction
-            <RibbonToolbarAction
-              icon={action.icon}
-              label={action.label}
-              tooltip={action.tooltip}
-              onClick={action.onClick}
-              disabled={action.disabled}
-              testId={action.testId}
-              appearance={action.appearance}
-              ariaLabel={action.ariaLabel}
-              showLabel={action.showLabel}
-            />
-          )}
-          
-          {/* Show divider if specified and not the last item */}
-          {action.showDividerAfter && index < visibleActions.length - 1 && (
-            <ToolbarDivider />
-          )}
-        </React.Fragment>
-      ))}
-    </Toolbar>
+    <Overflow padding={8}>
+      <Toolbar className={`ribbon-overflow ${className}`.trim()}>
+        {visibleActions.map((action, index) => (
+          <React.Fragment key={action.key}>
+            <OverflowItem id={action.key} priority={action.priority ?? 1}>
+              <span className="ribbon-overflow-item">
+                {isDropdownAction(action) ? (
+                  // Render dropdown action using RibbonActionButton
+                  <RibbonActionButtonImpl
+                    action={{
+                      key: action.key,
+                      icon: action.icon,
+                      label: action.label || '',
+                      onClick: action.onClick,
+                      disabled: action.disabled,
+                      testId: action.testId,
+                      tooltip: action.tooltip,
+                      appearance: action.appearance,
+                      ariaLabel: action.ariaLabel,
+                      dropdownItems: action.dropdownItems
+                    }}
+                  />
+                ) : (
+                  // Render regular action using RibbonToolbarAction
+                  <RibbonToolbarAction
+                    icon={action.icon}
+                    label={action.label}
+                    tooltip={action.tooltip}
+                    onClick={action.onClick}
+                    disabled={action.disabled}
+                    testId={action.testId}
+                    appearance={action.appearance}
+                    ariaLabel={action.ariaLabel}
+                    showLabel={action.showLabel}
+                  />
+                )}
+              </span>
+            </OverflowItem>
+            
+            {/* Show divider if specified and not the last item */}
+            {action.showDividerAfter && index < visibleActions.length - 1 && (
+              <ToolbarDivider />
+            )}
+          </React.Fragment>
+        ))}
+        <MoreMenu actions={visibleActions} />
+      </Toolbar>
+    </Overflow>
   );
 };

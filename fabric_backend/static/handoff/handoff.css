@@ -1,0 +1,12 @@
+/* APLLM2 (22 December 2026, experimental): the card "Continue in your assistant" (handoff.js), loaded only while
+   KRUSGRAPH_APP_HANDOFF is on. The site's own tokens (app.css, site.css) only, no colour of its own; its links and the
+   copy button are app.css's chips (at least 44 px high); nothing scrolls sideways at 320 px. */
+.handoff-card { display: grid; gap: 8px; min-width: 0; margin-top: 6px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 16px; background: var(--card-2) }
+.handoff-card > * { margin: 0; min-width: 0 }
+.handoff-prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow-y: auto }
+.handoff-card .handoff-clients { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.handoff-clients li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0 }
+.handoff-clients .muted { overflow-wrap: anywhere; min-width: 0 }
+.handoff-go { text-decoration: none; display: inline-flex; align-items: center }
+.handoff-card a:not(.app-chip) { overflow-wrap: anywhere }

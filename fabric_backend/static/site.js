@@ -1,7 +1,16 @@
-/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources. */
+/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources (YT1: the home
+   page's YouTube player is inserted only when the visitor presses play). */
 (function () {
   'use strict';
   var M = window.Mascots;
+
+  /* ------------------------------------------------------------------ CL1: the page says when its start-up is done
+     html[data-ready] is set once this script has run, each /demo/plan.json its graphs start from has been drawn or has
+     failed, and a chat that was open on the previous page is back (or could not come back). The browser tests wait for
+     it (tests/page_ready.js) instead of a quiet network: the film and /check's engine, fetched ahead, can keep a request
+     open for longer than a test should wait, and say nothing about whether the page is drawn. */
+  var starting = 1;
+  var started = function () { if (--starting === 0) document.documentElement.dataset.ready = '1'; };
 
   /* ------------------------------------------------------------------ the guided demo's old anchors on the start page */
   // The guided demo moved from the start page to /demo (round n17). Links into it there (#guide from the old "Try the
@@ -93,10 +102,12 @@
       var color = colorOf(t.name, i);
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'g-node c-' + color + (t.key.length ? '' : ' keyless'); b.setAttribute('data-table', t.name);
-      b.setAttribute('aria-label', t.name + ', ' + (t.key.length ? keyText(t) + ' ' + t.key.join(' + ') + ', rule ' + t.key_rule : 'no key, rule K3') + ', ' + t.columns.length + ' fields');
+      // A11Y1: named by its content, the visible table name first, then the key and rule as hidden text (WCAG 2.5.3,
+      // label in name: an aria-label replaced the visible column list that a voice-control user reads off the card)
       var cols = t.columns.slice(0, maxFields);
       b.innerHTML = '<span class="g-node-head">' + ICON_TABLE + '<span class="g-node-name">' + esc(t.name) + '</span>' +
-        '</span>' +
+        '<span class="visually-hidden">, ' + esc(t.key.length ? keyText(t) + ' ' + t.key.join(' + ') + ', rule ' + t.key_rule : 'no key, rule K3') +
+        ', ' + t.columns.length + ' fields</span></span>' +
         '<span class="g-node-cols" aria-hidden="true">' + cols.map(function (c) {
           return '<span class="g-col' + (c.key ? ' key' : '') + (c.linked && !c.key ? ' linked' : '') + '">' + (c.key ? ICON_KEY : '<i class="g-pad"></i>') +
             '<span class="n">' + esc(c.name) + '</span><span class="t">' + esc(c.type) + '</span></span>';
@@ -142,14 +153,14 @@
     var src = this.nodes[r.source];
     var g = el('g', { 'class': 'g-edge c-' + src.color + ' rule-' + r.rule + (e.kind === 'suggested' ? ' suggested' : ''), tabindex: '0', role: 'button', 'data-id': id });
     e.id = id; e.el = g;
-    g.setAttribute('aria-label', this.edgeLabel(e));
     e.hit = el('path', { 'class': 'hit' }); e.wire = el('path', { 'class': 'wire' });
     e.dotA = el('circle', { 'class': 'dot', r: 3.6 }); e.dotB = el('circle', { 'class': 'dot', r: 3.6 });
     e.card = el('text', { 'class': 'card-n', 'text-anchor': 'middle' });
     e.tag = el('g', { 'class': 'tag' }); e.tagRect = el('rect', { height: 20, rx: 10 }); e.tagText = el('text', { 'text-anchor': 'middle' });
     e.tag.appendChild(e.tagRect); e.tag.appendChild(e.tagText);
-    [e.hit, e.wire, e.dotA, e.dotB, e.card, e.tag].forEach(function (x) { g.appendChild(x); });
-    this.setTag(e);
+    // A11Y1: a space between the ends and the rule chip (not drawn in SVG), so the shown words read apart, as in the name
+    [e.hit, e.wire, e.dotA, e.dotB, e.card, document.createTextNode(' '), e.tag].forEach(function (x) { g.appendChild(x); });
+    this.setTag(e); this.nameEdge(e);
     this.svg.appendChild(g);
     g.addEventListener('mouseenter', function () { self.highlightEdge(e); });
     g.addEventListener('mouseleave', function () { self.rehighlight(); });
@@ -157,6 +168,12 @@
     g.addEventListener('blur', function () { self.rehighlight(); });
     g.addEventListener('click', function () { self.select({ type: 'edge', edge: e, el: g }); });
     g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); self.select({ type: 'edge', edge: e, el: g }); } });
+  };
+  // A11Y1: an edge's name starts with the text it shows (its ends, such as "many — 1", and its rule chip), then the
+  // sentence, so the visible label is part of the name (WCAG 2.5.3); route() renames it, since layout and Accept change that text
+  Graph.prototype.nameEdge = function (e) {
+    var shown = [e.card.textContent, e.tagText.textContent].filter(Boolean).join(' ');
+    e.el.setAttribute('aria-label', (shown ? shown + ': ' : '') + this.edgeLabel(e));
   };
   Graph.prototype.setTag = function (e) {
     var t = e.kind === 'suggested' ? (this.accepted[e.id] ? 'Accepted in this demo' : this.opts.autoLayout ? 'suggested' : 'Needs review') : e.rel.rule;
@@ -304,7 +321,8 @@
       list.forEach(function (it, i) { it.e['f' + it.end] = (i + 1) / (list.length + 1); });
     });
   };
-  Graph.prototype.route = function (e) {
+  Graph.prototype.route = function (e) { this.route_(e); this.nameEdge(e); };
+  Graph.prototype.route_ = function (e) {
     var r = e.rel, S = this.nodes[r.source], T = this.nodes[r.target], a, b, c1, c2, many, one;
     var headY = function (n) { return n.y + 21; };
     if (e.horizontal) {
@@ -394,14 +412,15 @@
   };
   Graph.prototype.setAccepted = function (e, on) {
     this.accepted[e.id] = !!on; e.el.classList.toggle('accepted', !!on);
-    this.setTag(e); e.el.setAttribute('aria-label', this.edgeLabel(e)); this.route(e);
+    this.setTag(e); this.route(e);
   };
   Graph.prototype.reset = function () { var self = this; this.clearSelection(); this.edges.forEach(function (e) { if (e.kind === 'suggested') self.setAccepted(e, false); }); this.fit(); };
 
   function loadPlan(cb) {
+    starting++;
     fetch('/demo/plan.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(cb).catch(function (err) {
       document.querySelectorAll('[data-plan-error]').forEach(function (x) { x.hidden = false; }); console.error(err);
-    });
+    }).then(started);
   }
   function suggestions(data) {
     // Dashed wires: what suggest_relationships proposes, on the demo's rows, for a column no naming rule links, with its data
@@ -478,20 +497,61 @@
     }
   }
 
-  /* ------------------------------------------------------------------ start: one step at a time (all three without JS) */
+  /* ------------------------------------------------------------------ CN1: /start, the connect guide's client picker
+     Tabs are links to #claude, #cursor and #vscode, so without JS every panel shows and the links jump to them. With JS one
+     panel shows at a time, the hash remembers the choice (no cookie, no storage), arrow keys move between the tabs, and the
+     old anchors keep working: #step-3 is Claude, #step-1 opens the box for the IT admin. */
   var startPage = document.querySelector('[data-page=start]');
-  if (startPage) {
-    document.documentElement.classList.add('js');
-    var stepBtns = startPage.querySelectorAll('.start-step'), panes = startPage.querySelectorAll('.start-pane');
-    var showStep = function (n) {
-      stepBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-step') === n ? 'true' : 'false'); });
-      panes.forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== n; });
+  var guide = document.querySelector('[data-guide]');
+  if (startPage || guide) document.documentElement.classList.add('js');     // CG1: /mcp/connect's guide too
+  if (guide) {
+    var tabs = Array.prototype.slice.call(guide.querySelectorAll('[role=tab]'));
+    var tabPanels = guide.querySelectorAll('[role=tabpanel]');
+    var clients = tabs.map(function (t) { return t.getAttribute('data-client'); });
+    var current = clients[0];
+    var showClient = function (c, focus) {
+      current = c;
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-client') === c;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      tabPanels.forEach(function (p) { p.hidden = p.getAttribute('data-client') !== c; });
     };
-    stepBtns.forEach(function (b) { b.addEventListener('click', function () { showStep(b.getAttribute('data-step')); if (window.location.hash !== '#step-' + b.getAttribute('data-step')) history.replaceState(null, '', '#step-' + b.getAttribute('data-step')); }); });
-    var fromHash = function () { var m = /^#step-([123])$/.exec(window.location.hash); showStep(m ? m[1] : '1'); return !!m; };
-    fromHash();
-    // n146: a link to #step-N on this page (the "Start with step 1" card) shows that step and scrolls to the steps
-    window.addEventListener('hashchange', function () { if (fromHash()) startPage.querySelector('.start-steps').scrollIntoView({ block: 'start' }); });
+    var fromGuideHash = function () {
+      var h = window.location.hash.slice(1);
+      if (h === 'step-3') h = 'claude';
+      if (clients.indexOf(h) >= 0) { showClient(h); return true; }
+      if (h === 'step-1' || h === 'it-admin') { var it = document.getElementById('it-admin'); if (it) it.open = true; }
+      showClient(current);
+      return false;
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function (e) {
+        e.preventDefault();
+        showClient(t.getAttribute('data-client'));
+        history.replaceState(null, '', '#' + t.getAttribute('data-client'));
+      });
+      t.addEventListener('keydown', function (e) {
+        // CG1: /mcp/connect's list is vertical (aria-orientation), so the up and down arrows move along it too
+        var vert = t.parentNode.getAttribute('aria-orientation') === 'vertical';
+        var next = e.key === 'ArrowRight' || (vert && e.key === 'ArrowDown'), prev = e.key === 'ArrowLeft' || (vert && e.key === 'ArrowUp');
+        var j = next ? i + 1 : prev ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        if (j === null) return;
+        e.preventDefault();
+        j = (j + tabs.length) % tabs.length;
+        showClient(clients[j], true);
+        history.replaceState(null, '', '#' + clients[j]);
+      });
+    });
+    fromGuideHash();
+    window.addEventListener('hashchange', function () {
+      var h = window.location.hash.slice(1);
+      fromGuideHash();
+      var target = document.getElementById(h);
+      if (target && (h === 'step-1' || h === 'it-admin' || h === 'step-3' || clients.indexOf(h) >= 0)) target.scrollIntoView({ block: 'start' });
+    });
   }
 
   /* ------------------------------------------------------------------ partner workspace */
@@ -510,13 +570,23 @@
      On the start page only, and only when a pointer or the focus reaches a link to /check, or when the page has been
      still for a while on a fast connection (navigator.connection says 4g and no data saver; without that API, never).
      Low priority, the same URLs and credentials mode as /check's worker, so the browser's cache (immutable, one year)
-     answers the worker later. Nothing is sent: plain GETs for public files, the bodies are read and dropped. */
+     answers the worker later. Nothing is sent: plain GETs for public files, the bodies are read and dropped.
+     FX1: the still counts only once the page has what it shows. The film under the headline plays on its own and downloads
+     itself (2.3 MB); on a slower line that took longer than the six seconds, so the 14 MB engine started while the film was
+     still coming in, the two shared the line and the page never went quiet (the flaky networkidle in CI, reproduced at
+     3 Mbit/s or less). Now the six seconds start when no film on the page is still fetching (its networkState is not
+     NETWORK_LOADING: buffered, suspended or failed), and then wait for the browser's idle time (at most 2 s more). A
+     visitor who asks for less data (Save-Data, or prefers-reduced-data) gets nothing ahead unless they point at /check. */
   var pre = document.querySelector('[data-check-prefetch]');
   if (pre && window.fetch) {
     var urls = (pre.getAttribute('data-check-prefetch') || '').split(' ').filter(Boolean), fetched = false, still = null;
     var conn = navigator.connection;
+    var lessData = window.matchMedia && window.matchMedia('(prefers-reduced-data: reduce)');
     var saving = function () { return !!(conn && conn.saveData); };
-    var fast = function () { return !!conn && !conn.saveData && conn.effectiveType === '4g'; };
+    var fast = function () { return !!conn && !conn.saveData && conn.effectiveType === '4g' && !(lessData && lessData.matches); };
+    var films = [].slice.call(document.querySelectorAll('video'));
+    var filmsLoading = function () { return films.some(function (v) { return v.networkState === 2; }); };   // HTMLMediaElement.NETWORK_LOADING
+    var idle = function (fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 2000 }); else fn(); };
     var fetchAhead = function () {
       if (fetched || saving()) return;
       fetched = true; clearTimeout(still);
@@ -534,9 +604,18 @@
     var toCheck = function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && /^\/check(?:[?#]|$)/.test(a.getAttribute('href'))) fetchAhead(); };
     document.addEventListener('pointerover', toCheck, { passive: true });
     document.addEventListener('focusin', toCheck);
-    var rest = function () { clearTimeout(still); if (!fetched && fast()) still = setTimeout(fetchAhead, 6000); };
+    var loaded = false;
+    var rest = function () {
+      clearTimeout(still);
+      if (!loaded || fetched || !fast()) return;
+      if (filmsLoading()) { still = setTimeout(rest, 1000); return; }   // look again; 'suspend' below is only the quick way
+      still = setTimeout(function () { idle(function () { if (!filmsLoading()) fetchAhead(); else rest(); }); }, 6000);
+    };
     ['scroll', 'pointermove', 'keydown', 'touchstart'].forEach(function (t) { window.addEventListener(t, rest, { passive: true }); });
-    if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
+    // a film that stops fetching (all of it buffered, the browser suspended it, or it failed) starts the still at once
+    films.forEach(function (v) { ['suspend', 'error', 'abort'].forEach(function (t) { v.addEventListener(t, rest); }); });
+    var start = function () { loaded = true; rest(); };
+    if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
   }
 
   /* ------------------------------------------------------------------ mascot review page */
@@ -597,6 +676,28 @@
     });
   });
 
+  // YT1: the home page's demo film on YouTube. The page has a local poster that links to youtube.com; only a click (a
+  // plain one: a modified click opens the link as usual) puts the youtube-nocookie.com player in its place, so nothing
+  // loads from YouTube before the visitor presses play. The home page's frame-src allows that host and no other.
+  document.querySelectorAll('.demo-yt[data-yt-id]').forEach(function (box) {
+    var id = box.getAttribute('data-yt-id'), link = box.querySelector('.demo-yt-facade');
+    if (!link || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+    link.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1';
+      f.title = box.getAttribute('data-yt-title') || 'Demo film';
+      f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.className = 'demo-yt-player';
+      link.replaceWith(f);
+      f.focus();
+    });
+  });
+
   // n53: /it's print button (the page has a print stylesheet; no PDF is made here)
   document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 
@@ -613,25 +714,66 @@
     kgc.hidden = false;
     document.body.classList.add('has-kgc');
     // n154: the button stays in its corner on every page, and steps aside while it would cover an area marked
-    // data-kgc-avoid (/check's drop area, which fills a phone's width); it comes back once that area has scrolled past
-    var kgcAvoid = document.querySelectorAll('[data-kgc-avoid]');
-    if (kgcAvoid.length) {
-      var kgcTick = 0;
-      var kgcPlace = function () {
-        kgcTick = 0;
-        var b = kgc.getBoundingClientRect(), over = false;
-        if (!b.width) return;
-        Array.prototype.forEach.call(kgcAvoid, function (el) {
-          var r = el.getBoundingClientRect();
-          if (r.width && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) over = true;
-        });
-        kgc.classList.toggle('kgc-aside', over);
-      };
-      var kgcSoon = function () { if (!kgcTick) kgcTick = window.requestAnimationFrame(kgcPlace); };
-      window.addEventListener('scroll', kgcSoon, { passive: true });
-      window.addEventListener('resize', kgcSoon);
-      kgcPlace();
-    }
+    // data-kgc-avoid (/check's drop area, which fills a phone's width); it comes back once that area has scrolled past.
+    // DEMOBTN1: under 720 px, where the page's text runs to the screen's edge, it also steps aside while it would cover
+    // a heading, a line of text, a picture or a control (a link or a control by its whole box, where it takes a tap), so
+    // it never sits over something to read or press; wider, the page has room beside its column and n154 applies. It
+    // stays while it has the focus, so the keyboard reaches it (site.css: stepped aside it is transparent, not removed).
+    var kgcNarrow = window.matchMedia ? window.matchMedia('(max-width: 719px)') : null;
+    var KGC_BOX = 'h1,h2,h3,h4,h5,h6,a[href],button,input,select,textarea,summary,label,[role=button],img,svg,video,canvas,iframe,[data-kgc-avoid]';
+    var KGC_TEXT = 'p,li,dt,dd,th,td,caption,figcaption,blockquote,pre,legend';
+    var KGC_LOOSE = 'div,span,small,strong,em,b,i,code,kbd,mark,time,output';
+    var kgcTick = 0;
+    var kgcMeets = function (b, r) { return r.width > 1 && r.height > 1 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom; };
+    var kgcLines = function (b, node) {               // a text's own line boxes, not the block around it
+      var range = document.createRange();
+      range.selectNodeContents(node);
+      var rs = range.getClientRects();
+      for (var i = 0; i < rs.length; i++) if (kgcMeets(b, rs[i])) return true;
+      return false;
+    };
+    var kgcCovers = function (b) {
+      // not the chat, the header or a decoration; nor what a closed <details> holds (Chromium still gives it a box)
+      var mine = function (el) { return kgc.contains(el) || !!el.closest('.kgc,.site-header,[aria-hidden="true"],details:not([open])>:not(summary)'); };
+      var all = document.querySelectorAll('[data-kgc-avoid]'), i, el;
+      for (i = 0; i < all.length; i++) if (kgcMeets(b, all[i].getBoundingClientRect()) && !all[i].closest('details:not([open])>:not(summary)')) return true;
+      if (!kgcNarrow || !kgcNarrow.matches) return false;
+      all = document.querySelectorAll(KGC_BOX);
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (mine(el)) continue;
+        if (kgcMeets(b, el.getBoundingClientRect())) return true;
+        // a heading's line boxes can reach past its own box (line-height under the font's height): its lines too
+        if (/^H[1-6]$/.test(el.tagName) && kgcLines(b, el)) return true;
+      }
+      all = document.querySelectorAll(KGC_TEXT);
+      for (i = 0; i < all.length; i++) { el = all[i]; if (kgcMeets(b, el.getBoundingClientRect()) && !mine(el) && kgcLines(b, el)) return true; }
+      // text straight in a <div> or a <span> (no paragraph around it): its own lines, not those of what it holds
+      all = document.querySelectorAll(KGC_LOOSE);
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (!kgcMeets(b, el.getBoundingClientRect()) || mine(el)) continue;
+        for (var k = el.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && /\S/.test(k.nodeValue) && kgcLines(b, k)) return true;
+      }
+      return false;
+    };
+    var kgcPlace = function () {
+      kgcTick = 0;
+      var b = kgc.getBoundingClientRect();
+      if (!b.width) return;
+      kgc.classList.toggle('kgc-aside', document.activeElement !== kgc && kgcCovers(b));
+    };
+    var kgcSoon = function () { if (!kgcTick) kgcTick = window.requestAnimationFrame(kgcPlace); };
+    window.addEventListener('scroll', kgcSoon, { passive: true });
+    window.addEventListener('resize', kgcSoon);
+    kgc.addEventListener('focus', kgcSoon);
+    kgc.addEventListener('blur', kgcSoon);
+    if (window.MutationObserver) new MutationObserver(kgcSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    kgcPlace();
+    // SYS1: the layout can still move after this first look (the load event, web fonts), with no scroll or resize to
+    // say so; at the top of a page the button could then sit on a table until the reader scrolled
+    window.addEventListener('load', kgcSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(kgcSoon);
     var kgcState = 0, kgcThen = [];                  // 0 not loaded, 1 loading, 2 loaded, 3 failed
     var kgcLoad = function (then) {
       if (kgcState === 2) { then(true); return; }
@@ -663,7 +805,8 @@
       kgcWasOpen = !!kgcWas && typeof kgcWas === 'object' && kgcWas.open === true && Array.isArray(kgcWas.steps);
     } catch (e) { kgcWasOpen = false; }
     if (kgcWasOpen && !window.matchMedia('(max-width: 560px)').matches) {
-      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc); });
+      starting++;                                    // CL1: a chat restored at start-up is part of the start-up
+      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc, started); else started(); });
     }
   }
 
@@ -792,4 +935,5 @@
   }
 
   window.KrusGraph = { Graph: Graph, loadPlan: loadPlan };
+  started();
 })();

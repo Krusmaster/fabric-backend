@@ -119,7 +119,7 @@ def build(plan, validation: dict, generated_at=None, dialect="tsql") -> list[dic
             continue
         initial = _initial(r)
         sql = evidence.relationship_sql(schema, r.source, list(r.source_cols), r.target, list(r.target_cols), engine,
-                                        blank_is_none=r.rule == "SAP pack",
+                                        blank_is_none=r.rule in ("SAP pack", "SAP DDIC"),
                                         target_unique=evidence.target_key_unique(keys, r.target, list(r.target_cols)),
                                         initial=initial or None)
         add("link", f"rel:{e['source']}.{'+'.join(e['columns'])}>{e['target']}", f"Link {link}: {e['verdict']}.", sql,

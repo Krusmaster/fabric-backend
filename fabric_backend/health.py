@@ -463,14 +463,19 @@ def health_spec(silver_spec: dict, plan_mark: dict, schedule: dict | None = None
 def _read_paths(src: dict, tables) -> dict:
     """n201's read-only sources (a mirrored database) are read by their OneLake path, Tables/<schema>/<table> when it
     holds a Delta log, else Tables/<table> (silver.MIRROR_SOURCE): per table those two names, as delta.`<path>`."""
+    from . import multi_schema
     rf = src.get("read_from") or {}
+    multi = multi_schema.is_multi(src.get("schema"))
     if not rf.get("tables_path"):
-        return {}
+        # MLA: a plan over several schemas of this lakehouse reads each table in its own schema (`sap`.`KNA1`)
+        return {t: [_hq(multi_schema.unflat(src["schema"], t))] for t in tables} if multi else {}
     base = str(rf["tables_path"]).rstrip("/")
     schema = src["schema"] if src.get("schemas_enabled", True) else None
 
     def name(path):
         return "delta.`" + path.replace("`", "``") + "`"
+    if multi:
+        return {t: [name(f"{base}/{'/'.join(multi_schema.unflat(src['schema'], t))}")] for t in tables}
     return {t: ([name(f"{base}/{schema}/{t}")] if schema else []) + [name(f"{base}/{t}")] for t in tables}
 
 
@@ -564,7 +569,7 @@ def drift_cell(d: dict, label: str) -> str:
             "                ALERT_ON, _get_secret))\n"
             "    raise DriftBreaks('The source no longer matches the plan this pipeline was built from, so the run stops before '\n"
             "                      'anything is written: ' + '; '.join(f['why'] for f in breaks) + '. Review the plan again in the '\n"
-            "                      'Krusgraph Model item and Update the pipeline.')")
+            "                      'Krusgraph item and Update the pipeline.')")
 
 
 def _live_by_path(d: dict) -> str:
@@ -667,7 +672,7 @@ def daily_rules(plan, validation: dict, plan_mark: dict, schemas_enabled: bool =
             skipped.append({"id": rid, "why": "not proven: a conditional relationship, not a key join" if "kind" in r else
                             "not proven: not counted"})
             continue
-        sap = r.get("rule") == "SAP pack"
+        sap = r.get("rule") in ("SAP pack", "SAP DDIC")
         initial = initial_columns(r["source"], r["columns"], r["target"]) if sap else []
         rel = evidence.relationship_sql(schema, r["source"], list(r["columns"]), r["target"], list(r["target_columns"]),
                                         DATABRICKS, blank_is_none=sap, target_unique=evidence.target_key_unique(
@@ -737,7 +742,7 @@ _ORDER = {"fail": 0, "warn": 1, "pass": 2}
 
 
 def _iso(v) -> str | None:
-    """checked_at as ISO 8601 in UTC with its Z. W2 (Gustav, 23 November 2026: a check at 21:06 CET read "checked 19:06
+    """checked_at as ISO 8601 in UTC with its Z. W2 (the founder, 23 November 2026: a check at 21:06 CET read "checked 19:06
     UTC"): the check notebook writes UTC (datetime.now(timezone.utc)) and the SQL analytics endpoint returns the column as
     a datetime2 without a zone; without the Z the browser read it as its own local time and shifted it once more."""
     if v is None:
