@@ -3384,8 +3384,10 @@ def _model_tmdl(workspace_id: str, workspace: str, model: str, tmdl, headers: di
     the permission MODEL_READ_SCOPE names. Returns (parts, meta, None), or ({}, {}, the error's JSON) when the model is
     not found or Fabric refuses the read. Shared by compare_semantic_model and directlake_move_draft (MIGDL1)."""
     meta = {"name": model or "(from tmdl)", "read_with": "TMDL files given in `tmdl`; no call to the model"}
+    from . import linear_text as _lt                                      # SEC4a: a size limit on the TMDL text
     if tmdl:
-        return dict(tmdl), meta, None
+        big = _lt.tmdl_too_large(tmdl, True)
+        return ({}, {}, json.dumps(big, indent=2)) if big else (dict(tmdl), meta, None)
     item = {"id": model} if _GUID.match(model.strip()) else find_item_by_name(workspace_id, model, headers, ("SemanticModel",))
     if not item:
         return {}, {}, json.dumps({"error": f"no semantic model named {model!r} in workspace {workspace}", "kind": "not_found",
@@ -3393,7 +3395,9 @@ def _model_tmdl(workspace_id: str, workspace: str, model: str, tmdl, headers: di
     meta = {"name": model, "id": item["id"], "read_with": "Fabric getDefinition (TMDL)", "delegated_scope": MODEL_READ_SCOPE,
             "spec": MODEL_READ_SPEC}
     try:
-        return _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"), meta, None
+        parts = _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL")
+        big = _lt.tmdl_too_large(parts, False)
+        return ({}, {}, json.dumps(big, indent=2)) if big else (parts, meta, None)
     except requests.HTTPError as e:
         status = int(getattr(e.response, "status_code", 0) or 0)
         if status in (401, 403):
