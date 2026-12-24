@@ -3234,6 +3234,112 @@ partner, and Krusgraph takes over from there.
 Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
 trademark of SAP SE in Germany and other countries.*
 
+### When you do not need {{PRODUCT}}
+
+{{PRODUCT}} works out how the tables of a source relate, names the rule behind each key and relationship, counts them
+against the rows when you ask, and builds Fabric items from the plan you reviewed. That is work for a certain kind of
+source. For other sources and other needs something you already have is enough, and this page lists those cases. Each
+case says what to use instead, what {{PRODUCT}} would add if you used it anyway, and how to tell which case you are in.
+
+How this page was written: the other tools are named as alternatives with a link to their own documentation, and
+nothing is claimed about how well they do their work. What they are and what they need is on the linked page, read
+24 December 2026. None of the pairings below was run by us in a customer's tenant. What {{PRODUCT}} does is described
+on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and, item by item, under
+[Choosing what to build](/docs/items).
+
+#### A reviewed semantic model already exists
+
+- **Use instead:** the model you have. Reports, Excel and agents can read it as it is, and an ontology (preview) can be
+  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate)
+  (Learn, read 24 December 2026), which says the relationship types follow the relationships defined in the model.
+- **What {{PRODUCT}} would add:** little. `compare_semantic_model` checks the model's relationships against a plan of
+  the same source and lists where they differ, which is a second opinion and not a requirement.
+- **How to tell:** somebody can say who went through the model's relationships and when, and the totals in its reports
+  agree with the source system.
+
+#### The keys are already declared, and you trust them
+
+- **Use instead:** the declared keys. A Fabric warehouse and a SQL analytics endpoint can carry primary and foreign
+  keys: [Primary, foreign, and unique keys](https://learn.microsoft.com/fabric/data-warehouse/table-constraints)
+  (Learn, read 24 December 2026). Tools that read declared keys can then follow them directly.
+- **What {{PRODUCT}} would add:** it reads declared keys first and they always win over a name rule (rules K0 and R0),
+  so the plan would repeat what you have. The one addition is the count: the same Learn page says these constraints are
+  supported only as `NOT ENFORCED`, so a declared key can still hold duplicates, and `validate_plan` counts that.
+- **How to tell:** the keys are in the table definitions, someone keeps them when tables change, and the load that
+  fills the tables checks them.
+
+#### A handful of tables you know by heart
+
+- **Use instead:** your own hands. Draw the relationships in Power BI
+  ([Create and manage relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships),
+  Learn, read 24 December 2026) or write the joins in SQL.
+- **What {{PRODUCT}} would add:** a count of the keys and references you already believe in, and the same definition
+  as several items. A plan for five tables tells its owner nothing new about how they connect.
+- **How to tell:** you can write the joins down from memory, and nobody else has to take over the reasoning behind
+  them.
+
+#### You want an answer, not an item
+
+- **Use instead:** a query. The SQL analytics endpoint and the warehouse answer T-SQL
+  ([Query the warehouse or SQL analytics endpoint](https://learn.microsoft.com/fabric/data-warehouse/query-warehouse),
+  Learn, read 24 December 2026); a notebook or a report you already have does the same job.
+- **What {{PRODUCT}} would add:** `join_path` says how two tables connect and gives the SQL, and `validate_plan` counts
+  the keys and references that join rests on, both without creating anything. An API, a model or a view is something to own
+  afterwards, and for one figure that is more than the question needs.
+- **How to tell:** the question will not come back next month, and nobody else needs the same figure.
+
+#### A one-off question to Copilot or a chat assistant
+
+- **Use instead:** the assistant you have, on the model or data that exists.
+  [Copilot in Fabric](https://learn.microsoft.com/fabric/fundamentals/copilot-fabric-overview) and
+  [Copilot for Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-introduction) are described on
+  Learn (read 24 December 2026), with what each needs.
+- **What {{PRODUCT}} would add:** nothing to the question itself. {{PRODUCT}} is the step before: a model whose keys
+  and relationships each have a rule and a count. If such a model already exists, ask the assistant; how an assistant
+  answers on a model built by {{PRODUCT}} has not been tried by us ([Ask from Copilot](/docs/get-started/ask-from-copilot)).
+- **How to tell:** the answer is read once by someone who would notice if it were wrong, and no report or decision is
+  built on it.
+
+#### You already write Python in a notebook
+
+- **Use instead:** semantic link, Microsoft's Python library for Fabric notebooks
+  ([What is semantic link?](https://learn.microsoft.com/fabric/data-science/semantic-link-overview); the tutorial
+  [Discover relationships using semantic link](https://learn.microsoft.com/fabric/data-science/tutorial-relationships-detection)
+  shows its functions for proposing relationships and listing the values that break them; Learn, read
+  24 December 2026).
+- **What {{PRODUCT}} would add:** keys and relationships that span several columns (SAP-shaped tables), the name of the
+  rule on every proposal, and the build from the plan afterwards, without a notebook. The two use different methods and
+  can propose different links; {{PRODUCT}}'s rules miss some, and [the scores page](/scores) lists what they find, get
+  wrong and miss on schemas with known answers.
+- **How to tell:** the team works in notebooks already, and what you want is a table of proposed links to read, not
+  items built from them.
+
+#### An agent should carry out work you have already designed
+
+- **Use instead:** Microsoft's own MCP servers for Fabric and Power BI, which manage workspaces and items, read files
+  and run queries, for example the [local Fabric MCP server](https://learn.microsoft.com/fabric/onelake/onelake-local-mcp)
+  (Learn, read 24 December 2026). The others are listed on
+  [With Microsoft's Fabric MCP servers](/docs/reference/with-microsoft-s-fabric-mcp-servers).
+- **What {{PRODUCT}} would add:** the plan, when there is none: how the tables relate, with a rule and a count. Both
+  can be added to the same client, and the page above describes a usual division of work. {{PRODUCT}} is not a tool
+  for day-to-day operations on a workspace, and none of its tools deletes an item.
+- **How to tell:** you already know how the tables relate and which items you want, and the open task is doing it.
+
+#### When {{PRODUCT}} helps
+
+- **Many tables and no declared keys.** A lakehouse filled from a source system can hold hundreds of tables with no
+  key in any definition. {{PRODUCT}} proposes keys and relationships by fixed rules and reports an ambiguous column
+  instead of guessing.
+- **You have to show why each link is there.** Every key and relationship carries the rule that produced it, and
+  `validate_plan` counts it against the rows, so a reviewer reads a rule and a number, not a judgement. The count is a
+  step you run: `create_backend` does not run it for you.
+- **Several items should come from one reviewed plan.** The API for GraphQL, the semantic model, the views and the
+  other items on [Choosing what to build](/docs/items) are built from the same plan, each with a dry run first and
+  nothing deleted.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft. Microsoft, Microsoft Fabric,
+Fabric IQ, Power BI and Microsoft Copilot are trademarks of the Microsoft group of companies.*
+
 ## Check
 
 How a plan is made, how to read it, how to check it against the rows before anything is built, how to keep the review, and the fixes proposed for what the check finds.
@@ -4176,6 +4282,9 @@ their own documentation and nothing is claimed about how well they do it. How th
 worked out is on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and
 [How {{PRODUCT}} uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), with the formulas on
 [The mathematics](/docs/concepts/mathematics), and is not repeated here.
+
+**Before any of them:** for some sources and needs nothing here has to be built, and something you already have is
+enough. Those cases are on [When you do not need {{PRODUCT}}](/docs/concepts/when-you-do-not-need-krusgraph).
 
 **Need by need**
 

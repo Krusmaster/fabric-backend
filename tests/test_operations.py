@@ -623,6 +623,7 @@ def test_links_are_built_from_the_host_not_by_splitting_on_mcp(monkeypatch):
     monkeypatch.setenv("MCP_PUBLIC_URL", "https://mcp.example.com/mcp")
     monkeypatch.delenv("KRUSGRAPH_UPGRADE_URL", raising=False)
     assert entitlements.upgrade_url() == "https://mcp.example.com/pricing"
-    assert errors.docs_url("first-time-errors") == "https://mcp.example.com/docs#first-time-errors"
+    assert errors.docs_url("first-time-errors") == "https://mcp.example.com/docs/get-started/first-time-errors"   # ONB2 (K5)
+    assert errors.docs_url("test-status") == "https://mcp.example.com/docs#test-status"
     monkeypatch.delenv("MCP_PUBLIC_URL")
     assert errors.site_origin() == "https://krusgraph.com"

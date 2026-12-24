@@ -666,6 +666,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
 
+## The docs page "When you do not need Krusgraph" (NOTNEED1, 24 December 2026)
+
+Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls nothing in Fabric. The alternatives it names (a model generated into an ontology, declared keys in a warehouse, Copilot in Fabric and Power BI, semantic link, Microsoft's MCP servers) are linked to Microsoft Learn as read on 24 December 2026 and none of them was run by us in a tenant, alone or next to Krusgraph.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -902,3 +906,5 @@ ONB1 (24 December 2026): the way in for a new user in the docs (the overview's "
 errors) is documentation only, with no change to any tool's behaviour. Nothing in it was run in Fabric or in an AI
 client: the error kinds and their hints are read from `fabric_backend/errors.py`, the sample from
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
+
+ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
