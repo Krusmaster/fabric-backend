@@ -29,9 +29,48 @@ Source: the [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fund
 updated 25 November 2026) says "Binary and GUID semantic types are also unsupported. You must convert these data types
 into strings or other supported data types." Fabric's create refuses a binary column with HTTP 400 ("Column '...' with
 binary data type is not allowed in Direct Lake table '...'"). Learn says to convert; Krusgraph leaves the column out and
-says so, because turning the bytes into text (a file name or a URL in a gold view) is a decision about the data. GUID is
-not changed: a Delta table has no GUID type, so such a column reaches the model as a string. Not run in Fabric yet
-([LIVE-TEST.md](LIVE-TEST.md)).
+says so, because turning the bytes into text (a file name or a URL in a gold view) is a decision about the data. GUID
+columns are the next section's. Not run in Fabric yet ([LIVE-TEST.md](LIVE-TEST.md)).
+
+## GUID (uniqueidentifier) columns
+
+*Round GUID1, 23 December 2026. Leaving them out of a model on the source tables is a fix, always on; keeping them as
+text through the silver layer, the gold views and create_views is behind the operator switch `KRUSGRAPH_GUID1` (off by
+default; off, the silver notebook and the views are as before). Unit-tested and run on a local PySpark 3.5.3; not run in
+Fabric yet ([LIVE-TEST.md](LIVE-TEST.md)).*
+
+What Learn says (read on 23 December 2026):
+
+- [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview) (updated
+  17 December 2026), for Direct Lake on OneLake and on SQL alike: "Binary and GUID semantic types are also unsupported.
+  You must convert these data types into strings or other supported data types."
+- [Data types in Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types) (updated
+  1 December 2026): "The uniqueidentifier data type is a T-SQL data type without a matching data type in Delta Parquet.
+  As a result, it's stored as a binary type." Reading it in the lakehouse "displays a binary representation of the
+  original values". The same page maps Delta types to the SQL analytics endpoint with no uniqueidentifier, so a
+  lakehouse shows a string GUID as `varchar` (nothing to do) and a binary one as `varbinary` (BIN1 leaves it out).
+- The mirroring limitation pages for SQL database in Fabric and Azure SQL Database list no uniqueidentifier limitation
+  and do not say which Delta type it is mirrored as. Krusgraph reads a SQL database through the database itself, where
+  the type is uniqueidentifier, so it is treated like a warehouse's.
+
+What each path does now (`fabric_backend/guid_columns.py`):
+
+| Path into the model | GUID1 off (default) | `KRUSGRAPH_GUID1=1` |
+| --- | --- | --- |
+| Model on the source tables (warehouse, SQL database, a view of create_views) | Column left out, with its keys and relationships; `summary.guid_columns_left_out` and a line under Decisions to check | The same: Direct Lake reads the Delta table as it is, so nothing in the model can convert it |
+| Silver notebook | As before (Spark copies the 16 bytes) | Each uniqueidentifier column Spark reads as binary becomes its 36-character text; one already text is left as it is |
+| Model on the pipeline's silver tables or on the gold views | Column left out | Kept as a string with its keys and relationships; `summary.guid_columns_as_text` says why |
+| create_views (T-SQL) | As before | `CAST(<column> AS varchar(36))` in the select list; the joins stay on the columns as they are |
+
+Both sides of a link are converted the same way, so a key and the references to it still match as strings, and the
+reference checks of the silver notebook still find each parent. The text uses SQL Server's byte order (the first three
+groups little-endian), the order of `CAST(uniqueidentifier AS binary(16))`. Learn does not say which order a warehouse
+writes to Delta; a live test compares one value with the warehouse's own text. A model on silver tables written before
+the switch was turned on still reads binary: run the silver notebook again first.
+
+An ontology needs no change: [Bind data](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-bind-data)
+(updated 17 November 2026) lists `binary` among the lakehouse types that bind to a `string` property, so
+`ontology.py` and `shared_ontology.py` binding a binary column as string follows Learn.
 
 ## Pictures in binary columns as image columns
 

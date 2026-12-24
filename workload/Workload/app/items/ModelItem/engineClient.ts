@@ -734,7 +734,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle" | "cleanup";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle" | "cleanup" | "scan";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1281,6 +1281,24 @@ export function cleanup<T>(workloadClient: WorkloadClientAPI, body: Record<strin
   return call<T>(workloadClient, "cleanup", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
+/** PRESCAN1: the names pass's answer (POST /workload/v1/scan, fabric_backend/prescan.py). `scan` is what the item keeps
+ * as scan.json; `hidden` counts saved sources this sign-in cannot list, which are left out. */
+export interface ScanAnswer {
+  scan: import("./ModelItemDefinition").ScanFile;
+  hidden: number;
+  read: number;
+  tables: number;
+  sources_listed: number;
+  note: string;
+}
+
+/** PRESCAN1: the names pass over the item's own workspace (read true), or the saved scan.json shown again for the sources
+ * this sign-in can list (read false). Only metadata is read; nothing is written to Fabric. */
+export function scan(workloadClient: WorkloadClientAPI, body: { workspace: string; item_id?: string; read: boolean; resume_from?: number;
+  previous?: import("./ModelItemDefinition").ScanFile | null }, opts: CallOptions = {}, fetchImpl?: Fetch): Promise<ScanAnswer> {
+  return call<ScanAnswer>(workloadClient, "scan", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
 /** n213: the organisation's trial or subscription (POST /workload/v1/access, fabric_backend/billing.py). Opening the item
  * calls it, which is also what starts the 30-day trial. `words` is the one quiet line ("" when there is nothing to say). */
 export interface AccessAnswer {
@@ -1292,6 +1310,8 @@ export interface AccessAnswer {
   notice?: string;
   /** SWV1: present only while the engine's Clean up view is on; `apply` says whether it may switch schedules */
   cleanup?: { apply: boolean };
+  /** PRESCAN1: present only while the engine's KRUSGRAPH_PRESCAN is on: the names pass and its first screen */
+  prescan?: { max_sources: number; max_tables: number };
 }
 
 export async function access(workloadClient: WorkloadClientAPI, fetchImpl?: Fetch): Promise<AccessAnswer | null> {

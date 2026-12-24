@@ -49,6 +49,7 @@ from . import multi_schema as _multi_schema  # SM5: a plan over several schemas 
 from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
 from . import combine as _combine  # SM7: several sources in one data product, matched by rules with counts
 from . import domains as _domains
+from . import product_about as _product_about  # DPO1: the owner's About section in a data agent's instructions
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
@@ -4956,6 +4957,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         if at is not info:
             reads = {**at, "item_kind": "Lakehouse"}
     spec = _data_agent.draft(p, reads, name, schema, show_personal_data, counted, layers=layers)
+    spec = _product_about.with_agent(spec)            # DPO1: the owner's About section, when the workload's call carries one
     if reads is not info:                             # the source's tables are not in that lakehouse: no fallback to them
         spec["layers"] = [x for x in spec["layers"] if x["layer"] != "source"]
     traced = None
