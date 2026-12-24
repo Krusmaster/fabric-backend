@@ -845,3 +845,9 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+## FK1: keys for the data agent (24 December 2026)
+
+Not run in Fabric: the `keys_for_agent` draft of `create_data_agent` (validate=true, `KRUSGRAPH_FK1`). Krusgraph runs none of its
+statements; nobody has yet run the script in a warehouse or on a SQL analytics endpoint, tried a nullable key column,
+or checked the `sys.key_constraints` and `sys.foreign_keys` guards there (docs/CONSTRAINTS.md).
