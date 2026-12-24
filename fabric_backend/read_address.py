@@ -237,8 +237,11 @@ def make(main):
     from mcp.types import CallToolResult, TextContent
 
     low = main._lowlevel_server
-    read = MCPServer(NAME, title=TITLE, version=low.version, instructions=INSTRUCTIONS,
-                     extensions=getattr(low, "extensions", None) or None)
+    read = MCPServer(NAME, title=TITLE, version=low.version, instructions=INSTRUCTIONS)
+    # DEPLOY2: the low-level server's `extensions` is the advertised {identifier: settings} map, not the Extension
+    # objects MCPServer(extensions=...) takes; passing it made the start fail with KRUSGRAPH_MCP_APPS=1 (production).
+    # The extension's tools and resources are /mcp's own managers, shared below, so only the advertisement is copied.
+    read._lowlevel_server.extensions.update(getattr(low, "extensions", None) or {})
     read._tool_manager = main._tool_manager
     _HOSTED.update({t.name: t.annotations for t in main._tool_manager.list_tools()})
     read._prompt_manager = main._prompt_manager

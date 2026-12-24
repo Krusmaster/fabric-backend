@@ -61,6 +61,7 @@ from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
 from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
+from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -3383,8 +3384,10 @@ def _model_tmdl(workspace_id: str, workspace: str, model: str, tmdl, headers: di
     the permission MODEL_READ_SCOPE names. Returns (parts, meta, None), or ({}, {}, the error's JSON) when the model is
     not found or Fabric refuses the read. Shared by compare_semantic_model and directlake_move_draft (MIGDL1)."""
     meta = {"name": model or "(from tmdl)", "read_with": "TMDL files given in `tmdl`; no call to the model"}
+    from . import linear_text as _lt                                      # SEC4a: a size limit on the TMDL text
     if tmdl:
-        return dict(tmdl), meta, None
+        big = _lt.tmdl_too_large(tmdl, True)
+        return ({}, {}, json.dumps(big, indent=2)) if big else (dict(tmdl), meta, None)
     item = {"id": model} if _GUID.match(model.strip()) else find_item_by_name(workspace_id, model, headers, ("SemanticModel",))
     if not item:
         return {}, {}, json.dumps({"error": f"no semantic model named {model!r} in workspace {workspace}", "kind": "not_found",
@@ -3392,7 +3395,9 @@ def _model_tmdl(workspace_id: str, workspace: str, model: str, tmdl, headers: di
     meta = {"name": model, "id": item["id"], "read_with": "Fabric getDefinition (TMDL)", "delegated_scope": MODEL_READ_SCOPE,
             "spec": MODEL_READ_SPEC}
     try:
-        return _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"), meta, None
+        parts = _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL")
+        big = _lt.tmdl_too_large(parts, False)
+        return ({}, {}, json.dumps(big, indent=2)) if big else (parts, meta, None)
     except requests.HTTPError as e:
         status = int(getattr(e.response, "status_code", 0) or 0)
         if status in (401, 403):
@@ -3538,9 +3543,12 @@ def analyze_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema
     keep = _compact.match_tables(p.schema, tables)
     out = _graphs.analyze(p)
     out["summary"] = p.summary().splitlines()[0] + "; " + out["summary"]
-    if _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary":
-        return _bounded(_compact.analysis_summary(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _bounded(_compact.analysis_filtered(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    short = _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary"
+    body = _compact.analysis_summary(out, keep) if short else _compact.analysis_filtered(out, keep)
+    from . import critical as _critical
+    if _critical.enabled():                                    # GRAPH2d: bearing tables and links (KRUSGRAPH_CRITICAL_TABLES)
+        body["critical"] = _critical.analyze(p, out["roles"], keep=keep, summary=short)
+    return _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @mcp.tool(title="Suggest missing relationships, checked against the data", annotations=RO)
@@ -4973,12 +4981,13 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     from . import privacy as _privacy
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    counted = None
+    counted, counted_at = None, ""
     if validate:                                                       # n130: only joins counted here are called safe
         _s, execute = _connected(workspace, source, schema, ctx)
         schema = _s.schema                                   # n175: the name the metadata returns
         try:
             counted = _evidence.validate(p, execute, max_items=200)
+            counted_at = _key_constraints.now() if _key_constraints.on() else ""   # FK1: the time of the count
         finally:
             getattr(execute, "close", lambda: None)()
     if layer not in ("source", "silver", "gold"):
@@ -5063,6 +5072,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     elif flagged:
         out["personal_data"] = {"included": [f"{x['table']}.{x['column']} ({x['rule']}: {x['what']})" for x in flagged],
                                 "notice": _privacy.notice(flagged, shown=True)}
+    if _key_constraints.on():                                          # FK1: keys for the data agent, a draft (KRUSGRAPH_FK1)
+        out["keys_for_agent"] = _key_constraints.draft(p, counted, info.get("item_kind", ""), counted_at)
     if test_questions:                                                 # n131: counts only, then questions without values
         from . import agent_tests as _agent_tests
         s, execute = _connected(workspace, source, schema, ctx)
@@ -7435,6 +7446,12 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
         item = _resolve_source(workspace_id, source, headers)
         tables = [t.name for t in s]
         edges, skipped = _lineage_edges(workspace_id, item, schema, set(tables), headers, execute=execute)
+        from . import critical as _critical
+        bearing = None
+        if _critical.enabled() and format != "openlineage":    # GRAPH2d: what the schema graph loses (KRUSGRAPH_CRITICAL_TABLES)
+            cp = _hosted_plan(s, None, None, execute)
+            bearing = (_critical.table_impact(cp, table) if table
+                       else _critical.analyze(cp, keep=None, summary=True))
         if format == "openlineage":                                         # n125: the graph as OpenLineage events
             from datetime import datetime, timezone
             from . import openlineage as _ol
@@ -7448,6 +7465,10 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
     out = _lineage.graph(item, schema, tables, edges, skipped)
     if table:
         out["impact"] = _lineage.impact(out, table)
+        if bearing is not None and "error" not in out["impact"]:
+            out["impact"]["schema_graph"] = bearing
+    elif bearing is not None:
+        out["critical"] = bearing
     return json.dumps(out, indent=2, default=str)
 
 
