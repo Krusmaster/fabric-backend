@@ -262,6 +262,7 @@ def _directory_on(url: str | None = None) -> bool:
 
 
 from .start_guide import CLAUDE_PATH  # noqa: E402  (CN1: the menu path in Claude; /start, the docs, the home page, llms.txt)
+from . import math_render  # noqa: E402  (MATH1: typeset formulas on the docs pages)
 CLAUDE_STEP = "keep “Register automatically” selected (no client ID or secret), add it, then sign in with Microsoft now"
 
 
@@ -1469,13 +1470,14 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
     n86b: the Markdown between `<!-- figure:NAME -->` and `<!-- /figure -->` is rendered as usual and handed to
     figures[NAME], which returns the HTML for that place (the Concepts pages' HTML and SVG); without it, as usual."""
     def inline(s: str) -> str:
+        s, maths = math_render.protect_inline(s)                         # MATH1: $...$ typeset, untouched by the rules below
         s = html.escape(s, quote=False)
         s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
         s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         s = re.sub(r"\[([^\]]+)\]\(((?:https?://|/|mailto:|#)[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}"{NEW_TAB if m.group(2).startswith(DEMO_APP_URL) else ""}>{m.group(1)}</a>', s)
         s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', s)   # DOCS4: not a closing ; : ! ?
-        return s
+        return math_render.restore(s, maths) if maths else s
 
     out, para, i = [], [], 0
     lines = md.splitlines()
@@ -1532,6 +1534,12 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
                 paras.append(" ".join(cur))
             out.append("<blockquote>" + "".join(f'<p class="quote-by">{inline(x)}</p>' if x.startswith("— ") else f"<p>{inline(x)}</p>"
                                                 for x in paras) + "</blockquote>"); continue
+        if ln.strip() == math_render.DISPLAY:                                # MATH1: a display formula, $$ ... $$
+            flush(); i += 1; tex = []
+            while i < len(lines) and lines[i].strip() != math_render.DISPLAY:
+                tex.append(lines[i]); i += 1
+            i += 1
+            out.append(math_render.display_block("\n".join(tex))); continue
         if ln.startswith("```"):
             flush(); i += 1; code = []
             while i < len(lines) and not lines[i].startswith("```"):
@@ -2337,6 +2345,16 @@ def _tool_statuses(md: str) -> str:
               .replace("{{FIRST_RUN_STEPS}}", str(ts.FIRST_RUN_STEPS)).replace("{{OVERVIEW_TABLE}}", ts.overview_md(_registration_on())))
 
 
+ALGORITHMS_START = "<!-- site:start -->"
+
+
+def algorithms_md() -> str:
+    """MATH1: the mathematics page's text from page_templates/ALGORITHMS.md (one source, which GitHub renders with its
+    formulas too): what follows the site marker, with each "## " section as a "#### " part of the docs page."""
+    text = _read("ALGORITHMS.md").split(ALGORITHMS_START, 1)[1].strip("\n")
+    return re.sub(r"^## ", "#### ", text, flags=re.M)
+
+
 def docs_md() -> str:
     from . import concepts
     md = _read("DOCS.md").replace("{{WHICH_KRUSGRAPH}}", _offering().decide_md())   # n188: first on the docs start page
@@ -2344,6 +2362,7 @@ def docs_md() -> str:
     md = md.replace("{{CLAIMS_INTRO}}", claims.INTRO).replace("{{CLAIMS_TABLE}}", claims.markdown())
     from . import why                                                        # W8: /docs/why-krusgraph, one source with the home page
     md = md.replace("{{WHY_POINTS}}", why.markdown())
+    md = md.replace("{{ALGORITHMS}}", algorithms_md())                       # MATH1: the formulas under each algorithm
     from . import answer_pages                                               # AI1: "Krusgraph in brief", from tool_status
     if "{{FACTS}}" in md:
         md = md.replace("{{FACTS}}", answer_pages.facts_md(_vars(), site_url(), _registration_on()))
@@ -2606,6 +2625,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
                    # SR1: a short address that stays when the title is reworded
                    "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
+                   # MATH1: a short address that stays when the title is reworded
+                   "the-mathematics-behind-the-rules-and-checks": "/docs/concepts/mathematics",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
                    **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
                        ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
@@ -3195,6 +3216,8 @@ def docs_page_html(path: str) -> str:
     if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
+    if 'class="math-display"' in body or 'class="katex"' in body:           # MATH1: the typeset formulas' styles, on their page only
+        head += "".join(f'<link rel="stylesheet" href="{css}?v={_vars()["ASSET_V"]}">' for css in math_render.STYLESHEETS)
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 
 

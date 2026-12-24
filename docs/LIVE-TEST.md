@@ -136,6 +136,12 @@ POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
 
+SEC4a (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with the server's default limits, that opening an item, Review, Check, a dry run and a Create of four or more outputs run with no "Too many" answer; and that `directlake_move_draft` and `compare_semantic_model` on a large real model's TMDL answer as before. Not seen: the limits with two engine replicas (each counts its own), and how the editor words a 429 answer for a step.
+
+GUID2 (24 December 2026, unit-tested on SQLite only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_GUID2=1` on the server, on a lakehouse or warehouse whose customer table has a `uniqueidentifier` column named after the table (`customer_guid`) next to a number column K2 also takes (`customer_no`), and whose order table holds the same GUID column: that `plan_backend` keys the customer table by the GUID column (step "K2 GUID tie-break" in `guid_keys`), plans the order table's GUID column to it, and that `validate_plan` counts the GUID key and the link on the SQL endpoint as it counts any other; that a GUID landed as text (`varchar(36)`) is linked the same way; and with the switch off, that nothing changes. Not seen: how the SQL endpoint compares a `uniqueidentifier` column with a text column holding the same GUID in upper case.
+
+GRAPH2a (24 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_JOIN_TREE=1` on the server): to confirm from an MCP client against a lakehouse with synthetic data that `join_path` lists `tables` in its parameters only with the switch on, that `join_path` with `start="customers"`, `end="products"` and `tables=["categories"]` answers with the tree, the grain `order_items` and SQL that the SQL analytics endpoint accepts, and that an answer for two tables is the same as with the switch off. Not seen: how the SQL runs on large tables, and the answer size on a source with hundreds of tables.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
@@ -853,3 +859,29 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+## REG1: the server card's address (24 December 2026)
+
+`KRUSGRAPH_CARD_CONNECT_URL=1` touches no Fabric API, so there is nothing to run in Fabric. Not run on krusgraph.com:
+the switch is off there, and no MCP client has been tried against a card that names `/mcp/connect`. The registry publish
+of 0.8.1 is the founder's step and has not been run.
+
+## FK1: keys for the data agent (24 December 2026)
+
+Not run in Fabric: the `keys_for_agent` draft of `create_data_agent` (validate=true, `KRUSGRAPH_FK1`). Krusgraph runs none of its
+statements; nobody has yet run the script in a warehouse or on a SQL analytics endpoint, tried a nullable key column,
+or checked the `sys.key_constraints` and `sys.foreign_keys` guards there (docs/CONSTRAINTS.md).
+
+## GRAPH2d: bearing tables and links (24 December 2026)
+
+Not run in Fabric. `analyze_schema` and `lineage` with `KRUSGRAPH_CRITICAL_TABLES` on (bearing tables, bearing links,
+blocks with a cycle, the fact × dimension matrix; `lineage` with `table` adds `impact.schema_graph`) are unit-tested on
+synthetic plans and the shop sample only (`tests/test_graph2d_critical.py`). To try: switch it on, then *"Read demo_lh,
+schema shop, as a graph"* and *"What builds on orders in demo_lh, schema shop?"*; expected with R5's `ship_to_id`: 4
+bearing tables, 4 bearing links, one block {addresses, customers, orders}, and orders and order_items reaching customers
+by 2 paths each.
+
+MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/ALGORITHMS.md`, on the site at
+/docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
+recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
+Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).

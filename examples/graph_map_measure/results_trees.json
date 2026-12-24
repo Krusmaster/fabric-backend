@@ -1,0 +1,802 @@
+{
+ "round": "GRAPH2a",
+ "model": null,
+ "questions": 16,
+ "matches": {
+  "tree": 15,
+  "grain": 15,
+  "fan_out": 15
+ },
+ "misses": [
+  "shop-t03"
+ ],
+ "per_question": [
+  {
+   "id": "shop-t01",
+   "schema": "shop",
+   "tables": [
+    "customers",
+    "products",
+    "categories"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 5.0,
+   "links": 4,
+   "reads": "order_items.order_id = orders.order_id; order_items.product_id = products.product_id; orders.customer_id = customers.customer_id; products.category_id = categories.id",
+   "grain": "order_items",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3722,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "shop-t02",
+   "schema": "shop",
+   "tables": [
+    "orders",
+    "products",
+    "categories"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 3.75,
+   "links": 3,
+   "reads": "order_items.order_id = orders.order_id; order_items.product_id = products.product_id; products.category_id = categories.id",
+   "grain": "order_items",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3318,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "shop-t03",
+   "schema": "shop",
+   "tables": [
+    "addresses",
+    "orders",
+    "products"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 4.5,
+   "links": 3,
+   "reads": "order_items.order_id = orders.order_id; order_items.product_id = products.product_id; orders.ship_to_id = addresses.address_id",
+   "grain": "order_items",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3337,
+   "match": {
+    "tree": false,
+    "grain": false,
+    "fan_out": false
+   }
+  },
+  {
+   "id": "shop-t04",
+   "schema": "shop",
+   "tables": [
+    "audit_log",
+    "orders",
+    "customers"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 2.5,
+   "links": 2,
+   "reads": "audit_log.customer_id = customers.customer_id; customers.customer_id = orders.customer_id",
+   "grain": null,
+   "fan_out": [
+    "customers"
+   ],
+   "ties": 0,
+   "choose": false,
+   "chars": 3177,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "shop-t05",
+   "schema": "shop",
+   "tables": [
+    "order_items",
+    "customers",
+    "categories"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 5.0,
+   "links": 4,
+   "reads": "order_items.order_id = orders.order_id; order_items.product_id = products.product_id; orders.customer_id = customers.customer_id; products.category_id = categories.id",
+   "grain": "order_items",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3769,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "shop-t06",
+   "schema": "shop",
+   "tables": [
+    "addresses",
+    "orders",
+    "products"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 4.5,
+   "links": 3,
+   "reads": "order_items.order_id = orders.order_id; order_items.product_id = products.product_id; orders.ship_to_id = addresses.address_id",
+   "grain": "order_items",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3337,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "mill-t01",
+   "schema": "mill",
+   "tables": [
+    "sales_orders",
+    "items",
+    "work_centers"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 3.75,
+   "links": 3,
+   "reads": "production_orders.item_id = items.item_id; production_orders.sales_order_id = sales_orders.sales_order_id; production_orders.work_center_code = work_centers.work_center_code",
+   "grain": "production_orders",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 4253,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "mill-t02",
+   "schema": "mill",
+   "tables": [
+    "purchase_orders",
+    "items",
+    "suppliers"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 2.5,
+   "links": 2,
+   "reads": "purchase_orders.supplier_id = suppliers.supplier_id; suppliers.supplier_id = items.supplier_id",
+   "grain": null,
+   "fan_out": [
+    "suppliers"
+   ],
+   "ties": 0,
+   "choose": false,
+   "chars": 3920,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "mill-t03",
+   "schema": "mill",
+   "tables": [
+    "machine_events",
+    "production_orders",
+    "items"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 3.75,
+   "links": 3,
+   "reads": "machine_events.work_center_code = work_centers.work_center_code; work_centers.work_center_code = production_orders.work_center_code; production_orders.item_id = items.item_id",
+   "grain": null,
+   "fan_out": [
+    "work_centers"
+   ],
+   "ties": 0,
+   "choose": false,
+   "chars": 5356,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "mill-t04",
+   "schema": "mill",
+   "tables": [
+    "bill_of_materials",
+    "suppliers",
+    "items"
+   ],
+   "role": "component",
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 3.25,
+   "links": 2,
+   "reads": "bill_of_materials.component_item_id = items.item_id; items.supplier_id = suppliers.supplier_id",
+   "grain": "bill_of_materials",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3766,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "mill-t05",
+   "schema": "mill",
+   "tables": [
+    "sales_order_lines",
+    "customers",
+    "suppliers"
+   ],
+   "role": "bill to",
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 5.75,
+   "links": 4,
+   "reads": "sales_order_lines.item_id = items.item_id; sales_order_lines.sales_order_id = sales_orders.sales_order_id; items.supplier_id = suppliers.supplier_id; sales_orders.bill_to_customer_id = customers.customer_id",
+   "grain": "sales_order_lines",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 4633,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "sap-t01",
+   "schema": "sap",
+   "tables": [
+    "sap_vbap",
+    "sap_vbak",
+    "sap_kna1",
+    "sap_mara"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 6.0,
+   "links": 3,
+   "reads": "sap_vbap.MATNR = sap_mara.MATNR; sap_vbap.VBELN = sap_vbak.VBELN; sap_vbak.KUNNR = sap_kna1.KUNNR (sold_to)",
+   "grain": "sap_vbap",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 4345,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "sap-t02",
+   "schema": "sap",
+   "tables": [
+    "sap_vbrp",
+    "sap_vbrk",
+    "sap_mara"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 4.0,
+   "links": 2,
+   "reads": "sap_vbrp.MATNR = sap_mara.MATNR; sap_vbrp.VBELN = sap_vbrk.VBELN",
+   "grain": "sap_vbrp",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3379,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "sap-t03",
+   "schema": "sap",
+   "tables": [
+    "sap_vbep",
+    "sap_vbak",
+    "sap_mara"
+   ],
+   "role": null,
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 6.0,
+   "links": 3,
+   "reads": "sap_vbep.VBELN+POSNR = sap_vbap.VBELN+POSNR; sap_vbap.MATNR = sap_mara.MATNR; sap_vbap.VBELN = sap_vbak.VBELN",
+   "grain": "sap_vbep",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 4124,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "sap-t04",
+   "schema": "sap",
+   "tables": [
+    "sap_vbrp",
+    "sap_kna1",
+    "sap_mara"
+   ],
+   "role": "payer",
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 6.0,
+   "links": 3,
+   "reads": "sap_vbrp.MATNR = sap_mara.MATNR; sap_vbrp.VBELN = sap_vbrk.VBELN; sap_vbrk.KUNRG = sap_kna1.KUNNR (payer)",
+   "grain": "sap_vbrp",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 3827,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  },
+  {
+   "id": "sap-t05",
+   "schema": "sap",
+   "tables": [
+    "sap_likp",
+    "sap_tvko",
+    "sap_kna1"
+   ],
+   "role": "ship-to",
+   "algorithm": "exact (Dreyfus-Wagner)",
+   "cost": 4.0,
+   "links": 2,
+   "reads": "sap_likp.KUNNR = sap_kna1.KUNNR (ship_to); sap_likp.VKORG = sap_tvko.VKORG",
+   "grain": "sap_likp",
+   "fan_out": [],
+   "ties": 0,
+   "choose": false,
+   "chars": 2958,
+   "match": {
+    "tree": true,
+    "grain": true,
+    "fan_out": true
+   }
+  }
+ ],
+ "synth300": {
+  "seed": 7,
+  "runs": [
+   {
+    "k": 3,
+    "tables": [
+     "inventory_session_154",
+     "finance_session_240",
+     "sales_invoice_101"
+    ],
+    "exact": {
+     "cost": 8.75,
+     "links": 7,
+     "seconds": 0.029
+    },
+    "approximate": {
+     "cost": 10.0,
+     "links": 8,
+     "seconds": 0.013
+    },
+    "ratio": 1.1429
+   },
+   {
+    "k": 3,
+    "tables": [
+     "crm_invoice_209",
+     "crm_ticket_298",
+     "web_contract_132"
+    ],
+    "exact": {
+     "cost": 7.5,
+     "links": 6,
+     "seconds": 0.024
+    },
+    "approximate": {
+     "cost": 8.75,
+     "links": 7,
+     "seconds": 0.013
+    },
+    "ratio": 1.1667
+   },
+   {
+    "k": 3,
+    "tables": [
+     "finance_campaign_174",
+     "sales_budget_147",
+     "web_ticket_292"
+    ],
+    "exact": {
+     "cost": 7.5,
+     "links": 6,
+     "seconds": 0.023
+    },
+    "approximate": {
+     "cost": 7.5,
+     "links": 6,
+     "seconds": 0.014
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 4,
+    "tables": [
+     "crm_order_144",
+     "support_shipment_236",
+     "hr_lead_150",
+     "crm_device_259"
+    ],
+    "exact": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.052
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.014
+    },
+    "ratio": 1.1111
+   },
+   {
+    "k": 4,
+    "tables": [
+     "finance_budget_165",
+     "sales_shipment_281",
+     "sales_product_100",
+     "crm_shipment_102"
+    ],
+    "exact": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.052
+    },
+    "approximate": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.015
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 4,
+    "tables": [
+     "inventory_budget_161",
+     "finance_budget_30",
+     "web_employee_137",
+     "sales_region_182"
+    ],
+    "exact": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.053
+    },
+    "approximate": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.016
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 5,
+    "tables": [
+     "crm_order_26",
+     "web_product_61",
+     "finance_invoice_117",
+     "hr_payment_42",
+     "web_ticket_292"
+    ],
+    "exact": {
+     "cost": 11.25,
+     "links": 9,
+     "seconds": 0.122
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.015
+    },
+    "ratio": 1.1111
+   },
+   {
+    "k": 5,
+    "tables": [
+     "crm_payment",
+     "web_store_140",
+     "web_vendor_151",
+     "sales_invoice_189",
+     "crm_invoice_22"
+    ],
+    "exact": {
+     "cost": 10.0,
+     "links": 8,
+     "seconds": 0.103
+    },
+    "approximate": {
+     "cost": 10.0,
+     "links": 8,
+     "seconds": 0.015
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 5,
+    "tables": [
+     "hr_payment_274",
+     "crm_invoice_126",
+     "web_order_207",
+     "finance_order_282",
+     "inventory_order"
+    ],
+    "exact": {
+     "cost": 13.75,
+     "links": 11,
+     "seconds": 0.151
+    },
+    "approximate": {
+     "cost": 15.0,
+     "links": 12,
+     "seconds": 0.027
+    },
+    "ratio": 1.0909
+   },
+   {
+    "k": 6,
+    "tables": [
+     "sales_product_100",
+     "finance_payment_60",
+     "web_customer_108",
+     "finance_event_175",
+     "web_shipment_171",
+     "inventory_product_288"
+    ],
+    "exact": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.285
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.016
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 6,
+    "tables": [
+     "web_order_220",
+     "hr_asset_87",
+     "finance_customer_121",
+     "web_ticket_225",
+     "web_shipment_171",
+     "hr_contract_164"
+    ],
+    "exact": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.25
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.015
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 6,
+    "tables": [
+     "sales_budget_86",
+     "finance_campaign_91",
+     "web_device_124",
+     "crm_payment_34",
+     "web_product_200",
+     "crm_order_26"
+    ],
+    "exact": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.244
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.015
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 7,
+    "tables": [
+     "hr_event_193",
+     "support_session_250",
+     "web_campaign_217",
+     "sales_region_31",
+     "inventory_region_116",
+     "support_customer_40",
+     "web_vendor_151"
+    ],
+    "exact": {
+     "cost": 15.0,
+     "links": 12,
+     "seconds": 0.763
+    },
+    "approximate": {
+     "cost": 16.25,
+     "links": 13,
+     "seconds": 0.016
+    },
+    "ratio": 1.0833
+   },
+   {
+    "k": 7,
+    "tables": [
+     "support_budget_105",
+     "sales_account_270",
+     "inventory_order_36",
+     "inventory_budget_98",
+     "hr_asset_87",
+     "inventory_budget_24",
+     "crm_vendor_278"
+    ],
+    "exact": {
+     "cost": 16.25,
+     "links": 13,
+     "seconds": 0.714
+    },
+    "approximate": {
+     "cost": 20.0,
+     "links": 16,
+     "seconds": 0.019
+    },
+    "ratio": 1.2308
+   },
+   {
+    "k": 7,
+    "tables": [
+     "web_store",
+     "inventory_order_36",
+     "web_account_251",
+     "support_session",
+     "inventory_ticket",
+     "sales_ticket_283",
+     "inventory_lead_295"
+    ],
+    "exact": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.576
+    },
+    "approximate": {
+     "cost": 12.5,
+     "links": 10,
+     "seconds": 0.018
+    },
+    "ratio": 1.0
+   },
+   {
+    "k": 8,
+    "tables": [
+     "crm_ticket_298",
+     "finance_event_175",
+     "support_store_208",
+     "sales_product_100",
+     "finance_vendor",
+     "inventory_ticket",
+     "finance_session_240",
+     "support_product"
+    ],
+    "exact": {
+     "cost": 20.0,
+     "links": 16,
+     "seconds": 3.266
+    },
+    "approximate": {
+     "cost": 22.5,
+     "links": 18,
+     "seconds": 0.033
+    },
+    "ratio": 1.125
+   },
+   {
+    "k": 8,
+    "tables": [
+     "sales_product_149",
+     "crm_employee_125",
+     "crm_ticket_54",
+     "web_order_207",
+     "web_shipment_41",
+     "inventory_region_116",
+     "inventory_store_63",
+     "inventory_vendor_123"
+    ],
+    "exact": {
+     "cost": 20.0,
+     "links": 16,
+     "seconds": 2.784
+    },
+    "approximate": {
+     "cost": 21.25,
+     "links": 17,
+     "seconds": 0.018
+    },
+    "ratio": 1.0625
+   },
+   {
+    "k": 8,
+    "tables": [
+     "support_session_250",
+     "web_store_162",
+     "support_budget_256",
+     "crm_shipment_102",
+     "finance_campaign_103",
+     "inventory_device_248",
+     "support_employee",
+     "crm_product_45"
+    ],
+    "exact": {
+     "cost": 21.25,
+     "links": 17,
+     "seconds": 2.541
+    },
+    "approximate": {
+     "cost": 23.75,
+     "links": 19,
+     "seconds": 0.018
+    },
+    "ratio": 1.1176
+   }
+  ],
+  "approximate_dearer": 10,
+  "of": 18,
+  "worst_ratio": 1.2308,
+  "slowest_exact_seconds": 3.266
+ }
+}

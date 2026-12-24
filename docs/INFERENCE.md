@@ -37,6 +37,27 @@ The AdventureWorks row is the one of round LINK1 (22 December 2026; below); unti
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
 
+## GUID keys and GUID references (round GUID2, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_GUID2`, off by default; off, every plan is what it was before, byte for byte
+(`tests/test_guid2_keys.py` plans every corpus of `tests/f2_corpus.py` both ways). On a synthetic trap corpus
+(`tests/corpus/traps_corpus.py`) rule K2 keyed `customers` by `customer_no`, which is unique but is not the key, so
+`orders.customer_guid → customers` was neither planned nor suggested. With the switch on, a column holds a GUID when its
+type is `uniqueidentifier`, `uuid` or `guid`, or its last name word is `guid` or `uuid`, and these named steps run
+(`fabric_backend/guid_keys.py`, reported on `plan.guid_keys`):
+
+| Step | Rule | What it does |
+| --- | --- | --- |
+| K2 GUID key | K2 | A GUID column named after its own table with `guid` or `uuid` (`customer_guid` in `customers`), or named `guid` or `uuid` alone, is a key candidate beside the K2 names. A table no other name keys is keyed by it |
+| K2 GUID tie-break | K2 | A table with a K2 key (`customer_no`) and a GUID key candidate (`customer_guid`): the GUID column becomes the key when columns of other tables point at it by name (`orders.customer_guid`) and none points at the K2 column by name (the R1 or R2 shape). Otherwise the K2 column stays the key. The other one is the table's alternate key (`plan.guid_keys["alternate"]`) |
+| (the key's own name) | R2 | Once the GUID column is the key, `orders.customer_guid` is the same name as the key: R2, unchanged |
+| R1 GUID | R1 | A GUID column named after another table with `guid` or `uuid` (`orders.customer_uuid`) points at that table's GUID key (R1), or at its alternate GUID key as an extended relationship of kind `unique` (`plan.extended`), since everything built from `plan.relationships` joins on the target's key. Both types GUID or text when both are known. Two tables: ambiguous, not applied |
+
+`suggest_relationships` also offers a column against an alternate GUID key with the switch on. A GUID column that is
+not named after its table (AdventureWorks' `rowguid`) is never a key candidate, so no corpus but the trap corpus plans
+differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
+other, with `keys` or `confirmed`.
+
 ## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
 
 An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`
@@ -382,6 +403,199 @@ stdio server.
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
 
+## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
+
+Behind the operator switch `KRUSGRAPH_CRITICAL_TABLES` (off by default; off, `analyze_schema` and `lineage` answer
+byte for byte as before). With it on, `analyze_schema` adds a `critical` block, and `lineage` adds
+`impact.schema_graph` when it is given a table (a `critical` summary without one). The code is
+`fabric_backend/critical.py`; the tests are `tests/test_graph2d_critical.py`. Metadata only: no data queries in
+`analyze_schema`; `lineage` makes the same plan as `plan_backend` (R5's counting queries included) when the switch is on.
+
+The question it answers: which tables and which relationships hold the schema together, and what falls apart if one of
+them goes (a table dropped, renamed or left out of a model; a relationship that the counts refute).
+
+### 1. The mathematics
+
+Read the plan as an undirected multigraph $G = (V, E)$: the vertices $V$ are the tables, and every relationship is an
+edge $\lbrace u, v \rbrace \in E$, read without its direction. Two relationships between the same two tables are two edges (a
+*parallel* edge); a self-reference such as `employees.manager_id -> employees` is a *self-loop* $\lbrace v, v \rbrace$, set aside
+because it connects nothing new. Let $c(G)$ be the number of connected components of $G$.
+
+**Definitions.**
+
+- An **articulation point** (cut vertex; a *bearing table*) is a vertex $v$ with $c(G - v) > c(G)$.
+- A **bridge** (a *bearing link*) is an edge $e$ with $c(G - e) > c(G)$.
+- A **biconnected component** (block) is a maximal connected subgraph that has no articulation point of its own. Two
+  edges are in the same block exactly when they lie on a common simple cycle, so the blocks partition $E$; a bridge is
+  a block with one edge.
+
+**Depth-first search and the low-link function.** Run a depth-first search (DFS) and number the vertices in the order
+they are discovered: $d(v) \in \lbrace 0, 1, \dots, |V| - 1 \rbrace$. The tree edges form a DFS forest; $T_v$ is the subtree under
+$v$ and $s(v) = |T_v|$ its size. In an undirected DFS every non-tree edge joins a vertex to one of its ancestors (a
+*back edge*); there are no cross edges. The low-link of $v$ is the earliest vertex that $T_v$ reaches with at most one
+back edge:
+
+$$
+\operatorname{low}(v) \;=\; \min\Big(\, d(v),\;\; \min_{\lbrace v,w \rbrace\ \text{back edge}} d(w),\;\; \min_{c\ \text{child of}\ v} \operatorname{low}(c) \Big)
+$$
+
+**The conditions.** For a vertex $u$ with a DFS child $c$:
+
+$$
+u \text{ is an articulation point} \iff
+\begin{cases}
+u \text{ is a root and has at least two children,} \\[2pt]
+u \text{ is not a root and } \exists\, c :\ \operatorname{low}(c) \ge d(u),
+\end{cases}
+$$
+
+$$
+\lbrace u, c \rbrace \text{ is a bridge} \iff \lbrace u, c \rbrace \text{ is a tree edge and } \operatorname{low}(c) > d(u).
+$$
+
+A non-tree edge is never a bridge: it closes a cycle with tree edges. A **parallel** edge between $u$ and its child $c$
+is a back edge from $c$ to $u$, so $\operatorname{low}(c) \le d(u)$ and neither copy is a bridge. That is why the code
+skips only the *edge* it came by (by its id), not every edge to the parent.
+
+**What is cut off.** If $u$ is a non-root articulation point in a component $K$, removing it leaves the pieces
+$T_c$ for every child $c$ with $\operatorname{low}(c) \ge d(u)$, of $s(c)$ tables each, and one more piece with the rest:
+
+$$
+n_{\text{rest}} \;=\; |K| - 1 - \sum_{c\,:\,\operatorname{low}(c) \ge d(u)} s(c).
+$$
+
+For a root, every child's subtree is a piece. Removing a bridge $\lbrace u, c \rbrace$ leaves two sides of $s(c)$ and $|K| - s(c)$
+tables. Krusgraph reports `cut_off` per table and per link: $|K| - 1 - \max(\text{piece})$ for a table and
+$\min(s(c),\, |K| - s(c))$ for a link, that is how many tables lose their connection to the largest part.
+
+**Why the conditions hold (sketch).** Take a non-root $u$ and a child $c$. Every edge that leaves $T_c$ is a back edge to
+an ancestor of $c$ (no cross edges). If $\operatorname{low}(c) \ge d(u)$, no such edge reaches above $u$, so every path
+from $T_c$ to the rest of $K$ passes through $u$: $u$ separates $T_c$. If instead every child has
+$\operatorname{low}(c) < d(u)$, each $T_c$ has an edge to a proper ancestor of $u$ and stays connected to the rest
+without $u$. A root has no ancestors, so its children's subtrees can only meet through it: it separates them exactly
+when it has two or more. For a tree edge $\lbrace u, c \rbrace$, it is the only edge leaving $T_c$ exactly when no back edge from
+$T_c$ reaches $u$ or above, that is $\operatorname{low}(c) > d(u)$.
+
+**Complexity.** Every vertex is pushed and popped once and every edge is looked at twice (once from each end), so the
+whole pass is
+
+$$
+O(|V| + |E|)
+$$
+
+in time and memory. The blocks come out of the same pass: tree and back edges are pushed on an edge stack, and when
+$\operatorname{low}(c) \ge d(u)$ the edges down to $\lbrace u, c \rbrace$ are popped as one block.
+
+**Facts × dimensions.** Here the direction counts. Let $\vec{G}$ have an arc $v \to w$ for every relationship from its
+many side $v$ to its one side $w$, parallel arcs kept. For a fact table $f$ and a dimension $d$, let $P(f, d)$ be the
+number of distinct directed paths from $f$ to $d$. On the acyclic part of what $f$ reaches it satisfies
+
+$$
+P(f, f) = 1, \qquad P(f, w) \;=\; \sum_{(v \to w) \in \vec{E}} P(f, v),
+$$
+
+evaluated in topological order (the reverse of the DFS post-order), $O(|V| + |E|)$ per fact table. A pair with
+$P(f, d) \ge 2$ is flagged: a filter on $d$ can reach $f$ along two routes (a date table used twice, or a customer reached
+both directly and through the order). An arc that closes a directed cycle is set aside, and the cell says
+`through_cycle`: its count is then a lower bound. The path shown is a shortest one (fewest relationships, breadth-first,
+ties by sorted names).
+
+### 2. How it is written in code
+
+All in `fabric_backend/critical.py`:
+
+- `tarjan(nodes, links)` is the iterative DFS. An explicit stack of `(vertex, id of the edge we came by)` and a cursor
+  `it[v]` into each sorted adjacency list replace recursion, so a chain of 5 000 tables runs (test
+  `test_a_long_chain_needs_no_recursion`). The lines that carry the mathematics:
+
+  ```python
+  if eid == pe:                      # skip only the edge we came by, not a parallel one
+      continue
+  if w not in disc:                  # tree edge: discover w, d(w) = len(order)
+      ...
+  elif disc[w] < disc[v]:            # back edge to an ancestor: low(v) <- d(w)
+      low[v] = min(low[v], disc[w])
+  ...                                # after the last neighbour of v, with u its parent:
+  low[u] = min(low[u], low[v])       # low(u) <- low(child)
+  size[u] += size[v]                 # s(u) = 1 + sum of s(child)
+  if low[v] > disc[u]:               # bridge condition
+      bridges.append(pe)
+  if low[v] >= disc[u]:              # u separates T_v: pop one block, record the piece (d(v), s(v))
+  ```
+
+  Because the DFS numbers $T_v$ consecutively, a piece is the slice `order[d(v) : d(v) + s(v)]`; no second search is
+  needed to name its tables.
+- `bearing(plan)` takes the edges from `graphs.edges` (the same sorted relationships `analyze_schema` reads), runs
+  `tarjan`, and turns the slices into `bearing_tables`, `bearing_links` (each with its pieces or sides, their table
+  counts and the first ten names), `blocks_with_cycles`, `self_references` and `isolated`.
+- `fact_dimensions(plan, roles)` takes the fact and dimension roles of `graphs.roles` and, per fact, a breadth-first
+  search for the shortest paths, an iterative DFS post-order, and the sum above over it.
+- `analyze(...)` builds the `critical` block (with `summary=True` the first ten of each list); `table_impact(plan,
+  table)` is what `lineage` adds for one table. `server.analyze_schema`, `server.lineage` and the stdio
+  `mcp_server.analyze_schema` call them only when `critical.enabled()`.
+
+Order is deterministic: tables sorted, adjacency lists sorted by (neighbour, edge id), results sorted by
+(`-cut_off`, name).
+
+### 3. How Krusgraph uses it, on the shop sample
+
+With the switch on, `analyze_schema` on the shop sample (`seed.schema("shop")`: 7 tables, 6 relationships, all R1)
+answers with these numbers, which `test_shop_numbers_in_the_docs` and `test_shop_low_link_trace_in_the_docs` recompute.
+
+The DFS starts at the first table by name and visits:
+
+| Table | $d(v)$ | $\operatorname{low}(v)$ | $s(v)$ |
+| --- | --- | --- | --- |
+| addresses | 0 | 0 | 7 |
+| customers | 1 | 1 | 6 |
+| audit_log | 2 | 2 | 1 |
+| orders | 3 | 3 | 4 |
+| order_items | 4 | 4 | 3 |
+| products | 5 | 5 | 2 |
+| categories | 6 | 6 | 1 |
+
+The shop graph is a tree ($|E| = |V| - 1 = 6$ and connected), so there is no back edge, $\operatorname{low}(v) = d(v)$
+everywhere, and all six relationships are bridges. The four bearing tables:
+
+| Bearing table | Pieces left (tables) | `cut_off` |
+| --- | --- | --- |
+| orders | 3 (addresses, audit_log, customers) and 3 (categories, order_items, products) | 3 |
+| customers | 4 (categories, order_items, orders, products), 1 (addresses), 1 (audit_log) | 2 |
+| order_items | 4 (addresses, audit_log, customers, orders) and 2 (categories, products) | 2 |
+| products | 5 and 1 (categories) | 1 |
+
+Check one by the formula: `orders` has $d = 3$, $|K| = 7$, one child `order_items` with
+$\operatorname{low} = 4 \ge 3$ and $s = 3$, so $n_{\text{rest}} = 7 - 1 - 3 = 3$: two pieces of 3, and
+`cut_off` $= 6 - 3 = 3$. The bearing links begin with `order_items.order_id -> orders` and
+`orders.customer_id -> customers` (3 tables cut off each), then `order_items.product_id -> products` (2).
+
+The matrix: 3 fact tables (audit_log, order_items, orders) and 4 dimensions (addresses, categories, customers,
+products) give 5 reached pairs, each by one path; `order_items` reaches `customers` by
+`order_items.order_id -> orders`, `orders.customer_id -> customers`. `addresses` is reached by no fact table: it points
+at `customers`, nothing points at it.
+
+**With one more relationship.** Confirm `orders.ship_to_id -> addresses` (as in the live shop, where R5 finds it) and
+the picture changes, which `test_shop_with_ship_to_closes_a_cycle_and_two_paths` checks. The DFS order stays the same,
+but `orders` now has a back edge to `addresses` ($d = 0$), so
+$\operatorname{low}(\text{orders}) = \operatorname{low}(\text{customers}) = 0$. The block {addresses, customers, orders} with 3 relationships is a cycle, so
+`orders.customer_id -> customers` and `addresses.customer_id -> customers` stop being bearing (4 bearing links are
+left), `customers` now cuts off only `audit_log`, and the matrix flags two pairs:
+
+$$
+P(\mathrm{orders}, \mathrm{customers}) = \underbrace{1}_{\text{direct}} + \underbrace{1}_{\text{via addresses}} = 2,
+\qquad P(\mathrm{order\_items}, \mathrm{customers}) = P(\mathrm{orders}, \mathrm{customers}) = 2.
+$$
+
+What to do with the answer: a bearing link that rests on a weak rule (R2, R3, R4) is a good first thing to count with
+`validate_plan`, because if the counts refute it, a whole piece of the schema loses its connection; a bearing table is
+one to keep in a model; and a pair reached by more than one path is where a semantic model can only keep one of the
+routes active (see "The counts decide which relationships are active" above). `lineage` with `table=orders` adds the
+same pieces under `impact.schema_graph`, next to the Fabric items that build on the table.
+
+On a synthetic plan of 320 tables and 482 relationships, `test_300_tables_in_bounded_time_and_deterministic` bounds
+the `critical` block at 10 seconds in this sandbox and checks that two runs give the same answer; a larger schema is best read with
+`detail="summary"`, which lists the first ten of each.
+
 ## Evidence state, coverage and one time budget per call (round n226, 12 November 2026; unit tests only)
 
 From `docs/SCOPE-REVIEW.md` section 6, items 1 and 2. Not run against Fabric yet; the numbers below come from the
@@ -578,6 +792,212 @@ Since round n25 the pack's joins on a unique column and joins valid on a date (`
 `KNA1.KUNNR`, `LIPS.VGBEL`+`VGPOS` → `VBAP`, `BSEG.HKONT` → `SKB1.SAKNR`, `CVI_CUST_LINK.CUSTOMER` → `KNA1.KUNNR`, `BUT050.PARTNER1`/`PARTNER2` → `BUT000`. Without keys the name rules find nothing:
 no SAP table has an `id` or `<table>_id` column. `python tests/test_sap_inference.py` prints the table; the numbers are
 asserted in that test. Schemas without SAP tables plan exactly as before (the golden tests are unchanged).
+
+## More than two tables: the join tree (round GRAPH2a, 24 December 2026; unit tests only, not run in Fabric)
+
+`join_path` answers for two tables: the shortest and the safest chain of relationships between them. A report rarely
+asks about two: "quantity by customer and product category" touches `customers`, `products` and `categories`, and
+none of them is linked to another directly. With the operator switch `KRUSGRAPH_JOIN_TREE=1` (off by default), `join_path`
+takes `tables=[...]`; the tables to connect are `start`, `end` and `tables` together, and with three or more the
+answer is the cheapest **join tree** over the plan, the SQL that joins along it, its **grain**, and where it would
+repeat rows. With two tables, or with the switch off, the answer is byte for byte the one above (with the switch off
+the tool's parameters are as before, and a `tables` argument is ignored like any argument the tool does not have).
+
+This section has three parts: the mathematics, how it is written in the code, and how Krusgraph uses it, with a worked
+example on the synthetic shop whose numbers a test recomputes (`tests/test_graph2a_join_tree.py`).
+
+### 1. The mathematics
+
+**The graph.** The plan is a graph $G = (V, E)$: the tables are the nodes $V$, $n = |V|$, and each relationship is an
+edge $e = \lbrace u, v \rbrace \in E$, $m = |E|$, with its many side and its one side. Each edge carries the certainty $w(e) \in (0, 1]$
+of the rule that found it (declared or confirmed $1.0$, checked against the rows $0.9$, R1 $0.8$, R2 $0.6$, R3 and R4
+$0.5$) and the cost
+
+$$c(e) = \frac{1}{w(e)}, \qquad c(H) = \sum_{e \in E(H)} c(e) \quad \text{for a subgraph } H .$$
+
+This is the same cost as the safest path of `join_path`: a declared link costs $1$, an R1 link $1.25$, an R4 link
+$2$. The distance $\delta(u, v)$ is the cost of the cheapest path from $u$ to $v$ (Dijkstra), $\delta(u, v) = \infty$
+when none exists.
+
+**The Steiner tree problem.** Given the tables asked, the *terminals* $K \subseteq V$ with $k = |K|$, find
+
+$$T^{*} = \operatorname*{arg\,min} \Big\lbrace\, c(T) \;:\; T \subseteq G \text{ is a tree},\ K \subseteq V(T) \,\Big\rbrace.$$
+
+The tree may pass through tables nobody asked for, the *Steiner nodes* $V(T) \setminus K$. Two special cases are
+familiar: $k = 2$ is the shortest path, and $K = V$ is the minimum spanning tree. In general the problem is NP-hard
+(it is one of Karp's 21 NP-complete problems, 1972), but only in $k$: for a fixed number of terminals it is solved
+exactly in time polynomial in $n$.
+
+**Dreyfus–Wagner (1971).** For $X \subseteq K$ and a node $v$, let $S(X, v)$ be the cost of the cheapest tree that
+connects $X \cup \lbrace v \rbrace$. Then
+
+$$S(\lbrace t \rbrace, v) = \delta(t, v),$$
+
+$$S(X, v) = \min_{u \in V} \Big[\, \delta(v, u) + \min_{\emptyset \neq X' \subsetneq X} \big( S(X', u) + S(X \setminus X', u) \big) \Big] \qquad (|X| \ge 2),$$
+
+and for any $q \in K$ the answer is $c(T^{*}) = S(K \setminus \lbrace q \rbrace,\ q)$.
+
+*Why it holds.* Take a cheapest tree for $X \cup \lbrace v \rbrace$ and walk from $v$ along the tree until the first node $u$ that
+is a terminal or has degree at least three (if $v$ itself has degree two or more, $u = v$). The walk is a path, so it
+costs at least $\delta(v, u)$. At $u$ the rest of the tree falls into at least two subtrees, which split $X$ into a
+nonempty $X'$ and the nonempty rest (when $u \in X$, $X' = \lbrace u \rbrace$ and $S(\lbrace u \rbrace, u) = 0$). Each subtree connects its
+part of $X$ with $u$, so it costs at least $S(X', u)$ or $S(X \setminus X', u)$. The right-hand side is therefore at
+most the cheapest tree; it is also at least it, because every term is the cost of a connected subgraph containing
+$X \cup \lbrace v \rbrace$, and a connected subgraph contains a spanning tree that costs no more.
+
+*Cost.* There are $2^{k-1}$ subsets of $K \setminus \lbrace q \rbrace$; over all of them, the pairs $(X, X')$ with
+$X' \subsetneq X$ number at most $3^{k-1}$ (each terminal is in $X'$, in $X \setminus X'$ or outside $X$). With all
+distances computed first (Dijkstra from every node, $O(n m + n^2 \log n)$), the inner minimum costs $O(3^k n)$ in all
+and the outer minimum $O(2^k n^2)$:
+
+$$O\big(3^{k} n + 2^{k} n^{2} + n m + n^{2} \log n\big).$$
+
+Krusgraph computes the outer minimum as a Dijkstra run per subset instead of a minimum over all $u$ (the variant of
+Erickson, Monma and Veinott, 1987): the inner minimum at each $u$ is the starting distance of $u$, and the Dijkstra adds
+the cheapest $\delta(v, u)$. That gives the same values in
+
+$$O\big(3^{k} n + 2^{k} (m + n \log n)\big),$$
+
+without the table of all distances. For $k = 8$ tables over $n = 300$ that is $3^7 \cdot 300 = 656\,100$ split
+evaluations and $2^7 = 128$ Dijkstra runs.
+
+**Fewer tables before the exact search.** Every node $v$ of a cheapest tree is joined to each terminal $t$ by a path in
+that tree, so $\delta(t, v) \le c(T^{*})$. With any tree $T$ already found,
+
+$$v \in V(T^{*}) \;\Longrightarrow\; \max_{t \in K} \delta(t, v) \;\le\; c(T^{*}) \;\le\; c(T),$$
+
+so the exact search runs only over the nodes within $c(T)$ of every terminal, where $T$ is the approximate tree below.
+
+**The 2-approximation (Kou, Markowsky and Berman, 1981).** (1) Build the complete graph on $K$ with edge weights
+$\delta(s, t)$, the *metric closure*. (2) Take its minimum spanning tree $M$. (3) Replace each edge of $M$ by a cheapest
+path in $G$. (4) Take a minimum spanning tree of the union and (5) remove, again and again, any leaf that is not a
+terminal. With $\ell$ the number of leaves of $T^{*}$,
+
+$$c(T_{\mathrm{KMB}}) \;\le\; 2\Big(1 - \frac{1}{\ell}\Big)\, c(T^{*}) \;\le\; 2\Big(1 - \frac{1}{k}\Big)\, c(T^{*}).$$
+
+*Why it holds.* Double every edge of $T^{*}$: the result has an Euler tour of cost $2\,c(T^{*})$ that passes every
+node of $T^{*}$, every terminal included. Its $\ell$ leaves cut the tour into $\ell$ stretches from leaf to leaf;
+leaving out the dearest stretch (its nodes are visited elsewhere on the tour) leaves a walk of cost at most $(1 - 1/\ell) \cdot 2\,c(T^{*})$ that still visits every
+terminal. Visiting the terminals in the order of that walk is a path in the metric closure, and by the triangle
+inequality for $\delta$ it costs no more than the walk. A path through all terminals is a spanning tree of the closure,
+so $c(M)$ is at most that. Steps (3) to (5) never add cost: the paths may share edges (counted once), and a spanning
+tree and the removal of leaves only drop edges. Every leaf of $T^{*}$ is a terminal (a Steiner leaf could be cut off
+for less), so $\ell \le k$.
+
+**Ties.** Let $T$ be the exact tree. If another tree $T' \neq T$ has the same cost, then $T'$ is not a proper subtree of
+$T$ (costs are positive), so some edge $e$ of $T$ is not in $T'$, and the cheapest tree of $G - e$ costs $c(T)$ again.
+So searching once more with each edge of $T$ left out finds whether $T$ is the only cheapest tree, and at least one
+other when it is not.
+
+**The grain and doubled rows.** Orient each edge from its many side to its one side. Joining along an edge in that
+direction matches a row with at most one row on the other side (the one side's key is unique); joining against it
+matches a row with every row that refers to it. For a node $r$ of the tree:
+
+$$r \text{ is the grain of } T \iff \text{every edge of } T, \text{ walked away from } r, \text{ goes many} \to \text{one}.$$
+
+Then every row of the join is one row of $r$ with at most one row of each other table, so the join has at most $|r|$
+rows and repeats none of them (an inner join drops the rows whose reference finds nothing). The grain is unique: on the
+path from $r$ to another node $r'$ the edges point away from $r$, so walked from $r'$ the first one goes one $\to$ many.
+Count, for each node, the edges whose one side it is: a tree with $N$ nodes has $N - 1$ edges, so if no node is the
+one side of two edges, exactly one node is the one side of none, every edge points away from it, and it is the grain.
+So a tree without a grain has a node $p$ that is the one side of two edges, from tables $A$ and $B$. A row $x$ of $p$ is then
+joined with all $|A_x|$ rows of $A$ and all $|B_x|$ rows of $B$ that refer to it,
+
+$$|A_x| \cdot |B_x| \ \text{rows for } x, \qquad \text{so} \qquad \sum_{\text{join}} a = \sum_{y \in A} a(y)\, |B_{p(y)}|$$
+
+for an amount $a$ of $A$ in the join of $A$, $p$ and $B$: each row of $A$ counts once per row of $B$ that shares its
+$p$ row. A table's rows can repeat in the join exactly when it is not the grain, and the answer says so for each table
+with amount columns.
+
+### 2. How it is written in the code
+
+All of it is in `fabric_backend/join_tree.py`, plain Python, no data read, deterministic.
+
+| Step | Function | What it does |
+| --- | --- | --- |
+| Graph and costs | `Graph.__init__` | Nodes are the tables in name order. Each relationship costs `round(1 / graphs.certainty(r), 4)`, kept as an integer of 1/10 000 (`UNIT`), so equal trees compare equal exactly. Between two tables only the cheapest link is kept; equally cheap ones (sold-to and payer) are ordered by the words of `role`, then by name, and listed under `also`. |
+| Distances | `Graph.dijkstra` | Multi-source Dijkstra with a heap ordered by (distance, node index) and strict improvement only, so the same plan gives the same tree. |
+| Exact | `dreyfus_wagner` | `S[X]` for the subsets of all terminals but the last; each unordered split once (the part with the lowest terminal); `split[X][v]` is the inner minimum; the Dijkstra from those values is the outer minimum; `rebuild` walks the back pointers; an `assert` checks that the rebuilt tree costs exactly `S[full][q]`. |
+| Approximate | `kmb`, `_spanning`, `_prune` | Metric closure from the terminals' Dijkstra runs, Kruskal on it in (distance, names) order, each edge expanded to its shortest path, Kruskal on the union, non-terminal leaves cut. |
+| Choice | `tree` | Terminals not connected over the key joins are tried again with the plan's conditional links (cost plus `CONDITIONAL_EXTRA` = 2); still not connected is an error that names the groups. Exact when `k <= EXACT_TERMINALS` (8) and at most `EXACT_TABLES` (300) tables are within the approximate tree's cost of every terminal; otherwise approximate. More than `MAX_TERMINALS` (30) is an error. |
+| Ties | `tree`, `_rank` | One more exact search per tree edge with that edge left out (`banned=`); the trees found are ordered by: a grain exists, the words of `role`, fewer conditional links, the sorted list of their links. |
+| Grain, doubled rows | `grain`, `_first_down`, `_answer` | Breadth first from a table: the first one-to-many step names where its rows repeat. The fan-out check per pair of tables asked reuses `paths.fan_out` on the tree path between them. |
+| SQL | `_sql` | `FROM` the grain (or the first table asked), then `JOIN` in breadth-first order, so every `ON` refers to a table joined before it; a conditional link's condition is in its `ON` (`paths._extra_on`). |
+| The tool | `answer` | With the switch off or two tables: `paths.join_path`, unchanged. `server.join_path` and `mcp_server.join_path` register the variant with `tables` only when `join_tree.on()` at start. |
+
+The heart of the exact search, the recurrence as code:
+
+```python
+for X in range(1, full + 1):                      # subsets of the terminals but the last, smaller ones first
+    ...
+    for v in nodes:                               # the inner minimum: split X at v
+        best[v] = min(S[s1][v] + S[X ^ s1][v] for s1 in subs)
+    S[X], back[X] = g.dijkstra({v: best[v] for v in nodes if best[v] < INF}, allowed, banned)   # + delta(v, u)
+cost = S[full][q]
+```
+
+### 3. How Krusgraph uses it
+
+With `KRUSGRAPH_JOIN_TREE=1` on the server (hosted or local), an agent or a person asks `join_path` with
+`start="customers"`, `end="products"` and `tables=["categories"]` (and, on the hosted server, the workspace and the
+source as for any plan).
+
+**Worked example (the synthetic shop, without rows read).** The shop's six relationships are all R1, certainty $0.8$,
+cost $1.25$. The terminals are $K = \lbrace \texttt{categories}, \texttt{customers}, \texttt{products} \rbrace$, $k = 3$. Distances
+from two of them:
+
+| $v$ | `categories` | `products` | `order_items` | `orders` | `customers` | `addresses` | `audit_log` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| $\delta(\texttt{categories}, v)$ | 0 | 1.25 | 2.5 | 3.75 | 5 | 6.25 | 6.25 |
+| $\delta(\texttt{customers}, v)$ | 5 | 3.75 | 2.5 | 1.25 | 0 | 1.25 | 1.25 |
+
+With $q = \texttt{products}$ and $X = \lbrace \texttt{categories}, \texttt{customers} \rbrace$, the split at each $u$ is
+$S(\lbrace \texttt{categories} \rbrace, u) + S(\lbrace \texttt{customers} \rbrace, u)$, which is $5$ for every table on the chain from
+`categories` to `customers` and $7.5$ for `addresses` and `audit_log`. The answer is
+
+$$S(X, \texttt{products}) = \min_u \big[\, 5 + \delta(u, \texttt{products}) \big] = 5 + 0 = 5 = 4 \times 1.25 ,$$
+
+the tree `customers ← orders ← order_items → products → categories` with two Steiner tables, `orders` and
+`order_items`. The approximate tree costs 5 as well, and 5 of the 7 tables are within 5 of all three terminals, so the
+exact search runs over those 5. Leaving out each of the 4 links in turn gives no other tree of cost 5. Every link,
+walked away from `order_items`, goes many → one, so the grain is `order_items`: one row per order line, and its
+`quantity` is not repeated. The answer (cut):
+
+```json
+{"tree": {"algorithm": "exact (Dreyfus-Wagner)", "cost": 5.0, "links": 4, "through": ["order_items", "orders"],
+          "ties": "none: no other tree of the same cost"},
+ "grain": {"table": "order_items"},
+ "amounts": [{"table": "order_items", "columns": ["quantity"], "repeated": false}]}
+```
+
+```sql
+SELECT TOP (100) t3.[customer_id] AS [customers_customer_id], t2.[product_id] AS [products_product_id], t4.[id] AS [categories_id]
+FROM [shop].[order_items] AS t0
+JOIN [shop].[orders] AS t1 ON t0.[order_id] = t1.[order_id]
+JOIN [shop].[products] AS t2 ON t0.[product_id] = t2.[product_id]
+JOIN [shop].[customers] AS t3 ON t1.[customer_id] = t3.[customer_id]
+JOIN [shop].[categories] AS t4 ON t2.[category_id] = t4.[id]
+```
+
+**Where totals would repeat.** `tables = {audit_log, orders, customers}` gives the tree
+`audit_log → customers ← orders`, cost $2 \times 1.25 = 2.5$, with no grain: `customers` is the one side of both links,
+so each order is joined to every audit event of its customer. The answer gives the SQL, and `fan_out` names
+`customers`, the two branches, and what to do instead: sum each side to the key of `customers` first and join the sums.
+
+**Measured against an answer key.** `examples/graph_map_measure/trees.py` asks the hosted tool offline (the rows in
+SQLite, no Fabric) 16 questions of three or four tables on the shop, the mill and the SAP sample, whose trees, grains
+and fan-out tables were written by hand in `questions_trees.json` before the script ran. The tree, the grain and the
+fan-out are those of the key in 15 of 16. The one that differs, `shop-t03`, asks for the cities of the *customer's*
+addresses; with the rows read, the plan also has `orders.ship_to_id → addresses` (R5), and the tree over it costs 4.5
+against 5 through `customers`, so the answer is the ship-to address. The cheapest tree is cheapest by certainty, not by
+meaning. Over `synth(300)` (300 tables, 806 relationships), 18 random sets of 3 to 8 tables (seed 7): the
+approximate tree cost more than the exact one in 10, at most $1.2308$ times as much (20 against 16.25 for 7 tables),
+inside the bound $2(1 - 1/7) \approx 1.71$. `results_trees.json` has every number.
+
+**What the tree cannot know.** Which of two equally cheap trees or links your question means (the answer says
+`ties` or `choose`; `role=` picks), whether a cheaper tree means what you mean (shop-t03 above), and how many rows the
+join returns: no row is read for the tree. A grain says rows do not repeat; it does not say that every reference finds
+its row (`validate_plan` counts that).
 
 ## Rerunning
 

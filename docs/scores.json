@@ -358,9 +358,244 @@
     "links_found": 53,
     "links_wrong": 0
    }
+  },
+  {
+   "name": "traps",
+   "title": "Trap corpus, ten tables and seven traps",
+   "source": "tests/corpus/traps_corpus.py, synthetic, written for round CORP1 with invented names and values",
+   "row_count": 1924,
+   "names": {
+    "tables": 10,
+    "keys_true": 10,
+    "keys_right": 8,
+    "keys_wrong": 2,
+    "keys_missed": 0,
+    "keys_extra": 0,
+    "links_true": 9,
+    "links_found": 7,
+    "links_wrong": 1
+   },
+   "before": {
+    "tables": 10,
+    "keys_true": 10,
+    "keys_right": 8,
+    "keys_wrong": 2,
+    "keys_missed": 0,
+    "keys_extra": 0,
+    "links_true": 9,
+    "links_found": 7,
+    "links_wrong": 1
+   },
+   "after": {
+    "tables": 10,
+    "keys_true": 10,
+    "keys_right": 9,
+    "keys_wrong": 1,
+    "keys_missed": 0,
+    "keys_extra": 0,
+    "links_true": 9,
+    "links_found": 7,
+    "links_wrong": 1
+   }
   }
  ],
  "not_present": {
   "sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is not on main at the time of this round; it is added here when it is"
+ },
+ "guid2": {
+  "switch": "KRUSGRAPH_GUID2",
+  "about": "links of the plan with the row profile, with the switch off (the default, the numbers above) and on: GUID keys and GUID references, docs/INFERENCE.md",
+  "corpora": [
+   {
+    "name": "adventureworks",
+    "off": {
+     "links_true": 90,
+     "links_found": 87,
+     "links_missed": 3,
+     "links_wrong": 6,
+     "keys_right": 62,
+     "keys_wrong": 6
+    },
+    "on": {
+     "links_true": 90,
+     "links_found": 87,
+     "links_missed": 3,
+     "links_wrong": 6,
+     "keys_right": 62,
+     "keys_wrong": 6
+    }
+   },
+   {
+    "name": "shop",
+    "off": {
+     "links_true": 7,
+     "links_found": 7,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 6,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 7,
+     "links_found": 7,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 6,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "sap_sd",
+    "off": {
+     "links_true": 18,
+     "links_found": 17,
+     "links_missed": 1,
+     "links_wrong": 2,
+     "keys_right": 12,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 18,
+     "links_found": 17,
+     "links_missed": 1,
+     "links_wrong": 2,
+     "keys_right": 12,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "sap_mm",
+    "off": {
+     "links_true": 7,
+     "links_found": 7,
+     "links_missed": 0,
+     "links_wrong": 1,
+     "keys_right": 8,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 7,
+     "links_found": 7,
+     "links_missed": 0,
+     "links_wrong": 1,
+     "keys_right": 8,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "sap_renamed",
+    "off": {
+     "links_true": 18,
+     "links_found": 13,
+     "links_missed": 5,
+     "links_wrong": 2,
+     "keys_right": 11,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 18,
+     "links_found": 13,
+     "links_missed": 5,
+     "links_wrong": 2,
+     "keys_right": 11,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "nordic_erp",
+    "off": {
+     "links_true": 9,
+     "links_found": 5,
+     "links_missed": 4,
+     "links_wrong": 0,
+     "keys_right": 8,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 9,
+     "links_found": 5,
+     "links_missed": 4,
+     "links_wrong": 0,
+     "keys_right": 8,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "bc_like",
+    "off": {
+     "links_true": 12,
+     "links_found": 10,
+     "links_missed": 2,
+     "links_wrong": 0,
+     "keys_right": 10,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 12,
+     "links_found": 10,
+     "links_missed": 2,
+     "links_wrong": 0,
+     "keys_right": 10,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "dynamics365",
+    "off": {
+     "links_true": 57,
+     "links_found": 57,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 33,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 57,
+     "links_found": 57,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 33,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "salesforce",
+    "off": {
+     "links_true": 53,
+     "links_found": 53,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 21,
+     "keys_wrong": 0
+    },
+    "on": {
+     "links_true": 53,
+     "links_found": 53,
+     "links_missed": 0,
+     "links_wrong": 0,
+     "keys_right": 21,
+     "keys_wrong": 0
+    }
+   },
+   {
+    "name": "traps",
+    "off": {
+     "links_true": 9,
+     "links_found": 7,
+     "links_missed": 2,
+     "links_wrong": 1,
+     "keys_right": 9,
+     "keys_wrong": 1
+    },
+    "on": {
+     "links_true": 9,
+     "links_found": 8,
+     "links_missed": 1,
+     "links_wrong": 1,
+     "keys_right": 10,
+     "keys_wrong": 0
+    }
+   }
+  ]
  }
 }

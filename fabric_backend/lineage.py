@@ -26,6 +26,7 @@ import json
 import re
 import time
 
+from . import linear_text as _lt
 from .tool_status import answer_note
 
 VIEW_USAGE_SQL = "SELECT VIEW_SCHEMA, VIEW_NAME, TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.VIEW_TABLE_USAGE"
@@ -33,9 +34,8 @@ VIEW_USAGE_SQL_SYS = ("SELECT s.name AS VIEW_SCHEMA, v.name AS VIEW_NAME, d.refe
                       "d.referenced_entity_name AS TABLE_NAME FROM sys.sql_expression_dependencies d "
                       "JOIN sys.views v ON v.object_id = d.referencing_id JOIN sys.schemas s ON s.schema_id = v.schema_id")
 
-_ENTITY = re.compile(r"^\s*entityName:\s*(.+?)\s*$", re.M)
-_SCHEMA = re.compile(r"^\s*schemaName:\s*(.+?)\s*$", re.M)
-_LINEAGE = re.compile(r"^\s*sourceLineageTag:\s*\[(.+?)\]\.\[(.+?)\]\s*$", re.M)
+# SEC4a: entityName, schemaName and sourceLineageTag are read by linear_text (the same results as the expressions
+# ^\s*entityName:\s*(.+?)\s*$ and ^\s*sourceLineageTag:\s*\[(.+?)\]\.\[(.+?)\]\s*$ with re.M, in linear time).
 _TABLE = re.compile(r"^table\s+(?:'((?:[^']|'')+)'|(\S+))", re.M)
 _SQL_DATABASE = re.compile(r'Sql\.Database\(\s*"([^"]*)"\s*,\s*"([^"]*)"')
 
@@ -84,17 +84,17 @@ def from_tmdl_parts(parts: dict[str, str], item: dict, database_names: set[str],
             continue
         heading = _TABLE.search(text)
         model_table = _unquote(heading.group(1) or heading.group(2)) if heading else path.rsplit("/", 1)[-1][:-5]
-        entity = _ENTITY.search(text)
-        lineage = _LINEAGE.search(text)
-        sch = _SCHEMA.search(text)
+        entity = _lt.first_key_value(text, "entityName")
+        lineage = _lt.first_bracket_pair(text, "sourceLineageTag")
+        sch = _lt.first_key_value(text, "schemaName")
         table = None
         certain = False
-        if lineage and lineage.group(1).lower() == schema.lower() and lineage.group(2).lower() in lower:
-            table, certain = lower[lineage.group(2).lower()], True
-        elif entity and _unquote(entity.group(1)).lower() in lower:
-            if sch and _unquote(sch.group(1)).lower() != schema.lower():
+        if lineage and lineage[0].lower() == schema.lower() and lineage[1].lower() in lower:
+            table, certain = lower[lineage[1].lower()], True
+        elif entity and _unquote(entity).lower() in lower:
+            if sch and _unquote(sch).lower() != schema.lower():
                 continue
-            table, certain = lower[_unquote(entity.group(1)).lower()], bool(database_matches or (sch and _unquote(sch.group(1)).lower() == schema.lower()))
+            table, certain = lower[_unquote(entity).lower()], bool(database_matches or (sch and _unquote(sch).lower() == schema.lower()))
         if table:
             via = f"Direct Lake partition of table {model_table}" + ("" if certain else " (matched by table name only)")
             out.append(edge(table, "semantic_model", item.get("displayName", ""), item.get("id", ""), via, certain))
