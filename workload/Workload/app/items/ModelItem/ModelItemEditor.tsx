@@ -90,12 +90,14 @@ import { PICKER_TYPES, ReadOnlySource, SapOffer, editorError, everySchemaEmpty, 
 import { BuildIn, buildWorkspace, crossWorkspace, keptTarget, lakehouseProblem, productWorkspace, targetRequest } from "./buildPlace";
 import { autoAdopt } from "./ed3Product";
 import { SinceLast, sinceShown } from "./sinceLast";
-import { DataProductPage, preloadParts } from "./lazyParts";   // n223: the Data product page loads when first shown
+import { DataProductPage, preloadParts } from "./lazyParts";
+import { AdvancedAnalytics, NextStepsPanel } from "./nextParts";   // PERF1: the next steps load when first shown   // n223: the Data product page loads when first shown
 import { OntoWait } from "./OntoWait";
 import { FlowSteps } from "./FlowSteps";
 import { FootBar } from "./FootBar";
 import { ReviewPart, flowSteps } from "./stepWords";
-import { AdvancedAnalytics, AnalysisContext, AnalysisSource, NextStepsPanel, StarterAnswer, StarterContext, StarterSource } from "./NextStepsView";
+import { AnalysisContext, StarterContext } from "./nextContexts";   // PERF1: NextStepsView.tsx is a lazy part (lazyParts.tsx)
+import type { AnalysisSource, StarterAnswer, StarterSource } from "./nextContexts";
 import { RunContext, RunSource } from "./RunNowView";
 import { RUN_ONLY_WHEN, RunAnswer } from "./runNow";
 import { fabricItemUrl, openInNewTab } from "./openInFabric";
