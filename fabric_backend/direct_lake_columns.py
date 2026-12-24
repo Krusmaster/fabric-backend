@@ -11,8 +11,9 @@ What Learn says (read on 23 December 2026):
   "Direct Lake storage mode tables don't support complex Delta table column types. Binary and GUID semantic types are
   also unsupported. You must convert these data types into strings or other supported data types."
 - Fabric's create answers the same with the HTTP 400 quoted above, so Learn and the service agree on binary. GUID is
-  not changed here: a Delta table has no GUID type (such a column reaches the model as a string), and no create has
-  been refused for one.
+  round GUID1's (guid_columns.py): a warehouse stores a uniqueidentifier as a binary type in Delta (Data types in
+  Fabric Data Warehouse), so this note's first reading, that such a column reaches the model as a string, held for a
+  lakehouse only.
 - Learn says to convert the type; Krusgraph leaves the column out instead and says so, because a gold view that casts
   the bytes to text is a decision about the data that the person makes (the README says how).
 
@@ -59,6 +60,12 @@ def drop(plan):
     found = binary_columns(plan)
     if not found:
         return plan, None
+    return drop_found(plan, found, "binary", REASON, said)
+
+
+def drop_found(plan, found: dict[str, set[str]], word: str, reason: str, say):
+    """BIN1's removal for any set of columns ({table: {column lower-cased}}): `word` names the kind in the reasons
+    ("binary"; GUID1 passes "GUID"), `reason` is the rule, `say(columns)` the summary line."""
     import copy
     p = copy.deepcopy(plan)
 
@@ -78,14 +85,14 @@ def drop(plan):
             t.keys = []
         t.foreign_keys = [fk for fk in t.foreign_keys if not uses(t.name, fk[0])]
         t.tags = {k: v for k, v in t.tags.items() if k.lower() not in bad}
-    for t in p.schema:                                    # a declared foreign key onto a binary column of another table
+    for t in p.schema:                                    # a declared foreign key onto such a column of another table
         t.foreign_keys = [fk for fk in t.foreign_keys if not uses(fk[1], fk[2])]
     for t, (cols, rule) in list(p.keys.items()):
         hit = uses(t, cols)
         if hit:
             del p.keys[t]
             keys.append({"table": t, "columns": list(cols), "rule": rule,
-                         "why": f"the key {t}.{'+'.join(cols)} has a binary column ({', '.join(hit)}): {REASON}, so {t} has no key in the model"})
+                         "why": f"the key {t}.{'+'.join(cols)} has a {word} column ({', '.join(hit)}): {reason}, so {t} has no key in the model"})
 
     def keep(rs: list) -> list:
         kept = []
@@ -94,7 +101,7 @@ def drop(plan):
             if hit:
                 relationships.append({"source": r.source, "columns": list(r.source_cols), "target": r.target,
                                       "target_columns": list(r.target_cols), "rule": r.rule,
-                                      "why": f"it relates on a binary column ({', '.join(hit)}): {REASON}"})
+                                      "why": f"it relates on a {word} column ({', '.join(hit)}): {reason}"})
             else:
                 kept.append(r)
         return kept
@@ -102,7 +109,7 @@ def drop(plan):
     p.extended = keep(p.extended)
     for t in [k for k, v in p.checked_keys.items() if isinstance(v, dict) and uses(k, v.get("columns") or [])]:
         del p.checked_keys[t]
-    out = {"columns": columns, "said": said(columns), "source": LEARN}
+    out = {"columns": columns, "said": say(columns), "source": LEARN}
     if keys:
         out["keys"] = keys
     if relationships:

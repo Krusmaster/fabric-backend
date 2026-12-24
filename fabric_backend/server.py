@@ -46,8 +46,10 @@ from . import lineage as _lineage, compact as _compact, sap_pack as _sap_pack
 from . import security_roles as _security_roles                   # BL46: role candidates in the model dry run
 from . import coverage as _coverage
 from . import multi_schema as _multi_schema  # SM5: a plan over several schemas of one item
+from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
 from . import combine as _combine  # SM7: several sources in one data product, matched by rules with counts
 from . import domains as _domains
+from . import product_about as _product_about  # DPO1: the owner's About section in a data agent's instructions
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
@@ -360,13 +362,15 @@ def _item_names(workspace: str, ctx) -> list[str]:
 
 
 def _resolve_source(workspace: str, source: str, headers: dict) -> dict:
-    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host."""
-    return _fabric.resolve_source(workspace, source, headers, find_item_by_name)
+    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host. PERF1: once per workload
+    request for the same arguments and sign-in (perf1.source); outside a workload request, as before."""
+    return _perf1.source(workspace, source, headers, lambda w, n, h: _fabric.resolve_source(w, n, h, find_item_by_name))
 
 
 def _execute_factory(item: dict, sql_token: str):
-    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18)."""
-    return _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT)
+    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18). PERF1: inside a workload
+    request one connection per endpoint and token, given back on close() (perf1.connection); else a new one, as before."""
+    return _perf1.connection(item, sql_token, lambda: _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT))
 
 
 R5_SAMPLE, R5_MAX_QUERIES = 200, 20        # R5: the first 200 distinct values of a candidate column, at most 20 counting queries
@@ -480,6 +484,7 @@ def _within_call(execute):
         if sql not in seen:
             seen[sql] = list(execute(sql))
         return seen[sql]
+    run.remembers = lambda sql: sql in seen                    # PERF1: what this call already answered
     for name in ("close", "source_item", "dialect", "csn_found", "unused_found"):
         if hasattr(execute, name):
             try:
@@ -4952,6 +4957,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         if at is not info:
             reads = {**at, "item_kind": "Lakehouse"}
     spec = _data_agent.draft(p, reads, name, schema, show_personal_data, counted, layers=layers)
+    spec = _product_about.with_agent(spec)            # DPO1: the owner's About section, when the workload's call carries one
     if reads is not info:                             # the source's tables are not in that lakehouse: no fallback to them
         spec["layers"] = [x for x in spec["layers"] if x["layer"] != "source"]
     traced = None
@@ -7761,6 +7767,23 @@ def _with_security_headers(app):
     return wrapped
 
 
+def _read_only_address(app, host: str) -> None:
+    """MCPRO1: the read-only MCP address (read_address.PATH) on the same app: its own MCP server object over the same
+    tools (read_address.make), its streamable HTTP route added next to /mcp, and its session manager run in the app's
+    lifespan next to the one of /mcp. The sign-in in front of it is the one of /mcp (build_app's guard)."""
+    import contextlib
+    from . import read_address as _ra
+    read_app = _ra.make(mcp).streamable_http_app(streamable_http_path=_ra.PATH, stateless_http=True, host=host)
+    app.router.routes.extend(r for r in read_app.router.routes if getattr(r, "path", None) == _ra.PATH)
+    main_lifespan, read_lifespan = app.router.lifespan_context, read_app.router.lifespan_context
+
+    @contextlib.asynccontextmanager
+    async def both(a):
+        async with main_lifespan(a) as state, read_lifespan(read_app):
+            yield state
+    app.router.lifespan_context = both
+
+
 def build_app(host: str = "0.0.0.0"):
     """The ASGI app: the MCP endpoint at /mcp, plus — in Entra mode — the protected resource metadata and a
     401 challenge in front of /mcp for any request without a valid token (Claude starts sign-in on the 401)."""
@@ -7770,6 +7793,7 @@ def build_app(host: str = "0.0.0.0"):
     from starlette.routing import Route
 
     app = mcp.streamable_http_app(stateless_http=True, host=host)
+    _read_only_address(app, host)                 # MCPRO1: /mcp/read, the read-only address for agents (read_address.py)
     cfg = auth.entra
     from . import guided_app as _ga
     _ga.SERVED = False                       # APP2: until the /app routes are added below with an Entra sign-in
@@ -8237,6 +8261,8 @@ def build_app(host: str = "0.0.0.0"):
         return JSONResponse(protected_resource_metadata(cfg))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource", prm))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp", prm))
+    # MCPRO1: the read-only address has the same resource, audience and scopes as /mcp (RFC 9728's path-based address)
+    app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp/read", prm))
 
     # KRUSGRAPH_CLIENT_REGISTRATION=1: VS Code, Cursor and other MCP clients sign in at /mcp/connect through this
     # server's /oauth (fabric_backend/registration.py). Off, nothing below changes; on, /mcp and its metadata stay as they are.
@@ -8252,6 +8278,7 @@ def build_app(host: str = "0.0.0.0"):
     app.router.routes.extend(_guided_app.routes(cfg, auth.validator, auth.obo))
 
     inner = app
+    from .read_address import PATH as READ_PATH
 
     def _browser_page(scope, headers: dict) -> bool:
         """CG1: a browser opening /mcp/connect: GET or HEAD, asking for HTML and not for an event stream, with no
@@ -8278,7 +8305,8 @@ def build_app(host: str = "0.0.0.0"):
             resp = Response(_json.dumps({"error": err}), status_code=401, media_type="application/json",
                             headers={"WWW-Authenticate": _reg.challenge(cfg, err if err == "invalid_token" else None)})
             return await resp(scope, receive, send)
-        if scope["type"] == "http" and scope["path"].rstrip("/") == "/mcp":
+        # MCPRO1: /mcp/read is checked exactly as /mcp: the same token check, the same 401 and challenge
+        if scope["type"] == "http" and scope["path"].rstrip("/") in ("/mcp", READ_PATH):
             headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
             a = headers.get("authorization", "")
             token = a[7:].strip() if a.lower().startswith("bearer ") else ""
