@@ -134,6 +134,8 @@ DPO1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric: that the semantic model's dry-run card shows the GUID columns line (left out, or kept as text with `KRUSGRAPH_GUID1` on and a model on the silver tables or gold views) for a warehouse source with a uniqueidentifier column, and nothing new without one; and, with an item whose Create stopped while a step was still running in Fabric, that Not now, a new dry run and Create leave the workspace unchanged and show "An earlier Create may still be running" naming the step, that Check reads again and sends nothing, that Create is offered again once the step has ended, and that Continue goes on with the earlier Create without a second item of the same name.
 
+DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
