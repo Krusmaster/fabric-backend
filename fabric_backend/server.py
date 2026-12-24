@@ -7726,6 +7726,23 @@ def _with_security_headers(app):
     return wrapped
 
 
+def _read_only_address(app, host: str) -> None:
+    """MCPRO1: the read-only MCP address (read_address.PATH) on the same app: its own MCP server object over the same
+    tools (read_address.make), its streamable HTTP route added next to /mcp, and its session manager run in the app's
+    lifespan next to the one of /mcp. The sign-in in front of it is the one of /mcp (build_app's guard)."""
+    import contextlib
+    from . import read_address as _ra
+    read_app = _ra.make(mcp).streamable_http_app(streamable_http_path=_ra.PATH, stateless_http=True, host=host)
+    app.router.routes.extend(r for r in read_app.router.routes if getattr(r, "path", None) == _ra.PATH)
+    main_lifespan, read_lifespan = app.router.lifespan_context, read_app.router.lifespan_context
+
+    @contextlib.asynccontextmanager
+    async def both(a):
+        async with main_lifespan(a) as state, read_lifespan(read_app):
+            yield state
+    app.router.lifespan_context = both
+
+
 def build_app(host: str = "0.0.0.0"):
     """The ASGI app: the MCP endpoint at /mcp, plus — in Entra mode — the protected resource metadata and a
     401 challenge in front of /mcp for any request without a valid token (Claude starts sign-in on the 401)."""
@@ -7735,6 +7752,7 @@ def build_app(host: str = "0.0.0.0"):
     from starlette.routing import Route
 
     app = mcp.streamable_http_app(stateless_http=True, host=host)
+    _read_only_address(app, host)                 # MCPRO1: /mcp/read, the read-only address for agents (read_address.py)
     cfg = auth.entra
     from . import guided_app as _ga
     _ga.SERVED = False                       # APP2: until the /app routes are added below with an Entra sign-in
@@ -8202,6 +8220,8 @@ def build_app(host: str = "0.0.0.0"):
         return JSONResponse(protected_resource_metadata(cfg))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource", prm))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp", prm))
+    # MCPRO1: the read-only address has the same resource, audience and scopes as /mcp (RFC 9728's path-based address)
+    app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp/read", prm))
 
     # KRUSGRAPH_CLIENT_REGISTRATION=1: VS Code, Cursor and other MCP clients sign in at /mcp/connect through this
     # server's /oauth (fabric_backend/registration.py). Off, nothing below changes; on, /mcp and its metadata stay as they are.
@@ -8217,6 +8237,7 @@ def build_app(host: str = "0.0.0.0"):
     app.router.routes.extend(_guided_app.routes(cfg, auth.validator, auth.obo))
 
     inner = app
+    from .read_address import PATH as READ_PATH
 
     def _browser_page(scope, headers: dict) -> bool:
         """CG1: a browser opening /mcp/connect: GET or HEAD, asking for HTML and not for an event stream, with no
@@ -8243,7 +8264,8 @@ def build_app(host: str = "0.0.0.0"):
             resp = Response(_json.dumps({"error": err}), status_code=401, media_type="application/json",
                             headers={"WWW-Authenticate": _reg.challenge(cfg, err if err == "invalid_token" else None)})
             return await resp(scope, receive, send)
-        if scope["type"] == "http" and scope["path"].rstrip("/") == "/mcp":
+        # MCPRO1: /mcp/read is checked exactly as /mcp: the same token check, the same 401 and challenge
+        if scope["type"] == "http" and scope["path"].rstrip("/") in ("/mcp", READ_PATH):
             headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
             a = headers.get("authorization", "")
             token = a[7:].strip() if a.lower().startswith("bearer ") else ""
