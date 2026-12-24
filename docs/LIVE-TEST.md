@@ -916,3 +916,5 @@ client: the error kinds and their hints are read from `fabric_backend/errors.py`
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
 
 ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
+
+TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.

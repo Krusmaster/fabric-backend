@@ -85,9 +85,13 @@ what you asked or what came back.
 
 ## Access tokens
 
-What is kept depends on the client you sign in from. From Claude, the service holds no refresh token and writes no
-token anywhere: tokens live in memory only.{{#IF CLIENT_REGISTRATION}} From other MCP clients, which sign in through the service's own sign-in, a
-few records are kept encrypted. The 60-second window below is how long a stored answer may be reused; it is not when the
+{{#IF NO_CLIENT_REGISTRATION}}What is kept depends on the client you sign in from. From Claude, the service holds no refresh token and writes no
+token anywhere: tokens live in memory only.{{/IF}}{{#IF CLIENT_REGISTRATION}}What is kept depends on the address your client signs in at. Access tokens live in memory only, whatever the
+client. A Claude connector added at {{DOMAIN}}/mcp leaves no refresh token with the service. A client that signs in at
+{{DOMAIN}}/mcp/connect, the address this site gives for Claude's connector dialog and for other MCP clients, goes
+through the service's own sign-in, and a few records are kept encrypted: Microsoft's refresh token is kept encrypted for
+at most 90 days from the first sign-in. In the table below, the rows marked /mcp/connect apply to every client that
+signs in there, Claude included. The 60-second window below is how long a stored answer may be reused; it is not when the
 record is deleted.{{/IF}} Each token, per client:
 
 {{ACCESS_TOKENS}}
@@ -99,7 +103,7 @@ record is deleted.{{/IF}} Each token, per client:
 | Access tokens from Claude, and the Fabric and SQL tokens exchanged for you from any client | to call Fabric and SQL as you | in memory only, never written to disk or logs: Claude's token for the request (only its SHA-256 stays, as the key of the cache); the exchanged tokens are reused until 120 seconds before the expiry Microsoft gives them and never after, and dropped when the cache is trimmed or the server restarts |
 | Workspace, item, table and column names, and item definitions | to build the plan, the draft or the definition you asked for | only for the duration of the request |
 | Counts from the checks, sample rows and query results you request, and the first rows after a Run now | returned to your MCP client or the Krusgraph item | not stored |
-{{#IF CLIENT_REGISTRATION}}| Sign-in records for MCP clients other than Claude: a sign-in in progress (the client's address, its redirect address and its request); the Microsoft tokens of a finished sign-in, encrypted; Microsoft's refresh token, encrypted, with a hash of the refresh token your client holds; after each renewal, the answer your client got (a Microsoft access token and the next refresh token), encrypted, with a hash of the refresh token it replaced | signing in from VS Code, Cursor and other MCP clients through {{DOMAIN}}/mcp/connect; answering a client's repeated renewal request the same way | in {{REGISTRATION_WHERE}}: 10 minutes, 60 seconds, and at most 90 days, each deleted once used; the answer to a renewal is used for at most 60 seconds and overwritten at the next renewal |
+{{#IF CLIENT_REGISTRATION}}| Sign-in records for clients that sign in at {{DOMAIN}}/mcp/connect (Claude's connector dialog and other MCP clients): a sign-in in progress (the client's address, its redirect address and its request); the Microsoft tokens of a finished sign-in, encrypted; Microsoft's refresh token, encrypted, with a hash of the refresh token your client holds; after each renewal, the answer your client got (a Microsoft access token and the next refresh token), encrypted, with a hash of the refresh token it replaced | signing in from Claude's connector dialog, VS Code, Cursor and other MCP clients through {{DOMAIN}}/mcp/connect; answering a client's repeated renewal request the same way | in {{REGISTRATION_WHERE}}: 10 minutes, 60 seconds, and at most 90 days, each deleted once used; the answer to a renewal is used for at most 60 seconds and overwritten at the next renewal |
 | Your approval of an MCP client that receives the answer at a web address: a keyed hash of your user and organisation ids (not the ids themselves), the client's address, name and redirect address, and the date | not asking you again at every sign-in | the same place, 180 days |
 | A cookie in your browser on {{DOMAIN}} with the same keyed hash, signed; and two short-lived cookies that protect the approval form and the sign-in | recognising your earlier approval; stopping forged approvals | 180 days, and 10 minutes, in your browser |
 | The IP address of a sign-in request, as a salted hash | limits on sign-in attempts per network | in memory only, about an hour; never written anywhere |
@@ -201,7 +205,8 @@ resources under Microsoft's own terms, and Microsoft Entra ID records sign-ins i
 
 {{#IF CLIENT_REGISTRATION}}## Sign-in from MCP clients other than Claude
 
-Claude signs in directly with Microsoft. Other MCP clients (VS Code, Cursor, Glama and others) sign in through the
+A Claude connector added at {{DOMAIN}}/mcp signs in directly with Microsoft. A client that signs in at
+{{DOMAIN}}/mcp/connect (Claude's connector dialog since 8 November 2026, VS Code, Cursor, Glama and others) signs in through the
 service's own sign-in at {{DOMAIN}}/oauth, in front of Microsoft. Before you are sent to Microsoft, {{PRODUCT}} shows a page
 naming the client, its domain and where the answer goes, and asks you to approve it. For a client that receives the
 answer at a web address, the approval is remembered for that client and that address for 180 days; for a program on
@@ -286,7 +291,7 @@ code avoids us as a processor altogether.
 
 **Your rights.** Under the GDPR you can ask what we hold about you (access), have it corrected or deleted, restrict or
 object to its use, and receive data you gave us in a portable form; in practice we hold nothing
-about you beyond the console log described above{{#IF CLIENT_REGISTRATION}} and, when you sign in from an MCP client other than Claude, the
+about you beyond the console log described above{{#IF CLIENT_REGISTRATION}} and, when your client signs in at {{DOMAIN}}/mcp/connect, the
 sign-in records described above{{/IF}}, and the usage records carry no user id. Write to {{CONTACT}}; we answer within one month.
 If you think we handle your data wrongly, you can complain to the Swedish Authority for Privacy Protection
 (Integritetsskyddsmyndigheten, IMY, imy.se), or to the authority where you live or work: in Switzerland the Federal
@@ -296,4 +301,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-12-14 (signing up for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: {{#IF CLIENT_REGISTRATION}}2026-12-25 (wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14 (signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
