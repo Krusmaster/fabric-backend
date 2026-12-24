@@ -463,7 +463,7 @@ On the synthetic shop (`fabric_backend/seed.py`, invented rows), with `orders.sh
 left out here; `tests/test_path_agreement.py` counts this example again):
 
 ```json
-"path_agreement": {
+{"path_agreement": {
   "summary": "1 pair of paths counted: 1 same, 0 mostly same, 0 differs; 0 not counted",
   "pairs": [{
     "id": "pair:orders>customers:customer_id|ship_to_id>addresses.customer_id",
@@ -479,7 +479,8 @@ left out here; `tests/test_path_agreement.py` counts this example again):
   "not_counted": [],
   "limits": {"pairs_found": 1, "max_pairs": 20, "max_hops": 3, "max_tables": 4},
   "note": "Counts over the whole tables at the moment of the call. Two values that are equal but missing in the target count as the same; the relationship check counts those as orphans."
-}
+}}
+
 ```
 
 Without the confirmed link the plan finds `orders.ship_to_id -> addresses` itself (rule R5, on the rows), the active
