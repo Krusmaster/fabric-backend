@@ -10,6 +10,8 @@ What it cannot do (portal only, as of Oct 2026 — see README "Two clicks remain
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import contextlib
 import contextvars
 import email.utils
@@ -240,7 +242,7 @@ def _list_all(workspace: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json()
         out += body.get("value", [])
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 
@@ -256,7 +258,7 @@ def find_item(workspace: str, display_name: str, headers: dict, item_type: str =
         for it in body.get("value", []):
             if it.get("displayName") == display_name:
                 return it["id"]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return None
 
 
@@ -284,7 +286,7 @@ def find_item_by_name(workspace: str, display_name: str, headers: dict,
         for it in body.get("value", []):
             if it.get("displayName") == display_name and it.get("type") in types:
                 return it
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return None
 
 

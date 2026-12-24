@@ -17,7 +17,8 @@ KRUSGRAPH_PERF1 (off by default; 1, on, true or yes turn it on), because it chan
   - connections kept between requests of the same sign-in for IDLE_SECONDS at most (POOL_MAX in all), instead of a new
     SQL login per request;
   - the plan's reads remembered between requests for MEMO_SECONDS: a review reads afresh and keeps the answers, a build
-    step (dry run or Create) made soon after reuses them. Only answers made of numbers, or read from
+    step (dry run or Create) made soon after reuses them; with KRUSGRAPH_CREATE_FRESH (round SEC4c) a Create reads
+    afresh before it writes and keeps what it read. Only answers made of numbers, or read from
     INFORMATION_SCHEMA (names and types), are kept: never a row value. A DDL statement (create views) forgets them;
   - the check's counting statements sent ahead, at most WORKERS at a time on their own connections, then counted in the
     usual order from what came back (prefetched_validate): the answer is the one the statements give, in the same order.
@@ -78,7 +79,8 @@ def request_scope(where: str, req: dict | None = None):
     if switch and where == "review":                     # a review always reads afresh, a sync's review too
         memo = "fill"
     elif switch and where == "build":
-        memo = "use"
+        from . import hardening_c as _hardening          # SEC4c: KRUSGRAPH_CREATE_FRESH, off by default
+        memo = "fill" if (not dry and _hardening.create_fresh()) else "use"
     state = {"sources": {}, "idle": {}, "leased": [], "lock": threading.Lock(), "memo": memo, "pool": switch,
              "filled": set()}
     mark = _SCOPE.set(state)

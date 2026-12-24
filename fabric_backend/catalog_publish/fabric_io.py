@@ -3,6 +3,8 @@ workspace's items (List Items: description and tags come with each item) and the
 through deploy.send, which retries only 429 and 503."""
 from __future__ import annotations
 
+from ..hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 FABRIC = "https://api.fabric.microsoft.com"
 
 
@@ -14,7 +16,7 @@ def _pages(http, url: str) -> list[dict]:
             raise PermissionError(getattr(r, "status_code", 0))
         body = r.json() or {}
         out += body.get("value", [])
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 

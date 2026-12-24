@@ -21,6 +21,8 @@ check (entitlements.py).
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import contextlib
 import contextvars
 import json
@@ -358,7 +360,7 @@ def _item_names(workspace: str, ctx) -> list[str]:
         r.raise_for_status()
         body = r.json()
         names += [it["displayName"] for it in body.get("value", []) if it.get("displayName")]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return names
 
 
@@ -1733,7 +1735,7 @@ def list_sources(workspace: _p.Workspace, ctx: Context = None) -> str:
                 out["sources"].append({"name": it["displayName"], "id": it["id"], "type": it["type"]})
             elif it.get("type") == "GraphQLApi":
                 out["graphql_apis"].append({"name": it["displayName"], "id": it["id"]})
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return json.dumps(out, indent=2)
 
 
@@ -3234,7 +3236,7 @@ class _SweepReader:
         while url and pages < 3:
             body = self._get(url, self.headers)
             out += body.get("value") or []
-            url, pages = body.get("continuationUri"), pages + 1
+            url, pages = _next_page(body, url), pages + 1
         return out
 
     def runs(self, item: dict) -> list[dict]:
@@ -3268,7 +3270,7 @@ class _SweepReader:
         while url and pages < 3:
             body = self._get(url, self.headers)
             out += body.get("value") or []
-            url, pages = body.get("continuationUri"), pages + 1
+            url, pages = _next_page(body, url), pages + 1
         return out
 
 
@@ -5334,7 +5336,7 @@ def _list_items(workspace_id: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json()
         out += body.get("value", [])
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 
@@ -5829,6 +5831,17 @@ def _monitor_alert(alert_email, alert_connection, ctx) -> tuple[str, str, str]:
     return to, where, connection
 
 
+def _alert_guard(alert: tuple[str, str, str], ctx) -> tuple[dict, dict | None]:
+    """SEC4c (KRUSGRAPH_ALERT_GUARD, off by default): what the dry run's alert block gets, and the refusal of a Create
+    whose alert_email names an address outside the organisation; ({}, None) with the switch off."""
+    from . import hardening_c as _hardening
+    if not _hardening.alert_guard() or alert[1] != "given":
+        return {}, None
+    signed_in = _signed_in_address(ctx)
+    return (_hardening.alert_block(alert[0], alert[1], signed_in),
+            _hardening.refusal(alert[0], alert[1], signed_in))
+
+
 def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_ref: str | None, tool: str = "drift_monitor_draft",
                     alert: tuple[str, str, str] = ("", "off", "")) -> dict:
     from . import monitor as _monitor, notebook as _notebook
@@ -5878,6 +5891,7 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
     if refusal:
         return refusal
     out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref, alert=alert)
+    out["alert"].update(_alert_guard(alert, ctx)[0])                 # SEC4c: KRUSGRAPH_ALERT_GUARD, off by default
     return _bounded(out, MAX_RESULT_CHARS)
 
 
@@ -5910,6 +5924,8 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     if refusal:
         return refusal
     out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor", alert=alert)
+    guard, refused = _alert_guard(alert, ctx)                        # SEC4c: KRUSGRAPH_ALERT_GUARD, off by default
+    out["alert"].update(guard)
     ws = src["workspace_id"]
     out["dry_run"] = dry_run
     out["rest"] = [{"step": "notebook", "method": "POST", "url": f"{FABRIC}/v1/workspaces/{ws}/notebooks", "or_update": ".../notebooks/{id}/updateDefinition",
@@ -5923,6 +5939,8 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
                    "pipeline); common/job_scheduling.json DailyScheduleConfig; read 26 October 2026")
     if dry_run:
         return _bounded(out, MAX_RESULT_CHARS)
+    if refused:                                                      # SEC4c: an address outside the organisation
+        return json.dumps(refused, indent=2)
     label = f"{src['item_name']}.{schema}"
     # LIVE-A: the plan marker in both items' descriptions, as every other built item carries it, so leftovers and retire
     # know Krusgraph built them. Only a new item gets it: an update in place replaces the definition, not the description.
@@ -5956,7 +5974,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
                                 SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
         body = r.json() or {}
         existing = list(body.get("value") or [])
-        nxt, pages = body.get("continuationUri"), 1          # LIVE-A: List Execute Schedules is paged; read every page
+        nxt, pages = _next_page(body, url), 1          # LIVE-A: List Execute Schedules is paged; read every page
         while nxt and pages < 5:
             r = _requests.get(nxt, headers=headers, timeout=30)
             if getattr(r, "status_code", 0) != 200:
@@ -5964,7 +5982,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
                                     SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
             body = r.json() or {}
             existing += list(body.get("value") or [])
-            nxt, pages = body.get("continuationUri"), pages + 1
+            nxt, pages = _next_page(body, nxt), pages + 1
         same = [x for x in existing if (x.get("configuration") or {}).get("type") == "Daily" and at in ((x.get("configuration") or {}).get("times") or [])]
         if same:
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "kept", "id": same[0].get("id"),
@@ -7507,7 +7525,7 @@ def _job_instances(workspace: str, item_id: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json()
         out += body.get("value", [])
-        url, pages = body.get("continuationUri"), pages + 1
+        url, pages = _next_page(body, url), pages + 1
     return out
 
 

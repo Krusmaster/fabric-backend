@@ -13,6 +13,8 @@ wrappers under the old names, so that it passes its own, patchable readers in (t
 """
 from __future__ import annotations
 
+from ..hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import re
 import struct
 import time
@@ -41,7 +43,7 @@ def workspaces(headers: dict) -> list[dict]:
         body = r.json()
         out += [{"name": w.get("displayName"), "id": w.get("id"), "type": w.get("type"), "capacity_id": w.get("capacityId")}
                 for w in body.get("value", [])]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 
