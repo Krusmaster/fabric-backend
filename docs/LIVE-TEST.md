@@ -674,6 +674,10 @@ Docs only: the pages under `/docs/items` call nothing in Fabric, so there is not
 
 Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls nothing in Fabric. The alternatives it names (a model generated into an ontology, declared keys in a warehouse, Copilot in Fabric and Power BI, semantic link, Microsoft's MCP servers) are linked to Microsoft Learn as read on 24 December 2026 and none of them was run by us in a tenant, alone or next to Krusgraph.
 
+## The docs page "A worked example" (CASE1, 24 December 2026)
+
+Docs only: the page at `/docs/concepts/worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic shop of `fabric_backend/seed.py`, with the SQL run on SQLite (`tests/test_case1_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `validate_plan` and the dry run of `create_semantic_model` on a lakehouse seeded with the same rows, so whether a SQL analytics endpoint gives the same counts, the same R5 link for `orders.ship_to_id` and the same dry-run summary (6 active relationships, 1 inactive, 14 definition files) has not been compared.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
