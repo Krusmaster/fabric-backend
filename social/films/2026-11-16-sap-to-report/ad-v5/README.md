@@ -18,7 +18,7 @@ sha256: 9:16 `f94d085655f51b423c0f81c2d9940a13da3283abbdb62f1b76bd5ba39147ba89`,
 
 ## Why
 
-The ad ran 16-18 Nov (262 SEK): CTR 2.24 %, but 3 s average watch time and 3.6 % of plays reaching 25 %. The v4 reel
+The ad ran 16-18 Nov: CTR 2.24 %, but 3 s average watch time and 3.6 % of plays reaching 25 %. The v4 reel
 opens on an empty canvas with only the wordmark, the hook fades in, the diagram arrives after 3.9 s, there is a large
 empty band between the prompt card and the mascots, a box with only the logo stands on its own, and the captions sit
 at y 1540-1640, under Instagram's CTA bar.
