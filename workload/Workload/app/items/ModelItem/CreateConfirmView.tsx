@@ -11,7 +11,9 @@ import { BACK_TO_DRY_RUN, CONTINUE, NOT_NOW, RESUME_ASK, RESUME_LINE, WRITES_LIN
 import type { ManyAnswer } from "./engineClient";
 import { createBlocker } from "./ed2Create";
 
-export function CreateConfirmView(props: { answer: ManyAnswer; createLabel: string; onCreate: () => void; onBack: () => void; busy?: boolean }) {
+export function CreateConfirmView(props: { answer: ManyAnswer; createLabel: string; onCreate: () => void; onBack: () => void; busy?: boolean;
+  /** POL2: an earlier Create may still be running: Create stays off until Check finds nothing running */
+  held?: boolean }) {
   const a = props.answer;
   const items = confirmItems(a);
   const button = confirmButton(props.createLabel, a);
@@ -37,7 +39,7 @@ export function CreateConfirmView(props: { answer: ManyAnswer; createLabel: stri
       <Body1 as="p" data-ux1="writes"><strong>{WRITES_LINE}</strong></Body1>
       <FootBar
         back={{ onClick: props.onBack, label: BACK_TO_DRY_RUN, disabled: !!props.busy }}
-        primary={{ label: button, onClick: props.onCreate, disabled: !!props.busy || items.length === 0 || !!blocker, id: "create" }}
+        primary={{ label: button, onClick: props.onCreate, disabled: !!props.busy || !!props.held || items.length === 0 || !!blocker, id: "create" }}
       />
     </div>
   );

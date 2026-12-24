@@ -130,6 +130,8 @@ POL1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DPO1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_DPO1` on, that the Data product page shows About this data product, that a purpose, a refresh and a contact are kept after the item is closed and opened again, that Publish to OneLake catalog then offers `handover/data-product.md` and contracts with `team`, `support` and `slaProperties` while its writes to Fabric are the same as without them, and that a data agent built after that has the About section at the end of its instructions; and with the switch off and nothing typed, that the page, the dry runs and the catalog answer show nothing new.
 
+POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric: that the semantic model's dry-run card shows the GUID columns line (left out, or kept as text with `KRUSGRAPH_GUID1` on and a model on the silver tables or gold views) for a warehouse source with a uniqueidentifier column, and nothing new without one; and, with an item whose Create stopped while a step was still running in Fabric, that Not now, a new dry run and Create leave the workspace unchanged and show "An earlier Create may still be running" naming the step, that Check reads again and sends nothing, that Create is offered again once the step has ended, and that Continue goes on with the earlier Create without a second item of the same name.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
