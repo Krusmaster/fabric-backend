@@ -3,7 +3,7 @@ name = "fabric-backend"
 version = "0.8.1"
 description = "Tables in Microsoft Fabric -> a GraphQL backend for Lovable, Cursor and Claude Code. One call."
 readme = "README.md"
-license = { text = "BUSL-1.1" }   # LIC1 draft: MIT up to commit 4d46ff32 (LICENSES/), see NOTICE
+license = { text = "BUSL-1.1" }   # LIC1: code before 24 December 2026 stays MIT (LICENSES/), see NOTICE
 requires-python = ">=3.12"           # pages.py nests quotes in f-strings (PEP 701); CI and the image run 3.12
 authors = [{ name = "Gustav Kruse" }]
 dependencies = []

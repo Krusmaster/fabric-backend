@@ -19,7 +19,7 @@
 - **Status of the default tools**: Tested end to end: `plan_backend`, `validate_plan`, `review_plan`, `lineage`, `describe_backend`, `query_graphql`; Tested end to end as a dry run: `create_data_agent`; Tested end to end as an update in place: `create_backend`; Tried live: `start`, `create_pipeline`, `create_semantic_model`, `create_report`, `create_ontology`, `verify_build`; Experimental: `requirements_draft`, `publish_catalog`.
 <!-- glance-status:end -->
 
-The package is called `fabric-backend`: the engine, the MCP server, the website and the deployment of [Krusgraph](https://krusgraph.com), open source under the MIT licence.
+The package is called `fabric-backend`: the engine, the MCP server, the website and the deployment of [Krusgraph](https://krusgraph.com), source-available under the Business Source License 1.1; code up to the cutoff commit of 24 December 2026 stays MIT (see [License](#license)).
 
 **See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.**
 
@@ -827,11 +827,10 @@ other directories are in [docs/MCP-REGISTRY.md](docs/MCP-REGISTRY.md). The Pytho
 
 ## License
 
-**Draft (round LIC1), not in effect until reviewed and merged.** Krusgraph is source-available under the
-[Business Source License 1.1](LICENSE) (BSL): you may read, audit, test and evaluate the code, and run it in production
-for your own organisation's data and internal purposes. Offering it to others as a hosted or managed service, or
-selling, reselling or embedding it in a product or paid service, needs a commercial licence. Each version changes to the
-Apache License 2.0 four years after it is first published. Versions published up to and including commit
-`4d46ff3241f803e8e622f7589de08e15a2cc1be3` (14 December 2026) stay under the MIT licence
-([`LICENSES/MIT-before-2026-12-14.txt`](LICENSES/MIT-before-2026-12-14.txt)); third-party code keeps its own licence
-([`NOTICE`](NOTICE)). In plain words: [`docs/LICENSING.md`](docs/LICENSING.md). Contact: hello@krusgraph.com.
+Krusgraph is source-available under the [Business Source License 1.1](LICENSE) (BSL): you may read, audit, test
+and evaluate the code, and run it in production for your own organisation's data and internal purposes. Offering it to
+others as a hosted or managed service, or selling, reselling or embedding it in a product or paid service, needs a
+commercial licence. Each version changes to the Apache License 2.0 four years after it is first published. Code
+published up to and including the commit [`LICENSE`](LICENSE) names (24 December 2026) stays under the MIT
+licence ([`LICENSES/MIT-before-2026-12-24.txt`](LICENSES/MIT-before-2026-12-24.txt)); third-party code keeps its own
+licence ([`NOTICE`](NOTICE)). In plain words: [`docs/LICENSING.md`](docs/LICENSING.md). Contact: hello@krusgraph.com.

@@ -1,15 +1,11 @@
 Krusgraph (fabric-backend) - licence notice
 
-DRAFT (round LIC1, 14 December 2026). NOT IN EFFECT until a lawyer has reviewed
-it and the maintainer has merged it. Until then the MIT licence governs the
-whole repository.
-
 1. Which licence applies to which code
 
    - Code published up to and including commit
-     4d46ff3241f803e8e622f7589de08e15a2cc1be3 (14 December 2026) stays under
+     bdb9e71dc51c2dd1c3487b0045a4fa79f005f65a (24 December 2026) stays under
      the MIT licence, forever. Its text, as it was in LICENSE at that commit,
-     is in LICENSES/MIT-before-2026-12-14.txt. Anyone who received that code
+     is in LICENSES/MIT-before-2026-12-24.txt. Anyone who received that code
      under MIT keeps every right MIT gave them, for that code.
 
    - Changes made after that commit are licensed under the Business Source
@@ -22,9 +18,9 @@ whole repository.
      apply to it.
 
    To see whether a given line is MIT or BSL, check whether it is in the tree
-   of commit 4d46ff3241f803e8e622f7589de08e15a2cc1be3:
+   of that commit:
 
-       git show 4d46ff3241f803e8e622f7589de08e15a2cc1be3:<path>
+       git show <that commit>:<path>
 
    What customers may do, in plain words: docs/LICENSING.md.
 
@@ -46,7 +42,6 @@ whole repository.
      under the MIT licence in templates/fabric-workload-ci/LICENSE and an
      SPDX-License-Identifier: MIT header in each file, so that anyone may copy
      it into their own repository. It stays MIT.
-     [PROPOSED — Gustav/lawyer to confirm]
 
    - contrib/ossie-converters/ : prepared for contribution to the Apache
      Software Foundation, Apache License 2.0
@@ -57,7 +52,20 @@ whole repository.
 
    - fabric_backend/static/fonts/ : Fredoka and Nunito, and the Alex Brush
      outlines in the signature SVG on /docs/why; SIL Open Font License 1.1
-     (OFL-Fredoka.txt, OFL-Nunito.txt, OFL-AlexBrush.txt).
+     (OFL-Fredoka.txt, OFL-Nunito.txt, OFL-AlexBrush.txt). The same two font
+     files are also copied, unmodified, into social/films/pipeline-tt/common/
+     fonts/ for the films made there; the same licence applies to them.
+
+   - fabric_backend/static/katex/ : KaTeX 0.16.47 (its stylesheet and its 20
+     fonts, from the npm package katex@0.16.47; no KaTeX script), MIT,
+     Copyright (c) 2013-2020 Khan Academy and other contributors
+     (fabric_backend/static/katex/LICENSE.txt and README.txt).
+
+   - fabric_backend/static/tool-logos/ : four tool logos from the npm package
+     simple-icons@16.41.0, CC0 1.0 (LICENSE-simple-icons.txt), except
+     githubcopilot.svg, which is from Primer Octicons, MIT, Copyright (c) 2026
+     GitHub Inc. (LICENSE-primer-octicons.txt); LOGOS.md there lists each file.
+     The marks are their owners' trademarks.
 
    - Parts written from or copied out of MIT-licensed Microsoft and other
      projects, each with its licence reference in a comment at the copied text:
@@ -74,8 +82,12 @@ whole repository.
 
    - Microsoft Fabric item icons from @fabric-msft/svg-icons 12.0.0 in the
      workload editor, in docs sketches under fabric_backend/static/ and in
-     social/films/2026-12-05-vis1-source/icons/ : Microsoft's terms on
-     Microsoft Learn, as THIRD_PARTY_NOTICES.md quotes them.
+     social/films/2026-12-05-vis1-source/icons/; the nine item icons from
+     @fabric-msft/svg-icons 13.0.0 in fabric_backend/static/fabric-icons/
+     (the docs architecture diagram; manifest.json and README.md there); and
+     the Fabric icon in social/films/pipeline-tt/common/fabric.svg :
+     Microsoft's terms on Microsoft Learn, as THIRD_PARTY_NOTICES.md quotes
+     them.
 
    - Test fixtures under tests/fixtures/ that come from other projects, each
      with its licence file beside it:

@@ -1,11 +1,10 @@
-Round LIC1, 14 December 2026. **Draft for legal review, not in effect.** Until it is merged, the MIT licence
-governs the whole repository.
+Round LIC1, 24 December 2026.
 
 # Licensing: what you may do with Krusgraph
 
 Krusgraph's code is public on GitHub. New versions are under the **Business Source License 1.1** (BSL), which is
 source-available: you can read all of the code, but it is not an open source licence. Versions published up to and
-including commit `4d46ff3241f803e8e622f7589de08e15a2cc1be3` (14 December 2026) stay under the MIT licence.
+including commit `bdb9e71dc51c2dd1c3487b0045a4fa79f005f65a` (24 December 2026) stay under the MIT licence.
 
 The licence text in [`LICENSE`](../LICENSE) is what counts. This page explains it in plain words and does not replace
 it. [`NOTICE`](../NOTICE) says which code is under which licence.
@@ -30,8 +29,8 @@ If you are unsure whether your use is covered, ask before you start.
 
 ## Older versions stay MIT
 
-Code published up to and including commit `4d46ff3241f803e8e622f7589de08e15a2cc1be3` stays under the MIT licence,
-forever. Its text is in [`LICENSES/MIT-before-2026-12-14.txt`](../LICENSES/MIT-before-2026-12-14.txt). Third-party
+Code published up to and including that commit (the one [`LICENSE`](../LICENSE) names) stays under the MIT licence,
+forever. Its text is in [`LICENSES/MIT-before-2026-12-24.txt`](../LICENSES/MIT-before-2026-12-24.txt). Third-party
 code in the repository, such as the Microsoft starter kit the Fabric workload is built from, keeps its own licence.
 
 ## Each version becomes Apache 2.0

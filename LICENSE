@@ -2,22 +2,14 @@ Business Source License 1.1
 
 Parameters
 
-=============================================================================
-DRAFT (round LIC1, 14 December 2026). NOT IN EFFECT. Every value below is
-PROPOSED — Gustav/lawyer to confirm. Until this draft is merged, the MIT
-licence in LICENSES/MIT-before-2026-12-14.txt governs the whole repository.
-=============================================================================
-
 Licensor:             Kruse Consulting AB
-                      [PROPOSED — Gustav/lawyer to confirm]
 
 Licensed Work:        Krusgraph (fabric-backend), versions after commit
-                      4d46ff3241f803e8e622f7589de08e15a2cc1be3
+                      bdb9e71dc51c2dd1c3487b0045a4fa79f005f65a
                       of https://github.com/Krusmaster/fabric-backend.
                       Code published up to and including that commit stays
-                      under the MIT licence (LICENSES/MIT-before-2026-12-14.txt),
+                      under the MIT licence (LICENSES/MIT-before-2026-12-24.txt),
                       and third-party code keeps its own licence (see NOTICE).
-                      [PROPOSED — Gustav/lawyer to confirm]
 
 Additional Use Grant: You may make production use of the Licensed Work to run
                       Krusgraph for your own organisation's data and for your
@@ -42,15 +34,12 @@ Additional Use Grant: You may make production use of the Licensed Work to run
                       Reading, auditing, security review, evaluation, testing
                       and contributing changes back to the Licensor are always
                       permitted.
-                      [PROPOSED — Gustav/lawyer to confirm]
 
 Change Date:          For each version of the Licensed Work, four years after
                       the date on which that version is first publicly
                       distributed by the Licensor.
-                      [PROPOSED — Gustav/lawyer to confirm]
 
 Change License:       Apache License, Version 2.0
-                      [PROPOSED — Gustav/lawyer to confirm]
 
 For information about alternative licensing arrangements for the Licensed Work,
 please contact hello@krusgraph.com.
