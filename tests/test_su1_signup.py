@@ -237,7 +237,7 @@ def test_the_founder_event_masks_the_address_and_the_log_never_holds_it(world, c
     post(world, "ann.berg@alpha.example", source="start")
     [event] = world.events
     assert event == {"event": "signup", "tenant": TID, "domain": "alpha.example", "source": "start",
-                     "email": "a…@alpha.example", "new": True}
+                     "email": "a…@alpha.example", "new": True, "next": signup.NEXT_STEP.format(tid=TID)}   # SU2: next
     everything = json.dumps(world.events, ensure_ascii=False) + caplog.text + capsys.readouterr().out
     assert "ann.berg" not in everything
     card = json.dumps(billing.founder_card(event), ensure_ascii=False)
@@ -250,7 +250,8 @@ def test_the_default_channel_writes_one_masked_line(world, monkeypatch, capsys):
     post(world, "ann.berg@alpha.example")
     [line] = [x for x in capsys.readouterr().out.splitlines() if '"event":"signup"' in x]
     assert json.loads(line) == {"krusgraph": "billing", "event": "signup", "tenant": TID, "domain": "alpha.example",
-                                "source": "home", "email": "a…@alpha.example", "new": True}
+                                "source": "home", "email": "a…@alpha.example", "new": True,
+                                "next": signup.NEXT_STEP.format(tid=TID)}                       # SU2: the founder's step
     assert "ann.berg" not in line
 
 

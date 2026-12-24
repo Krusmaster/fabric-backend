@@ -668,6 +668,14 @@ def _instrumented(fn, name: str):
                     _activity.note(_activity_tenant(who), kind)
             except Exception:  # noqa: BLE001 — recording must never break a call
                 pass
+        if who and who.get("tid"):                          # SU2: the onboarding page's steps, for signed-up tenants only
+            try:
+                from . import onboarding as _su2_onboarding
+                _su2_onboarding.note(who["tid"], "consented")
+                if refusal is None and _activity.tool_kind(name, dry_run, _usage.outcome_of(text)) == "create":
+                    _su2_onboarding.note(who["tid"], "built")
+            except Exception:  # noqa: BLE001 — recording must never break a call
+                pass
         if _onboarding.enabled():                          # ONB1: the first day of each onboarding step, per tenant
             try:
                 _onboarding.after_call(_activity_tenant(who), name,
@@ -8048,6 +8056,95 @@ def build_app(host: str = "0.0.0.0"):
         return compressed(request, _signup.response_body(result).encode("utf-8"), "text/html; charset=utf-8", headers,
                           status=status)
     app.router.routes.append(Route(_signup.PATH, signup_route, methods=["GET", "POST"]))
+
+    # SU2: the personal onboarding page, the reminders' unsubscribe link and the founder's admin route (onboarding.py).
+    # All three answer the site's 404 unless KRUSGRAPH_SIGNUP=1. The token in the address is never logged here and
+    # never sent on as a referrer (Referrer-Policy no-referrer); the pages are no-store and noindex.
+    from . import onboarding as _onboarding
+    onboard_headers = {**PAGE_HEADERS, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
+                       "Referrer-Policy": "no-referrer"}
+
+    def _not_found():
+        from starlette.exceptions import HTTPException
+        raise HTTPException(status_code=404)
+
+    async def onboard_route(request):
+        if not _onboarding.enabled():
+            _not_found()
+        from starlette.concurrency import run_in_threadpool
+        from . import marketplace as _mp
+        token = request.path_params.get("token", "")
+        try:
+            body = await run_in_threadpool(lambda: _onboarding.page_html(_mp.store().store, token))
+        except Exception as e:  # noqa: BLE001 — the store could not be read; logged by type, never the token
+            _onboarding.log.warning("onboarding page not read (%s)", type(e).__name__)
+            body = None
+        if body is None:
+            return compressed(request, _onboarding.not_found_page().encode("utf-8"), "text/html; charset=utf-8",
+                              onboard_headers, status=404)
+        return compressed(request, body.encode("utf-8"), "text/html; charset=utf-8", onboard_headers)
+    app.router.routes.append(Route(_onboarding.PATH + "/{token}", onboard_route, methods=["GET"]))
+
+    async def unsubscribe_route(request):
+        """GET shows a button (a link checker that opens the address stops nothing); POST stops the reminders: the
+        page's button, or a mail program's one-click POST (RFC 8058, List-Unsubscribe-Post)."""
+        if not _onboarding.enabled():
+            _not_found()
+        from starlette.concurrency import run_in_threadpool
+        from . import marketplace as _mp
+        token = request.path_params.get("token", "")
+        rows = _mp.store().store
+        if request.method == "GET":
+            ok = await run_in_threadpool(lambda: _onboarding.lookup(rows, token, "unsubscribe") is not None)
+            page = _onboarding.unsubscribe_page(token) if ok else _onboarding.not_found_page()
+            return compressed(request, page.encode("utf-8"), "text/html; charset=utf-8", onboard_headers,
+                              status=200 if ok else 404)
+        await request.body()
+        try:
+            ok = await run_in_threadpool(lambda: _onboarding.unsubscribe(rows, token))
+        except Exception as e:  # noqa: BLE001 — logged by type only
+            _onboarding.log.warning("unsubscribe not saved (%s)", type(e).__name__)
+            return PlainTextResponse("Not saved just now. Please try again in a few minutes.", status_code=503,
+                                     headers={"Cache-Control": "no-store"})
+        page = _onboarding.unsubscribe_page(token, done=True) if ok else _onboarding.not_found_page()
+        return compressed(request, page.encode("utf-8"), "text/html; charset=utf-8", onboard_headers,
+                          status=200 if ok else 404)
+    app.router.routes.append(Route(_onboarding.UNSUBSCRIBE_PATH + "/{token}", unsubscribe_route, methods=["GET", "POST"]))
+
+    async def admin_onboarding(request):
+        """SU2: the founder's route, behind the operator token of /metrics and /admin/campaigns (operator_refusal: 404
+        without KRUSGRAPH_METRICS_TOKEN, 401 without the bearer token). GET: the organisations with a signup, their
+        days and e-mail counts (no addresses). POST JSON: {"action": "published" | "unpublished", "tenant": "<id>"}
+        marks the tenant as published in Fabric (and sends e-mail (b)); {"action": "delete", "email": "<address>"}
+        deletes a person's signup, outbox rows and tokens on request."""
+        if not _onboarding.enabled():
+            _not_found()
+        refused = operator_refusal(request)
+        if refused is not None:
+            return refused
+        from starlette.concurrency import run_in_threadpool
+        from . import marketplace as _mp
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+        rows = _mp.store().store
+        if request.method == "GET":
+            return JSONResponse({"tenants": await run_in_threadpool(_onboarding.status, rows)}, headers=nostore)
+        raw = await request.body()
+        try:
+            req = json.loads(raw[:8192] or b"null") if len(raw) <= 8192 else None
+        except ValueError:
+            req = None
+        if not isinstance(req, dict):
+            return JSONResponse({"ok": False, "error": "send a JSON object"}, status_code=400, headers=nostore)
+        action = req.get("action")
+        if action in ("published", "unpublished"):
+            out = await run_in_threadpool(lambda: _onboarding.mark_published(rows, str(req.get("tenant") or ""),
+                                                                             on=action == "published"))
+        elif action == "delete":
+            out = await run_in_threadpool(lambda: _onboarding.delete_person(rows, str(req.get("email") or "")))
+        else:
+            out = {"ok": False, "error": "action must be published, unpublished or delete"}
+        return JSONResponse(out, status_code=200 if out.get("ok") else 400, headers=nostore)
+    app.router.routes.append(Route(_onboarding.ADMIN_PATH, admin_onboarding, methods=["GET", "POST"]))
     # n86a: the docs' sub-pages, cut out of DOCS.md when they are rendered (which pages exist follows the same settings
     # as the text, so they are looked up per request); the same headers and policy as /docs
     from .pages import docs_page_html, docs_page_md, docs_pages, docs_redirects
