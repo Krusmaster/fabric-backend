@@ -63,6 +63,8 @@ This module never updates or deletes a report.
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import base64
 import json
 import re
@@ -777,7 +779,7 @@ def list_reports(workspace_id: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json() or {}
         out += [it for it in body.get("value", []) if isinstance(it, dict)]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 

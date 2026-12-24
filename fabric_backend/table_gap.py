@@ -42,6 +42,8 @@ us: unit-tested with Fabric's answers faked (tests/test_tbl1_table_gap.py).
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 READ_ON = "22 December 2026"
 FABRIC = "https://api.fabric.microsoft.com"
 LIST_DOC = {"title": "Tables - List Tables (Fabric REST API, Lakehouse)",
@@ -105,7 +107,7 @@ def fabric_tables(requests, headers: dict, workspace_id: str, lakehouse_id: str)
             out += [{"name": str(t.get("name")), "format": str(t.get("format") or ""), "type": str(t.get("type") or ""),
                      "location": str(t.get("location") or "")}      # SEE2 reads type and location; never in an answer
                     for t in rows if isinstance(t, dict) and t.get("name")]
-            url = body.get("continuationUri")
+            url = _next_page(body, url)
             if not url:
                 return {"state": "listed", "tables": out}
         return {"state": "not_read", "why": f"the list is longer than {MAX_PAGES} pages"}
@@ -163,7 +165,7 @@ def shortcuts(requests, headers: dict, workspace_id: str, item_id: str) -> list[
             for x in body.get("value") or []:
                 if isinstance(x, dict) and x.get("name") and str(x.get("path") or "").strip("/") == "Tables":
                     out.append({"name": str(x["name"]), "target": str(((x.get("target") or {}).get("type")) or "")})
-            url = body.get("continuationUri")
+            url = _next_page(body, url)
             if not url:
                 return out
     except Exception:  # noqa: BLE001 — no shortcuts known: none is said

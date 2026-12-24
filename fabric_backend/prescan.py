@@ -21,8 +21,10 @@ workspace, next to outputs.json): source and table names, key columns with their
 schema fingerprints (review.table_fingerprints, review.schema_fingerprint) and the time each source was read. Never a
 row value. Krusgraph keeps nothing of it on its own side; the answer is made in this call and returned.
 
-A source the person cannot read is never shown: every answer, also one that only shows a saved scan.json (read=false),
-lists the workspace first and keeps only the sources the person's own listing has. A saved entry whose source answers
+A source the person cannot list is never shown: every answer, also one that only shows a saved scan.json (read=false),
+lists the workspace first and keeps only the sources the person's own listing has. Listing is not reading: scan.json is
+part of the item, so anyone who can open the item can read what it holds, as with review.json and outputs.json. A saved
+entry that does not have scan.json's shape is left out (SEC4b), so one edited entry cannot stop the answer. A saved entry whose source answers
 another schema fingerprint when read again is replaced, and says what changed (drift.snapshot_diff).
 """
 from __future__ import annotations
@@ -283,6 +285,36 @@ def stale(entry: dict, fingerprint: str, schema: str) -> bool:
     return True
 
 
+def _is_text(v) -> bool:
+    return isinstance(v, str)
+
+
+def _is_count(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _card_ok(c) -> bool:
+    r = c.get("rank") if isinstance(c, dict) else None
+    return (isinstance(r, dict) and all(_is_count(r.get(k)) for k in ("evidence", "catalog_fit", "open"))
+            and isinstance(r.get("summable"), bool) and isinstance(c.get("tables"), list)
+            and all(_is_text(c.get(k)) for k in ("name", "source_name", "schema", "id")))
+
+
+def well_formed(entry) -> bool:
+    """SEC4b: a saved scan.json entry with the shape this module writes (what run_scan, changed and ranked read)."""
+    if not isinstance(entry, dict) or not _is_text(entry.get("id")) or not isinstance(entry.get("schemas", []), list):
+        return False
+    for s in entry.get("schemas", []):
+        if not isinstance(s, dict) or not _is_text(s.get("schema")):
+            return False
+        tables, cards = s.get("tables", []), s.get("suggestions", [])
+        if not isinstance(tables, list) or not all(isinstance(t, dict) and _is_text(t.get("name")) for t in tables):
+            return False
+        if not isinstance(cards, list) or not all(_card_ok(c) for c in cards):
+            return False
+    return True
+
+
 def ranked(sources: list[dict]) -> list[dict]:
     return sorted((c for e in sources for s in e.get("schemas", []) for c in s.get("suggestions", [])), key=rank_key)
 
@@ -298,7 +330,8 @@ def run_scan(req: dict, clock=time.monotonic, connect=None, listed=None) -> dict
     visible = listed if listed is not None else _listed(workspace, headers)
     ids = {x["id"].lower(): x for x in visible}
     prev = req.get("previous") or {}
-    saved = {str(e.get("id", "")).lower(): e for e in prev.get("sources", []) if isinstance(e, dict)}
+    entries = prev.get("sources", []) if isinstance(prev, dict) and isinstance(prev.get("sources", []), list) else []
+    saved = {e["id"].lower(): e for e in entries if well_formed(e)}      # SEC4b: a malformed entry is left out
     hidden = sum(1 for k in saved if k not in ids)                 # decision 7: never shown to someone who cannot list it
     kept = {k: {**e, "state": "saved"} for k, e in saved.items() if k in ids}
     start = req.get("resume_from", 0) if req.get("read") else len(visible)

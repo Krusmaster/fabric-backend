@@ -8,7 +8,7 @@ something before the visitor clicks. Everything listed is strictly necessary for
 theme they chose, a demo they opened, a sign-in they started), so the site asks for no consent and shows no banner.
 Adding analytics, an embed or anything else that is not strictly necessary means adding a real opt-in first.
 
-Company details: the org. no. and registered address are the company's public registry details as the founder gave them
+Company details: the org. no. is the company's public registry detail as the founder gave it, and the site names only the cities (ADDR1, 24 December 2026)
 (docs/HUB-ATTESTATION.md, Section I, W11, 15 November 2026); the deployment can override them (COMPANY_ORGNR,
 COMPANY_ADDRESS) and adds the VAT number (COMPANY_VAT) when set. A value set to empty shows as a marked placeholder
 rather than being guessed.
@@ -22,7 +22,8 @@ COMPANY = "Kruse Consulting AB"
 COUNTRY = "Sweden"
 # the public registry details given by the founder (docs/HUB-ATTESTATION.md, Section I, 15 November 2026)
 ORGNR = "559174-8719"
-ADDRESS = "Svartmangatan 4 D, 753 12 Uppsala"
+# ADDR1 (24 December 2026): the founder asked for the cities only on the site, no street address
+ADDRESS = "Uppsala and Bern"
 ADDRESS_PLACEHOLDER = "[registered address to be added]"
 ORGNR_PLACEHOLDER = "[org. no. to be added]"
 # the date the texts on /cookies and /accessibility were last changed, by hand with the text

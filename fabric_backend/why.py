@@ -35,7 +35,7 @@ def points() -> list[dict]:
              line=(f"No AI model decides a key or a relationship: each comes from a named, fixed rule ({_rule_names()}, "
                    "or the SAP pack), the check counts it against your rows, and a column that could mean two things is "
                    "reported, not guessed."),
-             links=[("/docs/explore-and-check/how-relationships-are-inferred", "How relationships are inferred"),
+             links=[("/docs/concepts/how-relationships-are-inferred", "How relationships are inferred"),
                     (GITHUB + "/blob/main/fabric_backend/infer.py", "the rules in the code")]),
         dict(id="a-person-decides", title="A person decides, and owns the result",
              line=("Every key and relationship shows its rule, and its counts once you run the check; open questions wait "
@@ -74,7 +74,7 @@ def points() -> list[dict]:
              line=("The hosted product is built for Microsoft Fabric, where it also reads mirrored databases "
                    "(experimental) and SAP tables; the open-source library, command line and local server also plan "
                    "Snowflake and Databricks schemas where they are (Databricks: draft only)."),
-             links=[("/docs/explore-and-check/sources", "Sources"), ("/sap", "SAP tables"),
+             links=[("/docs/concepts/sources", "Sources"), ("/sap", "SAP tables"),
                     ("/docs/build-from-a-plan/databricks-draft-only", "Databricks")]),
     ]
 

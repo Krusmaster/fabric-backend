@@ -56,6 +56,8 @@ Not yet run against Fabric: none of these calls has been sent to a workspace by 
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import hashlib
 import json
 import re
@@ -284,7 +286,7 @@ def list_schedules(fabric, workspace: str, pipeline_id: str, ours=()) -> dict:
                     "said": [f"Fabric did not list the pipeline's schedules (HTTP {code})."]}
         data = _json(r)
         rows += data.get("value") or []
-        page, pages = data.get("continuationUri"), pages + 1
+        page, pages = _next_page(data, page), pages + 1
     mine = ours_of(fabric, workspace, pipeline_id, ours)
     out = []
     for s in rows:

@@ -139,9 +139,11 @@ def test_docs_have_the_first_questions_and_the_first_time_errors(client):
         assert f"<code>{kind}</code>" in docs
     assert "Workspace settings → Workspace type → Edit" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
     from fabric_backend import errors
-    assert errors.docs_url("first-time-errors").endswith("/docs#first-time-errors")
+    # ONB2 (K5): the hint links the section's own page, which works without JavaScript; /docs#first-time-errors did not
+    assert errors.docs_url("first-time-errors").endswith("/docs/get-started/first-time-errors")
+    assert client.get("/docs/get-started/first-time-errors").status_code == 200
     for kind in errors.FIRST_TIME:
-        assert errors._answer(kind, "x")["hint"].endswith("/docs#first-time-errors")
+        assert errors._answer(kind, "x")["hint"].endswith("/docs/get-started/first-time-errors")
     assert "first-time-errors" not in errors._answer("timeout", "x")["hint"]
 
 
@@ -150,7 +152,7 @@ def test_support_page_is_a_help_page_without_contributions(client):
     assert "<h1>Get help with Krusgraph</h1>" in html and "<title>Get help with Krusgraph</title>" in html
     assert "mailto:hello@krusgraph.test?subject=Help%20with%20Krusgraph" in html
     assert "<code>error</code>, <code>kind</code> and <code>hint</code>" in html and "with no guaranteed response time" in html
-    assert 'href="https://github.com/Krusmaster/fabric-backend/issues"' in html and 'href="/docs#first-time-errors"' in html
+    assert 'href="https://github.com/Krusmaster/fabric-backend/issues"' in html and 'href="/docs/get-started/first-time-errors"' in html   # ONB2 (K5)
     for kind in ("sign_in", "consent", "no_access", "capacity", "schema_not_found"):
         assert f"<code>{kind}</code>" in html, kind
     main = html.split('<main id="main"')[1].split("</main>")[0].lower()
@@ -204,7 +206,7 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
     footer = client.get("/").text.split('<footer class="site-footer">')[1]
     # G1: the company details have their own line (legal.py): the registry address unless the deployment sets another
     assert "Kruse Consulting AB · Open source under the MIT licence" in footer and "Sweden" not in _without_agreed_facts(footer)
-    assert "Kruse Consulting AB · Org. no. 123456-7890 · Svartmangatan 4 D, 753 12 Uppsala" in footer
+    assert "Kruse Consulting AB · Org. no. 123456-7890 · Uppsala and Bern" in footer
 
 
 def test_docs_describe_the_data_path(client):
@@ -763,7 +765,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
     # TT1: Tutorials after Get started
     assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
-                          "how-it-works", "check", "build", "krusgraph-for-fabric",
+                          "how-it-works", "check", "build", "choosing-what-to-build",   # ITEMS1: one page per item
+                          "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",

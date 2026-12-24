@@ -142,6 +142,8 @@ GUID2 (24 December 2026, unit-tested on SQLite only; not run in a Fabric tenant)
 
 GRAPH2a (24 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_JOIN_TREE=1` on the server): to confirm from an MCP client against a lakehouse with synthetic data that `join_path` lists `tables` in its parameters only with the switch on, that `join_path` with `start="customers"`, `end="products"` and `tables=["categories"]` answers with the tree, the grain `order_items` and SQL that the SQL analytics endpoint accepts, and that an answer for two tables is the same as with the switch off. Not seen: how the SQL runs on large tables, and the answer size on a source with hundreds of tables.
 
+GRAPH2b (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_PATH_AGREEMENT=1` on the server that `validate_plan` on the shop lakehouse answers `path_agreement` with one pair, `orders.customer_id -> customers` against `orders.ship_to_id -> addresses -> customers`, counted 60, 60, 60, 0, 0 (rows, compared, same, only first, only second) as SQLite counts it, that the T-SQL statement runs on the SQL analytics endpoint within the call's time budget, and the CPU time Query Insights shows for it; and with the switch off, that the answer is as before. Not seen: the Spark SQL form on a Databricks SQL warehouse, a plan with more than one pair, and the capacity cost on a large fact table.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
@@ -660,6 +662,14 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 `tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
 
+## The docs pages per built item (ITEMS1, 24 December 2026)
+
+Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
+
+## The docs page "When you do not need Krusgraph" (NOTNEED1, 24 December 2026)
+
+Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls nothing in Fabric. The alternatives it names (a model generated into an ontology, declared keys in a warehouse, Copilot in Fabric and Power BI, semantic link, Microsoft's MCP servers) are linked to Microsoft Learn as read on 24 December 2026 and none of them was run by us in a tenant, alone or next to Krusgraph.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -881,3 +891,20 @@ MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/A
 /docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
 recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
 Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
+
+SEC4b (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with `KRUSGRAPH_READ_NO_SYNC=1`, that `list_tables` at `/mcp/read` lists no `sync_sql_endpoint` and starts no sync when one is sent; with `KRUSGRAPH_NAME_CHECK=1`, that `create_data_agent`'s dry run on a warehouse with a column whose name is a sentence lists it under `names_to_check`; that the hosted editor's start-up error box still shows the error's message (the editor's own build and its vitest suite were not run here).
+
+SEC4c (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with
+`KRUSGRAPH_PAGE_HOST=1`, that a workspace with more items than one page lists them all (Fabric's next page is on the
+same host); with `KRUSGRAPH_ALERT_GUARD=1`, that the drift monitor's e-mail shows a table name holding `<` or `&` as
+text, and that its line breaks read as before (whether the Office 365 Outlook activity reads the body as HTML has not
+been tried); with `KRUSGRAPH_BIN2_OWN=1`, that a model on the gold views still shows its pictures; with
+`KRUSGRAPH_CREATE_FRESH=1` and `KRUSGRAPH_PERF1=1`, that a Create right after a review sends the counting statements
+again.
+
+ONB1 (24 December 2026): the way in for a new user in the docs (the overview's "Try it first", Connect, First-time
+errors) is documentation only, with no change to any tool's behaviour. Nothing in it was run in Fabric or in an AI
+client: the error kinds and their hints are read from `fabric_backend/errors.py`, the sample from
+`fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
+
+ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.

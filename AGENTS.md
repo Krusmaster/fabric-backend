@@ -8,7 +8,7 @@ differ; read it before your first commit.
 `fabric-backend`, the source of [Krusgraph](https://krusgraph.com): the engine (`fabric_backend/infer.py` and its
 neighbours), the MCP server (`fabric_backend/server.py` hosted, `fabric_backend/mcp_server.py` local), the website
 (`fabric_backend/pages.py`, `fabric_backend/page_templates/`, `fabric_backend/discovery.py`) and the deployment
-(`deploy/`). MIT licence. The architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+(`deploy/`). Business Source License 1.1; code up to the cutoff commit of 24 December 2026 stays MIT (`NOTICE`). The architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Set up and test
 

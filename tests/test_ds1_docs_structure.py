@@ -73,7 +73,8 @@ MOVED = {
     "/docs/hosting-and-permissions/support": "/docs/support",
 }
 RENAMED = {"/docs/concepts/how-it-works": "The short version"}
-GROUPS = ["Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Run and reference"]   # TT1: Tutorials; AGT1: Connect an AI tool
+GROUPS = ["Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build",   # ITEMS1
+          "Run and reference"]   # TT1: Tutorials; AGT1: Connect an AI tool
 
 
 @pytest.fixture(scope="module")
@@ -184,7 +185,8 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
-                                         "Intent-driven design"]                       # DOC-ID
+                                         "Intent-driven design",                       # DOC-ID
+                                         "When you do not need Krusgraph"]             # NOTNEED1
     assert by("Check") == ["Review, check, then create", "Preview answers before you build", "Keep your review", "Fix data issues",   # VL3
                             "Check SQL from an agent",                     # AG1
                             "Match records across systems"]

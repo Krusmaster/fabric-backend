@@ -1476,7 +1476,10 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
         s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         s = re.sub(r"\[([^\]]+)\]\(((?:https?://|/|mailto:|#)[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}"{NEW_TAB if m.group(2).startswith(DEMO_APP_URL) else ""}>{m.group(1)}</a>', s)
-        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', s)   # DOCS4: not a closing ; : ! ?
+        # DOCS4: a bare address becomes a link, without a closing ; : ! ?; QA2: not inside a code span (a curl example)
+        s = "".join(part if part.startswith("<code>") else
+                    re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', part)
+                    for part in re.split(r"(<code>.*?</code>)", s))
         return math_render.restore(s, maths) if maths else s
 
     out, para, i = [], [], 0
@@ -2604,13 +2607,14 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
 DOCS_PATHS = {"Why": "/docs/why", "Connect an AI tool": "/docs/connect", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
-              "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
+              "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference",
+              "Choose what to build": "/docs/items"}      # ITEMS1: one page per item Krusgraph builds or drafts
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address

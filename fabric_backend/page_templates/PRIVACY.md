@@ -8,7 +8,7 @@ service, how access tokens and technical logs are handled, and which other servi
 
 ## Who is responsible
 
-**Kruse Consulting AB**, org. no. {{COMPANY_ORGNR}}, {{COMPANY_ADDRESS}}, Sweden. E-mail: {{CONTACT}}. We have no data
+**Kruse Consulting AB**, org. no. {{COMPANY_ORGNR}}, {{COMPANY_ADDRESS}}. E-mail: {{CONTACT}}. We have no data
 protection officer; write to the address above about anything on this page.
 
 Kruse Consulting AB is the *controller* for what the service and the website record themselves: the sign-in records,
