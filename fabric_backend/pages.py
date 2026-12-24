@@ -2630,6 +2630,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
                    # MATH1: a short address that stays when the title is reworded
                    "the-mathematics-behind-the-rules-and-checks": "/docs/concepts/mathematics",
+                   # CASE1: a short address that stays when the title is reworded
+                   "a-worked-example-from-seven-tables-to-a-checked-plan": "/docs/concepts/worked-example",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
                    **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
                        ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
