@@ -33,6 +33,8 @@ tool call, the guided chat, the editor's other routes), nothing changes.
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import contextlib
 import contextvars
 import re
@@ -139,7 +141,7 @@ def root_folders(ws: str, headers: dict) -> list[dict]:
             raise _HttpError(r.status_code, getattr(r, "text", ""))
         body = _json(r)
         out += [f for f in body.get("value") or [] if isinstance(f, dict) and not f.get("parentFolderId")]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 

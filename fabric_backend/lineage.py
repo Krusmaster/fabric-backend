@@ -22,6 +22,8 @@ against a live workspace is in tool_status.py, and its answer's note says so.
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import json
 import re
 import time
@@ -216,7 +218,7 @@ def rest_items(workspace: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json()
         out += body.get("value", [])
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 

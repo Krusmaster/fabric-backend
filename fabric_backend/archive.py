@@ -47,6 +47,8 @@ Not run against a live workspace yet: unit-tested with a fake Fabric only (tests
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import base64
 import hashlib
 import json
@@ -142,7 +144,7 @@ def archive_folder(http, ws: str) -> dict | None:
         for f in body.get("value") or []:
             if isinstance(f, dict) and not f.get("parentFolderId") and f.get("displayName") == FOLDER and f.get("id"):
                 return {"id": f["id"], "name": FOLDER}
-        url, pages = body.get("continuationUri"), pages + 1
+        url, pages = _next_page(body, url), pages + 1
     return None
 
 
@@ -175,7 +177,7 @@ def schedules(http, ws: str, item: dict) -> list[dict]:
         body = _json(r)
         out += [{"id": s["id"], "enabled": bool(s.get("enabled")), "configuration": s.get("configuration")}
                 for s in body.get("value") or [] if isinstance(s, dict) and life.GUID.match(str(s.get("id") or ""))]
-        url, pages = body.get("continuationUri"), pages + 1
+        url, pages = _next_page(body, url), pages + 1
     return out
 
 

@@ -908,6 +908,12 @@ the MCP creating tools and `/app` are refused before any licence decision, so no
 reads are not affected. An access row that cannot be read refuses the write. Restoring the access opens the invoice
 again.
 
+**What Revoke does not stop.** At `/mcp` and `/app` Revoke stops the writes (Create and the other creating tools). The
+reads go on: planning, the row checks, `sample_rows` and `query_graphql` still answer a revoked organisation's
+sign-ins, and a background operation already started keeps the token it was given. To stop reads as well, put the
+tenant id in `KRUSGRAPH_BLOCKED_TENANTS`, which every validator reads before anything else (a setting, so a new
+revision).
+
 **Invoices within Europe only.** For now the publisher invoices only customers whose billing country is in Europe:
 the EU and EEA countries, Switzerland and the United Kingdom (`EUROPE` in the module). Everyone else buys through
 Microsoft Marketplace. A grant with a country outside that list is refused unless you pass `--force` (on the page,
@@ -973,10 +979,17 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_WORKLOAD_CALLS_USER`, `KRUSGRAPH_WORKLOAD_CALLS_ORG` | `12`, `24` | SEC4a: the editor API's calls answered at once |
 | `KRUSGRAPH_WORKLOAD_OPS_USER`, `KRUSGRAPH_WORKLOAD_OPS_ORG` | `8`, `16` | SEC4a: the editor API's background operations running |
 | `KRUSGRAPH_MAX_TMDL_CHARS` | `2000000` | SEC4a: the most TMDL characters `directlake_move_draft` and `compare_semantic_model` read in one call; more answers `kind: too_large` |
+| `KRUSGRAPH_PAGE_HOST` | `0` | SEC4c: a paged Fabric list follows its next page (`continuationUri`) only when it is https on the host of the page just read; another address is not requested and the list ends there (`fabric_backend/hardening_c.py`) |
+| `KRUSGRAPH_ALERT_GUARD` | `0` | SEC4c: the drift monitor's notebook escapes the e-mail body's lines (`html.escape`; the subject is unchanged); the dry run lists `alert_email` recipients outside the signed-in user's domain under `alert.outside_organisation`, and `create_drift_monitor` with `dry_run=false` refuses them, kind `outside_organisation`, nothing sent to Fabric |
+| `KRUSGRAPH_ALERT_DOMAINS` | unset | SEC4c: with `KRUSGRAPH_ALERT_GUARD=1`, more domains (comma separated) that count as the organisation's own |
+| `KRUSGRAPH_BIN2_OWN` | `0` | SEC4c: with `KRUSGRAPH_BIN2=1`, the semantic model gives Data category Image URL only to the image columns the gold notebook added; any other `<binary column>_image` column stays plain text and is listed under `image_columns_not_marked` |
+| `KRUSGRAPH_CREATE_FRESH` | `0` | SEC4c: with `KRUSGRAPH_PERF1=1`, a Create's build step reads the plan's counts and names afresh before it writes instead of reusing a review's reads; a dry run still reuses them |
 | `KRUSGRAPH_GUID2` | `0` | GUID2: a GUID column named after its table is a key candidate beside the K2 names; the one other tables point at is the key (step "K2 GUID tie-break"), the other an alternate key; GUID references are linked to it ([INFERENCE.md](INFERENCE.md), GUID keys) |
 | `KRUSGRAPH_DUP1` | `0` | DUP1: the engine refuses a Create step of an item while a step of an earlier Create of it still runs (started less than two hours ago), kind `earlier_create_running`, nothing sent to Fabric; one process only, per sign-in ([WORKLOAD-DEV.md](WORKLOAD-DEV.md) section 23) |
 | `KRUSGRAPH_CARD_CONNECT_URL` | `0` | REG1: `/mcp/server-card` lists `/mcp/connect`, the address in `server.json`, instead of `/mcp`, while client registration is in effect ([MCP-REGISTRY.md](MCP-REGISTRY.md)) |
 | `KRUSGRAPH_FK1` | `0` | FK1: `create_data_agent` with `validate=true` adds `keys_for_agent`, a T-SQL draft of `PRIMARY KEY` / `FOREIGN KEY ... NOT ENFORCED` for the keys and links the counts support; Krusgraph runs none of it ([CONSTRAINTS.md](CONSTRAINTS.md)) |
+| `KRUSGRAPH_READ_NO_SYNC` | `0` | SEC4b: the read-only address `/mcp/read` also leaves out the parameters that ask for a sync of the SQL analytics endpoint (`sync_sql_endpoint` and its older alias); a call that sends one runs as if it had not (`fabric_backend/hardening.py`). `/mcp` is not affected |
+| `KRUSGRAPH_NAME_CHECK` | `0` | SEC4b: `create_data_agent`'s answer lists, under `names_to_check`, the table and column names that read like text (a line break, more than 64 characters or more than three words), so that a person sees them before the agent's instructions carry them; nothing is refused or renamed (`fabric_backend/hardening.py`) |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
 | `KRUSGRAPH_INVOICES` | `0` | INV1: an active invoiced row opens Create like a Marketplace subscription ("Invoiced organisations") |
