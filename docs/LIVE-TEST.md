@@ -916,3 +916,6 @@ client: the error kinds and their hints are read from `fabric_backend/errors.py`
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
 
 ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
+
+FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
+`checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
