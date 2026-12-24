@@ -2604,13 +2604,14 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
 DOCS_PATHS = {"Why": "/docs/why", "Connect an AI tool": "/docs/connect", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
-              "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
+              "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference",
+              "Choose what to build": "/docs/items"}      # ITEMS1: one page per item Krusgraph builds or drafts
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address

@@ -763,7 +763,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
     # TT1: Tutorials after Get started
     assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
-                          "how-it-works", "check", "build", "krusgraph-for-fabric",
+                          "how-it-works", "check", "build", "choosing-what-to-build",   # ITEMS1: one page per item
+                          "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",

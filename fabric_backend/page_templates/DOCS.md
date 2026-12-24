@@ -4123,6 +4123,958 @@ visual, to show which report pages a change to a source table would reach.
 is a product of Brunner BI. Microsoft, Microsoft Fabric, Fabric IQ and Power BI are trademarks of the Microsoft group of
 companies. Measure Killer is a trademark of its owner.*
 
+## Choosing what to build
+
+{{PRODUCT}} turns one checked plan (the keys and relationships of a source, each with its rule and, after
+`validate_plan`, its counts) into several things. None of them is right for everyone, and for most of them the same need
+can be met another way, inside Fabric or outside it. This part has one page per thing {{PRODUCT}} builds or drafts, all
+with the same six sections, so that two of them can be compared line by line: what it is, the need it fills, pros and
+cons, technology-neutral alternatives, capacity and operations, and how to build, check and remove it.
+
+**The plan is the neutral part.** The items are ways to deliver it. A plan that says "an order line points at one
+product, counted, no orphans" is equally true for an API, a semantic model, a dbt test and a view on another platform.
+So the question on every page is not "should we use {{PRODUCT}}" but "which delivery does this need call for", and the
+answer may be something {{PRODUCT}} only drafts, or does not write at all.
+
+How these pages were written: what {{PRODUCT}} does is read from the code, and each page names the file and function.
+What Fabric does is read from Microsoft Learn on 24 December 2026, with the page linked where it is used; a feature
+Learn marks as preview is marked preview here with that date. Other platforms are named as alternatives with a link to
+their own documentation and nothing is claimed about how well they do it. How the keys and relationships themselves are
+worked out is on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and
+[How {{PRODUCT}} uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), with the formulas on
+[The mathematics](/docs/concepts/mathematics), and is not repeated here.
+
+**Need by need**
+
+| The need | What {{PRODUCT}} builds | The same need met another way |
+| --- | --- | --- |
+| An app or an agent reads rows with their related rows | [API for GraphQL](/docs/items/api-for-graphql) | a REST API you write; the SQL endpoint directly; [T-SQL views](/docs/items/t-sql-views) read over SQL |
+| People slice figures in Power BI or Excel | [Power BI semantic model](/docs/items/power-bi-semantic-model-direct-lake) | [semantic view YAML](/docs/items/semantic-view-yaml-draft-preview); a model built by hand; a metric layer on another platform |
+| A first page of figures to look at | [Power BI report](/docs/items/power-bi-report) | a report built by hand in Power BI; a notebook; another BI tool on the views |
+| One shared vocabulary for agents and teams | [Fabric IQ ontology](/docs/items/fabric-iq-ontology-preview) | an ontology generated from a semantic model in Fabric; an OWL file kept in your own tools; the data dictionary |
+| Analysts query joined tables in SQL | [T-SQL views](/docs/items/t-sql-views) | dbt models; views on another warehouse; the gold views |
+| Clean tables: one row per key, no broken references | [Silver notebook](/docs/items/silver-notebook) | dbt staging models and tests; a Dataflow; constraints and expectations on another platform |
+| Wide tables for reporting, kept in the lakehouse | [Gold views](/docs/items/gold-views) | dbt marts; T-SQL views; tables written by your own notebooks |
+| Silver, gold and a check run in order | [Pipeline](/docs/items/pipeline) | a dbt job; your own orchestrator; running the notebooks by hand |
+| Business users ask questions in plain language | [Data agent](/docs/items/data-agent) | a report; an agent of your own on the API for GraphQL; an agent on another platform |
+| Know when the source's structure changed | [Drift monitor](/docs/items/drift-monitor) | `plan_drift` when you ask; dbt tests in CI; a schema check of your own |
+| Others find the data and know what it is | [Published catalog entry](/docs/items/published-catalog-entry) | descriptions written by hand; a catalog you already run; the data dictionary in a wiki |
+| Tests and models in a dbt repository | [dbt sources and project](/docs/items/dbt-sources-and-project-draft) | the silver and gold notebooks; hand-written dbt |
+| A model defined as an open YAML file | [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview) | the semantic model; Ossie YAML for other tools |
+| Changes go through Git and review | [Git export](/docs/items/git-export-of-the-item-definitions-draft) | the creating tools directly; Fabric's own Git sync of items already built |
+| A record of what was decided and counted | [Review file and data dictionary](/docs/items/review-file-and-data-dictionary-draft) | your own design document; a data contract |
+
+**A short decision path**
+
+1. **Who consumes it?** Code and agents: the API for GraphQL. People in Power BI or Excel: the semantic model. People who
+   write SQL: views. People who ask in plain language: the data agent, and only after the first three questions below.
+2. **Is the plan checked?** Run `validate_plan` first. A build on keys that were never counted repeats their faults in
+   every item; the dry runs say so (a gate) and name the step that comes first.
+3. **Does the source need cleaning?** Duplicate keys or references without a parent: silver first, then build on silver.
+   If the source is already clean, a silver layer is one more thing to run and keep.
+4. **Where do your people work?** A team that keeps SQL in Git and runs tests in CI is better served by the dbt draft
+   than by notebooks. A team that lives in the Fabric portal is better served by the items. Both come from one plan,
+   so this choice can be changed later.
+5. **Is the feature in preview?** The ontology and the semantic view are preview in Fabric (Learn, read 24 December
+   2026). Build them to learn and to prepare, and keep the semantic model or the views as the thing people depend on.
+6. **Who will keep it?** Every item on these pages needs an owner after the build. If nobody will, prefer the draft that
+   lives in a repository (dbt, Git export, review file) to an item nobody watches.
+
+**Which outputs have a page, and why**
+
+Every item a creating tool makes in Fabric has a page, eleven in all. Of the drafts, four have a page because they are a
+delivery of their own, with a need and alternatives of their own: the dbt files, the semantic view YAML, the Git export
+and the hand-over documents (`review_plan` and `data_dictionary`, on one page because both are documents for people and
+answer the same need). The other drafts (`semantic_model_draft`, `ontology_draft`, `silver_notebook_draft`,
+`gold_views_draft`, `drift_monitor_draft`) are the same definition as their creating tool's dry run and are covered on
+that item's page. Tools that read and answer (`join_path`, `lineage`, `plan_drift`, `analyze_schema`) build nothing and
+have no page here; they are in the [tool reference](/docs/reference/tools).
+
+**What is the same for every item**
+
+- A creating tool answers with a dry run and changes Fabric with `dry_run=false`, as the signed-in person, with that
+  person's rights. No tool deletes an item, a view or a table. Removing something is done by a person in Fabric.
+- Each permission the hosted app holds, and which tool uses it, is on
+  [What it accesses](/docs/hosting-and-permissions/what-it-accesses). A tool whose permission is missing answers kind
+  `consent` and names it; its dry run still answers.
+- `verify_build` reads a built semantic model, report, ontology, API for GraphQL or pipeline back and compares it with
+  its dry run, by rules. The other items are not read back by it; each page says what to do instead.
+- No page here makes a claim about time or money. What an item uses of your Fabric capacity depends on your data and
+  your use; where Learn gives a limit, the limit is quoted with its page.
+
+### API for GraphQL
+
+#### What it is
+
+One Fabric API for GraphQL item over a source's tables. Each table is a type, each column a field, and each relationship
+of the plan is a nested field in both directions (an order's customer, a customer's orders), so one query returns rows
+with their related rows. `create_backend` builds the definition in `fabric_backend/graphql.py` (`definition`) from the
+plan's tables, keys and relationships, and `fabric_backend/deploy.py` (`deploy`) sends it. It never deletes an item,
+never writes rows, and gives a read-only API unless you ask for `writable=true`. It does not run `validate_plan` for you.
+
+#### The need it fills
+
+- **Who:** an app developer, or someone building an agent or a low-code app, who needs data over HTTP with one sign-in.
+- **Typical jobs:** a screen that shows an order with its lines and customer; an agent tool that looks one record up;
+  a front end built in an app builder that reads a schema.
+- **Signs you need it:** the consumer is code; it wants a few records with their relations, not a whole table;
+  the people calling it should use their own Fabric permissions.
+- **Signs you do not:** the consumer is a person in Power BI (build the semantic model); you need totals over millions
+  of rows (a model or SQL is the better tool); you need to load whole tables somewhere else (use the SQL endpoint, a
+  pipeline or OneLake directly).
+
+#### Pros and cons
+
+- **For:** the relationships are in the schema, so the caller does not write joins and cannot join wrongly; one item
+  serves several apps; the item is in Fabric's Git integration ([Learn](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration), read 24 December 2026).
+- **Against, Fabric's limits** ([Learn](https://learn.microsoft.com/fabric/data-engineering/api-graphql-limits), read 24 December 2026): a lakehouse or mirrored
+  database is read through its SQL analytics endpoint and cannot be written through the API; a page holds 100 items by
+  default, pagination reaches at most 100,000 items, a response is at most 64 MB, a request ends after 100 seconds,
+  a query nests at most 10 levels, and one item holds at most 1,000 objects.
+- **Against, {{PRODUCT}}'s limits:** every column of the endpoint is mapped, technical columns included; a relationship
+  the definition cannot carry is listed in `skipped_relationships` instead of guessed; two
+  steps stay manual in the portal ([Two steps stay manual](/docs/build-from-a-plan/two-steps-stay-manual)); an update
+  replaces the definition, so types added by hand to the same item leave it.
+- **Against, in general:** GraphQL is one more interface to explain to a team that already knows SQL or REST.
+
+#### Technology-neutral alternatives
+
+- **The SQL endpoint with views.** Better when the consumers already speak SQL or use a BI tool. The plan feeds it
+  through `create_views` and `join_path`.
+- **A REST API you write yourself**, in any host. Better when you need your own business logic, caching or a contract
+  you control field by field. The plan feeds it as documentation: `data_dictionary` for the tables and `join_path` for
+  the joins your code should make.
+- **A semantic model** when the callers want measures, not rows.
+- **Another platform's own API or sharing feature** when the data lives there. The plan's keys and relationships carry
+  over as a dbt sources file (`dbt_schema`) or, in the local server, as drafts for Databricks and Snowflake
+  ([Platforms in the repository]({{GITHUB}}/blob/main/docs/PLATFORMS.md)); {{PRODUCT}} builds no API there.
+
+#### Capacity and operations
+
+- **Uses:** the item lives in a workspace on a Fabric capacity, and each query runs against the source with the
+  caller's own permissions. How Fabric meters those queries was not read for this page.
+- **Permissions:** `GraphQLApi.ReadWrite.All` to create or update the item, `GraphQLApi.Execute.All` for `query_graphql`;
+  Contributor on the workspace.
+- **Who maintains it:** whoever owns the apps that call it. A field an app reads is a contract.
+- **On a schema change:** `plan_drift` compares today's plan with the item: new tables and columns, mapped columns the
+  source no longer has, relationships the plan no longer supports. A re-run of `create_backend` updates in place, keeps
+  the field names of unchanged relationships, and writes nothing when the update would drop relationships the API has
+  (kind `would_remove`). The drift monitor does the same comparison every night for a lakehouse.
+
+#### Build, check, remove
+
+- **Build:** `plan_backend`, `validate_plan`, then `create_backend` (a dry run), then `create_backend` with `dry_run=false`.
+- **Check:** `verify_build` with `items={"api": "<name>"}` reads the types, fields and relationships back;
+  `describe_backend` lists the exact field names; `app_readiness` checks what an app needs.
+- **Remove:** {{PRODUCT}} never deletes. Delete the item in the Fabric portal, after checking with `lineage` and your
+  app owners that nothing calls it.
+
+### Power BI semantic model (Direct Lake)
+
+#### What it is
+
+One Power BI semantic model in Direct Lake mode: a table per source table, the plan's relationships with their
+cardinality and filter direction, a calendar table, and suggested measures (counts, and sums of
+amount and quantity columns). `create_semantic_model` writes the TMDL in `fabric_backend/semantic_model.py` (`draft`),
+the same text `semantic_model_draft` returns. It never refreshes a model unless you pass `refresh=true`, never adds a
+row-level security role you did not pass in `roles`, and never deletes an item.
+
+#### The need it fills
+
+- **Who:** BI developers and analysts; through them, everyone who reads a report or connects Excel.
+- **Typical jobs:** the same total in every report; a new report without rebuilding relationships; a model an agent or
+  Copilot can read.
+- **Signs you need it:** people ask for figures by month, product or customer; several reports should agree; the data
+  is in Delta tables in OneLake.
+- **Signs you do not:** the consumer is an app (the API); there is one report and it will stay one (the model is still
+  needed, but a hand-built one may do); your organisation's BI tool is not Power BI (see the alternatives).
+
+#### Pros and cons
+
+- **For:** Direct Lake reads the Delta tables without a copy of the data in the model, and its refresh copies
+  metadata, not the data ([Learn](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview), read 24 December 2026); the relationships are
+  the counted ones, so a filter flows the way the data supports; a relationship the model cannot express is listed
+  with the reason instead of written.
+- **Against, Fabric's limits** (the same page): Direct Lake needs a Fabric capacity licence and has guardrails per
+  capacity size (rows per table, model size); {{PRODUCT}} writes Direct Lake on SQL, which falls back to DirectQuery
+  when a table is a SQL view or the warehouse uses SQL-based granular access control; calculated columns on Direct Lake
+  tables are not supported in that mode. Learn recommends Direct Lake on OneLake for new models; the draft's
+  README names the change.
+- **Against, {{PRODUCT}}'s limits:** the measures are suggestions by rule, not your business definitions, and need a
+  person's review; an update replaces the definition, so tables, relationships and measures added outside the plan
+  leave the model. Measures written by hand in that model are lost at the next update from the plan.
+- **Against, in general:** a semantic model ties the definitions to Power BI's engine and DAX.
+
+#### Technology-neutral alternatives
+
+- **A model built by hand in Power BI** when the model is small or the definitions are mostly business logic the plan
+  cannot know. `compare_semantic_model` checks it against the plan; `semantic_model_draft` gives a starting file.
+- **Import mode** when the data is small, or needs transformations Direct Lake does not allow. The draft is a
+  starting point; the storage mode is changed by hand.
+- **A semantic view** (preview) when you want the definition as open YAML in the lakehouse:
+  [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
+- **A metric layer on another platform** when the data and the BI tool live there, such as
+  [metric views in Databricks](https://docs.databricks.com/aws/en/metric-views/) or
+  [semantic views in Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be
+  exported as drafts for both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`;
+  Draft only, not run against either platform) and as Apache Ossie YAML
+  ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+- **Plain SQL views** with the aggregations written out, when a handful of fixed figures is all that is needed.
+
+#### Capacity and operations
+
+- **Uses:** a Fabric capacity; memory when queried, within the guardrails of the capacity size (Learn, above).
+- **Permissions:** `Item.ReadWrite.All` to create or update; Contributor on the workspace. `verify_build` reads the
+  refresh history and runs its figure queries with `Dataset.Read.All` (Power BI Service); without it those lines say
+  not checked.
+- **Who maintains it:** a BI owner. Measures are business definitions and change with the business.
+- **On a schema change:** a column the model names and the source lost shows as a difference in `verify_build` and in
+  the drift monitor's summary of what a change reaches. A re-run of `create_semantic_model` rewrites the model from
+  today's plan. With the operator switch `KRUSGRAPH_DLK1` on, the dry run and `verify_build` also say whether the
+  model still runs in Direct Lake.
+
+#### Build, check, remove
+
+- **Build:** `validate_plan`, then `create_semantic_model` (a dry run; it lists the relationships left out and why, and
+  the role candidates), then with `dry_run=false`.
+- **Check:** `verify_build` with `items={"semantic_model": "<name>"}`: tables, columns, relationships and measures
+  read back, the figures recounted from the rows, doubled totals flagged.
+- **Remove:** delete the semantic model in the portal. Reports bound to it stop working, so run `lineage` first.
+
+### Power BI report
+
+#### What it is
+
+One Power BI report bound to an existing semantic model, with one page: up to four cards, a column chart by month, a
+bar chart by a dimension and a table, built from the model's own measures and columns in
+`fabric_backend/report.py` (`visuals`), or one blank page with `empty_page=true`. `create_report` adds one item. It
+never updates a report: when one of that name exists it answers kind `already_exists` and leaves it as it is.
+
+#### The need it fills
+
+- **Who:** an analyst or a project lead who wants to see that the model answers sensible numbers, and a starting page.
+- **Typical jobs:** a first look after the model is built; a page whose cards `verify_build` can recount from the rows.
+- **Signs you need it:** the model is new and nobody has looked at its figures yet.
+- **Signs you do not:** you have report designers and a house style (start from the blank page or skip this);
+  you need a report people will use every day (that one is designed with them, by a person).
+
+#### Pros and cons
+
+- **For:** each visual draws a measure by a column that the model's relationships reach, so a header amount is not
+  repeated per line by the layout; the cards are the ones `verify_build` recounts; the report is in the PBIR format,
+  the default report format, readable as files ([Learn](https://learn.microsoft.com/power-bi/developer/projects/projects-report), read 24 December 2026).
+- **Against, {{PRODUCT}}'s limits:** one page and one fixed layout; at most four cards; no theme, no drill-through, no
+  bookmarks; it is created once and never updated, so a changed model does not change the report.
+- **Against, in general:** a generated page shows that numbers exist, not that they are the numbers the business
+  wants. A report nobody asked for is clutter in a workspace.
+- **Fabric's limits** are far from what one page reaches (1,000 pages per report and 1,000 visuals per page, same page).
+
+#### Technology-neutral alternatives
+
+- **A report built by hand** in Power BI Desktop or the service: better for anything people will keep.
+- **Excel or another BI tool** connected to the semantic model or to the SQL views, when that is where people work.
+- **A notebook** with a few queries and charts, for an analyst's one-off look. `analysis_notebook_draft` drafts one.
+- **No report at all:** `verify_build` on the model recounts the measures without a report.
+
+#### Capacity and operations
+
+- **Uses:** the report itself holds no data; each view of it queries the semantic model on its capacity.
+- **Permissions:** `Item.ReadWrite.All` to create the report and to read the model's definition; Contributor.
+- **Who maintains it:** whoever takes it over. {{PRODUCT}} does not touch it again.
+- **On a schema change:** the report follows its model. A measure or column the model lost shows as a broken visual
+  in Power BI, and `verify_build` reports the difference between the report's fields and the model.
+
+#### Build, check, remove
+
+- **Build:** `create_report` with the model's name (a dry run lists the visuals and their fields), then `dry_run=false`.
+- **Check:** `verify_build` with `items={"report": "<name>"}`: the model it is bound to, the visuals, and each card's
+  number recounted from the rows.
+- **Remove:** delete the report in the portal. Nothing else depends on it.
+
+### Fabric IQ ontology (preview)
+
+#### What it is
+
+One Fabric IQ ontology item, **in preview** in Fabric ([Learn](https://learn.microsoft.com/fabric/iq/ontology/overview), read 24 December 2026):
+an entity type per table with its key and properties, a relationship type per relationship of the plan, and bindings
+from each entity type to its table. `create_ontology` writes the definition in `fabric_backend/ontology.py`
+(`ontology_parts`); `ontology_draft` gives the same as a file, a binding checklist and an OWL file in Turtle. It never
+deletes an item and never loads data into the ontology.
+
+#### The need it fills
+
+- **Who:** data architects and the people who build agents; later, every team that should mean the same thing by
+  "customer".
+- **Typical jobs:** an agent that answers in business terms; one vocabulary across several sources;
+  a description of the business that is not tied to one report.
+- **Signs you need it:** several agents or teams define the same concepts differently; you are evaluating Fabric IQ.
+- **Signs you do not:** you have one source and one report; you need something to depend on in production today
+  (it is a preview); nobody will own the vocabulary.
+
+#### Pros and cons
+
+- **For:** the plan already holds what an ontology asks for, with the rule behind each key and relationship; the
+  ontology binds to data where it lies and is not a second store (Learn: it "isn't itself a general-purpose data-query
+  engine"); the item is in Fabric's Git integration, as preview
+  ([Learn](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration), read 24 December 2026).
+- **Against, Fabric's side:** preview, so the item, its format and its limits can change; the tenant has to enable the
+  ontology settings first; Learn describes a newer ontology experience next to an older one, so check which one your
+  tenant shows.
+- **Against, {{PRODUCT}}'s limits:** an entity key must be a string or an integer; keyless tables, keys on several
+  columns and relationships on several columns need a hand and are listed in the summary; an update replaces the
+  definition, so entity types added outside the plan leave it; table names become entity names, and business names
+  need a person ([Shared ontology](/docs/build-from-a-plan/shared-ontology) covers one vocabulary over several sources).
+- **Against, in general:** an ontology nobody consumes is documentation with extra steps.
+
+#### Technology-neutral alternatives
+
+- **An ontology generated from a semantic model**, which Fabric offers itself (Learn, same page): better when the
+  model already carries your business names and measures.
+- **An OWL file in your own tools.** `ontology_draft` writes Turtle, and the library RDF/XML; better when the
+  vocabulary must live outside one platform.
+- **The semantic model alone** when the consumers are reports and Copilot in Power BI.
+- **A data dictionary or a data contract** when the need is a shared written definition, not a machine-read one:
+  `data_dictionary`, and the ODCS contract ([data contract in the repository]({{GITHUB}}/blob/main/docs/DATA-CONTRACT.md)).
+- **Apache Ossie YAML** for tools that read that format ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+
+#### Capacity and operations
+
+- **Uses:** a Fabric capacity; the ontology holds definitions and bindings. A graph over the instances is optional and
+  is something you opt in to in Fabric (Learn, same page); {{PRODUCT}} does not do that.
+- **Permissions:** `Item.ReadWrite.All`; Contributor on the workspace.
+- **Who maintains it:** a named owner of the vocabulary. Without one, do not build it.
+- **On a schema change:** a renamed or removed column breaks its binding. `verify_build` compares entity types, keys,
+  properties, bindings and relationship types with the dry run; a re-run of `create_ontology` rewrites it.
+
+#### Build, check, remove
+
+- **Build:** `ontology_draft` to read what needs a hand, then `create_ontology` (a dry run), then `dry_run=false`.
+- **Check:** `verify_build` with `items={"ontology": "<name>"}`.
+- **Remove:** delete the ontology item in the portal. A data agent that uses it as a source loses that source.
+
+### T-SQL views
+
+#### What it is
+
+Wide T-SQL views in a schema of their own (default `krusgraph`) on the source's SQL analytics endpoint or warehouse:
+one per fact table with its dimensions joined in, one per header table, and one per relationship that is hard to read.
+`create_views` writes the SQL in `fabric_backend/views.py` (`statements`) and runs `CREATE SCHEMA` when the schema is
+missing and `CREATE OR ALTER VIEW` inside it. Nothing is dropped and nothing outside that schema is touched. Columns
+that look like personal data by name are left out unless you ask for them. Status: experimental.
+
+#### The need it fills
+
+- **Who:** analysts and anyone with a SQL client or a BI tool that reads SQL.
+- **Typical jobs:** "give me orders with customer and product in one table"; a source for a tool that cannot follow
+  relationships; a readable layer over technical table names.
+- **Signs you need it:** people keep writing the same joins, or write them differently.
+- **Signs you do not:** the consumers use the semantic model (the joins are already there); the tables are large and
+  the wide join is queried often (a stored table such as a gold view serves that better); you keep SQL in dbt.
+
+#### Pros and cons
+
+- **For:** plain SQL, readable by anyone, and the most portable thing on these pages; no data is copied; a SQL
+  analytics endpoint allows views, functions and procedures within its read-only boundary
+  ([Learn](https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint), read 24 December 2026).
+- **Against, Fabric's side:** a view is computed at each query; a Direct Lake on SQL model over a view falls back to
+  DirectQuery ([Learn](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview), read 24 December 2026), so do not point the semantic
+  model at these views; the views of a SQL analytics endpoint are not carried by Fabric's Git integration, which is
+  why the Git export writes them as a `.sql` file next to the item folders.
+- **Against, {{PRODUCT}}'s limits:** a join is written for every relationship of the plan whether or not it was
+  counted, so run `validate_plan` first; `CREATE OR ALTER` replaces a view of the same name in that schema, also one
+  you edited; a wide view over line rows repeats a header's amounts on every line, and SQL cannot stop a `SUM` over it.
+- **Against, in general:** views multiply. Each one is a name somebody will depend on.
+
+#### Technology-neutral alternatives
+
+- **dbt models** when SQL belongs in Git with tests and review:
+  [dbt sources and project](/docs/items/dbt-sources-and-project-draft).
+- **Gold views** when the joined result should be stored and refreshed in the lakehouse.
+- **Views on another warehouse.** The same statements are written in Databricks SQL and Snowflake SQL by the local
+  server (Draft only; [Platforms in the repository]({{GITHUB}}/blob/main/docs/PLATFORMS.md)). For any other engine,
+  `join_path` gives the join columns and the dry run gives SQL to adapt by hand.
+- **No views:** `join_path` answers one join when someone asks, and writes nothing.
+
+#### Capacity and operations
+
+- **Uses:** nothing until queried; each query runs on the endpoint's capacity.
+- **Permissions:** the SQL sign-in (`user_impersonation` on Azure SQL Database, which the endpoint uses) and rights to
+  create objects; Contributor is enough.
+- **Who maintains it:** the data team that owns the endpoint.
+- **On a schema change:** a view over a dropped column fails when queried. `lineage` lists the views that read each
+  table, and the drift monitor names the views a change reaches. A re-run of `create_views` rewrites them from today's
+  plan; a view whose table is gone stays until a person drops it.
+
+#### Build, check, remove
+
+- **Build:** `create_views` (a dry run returns every statement), then `dry_run=false`.
+- **Check:** `verify_build` does not read views back. Run the dry run again and compare, query a view, and use
+  `lineage` to see the views Fabric holds.
+- **Remove:** `DROP VIEW` in the SQL editor, by a person with rights, and the schema when it is empty.
+
+### Silver notebook
+
+#### What it is
+
+One Fabric notebook (PySpark) attached to a lakehouse. When a person runs it, it reads the source tables and writes
+clean copies in a schema of their own (default `silver`): rows without a key and duplicate keys go to a quarantine
+table with the reason, rows whose reference has no parent go there too, and each step carries the rule behind it as a
+comment. `create_silver_notebook` writes the notebook from `fabric_backend/silver.py` (`spec`). It never runs the
+notebook, never writes over a source table, and never writes over a table it did not create.
+
+#### The need it fills
+
+- **Who:** data engineers who own a lakehouse fed by systems they do not control.
+- **Typical jobs:** one row per key before anything is built on top; a list of the rows that were left out and why.
+- **Signs you need it:** `validate_plan` counts duplicate keys or orphans; totals differ between two reports.
+- **Signs you do not:** `validate_plan` passes on the source as it is; the source is a warehouse or a mirrored
+  database (the notebook is for lakehouses); you already clean data in dbt or upstream.
+
+#### Pros and cons
+
+- **For:** nothing disappears silently, every removed row is in `krusgraph_quarantine` with its rule; a re-run gives
+  the same result; the notebook is code you can read and change.
+- **Against, {{PRODUCT}}'s limits:** duplicates are removed only on a key that was declared, given by a person or
+  counted unique; a key guessed from names keeps every row and the notebook says so. Each table is rewritten in full
+  on every run, with no incremental load. "The latest row wins" needs an ordering column; without one, one row per key
+  is kept by a content hash, which is repeatable and not a business rule.
+- **Against, Fabric's limits** ([Learn](https://learn.microsoft.com/fabric/data-engineering/notebook-limitation), read 24 December 2026): a notebook's
+  content is at most 32 MB and at most 256 code cells are executed: limits to know for a source with very many tables.
+- **Against, in general:** a silver layer is a second copy of the data, to store and to keep current.
+
+#### Technology-neutral alternatives
+
+- **dbt staging models and tests** on a warehouse: better when the team reviews SQL in Git. `dbt_schema` with
+  `project=true` drafts them from the same plan ([Choose dbt or notebooks in the repository]({{GITHUB}}/blob/main/docs/CHOOSE-DBT-OR-NOTEBOOKS.md)).
+- **Fixing it at the source**, when the duplicates are a fault upstream. `validate_plan` gives the counts to take there.
+- **Materialized lake views with constraints** straight on the source tables, when dropping bad rows is enough and no
+  quarantine is needed.
+- **Constraints and expectations on another platform:** the local server drafts informational constraints and a
+  pipeline with expectations for Databricks from the same plan (Draft only;
+  [Databricks in the repository]({{GITHUB}}/blob/main/docs/DATABRICKS.md)).
+
+#### Capacity and operations
+
+- **Uses:** Spark on your capacity for each run, and storage for the silver tables and the quarantine table.
+- **Permissions:** `Notebook.ReadWrite.All` to create or update the notebook; Contributor. Nothing runs with it.
+- **Who maintains it:** a data engineer. Someone has to run or schedule it, and read the quarantine.
+- **On a schema change:** a column the notebook names and the source lost makes that step fail. Draft it again from
+  today's plan; the drift monitor says when the plan changed.
+
+#### Build, check, remove
+
+- **Build:** `silver_notebook_draft` to read the steps, `create_silver_notebook` (a dry run), then `dry_run=false`.
+  Then a person runs the notebook in Fabric.
+- **Check:** as part of a pipeline, `verify_build` compares the notebook's code cells with the dry run and says when
+  it never ran. The check notebook of `create_pipeline` counts the keys and references on the silver tables.
+- **Remove:** delete the notebook in the portal; drop the tables of the silver schema and the quarantine table in the
+  lakehouse. {{PRODUCT}} does neither.
+
+### Gold views
+
+#### What it is
+
+One Fabric notebook that creates materialized lake views: a wide view per fact table over the silver tables, in a
+schema of their own (default `gold`), each with data quality constraints that mirror the plan's keys and
+relationships. A materialized lake view is stored as a Delta table and refreshed by Fabric
+([Learn](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view), read 24 December 2026).
+`create_gold_views` writes the notebook from `fabric_backend/gold.py` (`spec`). It never runs it, and when run, the
+notebook stops before writing over a table it did not create.
+
+#### The need it fills
+
+- **Who:** data engineers and BI developers who want a reporting layer in the lakehouse.
+- **Typical jobs:** one stored table per subject for reports; the join done once instead of in every query.
+- **Signs you need it:** the same wide join is read often; a semantic model should read a few tidy tables.
+- **Signs you do not:** the source is small and a T-SQL view is enough; you have no silver tables and do not want
+  them; the lakehouse has no schemas.
+
+#### Pros and cons
+
+- **For:** declarative, the definition is one SQL statement per view; Fabric chooses how to refresh and shows refresh
+  history, data quality counts and lineage (Learn, same page); the result is a Delta table, so a Direct Lake model
+  reads it without the fall-back a SQL view causes.
+- **Against, Fabric's limits:** materialized lake views need a schema-enabled lakehouse
+  ([Learn](https://learn.microsoft.com/fabric/data-engineering/lakehouse-schemas), read 24 December 2026); incremental refresh needs the Delta
+  change data feed on the source tables, otherwise Fabric chooses between a full refresh and none (Learn, overview).
+- **Against, {{PRODUCT}}'s limits:** every constraint is `ON MISMATCH DROP`: a row that breaks a rule is left out of
+  the view and counted, not stopped, so somebody has to read the counts. The join follows one tree of many-to-one
+  relationships per fact table; a second path to the same dimension is not joined. The refresh schedule is set by a
+  person in the lakehouse.
+- **Against, in general:** a third copy of the data after the source and silver.
+
+#### Technology-neutral alternatives
+
+- **dbt marts** on a warehouse, from the same plan, joined over the relationships the counts showed to be many-to-one:
+  [dbt sources and project](/docs/items/dbt-sources-and-project-draft).
+- **T-SQL views** when nothing needs to be stored: [T-SQL views](/docs/items/t-sql-views).
+- **Tables written by your own notebooks or pipelines**, when the logic is more than joins.
+- **Views, tables or metric definitions on another platform**; the plan can be exported as drafts for Databricks and
+  Snowflake in the local server (Draft only; [Platforms in the repository]({{GITHUB}}/blob/main/docs/PLATFORMS.md)).
+
+#### Capacity and operations
+
+- **Uses:** Spark on your capacity when the views are created and at each refresh; storage for each view.
+- **Permissions:** `Notebook.ReadWrite.All`; Contributor. Nothing runs with it.
+- **Who maintains it:** a data engineer, who also owns the refresh schedule in the lakehouse.
+- **On a schema change:** a view over a dropped silver column fails at its next refresh. Draft the notebook again
+  from today's plan and run it.
+
+#### Build, check, remove
+
+- **Build:** `gold_views_draft`, `create_gold_views` (a dry run), then `dry_run=false`; then a person runs the notebook.
+- **Check:** the check notebook of `create_pipeline` compares each view's row count and sums with the silver fact
+  table before the join; `verify_build` covers the notebook as part of a pipeline.
+- **Remove:** delete the notebook in the portal; drop the materialized lake views in the lakehouse.
+
+### Pipeline
+
+#### What it is
+
+Four items: the silver notebook, the gold views notebook, a check notebook, and one data pipeline that runs them in
+that order, each after the one before succeeded. The check counts keys and references on the silver tables and
+compares each gold view's rows and sums with the fact table; when a count does not hold, the notebook fails and so
+does the run. `create_pipeline` builds them from `fabric_backend/pipeline.py` (`check_spec`, `pipeline_content`). It
+never runs or schedules anything unless you ask for `run_once` or `schedule`, which need an opt-in permission and a
+confirmation, and it never deletes.
+
+#### The need it fills
+
+- **Who:** data engineers who want silver and gold to run as one job that fails loudly.
+- **Typical jobs:** a nightly refresh; a run that stops before bad data reaches the reports.
+- **Signs you need it:** you built silver and gold and run them by hand; a wrong total reached a report once.
+- **Signs you do not:** you have no silver or gold notebooks; you already orchestrate in another tool; the source is
+  not a lakehouse with schemas.
+
+#### Pros and cons
+
+- **For:** the check is the same counting as `validate_plan`, written into the notebook as plain code with no
+  library to install; a pipeline is deployed and scheduled as one unit
+  ([Learn](https://learn.microsoft.com/fabric/data-factory/pipeline-overview), read 24 December 2026); pipelines and notebooks are in Fabric's Git
+  integration ([Learn](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration), read 24 December 2026).
+- **Against, {{PRODUCT}}'s limits:** three fixed steps in one order; no retries, branches or alerts beyond what a
+  person adds in Fabric; the notebooks are replaced on an update, so edits made in Fabric are lost; a key that was
+  not counted is reported by the check without failing the run.
+- **Against, in general:** a schedule is a standing use of capacity, and a failing nightly job needs someone who
+  reads it.
+
+#### Technology-neutral alternatives
+
+- **A dbt job** when the transformations are dbt models: Fabric has a dbt job item
+  ([Learn](https://learn.microsoft.com/fabric/data-factory/dbt-job-overview), read 24 December 2026; its dbt Fusion support is marked preview
+  there). The plan feeds it through `dbt_schema` with `project=true`; {{PRODUCT}} has not run dbt.
+- **Your own orchestrator** (a scheduler you already run): the three notebooks can be run from it; the pipeline item
+  is then not needed.
+- **The Git export** (`export_item_definitions` with `items=["pipeline"]`) when the pipeline should arrive through
+  review and a deployment pipeline instead of a direct create.
+- **A pipeline on another platform:** the local server drafts a Lakeflow pipeline for Databricks whose expectations
+  are the plan's keys and relationships (Draft only).
+
+#### Capacity and operations
+
+- **Uses:** Spark on your capacity for each run of three notebooks; nothing between runs.
+- **Permissions:** `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All`; Contributor. Running or scheduling from
+  {{PRODUCT}} needs `DataPipeline.Execute.All`, which is opt-in and off unless the operator turned it on.
+- **Who maintains it:** a data engineer on call for the run.
+- **On a schema change:** the silver step fails at the changed table, or the check fails, and the run stops there.
+  `lineage` with `runs` reads the latest runs and Fabric's error text. Build again from today's plan.
+
+#### Build, check, remove
+
+- **Build:** `create_pipeline` (a dry run shows the four definitions), then `dry_run=false`. Run it in Fabric, or
+  confirm `run_once` after a dry run that shows it.
+- **Check:** `verify_build` with `items={"pipeline": "<name>"}`: the steps in order, what each waits for, each
+  notebook's code, and whether it ever ran.
+- **Remove:** delete the pipeline and the three notebooks in the portal, and any schedule with them.
+
+### Data agent
+
+#### What it is
+
+One Fabric data agent over the source: instructions written from the plan (business names, which joins are safe and
+which are not, header amounts not to sum over lines), the plan's tables selected, and a few example questions with
+their T-SQL over safe joins. `create_data_agent` drafts it in `fabric_backend/data_agent.py` (`draft`) by rules and
+templates. {{PRODUCT}} uses no language model; the agent it creates does, inside Fabric. It never deletes, and it
+leaves columns that look like personal data out of the instructions and examples unless asked. Status: experimental.
+
+#### The need it fills
+
+- **Who:** business users who ask questions in plain language, and the data team that has to make the answers right.
+- **Typical jobs:** "how many orders last month per region"; a first answer without waiting for a report.
+- **Signs you need it:** the same simple questions reach the data team again and again; a checked model already exists.
+- **Signs you do not:** the plan is not checked (the agent will join wrongly with confidence); people need exact,
+  repeatable figures for a decision or an audit (a report on the semantic model); users need more than a screen of rows.
+
+#### Pros and cons
+
+- **For:** the agent starts from counted joins instead of guessing them; only joins that `validate_plan` counted are
+  called safe; the instructions are text a person can read and correct.
+- **Against, Fabric's limits** ([Learn](https://learn.microsoft.com/fabric/data-science/concept-data-agent), read 24 December 2026): it needs a paid
+  F2 or higher capacity and tenant settings for AI; it answers in English; an answer shows at most 25 rows and 25
+  columns; it takes up to five data sources and up to 100 example queries per source; the agent's capacity and the
+  data source's capacity must be in the same region; the language model cannot be changed. Topics, which
+  {{PRODUCT}} also writes for SQL sources, are a preview.
+- **Against, {{PRODUCT}}'s limits:** at most ten examples; it sets up the one source you name; an update replaces the
+  instructions, the data source selection and the examples.
+- **Against, in general:** an answer from a language model can differ between two askings and can be wrong. The
+  instructions narrow that and do not remove it. Someone has to test it with real questions before others rely on it.
+
+#### Technology-neutral alternatives
+
+- **A report on the semantic model** for questions that are asked every week: one fixed, checked answer.
+- **An agent of your own on the API for GraphQL** or on the SQL endpoint, in the agent framework you already use:
+  better when you need another model, another language or your own guardrails. The plan feeds it through
+  `describe_backend`, `join_path` and `answer_query_draft`, which writes a query by rules for a person to review.
+- **Agents on another platform** over its own semantic layer, when the data is there. The plan can be exported as the
+  drafts named on the [semantic model page](/docs/items/power-bi-semantic-model-direct-lake).
+- **No agent:** `answer_query_draft` and the T-SQL views, for a team that reads SQL.
+
+#### Capacity and operations
+
+- **Uses:** a Fabric capacity of size F2 or higher (Learn, above); each question runs queries on the source.
+- **Permissions:** `Item.ReadWrite.All`; the people who ask need access to the agent and to the data, with their own rights.
+- **Who maintains it:** a named person who reviews instructions and examples when the data or the business changes.
+  Learn recommends a periodic review (same page).
+- **On a schema change:** instructions and examples that name a dropped column make the agent write failing SQL. The
+  drift monitor names the agents a change reaches; a re-run of `create_data_agent` rewrites from today's plan.
+
+#### Build, check, remove
+
+- **Build:** `validate_plan`, then `create_data_agent` (a dry run shows the instructions, the examples and their sizes
+  against the documented limits), then `dry_run=false`.
+- **Check:** `verify_build` does not read a data agent back. Run the dry run again to see what differs, and ask the
+  agent the example questions in Fabric and compare with `answer_query_draft`.
+- **Remove:** delete the data agent in the portal.
+
+### Drift monitor
+
+#### What it is
+
+A notebook and a pipeline that, when scheduled, read the lakehouse's schema each night, work out today's plan,
+compare it with the one saved last time, save today's in `krusgraph.plans`, and, when something changed, have the
+pipeline's Outlook activity e-mail a short summary of what changed and what it reaches. Your Fabric sends the
+e-mail; {{PRODUCT}} does not. `create_drift_monitor` builds them from `fabric_backend/monitor.py` (`notebook_cells`,
+`pipeline_content`). The schedule is off by default, existing schedules are kept, no secret is written and nothing is
+deleted.
+
+#### The need it fills
+
+- **Who:** the owner of a data product whose source is changed by others.
+- **Typical jobs:** hear about a dropped column before the report's users do; a history of how the structure changed.
+- **Signs you need it:** an upstream change has broken something once; several items build on one lakehouse.
+- **Signs you do not:** the source is not a lakehouse; you control every change to it yourself; a check in CI already
+  covers it.
+
+#### Pros and cons
+
+- **For:** it reports what a change reaches (APIs, models, views, agents), not just that a column moved; the plans it
+  keeps are a record of the structure over time.
+- **Against, {{PRODUCT}}'s limits:** it watches structure (tables, columns, types, keys, relationships), not values,
+  volumes or freshness; it runs once a night, so a change is seen the next morning; the notebook installs this
+  library from GitHub at each run, at the tag of the server's version by default, and the install fails if that tag
+  is not there.
+- **Against, Fabric's limits** ([Learn](https://learn.microsoft.com/fabric/data-engineering/notebook-limitation), read 24 December 2026): inline
+  installs are off by default in pipeline runs and are enabled by a parameter, which the pipeline sets; libraries
+  installed that way are not kept between runs, and dependency versions may change between runs.
+- **Against, in general:** an alert nobody acts on is noise. The schedule is a standing use of capacity.
+
+#### Technology-neutral alternatives
+
+- **`plan_drift` on request**, before a release or after a known change: no items, no schedule.
+- **dbt tests in CI** (`dbt_schema`): the keys and references are tested when the pipeline runs, on any warehouse
+  dbt has an adapter for. This tests the data, where the monitor compares the structure.
+- **The check notebook of the pipeline**, which fails the run when a key or reference no longer holds.
+- **A schema check of your own** against the review file: `review_plan` writes the plan with a fingerprint per table
+  that a script can compare.
+- **Lineage in another tool:** `lineage` with `format="openlineage"` returns OpenLineage events for tools that read them.
+
+#### Capacity and operations
+
+- **Uses:** one short Spark run a night on your capacity, and a small Delta table of plans.
+- **Permissions:** `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All`; the schedule needs the opt-in
+  `DataPipeline.Execute.All`. The e-mail uses an Outlook connection in your Fabric.
+- **Who maintains it:** the person named in `alert_email` (by default your own address), who reads the summary.
+- **On a schema change:** this is the item that reports it. If the notebook itself fails, `lineage` with `runs`
+  reads the latest runs and the error.
+
+#### Build, check, remove
+
+- **Build:** `drift_monitor_draft`, `create_drift_monitor` (a dry run), then `dry_run=false`; add `schedule=true` when
+  the operator has turned the opt-in permission on, or set the schedule on the pipeline in Fabric.
+- **Check:** `verify_build` has no kind for the monitor. Run the pipeline once in Fabric and read `krusgraph.plans`;
+  `lineage` with `runs` shows how the latest runs went.
+- **Remove:** delete the pipeline (and its schedule) and the notebook in the portal; drop `krusgraph.plans` if the
+  history is not wanted.
+
+### Published catalog entry
+
+#### What it is
+
+Not a new item: text on items that exist. For each data product the plan supports, `publish_catalog` prepares a card
+(description, owner, proposed domain, tags, glossary terms, the counted checks and the quality rules from them) in
+`fabric_backend/catalog_publish/__init__.py` (`prepare`), shows a diff, and with the dry run's `confirm` writes item
+descriptions and adds tags that already exist, as you. It never removes a tag, never replaces the item's own first
+sentence, never creates a tag or a domain, and never sets an endorsement; what needs an administrator or a data
+steward comes as hand-over files. Status: experimental.
+
+#### The need it fills
+
+- **Who:** data stewards and product owners; the people who search the OneLake catalog.
+- **Typical jobs:** a lakehouse and its model found by people outside the team, with a description that says what
+  was checked; a hand-over package for the governance team.
+- **Signs you need it:** items in the catalog have no description; people ask "which table is the right one".
+- **Signs you do not:** the workspace is a sandbox; your organisation governs descriptions through another process
+  that this would bypass.
+
+#### Pros and cons
+
+- **For:** the description states what was counted and when, not adjectives; the OneLake catalog is where Fabric
+  users explore and govern items ([Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview), read 24 December 2026), so nothing new is
+  provisioned; undo calls come with the answer.
+- **Against, {{PRODUCT}}'s limits:** on the hosted service it writes only in workspaces the operator has listed
+  (`KRUSGRAPH_CATALOG_WRITE_WORKSPACES`; empty means none), so for most readers today it is a dry run and a set of
+  hand-over files; at most ten tags per item; domains, new tags, glossary terms and quality rules in Microsoft
+  Purview are prepared, not written.
+- **Against, in general:** a description is a claim that goes stale when the data changes; publishing makes data
+  look ready for others, which is a decision for an owner, not a tool.
+
+#### Technology-neutral alternatives
+
+- **Descriptions written by hand** in the portal: fine for a few items.
+- **A catalog you already run**, on any platform: the same card content is in the answer as data, the ODCS data
+  contract is a file ([data contract in the repository]({{GITHUB}}/blob/main/docs/DATA-CONTRACT.md)), and `lineage`
+  returns OpenLineage events.
+- **The data dictionary** in a wiki or a repository, when the readers are a project team.
+- **The Git export** with `items=["catalog"]`: the descriptions and tags per item with the REST calls, not sent, for a
+  governance team that applies them itself.
+
+#### Capacity and operations
+
+- **Uses:** no capacity to speak of; a few REST calls.
+- **Permissions:** the write is sent as the signed-in person, with a permission the app already holds
+  (`Item.ReadWrite.All`) and that person's role on the workspace; what each call needs is in
+  [Catalog write scope in the repository]({{GITHUB}}/blob/main/docs/CATALOG-WRITE-SCOPE.md).
+- **Who maintains it:** the data product's owner, named on the card.
+- **On a schema change:** the description still says what was counted on its date. Run `validate_plan` and the dry
+  run again; the diff shows what the text would become.
+
+#### Build, check, remove
+
+- **Build:** `publish_catalog` (a dry run with the cards, the diff and the `confirm` value), then `dry_run=false` with
+  that `confirm`, in an allowed workspace.
+- **Check:** `verify_build` does not cover it. Read the item's description in the OneLake catalog, or run the dry run
+  again: an empty diff means the text is as prepared.
+- **Remove:** the answer lists the undo calls; a description can also be edited by hand in the portal.
+
+### dbt sources and project (draft)
+
+#### What it is
+
+Files, nothing in Fabric. `dbt_schema` writes a dbt sources file with `unique` and `not_null` tests on key columns
+and `relationships` tests on single-column relationships, from `fabric_backend/dbt.py` (`schema_yml`). With
+`project=true` it drafts a whole project for a Fabric Warehouse in T-SQL (`project` in the same file): typed,
+de-duplicated staging models and marts per domain, joined over the relationships the counts showed to be many-to-one.
+It creates nothing and runs no dbt.
+
+#### The need it fills
+
+- **Who:** analytics engineers who keep transformations as SQL in Git with tests in CI.
+- **Typical jobs:** tests for keys and references without writing them by hand; a first project to edit.
+- **Signs you need it:** you use dbt already, or want review and CI around your SQL.
+- **Signs you do not:** nobody on the team knows dbt; your transformations are PySpark on a lakehouse (the notebooks).
+
+#### Pros and cons
+
+- **For:** dbt's sources file is the same on every platform dbt has an adapter for, so this is the most portable way
+  to carry the plan's keys and relationships; tests run where your data is; the files are reviewed like code.
+- **Against, {{PRODUCT}}'s limits:** keys and relationships on several columns have no built-in dbt test and are
+  written as comments; the project draft is T-SQL for the dbt-fabric adapter on a Fabric Warehouse and no other
+  dialect; parts that could not be written from rules are listed as TODOs; {{PRODUCT}} has not run dbt on it.
+- **Against, in general:** dbt is a tool to install, run and learn, with its own versions to follow.
+
+#### Technology-neutral alternatives
+
+- **The silver and gold notebooks**, when the team works in Spark:
+  [Silver notebook](/docs/items/silver-notebook), [Gold views](/docs/items/gold-views).
+- **Quality checks in another tool:** `dbt_schema` with `quality` writes the same checks as Great Expectations or
+  Soda drafts.
+- **Hand-written dbt**, with the sources file as the one generated part.
+- **A data contract** (ODCS) when the need is an agreement between teams, not a test run.
+
+#### Capacity and operations
+
+- **Uses:** nothing until you run dbt; then your warehouse's capacity for each model and test.
+- **Permissions:** drafting reads names and, with `check_rows`, counts; running dbt uses your own connection.
+- **Who maintains it:** the team that owns the repository. After the first commit the files are yours.
+- **On a schema change:** a dropped column fails the model or test that names it, in your CI. Draft the sources file
+  again from today's plan and review the difference in Git.
+
+#### Build, check, remove
+
+- **Build:** `dbt_schema`, or with `project=true` for the project draft; commit the files; run dbt yourself, in your
+  own environment or as a dbt job in Fabric.
+- **Check:** dbt's own test results are the check. `verify_build` does not apply: nothing was built in Fabric.
+- **Remove:** delete the files from your repository, and drop what your dbt runs created.
+
+### Semantic view YAML (draft, preview)
+
+#### What it is
+
+A YAML file for a lakehouse's semantic view, **a preview** in Fabric
+([Learn](https://learn.microsoft.com/fabric/fundamentals/semantic-views-overview), read 24 December 2026): datasets, relationships and metrics in an open
+format based on Apache Ossie. Publishing the view in Fabric creates a read-only Direct Lake semantic model from it.
+`semantic_view_draft` writes the file in `fabric_backend/semantic_view.py` (`draft`) and lists the relationships that
+do not fit. It writes nothing to Fabric or OneLake: a person uploads the file and publishes the view.
+
+#### The need it fills
+
+- **Who:** teams who want the model's definition as text in the lakehouse, next to the data.
+- **Typical jobs:** try semantic views with a real model; keep definitions in a format other tools may read.
+- **Signs you need it:** you are evaluating Fabric IQ; you want YAML to be the source and the model to be generated.
+- **Signs you do not:** you need the modelling features of a full semantic model; the source is not a lakehouse; you
+  need it in Git or a deployment pipeline today.
+
+#### Pros and cons
+
+- **For:** an open, readable definition; the generated model follows the file, so there is one thing to edit.
+- **Against, Fabric's limits** (Learn, same page): lakehouses only; a published metric needs DAX; a relationship has
+  one column on each side; the generated model is read-only and cannot be edited in Power BI Desktop, reached over
+  XMLA or used to create an ontology; neither the view nor its model is in Git integration or deployment pipelines;
+  a view cannot be published in a workspace with workspace-level private links;
+  the List and Publish APIs are beta and do not accept a third-party token, which is why {{PRODUCT}} does not publish.
+- **Against, {{PRODUCT}}'s limits:** a relationship is written only when its "one" side was counted unique; several
+  columns per side need a combined key column first; the upload and the publish are manual.
+- **Against, in general:** a preview format can change, and the file names the version it was written for.
+
+#### Technology-neutral alternatives
+
+- **The semantic model item** for anything people depend on today:
+  [Power BI semantic model](/docs/items/power-bi-semantic-model-direct-lake).
+- **Apache Ossie YAML** without Fabric's constraints, for other tools that read it
+  ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)); Ossie is an unreleased draft specification.
+- **A semantic layer on another platform**, written from the same plan as a draft in the local server
+  (`snowflake_semantic_view_draft`, `databricks_metric_view_draft`; Draft only).
+
+#### Capacity and operations
+
+- **Uses:** nothing as a draft. Once published, the generated model uses capacity like any Direct Lake model.
+- **Permissions:** drafting needs read access. Publishing needs Write on the lakehouse and Contributor (Learn).
+- **Who maintains it:** whoever publishes it; the YAML is the source and must be republished after an edit.
+- **On a schema change:** draft again and compare the files. A renamed view folder and its generated model are not
+  kept in step by Fabric (Learn, same page).
+
+#### Build, check, remove
+
+- **Build:** `semantic_view_draft` (it counts the keys unless `validate=false`); upload the file to the view's folder
+  in the lakehouse; publish it there.
+- **Check:** Fabric's publish reports warnings. `verify_build` does not apply to a draft; reading the generated
+  model with `compare_semantic_model` has not been tried.
+- **Remove:** delete the view folder and, separately, the generated model in Fabric; Learn notes that deleting one
+  leaves the other.
+
+### Git export of the item definitions (draft)
+
+#### What it is
+
+What the creating tools would create, as files in the layout Fabric's Git integration reads: a folder per item with
+its definition, the T-SQL views as a `.sql` file, and a README. `export_item_definitions` writes them in
+`fabric_backend/git_export.py` (`files_of`, `platform`). It calls neither Fabric nor a Git host; a person commits the
+files and lets Fabric's source control or a deployment pipeline make the change.
+
+#### The need it fills
+
+- **Who:** platform teams with a rule that nothing reaches a workspace without review.
+- **Typical jobs:** a pull request that shows exactly what the model or the API will be; the same items in test and
+  production.
+- **Signs you need it:** your workspaces are connected to Git; changes need a second pair of eyes.
+- **Signs you do not:** you work alone in a sandbox (the creating tools do the same with less ceremony); the
+  workspace is not connected to Git.
+
+#### Pros and cons
+
+- **For:** review, history and rollback come from Git, not from {{PRODUCT}}; the files are the same definitions the
+  creating tools would send.
+- **Against, Fabric's limits** ([Learn](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration), read 24 December 2026): Git
+  integration lists semantic models and ontologies as preview, and reports, pipelines, notebooks, API for GraphQL and
+  data agents without that label; the views of a SQL analytics endpoint are not carried, so they come as a `.sql`
+  file to run by hand.
+- **Against, {{PRODUCT}}'s limits:** a draft, so nothing checks that the commit was applied; items that refer to each
+  other by id (a report to its model) rely on Fabric resolving them at sync.
+- **Against, in general:** one more step and one more place where things can wait.
+
+#### Technology-neutral alternatives
+
+- **The creating tools directly**, with their dry runs as the review.
+- **Fabric's own Git sync** of items you already built: build once in a development workspace, then commit from Fabric.
+- **Infrastructure-as-code tools you already use** for Fabric; the definitions in the export are the parts the REST
+  API takes, so they can be sent by another tool.
+- **dbt in Git** for the transformation part: [dbt sources and project](/docs/items/dbt-sources-and-project-draft).
+
+#### Capacity and operations
+
+- **Uses:** nothing; files.
+- **Permissions:** read access to draft. The commit and the sync use your own Git and Fabric rights.
+- **Who maintains it:** the repository's owners.
+- **On a schema change:** export again and read the difference in the pull request.
+
+#### Build, check, remove
+
+- **Build:** `export_item_definitions`, optionally with `items` naming what to include; commit; sync in Fabric.
+- **Check:** after the sync, `verify_build` reads the built items back like any others.
+- **Remove:** remove the folders from the repository; what Fabric then does with the items follows its Git
+  integration and your branch rules. {{PRODUCT}} deletes nothing.
+
+### Review file and data dictionary (draft)
+
+#### What it is
+
+Two documents for people. `review_plan` writes one JSON file and a Markdown report: every key and relationship with
+what a person decided (proposed, accepted, rejected, open) and what the data said (not checked, passed, failed, stale),
+from `fabric_backend/review.py` (`build`). `data_dictionary` writes hand-over documentation in Markdown: tables,
+columns and types, keys and relationships with their rules, keyless tables, ambiguous columns, a diagram and an empty
+Description column, from `fabric_backend/dictionary.py` (`data_dictionary`). Neither holds a row value, and neither
+changes anything.
+
+#### The need it fills
+
+- **Who:** the person who inherits the data product; auditors; a steering group that wants to see what was decided.
+- **Typical jobs:** "why is this relationship there"; a hand-over at the end of a project; the same decisions reused
+  next time without doing the review again.
+- **Signs you need it:** more than one person works on the model; decisions were made in a chat and nowhere else.
+- **Signs you do not:** a throwaway exploration.
+
+#### Pros and cons
+
+- **For:** plain files in your own repository, readable without {{PRODUCT}}; the review file keeps decisions and
+  checks apart, and a check goes stale when a table's columns change instead of being carried forward.
+- **Against, {{PRODUCT}}'s limits:** the dictionary is cut above 60,000 characters; its Description column is empty
+  for a person to fill; the review file is {{PRODUCT}}'s own JSON format, not a standard.
+- **Against, in general:** documentation is only as current as its last run.
+
+#### Technology-neutral alternatives
+
+- **A data contract** in the Open Data Contract Standard, from the same counts, when the reader is another team or a
+  tool ([data contract in the repository]({{GITHUB}}/blob/main/docs/DATA-CONTRACT.md)).
+- **Your own design document or wiki**, with the dictionary pasted in as a start.
+- **The OneLake catalog's descriptions** when the readers search in Fabric:
+  [Published catalog entry](/docs/items/published-catalog-entry).
+- **dbt's documentation** when the project is in dbt; the sources file carries the keys and references.
+
+#### Capacity and operations
+
+- **Uses:** counting queries on the SQL endpoint when `validate=true`; otherwise metadata reads.
+- **Permissions:** the SQL sign-in and read access to the source.
+- **Who maintains it:** whoever owns the repository the files are kept in.
+- **On a schema change:** run `review_plan` again with the earlier file: decisions are carried over and checks on
+  changed tables become stale. The dictionary is written again in full.
+
+#### Build, check, remove
+
+- **Build:** `review_plan` (with `validate=true` for counts) and `data_dictionary`; save the files where the team
+  keeps its documents.
+- **Check:** read them. The review report lists what needs attention first.
+- **Remove:** delete the files. Nothing was built in Fabric.
+
 ## Krusgraph for Fabric
 
 <!-- figure:docs-film-krusgraph-for-fabric -->
