@@ -36,6 +36,10 @@ SCORES = {
     # PK1: rows written from the salesforce pack, so the pack's own links are the truth; 2 of 53 links hold with orphans
     # (the archived price book), as planted
     "salesforce":     {"true": (21, 53), "names": (21, 0, 0, 0, 53, 0),   "before": (21, 0, 0, 0, 53, 0),   "after": (21, 0, 0, 0, 53, 0)},
+    # CORP1: the trap corpus, switch KRUSGRAPH_GUID2 off. Known misses, written as they are: customers keyed by customer_no
+    # (the key is customer_guid), orders.customer_guid -> customers and invoices.ref_no -> orders missed, and
+    # returns.order_id -> orders planned by name though no row matches; by names shipment_lines' key is also wrong (K5)
+    "traps":          {"true": (10, 9),  "names": (8, 2, 0, 0, 7, 1),     "before": (8, 2, 0, 0, 7, 1),     "after": (9, 1, 0, 0, 7, 1)},
 }
 
 

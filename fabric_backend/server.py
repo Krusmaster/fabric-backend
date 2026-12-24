@@ -61,6 +61,7 @@ from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
 from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
+from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -2212,6 +2213,26 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
             REPO_HINTS.reset(mark)
 
 
+PATH_AGREEMENT = "KRUSGRAPH_PATH_AGREEMENT"
+
+
+def _path_agreement_on() -> bool:
+    """GRAPH2b: KRUSGRAPH_PATH_AGREEMENT=1 or true counts, in validate_plan, whether two paths between the same tables
+    lead to the same row (path_agreement.py). Off (unset, empty, 0, false): every answer is as before."""
+    return os.environ.get(PATH_AGREEMENT, "").strip().lower() in {"1", "true"}
+
+
+def _with_path_agreement(p, execute, validation: dict | None, tables=None, max_items: int = 200) -> dict | None:
+    """GRAPH2b: validation with path_agreement added when the switch is on (the counts it needs are validation's keys);
+    validation unchanged otherwise. Never changes which relationship is active."""
+    if validation is None or not _path_agreement_on():
+        return validation
+    from . import path_agreement as _pa
+    validation["path_agreement"] = _pa.check(p, execute, validation, tables=tables,
+                                             limit=min(_pa.MAX_PAIRS, max(1, int(max_items))))
+    return validation
+
+
 def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail, profile, sql_sums, fixes, review, tables,
                    resume_from, csn_path, query, refresh_metadata, receipt, ctx) -> str:
     from . import privacy as _privacy, profile as _profile
@@ -2239,6 +2260,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
+        if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
+            _with_path_agreement(p, execute, out, tables=keep, max_items=max_items)
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -2358,6 +2381,7 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         p, base = _hosted_plan(s, k, c, counted), _hosted_plan(s, None, None, counted)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
+        checks = _with_path_agreement(p, execute, checks, tables=keep, max_items=max_items)   # GRAPH2b: switch on only
         if checks is not None:                                         # SR5: the flow's findings for the review
             from . import sap_flow as _sap_flow
             if _sap_flow.applies(p):
@@ -3111,7 +3135,7 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
         _s, execute = _connected(workspace, source, schema, ctx)
         schema = _s.schema                                   # n175: the name the metadata returns
         try:
-            checked = _evidence.validate(p, execute)
+            checked = _with_path_agreement(p, execute, _evidence.validate(p, execute), max_items=60)   # GRAPH2b
         finally:
             getattr(execute, "close", lambda: None)()
     keep = _compact.match_tables(p.schema, tables)
@@ -3497,7 +3521,6 @@ def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.
     return _bounded(out, MAX_RESULT_CHARS, "Pass fewer TMDL files in `tmdl` (one table's file and relationships.tmdl).")
 
 
-@mcp.tool(title="Shortest join path between two tables", annotations=RO)
 @safe
 def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: _p.End, schema: _p.Schema = "dbo",
               keys: _p.Keys = None, confirmed: _p.Confirmed = None, role: _p.JoinRole = None, ctx: Context = None) -> str:
@@ -3507,6 +3530,26 @@ def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: 
     p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     return json.dumps(_paths.join_path(p, start, end, role=role, compact=True), indent=2)   # JPATH1
+
+
+# GRAPH2a: with KRUSGRAPH_JOIN_TREE=1 (join_tree.on, read at start; off by default) join_path takes tables=[...] and
+# answers for three or more tables with the smallest join tree (fabric_backend/join_tree.py). Off, the function above is
+# registered as it was, in the same place, so the listing and every answer stay byte for byte; a `tables` argument
+# is then ignored by the SDK as any unknown argument is.
+from . import join_tree as _join_tree  # noqa: E402
+if _join_tree.on():
+    @safe
+    def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: _p.End, schema: _p.Schema = "dbo",
+                  keys: _p.Keys = None, confirmed: _p.Confirmed = None, role: _p.JoinRole = None,
+                  tables: _p.JoinTables = None, ctx: Context = None) -> str:
+        """Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns
+        each hop's rule, each equally short path (role picks one), T-SQL; with no path, the missing link as a confirmed
+        entry; with tables, the smallest join tree and its grain. Metadata only. Errors: {error, kind, hint}."""
+        p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
+        return json.dumps(_join_tree.answer(p, start, end, tables, role=role, compact=True), indent=2)
+
+
+join_path = mcp.tool(title="Shortest join path between two tables", annotations=RO)(join_path)
 
 
 @mcp.tool(title="Analyse the schema as a graph (roles, centrality, areas, ambiguity)", annotations=RO)
@@ -3523,9 +3566,12 @@ def analyze_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema
     keep = _compact.match_tables(p.schema, tables)
     out = _graphs.analyze(p)
     out["summary"] = p.summary().splitlines()[0] + "; " + out["summary"]
-    if _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary":
-        return _bounded(_compact.analysis_summary(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _bounded(_compact.analysis_filtered(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    short = _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary"
+    body = _compact.analysis_summary(out, keep) if short else _compact.analysis_filtered(out, keep)
+    from . import critical as _critical
+    if _critical.enabled():                                    # GRAPH2d: bearing tables and links (KRUSGRAPH_CRITICAL_TABLES)
+        body["critical"] = _critical.analyze(p, out["roles"], keep=keep, summary=short)
+    return _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @mcp.tool(title="Suggest missing relationships, checked against the data", annotations=RO)
@@ -4958,12 +5004,13 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     from . import privacy as _privacy
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    counted = None
+    counted, counted_at = None, ""
     if validate:                                                       # n130: only joins counted here are called safe
         _s, execute = _connected(workspace, source, schema, ctx)
         schema = _s.schema                                   # n175: the name the metadata returns
         try:
             counted = _evidence.validate(p, execute, max_items=200)
+            counted_at = _key_constraints.now() if _key_constraints.on() else ""   # FK1: the time of the count
         finally:
             getattr(execute, "close", lambda: None)()
     if layer not in ("source", "silver", "gold"):
@@ -5050,6 +5097,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     elif flagged:
         out["personal_data"] = {"included": [f"{x['table']}.{x['column']} ({x['rule']}: {x['what']})" for x in flagged],
                                 "notice": _privacy.notice(flagged, shown=True)}
+    if _key_constraints.on():                                          # FK1: keys for the data agent, a draft (KRUSGRAPH_FK1)
+        out["keys_for_agent"] = _key_constraints.draft(p, counted, info.get("item_kind", ""), counted_at)
     if test_questions:                                                 # n131: counts only, then questions without values
         from . import agent_tests as _agent_tests
         s, execute = _connected(workspace, source, schema, ctx)
@@ -7422,6 +7471,12 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
         item = _resolve_source(workspace_id, source, headers)
         tables = [t.name for t in s]
         edges, skipped = _lineage_edges(workspace_id, item, schema, set(tables), headers, execute=execute)
+        from . import critical as _critical
+        bearing = None
+        if _critical.enabled() and format != "openlineage":    # GRAPH2d: what the schema graph loses (KRUSGRAPH_CRITICAL_TABLES)
+            cp = _hosted_plan(s, None, None, execute)
+            bearing = (_critical.table_impact(cp, table) if table
+                       else _critical.analyze(cp, keep=None, summary=True))
         if format == "openlineage":                                         # n125: the graph as OpenLineage events
             from datetime import datetime, timezone
             from . import openlineage as _ol
@@ -7435,6 +7490,10 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
     out = _lineage.graph(item, schema, tables, edges, skipped)
     if table:
         out["impact"] = _lineage.impact(out, table)
+        if bearing is not None and "error" not in out["impact"]:
+            out["impact"]["schema_graph"] = bearing
+    elif bearing is not None:
+        out["critical"] = bearing
     return json.dumps(out, indent=2, default=str)
 
 

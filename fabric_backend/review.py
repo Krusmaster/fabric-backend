@@ -449,6 +449,14 @@ def other_checks(checks: dict | None) -> dict:
                               "failed": st.count("failed") + st.count("warning"), "not_counted": st.count("not_counted")}
     if amounts:
         out["header_amounts"] = {"checked": len(amounts), "repeat_on_every_line": amounts.count("failed")}
+    if checks.get("path_agreement"):                                  # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
+        pairs = checks["path_agreement"].get("pairs") or []
+        out["path_agreement"] = {
+            "counted": len(pairs), **{o: sum(1 for e in pairs if e.get("outcome") == o) for o in ("same", "mostly_same", "differs")},
+            "not_counted": len(checks["path_agreement"].get("not_counted") or []),
+            "findings": [{"id": e["id"], "outcome": e["outcome"], "compared": e["compared"], "differs": e["differs"],
+                          **({"role": e["role"]} if e.get("role") else {}), "reads": e["reads"]}
+                         for e in pairs if e.get("outcome") in ("mostly_same", "differs")]}
     return out
 
 
@@ -479,6 +487,9 @@ def attention(review: dict) -> list[str]:
         if c.get("status") == "stale":
             out.append(f"Check is stale ({c.get('stale_because')}): {_what(it)}; run the checks again.")
     out += _open_counts(review)
+    for f in ((review.get("other_checks") or {}).get("path_agreement") or {}).get("findings", []):   # GRAPH2b
+        said = "mostly the same row" if f["outcome"] == "mostly_same" else f"a second meaning (role {f.get('role', '')})"
+        out.append(f"Two paths, {said}: {f['id']}: {f['reads']} Record what it means in decisions.")
     if review.get("findings"):                                        # SR5
         from . import sap_review as _sap_review
         out += _sap_review.lines(review["findings"])

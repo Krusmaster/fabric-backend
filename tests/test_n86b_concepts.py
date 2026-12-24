@@ -15,7 +15,9 @@ from fabric_backend.infer import plan
 CONCEPTS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/ontologies", "/docs/concepts/data-products",
             "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/why/vision"]
 HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/how-relationships-are-inferred",
-                "/docs/concepts/how-krusgraph-uses-graph-theory", "/docs/concepts/ontologies", "/docs/concepts/data-products",
+                "/docs/concepts/how-krusgraph-uses-graph-theory",
+                "/docs/concepts/mathematics",                     # MATH1
+                "/docs/concepts/ontologies", "/docs/concepts/data-products",
                 "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs",
                 "/docs/concepts/krusgraph-as-a-tree",             # SR1
                 "/docs/concepts/sources",
