@@ -965,13 +965,15 @@ def apply_review(plan, review: dict):
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
     checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
+    from .review import HELD_OPEN
+    why = lambda i: HELD_OPEN if rejected[i].get("reason") == HELD_OPEN else "rejected in the review"   # noqa: E731  SKIP1
     no_key = {t for t in plan.keys if key_id(t) in rejected}
-    left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
+    left = [{"id": key_id(t), "what": f"key of {t}", "because": why(key_id(t))} for t in sorted(no_key)]
     keep = []
     for r in plan.relationships:
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
-            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": why(rid)})
         elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
             # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",

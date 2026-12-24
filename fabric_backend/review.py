@@ -27,6 +27,9 @@ from . import counts as _counts
 FORMAT = "krusgraph-review"
 VERSION = 1
 REVIEW = ("proposed", "accepted", "rejected", "open")
+# SKIP1: the reason on an item /app holds out of its build because the person left it open ("Skip for now");
+# workload_api.apply_review names it as the reason the item was left out, not "rejected in the review".
+HELD_OPEN = "skipped for now: the build leaves it out until you decide"
 CHECK = ("not_checked", "passed", "failed", "stale")
 CHECK_SCOPE = "one counting query over the whole table (validate_plan); counts only, no values"
 
