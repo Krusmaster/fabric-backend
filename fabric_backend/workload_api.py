@@ -516,6 +516,9 @@ def build_request(body) -> dict:
     flags.update(layers_request(body))                             # WB2 (#54): the silver and gold schema, dry run and Create alike
     flags["products"] = _ticked_products(body.get("products"))     # n222: the suggested data products the person ticked
     flags["folder"] = folder_request(body.get("folder"))            # FOLDER1: the Krusgraph item's folder
+    about = _about_request((body.get("product") or {}).get("about"))   # DPO1: product.about, for the data agent (KRUSGRAPH_DPO1)
+    if about:
+        flags["about"] = about
     flags.update(_ids(body))
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
@@ -553,12 +556,28 @@ def _folder_answer(out: dict, said: dict | None, resolver) -> None:
     from . import folders
     said = said or (resolver.result if resolver is not None else None)
     if not said:
+        # FOLD2: a Create step that made only the ontology never resolves the folder (Create Ontology takes none), so its
+        # card said nothing and the ontology sat at the top of the workspace silently. Read only (folders.plan): the note
+        # when the build's folder is there or would be made, never a folder made for it.
+        if resolver is None or not any(c.get("output") == "ontology" for c in out.get("outputs") or []):
+            return
+        try:
+            seen = folders.plan(resolver.ws, resolver.item_name, resolver.stored_id, resolver.headers, resolver.scopes)
+        except Exception:                                          # noqa: BLE001 — a note never breaks the answer
+            return
+        if seen.get("id") or seen.get("action") == "create":
+            _ontology_note(out)
         return
     out["folder"] = said
     if said.get("id") or said.get("action") == "create":
-        for c in out.get("outputs") or []:
-            if c.get("output") == "ontology":
-                c["folder_note"] = folders.NOT_IN_FOLDER
+        _ontology_note(out)
+
+
+def _ontology_note(out: dict) -> None:
+    from . import folders
+    for c in out.get("outputs") or []:
+        if c.get("output") == "ontology":
+            c["folder_note"] = folders.NOT_IN_FOLDER
 
 
 def _roles_request(roles) -> list[str]:
@@ -900,8 +919,9 @@ def run_product(req: dict) -> dict:
         if req["action"] == "status":
             rows = life.status(o, listings)
             log("product", action="status", **{s: sum(1 for r in rows if r["state"] == s) for s in life.STATES})
+            from . import product_about as PA                      # DPO1: the editor offers About this data product
             return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED,
-                    "archive": A.on()}
+                    "archive": A.on(), **({"about": True} if PA.on() else {})}
         if req["action"] in ("archive", "restore"):                # ARCH1: between Turn off and Delete from Fabric
             if not A.on():
                 return {"error": "Archive is not switched on for this server.", "kind": "feature_disabled",
@@ -1486,8 +1506,11 @@ def run_check(req: dict) -> dict:
     s, execute = _connect(req)
     req = _exact(req, s.schema)
     try:
-        counted = S._within_call(execute)
+        # PERF1: the check's counting goes through the call's memory too, so a key the plan counted (F2) is not counted
+        # again by validate in the same call; with KRUSGRAPH_PERF1 on, its statements are sent ahead (perf1.prefetched_validate)
+        execute = counted = S._within_call(execute)
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
+        E = _Prefetching(E, execute)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
         counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
@@ -1535,6 +1558,22 @@ def run_check(req: dict) -> dict:
 FLOW_MAX_QUERIES = 20
 FLOW_NOT_COUNTED = (f"not counted: the SAP process flow needs more than {FLOW_MAX_QUERIES} statements here; its findings "
                     "are the last ones counted")
+
+
+class _Prefetching:
+    """PERF1: evidence with its validate sent through perf1.prefetched_validate (the same validate without the switch)."""
+
+    def __init__(self, evidence, execute):
+        self._evidence, self._execute = evidence, execute
+
+    def __getattr__(self, name):
+        return getattr(self._evidence, name)
+
+    def validate(self, plan, execute, **kw):
+        from . import perf1, server as S
+        item = getattr(self._execute, "source_item", None)
+        opener = (lambda: S._execute_factory(item, S.auth.sql(None))) if isinstance(item, dict) and item.get("sql_host") else None
+        return perf1.prefetched_validate(self._evidence.validate, plan, execute, opener=opener, **kw)
 
 
 class FlowBudgetSpent(RuntimeError):
@@ -1606,9 +1645,19 @@ def catalog_request(body) -> dict:
     item = body.get("item_id")                         # W3: the Krusgraph item, whose own description is written too
     if item is not None and (not isinstance(item, str) or not _GUID.match(item)):
         raise BadRequest("'item_id' is the Krusgraph item's id (a GUID)")
+    about = _about_request(body.get("about"))         # DPO1: only when the person typed a purpose, contact or refresh
     return {**req, "review": body["review"], "created_ids": ids, "owner": (owner or "").strip() or None, "item_id": (item or "").lower() or None,
             "dry_run": dry, "confirm": confirm, "include": sorted({i.lower() for i in include}),
-            "target": target_request(body.get("target"))}       # ED3: the workspace the data product was built in
+            "target": target_request(body.get("target")), **({"about": about} if about else {})}   # ED3: the workspace the data product was built in
+
+
+def _about_request(v) -> dict | None:
+    """DPO1: outputs.json's `about` (product_about.clean), or None when absent or empty: then the request is as before."""
+    from . import product_about as PA
+    try:
+        return PA.clean(v)
+    except PA.AboutError as e:
+        raise BadRequest(str(e)) from None
 
 
 def run_catalog(req: dict) -> dict:
@@ -1657,7 +1706,7 @@ def run_catalog(req: dict) -> dict:
     out = cp.prepare(p, req["schema"], ws, chosen, source=req["source_name"], validation=validation,
                      checked_on=checked_at, owners=owners, created_ids=set(req["created_ids"]),
                      tenant_tags=tenant, tags_readable=readable, workspace_tags=on_items, include=set(req["include"]),
-                     source_id=src.get("id"), model_item=model)
+                     source_id=src.get("id"), model_item=model, **({"about": req["about"]} if req.get("about") else {}))
     out["writable"] = ws in cw.allowed_workspaces()
     out["workspace"] = ws                              # W3: where "Open in OneLake catalog" goes (the workspace's list)
     out["left_out"] = left_out
@@ -3913,9 +3962,12 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         from . import data_agent as _da
         waits = _da.AFTER_RUN_WAITS if agent_waits(req, dry_run) else ()
         token = _da.TABLE_WAITS.set(waits)                         # W2: tables selected once the endpoint lists them
+        from . import product_about as PA                          # DPO1: the About section, only with the switch
+        about_token = PA.AGENT_ABOUT.set(req.get("about") if PA.on() else None)
         try:
             text = S.create_data_agent(name=o["name"], publish=False, layer=(o.get("agent") or {}).get("layer", "silver"), **layers, **common)
         finally:
+            PA.AGENT_ABOUT.reset(about_token)
             _da.TABLE_WAITS.reset(token)
     elif kind == "rayfin_app":                                     # n181: preflight first, then the package (rayfin_app.py)
         from . import rayfin_app
@@ -4946,6 +4998,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             if response.status_code >= 400:
                 log("route_answer", route=where, status=response.status_code, seconds=round(time.monotonic() - started, 1))
             response.headers.setdefault(CORRELATION_HEADER, cid)
+            from . import perf1
+            perf1.gzip_response(response, request.headers.get("accept-encoding", ""))   # PERF1: only with the switch on
             return response
 
         async def inner(request, origin):
@@ -5008,7 +5062,8 @@ def routes(cfg, validator=None, obo=None) -> list:
 
             def work(fn=run):
                 from .server import workload_tokens
-                with workload_tokens(tokens):
+                from . import perf1
+                with workload_tokens(tokens), perf1.request_scope(where, req):   # PERF1: one lookup and connection per request
                     try:
                         return fn(req)
                     except Exception as exc:  # noqa: BLE001 — explained, never leaked (errors.explain)
@@ -5074,12 +5129,18 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/lifecycle", endpoint(lifecycle_request, run_lifecycle, "lifecycle", gate=licence),
                   methods=["POST", "OPTIONS"]),   # LC3: the Lifecycle tab
             Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])] + \
-        _cleanup_routes(endpoint, licence)            # SWV1: the Clean up view, only with KRUSGRAPH_SWEEP on
+        _cleanup_routes(endpoint, licence) + \
+        _prescan_routes(endpoint)                     # PRESCAN1: the names pass, only with KRUSGRAPH_PRESCAN on
 
 
 def _cleanup_routes(endpoint, licence) -> list:
     from .guided_cleanup import workload_routes
     return workload_routes(endpoint, licence)
+
+
+def _prescan_routes(endpoint) -> list:
+    from .prescan import workload_routes
+    return workload_routes(endpoint)
 
 
 def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limit: int = 20000) -> list[dict]:
@@ -5510,8 +5571,9 @@ def access_answer(got: dict) -> dict:
     """n213: what the editor shows: one quiet line (`words`, empty when there is nothing to say), the state, the days
     left and the offer link. Never a user id or another tenant's anything."""
     from .guided_cleanup import access_flags
+    from .prescan import access_flags as prescan_flags
     return {k: got[k] for k in ("state", "words", "days_left", "trial_ends", "offer_url", "notice") if k in got} | {
-        "words": got.get("words") or ""} | access_flags()           # SWV1: {} while KRUSGRAPH_SWEEP is off
+        "words": got.get("words") or ""} | access_flags() | prescan_flags()   # SWV1, PRESCAN1: {} while their switch is off
 
 
 # ------------------------------------------------------------------ n200: health per data product -------------------

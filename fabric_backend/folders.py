@@ -155,6 +155,17 @@ def folder_by_id(ws: str, folder_id: str, headers: dict) -> dict | None:
     return body if body.get("id") else None
 
 
+def same_name(found: list[dict], name: str) -> dict | None:
+    """FOLD2: after Fabric answered FolderDisplayNameAlreadyInUse, the folder it means: the one of exactly this name, else
+    the one whose name differs only in letter case (Learn's name rules say a name is unique in its parent but not whether
+    case counts; Fabric's own refusal says the name is taken, so that folder is the item's folder, never a second one)."""
+    exact = next((f for f in found if f.get("displayName") == name), None)
+    if exact:
+        return exact
+    folded = name.casefold()
+    return next((f for f in found if str(f.get("displayName") or "").casefold() == folded), None)
+
+
 class _HttpError(Exception):
     def __init__(self, status: int, text: str):
         super().__init__(f"HTTP {status}")
@@ -241,7 +252,7 @@ def ensure(ws: str, item_name, stored_id, headers: dict, scopes: set[str] | None
             return {"name": name, "id": fid, "action": "created", "how": "created", "words": _words("created", name)}
         if code == 409 or "FolderDisplayNameAlreadyInUse" in str(text):   # made meanwhile: that one is used
             try:
-                hit = next((f for f in root_folders(ws, headers) if f.get("displayName") == name), None)
+                hit = same_name(root_folders(ws, headers), name)
             except Exception:                                  # noqa: BLE001
                 hit = None
             if hit:

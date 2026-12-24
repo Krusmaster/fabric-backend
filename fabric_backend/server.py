@@ -46,8 +46,10 @@ from . import lineage as _lineage, compact as _compact, sap_pack as _sap_pack
 from . import security_roles as _security_roles                   # BL46: role candidates in the model dry run
 from . import coverage as _coverage
 from . import multi_schema as _multi_schema  # SM5: a plan over several schemas of one item
+from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
 from . import combine as _combine  # SM7: several sources in one data product, matched by rules with counts
 from . import domains as _domains
+from . import product_about as _product_about  # DPO1: the owner's About section in a data agent's instructions
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
@@ -360,13 +362,15 @@ def _item_names(workspace: str, ctx) -> list[str]:
 
 
 def _resolve_source(workspace: str, source: str, headers: dict) -> dict:
-    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host."""
-    return _fabric.resolve_source(workspace, source, headers, find_item_by_name)
+    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host. PERF1: once per workload
+    request for the same arguments and sign-in (perf1.source); outside a workload request, as before."""
+    return _perf1.source(workspace, source, headers, lambda w, n, h: _fabric.resolve_source(w, n, h, find_item_by_name))
 
 
 def _execute_factory(item: dict, sql_token: str):
-    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18)."""
-    return _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT)
+    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18). PERF1: inside a workload
+    request one connection per endpoint and token, given back on close() (perf1.connection); else a new one, as before."""
+    return _perf1.connection(item, sql_token, lambda: _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT))
 
 
 R5_SAMPLE, R5_MAX_QUERIES = 200, 20        # R5: the first 200 distinct values of a candidate column, at most 20 counting queries
@@ -480,6 +484,7 @@ def _within_call(execute):
         if sql not in seen:
             seen[sql] = list(execute(sql))
         return seen[sql]
+    run.remembers = lambda sql: sql in seen                    # PERF1: what this call already answered
     for name in ("close", "source_item", "dialect", "csn_found", "unused_found"):
         if hasattr(execute, name):
             try:
@@ -510,6 +515,18 @@ def _plan(workspace: str, source: str, schema: str, keys, confirmed, ctx, rows: 
 # TBL1: the table names the last metadata read of this call saw through the SQL analytics endpoint (_plan_read), so
 # plan_backend can compare them with Fabric's own list without reading again. None until a read has happened.
 _SEEN_TABLES: contextvars.ContextVar = contextvars.ContextVar("krusgraph_seen_tables", default=None)
+# SEE2 (endpoint_cases.py, KRUSGRAPH_SEE2): a Fabric SQL database's mirroring list, read on that same connection. None
+# when the switch is off, the source is not a SQL database, or no read has happened.
+_SEE2_FEED: contextvars.ContextVar = contextvars.ContextVar("krusgraph_see2_feed", default=None)
+
+
+def _see2_feed(item: dict, execute) -> None:
+    """SEE2 case 3: with KRUSGRAPH_SEE2 on and a SQL database as the source, sp_help_change_feed on the read's own
+    connection (read-only, never raises). Otherwise nothing is read and nothing is set."""
+    _SEE2_FEED.set(None)
+    from . import endpoint_cases as _see2
+    if _see2.on() and (item or {}).get("type") == "SQLDatabase":
+        _SEE2_FEED.set(_see2.read_feed(execute))
 
 
 def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, csn_path: str | None = None):
@@ -523,6 +540,7 @@ def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, c
     try:
         s = _multi_schema.read(_fabric.PLATFORM.read_schema, execute, schema)   # SM5: "sap+crm" reads both
         _SEEN_TABLES.set([t.name for t in s])                                # TBL1: what the SQL endpoint showed
+        _see2_feed(item, execute)                                            # SEE2: nothing with the switch off
         if len(s) == 0:
             raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
         _note_schema(schema, s.schema)                                     # n175: "Shop" typed, "shop" read and queried
@@ -1754,7 +1772,11 @@ def _sql_sync(workspace: str, source: str, ctx) -> dict:
         return {"state": "failed", "kind": "not_found", "error": f"The source could not be found to sync ({type(e).__name__}).",
                 "hint": "Check the workspace and source names."}
     from .workload_api import token_scopes                   # the workload's token says its permissions; else None
-    return _table_gap.sync(requests, headers, ws, item, token_scopes())
+    from . import endpoint_cases as _see2
+    scopes = token_scopes()
+    if _see2.on():                                           # SEE2: one more try after a temporary failure
+        return _see2.sync(lambda: _table_gap.sync(requests, headers, ws, item, scopes))
+    return _table_gap.sync(requests, headers, ws, item, scopes)
 
 
 def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False, quiet=("no_gap", "skipped", "not_read"),
@@ -1766,6 +1788,9 @@ def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False
         headers = _headers(ctx)
         ws = _workspace_id(workspace, headers)
         item = _resolve_source(ws, source, headers)
+        from . import endpoint_cases as _see2
+        if item.get("type") == "SQLDatabase" and _see2.on():  # SEE2 case 3: the mirroring list this call's read saw
+            return _see2.sqldb_gap(_SEE2_FEED.get(), schema or "dbo", list(visible or []), asked)
         if item.get("type") != "Lakehouse":
             return None
         lake = None
@@ -1782,6 +1807,8 @@ def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False
                       if str(x.get("schema", "")).lower() not in {p.lower() for p in _multi_schema.parts(schema)}
                       and str(x.get("schema", "")).lower() not in ("sys", "information_schema", "queryinsights", "_rsc")]
         gap = _table_gap.compare(item, visible, requests, headers, ws, lake, others)
+        if _see2.on():                                          # SEE2 case 2: the OneLake security line after a sync
+            gap = _see2.extend(gap, None, asked)
     except Exception:  # noqa: BLE001 — the comparison never fails the read
         return None
     if gap and gap.get("causes"):                               # SEE1: a named cause is always said
@@ -1840,25 +1867,22 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
 def _plan_backend_call(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path,
                        refresh_metadata, ctx) -> str:
     # TBL1: plan_backend says table_gap; the sync itself is list_tables' and start's sync_sql_endpoint (the read-only
-    # listing's size cap, tests/test_tool_descriptions.py, leaves no room for a third parameter)
-    synced, sync_sql_endpoint = None, False
+    # listing's size cap, tests/test_tool_descriptions.py, leaves no room for a third parameter). PERM1: IGF1's
+    # refresh_metadata, never listed (ignite.HIDDEN), is accepted as an alias that does exactly what sync_sql_endpoint does.
+    sync_sql_endpoint = bool(refresh_metadata)
+    synced = _sql_sync(workspace, source, ctx) if sync_sql_endpoint else None
     _SEEN_TABLES.set(None)
-    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
-    if meta is not None:
-        text = _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
-                                              csn_path, ctx), "sql_endpoint_metadata", meta)
-    else:
-        try:
-            text = _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
-        except SchemaEmpty:                                   # TBL1: none visible yet; Fabric may list Delta tables
-            gap = _table_gap_of(workspace, source, [], ctx, bool(sync_sql_endpoint), schema=schema)
-            if not gap or gap["state"] != "gap":
-                raise
-            return json.dumps({"error": f"No table of {source!r} is visible through its SQL analytics endpoint yet. "
-                                        + " ".join(gap["words"]), "kind": "source_not_ready",
-                               "hint": "Call list_tables with sync_sql_endpoint=true, then plan again; or sync the endpoint in Fabric.",
-                               "table_gap": gap, **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
-    return _plan_gap(text, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
+    try:
+        text = _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+    except SchemaEmpty:                                       # TBL1: none visible yet; Fabric may list Delta tables
+        gap = _table_gap_of(workspace, source, [], ctx, sync_sql_endpoint, schema=schema)
+        if not gap or gap["state"] != "gap":
+            raise
+        return json.dumps({"error": f"No table of {source!r} is visible through its SQL analytics endpoint yet. "
+                                    + " ".join(gap["words"]), "kind": "source_not_ready",
+                           "hint": "Call list_tables with sync_sql_endpoint=true, then plan again; or sync the endpoint in Fabric.",
+                           "table_gap": gap, **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
+    return _plan_gap(text, workspace, source, schema, ctx, sync_sql_endpoint, synced)
 
 
 def _plan_gap(text: str, workspace: str, source: str, schema, ctx, asked: bool, synced: dict | None) -> str:
@@ -1882,22 +1906,6 @@ def _repo_hints_set(given):
     if not _repo.on() or not given:
         return None
     return REPO_HINTS.set(_repo.parse_hints(given))
-
-
-def _ignite_sync(workspace, source, ctx, asked) -> dict | None:
-    """IGF1 (ignite.py, item 1): with KRUSGRAPH_IGNITE on and a lakehouse as the source, the SQL analytics endpoint's
-    metadata refresh, offered, or sent when the call asked for it, before the read. None otherwise; never raises (the
-    read that follows answers any error about the source itself)."""
-    if not _ignite.on():
-        return None
-    import requests
-    try:
-        headers = _headers(ctx)
-        ws = _workspace_id(workspace, headers)
-        item = _resolve_source(ws, source, headers)
-    except Exception:  # noqa: BLE001
-        return None
-    return _ignite.sync(requests, headers, ws, item, bool(asked))
 
 
 def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx) -> str:
@@ -2144,6 +2152,7 @@ def _connected(workspace: str, source: str, schema: str, ctx, csn_path: str | No
         getattr(execute, "close", lambda: None)()
         raise
     _SEEN_TABLES.set([t.name for t in s])                                  # TBL1: what the SQL endpoint showed
+    _see2_feed(item, execute)                                              # SEE2: nothing with the switch off
     if len(s) == 0:
         getattr(execute, "close", lambda: None)()
         raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
@@ -2204,7 +2213,7 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         from . import review as _review
         rv = _review.read(review)
         keys, confirmed = _review.merge_arguments(_review.carried_arguments(rv), keys, confirmed)
-    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
+    synced = _sql_sync(workspace, source, ctx) if refresh_metadata else None   # PERM1: the alias of sync_sql_endpoint
     s, execute = _connected(workspace, source, schema, ctx, **({"csn_path": csn_path} if csn_path else {}))
     schema = s.schema                                   # n175: the name the metadata returns
     try:
@@ -2274,8 +2283,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["sql_sums"] = sums
     if query:
         out["query_check"] = checked_query
-    if meta is not None:                                                # IGF1
-        out["sql_endpoint_metadata"] = meta
+    if synced is not None:                                              # PERM1 (TBL1's sync, asked as refresh_metadata)
+        out["sql_endpoint_sync"] = synced
     if receipt:                                                         # RCPT1: the same counts, each with its SQL
         out["receipt"] = _receipt_answer(p, full_checks, execute, f"{source}, schema {schema}", out)
     if fixes:
@@ -4929,6 +4938,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         if at is not info:
             reads = {**at, "item_kind": "Lakehouse"}
     spec = _data_agent.draft(p, reads, name, schema, show_personal_data, counted, layers=layers)
+    spec = _product_about.with_agent(spec)            # DPO1: the owner's About section, when the workload's call carries one
     if reads is not info:                             # the source's tables are not in that lakehouse: no fallback to them
         spec["layers"] = [x for x in spec["layers"] if x["layer"] != "source"]
     traced = None
@@ -5576,6 +5586,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                       + (f"; no fact table, so {len(spec['entity_views'])} entity view(s) instead, one per table with a key" if spec.get("entity_views") else "")
                       + "; source and silver tables are only read",
            **({"no_fact": spec["no_fact"]} if spec.get("no_fact") else {}),          # GOLD2: why no fact view, and what changes it
+           **({"image_columns": spec["image_columns"]} if spec.get("image_columns") else {}),   # BIN2: only with the switch on
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
            **({"target": info["gold_target"]} if info.get("gold_target") else {}),
@@ -5695,22 +5706,59 @@ def _step_failed(out: dict, step: str, result: dict, scope: str, where: str) -> 
     return json.dumps(out, indent=2, default=str)
 
 
-def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_ref: str | None, tool: str = "drift_monitor_draft") -> dict:
+def _signed_in_address(ctx) -> str:
+    """ALERT1: the signed-in user's own e-mail address from the checked sign-in token (preferred_username, else upn), for
+    the drift monitor's e-mail; "" outside Entra mode or without one. Never logged."""
+    if not getattr(auth, "entra", None):
+        return ""
+    tok = Auth._bearer(ctx)
+    if not tok:
+        return ""
+    try:
+        claims = auth.validator.validate(tok)
+    except Exception:  # noqa: BLE001 - no address: the dry run says so
+        return ""
+    from . import monitor as _monitor
+    return _monitor.signed_in_address(claims)
+
+
+def _monitor_alert(alert_email, alert_connection, ctx) -> tuple[str, str, str]:
+    """(to, where, connection) for the drift monitor's e-mail; the token is read only when alert_email is not given."""
+    from . import monitor as _monitor
+    connection = _monitor.check_connection(alert_connection)
+    given = (alert_email or "").strip()
+    to, where = _monitor.alert_recipients(given, "" if given else _signed_in_address(ctx))
+    return to, where, connection
+
+
+def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_ref: str | None, tool: str = "drift_monitor_draft",
+                    alert: tuple[str, str, str] = ("", "off", "")) -> dict:
     from . import monitor as _monitor, notebook as _notebook
     label = f"{src['item_name']}.{src['schema']}"
+    to, where, connection = alert
     text = _notebook.fabric_source(_monitor.notebook_cells(src, library_ref),
                                    _notebook.notebook_metadata(src["workspace_id"], src["item_id"], src["item_name"]))
     first = _monitor.summary_text(label, _monitor.diff(None, _monitor.snapshot(p)))
+    setup = _monitor.alert_setup(to, where, connection)
+    webhook_step = ("Optional: open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
+                    "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger, to get the summary there too.")
+    if setup["kind"] != "email":
+        webhook_step = ("Open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
+                        "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger that sends an e-mail.")
+    sends = (f"e-mails the changes to {to} (sent by your Fabric's Office 365 Outlook activity)" if setup["kind"] == "email"
+             else "sends the changes to the webhook set on the pipeline")
     return {"summary": p.summary().splitlines()[0] + f"; every night at {at} ({time_zone}) the monitor compares {label}'s plan with "
-                       "the last saved one and sends the changes to the webhook set on the pipeline",
+                       f"the last saved one and {sends}",
             "notebook": {"name": name, "path": "notebook-content.py", "format": "fabricGitSource", "content": text},
             "pipeline": {"name": f"{name}_nightly", "path": "pipeline-content.json",
-                         "content": _monitor.pipeline_content("<the notebook's id, filled in when it is created>", src["workspace_id"], label)},
+                         "content": _monitor.pipeline_content("<the notebook's id, filled in when it is created>", src["workspace_id"], label,
+                                                              to, connection)},
             "schedule": _monitor.schedule_body(at, time_zone),
             "plans_table": _monitor.plans_table(bool(src["schemas_enabled"])).replace("`", ""),
+            "alert": setup,
             "message_example": _monitor.teams_message(*first),
-            "set_up_in_fabric": ["Open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
-                                 "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger that sends an e-mail.",
+            "set_up_in_fabric": setup.get("set_up_in_fabric", []) + [
+                                 webhook_step,
                                  "Open the Notebook activity once and check its Connection: if Fabric asks for one, choose your account or the "
                                  "workspace identity; the run reads the workspace's items with that identity.",
                                  "Run the pipeline once by hand: the first run saves the baseline plan and reports 'first run'."],
@@ -5721,16 +5769,17 @@ def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_re
 @mcp.tool(title="Draft a nightly drift monitor: notebook, pipeline and schedule (nothing created)", annotations=RO)
 @safe
 def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", name: _p.MonitorDraftName = "", at: _p.At = "02:00",
-                        time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, ctx: Context = None) -> str:
+                        time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None,
+                        alert_email: _p.AlertEmail = "", ctx: Context = None) -> str:
     """Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one
-    saved in krusgraph.plans and post a summary to a webhook set as a pipeline parameter. Requires workspace and a
-    lakehouse source. Returns JSON with the notebook, the pipeline definition and the schedule. Changes nothing;
-    create_drift_monitor creates the items. Errors: {error, kind, hint}."""
+    saved in krusgraph.plans and e-mail the changes. Requires workspace and a lakehouse source. Returns the notebook,
+    pipeline, schedule and alert. Changes nothing. Errors: {error, kind, hint}."""
     _check_at(at)
+    alert = _monitor_alert(alert_email, None, ctx)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref)
+    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref, alert=alert)
     return _bounded(out, MAX_RESULT_CHARS)
 
 
@@ -5740,7 +5789,8 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
 def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.MonitorName, schema: _p.Schema = "dbo", at: _p.At = "02:00",
                          time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, schedule: _p.Schedule = False,
                          dry_run: _p.DryRun = True, health_model: _p.HealthModel = False, product: _p.HealthProduct = "",
-                         plan_id: _p.HealthPlanId = "", ctx: Context = None) -> str:
+                         plan_id: _p.HealthPlanId = "", alert_email: _p.AlertEmail = "", alert_connection: _p.AlertConnection = None,
+                         ctx: Context = None) -> str:
     """Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with
     schedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and
     name; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is
@@ -5748,18 +5798,20 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
     product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
     Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
-    deleted and no secret is written. New items carry Krusgraph's plan marker in their description. Errors: {error,
-    kind, hint}."""
+    deleted, no secret is written and no e-mail is sent (the pipeline's Outlook activity e-mails alert_email, by
+    default your own address, only when a run finds changes). New items carry Krusgraph's plan marker in their
+    description. Errors: {error, kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
     if health_model:                                           # HL1 (P-30 step 1): the health model and report
         return _health_model_create(workspace, source, name, schema, product, plan_id, dry_run, ctx)
     _check_at(at)
+    alert = _monitor_alert(alert_email, alert_connection, ctx)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor")
+    out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor", alert=alert)
     ws = src["workspace_id"]
     out["dry_run"] = dry_run
     out["rest"] = [{"step": "notebook", "method": "POST", "url": f"{FABRIC}/v1/workspaces/{ws}/notebooks", "or_update": ".../notebooks/{id}/updateDefinition",
@@ -5786,7 +5838,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     out["result"]["notebook"] = {k: v for k, v in nb.items() if k != "body"}
     if nb.get("status") != "Succeeded":
         return _step_failed(out, "notebook", nb, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
-    content = _monitor.pipeline_content(nb["id"], ws, label)
+    content = _monitor.pipeline_content(nb["id"], ws, label, alert[0], alert[2])
     out["pipeline"]["content"] = content
     pl = create_item_with_definition("dataPipelines", "DataPipeline", _notebook.pipeline_envelope(f"{name}_nightly", content,
                                      described), ws, token_provider=token)
@@ -7696,6 +7748,23 @@ def _with_security_headers(app):
     return wrapped
 
 
+def _read_only_address(app, host: str) -> None:
+    """MCPRO1: the read-only MCP address (read_address.PATH) on the same app: its own MCP server object over the same
+    tools (read_address.make), its streamable HTTP route added next to /mcp, and its session manager run in the app's
+    lifespan next to the one of /mcp. The sign-in in front of it is the one of /mcp (build_app's guard)."""
+    import contextlib
+    from . import read_address as _ra
+    read_app = _ra.make(mcp).streamable_http_app(streamable_http_path=_ra.PATH, stateless_http=True, host=host)
+    app.router.routes.extend(r for r in read_app.router.routes if getattr(r, "path", None) == _ra.PATH)
+    main_lifespan, read_lifespan = app.router.lifespan_context, read_app.router.lifespan_context
+
+    @contextlib.asynccontextmanager
+    async def both(a):
+        async with main_lifespan(a) as state, read_lifespan(read_app):
+            yield state
+    app.router.lifespan_context = both
+
+
 def build_app(host: str = "0.0.0.0"):
     """The ASGI app: the MCP endpoint at /mcp, plus — in Entra mode — the protected resource metadata and a
     401 challenge in front of /mcp for any request without a valid token (Claude starts sign-in on the 401)."""
@@ -7705,6 +7774,7 @@ def build_app(host: str = "0.0.0.0"):
     from starlette.routing import Route
 
     app = mcp.streamable_http_app(stateless_http=True, host=host)
+    _read_only_address(app, host)                 # MCPRO1: /mcp/read, the read-only address for agents (read_address.py)
     cfg = auth.entra
     from . import guided_app as _ga
     _ga.SERVED = False                       # APP2: until the /app routes are added below with an Entra sign-in
@@ -8172,6 +8242,8 @@ def build_app(host: str = "0.0.0.0"):
         return JSONResponse(protected_resource_metadata(cfg))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource", prm))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp", prm))
+    # MCPRO1: the read-only address has the same resource, audience and scopes as /mcp (RFC 9728's path-based address)
+    app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp/read", prm))
 
     # KRUSGRAPH_CLIENT_REGISTRATION=1: VS Code, Cursor and other MCP clients sign in at /mcp/connect through this
     # server's /oauth (fabric_backend/registration.py). Off, nothing below changes; on, /mcp and its metadata stay as they are.
@@ -8187,6 +8259,7 @@ def build_app(host: str = "0.0.0.0"):
     app.router.routes.extend(_guided_app.routes(cfg, auth.validator, auth.obo))
 
     inner = app
+    from .read_address import PATH as READ_PATH
 
     def _browser_page(scope, headers: dict) -> bool:
         """CG1: a browser opening /mcp/connect: GET or HEAD, asking for HTML and not for an event stream, with no
@@ -8213,7 +8286,8 @@ def build_app(host: str = "0.0.0.0"):
             resp = Response(_json.dumps({"error": err}), status_code=401, media_type="application/json",
                             headers={"WWW-Authenticate": _reg.challenge(cfg, err if err == "invalid_token" else None)})
             return await resp(scope, receive, send)
-        if scope["type"] == "http" and scope["path"].rstrip("/") == "/mcp":
+        # MCPRO1: /mcp/read is checked exactly as /mcp: the same token check, the same 401 and challenge
+        if scope["type"] == "http" and scope["path"].rstrip("/") in ("/mcp", READ_PATH):
             headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
             a = headers.get("authorization", "")
             token = a[7:].strip() if a.lower().startswith("bearer ") else ""

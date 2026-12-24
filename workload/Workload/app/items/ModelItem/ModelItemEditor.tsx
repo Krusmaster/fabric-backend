@@ -28,7 +28,6 @@ import {
   Database24Regular,
   History24Regular,
   Broom24Regular,
-  Play24Regular,
 } from "@fluentui/react-icons";
 import { PageProps, ContextProps } from "../../App";
 import { callGetItem, callGetItemDefinition, callUpdateItemDefinition } from "../../controller/ItemCRUDController";
@@ -73,10 +72,14 @@ import { TableGapNotice } from "./TableGapNotice";
 import { SYNCING_LABEL } from "./tableGap";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
+import { CreateConfirmView, ResumePrompt } from "./CreateConfirmView";
+import { EarlierCreatePrompt } from "./EarlierCreateView";
+import { Earlier, earlierRunning } from "./earlierCreate";
+import { NEXT_CREATE, interruptedCards } from "./createConfirm";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
 import { notCheckedLine } from "./ed1Words";
-import { Blocker, freshestReview, staleLine, toFinish } from "./ed2Create";
+import { Blocker, createBlocker, freshestReview, staleLine, toFinish } from "./ed2Create";
 import { readAppRecord, rememberApp, withAppChoices } from "./appWords";
 import { keepOffered, withRoles } from "./roleWords";
 import {
@@ -87,12 +90,14 @@ import { PICKER_TYPES, ReadOnlySource, SapOffer, editorError, everySchemaEmpty, 
 import { BuildIn, buildWorkspace, crossWorkspace, keptTarget, lakehouseProblem, productWorkspace, targetRequest } from "./buildPlace";
 import { autoAdopt } from "./ed3Product";
 import { SinceLast, sinceShown } from "./sinceLast";
-import { DataProductPage, preloadParts } from "./lazyParts";   // n223: the Data product page loads when first shown
+import { DataProductPage, preloadParts } from "./lazyParts";
+import { AdvancedAnalytics, NextStepsPanel } from "./nextParts";   // PERF1: the next steps load when first shown   // n223: the Data product page loads when first shown
 import { OntoWait } from "./OntoWait";
 import { FlowSteps } from "./FlowSteps";
 import { FootBar } from "./FootBar";
 import { ReviewPart, flowSteps } from "./stepWords";
-import { AdvancedAnalytics, AnalysisContext, AnalysisSource, NextStepsPanel, StarterAnswer, StarterContext, StarterSource } from "./NextStepsView";
+import { AnalysisContext, StarterContext } from "./nextContexts";   // PERF1: NextStepsView.tsx is a lazy part (lazyParts.tsx)
+import type { AnalysisSource, StarterAnswer, StarterSource } from "./nextContexts";
 import { RunContext, RunSource } from "./RunNowView";
 import { RUN_ONLY_WHEN, RunAnswer } from "./runNow";
 import { fabricItemUrl, openInNewTab } from "./openInFabric";
@@ -103,6 +108,7 @@ import { DrawioContext, DrawioFile, DrawioSource } from "./drawioDownload";
 import { VerifyAnswer, VerifyContext, VerifySource, verifyBody } from "./verifyBuilt";
 import { CatalogContext, CatalogPanel, CatalogSource } from "./CatalogPanel";
 import { CheerBook, Milestone, cheeredBefore, readCheered, withCheer } from "./cheer";
+import { AboutRequest, aboutRequest, withAbout } from "./aboutProduct";
 import { CheerContext, CheerSource } from "./cheerView";
 import { AgentPublishContext, AgentPublishSource } from "./CopilotStep";
 import type { CopilotAnswer } from "./copilotWords";
@@ -111,6 +117,7 @@ import { STORAGE_SCOPE, saveEnabled } from "./onelakeSave";
 import type { CatalogAnswer } from "./catalogWords";
 import { LifecycleContext, LifecyclePanel, LifecycleSource } from "./LifecycleView";   // LC3: the Lifecycle tab
 import { CleanupContext, CleanupPanel, CleanupSource } from "./CleanupView";   // SWV1: the Clean up tab
+import { PrescanView } from "./PrescanView";   // PRESCAN1: the first screen from the names pass
 import {
   LeftoversAnswer, OutOfDate, ProductRow, RetireAnswer, StatusAnswer, createdAtOf, healthFor, outOfDate, planOf, rowsOf, withAdopted, withOwner,
   withArchived, withPlan, withRemoved, withRestored,
@@ -122,14 +129,16 @@ import {
   readDraft, recover, recoveryNote, resolve, revisionOf, stamp, writeDraft,
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
-import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
-import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
+import { selectTablesExtra, selectTriesOf } from "./afterRun";
+import { SelectTablesNotice } from "./AfterRunActions";
+import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, ScanFile, ScanSuggestion, decideFinding } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
 import { decideMatch } from "./matchWords";
 import { decideLink } from "./linkWords";
 import { decideDocumentLink } from "./documentLinkWords";
+import { stepSource } from "./folderStep";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product", "lifecycle"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -183,6 +192,10 @@ export function ModelItemEditor(props: PageProps) {
   const [trialLine, setTrialLine] = useState<string>("");   // n213: the trial's days left, one quiet line
   const [cleanupOn, setCleanupOn] = useState<{ apply: boolean } | undefined>();   // SWV1: from the /access answer
   const cleanupFrom = useRef<ModelView>("empty");
+  /** PRESCAN1: from the /access answer (KRUSGRAPH_PRESCAN on); absent, the first screen is as before */
+  const [prescanOn, setPrescanOn] = useState<{ max_sources: number; max_tables: number } | undefined>();
+  /** PRESCAN1: "Choose a source yourself" was chosen in this opening */
+  const [prescanSkipped, setPrescanSkipped] = useState(false);
   const [itemMeta, setItemMeta] = useState<{ id: string; workspaceId: string; displayName: string }>();
   const [def, setDef] = useState<ModelDefinition>(emptyDefinition());
   const [dirty, setDirty] = useState(false);
@@ -205,6 +218,14 @@ export function ModelItemEditor(props: PageProps) {
   const [updating, setUpdating] = useState(false);
   /** n197: a Create (or its follow-up) is going on: Create is not offered twice */
   const [creating, setCreating] = useState(false);
+  /** UX1: the Create step shows what Create writes and asks first (set by Next: Create, cleared when Create starts) */
+  const [confirming, setConfirming] = useState(false);
+  /** UX1: the dry run a Create was started for in this opening; Next: Create on the same dry run shows its result */
+  const createdFor = useRef<engine.ManyAnswer>();
+  /** UX1: a reopened item's Create that stopped part way: shown, and sent on only after Continue */
+  const [interrupted, setInterrupted] = useState<{ run: CreateRunRecord; known: Known }>();
+  /** POL2: an earlier Create of this item with a step still running, which a new Create waits for */
+  const [earlier, setEarlier] = useState<Earlier>();
   const [suggested, setSuggested] = useState<engine.SuggestedProducts | null | undefined>(undefined);   // n222
   // TBL1: the lakehouse's tables its SQL analytics endpoint does not show yet, and how a Sync SQL endpoint went
   const [gap, setGap] = useState<{ table_gap?: engine.TableGap; sql_endpoint_sync?: engine.SqlEndpointSync } | undefined>(undefined);
@@ -225,6 +246,7 @@ export function ModelItemEditor(props: PageProps) {
 
   const go = (v: ModelView, p?: ReviewPart) => {
     if (p) setPart(p);
+    if (v !== "result") setConfirming(false);
     setDef((d) => ({ ...d, item: { ...d.item, view: v } }));
     setView?.(v);
     // n223: the schemas are listed when Choose source is shown, once per opening (not on every reopen)
@@ -393,7 +415,7 @@ export function ModelItemEditor(props: PageProps) {
     let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
-      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setCleanupOn(a?.cleanup); });   // n213: also starts the trial
+      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setCleanupOn(a?.cleanup); setPrescanOn(a?.prescan); });   // n213: also starts the trial
       // n223: Fabric is slow to hand over the item: Onto says so after 10 s (OntoWait, kind "item")
       const opened = Date.now();
       setOpening(newWait("Opening the model…", opened, { kind: "item", doing: "opening",
@@ -501,6 +523,38 @@ export function ModelItemEditor(props: PageProps) {
       { displayName: def.source?.displayName ?? itemMeta?.displayName, created: def.outputs.created }));
     setDirty(true);
     await listSchemas(picked.workspaceId, picked.id, picked.displayName, undefined, cachedSchemas(def, picked.id));
+  }
+
+  /** PRESCAN1: Plan this on a card of the names pass: the card's source and schema become the item's source, the
+   * suggestion is ticked (outputs.json products, as a tick on the review's panel), and the existing plan flow reads it.
+   * The check against the rows is not started: it waits for the person's Check, as before. The newer names pass, if
+   * any, is kept with it (scan.json): this click is the first write of an opening (UX1b). */
+  function planSuggestion(c: ScanSuggestion, scan?: ScanFile) {
+    const d = defRef.current;
+    const source = {
+      version: 1,
+      platform: "fabric" as const,
+      workspaceId: metaRef.current?.workspaceId ?? itemMeta?.workspaceId ?? "",
+      itemId: c.source,
+      itemType: restType(c.source_type) ?? "Lakehouse",
+      displayName: c.source_name,
+      ...chooseSchemas({}, schemaParts(c.schema)),
+    };
+    const next: ModelDefinition = { ...d, source, review: undefined, outputs: { ...d.outputs, products: [{ id: c.id, name: c.name }] },
+      ...(scan ? { scan } : {}) };
+    setSourceInfo({});
+    setSchema(c.schema);
+    setDef(next);
+    setDirty(true);
+    setChoices((cs) => choicesFor(cs.filter((x) => x.enabled), c.source_name,
+      { displayName: itemMeta?.displayName, created: d.outputs.created }));
+    void plan(next);
+  }
+
+  /** PRESCAN1: a newer names pass after the person's Read more, kept in the item as scan.json (saved like every other change). */
+  function keepScan(scan: ScanFile) {
+    setDef((d) => ({ ...d, scan }));
+    setDirty(true);
   }
 
   /** n201: the lakehouse a read-only source's build writes to: one of the source's workspace. n221: one of the build's
@@ -693,10 +747,11 @@ export function ModelItemEditor(props: PageProps) {
 
   /** ED2: the data product sent with the dry run and Create: its name and its owner (the one chosen on the Data product
    * page, else none: the engine then names the signed-in person, the same line everywhere). */
-  function productRequest(d: ModelDefinition): { name: string; owner?: string } | null {
+  function productRequest(d: ModelDefinition): { name: string; owner?: string; about?: AboutRequest } | null {
     const owner = d.outputs.product?.owner || undefined;
-    if (product.on) return { name: product.name.trim(), ...(owner ? { owner } : {}) };
-    return d.outputs.product ? { name: d.outputs.product.name, ...(owner ? { owner } : {}) } : null;
+    const about = aboutRequest(d.outputs);               // DPO1: only when something is typed; the data agent reads it
+    if (product.on) return { name: product.name.trim(), ...(owner ? { owner } : {}), ...(about ? { about } : {}) };
+    return d.outputs.product ? { name: d.outputs.product.name, ...(owner ? { owner } : {}), ...(about ? { about } : {}) } : null;
   }
 
   /** ED2: the one button under a dry run Create cannot start from: free names for a taken name, else leave those
@@ -895,7 +950,9 @@ export function ModelItemEditor(props: PageProps) {
       }
       const d = defRef.current;
       const runId = readRun(d.outputs.create_run)?.id;
-      a = await engine.buildOne(workloadClient, src, o, outputs, d.review, made, undefined,
+      // FOLD2: the folder id an earlier step of this Create answered with (or outputs.json kept), not the name alone
+      const stepSrc = stepSource(src, folderRef.current?.id ? folderRef.current : d.outputs.folder);
+      a = await engine.buildOne(workloadClient, stepSrc, o, outputs, d.review, made, undefined,
         { schedule_ids: scheduleIds(d.outputs.pipeline_jobs), item_id: metaRef.current?.id, ...(runId ? { create_id: runId } : {}),
           pending: d.outputs.pending ?? [], ...extra },
         {
@@ -938,11 +995,76 @@ export function ModelItemEditor(props: PageProps) {
   const creatingRef = useRef(false);
   /** FOLDER1: the folder the latest Create step answered with, for the result's line */
   const folderRef = useRef<engine.BuildFolder>();
+  /** UX1: the folder line the finish keeps: this Create's answer, else the one the item kept from its last Create */
+  const keptFolderOf = () => folderRef.current ?? readLastCreate(defRef.current.outputs.last_create)?.folder;
+
+  /** UX1: Next: Create on the Dry run step (and the ribbon): to the Create step, which shows what will be written and
+   * asks first. Nothing is sent. A dry run already created in this opening shows its result instead. */
+  function nextCreate() {
+    if (creatingRef.current || !preview) return;
+    const ask = createdFor.current !== preview;
+    go("result");
+    setConfirming(ask);
+  }
+
+  /** UX1: Continue on a reopened item's interrupted Create: the resume path as before (n197), after the click. */
+  function continueCreate() {
+    const it = interrupted;
+    if (!it) return;
+    setInterrupted(undefined);
+    void create(it);
+  }
+
+  /** POL2: the item's unfinished Create with a step still running (read from the engine's operations, nothing sent), or
+   * undefined. A new Create never runs over it: a step still running in Fabric would be sent a second time. */
+  async function earlierOf(d: ModelDefinition): Promise<Earlier | undefined> {
+    const run = readRun(d.outputs.create_run);
+    const id = metaRef.current?.id;
+    if (!run || run.finished || !id) return undefined;
+    let ops: engine.OperationState[] | undefined;
+    try {
+      ops = (await engine.itemOperations(workloadClient, id)).operations;
+    } catch {
+      ops = undefined;                                          // not read: nothing is sent, Check reads again
+    }
+    return earlierRunning(run, ops);
+  }
+
+  /** POL2: Check on the earlier-Create prompt: reads again and sends nothing; with nothing running, Create is offered again. */
+  async function checkEarlier() {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    try {
+      setEarlier(await earlierOf(defRef.current));
+    } finally {
+      creatingRef.current = false;
+    }
+  }
+
+  /** POL2: Continue on that prompt: the earlier Create goes on (its running steps read, never sent again). */
+  function continueEarlier() {
+    const e = earlier;
+    if (!e || e.unread) return;
+    setEarlier(undefined);
+    void create({ run: e.run, known: e.known });
+  }
 
   async function create(resumeFrom?: { run: CreateRunRecord; known: Known }) {
     if (creatingRef.current) return;
     creatingRef.current = true;
+    if (!resumeFrom) {
+      const e = await earlierOf(defRef.current);
+      if (e) {
+        creatingRef.current = false;
+        setEarlier(e);
+        return;
+      }
+    }
+    setEarlier(undefined);
     setCreating(true);
+    setConfirming(false);
+    setInterrupted(undefined);
+    if (!resumeFrom) createdFor.current = preview;
     setError(undefined);
     setWait(undefined);
     folderRef.current = undefined;
@@ -1014,7 +1136,7 @@ export function ModelItemEditor(props: PageProps) {
     const at = new Date().toISOString();
     let d = defRef.current;
     d = { ...d, outputs: { ...afterCreate(d.outputs, d.outputs.outputs.length ? d.outputs.outputs : choices, a, at),
-      last_create: lastCreateOf(cards, metaRef.current?.displayName ?? "", at) } };
+      last_create: lastCreateOf(cards, metaRef.current?.displayName ?? "", at, folderRef.current) } };   // UX1: with the folder line
     if (a.product && d.outputs.product) d = { ...d, outputs: { ...d.outputs, product: { ...d.outputs.product, items: markEarlier(d.outputs.product.items, thisRun) } } };
     d = withJobRecords(d, cards);                                // n185: run and schedule ids, for a later cleanup
     // n225: the plan of this Create, recorded even when the finish (the data product) did not answer, so the Data product
@@ -1076,7 +1198,7 @@ export function ModelItemEditor(props: PageProps) {
       const now = cardsRef.current.find((c) => c.output === "pipeline") ?? card;
       replaceCard({ ...now, jobs: { ...now.jobs!, run } });
       await update((d) => ({ ...d, outputs: { ...d.outputs, pipeline_jobs: recordRun(d.outputs.pipeline_jobs, pipe, run!, new Date().toISOString()),
-        last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", new Date().toISOString()) } }));
+        last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", new Date().toISOString(), keptFolderOf()) } }));
       return;                                                   // reopening the item follows it again (create_run not finished)
     }
     const ok = run!.status === "Succeeded";
@@ -1131,7 +1253,7 @@ export function ModelItemEditor(props: PageProps) {
       const r = readRun(d.outputs.create_run);
       return { ...d, outputs: { ...d.outputs, created: mergeCreated(d.outputs.created, cardsRef.current.flatMap((c) => c.created ?? [])),
         pipeline_jobs: recordRun(d.outputs.pipeline_jobs, pipe, run!, at),
-        last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", readLastCreate(d.outputs.last_create)?.at ?? at),
+        last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", readLastCreate(d.outputs.last_create)?.at ?? at, keptFolderOf()),
         ...(r ? { create_run: { ...r, finished: true } } : {}) } };
     });
   }
@@ -1154,7 +1276,7 @@ export function ModelItemEditor(props: PageProps) {
     }
     replaceCard(got);
     const at = new Date().toISOString();
-    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at) } }));
+    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at, keptFolderOf()) } }));
     setUpdating(false);
     if (got.output === "pipeline" && got.jobs?.run?.run_id && !runFinished(got.jobs.run)) {
       await update((x) => withJobRecords(x, cardsRef.current));
@@ -1171,7 +1293,7 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   /** W2: the data agent's step again with its tables waited for and selected (the engine's bounded wait), once per click,
-   * at most MAX_SELECT_TRIES clicks. Nothing else is written. */
+   * at most MAX_SELECT_TRIES clicks. Nothing else is written. UX1b: only a click calls it, never reopening the item. */
   async function selectTables(card: engine.BuildCard) {
     const d = defRef.current;
     const outputs = readRun(d.outputs.create_run)?.outputs ?? toRequests(choices, d.outputs.created);
@@ -1192,7 +1314,7 @@ export function ModelItemEditor(props: PageProps) {
       setUpdating(false);
     }
     const at = new Date().toISOString();
-    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at) } }));
+    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at, keptFolderOf()) } }));
   }
 
   /** W2: Refresh now on a semantic model this item built whose refresh failed or did not run: the same refresh_only step
@@ -1213,7 +1335,7 @@ export function ModelItemEditor(props: PageProps) {
       setUpdating(false);
     }
     const at = new Date().toISOString();
-    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at) } }));
+    await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at, keptFolderOf()) } }));
   }
 
   /** ED2: Fix and finish: only the outputs not built (failed, no answer, stopped, or waiting for one that failed), in
@@ -1231,7 +1353,7 @@ export function ModelItemEditor(props: PageProps) {
         (cards) => showCards(cardsRef.current.map((c) => cards.find((x) => x.output === c.output) ?? c)));
       showCards(cardsRef.current.map((c) => done.cards.find((x) => x.output === c.output) ?? c));
       const at = new Date().toISOString();
-      await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at) } }));
+      await update((x) => ({ ...x, outputs: { ...x.outputs, last_create: lastCreateOf(cardsRef.current, metaRef.current?.displayName ?? "", at, keptFolderOf()) } }));
     } finally {
       setUpdating(false);
     }
@@ -1252,7 +1374,10 @@ export function ModelItemEditor(props: PageProps) {
     }
     const known = run ? knownOf(run, ops) : NOTHING_KNOWN;
     if (run && !run.finished) {
-      await create({ run, known });
+      // UX1: opening an item never writes. What the interrupted Create sent is shown (read from the engine's operations);
+      // the rest is sent only after Continue, through the same resume path as before.
+      showCards(interruptedCards(run.outputs, known));
+      setInterrupted({ run, known });
       return;
     }
     const outputs = run?.outputs ?? toRequests(choicesFor(loaded.outputs.outputs, loaded.source?.displayName ?? "").filter((c) => c.enabled));
@@ -1267,10 +1392,8 @@ export function ModelItemEditor(props: PageProps) {
       cardsRef.current = cards;
       const thisRun = run ? cards.flatMap((c) => c.created ?? []) : loaded.outputs.created;
       setResult({ ...f, outputs: cards, product: f.product ? { ...f.product, items: markEarlier(f.product.items as engine.CreatedRef[], thisRun) } as engine.DataProduct : undefined });
-      // W2: the run succeeded while the item was closed (or the endpoint had not listed the tables yet): the agent's
-      // tables are selected again now, counted with the clicks so that reopening never loops
-      const agent = cards.find((c) => c.output === "data_agent");
-      if (selectOnReopen(agent, selectTriesOf(loaded.outputs.agent_tables), currentRun())) void selectTables(agent!);
+      // UX1b: when the run succeeded while the item was closed, the agent's card offers Select tables now (afterRun.
+      // selectTablesOffer); opening the item sends nothing, only that click does
     } catch (e) {
       setNotice(isBusy(e) ? BUSY_LINE : `The last Create's cards could not be read again (${e instanceof engine.EngineCallError ? e.answer.error : String(e)}); what was built is listed below.`);
     }
@@ -1400,6 +1523,13 @@ export function ModelItemEditor(props: PageProps) {
     callNotificationOpen(workloadClient, "Owner saved", name.trim() ? `${name.trim()} owns ${productName()}.` : "The owner was cleared.");
   }
 
+  /** DPO1: About this data product, saved in outputs.json by the same path as the owner */
+  async function saveAbout(fields: AboutRequest) {
+    const by = dp.status?.you ?? "";
+    await update((d) => ({ ...d, outputs: withAbout(d.outputs, fields, by, new Date().toISOString()) }));
+    callNotificationOpen(workloadClient, "About saved", `About ${productName()} is kept in this item.`);
+  }
+
   /** Update: the rows counted again, then a dry run of every output; what is out of date gets the existing Update path. */
   async function checkUpdates() {
     const d = defRef.current;
@@ -1525,7 +1655,8 @@ export function ModelItemEditor(props: PageProps) {
       actions.push({ key: "dry-run", icon: ArrowRight24Regular, label: "Dry run", onClick: () => void previewBuild(), disabled: !!busy, priority: 70 });
       actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy, priority: 5 });
     }
-    if (view === "preview" || view === "outputs") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating || !preview, priority: 80 });
+    // UX1: the ribbon moves to the Create step, as the dry run's own button does; only the Create step's button writes
+    if (view === "preview" || view === "outputs") actions.push({ key: "next-create", icon: ArrowRight24Regular, label: NEXT_CREATE, onClick: () => nextCreate(), disabled: !!busy || creating || !preview || !!createBlocker(preview), priority: 80 });   // REV1: off with a blocker, as the foot bar's
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
       actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
     }
@@ -1621,7 +1752,7 @@ export function ModelItemEditor(props: PageProps) {
   );
   // U1: the dry run as summary cards; `changing` opens the Change drawer over it (the "outputs" view)
   const previewView = (changing: boolean) => preview && (
-    <PreviewView answer={preview} onCreate={() => void create()} creating={creating || !!busy} mascotsOn={mascotsOn} createLabel={createLabel(preview)}
+    <PreviewView answer={preview} onNext={nextCreate} creating={creating || !!busy} mascotsOn={mascotsOn}
       stale={staleNote} onFixBlocker={(b) => void fixBlocker(b)}
       appChoices={choices.find((c) => c.type === "rayfin_app")?.app} onAppChoices={chooseApp}
       roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
@@ -1641,7 +1772,16 @@ export function ModelItemEditor(props: PageProps) {
     {
       name: "empty",
       component: wrap(
-        <EmptyView
+        // PRESCAN1: with the engine's switch on and no source yet, the suggested data products of the names pass first
+        prescanOn && !def.source && !prescanSkipped && itemMeta ? (
+          <PrescanView
+            saved={def.scan}
+            run={(body, signal) => engine.scan(workloadClient, { workspace: itemMeta.workspaceId, item_id: itemMeta.id, ...body }, { signal })}
+            onScan={keepScan}
+            onPlan={planSuggestion}
+            onChooseYourself={() => setPrescanSkipped(true)}
+          />
+        ) : <EmptyView
           source={def.source}
           schema={shownSchema}
           schemas={schemaList}
@@ -1726,8 +1866,20 @@ export function ModelItemEditor(props: PageProps) {
     {
     name: "result",
     component: wrap(
-      result || def.outputs.created.length ? (
+      confirming && preview && !creating ? (
+        // UX1: the Create step before anything is written: what will be written, and the one button that writes
         <>
+          {earlier && (
+            <div className="krusgraph-view"><EarlierCreatePrompt earlier={earlier} onCheck={() => void checkEarlier()} onContinue={continueEarlier} /></div>
+          )}
+          <CreateConfirmView answer={preview} createLabel={createLabel(preview)} onCreate={() => void create()}
+            onBack={() => go("preview")} busy={!!busy} held={!!earlier} />
+        </>
+      ) : result || def.outputs.created.length ? (
+        <>
+          {interrupted && !creating && (
+            <div className="krusgraph-view"><ResumePrompt onContinue={continueCreate} onNotNow={() => setInterrupted(undefined)} /></div>
+          )}
           <ResultView
             answer={result}
             outputs={def.outputs}
@@ -1772,6 +1924,8 @@ export function ModelItemEditor(props: PageProps) {
         onRefresh={() => void loadProduct()}
         onOpen={openRow}
         onOwner={(n) => void saveOwner(n)}
+        review={def.review}
+        onAbout={(a) => void saveAbout(a)}
         onCheckUpdates={() => void checkUpdates()}
         sinceLast={sinceShown(since.opened, since.checked)}
         onUpdate={(c) => void updateFromPage(c)}
@@ -1785,7 +1939,12 @@ export function ModelItemEditor(props: PageProps) {
         onFixAndFinish={() => { go("result"); }}
       />
   );
-  views.push({ name: "product", component: wrap(<>{productPage}
+  views.push({ name: "product", component: wrap(<>
+    {/* UX1b: after a run that succeeded, Select tables now waits for this click (reopening sends nothing) */}
+    <SelectTablesNotice card={result?.outputs.find((c) => c.output === "data_agent")} run={currentRun()}
+      selectTries={selectTriesOf(def.outputs.agent_tables)} busy={updating || creating}
+      onSelectTables={(c) => { go("result"); void selectTables(c); }} />
+    {productPage}
     <AdvancedAnalytics review={def.review} source={def.source} created={def.outputs.created} />
     <CatalogPanel />{nextPanel}
     <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.product!, label: "Back to the result" }} /></div></>) });   // CA1; ED3: Advanced analytics
@@ -1836,6 +1995,7 @@ export function ModelItemEditor(props: PageProps) {
         // W3: item_id, so the Krusgraph item's own description is in the dry run (and written the same way)
         return engine.catalog<CatalogAnswer>(workloadClient, { ...sourceRequest(d), review: d.review, outputs: { created: d.outputs.created },
           owner: owner ?? null, dry_run: dryRun, confirm: confirm ?? null, include: include ?? [],
+          ...(aboutRequest(d.outputs) ? { about: aboutRequest(d.outputs) } : {}),   // DPO1: into the contracts and handover
           ...(metaRef.current?.id ? { item_id: metaRef.current.id } : {}) });
       },
     }),

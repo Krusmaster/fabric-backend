@@ -55,6 +55,8 @@ export interface StatusAnswer {
   people?: Person[] | null;
   /** ARCH1: the server offers Archive (KRUSGRAPH_ARCHIVE) */
   archive?: boolean;
+  /** DPO1: the server offers About this data product (KRUSGRAPH_DPO1); absent otherwise */
+  about?: boolean;
 }
 
 export interface Person {

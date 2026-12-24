@@ -98,7 +98,8 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
    `accessTokenAcceptedVersion`). Our server accepts version 2 tokens only, as it does for the MCP app.
 3. **API permissions → Add a permission**, delegated: Power BI Service (Fabric) `Workspace.Read.All`,
    `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names), `Lakehouse.Read.All` and, since
-   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in; section 20);
+   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in, section 20, and, when Archive is
+   switched on, moves Krusgraph's own items into `_Archive` and back; nothing is deleted);
    Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
@@ -450,7 +451,7 @@ editor's unit tests (`buildWords.test.ts`, `dataFlow.test.ts`). In this order:
    | Data agent | `DataAgent.ReadWrite.All` | `Item.ReadWrite.All` |
    | App (Rayfin, preview), n181 | `Item.ReadWrite.All` (Create App Backend; the package path needs none) | |
    | App preflight, optional (n181) | `Tenant.Read.All` (reads "Enable Fabric App Items (preview)"; only a Fabric administrator's sign-in can) | |
-   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph only creates the folder with it, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
+   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph creates folders with it and, when Archive is switched on, moves its own items into `_Archive` and back with Items - Move Item, deleting nothing, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
    | Schema shortcuts of several lakehouses, MLB2 (Create the shortcuts) | `OneLake.ReadWrite.All` (OneLake Shortcuts - Create Shortcut; without it Create the shortcuts answers `kind: consent` and its dry run still works) | |
 
    If step 3.3 already granted `Item.ReadWrite.All` and `Workspace.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
@@ -1207,7 +1208,8 @@ this item's workspace by default); the Krusgraph item itself stays where it is.
   puts the items in it." or "Create puts the items in the folder Krusgraph1 (exists)." It reads only.
 - **The permission.** Create Folder needs `Workspace.ReadWrite.All`. The owner approved it in chat on 18 December 2026:
   the workload app asks for it (`access.WORKLOAD_ONLY`; step 3.3 and the table in step 7), and Krusgraph uses it only to
-  create this folder; it never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
+  create folders (this one, and `_Archive` when Archive is switched on) and, with Archive on, to move its own items into
+  `_Archive` and back; it deletes nothing and never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
   (it allows changing workspaces, within the signed-in person's own workspace role), which is why /it and
   `docs/SCOPES.md` say so. The hosted MCP app does not ask for it (`access.NOT_REQUESTED`). An organisation that
   consented before 18 December 2026 grants admin consent for the workload app again (the admin consent link in
@@ -1235,6 +1237,31 @@ To try it in Fabric (not run against a live workspace here):
 `tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
 `folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
 
+**Round FOLD2 (23 December 2026): a Create's items at the top of the workspace.** A live test reported every item of an
+editor Create at the top of the workspace, not in the item's folder, and the result did not say why (UX1 now shows the
+folder line). Every create call of the editor's Create carries `folderId` when the folder was found or made
+(`tests/test_fold2_folder_root.py` sends the steps one by one, as the editor does). When the folder line says "The items
+go to the top of the workspace", its reason is one of: the sign-in lacks `Workspace.ReadWrite.All` and there is no folder
+of the item's name yet (kind `consent`; the tenant consented before 18 December 2026), Fabric refused the folder create
+(its error code, such as `InvalidFolderDisplayName`, `TooManyFolders` or `WorkspaceNotSupported`, and a hint), or the
+folders could not be read. The server log of that Create has `folder_skipped` with the kind. Three fixes, no switch:
+
+- **Each step reuses the folder id.** The editor read its request once when Create started, so the later steps sent the
+  folder's name only and each looked the folder up again; a listing that did not show the folder made a moment before
+  sent that step to the 409 path. Every later step now sends the id the earlier step answered with
+  (`folderStep.ts`); the engine checks it still exists (Get Folder) and falls back to the name.
+- **A name taken in another letter case.** Learn says a folder name is unique among the folders of one parent but not
+  whether letter case counts. When Fabric answers `FolderDisplayNameAlreadyInUse` and no folder has exactly the name, the
+  folder whose name differs only in case is used (`folders.same_name`), not the top of the workspace. Before Fabric says
+  the name is taken, letter case alone never picks a folder.
+- **The ontology step says it.** A step that makes only the ontology never looked the folder up (Create Ontology takes
+  none), so its card had no note. It now reads the folder (read only, never made for a note) and the card says the
+  ontology is at the top of the workspace when the folder exists or would be made.
+
+What cannot go in the folder: the ontology (Create Ontology takes no `folderId`), and items that Fabric makes by itself
+next to an item Krusgraph creates (for example a lakehouse's SQL analytics endpoint): Krusgraph's calls do not create
+them, and Learn does not say where they go. Not run in a Fabric tenant.
+
 ### 21. Round LC3: the Lifecycle tab
 
 The ribbon's **Lifecycle** (once anything was built) opens the Lifecycle record that /app's Lifecycle view writes, with
@@ -1253,6 +1280,48 @@ and `POST /workload/v1/lifecycle` (`workload_api.lifecycle_request`, `run_lifecy
 - **Tests.** `tests/test_lc3_lifecycle_tab.py` (route, access and the key migration) and `lc3Lifecycle.test.tsx`.
 - **Not run against Fabric.** Fake Fabric and an in-memory OneLake only. The editor changed: a new workload package is
   needed; the manifest did not change.
+
+### 22. Round PRESCAN1: the names pass and Suggested data products (off by default)
+
+Round 1 of the pre-scan, behind the operator switch `KRUSGRAPH_PRESCAN=1` (off by default). Off, the engine has no
+`/workload/v1/scan` route, `/access` answers as before, the editor shows the Choose source screen as before and an item
+is saved with the same parts as before. Files: `fabric_backend/prescan.py` (the pass), `PrescanView.tsx` and
+`prescanWords.ts` (the screen), `engineClient.scan`, and `scan.json` in `ModelItemDefinition.ts`.
+
+- **When it runs.** Only in an item without a source, when the person opens it: the editor shows the line "Reading the
+  names of the tables in this workspace…" with a Stop, then one card per suggestion. Nothing runs with nobody signed in,
+  on a schedule, or before the item is opened.
+- **What is read.** As the signed-in person, with the same delegated tokens as the review: one listing of the items in
+  the item's own workspace; per source (at most 10 per pass, in name order) the source by its id, its schemas with their
+  table counts, and per schema the two metadata queries of the review (`INFORMATION_SCHEMA.COLUMNS` and the declared
+  keys). At most 300 tables per pass; **Read more** reads the next sources. A schema that does not fit in what is left
+  of a pass is listed as not read, never cut in half. No row is read or counted: the plan is made from names alone
+  (`infer.plan` without a connection), so only the name rules and the knowledge packs run; R5 and every check against
+  the rows wait for the person's Check, as before. Queries on catalog views run on the workspace's capacity like any
+  other query of the SQL analytics endpoint ("Queries on system catalog views and dynamic management views are billable
+  queries", [Warehouse consumption and utilization](https://learn.microsoft.com/en-us/fabric/data-warehouse/usage-reporting)).
+- **The cards.** The groups are `suggest_products` (`domains.data_products`), the catalog names `data_product_match.suggest`,
+  ranked by fixed rules, no score: what the rows hold (a names pass counts nothing, so every card says "by name only, not
+  counted"), catalog fit, an amount or quantity column to sum, fewer open items (doubled-total risks by name, tables
+  without a key, ambiguous columns), more linked tables, then the name. Each card shows its tables, the keys found by the
+  name rules with their rule ids, and its open items. **Plan this** makes the card's source and schema the item's source,
+  ticks the suggestion (outputs.json `products`) and starts the review the existing way; the check against the rows is
+  not started by it.
+- **What is stored, and where.** `scan.json`, a part of the item's definition in the customer's workspace (next to
+  outputs.json; it goes wherever the definition goes, Git integration included): per source its name, id, type, the time
+  it was read, per schema the table names with column counts, key columns with their rule, links with their rule, table
+  and schema fingerprints, and the suggestions. Never a row value. Nothing of it is kept on Krusgraph's side. Opening the
+  item never writes without a click: the pass read on open is kept in the browser's memory, and scan.json is saved with
+  Plan this or after Read more.
+- **Who sees it.** Every answer, also the one that shows a saved scan.json again, keeps only the sources the person's own
+  listing of the workspace has; others are left out and counted ("left out because your sign-in cannot open them").
+- **Stale.** A source read again with another schema fingerprint says what changed (tables added, removed, changed)
+  and its suggestions are replaced.
+- **/app.** Not in round 1: the guided chat has no names pass yet.
+- **Tests.** `tests/test_prescan1_names_pass.py` (off and on, metadata queries only, the limits, access, fingerprints,
+  the route) and `prescan1.test.tsx` (the editor with the engine mocked).
+- **Not run against Fabric.** Faked Fabric and SQL endpoint only (`docs/LIVE-TEST.md`). The editor changed: a new package
+  is needed; the manifest did not change.
 
 ## Save to lakehouse Files
 

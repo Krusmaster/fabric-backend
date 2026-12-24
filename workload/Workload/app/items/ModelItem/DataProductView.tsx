@@ -12,7 +12,9 @@ import { itemTypeLabel } from "./createWords";
 import { KIND_TYPE } from "./fabricIcons";
 import { ModelDiffList } from "./ModelDiffList";
 import { TypeName } from "./itemIcons";
-import { ArchiveReceipt, OutputsDefinition } from "./ModelItemDefinition";
+import { ArchiveReceipt, OutputsDefinition, ReviewFile } from "./ModelItemDefinition";
+import { AboutRequest, aboutContract, aboutShown } from "./aboutProduct";
+import { AboutProductSection } from "./AboutProductSection";
 import {
   KEEPS_DATA, LeftoversAnswer, OWNER_WHY, OutOfDate, Person, ProductRow, RetireAnswer, STATE, StatusAnswer, healthWords, lastRunWords,
   leftoverWords, otherPlanRows, outOfDateSummary, ownerWords, planOf, planWords, removedLabel, resultWords, rowsOf, splitRemoved, summary,
@@ -96,6 +98,9 @@ export interface DataProductProps {
   onRefresh?: () => void;
   onOpen?: (row: ProductRow) => void;
   onOwner?: (name: string) => void;
+  /** DPO1: the review the About section's contract is read from, and its save */
+  review?: ReviewFile;
+  onAbout?: (fields: AboutRequest) => void;
   onCheckUpdates?: () => void;
   onUpdate?: (card: BuildCard) => void;
   onNewName?: (card: BuildCard) => void;
@@ -183,6 +188,11 @@ export function DataProductView(props: DataProductProps) {
         <p>{OWNER_WHY}</p>
         <p className="kg-dp-muted">{people.length ? roleLine(people.length) : "Kept in this item (outputs.json)."}</p>
       </section>
+
+      {aboutShown(props.status?.about, props.outputs) && (
+        <AboutProductSection about={props.outputs.about} owner={props.outputs.product?.owner ?? null}
+          contract={aboutContract(props.review)} busy={busy} onSave={props.onAbout} />
+      )}
 
       <section aria-labelledby="kg-dp-items">
         <h3 id="kg-dp-items">Items</h3>

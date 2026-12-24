@@ -52,10 +52,13 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: read, id-token: write }
     env:
-      OUT: ${{ runner.temp }}/table-backup
       ACCOUNT: ${{ needs.gate.outputs.account }}
       CONTAINER: ${{ needs.gate.outputs.container }}
     steps:
+      # The runner context is not available in a job's env, so the folder is set here (a job-level ${{ runner.temp }}
+      # made GitHub reject the whole file, and every push showed a failed run with no jobs).
+      - name: Folder for the copy
+        run: echo "OUT=$RUNNER_TEMP/table-backup" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0

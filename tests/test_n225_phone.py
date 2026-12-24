@@ -25,7 +25,7 @@ from fabric_backend.workload_api import BadRequest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "workload" / "Workload" / "app"
 PAGES = ROOT / "tests" / "fixtures" / "n225"
-PAGE_NAMES = ("review", "decide", "outputs", "dry-run", "product", "catalog", "catalog-gate", "catalog-written", "copilot")
+PAGE_NAMES = ("review", "decide", "outputs", "dry-run", "create-confirm", "product", "catalog", "catalog-gate", "catalog-written", "copilot")
 WS = "aaaaaaaa-0000-4000-8000-000000000001"
 ITEM = "cccccccc-0000-4000-8000-000000000003"
 
