@@ -650,6 +650,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 | K10 | The editor's Semantic model refresh step added by hand; `getDefinition` of the pipeline | record the activity's JSON shape (type `PBISemanticModelRefresh`) for a later round; Krusgraph writes none today | | |
 | K11 | `verify_build` from Claude on `shop_model` | the model's line has the Direct Lake note | | |
 
+## Server start with the production switches (DEPLOY2, 24 December 2026)
+
+`tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
