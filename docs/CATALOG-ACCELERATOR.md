@@ -179,6 +179,34 @@ Tags are applied by id: an administrator creates the ones the tenant does not ha
 calls). The catalog search matches the description, not the tags, so the quality line is what makes a checked item
 findable there; the tags filter in the OneLake catalog.
 
+## About this data product (DPO1)
+
+A data product built from a Krusgraph Model item can carry who answers for it, what it is for and what it promises.
+On the Data product page, the section About this data product (shown when the operator sets `KRUSGRAPH_DPO1=1`, or
+when the item already keeps an About) takes three fields the person types: a purpose in one or two sentences, how often
+the owner says it is refreshed (daily, hourly, on demand or their own words) and where questions about the data go.
+The owner is the one the Owner section above already keeps; it is typed or picked from the workspace's people, never
+looked up in Entra. The fields are kept in the item's `outputs.json` under `about`; nothing is kept elsewhere.
+
+The section also shows the contract Krusgraph already knows: each key with the rule that found it and what its last
+count said, the time of that count, and the tables and columns the data product exposes (from `review.json`; names,
+rules and states only, never a row value).
+
+When at least one field is typed, Publish to OneLake catalog adds them where a reader looks for them:
+
+| Where | What |
+| --- | --- |
+| each `contracts/<product>.odcs.yaml` | `description.purpose` (Krusgraph's proposed purpose moves to the start of `usage`), `team` with the owner as a member with role `owner`, `support` with the contact (a `mailto:` link for an e-mail address) and `slaProperties` with property `frequency` for the stated refresh; the commented freshness block is then left out |
+| `handover/data-product.md` | the About lines once, then per data product its keys with rule and last check, the date of the count, and its tables and columns |
+| the card in the answer | `about` and `about_contract` |
+
+The descriptions and tags written to Fabric do not change, and neither does the confirm value: the About fields are
+never written into an item's description. A stated refresh is the owner's statement; Krusgraph schedules nothing from
+it. With `KRUSGRAPH_DPO1` on, a data agent built from the item also gets a short section About this data product at
+the end of its instructions, so it can say who owns the data and what it is for. With no field typed, every answer and
+file is byte for byte as before (`tests/test_dpo1_product_about.py`, `dpo1About.test.tsx`). Not run in a Fabric tenant
+yet (docs/LIVE-TEST.md).
+
 ## Decisions for Gustav
 
 1. Whether to add `Tag.Read.All` to the apps, so tags can be found by name. This is an Entra change and needs-gustav.
