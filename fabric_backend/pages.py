@@ -3108,6 +3108,44 @@ def intent_flow_html(inner: str) -> str:
                       INTENT_FLOW_PORTRAIT, (620, 2267), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
 
 
+# SITEIMG1 (24 December 2026): five docs sketches drawn as SVG, each with a portrait version for a narrow screen: the
+# worked example's tables and links, its two steps and a person's part, its doubled total, what MCP is, and how the
+# hosted service runs. The alt text and the size are read from the file (its aria-label and viewBox), so the page and
+# the picture cannot say different things; tests/test_siteimg1_figures.py recomputes every number in the worked
+# example's three from fabric_backend/seed.py. No statement about tokens is drawn in the architecture sketch.
+SITEIMG1 = {"worked-example-tables": ("The shop sample's tables, keys and relationships, as a sketch",
+                                      "The seven tables, each key with the id of its rule, and an arrow from each "
+                                      "referring column to the key it points at."),
+            "worked-example-names-then-rows": ("Names first, then rows, as a sketch",
+                                               "The plan is proposed from the names, each key and link is counted against "
+                                               "the rows, and a person decides what the counts cannot."),
+            "worked-example-doubled-total": ("The total that would double, as a sketch",
+                                             "The same column summed at two levels, the two bars drawn to scale."),
+            "mcp-call": ("What MCP is, as a sketch",
+                         "An AI client calls named tools on a server; each call runs with your own sign-in."),
+            "hosted-architecture": ("How Krusgraph runs, as a sketch",
+                                    "Where you ask, what is hosted where, who signs in, and what a tool call leaves behind.")}
+_SITEIMG1_READ: dict[str, tuple] = {}
+
+
+def _siteimg1_file(name: str) -> tuple:
+    """(alt, (width, height)) of a SITEIMG1 sketch, from the checked-in file's own aria-label and viewBox."""
+    if name not in _SITEIMG1_READ:
+        head = (STATIC_DIR / name).read_text(encoding="utf-8").split(">", 1)[0]
+        w, h = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', head).groups()
+        _SITEIMG1_READ[name] = (html.unescape(re.search(r'aria-label="([^"]*)"', head).group(1)), (round(float(w)), round(float(h))))
+    return _SITEIMG1_READ[name]
+
+
+def siteimg1_figures() -> dict:
+    def one(fid: str):
+        label, caption = SITEIMG1[fid]
+        alt, size = _siteimg1_file(f"{fid}.svg")
+        _alt, psize = _siteimg1_file(f"{fid}-portrait.svg")
+        return lambda inner: _cj_figure(fid, label, f"{fid}.svg", size, f"{fid}-portrait.svg", psize, alt, inner, caption)
+    return {fid: one(fid) for fid in SITEIMG1}
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -3158,6 +3196,7 @@ def docs_page_html(path: str) -> str:
     figs.update(tree_figure.figures())                                       # SR1: "Krusgraph as a tree"
     figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
+    figs.update(siteimg1_figures())                                          # SITEIMG1: the worked example, MCP, how it runs
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
     figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer
     figs["cj-film"] = lambda _rendered: cj_film_html()                       # DOC-CJ: the film under the opening

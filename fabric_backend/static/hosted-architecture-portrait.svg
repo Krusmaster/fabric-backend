@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 2292" width="620" height="2292" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="How Krusgraph runs. Where you ask: an AI client with an MCP client, Krusgraph for Fabric (the item in your workspace, with its editor inside Fabric) or the Krusgraph app (the guided chat in your browser). They reach Krusgraph, hosted in Azure, Sweden Central: the MCP server at /mcp, where a creating tool answers with a dry run first; the read-only address /mcp/read, with no creating tools and no row values; workload.krusgraph.com, the editor in Fabric&#x27;s frame and the engine it calls; and /app, the guided chat. One engine proposes keys and links by fixed, named rules, with no AI model, and counts them against your rows. It reaches Microsoft Fabric in your tenant as you: the SQL endpoint for names, types and counting queries, and Fabric&#x27;s REST APIs to create the items you asked for after your yes; your tables stay where they are. Microsoft Entra ID: you sign in with your Microsoft work account, the permissions are delegated only, and an administrator approves the app once and can revoke it. No table contents are stored. Each tool call leaves one usage record without user id, names, queries or results.">
+<title>How Krusgraph runs</title>
+<defs><marker id="a0F6CBD" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#0F6CBD"/></marker></defs>
+<rect width="620" height="2292" fill="#FBF8F5"/>
+<text x="30" y="60" font-size="34" font-weight="700" fill="#12305A">How Krusgraph runs</text>
+<text x="30" y="96" font-size="20" fill="#5B5660">Three ways in, one engine hosted in Azure, your own</text>
+<text x="30" y="124" font-size="20" fill="#5B5660">Microsoft sign-in, your Fabric.</text>
+<text x="30" y="166" font-size="16" font-weight="700" fill="#5B5660" letter-spacing="1.2">WHERE YOU ASK</text>
+<rect x="30" y="182" width="560" height="114" rx="12" fill="#ECE7F7"/>
+<text x="48" y="216" font-size="23" font-weight="700" fill="#5B4A9E">AI client</text>
+<text x="48" y="246" font-size="20" fill="#1B1B1F">An assistant with an MCP client. You ask in a</text>
+<text x="48" y="273" font-size="20" fill="#1B1B1F">chat; it calls the tools.</text>
+<rect x="30" y="306" width="560" height="114" rx="12" fill="#FFFFFF" stroke="#D8CEC5" stroke-width="2"/>
+<text x="48" y="340" font-size="23" font-weight="700" fill="#12305A">Krusgraph for Fabric</text>
+<text x="48" y="370" font-size="20" fill="#1B1B1F">The item in your workspace, with its editor inside</text>
+<text x="48" y="397" font-size="20" fill="#1B1B1F">Fabric.</text>
+<rect x="30" y="430" width="560" height="87" rx="12" fill="#FFFFFF" stroke="#D8CEC5" stroke-width="2"/>
+<text x="48" y="464" font-size="23" font-weight="700" fill="#12305A">The Krusgraph app</text>
+<text x="48" y="494" font-size="20" fill="#1B1B1F">The guided chat in your browser.</text>
+<path d="M310 527 V558" fill="none" stroke="#0F6CBD" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
+<text x="328" y="553" font-size="17" font-weight="700" fill="#0F6CBD">HTTPS</text>
+<text x="30" y="587" font-size="16" font-weight="700" fill="#5B5660" letter-spacing="1.2">KRUSGRAPH, HOSTED IN AZURE, SWEDEN CENTRAL</text>
+<rect x="30" y="603" width="560" height="646" rx="18" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
+<rect x="46" y="619" width="528" height="114" rx="12" fill="#FFF9F4" stroke="#D8CEC5" stroke-width="2"/>
+<text x="64" y="653" font-size="21" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">/mcp</text>
+<text x="64" y="683" font-size="20" fill="#1B1B1F">The MCP server. A creating tool answers with</text>
+<text x="64" y="710" font-size="20" fill="#1B1B1F">a dry run first.</text>
+<rect x="46" y="743" width="528" height="87" rx="12" fill="#E6EFE6" stroke="#6F9775" stroke-width="2"/>
+<text x="64" y="777" font-size="21" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#3F6A46">/mcp/read</text>
+<rect x="418" y="754" width="140" height="30" rx="15" fill="#3F6A46"/>
+<text x="488" y="774.6" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">READ-ONLY</text>
+<text x="64" y="807" font-size="20" fill="#1B1B1F">Read-only: no creating tools, no row values.</text>
+<rect x="46" y="840" width="528" height="114" rx="12" fill="#FFF9F4" stroke="#D8CEC5" stroke-width="2"/>
+<text x="64" y="874" font-size="21" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">workload.krusgraph.com</text>
+<text x="64" y="904" font-size="20" fill="#1B1B1F">The editor in Fabric&#x27;s frame and the engine it</text>
+<text x="64" y="931" font-size="20" fill="#1B1B1F">calls.</text>
+<rect x="46" y="964" width="528" height="114" rx="12" fill="#FFF9F4" stroke="#D8CEC5" stroke-width="2"/>
+<text x="64" y="998" font-size="21" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">/app</text>
+<text x="64" y="1028" font-size="20" fill="#1B1B1F">The guided chat. A dry run first, then a person</text>
+<text x="64" y="1055" font-size="20" fill="#1B1B1F">confirms the names.</text>
+<rect x="46" y="1092" width="528" height="141" rx="12" fill="#E3EEF9"/>
+<text x="64" y="1126" font-size="23" font-weight="700" fill="#12305A">One engine</text>
+<text x="64" y="1156" font-size="20" fill="#1B1B1F">Proposes keys and links by fixed, named rules</text>
+<text x="64" y="1183" font-size="20" fill="#1B1B1F">(no AI model). Counts them against your rows</text>
+<text x="64" y="1210" font-size="20" fill="#1B1B1F">with counting queries.</text>
+<path d="M310 1255 V1286" fill="none" stroke="#0F6CBD" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
+<text x="328" y="1281" font-size="17" font-weight="700" fill="#0F6CBD">as you</text>
+<text x="30" y="1315" font-size="16" font-weight="700" fill="#5B5660" letter-spacing="1.2">YOUR MICROSOFT FABRIC</text>
+<rect x="30" y="1331" width="560" height="340" rx="18" fill="#12305A"/>
+<rect x="46" y="1347" width="528" height="87" rx="12" fill="#1B3F73"/>
+<text x="64" y="1381" font-size="23" font-weight="700" fill="#FBF8F5">SQL endpoint</text>
+<text x="64" y="1411" font-size="20" fill="#BCCBE0">Names, types and counting queries.</text>
+<rect x="46" y="1444" width="528" height="87" rx="12" fill="#1B3F73"/>
+<text x="64" y="1478" font-size="23" font-weight="700" fill="#FBF8F5">Fabric&#x27;s REST APIs</text>
+<text x="64" y="1508" font-size="20" fill="#BCCBE0">Create the items you asked for, after your yes.</text>
+<rect x="46" y="1541" width="528" height="114" rx="12" fill="#1B3F73"/>
+<text x="64" y="1575" font-size="23" font-weight="700" fill="#FBF8F5">Your tables</text>
+<text x="64" y="1605" font-size="20" fill="#BCCBE0">Stay where they are: a lakehouse, a warehouse</text>
+<text x="64" y="1632" font-size="20" fill="#BCCBE0">or a SQL database.</text>
+<rect x="30" y="1693" width="560" height="168" rx="12" fill="#FBF0D9"/>
+<text x="48" y="1727" font-size="23" font-weight="700" fill="#7F5404">Microsoft Entra ID</text>
+<text x="48" y="1757" font-size="20" fill="#1B1B1F">You sign in with your Microsoft work account.</text>
+<text x="48" y="1784" font-size="20" fill="#1B1B1F">Delegated permissions only: every call runs as</text>
+<text x="48" y="1811" font-size="20" fill="#1B1B1F">you, with your own Fabric rights. An administrator</text>
+<text x="48" y="1838" font-size="20" fill="#1B1B1F">approves the app once and can revoke it.</text>
+<rect x="30" y="1875" width="560" height="141" rx="12" fill="#E6EFE6"/>
+<text x="48" y="1909" font-size="23" font-weight="700" fill="#3F6A46">Not kept</text>
+<text x="48" y="1939" font-size="20" fill="#1B1B1F">No table contents are stored. Names, counts,</text>
+<text x="48" y="1966" font-size="20" fill="#1B1B1F">sample rows and query results pass through to</text>
+<text x="48" y="1993" font-size="20" fill="#1B1B1F">your MCP client while a call runs and are not kept.</text>
+<rect x="30" y="2030" width="560" height="195" rx="12" fill="#FFFFFF" stroke="#D8CEC5" stroke-width="2"/>
+<text x="48" y="2064" font-size="23" font-weight="700" fill="#12305A">The usage record</text>
+<text x="48" y="2094" font-size="20" fill="#1B1B1F">Each tool call leaves one record: the tool&#x27;s name,</text>
+<text x="48" y="2121" font-size="20" fill="#1B1B1F">the outcome, the duration, whether it was a dry</text>
+<text x="48" y="2148" font-size="20" fill="#1B1B1F">run and, at most, a salted hash of the tenant id. No</text>
+<text x="48" y="2175" font-size="20" fill="#1B1B1F">user id, no IP address, no workspace, table or</text>
+<text x="48" y="2202" font-size="20" fill="#1B1B1F">column names, no queries or results.</text>
+<text x="30" y="2265" font-size="17" fill="#5B5660">Krusgraph is independent and not affiliated with Microsoft.</text>
+</svg>

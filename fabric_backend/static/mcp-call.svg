@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1476.44" width="1200" height="1476.44" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="What MCP is, top to bottom. An AI client: you ask in plain words and the client chooses which tool to call. Named tools on a server, each with a name, a description and typed inputs, such as list_workspaces, plan_backend, validate_plan and create_semantic_model; at /mcp a creating tool answers with a dry run first; /mcp/read is read-only, with no creating tools and no row values. Your own sign-in: each call runs with your Microsoft sign-in and your permissions. Microsoft Fabric: your tables in a lakehouse, warehouse or SQL database.">
+<title>What MCP is</title>
+<defs><marker id="a12305A" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#12305A"/></marker></defs>
+<rect width="1200" height="1476.44" fill="#FBF8F5"/>
+<text x="60" y="96" font-size="48" font-weight="700" fill="#12305A">What MCP is</text>
+<text x="60" y="142" font-size="26" fill="#5B5660">Model Context Protocol: an AI client calls named tools on a server.</text>
+<rect x="60" y="190" width="1080" height="175.36" rx="24" fill="#ECE7F7"/>
+<text x="104" y="261.36" font-size="38" font-weight="700" fill="#5B4A9E">AI client</text>
+<text x="104" y="310.36" font-size="28" fill="#1B1B1F">You ask in plain words. The client chooses which tool to call.</text>
+<path d="M600 373.36 V408.36" fill="none" stroke="#12305A" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a12305A)"/>
+<rect x="60" y="421.36" width="1080" height="499.36" rx="24" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="3"/>
+<text x="104" y="492.72" font-size="38" font-weight="700" fill="#12305A">Named tools</text>
+<text x="104" y="541.72" font-size="28" fill="#1B1B1F">Each tool has a name, a description and typed inputs.</text>
+<rect x="104" y="572.72" width="246.45" height="50" rx="10" fill="#E3EEF9"/>
+<text x="227.225" y="605.77" font-size="23" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A" text-anchor="middle">list_workspaces</text>
+<rect x="368.45" y="572.72" width="204.36" height="50" rx="10" fill="#E3EEF9"/>
+<text x="470.63" y="605.77" font-size="23" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A" text-anchor="middle">plan_backend</text>
+<rect x="590.81" y="572.72" width="218.39" height="50" rx="10" fill="#E3EEF9"/>
+<text x="700.005" y="605.77" font-size="23" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A" text-anchor="middle">validate_plan</text>
+<rect x="104" y="632.72" width="330.63" height="50" rx="10" fill="#E3EEF9"/>
+<text x="269.315" y="665.77" font-size="23" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A" text-anchor="middle">create_semantic_model</text>
+<rect x="104" y="710.72" width="992" height="76" rx="14" fill="#FFF9F4" stroke="#D8CEC5" stroke-width="2"/>
+<text x="130" y="758.72" font-size="29" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">/mcp</text>
+<text x="354" y="757.72" font-size="26" fill="#1B1B1F">a creating tool answers with a dry run first</text>
+<rect x="104" y="800.72" width="992" height="76" rx="14" fill="#E6EFE6" stroke="#6F9775" stroke-width="2"/>
+<text x="130" y="848.72" font-size="29" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#3F6A46">/mcp/read</text>
+<text x="354" y="847.72" font-size="26" fill="#1B1B1F">no creating tools, no row values</text>
+<rect x="906" y="815.72" width="170" height="46" rx="23" fill="#3F6A46"/>
+<text x="991" y="845.37" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">READ-ONLY</text>
+<path d="M600 928.72 V963.72" fill="none" stroke="#12305A" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a12305A)"/>
+<rect x="60" y="976.72" width="1080" height="175.36" rx="24" fill="#FBF0D9"/>
+<text x="104" y="1048.08" font-size="38" font-weight="700" fill="#7F5404">Your own sign-in</text>
+<text x="104" y="1097.08" font-size="28" fill="#1B1B1F">Each call runs with your Microsoft sign-in and your permissions.</text>
+<path d="M600 1160.08 V1195.08" fill="none" stroke="#12305A" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a12305A)"/>
+<rect x="60" y="1208.08" width="1080" height="175.36" rx="24" fill="#12305A"/>
+<text x="104" y="1279.44" font-size="38" font-weight="700" fill="#FBF8F5">Microsoft Fabric</text>
+<text x="104" y="1328.44" font-size="28" fill="#BCCBE0">Your tables in a lakehouse, warehouse or SQL database.</text>
+<text x="60" y="1433.44" font-size="24" fill="#5B5660">Krusgraph is independent and not affiliated with Microsoft.</text>
+</svg>
