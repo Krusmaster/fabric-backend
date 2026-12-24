@@ -5725,22 +5725,59 @@ def _step_failed(out: dict, step: str, result: dict, scope: str, where: str) -> 
     return json.dumps(out, indent=2, default=str)
 
 
-def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_ref: str | None, tool: str = "drift_monitor_draft") -> dict:
+def _signed_in_address(ctx) -> str:
+    """ALERT1: the signed-in user's own e-mail address from the checked sign-in token (preferred_username, else upn), for
+    the drift monitor's e-mail; "" outside Entra mode or without one. Never logged."""
+    if not getattr(auth, "entra", None):
+        return ""
+    tok = Auth._bearer(ctx)
+    if not tok:
+        return ""
+    try:
+        claims = auth.validator.validate(tok)
+    except Exception:  # noqa: BLE001 - no address: the dry run says so
+        return ""
+    from . import monitor as _monitor
+    return _monitor.signed_in_address(claims)
+
+
+def _monitor_alert(alert_email, alert_connection, ctx) -> tuple[str, str, str]:
+    """(to, where, connection) for the drift monitor's e-mail; the token is read only when alert_email is not given."""
+    from . import monitor as _monitor
+    connection = _monitor.check_connection(alert_connection)
+    given = (alert_email or "").strip()
+    to, where = _monitor.alert_recipients(given, "" if given else _signed_in_address(ctx))
+    return to, where, connection
+
+
+def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_ref: str | None, tool: str = "drift_monitor_draft",
+                    alert: tuple[str, str, str] = ("", "off", "")) -> dict:
     from . import monitor as _monitor, notebook as _notebook
     label = f"{src['item_name']}.{src['schema']}"
+    to, where, connection = alert
     text = _notebook.fabric_source(_monitor.notebook_cells(src, library_ref),
                                    _notebook.notebook_metadata(src["workspace_id"], src["item_id"], src["item_name"]))
     first = _monitor.summary_text(label, _monitor.diff(None, _monitor.snapshot(p)))
+    setup = _monitor.alert_setup(to, where, connection)
+    webhook_step = ("Optional: open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
+                    "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger, to get the summary there too.")
+    if setup["kind"] != "email":
+        webhook_step = ("Open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
+                        "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger that sends an e-mail.")
+    sends = (f"e-mails the changes to {to} (sent by your Fabric's Office 365 Outlook activity)" if setup["kind"] == "email"
+             else "sends the changes to the webhook set on the pipeline")
     return {"summary": p.summary().splitlines()[0] + f"; every night at {at} ({time_zone}) the monitor compares {label}'s plan with "
-                       "the last saved one and sends the changes to the webhook set on the pipeline",
+                       f"the last saved one and {sends}",
             "notebook": {"name": name, "path": "notebook-content.py", "format": "fabricGitSource", "content": text},
             "pipeline": {"name": f"{name}_nightly", "path": "pipeline-content.json",
-                         "content": _monitor.pipeline_content("<the notebook's id, filled in when it is created>", src["workspace_id"], label)},
+                         "content": _monitor.pipeline_content("<the notebook's id, filled in when it is created>", src["workspace_id"], label,
+                                                              to, connection)},
             "schedule": _monitor.schedule_body(at, time_zone),
             "plans_table": _monitor.plans_table(bool(src["schemas_enabled"])).replace("`", ""),
+            "alert": setup,
             "message_example": _monitor.teams_message(*first),
-            "set_up_in_fabric": ["Open the pipeline, Parameters: set webhook_url's default value to a Teams workflow webhook "
-                                 "(\"When a Teams webhook request is received\") or a Power Automate HTTP trigger that sends an e-mail.",
+            "set_up_in_fabric": setup.get("set_up_in_fabric", []) + [
+                                 webhook_step,
                                  "Open the Notebook activity once and check its Connection: if Fabric asks for one, choose your account or the "
                                  "workspace identity; the run reads the workspace's items with that identity.",
                                  "Run the pipeline once by hand: the first run saves the baseline plan and reports 'first run'."],
@@ -5751,16 +5788,17 @@ def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_re
 @mcp.tool(title="Draft a nightly drift monitor: notebook, pipeline and schedule (nothing created)", annotations=RO)
 @safe
 def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", name: _p.MonitorDraftName = "", at: _p.At = "02:00",
-                        time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, ctx: Context = None) -> str:
+                        time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None,
+                        alert_email: _p.AlertEmail = "", ctx: Context = None) -> str:
     """Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one
-    saved in krusgraph.plans and post a summary to a webhook set as a pipeline parameter. Requires workspace and a
-    lakehouse source. Returns JSON with the notebook, the pipeline definition and the schedule. Changes nothing;
-    create_drift_monitor creates the items. Errors: {error, kind, hint}."""
+    saved in krusgraph.plans and e-mail the changes. Requires workspace and a lakehouse source. Returns the notebook,
+    pipeline, schedule and alert. Changes nothing. Errors: {error, kind, hint}."""
     _check_at(at)
+    alert = _monitor_alert(alert_email, None, ctx)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref)
+    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref, alert=alert)
     return _bounded(out, MAX_RESULT_CHARS)
 
 
@@ -5770,7 +5808,8 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
 def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.MonitorName, schema: _p.Schema = "dbo", at: _p.At = "02:00",
                          time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, schedule: _p.Schedule = False,
                          dry_run: _p.DryRun = True, health_model: _p.HealthModel = False, product: _p.HealthProduct = "",
-                         plan_id: _p.HealthPlanId = "", ctx: Context = None) -> str:
+                         plan_id: _p.HealthPlanId = "", alert_email: _p.AlertEmail = "", alert_connection: _p.AlertConnection = None,
+                         ctx: Context = None) -> str:
     """Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with
     schedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and
     name; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is
@@ -5778,18 +5817,20 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
     product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
     Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
-    deleted and no secret is written. New items carry Krusgraph's plan marker in their description. Errors: {error,
-    kind, hint}."""
+    deleted, no secret is written and no e-mail is sent (the pipeline's Outlook activity e-mails alert_email, by
+    default your own address, only when a run finds changes). New items carry Krusgraph's plan marker in their
+    description. Errors: {error, kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
     if health_model:                                           # HL1 (P-30 step 1): the health model and report
         return _health_model_create(workspace, source, name, schema, product, plan_id, dry_run, ctx)
     _check_at(at)
+    alert = _monitor_alert(alert_email, alert_connection, ctx)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor")
+    out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor", alert=alert)
     ws = src["workspace_id"]
     out["dry_run"] = dry_run
     out["rest"] = [{"step": "notebook", "method": "POST", "url": f"{FABRIC}/v1/workspaces/{ws}/notebooks", "or_update": ".../notebooks/{id}/updateDefinition",
@@ -5816,7 +5857,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     out["result"]["notebook"] = {k: v for k, v in nb.items() if k != "body"}
     if nb.get("status") != "Succeeded":
         return _step_failed(out, "notebook", nb, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
-    content = _monitor.pipeline_content(nb["id"], ws, label)
+    content = _monitor.pipeline_content(nb["id"], ws, label, alert[0], alert[2])
     out["pipeline"]["content"] = content
     pl = create_item_with_definition("dataPipelines", "DataPipeline", _notebook.pipeline_envelope(f"{name}_nightly", content,
                                      described), ws, token_provider=token)
