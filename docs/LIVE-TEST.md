@@ -897,3 +897,8 @@ text, and that its line breaks read as before (whether the Office 365 Outlook ac
 been tried); with `KRUSGRAPH_BIN2_OWN=1`, that a model on the gold views still shows its pictures; with
 `KRUSGRAPH_CREATE_FRESH=1` and `KRUSGRAPH_PERF1=1`, that a Create right after a review sends the counting statements
 again.
+
+ONB1 (24 December 2026): the way in for a new user in the docs (the overview's "Try it first", Connect, First-time
+errors) is documentation only, with no change to any tool's behaviour. Nothing in it was run in Fabric or in an AI
+client: the error kinds and their hints are read from `fabric_backend/errors.py`, the sample from
+`fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
