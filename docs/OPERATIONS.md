@@ -975,6 +975,7 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_MAX_TMDL_CHARS` | `2000000` | SEC4a: the most TMDL characters `directlake_move_draft` and `compare_semantic_model` read in one call; more answers `kind: too_large` |
 | `KRUSGRAPH_DUP1` | `0` | DUP1: the engine refuses a Create step of an item while a step of an earlier Create of it still runs (started less than two hours ago), kind `earlier_create_running`, nothing sent to Fabric; one process only, per sign-in ([WORKLOAD-DEV.md](WORKLOAD-DEV.md) section 23) |
 | `KRUSGRAPH_CARD_CONNECT_URL` | `0` | REG1: `/mcp/server-card` lists `/mcp/connect`, the address in `server.json`, instead of `/mcp`, while client registration is in effect ([MCP-REGISTRY.md](MCP-REGISTRY.md)) |
+| `KRUSGRAPH_FK1` | `0` | FK1: `create_data_agent` with `validate=true` adds `keys_for_agent`, a T-SQL draft of `PRIMARY KEY` / `FOREIGN KEY ... NOT ENFORCED` for the keys and links the counts support; Krusgraph runs none of it ([CONSTRAINTS.md](CONSTRAINTS.md)) |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
 | `KRUSGRAPH_INVOICES` | `0` | INV1: an active invoiced row opens Create like a Marketplace subscription ("Invoiced organisations") |
