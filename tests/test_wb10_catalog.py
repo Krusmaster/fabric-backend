@@ -1,4 +1,4 @@
-"""WB10: what Gustav found on 18 Nov 2026 in the real Fabric portal, on the catalog step of the Data product page.
+"""WB10: what the founder found on 18 Nov 2026 in the real Fabric portal, on the catalog step of the Data product page.
 
 #58 the owner field held an item's name; #59 the key and link counts disagreed on one page; #60 two check dates;
 #61 the catalog write replaced a better description and wrote to the lakehouse. Synthetic shop schema only."""
@@ -100,7 +100,7 @@ def test_recorded_leaves_out_rejected_and_unchecked_items():
 # ------------------------------------------------------------------ #61 keep the item's own words ------------------
 
 def test_an_item_krusgraph_built_gets_one_template_and_the_data_product_sentence(shop):  # noqa: F811
-    # ED3 (Gustav, 21 Nov 2026): an item Krusgraph built no longer keeps its starter text in front; one template for all
+    # ED3 (the founder, 21 Nov 2026): an item Krusgraph built no longer keeps its starter text in front; one template for all
     p, v = shop
     items = [{"id": "nb", "displayName": "shop_lh_silver", "type": "Notebook", "description": SILVER, "tags": []}]
     a = cp.prepare(p, "shop", "ws-1", items, source="shop_lh", validation=v, checked_on="2026-11-18T10:12Z",

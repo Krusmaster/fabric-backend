@@ -1,7 +1,7 @@
 """Column names written `TABLE~FIELD` (round TB3, 11 December 2026).
 
 Some SAP extractions name a column after its table and field joined by a tilde: `VBAK~VBELN`, `MAKT~MAKTX` (the
-"PrefixedCode" column naming of Theobald-style extractions; `fabric-backend sap-demo mirror --tilde-names` writes the
+`TABLE~FIELD` column naming some SAP extraction tools use; `fabric-backend sap-demo mirror --tilde-names` writes the
 synthetic SAP tables that way). Krusgraph reads such a column as its field, and only when the part before the tilde is
 the table's own SAP name:
 

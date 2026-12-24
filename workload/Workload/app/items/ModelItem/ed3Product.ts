@@ -1,5 +1,5 @@
 /**
- * ED3 (Gustav's editor test of 21 November 2026, part 3): the Data product step decides less and asks nothing twice.
+ * ED3 (the founder's editor test of 21 November 2026, part 3): the Data product step decides less and asks nothing twice.
  * Pure functions (ed3Product.test.ts), deterministic, no AI:
  *
  * - the owner is filled: the one chosen, else the signed-in person by default (ED2's rule), said the same way here and

@@ -25,7 +25,7 @@ Nothing here has been run by a build round. No round registers, uploads, publish
 
 ### Before that (20 November 2026)
 
-- **19 November 2026, about 18:30 UTC:** Gustav uploaded the CI artifact `Krusgraph.Modeler.1.0.1258` (from PR #26's
+- **19 November 2026, about 18:30 UTC:** The founder uploaded the CI artifact `Krusgraph.Modeler.1.0.1258` (from PR #26's
   CI run 43891633798) in Fabric: **OneLake catalog → Govern → Configurations → Workloads → Publish → Upload workload**.
   The upload stopped only at the name: Fabric said the workload name is not registered, or that the tenant is not
   enrolled in a Partner Center program for it. Nothing was reserved and nothing changed in the tenant.

@@ -1,4 +1,4 @@
-"""MB2 (Gustav, 7 December 2026, "kör mobilrundan"): on a phone every diagram keeps the desktop's format, stacked top to
+"""MB2 (the founder, 7 December 2026, "kör mobilrundan"): on a phone every diagram keeps the desktop's format, stacked top to
 bottom, and nothing scrolls sideways. In a real browser (tests/mb2_mobile_browser.js) at 390 x 844, every public page
 (discovery.PUBLIC_PAGES, the docs pages, /pilot/fabric): the page does not scroll sideways, no element runs past the
 screen's edge, and no diagram box (a sketch, a relationship map, an architecture frame) scrolls sideways inside itself.

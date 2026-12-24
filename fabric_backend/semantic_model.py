@@ -382,7 +382,7 @@ def active_set(plan: Plan, rels: list[Relationship], validation: dict | None = N
 
 
 # ------------------------------------------------------------------ DPM1: the model on gold, by data product -------
-# Gustav, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den semantiska
+# The founder, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den semantiska
 # modellen?" When a build has gold views, the model reads them: the fact views (one wide view per fact table) and the
 # dimension views (gold.spec(dimensions=True)), a star schema in gold. It is one model, not one per data product: the
 # interface between two data products is a relationship, and a relationship holds only inside one model. Each data

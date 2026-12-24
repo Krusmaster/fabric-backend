@@ -451,7 +451,7 @@ export function NextStepsPanel(props: NextInput & { onBuild: (outputs: OutputKin
   );
 }
 
-/** ED3: "Advanced analytics", one section on the Data product step (Gustav: "vart är advanced analytics-spåret?"). */
+/** ED3: "Advanced analytics", one section on the Data product step (the founder: "vart är advanced analytics-spåret?"). */
 export function AdvancedAnalytics(props: { review: NextInput["review"]; source: NextInput["source"]; created?: CreatedItem[] }) {
   if (!proofOf(props.review).keysPassed) return null;
   // AA1: the Data Science card's grain, in three stages (feature table, model, predictions in gold)

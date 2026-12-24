@@ -67,7 +67,7 @@ def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
 
 
 def test_no_guided_demo_card_or_total_that_doubles_on_the_home_page(client):
-    # HOME2: Gustav took both boxes off the home page; the guided demo stays on /check
+    # HOME2: the founder took both boxes off the home page; the guided demo stays on /check
     html = client.get("/").text
     main = html[html.index("<main"):html.index("</main>")]
     assert not re.search(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', main)

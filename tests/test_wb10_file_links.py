@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test in Fabric, 18 Nov 2026, #57): downloads inside Fabric's sandboxed frame. The editor sends
+"""WB10 (the founder's live test in Fabric, 18 Nov 2026, #57): downloads inside Fabric's sandboxed frame. The editor sends
 the file to POST /workload/v1/file and opens the answer's path with the host's openBrowserTab; GET serves it once, with
 Content-Disposition: attachment, for ten minutes, behind a signed token; nothing of the file is in the URL or the log."""
 import base64

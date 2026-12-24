@@ -168,7 +168,7 @@ and only the founder uploads.
 
 ## The guided path is clicked through
 
-Gustav, 19 November 2026: the chat path worked and looked good on 12 November, and then five rounds in a week each
+The founder, 19 November 2026: the chat path worked and looked good on 12 November, and then five rounds in a week each
 changed the cards and tested only their own part. So no round may merge a change that breaks the path: the
 click-through `tests/test_wb15_click_through.py` (with `tests/wb15_click_through.js` and `tests/wb15_fake.py`) clicks
 the Start Krusgraph card's own buttons on the synthetic SAP demo from step 1 to the confirmation step, at 390 px, light

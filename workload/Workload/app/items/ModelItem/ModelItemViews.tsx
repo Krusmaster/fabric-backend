@@ -719,7 +719,7 @@ export function ReviewView(props: {
 // ------------------------------------------------------------------ 3. choose outputs (n174: every output) ----------
 
 /** n221: where the outputs are built. This item's workspace is the default, so a Model in a new workspace builds its
- * own data product there; the source's workspace builds beside the source, as before n221. ED1 (Gustav, 21 November
+ * own data product there; the source's workspace builds beside the source, as before n221. ED1 (the founder, 21 November
  * 2026): one line says where silver and gold go (placeLine, the same targetRequest the dry run sends); the workspace, the
  * lakehouse and its name are under Change. In another workspace with no lakehouse chosen, Create makes one named after
  * the source (or uses it when it is there): no checkbox. */

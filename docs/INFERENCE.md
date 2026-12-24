@@ -293,7 +293,7 @@ exactly as before, byte for byte. Where the counts agree with the forest, the re
 
 ### Follow-ups decided on 23 November 2026 (round BL63; unit tests only, not run in Fabric)
 
-Gustav decided BL51's open questions:
+The founder decided BL51's open questions:
 
 1. **A confirmed link with no match stays inactive, with a warning.** A declared or confirmed link (R0, `confirmed`,
    `decided`) that `validate_plan` counts with no match at all is not made active. It carries a warning in words with the
@@ -326,7 +326,7 @@ see the next section.
 
 R3 links a table to every table whose composite key it holds, so the same columns can point at several tables (XB1:
 `ZSD_ORDER_EXT.MANDT+VBELN` holds the key of `VBAK`, `LIKP` and `VBRK`, since VBELN is the document number in all
-three). Gustav chose option (b): the counts decide, instead of listing every R3 target under `ambiguous`. `ambiguous`
+three). The founder chose option (b): the counts decide, instead of listing every R3 target under `ambiguous`. `ambiguous`
 means "not applied", and the plan is left as it was: `plan_backend` still applies every R3 target and lists none of
 them as ambiguous, so a plan, a model and every answer without counts are byte for byte as before.
 

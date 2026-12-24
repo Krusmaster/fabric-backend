@@ -10,9 +10,9 @@ Fabric by this round.
 
 **Round BCDR2 (4 December 2026)** added what can be built without touching Azure: a backup and restore tool for the
 Table Storage records (`tools/table_backup.py`), a scheduled workflow that copies them and `deploy/krusgraph.json` to a
-container in a second region (`.github/workflows/table-backup.yml`, dormant until Gustav sets it up), a rehearsal
+container in a second region (`.github/workflows/table-backup.yml`, dormant until the founder sets it up), a rehearsal
 runbook with a timing sheet (`docs/BCDR-REHEARSAL.md`) and a service notice on the home page and `/support`. None of it
-has run against Azure; the status above still holds. Section 7 says, gap by gap, what is built and what is Gustav's.
+has run against Azure; the status above still holds. Section 7 says, gap by gap, what is built and what is the founder's.
 
 ## 1. What runs where
 
@@ -140,10 +140,10 @@ Then, by hand, what the full run does not bring back:
 | --- | --- | --- |
 | Code, workload manifest, deploy scripts | GitHub plus local clones; CI keeps each workload package 90 days | None for recovery |
 | Images | The registry in the same region; the image can be rebuilt from any commit with `--update` | No copy outside the region, and none is needed while a rebuild from the repository works |
-| The table's `consent` records, and its `usage` and `democap` rows | **Built (BCDR2), not yet run:** `tools/table_backup.py export` writes every table the code names to JSON Lines with a manifest; `restore` writes them back, idempotently, leaving expired records out (`docs/BCDR-REHEARSAL.md`). `.github/workflows/table-backup.yml` runs it daily into a blob container in a second region once part A of the runbook is done. The older `bash deploy/krusgraph.sh --backup` (consent only, `docs/OPERATIONS.md` §8.3) still works | **Gap until Gustav does part A:** no backup has been taken and none is scheduled. A restore of consents only helps while the registration key is the same. Losing them means each such user approves their client once more |
+| The table's `consent` records, and its `usage` and `democap` rows | **Built (BCDR2), not yet run:** `tools/table_backup.py export` writes every table the code names to JSON Lines with a manifest; `restore` writes them back, idempotently, leaving expired records out (`docs/BCDR-REHEARSAL.md`). `.github/workflows/table-backup.yml` runs it daily into a blob container in a second region once part A of the runbook is done. The older `bash deploy/krusgraph.sh --backup` (consent only, `docs/OPERATIONS.md` §8.3) still works | **Gap until the founder does part A:** no backup has been taken and none is scheduled. A restore of consents only helps while the registration key is the same. Losing them means each such user approves their client once more |
 | The table's other records | None, by design: the sign-in records that carry Microsoft's tokens (`txn`, `code`, `used`, `family`) and the short-lived `op` and `flow` records are left out of the export (`SKIP` in the tool); they expire within minutes to days and a sign-in replaces them | None |
 | Marketplace, entitlement and trial tables | Exported by the same tool when their settings are set; off in the live configuration | None today |
-| `deploy/krusgraph.json` | Git-ignored; rebuilt from the running app with `--from-azure`. **Built (BCDR2), not yet run:** the backup workflow copies it with the same code when `KRUSGRAPH_BACKUP_CONFIG` is `on`; by hand, one `az storage blob upload` (runbook A5) | **Gap until Gustav does part A:** with the region gone, `--from-azure` has nothing to read and no copy is kept outside the region yet (it holds ids and names, no secret) |
+| `deploy/krusgraph.json` | Git-ignored; rebuilt from the running app with `--from-azure`. **Built (BCDR2), not yet run:** the backup workflow copies it with the same code when `KRUSGRAPH_BACKUP_CONFIG` is `on`; by hand, one `az storage blob upload` (runbook A5) | **Gap until the founder does part A:** with the region gone, `--from-azure` has nothing to read and no copy is kept outside the region yet (it holds ids and names, no secret) |
 | Client secret, registration key, usage salt, metrics token | None, by design: each can be replaced with a new value | A new client secret also has to reach Anthropic for the Claude listing |
 | Log Analytics | None | Logs of the outage period may be lost with the region |
 | Customer plans, decisions and built items | Not Krusgraph's to back up: they are Fabric items and item definitions in the customer's workspace, under the customer's own Fabric backup, Git integration and retention | None on Krusgraph's side |
@@ -171,7 +171,7 @@ Not stated: an uptime figure or SLA. Item 5.2 and the 99.9% general requirement 
 Each gap with its state after round BCDR2. "Built" means code or a document in this repository; nothing in it has
 run against Azure.
 
-| # | Gap | State | What still needs Gustav |
+| # | Gap | State | What still needs the founder |
 | --- | --- | --- | --- |
 | 1 | **Untested.** No recovery has been rehearsed; `--doctor` and `--backup` have not run against the live subscription (`docs/OPERATIONS.md` §8); a full run in a second region has not been tried | **Open.** The runbook is written (`docs/BCDR-REHEARSAL.md`): the steps, a timing sheet, and what "done" means (RTO and RPO measured, not promised) | Run the rehearsal (about half a day, parts B to F) and write the measured figures into section 6 |
 | 2 | **One region, no zone redundancy, no standby.** A loss of Sweden Central stops the service until a redeploy | **Open.** Unchanged; the rehearsal is the redeploy in a second region, written out step by step | Decide whether a standby or zone redundancy is wanted; until then, recovery is a redeploy |

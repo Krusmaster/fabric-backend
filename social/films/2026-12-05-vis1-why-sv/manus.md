@@ -1,4 +1,4 @@
-2026-12-06, round VIS2-SV. DRAFT for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-06, round VIS2-SV. DRAFT for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # VIS2-SV "Why" (Swedish): manus
 
@@ -53,9 +53,9 @@ On every scene but the end card: "Krusgraph" with our own mark, top left, and th
 
 No time, speed, saving or price is stated. The numbers on screen (1 204, 3 480, 600, 1 200, shown with a space as Swedish writes them) are invented, on synthetic data, and the fine print says so. No customer, person or employer is named. No Microsoft company logo and no logo of another brand.
 
-## What Gustav approves
+## What the founder approves
 
-1. The Swedish wording, on screen and spoken (Gustav reads and listens).
+1. The Swedish wording, on screen and spoken (the founder reads and listens).
 2. The voice and its level against the sound, on a phone.
 3. The use of Microsoft's Fabric icons in a film (storyboard.md, "Icons").
 4. The example: three invented orders with two lines each, so the total exactly doubles; with other data it is multiplied by the number of lines.

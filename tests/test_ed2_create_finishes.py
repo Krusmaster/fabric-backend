@@ -1,4 +1,4 @@
-"""ED2: Gustav's editor test of 21 November 2026, part 2 (the Dry run step and two Creates), on the Fabric doubles.
+"""ED2: the founder's editor test of 21 November 2026, part 2 (the Dry run step and two Creates), on the Fabric doubles.
 
 The editor's own order, Fix and finish, the shared error and the freshest review are tested in
 workload/Workload/app/items/ModelItem/ed2Create.test.ts; here the engine's side with a fake Fabric client:

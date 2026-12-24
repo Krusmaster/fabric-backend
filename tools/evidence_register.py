@@ -161,7 +161,7 @@ REGISTER: tuple[Claim, ...] = (
           "| 18 | `create_semantic_model` |", "2026-10-29", "S"),
     Claim("E27", "create_report: shop_report opened in the Fabric portal with data; a report of the same name is left "
                  "alone.",
-          "docs/MISSING-EVIDENCE.md", "Gustav opened `shop_report` in the Fabric portal",
+          "docs/MISSING-EVIDENCE.md", "the founder opened `shop_report` in the Fabric portal",
           "tests/test_create_report.py::test_a_report_of_that_name_is_left_alone",
           "| 39 | `create_report` |", "2026-10-30", "S"),
     Claim("E28", "A Lovable app read shop_api live (orders, customers and the ship-to address).",

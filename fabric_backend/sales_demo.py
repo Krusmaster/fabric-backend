@@ -1,6 +1,6 @@
 """The first customer demonstration on the site: /example/sales-planning and its result JSON (the brief of 26 October
 2026). A preview: served only when KRUSGRAPH_PREVIEW=1, noindex, out of the sitemap and the navigation, so a deploy
-does not publish it; publishing is Gustav's separate decision.
+does not publish it; publishing is the founder's separate decision.
 
 The page asks the question, shows what the answer covers, lets the visitor decide the one uncertain product link,
 then shows the weekly sales view, the tested forecast and a note for the planning meeting. Every number comes from

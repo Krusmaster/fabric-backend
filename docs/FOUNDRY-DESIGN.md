@@ -267,7 +267,7 @@ Everything below is text on the page with a Copy button, as "Copy definition" is
 The card says one more thing in plain words: answers pass from Fabric to Foundry and can leave Fabric's region (L2,
 L6), and that is the customer's choice to make.
 
-## 4. The tests, all run by Gustav in his own tenant
+## 4. The tests, all run by the founder in his own tenant
 
 He alone runs the Azure, Foundry and Fabric steps, and he starts and pauses the Fabric capacity. Each test ends with
 a line in a dated test note: what was done, what was seen, with screenshots of errors.

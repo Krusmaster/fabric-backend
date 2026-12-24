@@ -234,7 +234,7 @@ character, and the approval buttons armed after a second.
   from their own choice.
 - **A client that prefers a signed key but also offers `none`.** ChatGPT's metadata document, as copies posted on a
   forum show it, names `private_key_jwt` as its token endpoint method and lists `none` among
-  `token_endpoint_auth_methods_supported`. By Gustav's decision of 22 December 2026 such a client (a metadata
+  `token_endpoint_auth_methods_supported`. By the founder's decision of 22 December 2026 such a client (a metadata
   document, or a registration body that carries that list) is taken as a public client: this server says and keeps
   `none`, PKCE S256 is still required, no secret or key is accepted or issued, and redirect addresses must still
   match exactly. If the client then sends a `client_assertion` to `/oauth/token`, the request is refused with

@@ -128,7 +128,7 @@ export function rowsOf(outputs: OutputsDefinition, status?: StatusAnswer, plan?:
   }
   if (last && plan !== undefined) {
     const have = new Set(rows.map((r) => r.output).filter(Boolean));
-    // W1 (Gustav's Data product step, 23 November 2026): the pipeline writes the silver and gold notebooks itself and
+    // W1 (the founder's Data product step, 23 November 2026): the pipeline writes the silver and gold notebooks itself and
     // records them with output "pipeline", so "Gold views demo_lh_gold" was listed as "no id saved" while its id was
     // saved (and Update showed it up to date, and Look for leftovers found none). An item saved under that name counts.
     const named = new Set(rows.filter((r) => r.id).map((r) => r.name.toLowerCase()));
@@ -166,7 +166,7 @@ export function dayOf(iso: string | undefined): string {
   return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 
-/** W4 (Gustav's tenant test, 24 November 2026): items Retire deleted are a record, not part of the live list. Manage lists
+/** W4 (the founder's tenant test, 24 November 2026): items Retire deleted are a record, not part of the live list. Manage lists
  * the live items at full weight and the removed ones folded under "Removed (n)", closed by default. */
 export function splitRemoved(rows: ProductRow[]): { live: ProductRow[]; removed: ProductRow[] } {
   return { live: rows.filter((r) => r.state !== "removed"), removed: rows.filter((r) => r.state === "removed") };
@@ -185,7 +185,7 @@ export function summary(rows: ProductRow[]): string {
 }
 
 /** The pipeline's last run, from outputs.json's pipeline_jobs (n185/n197 job polling). */
-/** WB10 (Gustav's live test, 18 Nov 2026, #62): said when this data product has no pipeline at all. */
+/** WB10 (the founder's live test, 18 Nov 2026, #62): said when this data product has no pipeline at all. */
 export const NO_PIPELINE = "No pipeline built for this data product. The Data Factory card under Next steps builds one (a dry run first).";
 
 export function lastRunWords(outputs: OutputsDefinition): string {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// WB10 (Gustav's live test in Fabric, 18 Nov 2026): the catalog step's owner is a person or group (#58), never an
+// WB10 (the founder's live test in Fabric, 18 Nov 2026): the catalog step's owner is a person or group (#58), never an
 // item's name and never filled by the browser; an item Krusgraph did not build is offered unticked and written only when
 // ticked (#61); and the Thinker line states the check's time as the catalog cards do (#60).
 import React from "react";
@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe("CatalogPanel (#58, #61)", () => {
-  // ED3 (Gustav, 21 Nov 2026): the owner is asked once, on the Data product page; the catalog step uses it
+  // ED3 (the founder, 21 Nov 2026): the owner is asked once, on the Data product page; the catalog step uses it
   it("asks for no owner of its own: the data product's owner, else the signed-in person; never an item's name", () => {
     const run = vi.fn(async () => ANSWER);
     act(() => root.render(

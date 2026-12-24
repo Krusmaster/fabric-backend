@@ -30,14 +30,14 @@ A rehearsal is done when all of these are true, and not before:
 
 A rehearsal that stops part-way is recorded as **partial**, with the step it stopped at; its times are not an RTO.
 
-## Part A. One-time setup of the off-region backup (Gustav, about 20 minutes)
+## Part A. One-time setup of the off-region backup (the founder, about 20 minutes)
 
 Use the Azure portal or Cloud Shell in Krusgraph's directory. Nothing here is a secret; nothing goes into the
 repository.
 
 ### A1. A storage account in the second region
 
-Pick the second region (an EU region; the choice is Gustav's). Then:
+Pick the second region (an EU region; the choice is the founder's). Then:
 
 ```bash
 BK_RG=rg-krusgraph-backup              # a resource group of its own, in the second region
@@ -135,7 +135,7 @@ az storage blob upload --auth-mode login --account-name "$BK_ACCOUNT" --containe
   --name "config/krusgraph-$(date -u +%Y%m%d).json" --file deploy/krusgraph.json
 ```
 
-## Part B. Before a rehearsal (Gustav, 15 minutes, the day before)
+## Part B. Before a rehearsal (the founder, 15 minutes, the day before)
 
 1. **Choose the names**, all new, so nothing collides with the live service: resource group `rg-krusgraph-dr`,
    environment `cae-krusgraph-dr`, app `krusgraph-dr`, identity `krusgraph-dr-pull`, a registry name (globally
@@ -259,8 +259,8 @@ Each change starts a new revision, so it shows within a minute or two. `--update
 down, nobody sees it.
 
 **When everything is down,** the site cannot say so. What exists today: the customer notice in
-`docs/INCIDENT-RESPONSE.md` §4, sent by Gustav. An off-site status page (for example a static page on another host, or a
-pinned issue in this repository) is **planned, no date**; Gustav decides whether and where. Nothing in this repository
+`docs/INCIDENT-RESPONSE.md` §4, sent by the founder. An off-site status page (for example a static page on another host, or a
+pinned issue in this repository) is **planned, no date**; the founder decides whether and where. Nothing in this repository
 posts anything by itself.
 
 ## Part E. Timing sheet
@@ -298,7 +298,7 @@ The RTO measured includes the time spent waiting for DNS and for the person; say
 it out. With the daily schedule, the RPO is at most about 24 hours plus the time the run takes; the rehearsal measures
 the real figure.
 
-## Part F. After the rehearsal (Gustav)
+## Part F. After the rehearsal (the founder)
 
 1. Delete the rehearsal resources. Check the name twice; this cannot be undone, and it must never be the live group:
    `az group delete --name rg-krusgraph-dr`
@@ -315,7 +315,7 @@ the real figure.
   (`docs/OPERATIONS.md` §9 item 3).
 - C7 changes the live records `@`, `www` and `workload` at the registrar to the new app.
 - Before C10, decide about the registration key: restored consents only help if the old key is still available (a
-  Key Vault outside the lost region, if Gustav keeps one; today none is). Without it, skip C10; users approve their
+  Key Vault outside the lost region, if the founder keeps one; today none is). Without it, skip C10; users approve their
   client once more.
 - Then: customers are told (`docs/INCIDENT-RESPONSE.md` §4); the deploy workflow's variables and role are updated
   (`docs/AUTO-DEPLOY.md` steps 2 and 3); the backup workflow's `KRUSGRAPH_REGISTRATION_STORE` and the Reader role

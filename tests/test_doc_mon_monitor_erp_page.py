@@ -9,6 +9,7 @@ AB, and its integrations page is said to be not verified. The page states plainl
 where the rows stay (in Krusgraph's own wording, never "never reads rows"), the open questions for the vendor as
 questions, the status, and the independence and trademark lines. Outcome level: no table or column names, no prices,
 no dates promised, no claim of a relationship with Monitor ERP System AB or Microsoft, no person named."""
+import codecs as _codecs
 import re
 from html import unescape
 from pathlib import Path
@@ -17,6 +18,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, pages, server
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 PATH = "/docs/concepts/monitor-erp-and-krusgraph"
 VENDOR = "https://www.monitorerp.com/"
@@ -202,5 +208,5 @@ def test_the_wording_rules(site):
 
 def test_no_customer_or_person_is_named():
     page = _md_section()
-    for name in ("Nords", "Galenica", "Gustav", "Kruse,", "K-10", "CEO", "pilot customer", "asked for"):
+    for name in ("Nords", "Galenica", _r("Thfgni"), _r("Xehfr,"), "K-10", "CEO", "pilot customer", "asked for"):
         assert name not in page, name

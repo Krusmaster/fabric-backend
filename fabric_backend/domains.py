@@ -360,7 +360,7 @@ def propose_plan(p, validation: dict | None = None, gamma: float = RESOLUTION, a
 
 
 def data_products(p) -> dict:
-    """ED2 (Gustav's editor test of 21 November 2026: the dry run's "Domains Krusgraph proposes", its "Data products"
+    """ED2 (the founder's editor test of 21 November 2026: the dry run's "Domains Krusgraph proposes", its "Data products"
     section and the site's demo grouped the shop's tables three ways). The one grouping of a plan's tables into data
     products that the editor's suggestions, the dry run's and the result's data product, and the site's demo all show:
     propose_plan on the plan the review left, by its rules only. The row check does not move a table between products

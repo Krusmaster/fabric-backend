@@ -1,6 +1,6 @@
 # Tool logos on the docs pages "Connect Krusgraph to <tool>"
 
-Added in round AGT1 (21 December 2026) by Gustav's decision of that day: each tool's logo, small and nominative, next to
+Added in round AGT1 (21 December 2026) by the founder's decision of that day: each tool's logo, small and nominative, next to
 the heading of its page under /docs/connect, and nowhere else on the site (not in the menu, the header or a hero, and
 never combined with Krusgraph's mark). Each page says that Krusgraph is independent of the tool and that the name and
 logo are trademarks of their owner.

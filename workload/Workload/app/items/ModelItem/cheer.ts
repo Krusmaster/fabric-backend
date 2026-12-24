@@ -1,5 +1,5 @@
 /**
- * W3 (Gustav's run of 23 November 2026 in a real tenant): the happy mascot line at three milestones, kept rare. Pure
+ * W3 (the founder's run of 23 November 2026 in a real tenant): the happy mascot line at three milestones, kept rare. Pure
  * functions, no React (w3Cheer.test.tsx):
  *
  * - catalog_written: "Publish to OneLake catalog" wrote every description it showed;

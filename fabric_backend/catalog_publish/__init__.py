@@ -87,7 +87,7 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
     include = set(include or ())
     if products:
         for it in items:
-            # ED3 (Gustav: the preview wrote onto the source shop_lh, in its own workspace): the source is never this
+            # ED3 (the founder: the preview wrote onto the source shop_lh, in its own workspace): the source is never this
             # data product's, whatever its description carries; it is offered unticked, like any item not built here
             built = _writes.ours(it, created_ids) and (not source_id or it.get("id") != source_id)
             w, k, m = _writes.item_writes(workspace_id, it, texts, tag_names, pool, created_ids, built)

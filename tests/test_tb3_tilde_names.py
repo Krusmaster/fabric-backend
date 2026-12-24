@@ -1,4 +1,4 @@
-"""Round TB3 (11 December 2026): columns named TABLE~FIELD (Theobald-style PrefixedCode names, `VBAK~VBELN`), tried on the
+"""Round TB3 (11 December 2026): columns named TABLE~FIELD (the TABLE~FIELD naming some SAP extraction tools use, `VBAK~VBELN`), tried on the
 synthetic SAP tables only. The table's own TABLE~FIELD is matched as FIELD; a foreign X~Y is left as it is and reported;
 queries read the original column, quoted; what Krusgraph builds names it FIELD (TABLE_FIELD on a collision)."""
 from __future__ import annotations

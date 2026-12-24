@@ -42,7 +42,7 @@ from . import pack_manifest
 
 PACKS = Path(__file__).resolve().parent / "packs"
 
-# The sentences the page must carry (Gustav, 20 November 2026). tests/test_src1_sources_page.py looks for each.
+# The sentences the page must carry (the founder, 20 November 2026). tests/test_src1_sources_page.py looks for each.
 HONESTY = (
     "The packs are built from public documentation.",
     "The data products shown are what the engine proposes on synthetic demo data.",

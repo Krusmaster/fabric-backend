@@ -80,7 +80,7 @@ export function proofLine(p: Proof): string {
     `${plural(p.orphans, "orphan")}, ${plural(p.duplicates, "duplicate key")}.`;
 }
 
-/** ED3 (Gustav: "checked 2026-11-11 20:23 UTC" on 21 November): when the newest check is more than a day old, one line
+/** ED3 (the founder: "checked 2026-11-11 20:23 UTC" on 21 November): when the newest check is more than a day old, one line
  * that says how old and what refreshes it; nothing when it is from today. */
 export function staleCheckLine(checkedAt: string | undefined, now: Date = new Date()): string | undefined {
   if (!checkedAt) return undefined;
@@ -173,7 +173,7 @@ export function builtKinds(created: NextInput["created"]): Set<string> {
   for (const c of created) {
     if (c.output) out.add(c.output);
     if (c.type === "Notebook" && c.output !== "silver_notebook" && c.output !== "gold_views") {
-      // W1 (Gustav's Create of 23 November 2026): the pipeline writes its silver and gold notebooks itself and records
+      // W1 (the founder's Create of 23 November 2026): the pipeline writes its silver and gold notebooks itself and records
       // them with output "pipeline" (workload_api._names: "<name>_silver" from the editor, "silver_<schema>" by default),
       // so the Data Factory card said they were still to build. They are told by their names, as WB10 does.
       const n = (c.name ?? "").toLowerCase();
@@ -195,7 +195,7 @@ export function factoryTitle(left: OutputKind[], done: OutputKind[]): string {
     ks.map((k, i) => FACTORY_WORDS[k][first && i === 0 ? 0 : 1]).join(ks.length > 2 ? ", " : " and ").replace(/, ([^,]+)$/, " and $1");
   const head = say(left, true);
   if (!done.length) return head;
-  // ED3 (Gustav: "the pipeline is built" while silver failed): a pipeline runs silver and gold; without them it waits
+  // ED3 (the founder: "the pipeline is built" while silver failed): a pipeline runs silver and gold; without them it waits
   if (done.includes("pipeline") && left.some((k) => k === "silver_notebook" || k === "gold_views")) {
     const rest = done.filter((k) => k !== "pipeline");
     return `${head}; the pipeline exists but has nothing to run until ${left.length > 1 ? "they are" : "it is"} built` +
@@ -239,7 +239,7 @@ export function nextSteps(input: NextInput): { proof: Proof; steps: NextStep[]; 
       how: { kind: "starter", label: "Download notebook (.ipynb)", filename: `${ident(g.parent)}_features.ipynb`, mime: "application/x-ipynb+json",
         content: toIpynb(cells), code: cells.join("\n\n# ----\n\n"), name: nbName, cells },
       status: "starter", items: ["Notebook", "MLExperiment"],
-      // ED3 (Gustav: the card said it twice): one line; Open in Fabric and Run now are the card's buttons
+      // ED3 (the founder: the card said it twice): one line; Open in Fabric and Run now are the card's buttons
       advanced: { ...advancedStages(g, { name: src.displayName, schema: src.schema }, provenLinks(input.review)),
         inWorkspace: input.created.filter((c) => c.type === "Notebook").map((c) => c.name ?? "") },
       note: nbBuilt

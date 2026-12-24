@@ -1,6 +1,7 @@
 """ARCH1 (18 December 2026): the docs page "Architecture" under Hosting and permissions: one picture of the flow (three
 ways in, one engine, what is built in the reader's Fabric workspace, the tables), the same in words, and a link to
 docs/ARCHITECTURE.md for the code-level view. The browser half runs tests/arch1_browser.js at 360 and 1280 px."""
+import codecs as _codecs
 from tests.changelog_text import changelog_text
 import html as _html
 import json
@@ -15,6 +16,11 @@ from starlette.testclient import TestClient
 from fabric_backend import concepts, offering, pages, server
 from fabric_backend import tool_status as ts
 from live_server import live_server
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH = "/docs/hosting-and-permissions/architecture"
@@ -110,7 +116,7 @@ def test_no_claim_the_site_does_not_make_and_no_names(client):
         low = body.lower()
         for word in BANNED:
             assert not re.search(rf"\b{re.escape(word)}\b", low), word
-        assert "Gustav" not in body and "token" not in low
+        assert _r("Thfgni") not in body and "token" not in low
 
 
 def test_changelog_has_the_round():

@@ -146,7 +146,7 @@ def test_package_data_and_listing_unchanged():
 
 
 def test_no_new_colours_only_vl5s_tokens_and_coral_for_errors():
-    """Gustav approved VL5's palette and stage-to-mascot mapping: the pane and the split add no colour of their own."""
+    """The founder approved VL5's palette and stage-to-mascot mapping: the pane and the split add no colour of their own."""
     import re
     studio = (ROOT / "fabric_backend" / "static" / "studio")
     css = studio.joinpath("agent.css").read_text(encoding="utf-8")
