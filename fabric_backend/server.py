@@ -1867,25 +1867,22 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
 def _plan_backend_call(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path,
                        refresh_metadata, ctx) -> str:
     # TBL1: plan_backend says table_gap; the sync itself is list_tables' and start's sync_sql_endpoint (the read-only
-    # listing's size cap, tests/test_tool_descriptions.py, leaves no room for a third parameter)
-    synced, sync_sql_endpoint = None, False
+    # listing's size cap, tests/test_tool_descriptions.py, leaves no room for a third parameter). PERM1: IGF1's
+    # refresh_metadata, never listed (ignite.HIDDEN), is accepted as an alias that does exactly what sync_sql_endpoint does.
+    sync_sql_endpoint = bool(refresh_metadata)
+    synced = _sql_sync(workspace, source, ctx) if sync_sql_endpoint else None
     _SEEN_TABLES.set(None)
-    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
-    if meta is not None:
-        text = _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
-                                              csn_path, ctx), "sql_endpoint_metadata", meta)
-    else:
-        try:
-            text = _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
-        except SchemaEmpty:                                   # TBL1: none visible yet; Fabric may list Delta tables
-            gap = _table_gap_of(workspace, source, [], ctx, bool(sync_sql_endpoint), schema=schema)
-            if not gap or gap["state"] != "gap":
-                raise
-            return json.dumps({"error": f"No table of {source!r} is visible through its SQL analytics endpoint yet. "
-                                        + " ".join(gap["words"]), "kind": "source_not_ready",
-                               "hint": "Call list_tables with sync_sql_endpoint=true, then plan again; or sync the endpoint in Fabric.",
-                               "table_gap": gap, **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
-    return _plan_gap(text, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
+    try:
+        text = _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+    except SchemaEmpty:                                       # TBL1: none visible yet; Fabric may list Delta tables
+        gap = _table_gap_of(workspace, source, [], ctx, sync_sql_endpoint, schema=schema)
+        if not gap or gap["state"] != "gap":
+            raise
+        return json.dumps({"error": f"No table of {source!r} is visible through its SQL analytics endpoint yet. "
+                                    + " ".join(gap["words"]), "kind": "source_not_ready",
+                           "hint": "Call list_tables with sync_sql_endpoint=true, then plan again; or sync the endpoint in Fabric.",
+                           "table_gap": gap, **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
+    return _plan_gap(text, workspace, source, schema, ctx, sync_sql_endpoint, synced)
 
 
 def _plan_gap(text: str, workspace: str, source: str, schema, ctx, asked: bool, synced: dict | None) -> str:
@@ -1909,22 +1906,6 @@ def _repo_hints_set(given):
     if not _repo.on() or not given:
         return None
     return REPO_HINTS.set(_repo.parse_hints(given))
-
-
-def _ignite_sync(workspace, source, ctx, asked) -> dict | None:
-    """IGF1 (ignite.py, item 1): with KRUSGRAPH_IGNITE on and a lakehouse as the source, the SQL analytics endpoint's
-    metadata refresh, offered, or sent when the call asked for it, before the read. None otherwise; never raises (the
-    read that follows answers any error about the source itself)."""
-    if not _ignite.on():
-        return None
-    import requests
-    try:
-        headers = _headers(ctx)
-        ws = _workspace_id(workspace, headers)
-        item = _resolve_source(ws, source, headers)
-    except Exception:  # noqa: BLE001
-        return None
-    return _ignite.sync(requests, headers, ws, item, bool(asked))
 
 
 def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx) -> str:
@@ -2232,7 +2213,7 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         from . import review as _review
         rv = _review.read(review)
         keys, confirmed = _review.merge_arguments(_review.carried_arguments(rv), keys, confirmed)
-    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
+    synced = _sql_sync(workspace, source, ctx) if refresh_metadata else None   # PERM1: the alias of sync_sql_endpoint
     s, execute = _connected(workspace, source, schema, ctx, **({"csn_path": csn_path} if csn_path else {}))
     schema = s.schema                                   # n175: the name the metadata returns
     try:
@@ -2302,8 +2283,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["sql_sums"] = sums
     if query:
         out["query_check"] = checked_query
-    if meta is not None:                                                # IGF1
-        out["sql_endpoint_metadata"] = meta
+    if synced is not None:                                              # PERM1 (TBL1's sync, asked as refresh_metadata)
+        out["sql_endpoint_sync"] = synced
     if receipt:                                                         # RCPT1: the same counts, each with its SQL
         out["receipt"] = _receipt_answer(p, full_checks, execute, f"{source}, schema {schema}", out)
     if fixes:

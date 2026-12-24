@@ -194,7 +194,9 @@ AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id
                                   'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
                                   'Example: "shop_ontology".')]
 # IGF1 (ignite.py): listed only with KRUSGRAPH_IGNITE on; off, they are left out of tools/list and ignored.
-RefreshMetadata = Annotated[bool, _d('true: refresh the lakehouse\'s SQL endpoint metadata, then read. Default false.')]
+# PERM1: refresh_metadata is never listed (ignite.HIDDEN); plan_backend and validate_plan accept it as an alias of
+# sync_sql_endpoint=true, so that a caller that still sends it does not break.
+RefreshMetadata = Annotated[bool, _d('Alias of sync_sql_endpoint. Default false.')]
 # TBL1 (table_gap.py): always listed; the explicit sync, only when the call sets it
 SyncSqlEndpoint = Annotated[bool, _d('true: sync the SQL endpoint first, when asked.')]
 AgentSemanticModel = Annotated[str, _d('A semantic model of the workspace, name or id, or "built" for the one Krusgraph '
