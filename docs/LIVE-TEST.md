@@ -887,3 +887,8 @@ MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/A
 /docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
 recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
 Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
+
+ONB1 (24 December 2026): the way in for a new user in the docs (the overview's "Try it first", Connect, First-time
+errors) is documentation only, with no change to any tool's behaviour. Nothing in it was run in Fabric or in an AI
+client: the error kinds and their hints are read from `fabric_backend/errors.py`, the sample from
+`fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
