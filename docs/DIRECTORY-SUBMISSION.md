@@ -1,7 +1,7 @@
 # Directory submission pack: Claude's Connectors Directory and ChatGPT
 
 Round D2, 16 November 2026; refreshed by round DISC, 4 December 2026 (section 0, the description, the words people use,
-step 2, sections 7 to 9 and Gustav's steps in section 11). This file holds the text to paste into each directory's form,
+step 2, sections 7 to 9 and the founder's steps in section 11). This file holds the text to paste into each directory's form,
 one field at a time, with the founder's steps in order. It builds on round C1's [CATALOG-READINESS.md](CATALOG-READINESS.md), which lists each
 directory's requirements, the gaps and the description edits E1 to E4. Nothing here was submitted, published or sent.
 The founder submits from his own accounts (CONTRIBUTING.md, "What an agent must not do").
@@ -28,7 +28,7 @@ What changed since round D2 wrote this pack, so the forms describe today's produ
 - **Business first** (https://krusgraph.com/docs/why/business-first): a docs page that starts from the business need (one
   number everyone can trace, questions in your own words, nothing built without a yes) and say which parts still need a
   platform owner today.
-- **The default tool listing** (round SM4): the hosted server registers 49 tools and lists 16 of them in `tools/list`
+- **The default tool listing** (round SM4): the hosted server registers 50 tools and lists 16 of them in `tools/list`
   (the guided path); the other 33 answer when called by name. The directory's step 2 therefore syncs 16 tools
   ([DIRECTORY-READINESS.md](DIRECTORY-READINESS.md), "SM4").
 - **Answers pages**: eleven question pages and "Krusgraph in brief" under https://krusgraph.com/docs/answers, each question with a short answer
@@ -161,7 +161,7 @@ submission page, opened 16 Nov 2026). Each row says what to enter. Text fields a
 | Step | What the portal asks | What to enter |
 | --- | --- | --- |
 | 1 Connection | the server's `https://` URL, one for every user | `https://krusgraph.com/mcp` |
-| 2 Tools | synced from the server, grouped read-only and write | nothing to type. The default `tools/list` holds 16 tools (round SM4); all 49 registered tools carry a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`, `tests/test_dir1_directory_readiness.py`). Fix any flag on the server, not in the portal |
+| 2 Tools | synced from the server, grouped read-only and write | nothing to type. The default `tools/list` holds 16 tools (round SM4); all 50 registered tools carry a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`, `tests/test_dir1_directory_readiness.py`). Fix any flag on the server, not in the portal |
 | 3 Listing | server name (up to 100 characters), one-liner (up to 200), description (up to 2,000), one to five categories, documentation URL, privacy policy URL, support contact, icon, URL slug (permanent once published) | name, one_liner, description, documentation_url, privacy_url, support_email, icon from section 2. Categories: the two closest to "Data & Analytics" and "Developer tools" in the portal's list (the names C1 and `deploy/SUBMISSION.md` recorded; the list itself is only in the portal). Slug: `krusgraph` |
 | 4 Use cases | primary use cases, what users need before they connect, read or write | the three use cases below; prerequisites below; **read and write** |
 | 5 Company | company name, website, a primary contact for review updates | Kruse Consulting AB, `https://krusgraph.com/`, the founder with hello@krusgraph.com |
@@ -334,7 +334,7 @@ connector signs in with the client Anthropic holds.
 
 | Item | Owner | State |
 | --- | --- | --- |
-| E1 `start`: drop "help" and "what can you do" from the description | maintainer | open: still in the description on 4 December 2026. DISC left it, since it is the guided path's trigger and the server's instructions use the same words; a decision for Gustav before the Claude submission |
+| E1 `start`: drop "help" and "what can you do" from the description | maintainer | open: still in the description on 4 December 2026. DISC left it, since it is the guided path's trigger and the server's instructions use the same words; a decision for the founder before the Claude submission |
 | E2 `plan_backend`: drop "(n169)" | — | done before this round: the description already ends "and nothing is planned." |
 | E3 `domain_draft`: inputs and limits in the description | DISC | done 4 December 2026, with the golden file `tests/golden/hosted_listing.json`; since SM4 the tool is not in the default listing |
 | E4 `dbt_schema`: drop the sentence on dbt Labs' dbt-mcp (optional) | maintainer | open (optional); not in the default listing since SM4 |
@@ -362,7 +362,7 @@ connector signs in with the client Anthropic holds.
 8. Record each submission's date and status in `deploy/SUBMISSION.md`. A listing is not described as accepted anywhere
    until the directory says so.
 
-## 11. Gustav's steps (round DISC, 4 December 2026)
+## 11. The founder's steps (round DISC, 4 December 2026)
 
 Nothing below was done by the round. In this order, on the private laptop with the Krusmaster account:
 

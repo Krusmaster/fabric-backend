@@ -9,7 +9,9 @@
   Fabric only with `dry_run=false`. Independent; not affiliated with Microsoft.
 - **Who it is for**: data engineers, BI developers and analysts whose data is in Microsoft Fabric (SAP tables
   included), and the AI assistants they work with.
-- **How to connect**: add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
+- **How to connect**: in Claude, the easiest way is Krusgraph's
+  [listing in Claude's connector directory](https://claude.ai/directory/connectors/krusgraph) (a community connector,
+  server address `https://krusgraph.com/mcp`): choose Connect and sign in with Microsoft. Or add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
   Code, Cursor or another MCP client, then sign in with your Microsoft work account; every call runs with your own
   Fabric permissions. Start with the `start` tool, or say "start Krusgraph". No Fabric at hand:
   [krusgraph.com/check](https://krusgraph.com/check) runs in the browser.
@@ -28,9 +30,9 @@ The package is called `fabric-backend`: the engine, the MCP server, the website 
 
 Hosted as **[Krusgraph](https://krusgraph.com)**: `https://krusgraph.com/mcp/connect` for Claude (with "Register
 automatically") and for VS Code, Cursor and other MCP clients that register themselves (signed in and used on
-27 October 2026 from VS Code, Cursor and Glama); Claude connectors added earlier at `https://krusgraph.com/mcp` keep
-working; sign-in with your Microsoft work account, every call with
-your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
+27 October 2026 from VS Code, Cursor and Glama; GitHub Copilot in VS Code, in agent mode, on 8 December 2026);
+Claude connectors added earlier at `https://krusgraph.com/mcp` keep working; sign-in with your Microsoft work
+account, every call with your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
 and the [demo graph](https://krusgraph.com/explore) run the same engine on a synthetic schema and need no account. This
 repository is the whole thing: engine, MCP server, website and deployment. Krusgraph is independent and not affiliated
 with Microsoft; "Microsoft Fabric" is used descriptively.
@@ -115,7 +117,10 @@ The agent can then say *"give me a GraphQL API over orders, customers and produc
 
 ## Remote server (Krusgraph: Claude, VS Code, Cursor and other MCP clients)
 
-Add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
+The easiest way in Claude: Krusgraph is listed in Claude's connector directory as a community connector. Open
+[Krusgraph's listing](https://claude.ai/directory/connectors/krusgraph), choose Connect and sign in with your Microsoft
+work account; the listing's server address is `https://krusgraph.com/mcp`. Or, as a custom connector:
+add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
 "Register automatically" selected and sign in with your Microsoft work account; your Entra admin consents once
 (https://krusgraph.com/start has the steps, https://krusgraph.com/docs the details). Why /mcp/connect: on 8 November
 2026 Claude's new connector dialog registers itself as a client, which `https://krusgraph.com/mcp` does not offer
@@ -133,7 +138,7 @@ docker build -t fabric-backend-server . && docker run -p 8000:8000 \
   -e FABRIC_TENANT_ID=... -e FABRIC_CLIENT_ID=... -e FABRIC_CLIENT_SECRET=... fabric-backend-server
 ```
 
-Streamable HTTP at `/mcp`, forty-nine tools, every one with a `title` and a `readOnlyHint`/`destructiveHint`
+Streamable HTTP at `/mcp`, fifty tools, every one with a `title` and a `readOnlyHint`/`destructiveHint`
 (the directory requires it): `list_workspaces`, `list_sources`, `list_tables`, `plan_backend` (nothing deployed; suggests
 composite keys), `sample_rows`, `validate_plan` (keys and relationships checked against the rows; by default a summary with every failing check in full, `detail="full"` for every check), `create_backend`
 (creates or updates one item, never deletes), `describe_backend`, `query_graphql` (read-only; mutations refused),
@@ -146,14 +151,22 @@ same plan into the week's deliverables, all unit-tested and run against the demo
   calendar marked as the date table; a `README.generated.md` with the decisions to check
   (`fabric_backend/semantic_model.py` cites the Microsoft sample definitions it follows). The measures and the calendar
   were added after 26 October and came back from the live run of 27 October (`summarizeBy: none` on `ship_to_id`).
+  With the operator switch `KRUSGRAPH_DLK1=1` (off by default), the `create_semantic_model` dry run and `verify_build`
+  also say whether the model runs in Direct Lake, and if not, why ([docs/DIRECT-LAKE.md](docs/DIRECT-LAKE.md)).
 - `join_path` — the shortest chain of relationships between two tables, rule per hop, ready T-SQL; or which
   relationship is missing.
 - `data_dictionary` — hand-over documentation in Markdown with an empty Description column; `validate=true` adds counts.
 - `dbt_schema` — a dbt sources file with `unique`, `not_null` and `relationships` tests (`fabric_backend/dbt.py` cites the dbt docs).
+  Which path fits a team (dbt, PySpark notebooks, T-SQL views or Dataflow Gen2) and which draft goes with each:
+  [docs/CHOOSE-DBT-OR-NOTEBOOKS.md](docs/CHOOSE-DBT-OR-NOTEBOOKS.md).
 - `domain_draft` — proposed domains (candidate data products) from the plan's graph, the relationships that cross them,
   unassigned tables and one ODCS v3.2.0 data contract per domain; Fabric domains are created by the customer's admin
   ([docs/DOMAINS.md](docs/DOMAINS.md)). Unit tests only.
 - `plan_drift` — today's plan against an existing API for GraphQL item: what a `create_backend` with that name would change.
+  With the operator switch `KRUSGRAPH_BIND1=1` (off by default), `plan_drift` and `verify_build` also say when a
+  semantic model Krusgraph built reads its tables from another workspace than the one it sits in, and `verify_build` when
+  a report is bound to a model outside its workspace, for example "The semantic model sales_model in workspace Test reads
+  from workspace Dev (item …)." ([docs/SCOPES.md](docs/SCOPES.md#where-a-model-reads-from-round-bind1)). Unit tests only.
 
 Three more read text they are given, for a move from Qlik to Power BI ([docs/QLIK-MIGRATION-PRODUCT.md](docs/QLIK-MIGRATION-PRODUCT.md)).
 They use fixed rules and no AI model, connect to nothing on the Qlik side, and are unit-tested on a synthetic script and
@@ -210,7 +223,7 @@ the `az` commands to add them are in [docs/SCOPES.md](docs/SCOPES.md):
   `empty_page=true` creates one blank page instead (`POST /reports` with `creationPayload.semanticModelReference`). A
   report of that name is left alone, never updated or deleted; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and
   `SemanticModel.ReadWrite.All` to read the model. Tried live: the blank-page report was created live on 30 October
-  2026 (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by Gustav the same day; the page
+  2026 (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by the founder the same day; the page
   with visuals was created live on 7 November 2026 (`shop_report_visuals` on `shop_model`, every figure checked in Power
   BI) and is unit-tested against Microsoft's published PBIR schemas; the n151 look has not run live.
 - `app_starter` (read-only) — a Lovable prompt, connection details, five GraphQL queries, the portal checklist and the
@@ -236,6 +249,9 @@ the notebooks the creating tools below made on 28 October have not been run in F
   last one, save it in `krusgraph.plans`, and send a short summary of what changed and which APIs, models and views it
   reaches to a webhook set as a pipeline parameter in Fabric; plus the daily schedule. The pipeline needs `DataPipeline.ReadWrite.All` (granted since 28 October 2026); the
   schedule needs `DataPipeline.Execute.All`, opt-in on the hosted app (`pipeline_execute`, round n220), so `schedule=false` is the default.
+  With `health_model=true` (round HL1) it builds instead, for one data product, a Direct Lake semantic model and a one-page
+  report on the lakehouse's `krusgraph.health` table: the proven rules by check run, orphan rows by relationship, doubled
+  totals and the last check ([docs/HEALTH.md](docs/HEALTH.md), section 7). Built, not run in Fabric.
 - `answer_query_draft` — a question in Swedish or English about some tables as T-SQL over the safest join path (each
   step with its rule) and, for an existing API, as GraphQL; `query_graphql` with `question` runs the GraphQL version.
 - `gold_views_draft` / `create_gold_views` — materialized lake views in Spark SQL over the silver tables: one wide view
@@ -314,14 +330,18 @@ Entra app asks for (7 November 2026): `User.Read`; Fabric `Workspace.Read.All`, 
 `GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All` (the last three
 since 28 October 2026); Azure SQL `user_impersonation`. Opt-in (round n220): `DataPipeline.Execute.All`, so that
 `create_pipeline` can run or schedule its pipeline after a dry run and your confirmation. Not requested: `Item.Execute.All`. What each tool uses them for: [docs/SCOPES.md](docs/SCOPES.md). Metadata, the counts from the checks, requested sample rows
-and query results pass through the server in memory only and are not kept; Claude's tokens stay in memory, and the only
-stored records are the encrypted sign-in records of other MCP clients described below. Each tool call leaves an anonymous
-usage record, and `/privacy` says which technical logs the deployment keeps. MCP clients other than Claude (VS Code, Cursor, Glama)
-register themselves as OAuth clients, which Entra cannot do; `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at
+and query results pass through the server in memory only and are not kept; access tokens and the on-behalf-of tokens stay
+in memory. A client that signs in at `/mcp/connect` (described below; since 8 November 2026 also Claude's connector
+dialog) leaves encrypted sign-in records in Azure Table Storage, Microsoft's refresh token among them for at most 90 days
+from the first sign-in; the same table holds the Fabric editor's background operations (2 days) and the guided chat's
+decisions (4 hours). Each tool call leaves an anonymous
+usage record, and `/privacy` says which technical logs the deployment keeps. MCP clients that
+register themselves as OAuth clients (VS Code, Cursor, Glama and, since 8 November 2026, Claude's new connector dialog)
+need a registration that Entra cannot offer; `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at
 `/mcp/connect` through Krusgraph's own authorization server at `/oauth` in front of Entra: Client ID Metadata Documents,
 optional strict dynamic registration, a consent page of Krusgraph's own per client, PKCE S256, and the same token
-validation as `/mcp`, with a few short-lived sign-in records in Azure Table Storage; Claude's sign-in at `/mcp` is
-unchanged either way ([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at
+validation as `/mcp`, with encrypted sign-in records in Azure Table Storage (from 10 minutes to, for Microsoft's
+refresh token, at most 90 days); the sign-in of a Claude connector at `/mcp` is unchanged either way ([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at
 krusgraph.com since 27 October 2026, where VS Code, Cursor and Glama signed in on 27 October and Lovable on 30 October
 2026, while Claude Code has not been tried: the status per client is on https://krusgraph.com/docs#test-status). The same process serves the website (`/`, `/check`, `/start`,
 `/support`, `/partners`, `/docs`, `/privacy`; static files under `fabric_backend/static/`, no external resources).
@@ -332,7 +352,8 @@ token-protected `/metrics` (off by default), `/health` for uptime checks, the cl
 (`KRUSGRAPH_ENTITLEMENTS`, off; [docs/ENTITLEMENTS.md](docs/ENTITLEMENTS.md)). For the person on duty,
 `deploy/krusgraph.sh --doctor` (one table of the service's state, reads only), `--budget` (a cost budget with e-mail)
 and `--backup` (the registration table's consent records to a file), with a continuity checklist, are sections 8
-and 9 of the same file.
+and 9 of the same file. `tools/fabric_ops.sh` resumes, suspends and reassigns Fabric capacities and workspaces with the
+maintainer's own `az login`, dry run unless `--apply` ([docs/FABRIC-OPS.md](docs/FABRIC-OPS.md)).
 `PRODUCT_NAME`, `CONTACT_EMAIL` and the optional `COMPANY_ORGNR` fill the pages; `KRUSGRAPH_BUILD` (set by the deploy script to the image's source tag) is echoed on `/healthz` so a deploy can tell the new revision from the old one; `KRUSGRAPH_DEBUG_ERRORS=1` adds the exception class to tool error answers, for an operator debugging a case; `KRUSGRAPH_ONTOLOGY_WRITE` (deploy config `ontology_write`) is no longer read: `create_ontology` is always offered, dry run by default; `PARTNER_SIGNIN=1` shows a
 not-yet-wired partner sign-in button. `deploy/` has the Azure Container Apps deployment (`krusgraph.sh`,
 `--check`, `--update`, `--status`, `--key-vault`; exact image versions in `deploy/constraints.txt`; see `deploy/KRUSGRAPH-START.md`), the synthetic demo dataset
@@ -649,6 +670,7 @@ nor "created live" has "(experimental)" at the end of its title in the tool list
 | `analysis_notebook_draft` | draft only | ends in (experimental) |
 | `requirements_draft` | experimental | ends in (experimental) |
 | `semantic_view_draft` | draft only | ends in (experimental) |
+| `directlake_move_draft` | draft only | ends in (experimental) |
 <!-- tool-status:end -->
 
 **25 October 2026, evening: the hosted connector's first connection.** Claude → Entra (a work account in the
@@ -705,7 +727,7 @@ October, after the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWri
 tenant setting for ontology items was on (reviewed in the Fabric portal on 29 October). On 29 October
 `create_semantic_model` created `shop_model_live` (refreshed and reviewed in the portal the same day). On 30 October
 `create_report` created `shop_report_live` (dry run first, then `dry_run=false`) and, from Lovable as an MCP client
-signed in at `/mcp/connect`, `shop_report`; Gustav opened `shop_report` in the portal, added a visualisation and saw
+signed in at `/mcp/connect`, `shop_report`; the founder opened `shop_report` in the portal, added a visualisation and saw
 data. Lovable also updated `shop_api` and `shop_model` in place that day, and a Lovable app reads `shop_api` live
 (orders, customers, ship-to addresses). A new API was made with `create_backend` once, on 26 November 2026
 (`shop_api_2`, from the `validate_plan` card); `verify_build` read it back as verified, and no query has used it yet.
@@ -743,8 +765,6 @@ What comes next. Each item is planned: none is built or promised for a date.
   with another organisation, and someone who wants to avoid lock-in. What exists today: the Ossie export and import
   ([docs/OSSIE.md](docs/OSSIE.md)), `ontology_draft` (OWL in Turtle), the ODCS contract
   ([docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md)), `dbt_schema`, `export_item_definitions` and the API for GraphQL.
-- **Microsoft Marketplace offer** (planned): a paid team plan through Microsoft Marketplace; no price yet
-  ([krusgraph.com/pricing](https://krusgraph.com/pricing)).
 
 Security, data and what is and is not in place: [krusgraph.com/trust](https://krusgraph.com/trust).
 

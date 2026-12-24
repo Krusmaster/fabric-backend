@@ -105,6 +105,117 @@ def _answer(kind: str, error: str) -> dict:
     return {"error": error, "kind": kind, "hint": hint}
 
 
+# AUTO2: the capacity answer with content. Fabric answers a workspace whose capacity is paused with errorCode
+# CapacityNotActive ("Capacity <id> is not active"), and one with no capacity with WorkspaceNotOnCapacity; until AUTO2
+# both read "no active capacity: assign one, or resume the paused one", which hid that the workspace IS on a capacity,
+# that another capacity may well be active, and who fixes which. Sources (Microsoft Learn, read 14 December 2026):
+# - Pause and resume your Fabric capacity (fabric/enterprise/pause-resume): Azure portal → Microsoft Fabric → the
+#   capacity → Resume → Yes; "Resuming your capacity also resumes billing"; the Azure RBAC actions read, write,
+#   suspend/action and resume/action on the capacity resource.
+# - Create workspaces, "Reassign a workspace to a different capacity" (fabric/fundamentals/create-workspaces): workspace
+#   settings → Workspace type → Edit → a Fabric type and the capacity; the workspace admin role, the capacity admin or
+#   the capacity contributor role.
+# - Workspaces - Assign To Capacity (rest/api/fabric/core/workspaces/assign-to-capacity; fabric-rest-api-specs,
+#   platform/swagger.json): POST /v1/workspaces/{workspaceId}/assignToCapacity with {"capacityId": <uuid>}, answers
+#   202; the caller is admin in the workspace and contributor or admin on the capacity; delegated scopes
+#   Capacity.ReadWrite.All and Workspace.ReadWrite.All, which this app never asks for (access.py), so the call is
+#   one for a person to copy and send with their own sign-in, never one Krusgraph sends.
+# - Capacities - List Capacities (rest/api/fabric/core/capacities/list-capacities): GET /v1/capacities, each with
+#   state Active or Inactive, for the person who looks for an active one.
+# AUTO3: the one click path for putting a workspace on a capacity, for every answer, page and step that names it.
+# Learn, Create workspaces, "Reassign a workspace to a different capacity" (ms.date 30 January 2026, read 14 December
+# 2026): "Open the workspace settings and choose Workspace type. Information about the current workspace type is
+# displayed. Select Edit." AUTO4: that is the only path named; the older name for the setting is no longer given.
+WORKSPACE_TYPE_STEPS = ("Workspace settings", "Workspace type", "Edit")
+WORKSPACE_TYPE_PATH = " → ".join(WORKSPACE_TYPE_STEPS)
+LEARN_PAUSE_RESUME = "https://learn.microsoft.com/fabric/enterprise/pause-resume"
+LEARN_REASSIGN = "https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity"
+LEARN_ASSIGN_CALL = "https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity"
+LEARN_LIST_CAPACITIES = "https://learn.microsoft.com/rest/api/fabric/core/capacities/list-capacities"
+LEARN_TRIAL = "https://learn.microsoft.com/fabric/fundamentals/fabric-trial"
+FABRIC_API = "https://api.fabric.microsoft.com"
+_GUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+_NOT_ASSIGNED = re.compile(r"notoncapacity|not assigned|no capacity|not on (?:a |an |any )?capacity", re.I)
+_NOT_ACTIVE = re.compile(r"capacitynotactive|notactive|not active|inactive|paus|suspend", re.I)
+
+
+def capacity_case(code: str = "", msg: str = "") -> str:
+    """not_active (the workspace is on a capacity that is paused or inactive), no_capacity (on none), or unknown."""
+    if code == "CapacityNotActive":
+        return "not_active"
+    if code == "WorkspaceNotOnCapacity":
+        return "no_capacity"
+    blob = f"{code} {msg}"
+    if _NOT_ASSIGNED.search(blob):
+        return "no_capacity"
+    if _NOT_ACTIVE.search(blob):
+        return "not_active"
+    return "unknown"
+
+
+def _workspace_guid(where: str) -> str:
+    """The workspace's id when the call named it by id (where_from: "workspace '<id>', ..."), else ""."""
+    m = re.search(r"workspace '([^']*)'", where or "")
+    return m.group(1) if m and _GUID.fullmatch(m.group(1)) else ""
+
+
+def capacity_fixes(case: str, workspace_id: str = "") -> list[dict]:
+    """The fixes for a capacity answer, each with who does it, the click path, the Learn link and, where Learn
+    documents a call, the call to copy (method, url, body; never a token: the person sends it with their own sign-in)."""
+    wid = workspace_id or "{workspaceId}"
+    resume = {"fix": "Resume the capacity the workspace is on",
+              "who": "An administrator of that capacity in Azure (the resume/action right on the capacity resource)",
+              "click_path": "Azure portal → Microsoft Fabric → the capacity → Resume → Yes",
+              "learn": LEARN_PAUSE_RESUME, "note": "Resuming also resumes billing."}
+    assign = {"fix": "Assign the workspace to a capacity that is active",
+              "who": "A workspace admin who is also admin or contributor on the active capacity",
+              "click_path": f"Fabric → the workspace → {WORKSPACE_TYPE_PATH} → a Fabric type and the active capacity",
+              "learn": LEARN_REASSIGN,
+              "call": {"method": "POST", "url": f"{FABRIC_API}/v1/workspaces/{wid}/assignToCapacity",
+                       "body": {"capacityId": "<the id of an active capacity>"},
+                       "find_capacity": f"GET {FABRIC_API}/v1/capacities lists the capacities you can use, each with "
+                                        "state Active or Inactive",
+                       "scopes": "Capacity.ReadWrite.All and Workspace.ReadWrite.All",
+                       "learn": LEARN_ASSIGN_CALL, "learn_list": LEARN_LIST_CAPACITIES,
+                       "note": "Sent by that person with their own sign-in. Krusgraph does not send it and does not ask "
+                               "for these permissions."},
+              "note": "Fabric items do not move across regions: choose a capacity in the workspace's region."}
+    if case == "no_capacity":
+        return [assign, {"fix": "No capacity at all: start a Fabric trial", "who": "Any user the tenant allows",
+                         "click_path": "Fabric → your photo, upper right (Account manager) → Start trial", "learn": LEARN_TRIAL,
+                         "note": "If Start trial is not there, trials may be off in your tenant."}]
+    return [resume, assign]
+
+
+def capacity_answer(code: str = "", msg: str = "", where: str = "the request") -> dict:
+    """kind capacity, with the case, what it means, the fixes and who does each (AUTO2)."""
+    case = capacity_case(code, msg)
+    quoted = ". ".join(x.rstrip(".") for x in (code, msg) if x)
+    said = f" Fabric said: {quoted}." if quoted else ""
+    if case == "not_active":
+        error = ("The workspace is assigned to a Fabric capacity that is not active (paused or suspended). Another "
+                 "capacity in your organisation may well be active: the workspace stays on this one until someone "
+                 f"resumes it or moves the workspace.{said}")
+        hint = ("Two fixes: resume that capacity (its administrator, in the Azure portal; this restarts its billing), or "
+                "assign the workspace to a capacity that is active (a workspace admin who is also admin or contributor on "
+                f"that capacity: {WORKSPACE_TYPE_PATH}, or the call in fixes). A trial capacity is "
+                "fine. Krusgraph never resumes or assigns a capacity for you.")
+    elif case == "no_capacity":
+        error = f"The workspace is not assigned to any Fabric capacity, so nothing can run in it.{said}"
+        hint = ("Assign the workspace to an active capacity (a workspace admin who is also admin or contributor on that "
+                f"capacity: {WORKSPACE_TYPE_PATH}, or the call in fixes); a trial capacity is fine. "
+                "Krusgraph never assigns a capacity for you.")
+    else:
+        error = f"The workspace has no active Fabric capacity.{said}"
+        hint = HINTS["capacity"]
+    out = _answer("capacity", error)
+    if hint != HINTS["capacity"]:
+        out["hint"] = hint + out["hint"][len(HINTS["capacity"]):]
+    out["capacity_case"] = case
+    out["fixes"] = capacity_fixes(case, _workspace_guid(where))
+    return out
+
+
 def classify_http(status: int, body_text: str = "", where: str = "the request") -> dict:
     """A Fabric REST status (and body) → answer."""
     code, msg = _fabric_body(body_text)
@@ -112,7 +223,7 @@ def classify_http(status: int, body_text: str = "", where: str = "the request") 
     if status == 401:
         return _answer("sign_in", f"Fabric did not accept the sign-in for {where} (HTTP 401).")
     if re.search(r"capacity", blob) and re.search(r"paus|not active|inactive|suspend|not assigned|no capacity|not on|unavailable|notoncapacity|notactive", blob):
-        return _answer("capacity", f"The workspace has no active Fabric capacity: {msg or code}.")
+        return capacity_answer(code, msg, where)
     if status == 429 or "throttl" in blob:              # n197: PFE_FABRIC_THROTTLED (seen live 10 November 2026) is throttling too
         return _answer("throttled", f"Fabric is throttling {where} (HTTP {status}{(': ' + (code or msg)) if (code or msg) else ''}).")
     if status == 403:
@@ -321,6 +432,17 @@ SCHEMA_USED: contextvars.ContextVar = contextvars.ContextVar("krusgraph_schema_u
 def note_schema(asked: str | None, used: str) -> None:
     """Record that `asked` was read as `used` (a no-op when they are the same)."""
     if asked and asked != used:
+        from .multi_schema import empty_parts, is_multi, schema_words
+        empty = empty_parts(asked, used)
+        if empty:                                   # MS1: "sap+crm" with crm empty is read as the schema sap alone
+            gone = schema_words("+".join(empty)).split(" ", 1)[1]
+            SCHEMA_USED.set({"asked": asked, "used": used, "empty": empty,
+                             "note": f"{schema_words(asked)[0].upper()}{schema_words(asked)[1:]} were asked for; {gone} "
+                                     f"{'has' if len(empty) == 1 else 'have'} no tables, so "
+                                     + (f"the plan combines the {schema_words(used)}." if is_multi(used) else
+                                        f"the plan reads the {schema_words(used)} alone, its tables named as a one-schema "
+                                        "read names them.")})
+            return
         SCHEMA_USED.set({"asked": asked, "used": used,
                          "note": f"Schema {asked!r} was read as {used!r}, the name the source's metadata returns; every query "
                                  f"used {used!r}."})
@@ -352,6 +474,13 @@ def _bounded_call(fn, sig, args, kwargs) -> bool:
     return bool(dry) if dry is not inspect.Parameter.empty else True
 
 
+def _surge(text):
+    """IGF1 (ignite.py, item 3): a capacity or throttled answer names workspace-level surge protection when
+    KRUSGRAPH_IGNITE is on; unchanged otherwise."""
+    from .ignite import with_surge
+    return with_surge(text)
+
+
 def safe(fn):
     """Decorator for MCP tools: exceptions become the JSON answer; the signature stays intact for the schema.
     n226: the call runs under one time budget (budget.py; not a creating call), and an answer made from a plan gets
@@ -368,12 +497,12 @@ def safe(fn):
         noted = coverage.begin()
         try:
             with budget.call(bounded=_bounded_call(fn, sig, args, kwargs)):
-                return coverage.with_coverage(with_schema_used(fn(*args, **kwargs)), fn.__name__)
+                return _surge(coverage.with_coverage(with_schema_used(fn(*args, **kwargs)), fn.__name__))
         except Exception as exc:  # noqa: BLE001 — every failure gets the same treatment: explained, never leaked
             answer = explain(exc, where_from(fn, args, kwargs))
             if os.environ.get("KRUSGRAPH_DEBUG_ERRORS"):
                 answer["debug"] = f"{type(exc).__module__}.{type(exc).__name__}"
-            return json.dumps(answer, indent=2)
+            return _surge(json.dumps(answer, indent=2))
         finally:
             coverage.end(noted)
             SCHEMA_USED.reset(token)

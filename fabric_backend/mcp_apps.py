@@ -386,7 +386,7 @@ CALL_JS = r"""
 """
 
 
-# n138 (Gustav, live in the Claude desktop app): a button's tool answer was shown as one large JSON block. RESULT_JS
+# n138 (the founder, live in the Claude desktop app): a button's tool answer was shown as one large JSON block. RESULT_JS
 # gives a short summary per tool, read only from names and counts in the answer (never a row value), with the whole
 # answer behind a collapsed "Show details": semantic_model_draft its tables, relationships, measures and notes;
 # ontology_draft its entity types with their keys, its relationship types and its notes as questions to the user;

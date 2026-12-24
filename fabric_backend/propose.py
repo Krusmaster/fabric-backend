@@ -19,6 +19,9 @@ A key or link a name rule or a pack gives is a candidate until the rows are coun
    the table's leading two, three and four columns are counted together (one statement each) and the shortest unique
    combination is the key: "the first columns of the table", as ERP tables are laid out. A combination of every
    column of the table is not taken (it says only that no row repeats), nor one that contains a column unique alone.
+   A client column (MANDT) that leads the table and is never NULL is part of the key, and so (round CK1) is a company
+   column (infer._COMPANY: M3's CONO, DATAAREAID) that leads it, is never NULL and repeats: OOHEAD is CONO + ORNO even
+   when ORNO alone is unique. R6 below compares the number and links on the client or company column on both sides.
 
 3. R6, a link from the rows. For a column the name rules left ambiguous, for an unlinked column named like a
    reference, for a table's own single key column that another table's key column has the same name as (a subtype:
@@ -49,6 +52,7 @@ A pack table recognised by its key columns (signature): see signature_aliases.
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
 
 from . import budget as _time
@@ -249,15 +253,26 @@ def _column_words(column: str, prefix: str) -> tuple[str, frozenset]:
     return _norm(bare), frozenset(w for w in (stem or _words(bare)) if w not in _REF_WORDS and len(w) > 1)
 
 
-@lru_cache(maxsize=65536)
 def _table_words(target: str) -> tuple[tuple[frozenset, ...], str]:
-    """(the singular forms of each word of the table's name, its first word)."""
+    """(the singular forms of each word of the table's name, its first word); NAMES1: cached per shared leading word
+    of the plan, since the name is read without it."""
+    from .infer import _SHARED
+    return _table_words_in(target, _SHARED.get())
+
+
+@lru_cache(maxsize=65536)
+def _table_words_in(target: str, shared: str) -> tuple[tuple[frozenset, ...], str]:
     from .infer import _content_words, _first_word, _singulars
     return tuple(frozenset(_singulars(w)) for w in _content_words(target)), _first_word(target)
 
 
-@lru_cache(maxsize=65536)
 def _abbreviation(word: str, target: str) -> bool:
+    from .infer import _SHARED
+    return _abbreviation_in(word, target, _SHARED.get())
+
+
+@lru_cache(maxsize=65536)
+def _abbreviation_in(word: str, target: str, shared: str) -> bool:
     from .infer import _abbreviates
     return _abbreviates(word, target)
 
@@ -282,6 +297,90 @@ def affinity(column: str, prefix: str, target: str, key: str, target_prefix: str
 
 # ------------------------------------------------------------------ the profile -------------------------------------
 
+ERROR_CHARS = 160                   # MS1: the most of a failed statement's message a plan carries
+_VENDOR = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")                 # [42S02] [Microsoft][ODBC Driver 18 ...][SQL Server]
+_CALL = re.compile(r"(?:\s*\((?:\d+|SQL\w+)\))+\s*$")             # (208) (SQLExecDirectW)
+_DOTTED = re.compile(r"[\w\[\]-]+(?:\.[\w\[\]-]+)+")
+_LONG = re.compile(r"[A-Za-z0-9+/=_-]{32,}")
+
+
+_CONTRACTION = re.compile(r"(?<=[a-z])'(?:t|s|re|ve|ll|d)\b")     # doesn't, table's: an apostrophe, not a quote
+_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
+_MAIL = re.compile(r"\S+@\S+")
+_ASSIGNED = re.compile(r"=\s*[^\s,;)]+")                         # password=…, uid = …: what follows the sign goes
+
+
+def _quotes(msg: str, known) -> str:
+    """SEC2: the quoted texts of a driver's message, read closed. A quoted text stays only when it is one of the plan's
+    own names and stands on its own (no letter or digit touching either quote). The first quoted text that is anything
+    else is a value: it becomes '…', and what follows it stays only when it holds no further quote mark, since a value
+    with a quote mark of its own (O'Brien, a text with "inches") cannot be told from the message around it. A quote
+    that never closes (a value that runs on to a line this text does not keep) ends the message at its first quote."""
+    out, i, n, first = [], 0, len(msg), None
+    while i < n:
+        c = msg[i]
+        if c not in "'\"":
+            out.append(c)
+            i += 1
+            continue
+        if c == "'" and _CONTRACTION.match(msg, i):
+            out.append(c)
+            i += 1
+            continue
+        first = len(out) if first is None else first
+        j = msg.find(c, i + 1)
+        if j < 0:                                          # nothing before it was surely a name either: from the first quote
+            del out[first:]
+            out.append(f"{c}…{c}")
+            break
+        before = msg[i - 1] if i else " "
+        after = msg[j + 1] if j + 1 < n else " "
+        if known(msg[i + 1:j]) and not before.isalnum() and not after.isalnum():
+            out.append(msg[i:j + 1])
+            i = j + 1
+            continue
+        out.append(f"{c}…{c}")
+        rest = msg[j + 1:]
+        if not after.isalnum() and "'" not in _CONTRACTION.sub("", rest) and '"' not in rest:
+            out.append(rest)
+        break
+    return "".join(out)
+
+
+def error_text(e: BaseException, schema=None) -> str:
+    """MS1: a failed counting statement's error in a few words, for the plan: the driver's own message (the last text
+    argument of a pyodbc error, else str(e)), its first line, without the driver's [vendor] prefix and (code) suffix.
+    Nothing from the rows or the connection is kept: quoted text stays only when it is the plan's own schema, table or
+    column names (a value in quotes becomes '…'; SEC2: and a value that holds a quote mark of its own, or runs past
+    the first line, ends the message there, see _quotes), a dotted name that is not made of them (a server's host
+    name) becomes …, and so does any long token; SEC2: an address (scheme://…), a name@host and whatever follows an
+    equals sign become … too; then at most ERROR_CHARS characters. The exception's class when nothing is left.
+    A value a driver prints without quotes cannot be told from the message's own words and is not removed."""
+    texts = [a for a in getattr(e, "args", ()) if isinstance(a, str) and a.strip()]
+    raw = (texts[-1] if texts else str(e)).strip().splitlines()
+    msg = _CALL.sub("", _VENDOR.sub("", raw[0] if raw else "")).strip()
+    names: set[str] = set()
+    if schema is not None:
+        for x in [getattr(schema, "schema", "")] + [t.name for t in schema] + [c.name for t in schema for c in t.columns]:
+            for part in [str(x)] + str(x).replace("+", ".").split("."):
+                if part:
+                    names.add(part.lower())
+
+    def known(text: str) -> bool:
+        bits = [b.strip("[]") for b in text.split(".")]
+        return bool(text) and all(b.lower() in names for b in bits if b)
+
+    msg = _quotes(msg, known)
+    msg = _URL.sub("…", msg)
+    msg = _MAIL.sub("…", msg)
+    msg = _ASSIGNED.sub("=…", msg)
+    msg = _DOTTED.sub(lambda m: m.group(0) if known(m.group(0)) else "…", msg)
+    msg = _LONG.sub("…", msg)
+    if len(msg) > ERROR_CHARS:
+        msg = msg[:ERROR_CHARS - 1].rstrip() + "…"
+    return msg or type(e).__name__
+
+
 class Profile:
     """The row profile of one plan() call. `summary` becomes plan.profile."""
 
@@ -295,6 +394,7 @@ class Profile:
         self.pack_tables = set(pack_tables or ())
         self.queries = 0
         self.failed = 0
+        self.first_error: str | None = None                        # MS1: the first statement's error, shortened
         self.key_counts: dict[str, dict] = {}                      # table -> {columns, rows, nulls, distinct, unique}
         self.not_counted: dict[str, str] = {}                      # item -> reason ("time", "budget", "failed")
         self.key_candidates: dict[str, list[dict]] = {}            # keyless table -> candidates not applied
@@ -319,8 +419,10 @@ class Profile:
         self.queries += 1
         try:
             rows = list(self.execute(sql))
-        except Exception:                                           # noqa: BLE001 - the item stays a candidate, the call goes on
+        except Exception as e:                                      # noqa: BLE001 - the item stays a candidate, the call goes on
             rows = None
+            if self.first_error is None:                            # MS1: the first one, said once (error_text)
+                self.first_error = error_text(e, self.schema)
         if not rows or not isinstance(rows[0], dict) or not rows[0]:   # no answer is not "an empty table": the item is not counted
             self.failed += 1
             return None
@@ -366,7 +468,7 @@ class Profile:
         """K6 for the tables without a key: {table: (columns, "K6")}."""
         from . import evidence
         from .infer import _table_prefix
-        from .infer import _CLIENT
+        from .infer import _CLIENT, _COMPANY
         out: dict[str, tuple[list[str], str]] = {}
         for t in self.schema:
             c0 = self.key_counts.get(t.name)
@@ -398,6 +500,12 @@ class Profile:
             prefix = _table_prefix(t)
             names = t.column_names
             client = names[0] if names and names[0].upper() in _CLIENT + ("CLIENT",) and cols[names[0]][0] == 0 else None
+            # CK1: a company column (CONO) that leads the table and repeats is part of the key as the client column is;
+            # unique alone, it is the company table's own key and is left to the rules below
+            company = (names[0] if not client and names and names[0].upper() in _COMPANY and cols[names[0]][0] == 0
+                       and cols[names[0]][1] is not None and cols[names[0]][1] < n else None)
+            word = "company" if company else "client"
+            client = client or company
             first = names[1] if client and len(names) > 1 else names[0]
             cands = [c.name for c in t.columns if type_class(c.data_type) and cols[c.name] == (0, n) and c.name != client]
             named = [c for c in cands if _id_named(c, prefix)]
@@ -410,7 +518,7 @@ class Profile:
                 others = [c for c in cands if c != pick]
                 self.keys_how[t.name] = (f"{pick} is unique and never NULL in all {n} rows"
                                          + (", and is named like an identifier" if named else ", and is the table's first column")
-                                         + (f" after the client column {client}, which is part of the key" if client else "")
+                                         + (f" after the {word} column {client}, which is part of the key" if client else "")
                                          + (f"; also unique: {', '.join(others)}" if others else "") + was)
                 continue
             if cands and not refuted:                                # listed; the leading columns together are still tried
@@ -456,8 +564,10 @@ class Profile:
         schema = self.schema
         prefixes = {t.name: _table_prefix(t) for t in schema}
         types = {t.name: {c.name: c.data_type for c in t.columns} for t in schema}
-        from .infer import _CLIENT
+        from .infer import _CLIENT, _COMPANY
         clients = {t.name: next((c for c in t.column_names if c.upper() in _CLIENT + ("CLIENT",)), None) for t in schema}
+        for t in schema:                                            # CK1: else a company column (CONO), on both sides as the key is
+            clients[t.name] = clients[t.name] or next((c for c in t.column_names if c.upper() in _COMPANY), None)
         single: dict[str, str] = {}                                 # table -> the one key column values are compared with
         with_client: dict[str, str] = {}                            # table -> its client column, when the key is client + one column
         for t, (cols, _rule) in keys.items():
@@ -749,10 +859,13 @@ class Profile:
         left = getattr(self, "links_not_reached", 0)
         if by or left:
             out["not_checked"] = {**{{"time": _time.NOT_CHECKED, "budget": "not counted: the statements allowed in this call were used up",
-                                      "failed": "not counted: the statement could not run"}[w]: sorted(v) for w, v in by.items()},
+                                      "failed": "not counted: the statement could not run"
+                                      + (f" ({self.first_error})" if self.first_error else "")}[w]: sorted(v) for w, v in by.items()},
                                   **({"columns_not_compared": left} if left else {})}
         if self.failed:
             out["failed"] = self.failed
+        if self.first_error:
+            out["first_error"] = self.first_error
         return out
 
 

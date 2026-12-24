@@ -33,6 +33,8 @@ and print the rule beside every key so you can take it out.
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 from pathlib import Path, PurePosixPath
 
@@ -63,6 +65,62 @@ def check_operations(operations) -> list[str]:
     if bad:
         raise ValueError(f"operations must be among {list(CRUD_OPERATIONS)}, not {bad}")
     return [o for o in CRUD_OPERATIONS if o in ops]
+
+
+# Round WS2: the connector's source identity, `connector add --auth` and `auth.type` in rayfin/rayfin.yml. Microsoft
+# Learn, "Connect Fabric Apps to Fabric data" (learn.microsoft.com/fabric/apps/connectors, updated 16 December 2026):
+# "SQL connector types (fabric-sqlanalytics, fabric-warehouse, and fabric-sqldatabase) default to application
+# authentication. They access the source as the app identity, currently the app item owner. You can explicitly choose
+# delegated authentication to use each signed-in caller's source permissions instead." and "The --auth flag accepts
+# application or delegated only if the connector type supports that mode." The CLI reference
+# (learn.microsoft.com/fabric/apps/cli-reference, same date): "--auth <type> Select application or delegated".
+# Without a choice the generated files say nothing about it, as before WS2; KRUSGRAPH_RAYFIN_AUTH_EXPLICIT=1 makes the
+# default `delegated`, and a caller can name either mode.
+AUTH_MODES = ("application", "delegated")
+AUTH_SWITCH = "KRUSGRAPH_RAYFIN_AUTH_EXPLICIT"
+AUTH_DEFAULT = "delegated"
+
+
+def connector_auth(auth: str | None = None, environ=None) -> str | None:
+    """The connector's auth mode to write: the caller's choice, else `delegated` with KRUSGRAPH_RAYFIN_AUTH_EXPLICIT on,
+    else None (the generated files name no mode, as before). A value other than application or delegated is refused."""
+    if auth is not None and str(auth).strip():
+        mode = str(auth).strip().lower()
+        if mode not in AUTH_MODES:
+            raise ValueError(f"auth must be one of {list(AUTH_MODES)}, not {auth!r}")
+        return mode
+    on = (os.environ if environ is None else environ).get(AUTH_SWITCH, "").strip().lower() in {"1", "true", "yes", "on"}
+    return AUTH_DEFAULT if on else None
+
+
+def auth_flag(auth: str | None) -> str:
+    """` --auth <mode>` for the `connector add` command, or "" when no mode is named."""
+    return f" --auth {auth}" if auth else ""
+
+
+def auth_section(auth: str | None, ctype: str) -> str:
+    """The README's words on whose permissions the app reads with; "" when no mode is named."""
+    if not auth:
+        return ""
+    keep = ("If the connector is already in `rayfin/rayfin.yml`, `connector add` does not run again: set its "
+            f"`auth.type: {auth}` there before `rayfin up`. Changing the mode does not grant any permission on the source.")
+    if auth == "delegated":
+        return f"""## Who reads the data: each user, as themselves
+
+The connector uses delegated authentication (`--auth delegated`, `auth.type: delegated` in `rayfin/rayfin.yml`). Each
+person who opens the app reads the source with their own Fabric permissions. Each user needs read permission on the
+source item (`{ctype}`) and on the tables the app reads; a user without it gets no rows. {keep}
+
+"""
+    return f"""## Who reads the data: everyone, as the app item's owner
+
+Warning: the connector uses application authentication (`--auth application`, `auth.type: application` in
+`rayfin/rayfin.yml`). Every viewer of the app reads the data as the app item's owner, with the owner's permissions on
+the source, not their own. Anyone who can open the app sees what the owner can read through this connector, whatever
+their own permissions on the source. Choose `delegated` for each user to read with their own
+permissions. {keep}
+
+"""
 
 
 _TYPE_RULES = [
@@ -108,11 +166,36 @@ def class_name(table: str) -> str:
     return n if not n[:1].isdigit() else "_" + n
 
 
+_TS_PLAIN = re.compile(r"[^'\\\x00-\x1f\x7f\u2028\u2029]*")
+_TS_BREAKS = re.compile(r"[\x00-\x1f\x7f\u2028\u2029]")
+_JSX_PLAIN = re.compile(r"[^{}<>&\x00-\x1f\x7f\u2028\u2029]*")
+
+
+def ts_str(s) -> str:
+    """SEC3: `s` as a TypeScript string literal. A name without a quote mark, a backslash or a control character is
+    written as before, 'name'; any other is JSON-escaped ("…"), which TypeScript reads as the same text, so a column,
+    schema or table name can never end the literal and become code in the generated app."""
+    s = str(s)
+    return f"'{s}'" if _TS_PLAIN.fullmatch(s) else json.dumps(s)
+
+
+def ts_comment(s) -> str:
+    """SEC3: `s` inside a // or /** */ comment of the generated code: a line break or other control character becomes
+    a space and */ cannot close the comment. An ordinary name is unchanged."""
+    return _TS_BREAKS.sub(" ", str(s)).replace("*/", "* /")
+
+
+def jsx_text(s) -> str:
+    """SEC3: `s` as JSX text: unchanged when it holds none of { } < > & or a control character, else a {"…"} string."""
+    s = str(s)
+    return s if _JSX_PLAIN.fullmatch(s) else "{" + json.dumps(s) + "}"
+
+
 def _fk_fields(source: list[str], target: list[str]) -> str:
     """Without sourceFields/targetFields Rayfin derives the FK column as <field>_<target key> (customer_customer_id),
     which a connector table does not have; so the join columns are always spelled out."""
     def q(xs: list[str]) -> str:
-        return "[" + ", ".join(f"'{x}'" for x in xs) + "]"
+        return "[" + ", ".join(ts_str(x) for x in xs) + "]"
     return f"{{ sourceFields: {q(source)}, targetFields: {q(target)} }}"
 
 
@@ -126,7 +209,7 @@ def entity_ts(t: Table, plan: Plan, relationships: bool = True,
         deco, ts = rayfin_type(c.data_type)
         decos_used.add(deco)
         p = prop_name(c.name)
-        opt = f"{{ column: '{c.name}' }}" if p != c.name else ""
+        opt = f"{{ column: {ts_str(c.name)} }}" if p != c.name else ""
         lines.append(f"  @{deco}({opt}) {p}!: {ts};")
 
     rel_lines: list[str] = []
@@ -136,19 +219,19 @@ def entity_ts(t: Table, plan: Plan, relationships: bool = True,
             if r.source == t.name and r.target in plan.keys:
                 tc = class_name(r.target)
                 fields = _fk_fields([prop_name(c) for c in r.source_cols], [prop_name(c) for c in r.target_cols])
-                rel_lines.append(f"  @one(() => {tc}, {fields}) {prop_name(r.field_name)}?: {tc};    // {'+'.join(r.source_cols)} -> {r.target} [{plan.label(r.rule)}]")
+                rel_lines.append(f"  @one(() => {tc}, {fields}) {prop_name(r.field_name)}?: {tc};    // " + ts_comment(f"{'+'.join(r.source_cols)} -> {r.target} [{plan.label(r.rule)}]"))
                 decos_used.add("one")
                 imports.append(tc)
             elif r.target == t.name:
                 sc = class_name(r.source)
                 fields = _fk_fields([prop_name(c) for c in r.target_cols], [prop_name(c) for c in r.source_cols])
-                rel_lines.append(f"  @many(() => {sc}, {fields}) {prop_name(r.reverse_name)}?: {sc}[];    // {r.source}.{'+'.join(r.source_cols)} [{plan.label(r.rule)}]")
+                rel_lines.append(f"  @many(() => {sc}, {fields}) {prop_name(r.reverse_name)}?: {sc}[];    // " + ts_comment(f"{r.source}.{'+'.join(r.source_cols)} [{plan.label(r.rule)}]"))
                 decos_used.add("many")
                 imports.append(sc)
     if role:
         decos_used.add("role")
     core = sorted(decos_used | {"entity"})
-    out = [f"// rayfin/connectors/<connector>/{cls}.ts — generated by fabric-backend from {t.schema}.{t.name}",
+    out = [f"// rayfin/connectors/<connector>/{cls}.ts — generated by fabric-backend from {ts_comment(t.schema)}.{ts_comment(t.name)}",
            f"import {{ {', '.join(core)} }} from '@microsoft/rayfin-core';",
            "import { Source } from '@microsoft/rayfin-connectors';"]
     for imp in sorted(set(imports) - {cls}):
@@ -157,11 +240,11 @@ def entity_ts(t: Table, plan: Plan, relationships: bool = True,
     if role:
         out.append(f"@role('{role[0]}', [{', '.join(repr(x) for x in role[1])}])".replace("'", "'"))
     out.append("@entity()")
-    src = f"schema: '{t.schema}', table: '{t.name}'"
+    src = f"schema: {ts_str(t.schema)}, table: {ts_str(t.name)}"
     if keys:
         kcols, rule = keys
-        src += ", primaryKey: [" + ", ".join(f"'{prop_name(k)}'" for k in kcols) + "]"
-        out.append(f"// key {'+'.join(kcols)} by rule {plan.label(rule)}" + ("  (by name — remove primaryKey if that is wrong)" if rule == "K2" else ""))
+        src += ", primaryKey: [" + ", ".join(ts_str(prop_name(k)) for k in kcols) + "]"
+        out.append(f"// key {ts_comment('+'.join(kcols))} by rule {plan.label(rule)}" + ("  (by name — remove primaryKey if that is wrong)" if rule == "K2" else ""))
     else:
         out.append("// no key (rule K3): query only, no key-addressed operations")
     out.append(f"export class {cls} extends Source({{ {src} }}) {{")
@@ -176,7 +259,7 @@ def entity_ts(t: Table, plan: Plan, relationships: bool = True,
 def schema_ts(connector: str, classes: list[str], connector_type: str, operations: list[str] | None = None) -> str:
     ops = check_operations(operations)
     pascal = class_name(connector)
-    out = [f"// rayfin/connectors/{connector}/schema.ts — generated by fabric-backend",
+    out = [f"// rayfin/connectors/{ts_comment(connector)}/schema.ts — generated by fabric-backend",
            "import type { GraphQLBackedConnector } from '@microsoft/rayfin-connector-fabric-graphql';",
            "import type { ConnectorConfig } from '@microsoft/rayfin-connectors';"]
     for c in classes:
@@ -184,7 +267,7 @@ def schema_ts(connector: str, classes: list[str], connector_type: str, operation
     out.append("")
     for c in classes:
         out.append(f"export {{ {c} }} from './{c}.js';")
-    out += ["", "export const connectorConfig = {", f"  connector: '{connector_type}',",
+    out += ["", "export const connectorConfig = {", f"  connector: {ts_str(connector_type)},",
             "  operations: [" + ", ".join(repr(o) for o in ops) + "],",
             "  entities: { " + ", ".join(classes) + " },", "} as const satisfies ConnectorConfig;", "",
             f"export type {pascal}Schema = GraphQLBackedConnector<",
@@ -196,13 +279,17 @@ def schema_ts(connector: str, classes: list[str], connector_type: str, operation
 def rayfin_files(plan: Plan, connector: str = "data", source_type: str = "SqlAnalyticsEndpoint",
                  tables: list[str] | None = None, relationships: bool = True,
                  role: tuple[str, list[str]] | None = ("authenticated", ["read"]),
-                 page_table: str | None = None, operations: list[str] | tuple[str, ...] = READ_ONLY) -> dict[str, str]:
+                 page_table: str | None = None, operations: list[str] | tuple[str, ...] = READ_ONLY,
+                 auth: str | None = None) -> dict[str, str]:
     """{relative path: content}, relative to the app's root: rayfin/connectors/<connector>/ (entity files, schema.ts,
     README.generated.md), src/lib/connectors.ts (the wiring), src/pages/<Class>Page.tsx (the latest rows of
     `page_table`, by default a fact table) and rayfin/tsconfig.json (written only where the project has none).
     `operations` is the connector's CRUD allow-list in schema.ts, src/lib/connectors.ts and the README's
-    `connector add --operations`: read only unless the caller names more."""
+    `connector add --operations`: read only unless the caller names more. `auth` is the connector's source identity in
+    the README's `connector add --auth` (connector_auth: application or delegated; None names none unless
+    KRUSGRAPH_RAYFIN_AUTH_EXPLICIT is on)."""
     ops = check_operations(operations)
+    auth = connector_auth(auth)
     if source_type not in CONNECTOR_TYPES:
         raise ValueError(f"source_type must be one of {list(CONNECTOR_TYPES)} (semantic models are DAX, not entities)")
     wanted = {x.lower() for x in tables} if tables else None
@@ -235,7 +322,7 @@ def rayfin_files(plan: Plan, connector: str = "data", source_type: str = "SqlAna
     files[page_path] = page_tsx(connector, page, plan, personal)
     files[RAYFIN_TSCONFIG_PATH] = RAYFIN_TSCONFIG
     files[f"rayfin/connectors/{connector}/README.generated.md"] = _readme(connector, source_type, classes, plan,
-                                                                          page, page_path, personal, ops)
+                                                                          page, page_path, personal, ops, auth)
     return files
 
 
@@ -321,17 +408,17 @@ def _order_column(t: Table, plan: Plan, shown: list[str]) -> str | None:
 
 
 def _ts_key(name: str) -> str:
-    return name if re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) else f"'{name}'"
+    return name if re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) else ts_str(name)
 
 
 def _access(name: str) -> str:
-    return f".{name}" if re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) else f"['{name}']"
+    return f".{name}" if re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) else f"[{ts_str(name)}]"
 
 
 def _left_out_comment(items: list[str], indent: str = "") -> list[str]:
     if not items:
         return []
-    return [f"{indent}// Left out, they look like personal data by name (Krusgraph's privacy rules): {', '.join(items)}."]
+    return [f"{indent}// Left out, they look like personal data by name (Krusgraph's privacy rules): {ts_comment(', '.join(items))}."]
 
 
 def connectors_ts(connector: str, tables: list[Table], connector_type: str, personal: dict,
@@ -340,7 +427,7 @@ def connectors_ts(connector: str, tables: list[Table], connector_type: str, pers
     importing a single entity class."""
     ops = check_operations(operations)
     schema_type = f"{class_name(connector)}Schema"
-    out = [f"// src/lib/connectors.ts — generated by fabric-backend for the connector '{connector}' ({connector_type})",
+    out = [f"// src/lib/connectors.ts — generated by fabric-backend for the connector '{ts_comment(connector)}' ({ts_comment(connector_type)})",
            "//",
            "// Wires the connector into the app: the CLI's `connector add` wired nothing in the run of 5 November 2026",
            "// (\"Wired 0\"), because rayfin/connectors/<name>/schema.ts was still its placeholder then. This file does not",
@@ -355,7 +442,7 @@ def connectors_ts(connector: str, tables: list[Table], connector_type: str, pers
            "",
            "import type {",
            *[f"  {n}," for n in sorted([schema_type] + [class_name(t.name) for t in tables])],
-           f"}} from '../../rayfin/connectors/{connector}/schema';",
+           f"}} from {ts_str(f'../../rayfin/connectors/{connector}/schema')};",
            "",
            "export type AppConnectorsSchema = {",
            f"  {_ts_key(connector)}: {schema_type};",
@@ -363,8 +450,8 @@ def connectors_ts(connector: str, tables: list[Table], connector_type: str, pers
            "",
            "export const connectorConfigs = {",
            f"  {_ts_key(connector)}: {{",
-           f"    connector: '{connector_type}',",
-           "    operations: [" + ", ".join(f"'{o}'" for o in ops) + "],",
+           f"    connector: {ts_str(connector_type)},",
+           "    operations: [" + ", ".join(ts_str(o) for o in ops) + "],",
            "    // The default columns of findMany / findFirst / findByKey, checked against the entity types. A query chain",
            "    // names its own with .select([...]).",
            "    entities: {"]
@@ -372,7 +459,7 @@ def connectors_ts(connector: str, tables: list[Table], connector_type: str, pers
         left = [c.name for c in t.columns if (t.name, c.name) in personal]
         out += _left_out_comment(left, "      ")
         cls = class_name(t.name)
-        cols = ", ".join(f"'{prop_name(c)}'" for c in _shown(t, personal))
+        cols = ", ".join(ts_str(prop_name(c)) for c in _shown(t, personal))
         out.append(f"      {cls}: [{cols}] satisfies (keyof {cls})[],")
     out += ["    },",
             "  },",
@@ -389,7 +476,7 @@ def connectors_ts(connector: str, tables: list[Table], connector_type: str, pers
             "",
             "let client: Promise<AppConnectorsClient> | undefined;",
             "",
-            "/** The app's client with `client.connectors" + _access(connector) + "`; created once, again after a failure. */",
+            "/** The app's client with `client.connectors" + ts_comment(_access(connector)) + "`; created once, again after a failure. */",
             "export function getConnectorsClient(): Promise<AppConnectorsClient> {",
             "  if (!client) {",
             "    client = createClient().catch((error: unknown) => {",
@@ -449,17 +536,17 @@ def page_tsx(connector: str, t: Table, plan: Plan, personal: dict, rows: int = P
         what = f"{rows} rows of {t.schema}.{t.name} (the table has no date column and no key to say which are the latest)"
     chain = f".orderBy({{ {prop_name(order)}: 'desc' }})" if order else ""
     title = f"{t.name}: latest {rows} rows" if dated else f"{t.name}: {rows} rows"
-    out = [f"// src/pages/{cls}Page.tsx — generated by fabric-backend: {what},",
-           f"// through the connector '{connector}'. Show it from src/App.tsx: `return <{cls}Page />;`",
+    out = [f"// src/pages/{cls}Page.tsx — generated by fabric-backend: {ts_comment(what)},",
+           f"// through the connector '{ts_comment(connector)}'. Show it from src/App.tsx: `return <{cls}Page />;`",
            "import { useEffect, useState } from 'react';",
            "",
-           f"import type {{ {cls} }} from '../../rayfin/connectors/{connector}/schema';",
+           f"import type {{ {cls} }} from {ts_str(f'../../rayfin/connectors/{connector}/schema')};",
            "import { getConnectorsClient } from '../lib/connectors';",
            ""]
     out += _left_out_comment(left)
     if more:
-        out.append(f"// Not shown, to keep the table narrow: {', '.join(more)}.")
-    out += ["const COLUMNS = [" + ", ".join(f"'{p}'" for p in props) + "] as const;",
+        out.append(f"// Not shown, to keep the table narrow: {ts_comment(', '.join(more))}.")
+    out += ["const COLUMNS = [" + ", ".join(ts_str(p) for p in props) + "] as const;",
             f"const ROWS = {rows};",
             "",
             f"type Row = Pick<{cls}, (typeof COLUMNS)[number]>;",
@@ -496,7 +583,7 @@ def page_tsx(connector: str, t: Table, plan: Plan, personal: dict, rows: int = P
             "",
             "  return (",
             "    <main className=\"p-6\">",
-            f"      <h1 className=\"mb-4 text-xl font-semibold\">{title}</h1>",
+            f"      <h1 className=\"mb-4 text-xl font-semibold\">{jsx_text(title)}</h1>",
             "      {error && <p role=\"alert\">Could not read the rows: {error}</p>}",
             "      {!error && rows === null && <p>Loading…</p>}",
             "      {rows && (",
@@ -532,7 +619,7 @@ def page_tsx(connector: str, t: Table, plan: Plan, personal: dict, rows: int = P
 
 
 def _readme(connector: str, source_type: str, classes: list[str], plan: Plan, page: Table, page_path: str,
-            personal: dict, operations: list[str] | tuple[str, ...] = READ_ONLY) -> str:
+            personal: dict, operations: list[str] | tuple[str, ...] = READ_ONLY, auth: str | None = None) -> str:
     ops = ",".join(check_operations(operations))
     access = ("Read-only: the connector allows `read` alone (`--operations read`, `operations: ['read']` in schema.ts and "
               "src/lib/connectors.ts), so the app cannot create, update or delete rows through it."
@@ -553,7 +640,7 @@ def _readme(connector: str, source_type: str, classes: list[str], plan: Plan, pa
 {access} Rayfin allows every CRUD verb when `operations` is left out (`connector add` without `--operations`, a
 `ConnectorConfig` without `operations`), so keep it in both.
 
-## The files
+{auth_section(auth, ctype)}## The files
 
 - `rayfin/connectors/{connector}/*.ts` and `schema.ts`: one entity class per table, with keys and relationships.
 - `src/lib/connectors.ts`: the connector wired into the app (`AppConnectorsSchema`, `connectorConfigs`,
@@ -586,7 +673,7 @@ the setting with `GET /v1/admin/tenantsettings`. Leave anonymous data access off
 2. `npm run pack:add -- connectors` (the template's step for existing Fabric sources: the connector SDK, a seeded
    `packages/frontend/src/lib/connectors.ts` and a client typed by `AppConnectorsSchema`).
 3. `npx rayfin login`
-4. `npx rayfin connector add --type {ctype} --workspace-id <ws> --item-id <item> --name {connector} --operations {ops}`
+4. `npx rayfin connector add --type {ctype} --workspace-id <ws> --item-id <item> --name {connector} --operations {ops}{auth_flag(auth)}`
    registers the connector in rayfin.yml, writes `rayfin/connectors/{connector}/metadata.json` and prints an
    `npm install`; run that inside the project. It may say it wired nothing; the generated `src/lib/connectors.ts` does
    that.

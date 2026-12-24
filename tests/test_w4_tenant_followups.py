@@ -1,4 +1,4 @@
-"""W4 (24 November 2026): follow-ups from Gustav's end-to-end test of the workload in a real tenant, on synthetic data.
+"""W4 (24 November 2026): follow-ups from the founder's end-to-end test of the workload in a real tenant, on synthetic data.
 
 1. The Data product page's flow said the data agent reads the source tables (bronze), although it selects the silver
    tables: the finish (no tool runs) had no layer words, so the box fell back to the source. What the agent reads now

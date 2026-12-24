@@ -279,12 +279,12 @@ def test_try_in_claude_is_on_the_home_page_and_start_with_the_question():
         html = pages.render(path)
         assert 'data-try-claude' in html and 'href="https://claude.ai/new"' in html, path
         assert f'data-question="{pages.FIRST_QUESTION}"' in html
-        assert "copies the first question" in html
-    # n206: /start keeps the long note with the link to step 3; the home page has one short line
+    assert "copies the first question" in pages.render("/start")
+    # n206: /start keeps the long note with the link to step 3; HOME2: the home page has no line under the buttons
     start = pages.render("/start")
     assert '<a href="#step-3">the steps above</a>' in start and "no documented way" in start      # CN1: in the Claude tab
     home = pages.render("/")
-    assert pages.TRY_SHORT_NOTE in home and "the steps above" not in home and "no documented way" not in home
+    assert "copies the first question" not in home and "the steps above" not in home and "no documented way" not in home
     q = pages.FIRST_QUESTION
     assert q == ("List my Fabric workspaces, then map how the tables in the lakehouse I choose connect, and check the links "
                  "against the rows.")
@@ -307,4 +307,4 @@ def test_try_in_claude_copies_the_question_and_opens_a_new_chat(site):  # noqa: 
         assert "Copied the question" in info["noteAfter"]
         assert info["desktop"].startswith("claude://claude.ai/new?q=") and unquote(info["desktop"].split("q=", 1)[1]) == pages.FIRST_QUESTION
     assert out["/"]["connect"] is None and out["/start#step-3"]["connect"] == "#step-3"     # n206: the home page's note is one line
-    assert out["/"]["noteBefore"] == pages.TRY_SHORT_NOTE
+    assert out["/"]["noteBefore"] == ""                                     # HOME2: no helper line under the buttons

@@ -28,6 +28,7 @@ import mimetypes
 import os
 from pathlib import Path
 
+from . import perf1
 from .workload_api import FABRIC_ORIGIN, FRAME_ANCESTORS, PREFIX, cors_headers
 
 HOST_ENV = "KRUSGRAPH_WORKLOAD_HOST"
@@ -137,13 +138,22 @@ def wrap(app, host: str | None = None, dist: Path | None = None):
         return app
     editor = Editor(dist or Path(os.environ.get(DIST_ENV, "").strip() or DEFAULT_DIST))
 
-    async def answer(scope, receive, send, status: int, body: bytes, content_type: str, csp: str, cache: str):
-        origin = None
+    async def answer(scope, receive, send, status: int, body: bytes, content_type: str, csp: str, cache: str, path=None):
+        origin = accept = None
         for key, value in scope.get("headers") or []:
             if key == b"origin":
                 origin = value.decode("latin-1")
+            elif key == b"accept-encoding":
+                accept = value.decode("latin-1")
+        packed = None
+        if path is not None and perf1.on() and perf1.compressible(content_type, len(body)):   # PERF1: gzip, switch on
+            packed = perf1.gzip_file(path, body) if perf1.accepts_gzip(accept) else None
         headers = {**HOST_HEADERS, "Content-Security-Policy": csp, "Cache-Control": cache, "Content-Type": content_type,
-                   "Content-Length": str(len(body)), **cors_headers(origin)}
+                   "Content-Length": str(len(packed if packed is not None else body)), **cors_headers(origin)}
+        if path is not None and perf1.on() and perf1.compressible(content_type, len(body)):
+            perf1.vary(headers)
+            if packed is not None:
+                headers["Content-Encoding"], body = "gzip", packed
         if "Access-Control-Allow-Methods" in headers:
             headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS"
         await send({"type": "http.response.start", "status": status,
@@ -183,7 +193,7 @@ def wrap(app, host: str | None = None, dist: Path | None = None):
             kind = TYPES.get(suffix) or mimetypes.guess_type(found.name)[0] or "application/octet-stream"
             hashed = suffix in (".js", ".css") and "." in found.stem       # bundle.<hash>.js never changes
             cache = "public, max-age=31536000, immutable" if hashed else "public, max-age=300"
-            return await answer(scope, receive, send, 200, found.read_bytes(), kind, EDITOR_CSP, cache)
+            return await answer(scope, receive, send, 200, found.read_bytes(), kind, EDITOR_CSP, cache, path=found)
         last = path.rstrip("/").rsplit("/", 1)[-1]
         if "." in last:                                                   # a missing file, not an editor route
             return await answer(scope, receive, send, 404, b"not found", "text/plain; charset=utf-8", EDITOR_CSP, "no-store")

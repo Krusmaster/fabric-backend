@@ -29,7 +29,7 @@ def keys(out):
     ("semantic_model", "shop_model", ["verify", "refresh", "pipeline", "report", "data_agent", "app", "drift_monitor", "data_product"]),
     ("ontology", "shop_ontology", ["verify", "pipeline", "data_agent", "app", "drift_monitor", "data_product"]),
     ("api", "shop_api", ["verify", "pipeline", "data_agent", "app", "drift_monitor", "data_product"]),
-    ("pipeline", "pipeline_shop", ["verify", "data_agent", "app", "drift_monitor", "data_product"]),
+    ("pipeline", "pipeline_shop", ["verify", "keep_fresh", "data_agent", "app", "drift_monitor", "data_product"]),
     ("data_agent", "shop_agent", ["pipeline", "app", "drift_monitor", "data_product"]),
 ])
 def test_the_next_steps_after_each_kind_of_create(created, name, expected):
@@ -60,7 +60,7 @@ def test_everything_built_leaves_verify_refresh_app_and_the_data_product():
     built = {"semantic_model": ["shop_model"], "report": ["shop_model_report"], "pipeline": ["pipeline_shop"],
              "data_agent": ["shop_agent"], "drift_monitor": ["drift_monitor_shop_nightly"], "ontology": ["shop_ontology"]}
     out = ac.next_steps("ontology", ARGS, built, "shop_ontology")
-    assert keys(out) == ["verify", "refresh", "app", "data_product"]
+    assert keys(out) == ["verify", "refresh", "keep_fresh", "app", "data_product"]   # OPS1: keep_fresh once a pipeline is built
     assert [d["step"] for d in out["already_built"]] == ["pipeline", "report", "data_agent", "drift_monitor"]
     assert all(d["state"] == "already built" for d in out["already_built"])
 
@@ -110,7 +110,7 @@ def test_built_from_plan_reads_type_and_description_and_never_takes_anothers_ite
 # ------------------------------------------------------------------ B: in the creating tools' answers ----------------
 
 @pytest.fixture
-def fabric(monkeypatch):
+def fabric(monkeypatch, no_live_model, no_workspace_items):
     p = plan(seed.schema("shop"))
     items = [{"id": "lh", "displayName": "demo_lh", "type": "Lakehouse", "description": ""},
              {"id": "p-1", "displayName": "pipeline_shop", "type": "DataPipeline", "description": "Krusgraph pipeline for demo_lh.shop"}]
@@ -131,7 +131,7 @@ def test_a_create_that_succeeded_ends_with_the_next_steps_and_a_dry_run_does_not
     assert dry["dry_run"] is True and "next_steps" not in dry and "gate" not in dry
     out = json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop", dry_run=False))
     assert out["result"]["status"] == "Succeeded"
-    assert keys(out) == ["verify", "refresh", "report", "data_agent", "app", "drift_monitor", "data_product"]
+    assert keys(out) == ["verify", "refresh", "keep_fresh", "report", "data_agent", "app", "drift_monitor", "data_product"]
     assert out["already_built"] == [{"step": "pipeline", "label": ac.LABEL["pipeline"], "state": "already built", "name": "pipeline_shop"}]
     assert out["next_steps"][0]["args"]["items"] == {"semantic_model": "shop_model", "pipeline": "pipeline_shop"}
     assert out["more"][0]["label"] == "Download a dbt project draft" and "No step writes" in out["next_steps_note"]
@@ -209,14 +209,15 @@ def test_after_a_create_the_card_draws_the_next_steps_as_buttons_with_the_mascot
     assert note is None
     assert [(a["kind"], a["label"]) for a in acts] == [
         ("link", "Open shop_model in Fabric"), ("call", "Verify what was built"), ("say", "Refresh the model once"),   # n227: the item, by name
-        ("dry_run", "Create a report on it"), ("say", "Create a data agent (experimental)"), ("say", "A Rayfin App (preview)"),
+        ("say", "Keep it running and fresh"), ("dry_run", "Create a report on it"), ("say", "Create a data agent (experimental)"), ("say", "A Rayfin App (preview)"),
         ("say", "Add a drift monitor"), ("say", "Register it as a data product"),
         ("done", "Build the pipeline (silver, gold, check)"), ("say", "More: Download a dbt project draft (a draft)")]
     verify = acts[1]
     assert verify["tool"] == "verify_build" and verify["who"] == "thinker" and verify["why"] == ac.WHY["verify"]
     assert verify["arguments"]["items"] == {"semantic_model": "shop_model", "pipeline": "pipeline_shop"}
-    assert acts[3]["tool"] == "create_report" and acts[3]["arguments"]["dry_run"] is True and acts[3]["name"] == "shop_model_report"
-    assert acts[8]["say"] == "Build the pipeline (silver, gold, check): already built (pipeline_shop)." and "tool" not in acts[8]
+    assert acts[4]["tool"] == "create_report" and acts[4]["arguments"]["dry_run"] is True and acts[4]["name"] == "shop_model_report"
+    assert acts[3]["say"].startswith("Schedule pipeline_shop every day at 06:00")      # OPS1: a dry run first, in the chat
+    assert acts[9]["say"] == "Build the pipeline (silver, gold, check): already built (pipeline_shop)." and "tool" not in acts[9]
     assert all(a.get("why") for a in acts if a["kind"] in ("call", "say", "dry_run")) and all("tool" not in a for a in acts if a["kind"] == "say")
     assert nxt.steps("create_semantic_model", call, answer) == []           # no second list of other suggestions beside them
 
@@ -323,7 +324,7 @@ def test_an_ontology_with_most_entities_keyless_is_gated_the_same_way(sap):
     assert [a["label"] for a in acts] == ["Give the keys first", "Create anyway"] and note == gate["said"]
 
 
-def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch):
+def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch, no_live_model, no_workspace_items):
     monkeypatch.setattr(server, "_source_inputs", lambda workspace, source, schema, keys, confirmed, ctx: (
         sap, {**INFO, "schema": "dbo", "item_kind": "Lakehouse"}))
     monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})
@@ -390,11 +391,12 @@ def test_the_card_in_a_browser_after_a_create_and_at_a_gated_dry_run(tmp_path, s
     assert out["errors"] == []
     c = out["created"]
     assert c["verdict"] == "Created in Fabric." and c["primary"] == 0 and c["nextHeading"] == 0 and c["overflow"] is False
-    assert c["buttons"] == ["Open shop_model in Fabric", "Verify what was built", "Refresh the model once", "Create a report on it (shop_model_report)",
+    assert c["buttons"] == ["Open shop_model in Fabric", "Verify what was built", "Refresh the model once", "Keep it running and fresh",
+                            "Create a report on it (shop_model_report)",
                             "Create a data agent (experimental)", "A Rayfin App (preview)", "Add a drift monitor",
                             "Register it as a data product", "More: Download a dbt project draft (a draft)"]
     assert c["reasons"][1] == "Thinker: " + ac.WHY["verify"] and c["reasons"][2] == "Builder: " + ac.WHY["refresh"]
-    assert c["reasons"][7] == "Onto: " + ac.WHY["data_product"] and all(c["reasons"][1:])
+    assert c["reasons"][8] == "Onto: " + ac.WHY["data_product"] and all(c["reasons"][1:])
     assert c["done"] == ["Build the pipeline (silver, gold, check): already built (pipeline_shop)."] and c["groups"] == ["Next steps, in order", "Already built"]
     assert [x["name"] for x in c["verifyCalls"]] == ["verify_build"]
     assert c["verifyCalls"][0]["arguments"]["items"] == {"semantic_model": "shop_model", "pipeline": "pipeline_shop"}

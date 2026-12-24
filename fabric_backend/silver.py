@@ -48,7 +48,7 @@ import re
 
 from . import notebook as _nb
 from .codegen import comment as _comment, py_literal as _py_literal
-from .infer import Plan, PlanInputError, RULES, _norm
+from .infer import CROSS_RULES, Plan, PlanInputError, RULES, _norm
 
 QUARANTINE = "krusgraph_quarantine"
 ORDER_NAMES = ("updatedat", "lastupdated", "lastupdate", "updateddate", "modifiedat", "modified", "lastmodified", "modifieddate",
@@ -140,7 +140,7 @@ def dedupe_note(s: dict) -> str:
 def _rule_text(rule: str | None) -> str:
     if not rule:
         return ""
-    return RULES.get(rule, rule).split(";")[0].split(" — ")[0]
+    return (RULES.get(rule) or CROSS_RULES.get(rule, rule)).split(";")[0].split(" — ")[0]
 
 
 def _order_column(table, given: str | None) -> tuple[str | None, str]:
@@ -262,6 +262,9 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
             "personal": personal, "mask_personal_data": not show_personal_data,
             "not_checked": [{"table": a["table"], "column": a["column"], "why": "ambiguous: it could point at " + " or ".join(a["candidates"])}
                             for a in plan.ambiguous if a["table"] in chosen]}
+    from . import guid_columns as _guids                               # GUID1: only with KRUSGRAPH_GUID1 on and such a column
+    if _guids.on() and _guids.found(plan):
+        out["guid_columns"] = _guids.found(plan)
     return apply_changes(out, changes) if changes else out
 
 
@@ -1102,11 +1105,15 @@ def cells(s: dict) -> list[tuple[str, str]]:
     out.append(("parameters", params))
     if drift:                                                            # n200: before anything is written
         out.append(("code", _health.drift_cell(drift, f"{src['item'] or 'the lakehouse'}.{src['schema']}")))
+    setup_index = len(out)
     out += [("code", setup.strip("\n"))] + ([("code", _decisions_cell(s))] if fixed else [])
     out += [("code", _table_cell(t)) for t in s["tables"]]
     out.append(("code", FINISH.format(quarantine=_py(QUARANTINE)).strip("\n")))
     if fixed:                                                            # n155: the counts per fix, after the run
         out.append(("code", _fix_counts_cell(s)))
+    if s.get("guid_columns"):                                            # GUID1: uniqueidentifier columns read as text
+        from . import guid_columns as _guids
+        out = _guids.silver_cells(out, s["guid_columns"], setup_index)
     return out
 
 

@@ -156,6 +156,18 @@ def answer(text, keep_tool=_keep, environ=None):
     return json.dumps(body, indent=2, ensure_ascii=False, default=str)
 
 
+def without_row_values(text, keep_tool=_keep):
+    """An answer as KRUSGRAPH_NO_ROW_VALUES=1 gives it, whatever the settings (MCPRO1: the read-only address, /mcp/read,
+    gives every answer this way): unchanged when it is not JSON."""
+    if not isinstance(text, str):
+        return text
+    try:
+        body = json.loads(text)
+    except ValueError:
+        return text
+    return json.dumps(_walk(body, True, keep_tool), indent=2, ensure_ascii=False, default=str)
+
+
 def guard(fn, name: str, annotations=None, keep_tool=_keep):
     """Around a tool function: a refusal when its setting is on at call time, else the answer under the switches."""
     @functools.wraps(fn)

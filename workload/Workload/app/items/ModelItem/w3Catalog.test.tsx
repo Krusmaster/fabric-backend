@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// W3 (Gustav's run of 23 November 2026 in a real tenant): the catalog step's layout and its finish.
+// W3 (the founder's run of 23 November 2026 in a real tenant): the catalog step's layout and its finish.
 // - Before: "Prepare again" at the top, and "I checked the changes above" with "Write N changes as me" far below the
 //   handover files, the button grey until the box was ticked. Now the box and Write sit right under Prepare again, after a
 //   short summary and a link "See the N changes" to the list (which stays where it was); while Write cannot be used the

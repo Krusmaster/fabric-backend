@@ -49,8 +49,7 @@ const exe = process.argv[3];
       r['after-' + c] = await state();
       await copyIn('#' + c, c);
     }
-    await page.evaluate(() => { document.getElementById('it-admin').open = true; });
-    await copyIn('#it-admin', 'IT');
+    await copyIn('#organisation', 'IT');                             // ONB1: the consent link and the e-mail are steps 1 and 2 at the top
     // n206: the hub left the home page (its node was n91's link to /start); the home page has no chooser of its own
     await open(page, base + '/');
     r.homeHubs = await page.evaluate(() => document.querySelectorAll('.hub').length);

@@ -64,6 +64,7 @@ def test_missing_consent_capacity_and_lakehouse_are_each_named(monkeypatch):
     c = _by_id(W.run_selfcheck(W.selfcheck_request({"workspace": WS})))
     assert c["consent"]["state"] == "missing" and "Item.Read.All" in c["consent"]["words"]
     assert c["capacity"]["state"] == "missing" and "Pro alone" in c["capacity"]["words"]
+    assert "Workspace settings → Workspace type → Edit" in c["capacity"]["words"]       # AUTO3: Learn's path
     assert c["lakehouse"]["state"] == "missing"
 
 

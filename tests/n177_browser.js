@@ -65,7 +65,7 @@ async function site(base) {
         const det = box.querySelector('details.off-words');
         const mid = (r) => (r.top + r.bottom) / 2;
         return {
-          ways: ways.map((a) => ({ href: a.getAttribute('href'), name: a.querySelector('.off-way-n').textContent, data: a.querySelector('.off-way-data').textContent })),
+          ways: ways.map((a) => ({ href: a.getAttribute('href'), name: a.querySelector('.off-way-n').textContent, data: a.querySelector('.off-way-data') ? 'present' : '' })),
           words: [...box.querySelectorAll('.off-words-l li')].map((li) => ({ text: li.textContent, href: li.querySelector('a').getAttribute('href') })),
           built: [...box.querySelectorAll('.off-built li')].map((li) => li.firstChild.textContent.trim()),   // n224: the item, without its status
           // n183: ways in -> tables -> engine -> built
@@ -140,8 +140,18 @@ async function site(base) {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } }); watch(page, 'check');
     await open(page, base + '/check?example=sample');
+    // FLAKE1: wait for the state the checks read, not for 800 ms. The suggestion line is drawn while the run is still
+    // under way; the interface label comes with draw() (domainsOn), and then the page scrolls the result into view
+    // smoothly. Before that scroll ends the map sits below the 1000 px viewport, where elementFromPoint finds nothing
+    // (CI shard 2, PR #503: hitUnder false). So: the run is done (html[data-check=done], set after draw and the scroll
+    // call), and the page has stopped scrolling (scrollY the same for ten frames in a row).
     await page.waitForSelector('#check-map svg .m-sug', { timeout: 120000 });
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => document.documentElement.dataset.check === 'done', null, { timeout: 120000 });
+    await page.evaluate(() => new Promise((done) => {
+      let last = -1, same = 0;
+      const tick = () => { if (scrollY === last) same++; else { same = 0; last = scrollY; } if (same >= 10) done(); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
     out.map = await page.evaluate(() => {
       const at = {};
       document.querySelectorAll('#check-map svg [data-table]').forEach((g) => {
@@ -157,7 +167,7 @@ async function site(base) {
       return { orderItemsProducts: d('order_items', 'products'), median: all[Math.floor(all.length / 2)],
                labels: [...document.querySelectorAll('#check-map .m-iface .m-rule')].map((t) => t.textContent),
                title: (sug.querySelector('title') || {}).textContent || '', hitUnder: !!(under && under.closest('.m-sug')),
-               hitEvents: getComputedStyle(hit).pointerEvents };
+               hitEvents: getComputedStyle(hit).pointerEvents, hitAt: [Math.round(x), Math.round(y), innerWidth, innerHeight] };
     });
     await page.close();
   }

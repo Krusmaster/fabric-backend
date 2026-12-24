@@ -31,7 +31,8 @@ Optional, the data architecture skill (no second server), inside Claude Code:
 
 ## Claude (claude.ai and the desktop app)
 
-Not a terminal step: the user does it. + → Plugins → Add → Add custom connector, name `Krusgraph`, URL `https://krusgraph.com/mcp/connect`, keep "Register
+Not a terminal step: the user does it. The easiest way: open Krusgraph's listing in Claude's connector directory (https://claude.ai/directory/connectors/krusgraph), a community connector,
+choose Connect and sign in with Microsoft; the listing's server address is `https://krusgraph.com/mcp`. Or as a custom connector: + → Plugins → Add → Add custom connector, name `Krusgraph`, URL `https://krusgraph.com/mcp/connect`, keep "Register
 automatically" selected, then connect and sign in with Microsoft. With pictures: https://krusgraph.com/start#claude
 
 ## Cursor
@@ -71,6 +72,14 @@ Then *MCP: List Servers* → `krusgraph` → Start, and sign in.
 ## Lovable
 
 Not a terminal step: in Lovable, Connectors → Custom MCP, paste `https://krusgraph.com/mcp/connect`, then Add & authorize and sign in.
+
+## Microsoft Copilot Studio
+
+Not a terminal step, and not tried end to end yet: the steps follow Microsoft Learn. In the agent (generative
+orchestration on): Tools → Add a tool → New tool → Model Context Protocol. Server URL `https://krusgraph.com/mcp/connect`,
+authentication OAuth 2.0 with the type Dynamic discovery (no client ID or secret), then Create, Create a new
+connection, Add to agent, and sign in with Microsoft. For the agent's users, choose user authentication so each signs
+in with their own account. Licences, publishing and troubleshooting: https://krusgraph.com/docs/get-started/krusgraph-in-copilot-studio
 
 ## Any other agent
 

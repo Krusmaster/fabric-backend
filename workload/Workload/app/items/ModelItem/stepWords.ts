@@ -4,6 +4,7 @@
  * switch the view (Learn, publishing requirements for items, 3.1), so this lives in the canvas. Pure, no React.
  */
 import type { ModelView } from "./ModelItemDefinition";
+import { findingsHint } from "./findingWords";
 
 export interface FlowStep {
   view: ModelView;
@@ -34,7 +35,7 @@ const ORDER: { view: ModelView; label: string; part?: ReviewPart; also?: ModelVi
   { view: "review", label: STEP_WORDS[1], part: "map" },
   { view: "review", label: STEP_WORDS[2], part: "decide" },
   { view: "preview", label: STEP_WORDS[3], also: ["outputs"] },
-  { view: "result", label: STEP_WORDS[4], also: ["product"] },
+  { view: "result", label: STEP_WORDS[4], also: ["product", "lifecycle"] },
 ];
 
 /**
@@ -47,7 +48,7 @@ export const PIPELINE_PARTS = ["silver_notebook", "gold_views"] as const;
 /**
  * U1 (backlog U-01, docs/WORKLOAD-UX-DESIGN.md 4.4): THE SUGGESTED SET, the outputs a new Model item starts with ticked,
  * so a first user goes from the review straight to a dry run of everything and Create. The design's set: every output
- * but the App (Rayfin, preview). Gustav decides which outputs are in it; this one list is the place to change it
+ * but the App (Rayfin, preview). The founder decides which outputs are in it; this one list is the place to change it
  * (buildWords.choicesFor reads it, and the dry run's summary card says "The suggested set" when the ticks equal it).
  * The safety defaults are not part of it and stay as they are: nothing is scheduled or published unless ticked (Schedule
  * off, the agent an unpublished draft: jobsWords.DEFAULT_JOBS, NO_AGENT), and the pipeline's Run once is on, as ED2 set it.
@@ -105,7 +106,13 @@ export function acceptLabel(n: number): string {
  * Decide: Accept all that passed, which also starts the dry run, so the default path is no longer than before (Find keys,
  * Next: Decide, Accept, Create); when something failed and waits, Review the ones that failed comes first.
  */
-export function reviewFoot(part: ReviewPart, r: { checked: number; toAccept: number; failedOpen: number }): Foot {
+export function reviewFoot(part: ReviewPart, r: { checked: number; toAccept: number; failedOpen: number; findingsOpen?: number }): Foot {
+  const foot = reviewFootOf(part, r);
+  // SR6a: on Decide, the SAP findings still to decide are named in the hint; they never change the primary
+  return part === "decide" && r.findingsOpen ? { ...foot, hint: foot.hint + findingsHint(r.findingsOpen) } : foot;
+}
+
+function reviewFootOf(part: ReviewPart, r: { checked: number; toAccept: number; failedOpen: number }): Foot {
   const check: FootChoice = { act: "check", label: "Check against the rows" };
   const dryRun: FootChoice = { act: "dry_run", label: "Next: Dry run" };
   const accept: FootChoice = { act: "accept", label: acceptLabel(r.toAccept) };

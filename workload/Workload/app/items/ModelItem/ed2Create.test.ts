@@ -1,4 +1,4 @@
-// ED2: Gustav's editor test of 21 November 2026, part 2. The build order, the dry run's blocker, Fix and finish, the
+// ED2: the founder's editor test of 21 November 2026, part 2. The build order, the dry run's blocker, Fix and finish, the
 // same error once, the freshest review, this build's items and earlier builds, one owner and one plan sentence.
 import { describe, expect, it } from "vitest";
 import {

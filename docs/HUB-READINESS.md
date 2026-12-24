@@ -22,6 +22,17 @@ submitted (no reference number; stage and contents **Unverified**). None of this
 "no `Krusgraph.*` name registered" blocker in the summary below no longer holds; the others do. The ordered list of what
 is left: `docs/PUBLISHING-READINESS.md`, **Next steps to Preview**.
 
+**Update, 9 December 2026 (round TR1).** With the facts the attestation states since round AT1: the Marketplace SaaS
+offer `krusgraph` has been live since 8 December 2026 (transactable, Team and Business plans, each with a one-month free
+trial, auto activation; listing in `fabric_backend/offering.py`, `MARKETPLACE_LISTING_URL`); publisher verification of
+the workload's Entra app is done, and whether the app's name matches the workload is still to be confirmed; a written
+BCDR plan exists (`docs/BCDR.md`, not rehearsed); `Krusgraph.Modeler` 1.0.1987 is published to selected pilot tenants
+and to Microsoft's Fabric test tenant; the hosted attestation no longer says Draft. So the summary's hard blockers on
+the offer, the hosted attestation, the name and the app's verification no longer hold as written. Left before a Preview
+listing: the license link to the offer in a newly built and uploaded package (1.3.1, 1.3.2), the app's name (4.1.4),
+the validator run with the Preview stage from a second tenant, and Microsoft's Preview review. The rows below that this
+changes carry a note; the current status per requirement stays `docs/PUBLISHING-READINESS.md`.
+
 ## How this was researched
 
 - Microsoft's pages were read on learn.microsoft.com on **9 November 2026** (reachable from this environment, as for
@@ -75,16 +86,16 @@ for the terms in its specification (pre-check below).
 | 1.1 | Value to customers | required | met (draft) | Attestation; Hub description outdated (F7) |
 | 1.2.1 | Terms of use link, HTTPS, 200–399 | required | met (offline) | `Product.json` `supportLink.terms.url` = https://krusgraph.com/terms; the page says "Preview terms"; reachability in CI |
 | 1.2.2 | Privacy policy link | required | met (offline) | https://krusgraph.com/privacy; reachability in CI |
-| 1.3.1 | Marketplace offer published; license URL on azuremarketplace / appsource / marketplace.microsoft.com | required | **not met** | `supportLink.license.url` is the GitHub LICENSE; no live offer (only a DEV offer is planned, which must never go live, `docs/MARKETPLACE-SETUP.md` §5) |
+| 1.3.1 | Marketplace offer published; license URL on azuremarketplace / appsource / marketplace.microsoft.com | required | **not met** | `supportLink.license.url` is the GitHub LICENSE; no live offer (only a DEV offer is planned, which must never go live, `docs/MARKETPLACE-SETUP.md` §5). *9 Dec 2026: the production offer is live since 8 Dec 2026; the license link follows with a build with `--offer-url`* |
 | 1.3.2 | Offer link in workload page correct | required | **not met** | as 1.3.1 |
 | 1.3.3 | Publisher name clear | required | **not met** | `productDetail.publisher` = "Krusgraph (development build)" (F2) |
-| 1.3.4 | Publisher name aligned with Marketplace | required | **not met** | No offer; the verified publisher is "Kruse Consulting AB" (`docs/SCOPES.md`) |
-| 1.4.1 | Attestation link; document follows the template, contains the workload name | required | **not met** | `supportLink.certification.url` = https://krusgraph.com/it, which is not the attestation (F3); draft in `docs/HUB-ATTESTATION.md` |
+| 1.3.4 | Publisher name aligned with Marketplace | required | **not met** | No offer; the verified publisher is "Kruse Consulting AB" (`docs/SCOPES.md`). *9 Dec 2026: the live offer is published by Kruse Consulting AB* |
+| 1.4.1 | Attestation link; document follows the template, contains the workload name | required | **not met** | `supportLink.certification.url` = https://krusgraph.com/it, which is not the attestation (F3); draft in `docs/HUB-ATTESTATION.md`. *The link is now /workload/attestation (`build_package.py` `ATTESTATION_URL`); no longer a draft since 9 Dec 2026* |
 | 1.4.2 | Getting started material exists | required | met (manifest) | `homePage.learningMaterials` → https://krusgraph.com/docs; content manual |
 | 1.4.3 | "At a glance" image or video | required | met (manifest) | `slideMedia` = `Workload_Hub_SlideMedia_1.png` (985×552); content manual |
 | 1.4.4 | Learning material on static pages | required | unknown | /docs is a server-rendered page; manual |
 | 1.4.5 | Documentation link | required | met (offline) | https://krusgraph.com/docs |
-| 2.1.1 | Verified Microsoft Entra app id | required | **not met** | Workload app "Krusgraph workload (dev)" `853a0cf0-…` has no publisher verification recorded; the MCP app "Krusgraph" is verified (`docs/SCOPES.md`) (F1) |
+| 2.1.1 | Verified Microsoft Entra app id | required | **not met** | Workload app "Krusgraph workload (dev)" `853a0cf0-…` has no publisher verification recorded; the MCP app "Krusgraph" is verified (`docs/SCOPES.md`) (F1). *9 Dec 2026: publisher verification of the workload app done; its name matching the workload (4.1.4) still to confirm* |
 | 2.1.2 | Static dependency on `Fabric.Extend`, user consent | required | met (dev app) | `CreateDevAADApp.ps1` adds it; admin consent given in the founder's tenant. Consent in other tenants untested (F5) |
 | 2.1.3 | Redirect URL lands in Fabric; `/close` only `window.close()` | required | met / unknown | `/close` as in 1a; SPA vs Web unconfirmed |
 | 2.1.4 | Scopes kept to a limit | optional | met | `Item.ReadWrite.All` or per-type `*.ReadWrite.All`; no Execute (`docs/WORKLOAD-DEV.md`, Hosted step 7) |
@@ -92,7 +103,7 @@ for the terms in its specification (pre-check below).
 | 2.3 | Entra Conditional Access | required | **unknown** | Not tested; SDK says CA handling not yet available [S5] (F6) |
 | 2.4 | Monitoring and diagnostic, 30 days, activity id | required | **not met** | Retention is a setting (30–730), 30 days live still to confirm; an own correlation id per request is logged and shown in the editor since WB8 (F9), not yet seen live, and whether it counts as the activity id is **Unverified** |
 | 2.5 | B2B | optional | unknown | Not tested |
-| 2.6 | BCDR | optional | not met | No written plan |
+| 2.6 | BCDR | optional | not met | No written plan. *Since 4 Dec 2026: written, `docs/BCDR.md`, not rehearsed* |
 | 2.7 | Performance | required | met (draft) | Internal monitoring only; load time not measured |
 | 2.8 | Presence | required | met (draft) | Azure Sweden Central, public cloud |
 | 2.9 | Accessibility | required | met (draft), limitations | No audit; List view, keyboard on the flow |
@@ -270,11 +281,13 @@ claim table's.
 ## 5. The top five gaps
 
 1. **No live Marketplace offer** (1.3.1, 1.3.2, 1.3.4): the first hard blocker, and the slowest (enrolment, profiles,
-   certification with no documented time).
+   certification with no documented time). *Live since 8 December 2026; the license link in the package is left.*
 2. **Workload Entra app not verified and named "(dev)"** (2.1.1, 4.1.4), and no `Krusgraph.*` name registered: the
-   listing package does not exist yet (F1).
+   listing package does not exist yet (F1). *Name registered 3 December 2026; publisher verification done by 9
+   December 2026; the app's name matching the workload still to confirm.*
 3. **Attestation not hosted, and the manifest points to /it** (1.4.1, and every attestation-checked requirement), with
-   no independent security or privacy review behind sections 4.1 and 4.2 (F3, F12).
+   no independent security or privacy review behind sections 4.1 and 4.2 (F3, F12). *Hosted at /workload/attestation,
+   no longer a draft since 9 December 2026; the 4.1 and 4.2 variances remain.*
 4. **Manifest assets and texts the validator fails**: product icon and favicon 256×257, same active icon, publisher
    "Krusgraph (development build)", outdated description (F2, F4, F7). *Done in n175* (64 px icon, 32 px favicon, a
    distinct active icon, publisher Kruse Consulting AB, the description of every output); the pre-check now has 2 of

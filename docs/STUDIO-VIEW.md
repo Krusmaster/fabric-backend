@@ -1,0 +1,270 @@
+# The studio view (experimental)
+
+Status: **experimental**, off by default and not linked from any page. No customer measurements exist for any part of it.
+
+The studio view shows all the steps of one data product at once, as a numbered list of seven stages: Source, Plan,
+Decisions, Dry runs, Built items, Read-back and Lineage. Each stage shows its state in words, a line of counts and the
+one next step. It adds no rules and no numbers of its own: every word, count and step comes from one JSON file, the
+studio state (`fabric_backend/studio_state.py`), which the server assembles from answers the engines already gave.
+
+## The studio state, version 2 (built, experimental)
+
+Round VL4a, 14 December 2026. `studio_state.build(..., version=2)` keeps every section of version 1 as it is and adds:
+
+| Section | What it holds | From |
+| --- | --- | --- |
+| `stages` | Seven entries: the state (`status` and its word), a line of counts, and `next` (an action from a closed list, a label, whether it writes) or no next step and why | Fixed rules over the other sections |
+| `built` | Per item Create made: the kind, the name, the Fabric type, the portal path | What Create answered |
+| `verify` | Per item: read back as the dry run, differs (with what differs), or not checked (with why). Checked by rules, not by AI | `verify_build`'s lines |
+| `drift` | Tables, columns, types, keys and links that changed since the plan, and the link checks that no longer hold | The review file's comparison with the previous one |
+| `source_plan` | Per object: landed, partial (missing columns named) or missing; per requirement: ready, blocked, not counted or a question | The source plan (IN2, IN3) |
+| `graph.nodes[].key.counted`, `rule_words`, `personal` | A key's counted rows, distinct values and empty values; each key's and link's rule in words; the columns that look like personal data, by name and rule, never with a value | The review file, the engine's rule texts, the personal-data rules |
+| `dry_runs[].ref` | A reference and a digest of an item's definition, in place of the text | The session's dry run |
+
+Version 1 stays the default and its output has not changed; a version 1 file still reads.
+
+The states a stage can have: Not started, Proposed (not counted), Checked, Failed, Waits for you, Dry run ready, Built,
+Read back as the dry run, Differs, Needs a permission, Started. A failed or differing stage always says why; a state
+without a reason is refused when the state is built.
+
+What is honest about it:
+
+- `verify_build` does not read a data agent back today, so a built data agent's read-back says "not checked" with that
+  reason. The silver and gold notebooks are read back with the pipeline that writes them.
+- The dry run's difference is the action per item and the lines `verify_build` found different, not a line-by-line diff.
+- Lineage and the source plan are shown when they are given; `/app` does not read either yet.
+
+## The read endpoint (built, experimental, off by default)
+
+Round VL4b, 14 December 2026. `POST /app/api/studio` answers the studio state of what the signed-in session already
+holds. It exists only while `KRUSGRAPH_STUDIO_VIEW` is `1`, `true`, `yes` or `on` (read on every request) and `/app` itself
+is open; otherwise it is the site's ordinary 404 for every method, and the site serves the same bytes as without it.
+
+| Action | What it answers |
+| --- | --- |
+| `{"action": "state", "product"?, "since"?}` | The studio state, version 2; `{"unchanged": true, "state_id"}` when `since` is the state now. `product` is a data product the caretaker found in this session |
+| `{"action": "definition", "ref", "state_id"}` | The definition text a dry-run card of the current state refers to |
+
+The locks are `/app`'s, in the same order: allow-listed tenants and Entra sign-in, this site's Origin and JSON only, a
+session, a rate limit per person, `no-store` and `noindex` on every answer.
+
+Where the state comes from, and what it does not do:
+
+- From memory only: the review file of the session's last Check (kept while the switch is on), or of its last dry run,
+  with the decisions the guided path recorded; the dry run's cards; the items Create made; the last read-back; for a data
+  product the caretaker found, the Krusgraph item's review and outputs as the caretaker read them.
+- Asking for the state runs no count, no query and no Fabric call, and writes nothing. It is rebuilt on every request
+  and stored nowhere; it ends with the session (at most an hour). Several replicas do not share sessions.
+- No table row is in the state. Columns that look like personal data are named with their rule, never with a value.
+- Before a Check or a dry run in the session, every stage is "Not started".
+
+## The view, read-only (built, experimental, off by default)
+
+Round VL4c, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on, the `/app` page gains a **Chat | Map** control. The
+chat stays the default view; the map is a second view of the same session, beside it.
+
+- **The list is the page.** The seven stages are one numbered list in the order of the journey. Each stage is a button
+  that opens its evidence: the tables read and the personal-data columns by name; the keys and links with their rule
+  and what was counted; what waits for a decision; what a Create would do, with the definition on request; what was
+  built, with a link to it in Fabric; what was read back; the lineage when it was read. From 900 px wide the same list
+  is laid out as a map; **As list** keeps the list on a wide screen (remembered in this browser only).
+- **Read-only.** Every button on the map reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. A
+  stage's next step is shown as words ("Next step, in the chat: Count again"); the steps themselves stay in the chat.
+  The map has no buttons that write and no drawn graph of tables.
+- **Accessible.** Each stage is announced with its number, name, state in words and counts; the marks are hidden from
+  screen readers; Enter or Space opens a stage, Escape closes it and returns focus; one polite live region says what
+  changed after Read again, and nothing when nothing changed. Targets are at least 44 px high; nothing scrolls sideways
+  at 320 px. Checked with axe-core in Chromium on every node state, with the evidence closed and open, at 1280 and
+  390 px, light and dark. A pass with a screen reader by a person has not been done yet.
+- **Names are text.** Names from a schema are drawn as text, never as markup. The Content-Security-Policy is unchanged:
+  the view's two files are served from this site (`/static/studio/`), and only while the switch is on.
+- **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
+  before, with one sentence saying so.
+
+Not in the view: the next-step buttons (round VL4d, planned, no date).
+
+## Preview answers and lineage in the view (built, experimental, off by default)
+
+Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_STUDIO_VIEW` is on.
+
+- **Preview answers.** `/app`'s dry run asks the semantic model's dry run for its preview answers (round VL3, strict
+  mode: counts and sums on the rows as they are now, read with the person's own sign-in; never on a Create). The view
+  keeps one number per measure with its row count, the relationship path with each step's rule, and the fan-out
+  verdict, and shows them under the Dry runs stage. **Numbers only:** the top groups and their labels are dropped
+  before anything is kept, so no value a row holds is in the state. A personal-data column is never summed or grouped
+  by (VL3's rules); the columns left out are named with their rule. A preview answer is not a forecast and not what
+  the model answers after a refresh.
+- **Lineage.** The Lineage stage has one button, **Read lineage**, the view's only button that calls Fabric. It runs
+  the lineage tool with the person's own sign-in: it reads the source's table list and which items in the workspace
+  (APIs for GraphQL, semantic models, views, data agents) build on them, and writes nothing. The answer is kept in the
+  session's memory as names only (no item id) and drawn as a nested list: each item and the tables it builds on, the
+  tables nothing uses, and how many items could not be read. An error is shown as a failed stage with its reason.
+  Every other next step stays in the chat.
+
+With the switch off, `/app`'s dry run sends the same request as before, the workload API ignores a `preview` key as
+before, and `{action: "lineage"}` is the site's 404 like the rest of the route.
+
+## The API for GraphQL and the ontology in `/app`'s build (built, experimental, off by default)
+
+Round VL4e, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on, `/app`'s build offers two more items after the six it
+builds today: an **API for GraphQL** (`<source>_api`, made by `create_backend`) and an **ontology**
+(`<source>_ontology`, made by `create_ontology`), through the Fabric workload's build, which already knows both. Nothing
+else changes:
+
+- **Dry run first.** Both show in the dry run with their definition (the API's schema summary, the ontology's parts),
+  and the dry run writes nothing.
+- **The person approves.** Create's confirm dialog lists every item by name, the two new ones included; the confirm is
+  every name the dry run would write, or nothing. Each item is then one background operation, as for the six.
+- **Steps, not done.** The API's two manual steps in the Fabric portal (Introspection, if an app reads the schema; who
+  may run queries) are shown as steps after Create.
+- **Permissions.** The ontology needs Item.ReadWrite.All. Without it the dry run says so as kind `consent`, and Create
+  writes nothing for it.
+- **Read back.** verify_build reads both back. An ontology whose graph is not built yet is said as differing, with
+  "Build the ontology's graph" as its fix.
+
+With the switch off, `/app` offers the same six items as before and no request reaches an API for GraphQL or an
+ontology.
+
+## The Source stage with a requirements list (built, experimental, off by default)
+
+Round VL4h, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on and the session has checked a source, the Source
+stage's evidence has a box: **Requirements list, one per line**, and **Read the list**. It is the one place the view
+takes free text.
+
+- **Read by rules.** The list is read by the source plan (`source_plan.build`, the function `requirements_draft` calls,
+  with its fixed word lists and the SAP pack), against the names of the tables the session's plan holds. No AI model,
+  no row read, no Fabric call, nothing written; the answer is kept in the session's memory for the next state. At most
+  3,000 characters.
+- **What it shows.** Each requirement as it was read and the objects it needs; each object landed, partial (with the
+  missing columns) or missing; the open questions (SAP ECC or SAP S/4HANA, tables or CDS views); and the Source stage
+  as failed, with the missing objects named, until they have landed. The requirements are not counted against the rows
+  here: `requirements_draft` in an MCP client does that.
+- **SAP order-to-cash only.** The word lists cover SAP order-to-cash. A requirement outside it gets a question, never
+  an invented object, and the stage says so.
+- **Landing drafts as text.** IN5's drafts for what has not landed (a table list and the checklist for an SAP
+  Datasphere replication flow) are shown as text to copy. They are drafts, not run: the view has no button that runs
+  them, and a person runs each step with their own sign-in.
+
+With the switch off, `{action: "requirements"}` is the site's 404 like the rest of the route.
+
+## The split view and what was counted (built, experimental, off by default)
+
+Round VL6, 15 December 2026. A second switch, `KRUSGRAPH_STUDIO_SPLIT`, takes effect only while
+`KRUSGRAPH_STUDIO_VIEW` is on as well. With both on:
+
+- **Chat left, map right, from 1100 px wide.** The guided chat is the left column and the map the right one, both
+  shown; each column fills the window below the site's header and scrolls on its own, and the chat's buttons stay at
+  the bottom of its column. Below 1100 px the **Chat | Map** control stays as it was; with the agent pane on as well it
+  is one control of three, **Guided path | Ask the data agent | Map**, and the chat column's own two tabs are shown
+  only in the split view.
+- **The map follows the chat.** After every step the chat takes (a new entry in its conversation), the map reads its
+  state again. Reading the state runs no count and no Fabric call, as before.
+- **What was counted.** At the top of the map: keys and links that hold out of those counted, how many fail, have no
+  rows or were not counted, and each key and link that fails or was not counted, with the rule that produced it (K0-K6,
+  R0-R6 or SAP pack) and what was counted. Every key and link is behind a disclosure. With joins the SAP pack lists with a
+  condition, the links are said in two parts in the Plan stage's words ("Links in the plan: 23 of 24 hold, 1 fails.
+  Joins the SAP pack lists with a condition: 9 of 10 hold, 1 has no rows to check."; `checks.link_parts`, APFIX1). The numbers are the chat's Check
+  as the studio state holds it; the view adds no count. A row that changed since the last read is marked (without an
+  animation when the system asks for reduced motion), and the polite live region says the new totals. The whole box is
+  a disclosure: open while a key or link fails or was not counted, closed when every one holds, with the totals in its
+  summary line. If the person opens or closes it, that choice stays until the verdict changes.
+- **The chat's log is a list.** While the split or the agent pane is on, the chat's log keeps its polite live region
+  but loses `role="log"`, so assistive technology reads its entries as list items (axe-core's `listitem` rule). With
+  the switches off the page is unchanged.
+
+With `KRUSGRAPH_STUDIO_SPLIT` off, the page with the view on is byte for byte what it was in round VL5.
+
+## The agent pane (built, experimental, off by default; the live call is to confirm)
+
+Round VL6, 15 December 2026. While `KRUSGRAPH_AGENT_PANE` is on, the chat column of `/app` has two tabs: **Guided path**
+(the chat as it is) and **Ask the data agent**. The pane takes a free-text question for a Fabric data agent in the
+workspace the guided path chose. It calls the Fabric data agent's API (experimental): the question goes to the data
+agent in the person's own workspace with a token from the on-behalf-of exchange of their own sign-in, and the answer
+shown is the data agent's own text. Krusgraph hosts no model and sends the question to no other AI service. Neither
+the question nor the answer is kept or written to a log line.
+
+- **Only asks and reads.** The pane sends two actions to `POST /app/api/agent`: `agents` (the data agents in the
+  chosen workspace) and `ask`. The server's client can send exactly three requests and refuses any other before it
+  leaves the process: the workspace list, the workspace's items of type `DataAgent`, and the data agent's MCP endpoint
+  with the MCP methods `initialize`, `notifications/initialized`, `tools/list` and `tools/call`. Creating, changing or
+  publishing a data agent stays in the guided path: `create_data_agent`, through the dry run, a confirm and Create.
+- **Who answered.** Each answer says which data agent answered, in which workspace, and that it ran with the person's
+  own sign-in. Only a data agent listed in the chosen workspace is asked.
+- **No data agent yet.** The pane says so and offers **Go to the dry run in the guided path**, which moves the focus to
+  the chat's dry-run button. It sends no request and does not start the dry run: the person presses that button. The
+  dry run shows the data agent Krusgraph would create and writes nothing.
+- **When it fails.** A missing permission is said as kind `consent`, no access as `no_access`, an endpoint Fabric does
+  not find (for example a data agent that is not published) as `not_found`, each with a hint.
+- **Accessible.** The keyboard reaches the chat, then the pane, then the map. New answers are announced by the
+  answers' own polite live region. Targets are at least 44 px high; nothing scrolls sideways at 390 px. Checked with
+  axe-core in Chromium at 1280 px (light and dark) and 390 px. A pass with a screen reader by a person has not been done.
+
+What Microsoft documents (Learn, "Data agent as Model Context Protocol server", updated 4 September 2026,
+<https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server>): a published data agent is an MCP server
+with one tool at `https://api.fabric.microsoft.com/v1/mcp/workspaces/{WorkspaceId}/dataagents/{DataAgentId}/agent`,
+over streamable HTTP; the client sends a bearer token requested "for the `https://api.fabric.microsoft.com/.default`
+scope", for a user or a service principal; the flow is `initialize`, `tools/list`, `tools/call`; the answer is the text
+of the tool's result; the address works only after the data agent is published. Who may ask: Learn, "Fabric data agent
+sharing and permission management" (updated 11 December 2026,
+<https://learn.microsoft.com/en-us/fabric/data-science/data-agent-sharing>): a person the data agent is shared with can
+ask its published version, and needs read access to each data source.
+
+To confirm (not documented, not tried live by us):
+
+- which delegated permission of the Fabric API the endpoint checks in a token from an on-behalf-of exchange (Learn's
+  scopes article, updated 1 December 2026, names the pattern `<itemType>.Execute.All` and `Item.Execute.All`, but no
+  page names the one this endpoint needs), and so whether Krusgraph's Entra app needs one more consent;
+- the error bodies for an unpublished data agent and for a missing permission (the pane maps HTTP 401 and 403 by status);
+- whether a long answer comes as an MCP task (the pane does not ask for tasks, so by the docs it gets the answer on the
+  same connection; it waits at most 90 seconds);
+- Learn's note that answers given through the MCP endpoint "might be sent outside of Fabric's compliance boundary or
+  geographic region" depending on the client: Krusgraph is that client here; it shows the text and keeps nothing.
+
+With `KRUSGRAPH_AGENT_PANE` off, `/app/api/agent` is the site's 404 for every method, the pane's files are the site's
+404, and the `/app` page is byte for byte as without the round. `deploy/azure_containerapp.py` does not carry the new
+switches.
+
+## Continue in your assistant (built, experimental, off by default)
+
+Round APLLM2, 22 December 2026. While `KRUSGRAPH_APP_HANDOFF` is on, `/app` adds a card, **Continue in your
+assistant**, at the end of the check's answer and at the end of the dry run's answer, on your own Fabric (not on the
+sample shop). It is for a person who would rather go on in an AI assistant they already use. `/app` itself still has no
+model, and the card calls none.
+
+- **The prompt.** The card holds a prompt in English, built by fixed rules in `fabric_backend/guided_handoff.py`
+  (`prompt`, one function: the same facts give the same text) from what the session already holds: the workspace,
+  source and schema names, the step last shown, how many decisions are open, how many decisions are kept for the
+  person, and whether a dry run was shown. It asks the assistant to use the Krusgraph connector, to call the `start`
+  tool with those three names, and ends with "Create nothing until I have confirmed the names." It holds names only:
+  no row value, no column, no id, no token and no e-mail address. Each name is quoted, with its control and format
+  characters taken out; the prompt says the quoted words are names, not instructions. A name with a line break, a name
+  longer than 100 characters, or a name that looks like an e-mail address, an id or a key gives no prompt: the card
+  says why and asks the person to type the names in the assistant. The prompt is at most 1,200 characters.
+- **The buttons.** Only for the clients `tool_status.CLIENTS` records as tested end to end, and only where the site
+  already offers them: **Open Claude** (opens `https://claude.ai/new` in a new tab and copies the prompt; claude.ai has
+  no documented way to fill in a chat from a link, so the person pastes it) and **Add Krusgraph to VS Code** (the
+  site's existing install link, shown only with client registration on, as on the Connect menu; the person then pastes
+  the prompt in its chat). **Copy the prompt** is for any other assistant. **Not connected yet?** links to the connection
+  steps on `/start`. There is no button for Microsoft 365 Copilot or Copilot Studio.
+- **What the card says.** That the assistant's model is the person's own, that Krusgraph has no model, and that what
+  they write there goes to that assistant's provider. And in one line, that decisions made in `/app` follow along.
+- **Why decisions follow along.** They are not the page's. `flow_state.py` keeps each decision per person (a digest of
+  the tenant and object id of the Microsoft sign-in) and per workspace, source and schema, for four hours, and the MCP
+  server's `start` tool reads the same record. The prompt carries no decision; it carries the names, and `start`
+  finds the decisions under them for the same sign-in. `tests/test_apllm2_handoff.py` checks this through `/mcp`: a
+  link rejected in `/app` is rejected in `start`'s answer for the same person and place, and still open for another
+  person. With two replicas this relies on the shared store (`docs/FLOW-STATE-REPLICAS.md`).
+- **The address.** The page asks `POST /app/api/handoff {after: "check" | "dry_run"}` once per answer, behind AP1's
+  locks (this site's Origin and JSON only, a session, a rate limit per person, `no-store`). The server builds the card
+  from the session's own memory and `flow_state`; the page sends no name. Nothing new is kept, and the log line says
+  only that a card was given, never a name.
+- **Accessible.** The card is drawn with text only, takes no focus from the chat's own buttons, and its buttons are
+  the chat's chips (at least 44 px high). Checked with axe-core in Chromium at 390 px (light) and 1280 px (light and
+  dark), with no sideways scroll. A pass with a screen reader by a person has not been done.
+
+Not tried live: the card has not been used with a person's own assistant on the hosted service yet. The tests use the
+synthetic SAP demo, an in-memory Fabric and a stand-in for claude.ai.
+
+With `KRUSGRAPH_APP_HANDOFF` off, `/app/api/handoff` is the site's 404 for every method, the card's files under
+`/static/handoff/` are the site's 404, a step keeps nothing for the card, and the `/app` page is byte for byte as
+without the round. `deploy/azure_containerapp.py` does not carry the switch.

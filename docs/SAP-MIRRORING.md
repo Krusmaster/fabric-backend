@@ -66,8 +66,15 @@ mirrored, with the signed-in person's own Fabric permissions.
 
 `plan_backend` and the Model item's review and check carry `landing` when the names say how the tables arrived. It is
 read from the source item's type and the table and column names only (`fabric_backend/landing.py`): no rows, no vendor
-page, no call. It is a hint that is shown, never applied (`applied: false`); the plan's keys and links are the same
+page, no call. It is a hint that is shown, not applied (`applied: false`); the plan's keys and links are the same
 without it, and the pack the plan reads is still the one the engine picks.
+
+One case is applied (round DV1, 9 December 2026): Dataverse tables landed by Link to Microsoft Fabric whose names are
+ordinary words (`account`, `contact`). The engine itself reads that landing (rule `Link to Fabric landing`: `IsDelete`
+and `SinkCreatedOn` or `SinkModifiedOn` on at least two of the matched tables and on at least half of them; see
+`docs/PACKS.md`, step 6) and reads the dynamics365 pack; `landing` then says `applied: true`, the Dataverse shape is
+marked applied, and the note says so. Every other landing stays a hint. Unit-tested on synthetic fixtures, not run on a
+real Link to Fabric landing.
 
 | Shape | Read from | Said as |
 | --- | --- | --- |
@@ -110,8 +117,8 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
 ## Other routes for SAP data into Fabric
 
 - **Open mirroring.** Learn's open mirroring partner page lists SAP extraction tools that write change data into a
-  mirrored database through open mirroring (for example dab Nexus, Simplement Roundhouse, SNP Glue, Theobald Xtract
-  Universal, ASAPIO, AecorSoft). What they create is a mirrored database, so items 1 to 4 above cover it. This page
+  mirrored database through open mirroring (for example dab Nexus, Simplement Roundhouse, SNP Glue,
+  ASAPIO, AecorSoft). What they create is a mirrored database, so items 1 to 4 above cover it. This page
   names them only as routes a customer may use; Krusgraph has no relation to any of them.
 - **The "SAP mirroring" workload in the Workload Hub.** The founder saw a workload of that name in Fabric's Workload
   Hub. Its public pages could not be identified from this session (the Fabric community site was not reachable and no
@@ -164,6 +171,27 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
 7. Choose the outputs, read the dry run (it names the target lakehouse and how the mirror is read), then Create.
 
 ## Trying it without SAP
+
+**Open mirroring with the synthetic SAP tables (round TB2).** `fabric-backend sap-demo mirror` writes the 17 tables of
+the SAP demo (every value made up) in the open mirroring landing-zone format, `_metadata.json` with the SAP pack's
+`keyColumns` and sequentially numbered data files, with one change file each for `KNA1` and `VBAK`; with
+`--landing-zone <URL>` it shows what it would send to a mirrored database's landing zone, and only with `--upload`
+sends it with your own OneLake token (it never overwrites or deletes a file). `fabric-backend sap-demo iceberg` writes
+the same tables as Iceberg tables in a lakehouse through OneLake's Iceberg REST catalog (PyIceberg, installed by hand).
+The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md), parts 0c and 0d.
+Neither has run in Fabric yet.
+
+**Columns named `TABLE~FIELD` (round TB3).** Some SAP extractions write a column as table and field joined by a tilde
+(`VBAK~VBELN`, `MAKT~MAKTX`; the `TABLE~FIELD` naming some SAP extraction tools use). Krusgraph reads such a column as its field only when the part before the tilde is the table's own
+SAP name, without case and after the usual prefix or suffix (`VBAK~VBELN` in `VBAK`, `sap_vbak` or `P01_VBAK`): the
+pack's keys and links, the name rules and the client column match on `VBELN`. Any other `X~Y` (`KNA1~NAME1` in `VBAK`)
+is left as it is and reported (`prefixed_names` in `plan_backend` and `sap_pack_draft`). The source column is never
+renamed; every query reads the original name, quoted. What Krusgraph builds gets a safe name: `VBELN`, or `VBAK_VBELN`
+when the table also has a `VBELN` (a foreign `X~Y` becomes `X_Y`), so no `~` reaches a GraphQL field, a semantic model
+column (its `sourceColumn` stays `VBAK~VBELN`), an ontology property, a view or gold view column, or a combined key
+column the silver notebook writes. Tried on synthetic data only: `fabric-backend sap-demo mirror --tilde-names` and the
+same 17 tables in SQLite and on a local Spark give the same keys, links and counts as plain names
+(`tests/test_tb3_tilde_names.py`); not run against an SAP extraction or in Fabric.
 
 An Azure SQL mirror of the mill sample (`docs/SAMPLE-MILL.md`, sixteen synthetic tables) needs no SAP: load the mill
 tables into an Azure SQL Database, mirror it into Fabric (Learn: Tutorial: Azure SQL Database), add a lakehouse to the

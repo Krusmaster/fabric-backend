@@ -672,7 +672,7 @@ def daily_rules(plan, validation: dict, plan_mark: dict, schemas_enabled: bool =
             skipped.append({"id": rid, "why": "not proven: a conditional relationship, not a key join" if "kind" in r else
                             "not proven: not counted"})
             continue
-        sap = r.get("rule") == "SAP pack"
+        sap = r.get("rule") in ("SAP pack", "SAP DDIC")
         initial = initial_columns(r["source"], r["columns"], r["target"]) if sap else []
         rel = evidence.relationship_sql(schema, r["source"], list(r["columns"]), r["target"], list(r["target_columns"]),
                                         DATABRICKS, blank_is_none=sap, target_unique=evidence.target_key_unique(
@@ -742,7 +742,7 @@ _ORDER = {"fail": 0, "warn": 1, "pass": 2}
 
 
 def _iso(v) -> str | None:
-    """checked_at as ISO 8601 in UTC with its Z. W2 (Gustav, 23 November 2026: a check at 21:06 CET read "checked 19:06
+    """checked_at as ISO 8601 in UTC with its Z. W2 (the founder, 23 November 2026: a check at 21:06 CET read "checked 19:06
     UTC"): the check notebook writes UTC (datetime.now(timezone.utc)) and the SQL analytics endpoint returns the column as
     a datetime2 without a zone; without the Z the browser read it as its own local time and shifted it once more."""
     if v is None:

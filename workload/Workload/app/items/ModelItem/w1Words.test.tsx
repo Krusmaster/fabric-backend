@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// W1 (23 November 2026): what Gustav found in the Model item in a real tenant, on the synthetic shop sample.
+// W1 (23 November 2026): what the founder found in the Model item in a real tenant, on the synthetic shop sample.
 // 1. Choose a source: "_rsc (no tables)", a Fabric system schema, was a choice; Krusgraph's own schemas (silver, gold,
 //    krusgraph, sap_silver, ...) sat among the source schemas. Now: system schemas left out, source schemas first,
 //    Krusgraph's own labelled.
@@ -165,7 +165,7 @@ describe("W1 3: Suggested data products on the Decide step", () => {
     id, name: id, tables, rule: "Tables joined by their keys and links, cut where the links are weakest (Leiden-style communities on the key graph, domain_draft's method); a table whose key holds its parent's key stays with that parent.",
     name_reason: "customers is the table the others point at", why: {}, interface: { provides: [], consumes: [] }, evidence: ["key customers.customer_id (K1; not checked against the rows)"], ...extra,
   });
-  // the engine's answer as Gustav saw it (an engine from before W1: the method's name in rule and from)
+  // the engine's answer as the founder saw it (an engine from before W1: the method's name in rule and from)
   const S: SuggestedProducts = {
     products: [P("customers", ["addresses", "customers", "order_items", "orders"]), P("products", ["categories", "products"])],
     unassigned: [{ table: "audit_log", reason: "no key: nothing to group it by" }], checked: false,
@@ -261,13 +261,13 @@ describe("W1 additions: the dry run's BL54 lines", () => {
       access: "Workspace roles proposed: data engineers Contributor, report readers Viewer, access managers Member. Labels read, never set. Nothing is written.",
       contract: "Data contract: an ODCS v3.1.0 draft from the counted checks comes with the data product. Nothing is written to Fabric.",
     } as unknown as ManyAnswer;
-    const html = renderToStaticMarkup(<PreviewView answer={answer} onCreate={() => undefined} mascotsOn={false} createLabel="Create" />);
+    const html = renderToStaticMarkup(<PreviewView answer={answer} onNext={() => undefined} mascotsOn={false} />);
     const got = lines(html);
     const builder = got.findIndex((l) => l.startsWith("Workspace roles proposed"));
     expect(builder).toBeGreaterThan(0);
     expect(got[builder + 1]).toMatch(/^Data contract: an ODCS v3\.1\.0 draft/);
     expect(html).not.toContain("data_contract.draft");
-    const without = renderToStaticMarkup(<PreviewView answer={{ ...answer, access: undefined, contract: undefined }} onCreate={() => undefined} mascotsOn={false} createLabel="Create" />);
+    const without = renderToStaticMarkup(<PreviewView answer={{ ...answer, access: undefined, contract: undefined }} onNext={() => undefined} mascotsOn={false} />);
     expect(without).not.toContain("data-bl54");
   });
 });

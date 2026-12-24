@@ -51,6 +51,28 @@ container, started by Azure on the schedule. The state the app and the job share
 the store the flow state already uses across replicas (BL44, `docs/FLOW-STATE-REPLICAS.md`): Azure Table Storage,
 records of kind `democap` holding times only.
 
+### A demo workspace on another capacity
+
+AUTO2: a call on a demo workspace that fails with kind `capacity` while the demo capacity is Active, and was not woken
+in the last five minutes, means the workspace is no longer on the demo capacity (someone moved it, or it was made on
+another one). The answer then starts with "This demo workspace is not on the demo capacity", says that waking the demo
+capacity does not help, and carries `"demo_capacity": {"state": "Active", "workspace_on_other_capacity": true}`; one
+log line `demo_capacity.workspace_on_other_capacity` names the workspace as configured and the capacity id Fabric
+quoted. Knowing only the capacity's Azure (ARM) id, this cannot be told apart from a capacity that is still starting
+until those five minutes have passed.
+
+AUTO3: the optional app setting `KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` closes that gap. It is the demo capacity's id in
+Fabric, the GUID that `GET https://api.fabric.microsoft.com/v1/capacities` returns as `id` (Learn, "Capacities - List
+Capacities"), which is not the ARM id. When it is set and Fabric's `capacity` error names a capacity by a GUID
+("Capacity <id> is not active") other than that one, the answer says at once that the workspace is on another
+capacity: Azure is not asked for the state, nothing waits for the five minutes, and the demo capacity is not woken for
+this answer. The answer reads "Fabric names capacity <the GUID Fabric quoted>, which is not the configured demo
+capacity", with `"demo_capacity": {"state": "not read", "workspace_on_other_capacity": true, "by": "capacity id"}`;
+the configured id itself is never put in an answer, only compared. The log line adds `"by": "fabric_id"`. When Fabric
+names the demo capacity's own GUID, or no GUID at all, or the setting is unset or not a GUID (logged once as
+`demo_capacity.bad_setting` and ignored), everything goes on exactly as AUTO2 left it. A call whose capacity was asleep
+before it ran is still woken before the call, as in step 1: that happens before Fabric's answer is known.
+
 ## What Fabric answers for a paused capacity
 
 - **Fabric REST:** the error code `CapacityNotActive`. It is not in Microsoft's published Fabric REST specs
@@ -87,12 +109,26 @@ the demo for reviewers is the MCP connector.
 | `KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES` | 30 | quiet minutes before the job suspends (at least 10) |
 | `KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS` | 20 | how long a reading call waits after a wake (0 to 30) |
 | `KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL` | unset | never suspended before this time |
+| `KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` | unset | optional: the demo capacity's Fabric id (GUID from `GET /v1/capacities`), so that a workspace on another capacity is said at once ([above](#a-demo-workspace-on-another-capacity)) |
 
 The app also needs `KRUSGRAPH_REGISTRATION_STORE` (Table Storage) and `AZURE_CLIENT_ID` (its user-assigned identity),
 which it has when client registration is on. `deploy/krusgraph.sh` carries the demo settings over in a full run, like
 the other hand-set values (`OPERATOR_VALUES`); `demo_capacity_id` and the others can also go in `deploy/krusgraph.json`.
 
-## Operator steps (Gustav, once)
+`KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` is in `OPERATOR_VALUES` too (AUTO4), as `demo_capacity_fabric_id`: the
+maintainer adds it as an app setting by hand once, and a full deploy run carries it over like the other demo settings
+(or put `demo_capacity_fabric_id` in `deploy/krusgraph.json`):
+
+```bash
+# The demo capacity's Fabric id: its `id` in the list, matched by displayName (your own sign-in; nothing is changed).
+az rest --method get --url https://api.fabric.microsoft.com/v1/capacities --resource https://api.fabric.microsoft.com \
+  --query "value[?displayName=='<capacity name>'].id" -o tsv
+az containerapp update -n "$APP" -g "$RG" --set-env-vars "KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID=<that id>"
+```
+
+The idle job does not need it.
+
+## Operator steps (the founder, once)
 
 No id belongs in this repository; fill in your own. All of it is in `deploy/demo-capacity-job.sh`, which prints the
 commands without `--apply` and runs them with it:
@@ -171,6 +207,8 @@ default (no ARM call, the answer unchanged); paused → one resume for two "repl
 envelope; a wait that sees Active runs the tool; active → no resume; another workspace → nothing called; `used`
 written at most once a minute; the idle job suspends only when idle, never with a create in flight, before the
 keep-awake time, without a shared store or before a first record of use; a failing Azure leaves the call as it was;
-no id in the new files. **Not run against Azure:** the identity's token for Azure Resource Manager, the custom role's
+no id in the new files. AUTO3, in `tests/test_auto3_click_paths.py` with synthetic answers: with the Fabric id set,
+another GUID is said at once without reading the state or waking a paused capacity; the same GUID, no GUID, an unset or
+malformed setting behave as before. **Not run against Azure:** the identity's token for Azure Resource Manager, the custom role's
 operation names, the resume and suspend calls, the job and the time Fabric needs after a resume were not tried live
 (no round calls Azure). The first live check is the one above.

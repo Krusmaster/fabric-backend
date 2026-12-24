@@ -53,17 +53,19 @@ console.log('****Runtime: Environment Variables****');
 console.log('process.env.WORKLOAD_NAME: ' + process.env.WORKLOAD_NAME);
 console.log('**************************************');
 
+// PERF1: the UI and the worker are named chunks, so their ids (and this bundle, which loads them) stay the same from one
+// release to the next while only their own code changes
 console.log('🚀 Starting bootstrap process...');
 bootstrap({
     initializeWorker: (params) => {
         console.log('👷 Initializing worker with params:', params);
-        return import('./index.worker').then(({ initialize }) => {
+        return import(/* webpackChunkName: "kg-worker" */ './index.worker').then(({ initialize }) => {
             return initialize(params);
         });
     },
     initializeUI: (params) => {
         console.log('🎨 Initializing UI with params:', params);
-        return import('./index.ui').then(({ initialize }) => {
+        return import(/* webpackChunkName: "kg-ui" */ './index.ui').then(({ initialize }) => {
             return initialize(params);            
         });
     },

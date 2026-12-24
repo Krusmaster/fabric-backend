@@ -40,7 +40,8 @@ def test_each_shape_is_named_in_plain_words(name):
     assert got.get("pack", {}).get("suggested") == want["pack"]
     kinds = [m["kind"] for m in ([got["metadata"]] if isinstance(got.get("metadata"), dict) else got.get("metadata") or [])]
     assert (kinds[0] if kinds else None) == want["metadata"]
-    assert got["applied"] is False and got["note"] == landing.NOTE
+    applied = want.get("applied", False)          # DV1: only Link to Fabric's ordinary-word Dataverse tables are applied
+    assert got["applied"] is applied and got["note"] == (landing.NOTE_APPLIED if applied else landing.NOTE)
 
 
 def test_the_hint_is_never_applied_the_plan_is_the_same():

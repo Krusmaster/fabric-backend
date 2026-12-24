@@ -1,4 +1,4 @@
-2026-12-05, round FV5-DE. DRAFT storyboard for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round FV5-DE. DRAFT storyboard for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # FV5-DE "Kaffeepause": storyboard, sound and render
 

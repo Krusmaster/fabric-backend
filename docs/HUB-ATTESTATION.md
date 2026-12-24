@@ -106,12 +106,16 @@ Microsoft guidelines for Trials
 
 [ ] No
 
-> **Decided 3 December 2026 (PV2):** Krusgraph for Fabric is free to use while it is in Preview; the hosted page says so.
-> Nothing is said about prices after Preview. What the code does: reading, the review, the check against the rows and every dry run are
-> free; only a creating call (`/workload/v1/build` with `dry_run=false`) is refused for a tenant without an active
-> Marketplace subscription, and only when `KRUSGRAPH_ENTITLEMENTS=1` (`docs/MARKETPLACE-SETUP.md`, section 1, step 6;
-> `fabric_backend/entitlements.py`). That is a free tier, not a time-limited trial. Whether it counts as Microsoft's
-> trial, and the under-5-seconds start, is **not measured**.
+> **Decided 7 December 2026 (PR1), replacing "free to use while it is in Preview" (PV2, 3 December):** Krusgraph for
+> Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan;
+> each plan starts with a one-month free trial. The hosted page says so. The trial is Partner Center's one-month free
+> trial on each plan of the transactable Marketplace offer `krusgraph` (publisher Kruse Consulting AB, Microsoft's
+> Standard Contract). No price is stated here. What the code does: reading, the review, the check against the rows, the
+> drafts and every dry run run without a plan; a call that creates or changes items in Fabric (`/workload/v1/build`,
+> `/product` retire, `/starter`, `/sap-demo`, `/multi-demo`, `/catalog` and `/agent-publish`, each with `dry_run=false`)
+> is refused with HTTP 402 and a link to the offer for a tenant without an active subscription, when the switches are on
+> (`fabric_backend/billing.py`, `fabric_backend/entitlements.py`, `docs/MARKETPLACE-SETUP.md`). Whether this counts as
+> Microsoft's trial, and the under-5-seconds start, is **not measured**.
 
 #### Monetization
 
@@ -122,9 +126,11 @@ monetization guidelines
 
 [x] No
 
-> **Not met yet.** No live Microsoft Marketplace offer exists for Krusgraph. The landing page and webhook are built and
-> off by default (`fabric_backend/marketplace.py`, `docs/MARKETPLACE-SETUP.md`); only a DEV offer is planned for
-> testing, which must never go live. The production SaaS offer's URL goes here and into the manifest's license link.
+> **Not met yet.** The offer `krusgraph` is to be transactable from the start (decided 7 December 2026): two plans, Team
+> and Business, each with a one-month free trial. No live Microsoft Marketplace offer exists for Krusgraph yet. The
+> landing page and webhook are built and off by default (`fabric_backend/marketplace.py`, `docs/MARKETPLACE-SETUP.md`);
+> only a DEV offer is planned for testing, which must never go live. The production SaaS offer's URL goes here and into
+> the manifest's license link.
 
 ### Technical Requirements
 
@@ -344,23 +350,25 @@ The workload provides a Trial Experience for users as outlined in the design gui
 
 [ ] Trial Not Supported
 
-> Free to use while in Preview (decided 3 December 2026); see Trial above.
+> Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or
+> Business plan; each plan starts with a one-month free trial. Decided 7 December 2026; see Trial above.
 
 #### Monetization Experience
 
 The monetization experience is in line with the design guidelines provided
 
-[ ] The monetization experience is integrated with the market place and compliant with the guidelines
+[x] The monetization experience is integrated with the market place and compliant with the guidelines
 
 [ ] Bring Your Own License (BYOL)
 
-[x] Free / Freemium
+[ ] Free / Freemium
 
 [ ] Other
 
-> **Free during Preview** (decided 3 December 2026). Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
-> bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms ("Preview
-> terms" today).
+> **Marketplace, Team and Business plans** (decided 7 December 2026, replacing "free during Preview"). Reading, checks,
+> drafts and dry runs are free. Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's
+> error bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms
+> ("Preview terms" today).
 
 #### Accessibility
 

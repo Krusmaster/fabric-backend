@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test in Fabric, 18 Nov 2026, #64): the Data Science starter is created in the workspace like the
+"""WB10 (the founder's live test in Fabric, 18 Nov 2026, #64): the Data Science starter is created in the workspace like the
 other next steps: a dry run first that creates nothing, then Create with the dry run's confirm. Krusgraph never runs the
 notebook, trains no model and never overwrites an item of the same name. Synthetic shop schema and Fabric doubles."""
 import base64

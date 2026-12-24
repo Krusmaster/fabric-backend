@@ -17,7 +17,7 @@
   "validate_plan",
   "verify_build"
  ],
- "instructions": "Krusgraph reads tables in Microsoft Fabric (lakehouse, warehouse, SQL database, mirrored database), infers their keys and relationships by fixed rules, checks them against the rows, and builds Fabric items from that plan: an API for GraphQL, a Power BI semantic model and report, a Fabric IQ ontology, T-SQL views, silver and gold notebooks with a pipeline, and a Fabric data agent. It runs with the signed-in user's own Microsoft sign-in and permissions. Start Krusgraph (the start tool, also the prompt of that name) is a guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my data', 'help me with my SAP data in Fabric'): workspace, source, schema, map, check, decisions, doubled totals, dry run, and creating only after the user confirms the names; each start answer holds one step, its choices and a Coach block with the step in plain words and the possible next step. A user without Fabric data can see the path on the synthetic shop sample (start with sample=true). The usual order of the tools: list_workspaces, list_sources (start reads the same names itself), plan_backend (proposes keys and relationships; nothing is deployed), validate_plan (counts keys and references against the rows; create_backend does not run it), then a creating tool. sample_rows shows a few rows when a column's meaning is unclear; describe_backend gives the exact field names for query_graphql. Every inferred key or relationship carries the rule that produced it (K0-K5, R0-R5, or \"SAP pack\" for SAP tables such as VBAK/VBAP: the SAP pack is Krusgraph's list of known SAP keys and links; sap_pack_draft shows what it recognises and what is missing); ambiguous columns are reported, never guessed. Drafts from the same plan create nothing: semantic_model_draft (TMDL, Direct Lake), semantic_view_draft (YAML for a lakehouse's semantic view, preview), ontology_draft, join_path (how two tables connect, with the SQL), data_dictionary (hand-over documentation), dbt_schema, gold_views_draft, silver_notebook_draft, drift_monitor_draft, export_item_definitions (Fabric's Git format), analyze_schema (table roles, subject areas), suggest_relationships (candidate links counted against the data), plan_drift (what a re-run of create_backend on an existing API would change), lineage (what builds on a source's tables) and review_plan (the plan, the decisions and the checks as a file for the user's own repository). The creating tools (create_backend, create_semantic_model, create_report, create_ontology, create_views, create_data_agent, create_silver_notebook, create_gold_views, create_pipeline, create_drift_monitor, publish_catalog) answer with a dry run of what they would create, and change Fabric only with dry_run=false; none deletes an item. A create that answered started (kind timeout) was sent once; the same tool with check set reads how it went. After a create that succeeded, the answer's next_steps list what the data product still lacks, in order, and already_built what exists. verify_build reads back what was built and compares it with the dry run, by rules, not by AI. A dry run with a gate states why the build would be of little use and which step comes first. Creating a semantic model, ontology, data agent, notebook or pipeline needs a permission the operator may not have granted; without it the tool answers kind consent naming the scope, and the dry run still works. app_starter and app_readiness cover an app on a created API. Columns that look like personal data by name are masked in sample_rows and left out of drafted queries and gold views unless show_personal_data=true. Krusgraph is independent and works next to Microsoft's own Fabric MCP servers; it is the part that works out how the tables relate and builds from that plan. A call that cannot be completed answers with error (plain words), kind (a stable code such as not_found, no_access, capacity, sign_in, consent, schema_not_found, timeout, rate_limited with retry_after) and hint (what fixes it). Words: \"check shop\", \"run a check\" or \"check the keys\" mean validate_plan on that schema (plan_backend makes the plan when there is none yet); app_readiness is for an API for GraphQL or what an app needs. A word that could be a schema, a source or an API is ambiguous until the user says which. Shared parameters: workspace (list_workspaces), source (list_sources) and api take a name or an id; confirmed lists relationships the user confirmed and is not an approval flag (an entry has source, source_cols, target, target_cols and optional field_name and reverse_name); tables narrows what is shown or included while the plan is still made from the whole schema. Tool results: a client that draws cards shows a result's lines and its possible next steps as buttons; a client without cards gets the next steps as a numbered list, which the user can answer with a number. An answer holds no reason, source or name beyond what it states (for example where a key comes from, or what another vendor calls a link). Test status: on 27 October 2026 every tool but start, publish_catalog, verify_build, domain_draft, sap_pack_draft, create_report, create_ontology, create_silver_notebook, create_drift_monitor, create_gold_views, create_pipeline, qlik_plan, qlik_measures_draft, qlik_reconcile_draft, analysis_plan, analysis_notebook_draft, requirements_draft and semantic_view_draft ran from Claude against a Fabric workspace with synthetic data, read-only or as a draft, and create_semantic_model, create_views and create_data_agent as dry runs (compare_semantic_model only as far as the model lookup; create_backend only as an update in place of shop_api with confirmed); no new item was created that day. Since then create_silver_notebook, create_gold_views, create_drift_monitor, create_ontology, create_semantic_model, create_report and create_pipeline have created items live against the same workspace. On 26 November 2026 a new API was made with create_backend and read back by verify_build as verified, and a data agent was made with create_data_agent from the Start Krusgraph card; the data agent has not been read back, and no query has used either yet. Status per tool: /docs#test-status. Two operator settings, both off by default: KRUSGRAPH_READ_ONLY=1 leaves out the tools that create or change something in Fabric, and KRUSGRAPH_NO_ROW_VALUES=1 leaves out sample_rows and removes row values from the other answers, keeping names and counts. By default tools/list holds 16 tools: start, plan_backend, validate_plan, review_plan, requirements_draft, create_pipeline, create_semantic_model, create_data_agent, create_report, create_backend, create_ontology, publish_catalog, verify_build, lineage, describe_backend, query_graphql. The other tools named here are registered and answer when called by name; the operator setting KRUSGRAPH_ADVANCED_TOOLS=1 lists them all. The drafts show what their creating tool's dry run shows.",
+ "instructions": "Krusgraph reads tables in Microsoft Fabric (lakehouse, warehouse, SQL database, mirrored database), infers their keys and relationships by fixed rules, checks them against the rows, and builds Fabric items from that plan: an API for GraphQL, a Power BI semantic model and report, a Fabric IQ ontology, T-SQL views, silver and gold notebooks with a pipeline, and a Fabric data agent. It runs with the signed-in user's own Microsoft sign-in and permissions. Start Krusgraph (the start tool, also the prompt of that name) is a guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my data', 'help me with my SAP data in Fabric'): workspace, source, schema, map, check, decisions, doubled totals, dry run, and creating only after the user confirms the names; each start answer holds one step, its choices and a Coach block with the step in plain words and the possible next step. A user without Fabric data can see the path on the synthetic shop sample (start with sample=true). The usual order of the tools: list_workspaces, list_sources (start reads the same names itself), plan_backend (proposes keys and relationships; nothing is deployed), validate_plan (counts keys and references against the rows; create_backend does not run it), then a creating tool. sample_rows shows a few rows when a column's meaning is unclear; describe_backend gives the exact field names for query_graphql. Every inferred key or relationship carries the rule that produced it (K0-K5, R0-R5, or \"SAP pack\" for SAP tables such as VBAK/VBAP: the SAP pack is Krusgraph's list of known SAP keys and links; sap_pack_draft shows what it recognises and what is missing); ambiguous columns are reported, never guessed. Drafts from the same plan create nothing: semantic_model_draft (TMDL, Direct Lake), semantic_view_draft (YAML for a lakehouse's semantic view, preview), ontology_draft, join_path (how two tables connect, with the SQL), data_dictionary (hand-over documentation), dbt_schema, gold_views_draft, silver_notebook_draft, drift_monitor_draft, export_item_definitions (Fabric's Git format), analyze_schema (table roles, subject areas), suggest_relationships (candidate links counted against the data), plan_drift (what a re-run of create_backend on an existing API would change), lineage (what builds on a source's tables) and review_plan (the plan, the decisions and the checks as a file for the user's own repository). The creating tools (create_backend, create_semantic_model, create_report, create_ontology, create_views, create_data_agent, create_silver_notebook, create_gold_views, create_pipeline, create_drift_monitor, publish_catalog) answer with a dry run of what they would create, and change Fabric only with dry_run=false; none deletes an item. A create that answered started (kind timeout) was sent once; the same tool with check set reads how it went. After a create that succeeded, the answer's next_steps list what the data product still lacks, in order, and already_built what exists. verify_build reads back what was built and compares it with the dry run, by rules, not by AI. A dry run with a gate states why the build would be of little use and which step comes first. Creating a semantic model, ontology, data agent, notebook or pipeline needs a permission the operator may not have granted; without it the tool answers kind consent naming the scope, and the dry run still works. app_starter and app_readiness cover an app on a created API. Columns that look like personal data by name are masked in sample_rows and left out of drafted queries and gold views unless show_personal_data=true. Krusgraph is independent and works next to Microsoft's own Fabric MCP servers; it is the part that works out how the tables relate and builds from that plan. A call that cannot be completed answers with error (plain words), kind (a stable code such as not_found, no_access, capacity, sign_in, consent, schema_not_found, timeout, rate_limited with retry_after) and hint (what fixes it). Words: \"check shop\", \"run a check\" or \"check the keys\" mean validate_plan on that schema (plan_backend makes the plan when there is none yet); app_readiness is for an API for GraphQL or what an app needs. A word that could be a schema, a source or an API is ambiguous until the user says which. Shared parameters: workspace (list_workspaces), source (list_sources) and api take a name or an id; confirmed lists relationships the user confirmed and is not an approval flag (an entry has source, source_cols, target, target_cols and optional field_name and reverse_name); tables narrows what is shown or included while the plan is still made from the whole schema. Tool results: a client that draws cards shows a result's lines and its possible next steps as buttons; a client without cards gets the next steps as a numbered list, which the user can answer with a number. An answer holds no reason, source or name beyond what it states (for example where a key comes from, or what another vendor calls a link). Test status: on 27 October 2026 every tool but start, publish_catalog, verify_build, domain_draft, sap_pack_draft, create_report, create_ontology, create_silver_notebook, create_drift_monitor, create_gold_views, create_pipeline, qlik_plan, qlik_measures_draft, qlik_reconcile_draft, analysis_plan, analysis_notebook_draft, requirements_draft, semantic_view_draft and directlake_move_draft ran from Claude against a Fabric workspace with synthetic data, read-only or as a draft, and create_semantic_model, create_views and create_data_agent as dry runs (compare_semantic_model only as far as the model lookup; create_backend only as an update in place of shop_api with confirmed); no new item was created that day. Since then create_silver_notebook, create_gold_views, create_drift_monitor, create_ontology, create_semantic_model, create_report and create_pipeline have created items live against the same workspace. On 26 November 2026 a new API was made with create_backend and read back by verify_build as verified, and a data agent was made with create_data_agent from the Start Krusgraph card; the data agent has not been read back, and no query has used either yet. Status per tool: /docs#test-status. Two operator settings, both off by default: KRUSGRAPH_READ_ONLY=1 leaves out the tools that create or change something in Fabric, and KRUSGRAPH_NO_ROW_VALUES=1 leaves out sample_rows and removes row values from the other answers, keeping names and counts. By default tools/list holds 16 tools: start, plan_backend, validate_plan, review_plan, requirements_draft, create_pipeline, create_semantic_model, create_data_agent, create_report, create_backend, create_ontology, publish_catalog, verify_build, lineage, describe_backend, query_graphql. The other tools named here are registered and answer when called by name; the operator setting KRUSGRAPH_ADVANCED_TOOLS=1 lists them all. The drafts show what their creating tool's dry run shows.",
  "tools": [
   {
    "annotations": {
@@ -48,7 +48,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "document_types": {
@@ -176,7 +176,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "document_types": {
@@ -309,7 +309,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "detail": {
@@ -430,7 +430,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -637,7 +637,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -661,7 +661,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -764,7 +764,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -885,7 +885,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -934,6 +934,12 @@
      "name": {
       "description": "Display name of the data agent; an existing item with this name is updated in place. Example: \"shop_agent\".",
       "title": "Name",
+      "type": "string"
+     },
+     "ontology": {
+      "default": "",
+      "description": "An ontology item of the workspace, name or id, to add as another data source of the agent (an ontology as a data agent source is a Fabric preview). Default \"\": none. Example: \"shop_ontology\".",
+      "title": "Ontology",
       "type": "string"
      },
      "pipeline": {
@@ -1040,9 +1046,28 @@
     "read_only_hint": false,
     "title": "Create or update the nightly drift monitor in Fabric (dry run by default)"
    },
-   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the two items' definitions are replaced, existing schedules are kept, nothing is\ndeleted and no secret is written. Errors: {error, kind, hint}.",
+   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. health_model=true builds\ninstead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data\nproduct (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is\ndeleted, no secret is written and no e-mail is sent (the pipeline's Outlook activity e-mails alert_email, by\ndefault your own address, only when a run finds changes). New items carry Krusgraph's plan marker in their\ndescription. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "alert_connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Office 365 Outlook connection id. Default: choose it on the activity.",
+      "title": "Alert Connection"
+     },
+     "alert_email": {
+      "default": "",
+      "description": "Who gets changes; default you, \"off\" none.",
+      "title": "Alert Email",
+      "type": "string"
+     },
      "at": {
       "default": "02:00",
       "description": "Daily run time, hh:mm in time_zone. Default \"02:00\". Example: \"05:30\".",
@@ -1053,6 +1078,12 @@
       "default": true,
       "description": "true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.",
       "title": "Dry Run",
+      "type": "boolean"
+     },
+     "health_model": {
+      "default": false,
+      "description": "true builds the health model and report instead of the monitor: a Direct Lake semantic model <name>_health and a one-page report <name>_health_report on the lakehouse's krusgraph.health table, for one data product. Default false.",
+      "title": "Health Model",
       "type": "boolean"
      },
      "library_ref": {
@@ -1071,6 +1102,18 @@
      "name": {
       "description": "Base name of the notebook and pipeline; existing items with these names are updated in place. Example: \"drift_shop\".",
       "title": "Name",
+      "type": "string"
+     },
+     "plan_id": {
+      "default": "",
+      "description": "With health_model: the data product's plan id, plan-<hex> (create_pipeline's health.plan_id). Default \"\": the plan of source and schema.",
+      "title": "Plan Id",
+      "type": "string"
+     },
+     "product": {
+      "default": "",
+      "description": "With health_model: the data product's name for titles. Default \"\" (the schema).",
+      "title": "Product",
       "type": "string"
      },
      "schedule": {
@@ -1151,7 +1194,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1302,7 +1345,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1441,7 +1484,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1693,7 +1736,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1731,6 +1774,12 @@
       "description": "Pipeline whose schemas to use. Default \"\": this source's Krusgraph pipeline.",
       "title": "Pipeline",
       "type": "string"
+     },
+     "preview": {
+      "default": false,
+      "description": "true (dry run): each measure counted on the rows now, sums and counts only, no row values.",
+      "title": "Preview",
+      "type": "boolean"
      },
      "refresh": {
       "default": false,
@@ -1848,7 +1897,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -2011,7 +2060,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -2095,6 +2144,12 @@
    "description": "Writes hand-over documentation: tables, columns and types, keys and relationships with their rules, keyless tables,\nambiguous columns, the ER diagram and an empty Description column. Requires workspace and source. Returns\nMarkdown text, cut on a line above 60 000 characters. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "comments": {
+      "default": false,
+      "description": "true returns a notebook draft that sets empty table and column comments.",
+      "title": "Comments",
+      "type": "boolean"
+     },
      "confirmed": {
       "anyOf": [
        {
@@ -2109,7 +2164,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -2133,7 +2188,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -2206,7 +2261,7 @@
     "read_only_hint": true,
     "title": "dbt schema.yml with source tests"
    },
-   "description": "Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column relationships,\ncomposite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core 1.12 (Fabric\nWarehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over relationships check_rows\ncounted many-to-one, child facts summed before the join; untemplated parts and TODOs listed. quality: the same\nchecks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml. Can sit beside dbt Labs' dbt-mcp,\nwhich runs dbt. Requires workspace and source. Returns YAML text, or JSON files for a project.\nRead-only (check_rows counts rows); creates nothing, runs no dbt. Errors: {error, kind, hint}.",
+   "description": "Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column\nrelationships, composite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core\n1.12 (Fabric Warehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over\nrelationships check_rows counted many-to-one, child facts summed before the join; untemplated parts and TODOs\nlisted. quality: the same checks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml.\nRequires workspace and source. Returns YAML text, or JSON files for a project.\nRead-only (check_rows counts rows); creates nothing, runs no dbt. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "arguments_block": {
@@ -2235,7 +2290,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "fixes": {
@@ -2372,7 +2427,7 @@
     "read_only_hint": true,
     "title": "Describe a GraphQL API"
    },
-   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and an API that create_backend has created (list_sources lists them). Returns JSON {types:\n[{type, query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's\ndefinition, so introspection can be off; changes nothing. query_graphql runs a query. Errors: {error, kind,\nhint}.",
+   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and api (list_sources lists them). Returns JSON {types: [{type,\nquery_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the definition\n(introspection may be off); changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -2414,6 +2469,78 @@
     "destructive_hint": false,
     "open_world_hint": true,
     "read_only_hint": true,
+    "title": "Direct Lake move blockers (experimental)"
+   },
+   "description": "What blocks moving an Import model to Direct Lake on source: per table straight over, to redo (reason, Learn\nrule) or missing; measures flagged. Needs model (as compare_semantic_model) or tmdl. Returns JSON; changes nothing.\nErrors: {error, kind, hint}.",
+   "input_schema": {
+    "properties": {
+     "model": {
+      "default": "",
+      "description": "Import semantic model, name or id. Default \"\" (then tmdl).",
+      "title": "Model",
+      "type": "string"
+     },
+     "schema": {
+      "default": "dbo",
+      "description": "Schema in the source. Default \"dbo\".",
+      "title": "Schema",
+      "type": "string"
+     },
+     "source": {
+      "description": "Lakehouse, warehouse or SQL database, name or id.",
+      "title": "Source",
+      "type": "string"
+     },
+     "tmdl": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "{path: TMDL text}, read instead of the model.",
+      "title": "Tmdl"
+     },
+     "workspace": {
+      "description": "Fabric workspace, name or id.",
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workspace",
+     "source"
+    ],
+    "title": "directlake_move_draftArguments",
+    "type": "object"
+   },
+   "name": "directlake_move_draft",
+   "output_schema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "directlake_move_draftOutput",
+    "type": "object"
+   },
+   "title": "Direct Lake move blockers (experimental)"
+  },
+  {
+   "annotations": {
+    "destructive_hint": false,
+    "open_world_hint": true,
+    "read_only_hint": true,
     "title": "Draft domains and contracts (experimental)"
    },
    "description": "Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and\nsource. Returns JSON. Changes nothing. Errors: {error, kind, hint}.",
@@ -2439,7 +2566,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "schema": {
@@ -2489,9 +2616,15 @@
     "read_only_hint": true,
     "title": "Draft a nightly drift monitor: notebook, pipeline and schedule (nothing created)"
    },
-   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and post a summary to a webhook set as a pipeline parameter. Requires workspace and a\nlakehouse source. Returns JSON with the notebook, the pipeline definition and the schedule. Changes nothing;\ncreate_drift_monitor creates the items. Errors: {error, kind, hint}.",
+   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and e-mail the changes. Requires workspace and a lakehouse source. Returns the notebook,\npipeline, schedule and alert. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "alert_email": {
+      "default": "",
+      "description": "Who gets changes; default you, \"off\" none.",
+      "title": "Alert Email",
+      "type": "string"
+     },
      "at": {
       "default": "02:00",
       "description": "Daily run time, hh:mm in time_zone. Default \"02:00\". Example: \"05:30\".",
@@ -2593,7 +2726,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "gold_schema": {
@@ -2757,7 +2890,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "gold_schema": {
@@ -2860,7 +2993,7 @@
     "read_only_hint": true,
     "title": "Shortest join path between two tables"
    },
-   "description": "Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns\nJSON with each hop and its rule, every equally short path and a T-SQL SELECT … JOIN; without a path, the missing\nrelationship as a confirmed entry. Metadata only; changes nothing. answer_query_draft drafts a query for a whole\nquestion. Errors: {error, kind, hint}.",
+   "description": "Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns\neach hop's rule, each equally short path (role picks one), T-SQL; with no path, the missing link as a confirmed\nentry. Metadata only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -2877,7 +3010,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "end": {
@@ -2903,6 +3036,19 @@
       "default": null,
       "description": "Primary keys replacing the inferred ones. Default: inferred. Example: {\"order_items\": [\"order_id\", \"line_no\"]}.",
       "title": "Keys"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Your question's role: \"ship to\".",
+      "title": "Role"
      },
      "schema": {
       "default": "dbo",
@@ -2958,7 +3104,7 @@
     "read_only_hint": true,
     "title": "Lineage: what builds on a source's tables"
    },
-   "description": "Shows which Fabric objects in the workspace build on a source's tables: GraphQL APIs, semantic models, views on the\nSQL endpoint and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), objects per\ntable, tables nothing uses, items that could not be read, and with table, what a change to it reaches; format=\"openlineage\" returns OpenLineage events\ninstead; runs=<pipeline or notebook> returns its latest runs, per-activity status and Fabric's error text with a\nheuristic category and next step. Read-only: starts, cancels and fixes nothing. Errors: {error, kind, hint}.",
+   "description": "Shows which Fabric items in the workspace build on a source's tables: GraphQL APIs, semantic models, SQL\nendpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per\ntable, unused tables, items that could not be read, and with table, what a change to it reaches;\nformat=\"openlineage\" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,\nper-activity status and Fabric's error text with a heuristic category and next step. Read-only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "format": {
@@ -3102,6 +3248,12 @@
       "title": "Source",
       "type": "string"
      },
+     "sync_sql_endpoint": {
+      "default": false,
+      "description": "true: sync the SQL endpoint first, when asked.",
+      "title": "Sync Sql Endpoint",
+      "type": "boolean"
+     },
      "tables": {
       "anyOf": [
        {
@@ -3200,7 +3352,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -3297,7 +3449,7 @@
     "read_only_hint": true,
     "title": "Plan keys and relationships (nothing deployed)"
    },
-   "description": "Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP\ntables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each\nwith its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid\nER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);\nunconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend\nbuilds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is\nplanned. Errors: {error, kind, hint}.",
+   "description": "Infers primary and foreign keys for a lakehouse, warehouse or SQL database schema, SAP\ntables included. Requires workspace and source. Returns JSON: keys and relationships each with its\nrule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER\ndiagram. R5 counts code and role columns on the rows (at most 20 read-only queries); candidates stay proposed.\nChanges nothing. Without schema, several schemas get {choose_schema, schemas}. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -3314,7 +3466,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "csn_path": {
@@ -3459,7 +3611,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -3945,7 +4097,7 @@
     "read_only_hint": true,
     "title": "Run a GraphQL query"
    },
-   "description": "Runs a read-only GraphQL query against an API for GraphQL item; given question instead of query, it builds the query\nas answer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and\nsource. Returns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions\nare refused; changes nothing. describe_backend gives the field names. Errors: {error, kind, hint}.",
+   "description": "Runs a read-only GraphQL query against an API for GraphQL item, or one built from question as\nanswer_query_draft does. Requires workspace and api, plus query, or question with tables and source. Returns JSON\nwith the data, size-bounded, and for a question the query used. Mutations and subscriptions: refused.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -4057,9 +4209,15 @@
     "read_only_hint": true,
     "title": "Generate Rayfin connector entities"
    },
-   "description": "Generates Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many\nrelationships. Requires workspace and source. Returns JSON {path: file content}. Changes nothing in Fabric.\nErrors: {error, kind, hint}.",
+   "description": "Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many links.\nReturns JSON {path: file content}. Changes nothing in Fabric. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "auth": {
+      "default": "",
+      "description": "\"delegated\", or \"application\": every viewer reads as the owner.",
+      "title": "Auth",
+      "type": "string"
+     },
      "confirmed": {
       "anyOf": [
        {
@@ -4074,12 +4232,12 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "connector": {
       "default": "data",
-      "description": "Connector name; files go under rayfin/connectors/<connector>/. Default \"data\". Example: \"shop\".",
+      "description": "Connector name. Default \"data\".",
       "title": "Connector",
       "type": "string"
      },
@@ -4104,7 +4262,7 @@
      },
      "relationships": {
       "default": true,
-      "description": "false leaves the @one/@many relationship fields out. Default true. Example: false.",
+      "description": "false leaves out the @one/@many fields. Default true.",
       "title": "Relationships",
       "type": "boolean"
      },
@@ -4171,7 +4329,7 @@
     "read_only_hint": true,
     "title": "Match requirements to the checked SAP data (by rules) (experimental)"
    },
-   "description": "Matches pasted requirements (one per line) to checked SAP order-to-cash data by rules, no AI. Returns JSON: per\nrequirement answerable, trap, missing or unclear, evidence, a T-SQL query, ids. Errors: {error, kind, hint}.",
+   "description": "Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "requirements": {
@@ -4193,19 +4351,25 @@
      },
      "source": {
       "default": "",
-      "description": "Source; empty with sample=true.",
+      "description": "Source; empty with sample.",
       "title": "Source",
       "type": "string"
      },
+     "source_plan": {
+      "default": false,
+      "description": "true: add the source plan.",
+      "title": "Source Plan",
+      "type": "boolean"
+     },
      "validate": {
       "default": true,
-      "description": "Count the joins used. Default true.",
+      "description": "Count the joins used.",
       "title": "Validate",
       "type": "boolean"
      },
      "workspace": {
       "default": "",
-      "description": "Fabric workspace; empty with sample=true.",
+      "description": "Workspace; empty with sample.",
       "title": "Workspace",
       "type": "string"
      }
@@ -4256,7 +4420,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "decisions": {
@@ -4297,7 +4461,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -4560,7 +4724,7 @@
     "read_only_hint": true,
     "title": "Draft a Power BI semantic model (TMDL, nothing created)"
    },
-   "description": "Drafts the plan as a Power BI semantic model in TMDL (Direct Lake on the source's SQL analytics endpoint):\nrelationships with cardinality and filter direction, one active path per table pair, suggested measures that sum\nat the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and\nsource. Returns JSON {path: content} for the definition folder plus README.generated.md listing the decisions to\ncheck. Changes nothing; create_semantic_model creates the item, compare_semantic_model checks an existing model.\nErrors: {error, kind, hint}.",
+   "description": "Drafts the plan as a Power BI semantic model in TMDL (Direct Lake on the source's SQL analytics endpoint):\nrelationships with cardinality and filter direction, one active path per table pair, suggested measures that sum\nat the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and\nsource. Returns JSON {path: content} for the definition folder plus README.generated.md listing the decisions to\ncheck. Changes nothing; create_semantic_model creates the item. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -4577,7 +4741,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -4787,7 +4951,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "fixes": {
@@ -4915,7 +5079,7 @@
     "read_only_hint": true,
     "title": "Start Krusgraph: a guided path (experimental)"
    },
-   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,\nthe rows and the doubled totals, counted), decide, a dry run of everything, then create after a second confirmation\nof the names. Returns JSON {step, path, actions: [{tool, arguments, say}],\nafter}: each action is an existing tool; after is the next start call. Changes nothing. Errors: {error, kind, hint}.",
+   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (map, rows, doubled totals),\ndecide, dry run, create once names are confirmed.\nReturns JSON {step, path, actions, after}: each action is an existing tool; after is\nthe next start call. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirm": {
@@ -4978,6 +5142,12 @@
       "title": "Step",
       "type": "string"
      },
+     "sync_sql_endpoint": {
+      "default": false,
+      "description": "true: sync the SQL endpoint first, when asked.",
+      "title": "Sync Sql Endpoint",
+      "type": "boolean"
+     },
      "workspace": {
       "default": "",
       "description": "Chosen so far; \"\" if not yet.",
@@ -5021,7 +5191,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -5090,7 +5260,7 @@
     "read_only_hint": true,
     "title": "Check a schema's keys and links against the rows"
    },
-   "description": "Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),\nand header amounts a join would repeat on lines (doubled totals).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts\nand each item's evidence state, never row values; past the call's time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
+   "description": "Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),\nand header amounts a join would repeat on lines (doubled totals).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns\ncounts and each item's evidence state, never row values; past the time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -5107,7 +5277,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "csn_path": {
@@ -5156,7 +5326,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -5171,8 +5341,27 @@
        }
       ],
       "default": false,
-      "description": "true adds per column of the checked tables: NULL share, distinct count, number min/max below/above zero; {\"numbers\": [lo, hi], \"dates\": [from, to]} states ranges. One query per table within max_items; never values. Default false.",
+      "description": "true adds per column of the checked tables: NULL share, distinct count, number min/max below/above zero or {\"numbers\": [lo, hi], \"dates\": [from, to]}. Never values. Default false.",
       "title": "Profile"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A SELECT to check against the plan (not run).",
+      "title": "Query"
+     },
+     "receipt": {
+      "default": false,
+      "description": "true adds krusgraph-receipt.md: each number with its SQL.",
+      "title": "Receipt",
+      "type": "boolean"
      },
      "resume_from": {
       "default": 0,
@@ -5210,7 +5399,7 @@
      },
      "sql_sums": {
       "default": false,
-      "description": "true also reads the SQL views' definitions (no rows) and lists views that SUM a header amount after joining its line table, and views it could not read. Default false.",
+      "description": "true: also lists SQL views that SUM a header amount over its line table (definitions only), and views not read. Default false.",
       "title": "Sql Sums",
       "type": "boolean"
      },
@@ -5266,7 +5455,7 @@
     "read_only_hint": true,
     "title": "Verify what was built (by rules, no AI) (experimental)"
    },
-   "description": "After a Create: verifies built items by rules, not by AI: reads each back, compares it with its dry run, recounts\na report's cards from the rows with SQL, flags doubled totals and what never refreshed or ran. Requires\nworkspace, source and items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.\nErrors: {error, kind, hint}.",
+   "description": "After a Create: verifies built items by rules, not by AI: reads each back against its dry run, recounts a\nreport's cards from the rows, flags doubled totals and what never refreshed or ran. Requires workspace, source\nand items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -5283,7 +5472,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Default none. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "items": {

@@ -126,6 +126,8 @@ export const RibbonToolbarAction: React.FC<RibbonToolbarActionProps> = ({
       relationship="label"
     >
       <ToolbarButton
+        // Krusgraph (UXV1): "ribbon-button" is the selector Microsoft's workload validator (test 3.2) looks for
+        className="ribbon-button"
         aria-label={displayAriaLabel}
         appearance={appearance}
         disabled={disabled}

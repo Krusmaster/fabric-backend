@@ -112,10 +112,12 @@ def test_the_claude_card_says_exactly_which_clients_sign_in_today(monkeypatch, r
     assert "another MCP client" not in joined and "any MCP client" not in joined and "other MCP clients that" not in joined
     if pages._registration_on():
         assert "VS Code or Cursor (they sign in at /mcp/connect" in offering.val(w, "who")
+        assert "GitHub Copilot in agent mode" in offering.val(w, "who")          # CH2: as the docs say since PR #330
         assert offering.val(w, "needs")[0] == "Claude with a custom connector, or VS Code or Cursor signing in at /mcp/connect"
         assert offering.val(w, "short") == "The MCP connector, in Claude and in VS Code and Cursor"
     else:
-        assert "Other MCP clients cannot sign in to the hosted service today" in offering.val(w, "who")
+        assert "Other MCP clients cannot sign in to this server" in offering.val(w, "who")
+        assert "hosted service" not in joined               # CH2: the switch is this server's, not krusgraph.com's
         assert "/mcp/connect" not in joined and "VS Code" not in joined
         assert offering.val(w, "short") == "The MCP connector, in Claude"
 

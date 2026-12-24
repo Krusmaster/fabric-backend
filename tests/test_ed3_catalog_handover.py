@@ -1,4 +1,4 @@
-"""ED3: Gustav's editor test of 21 November 2026, part 3: Publish to OneLake catalog and the handover files.
+"""ED3: the founder's editor test of 21 November 2026, part 3: Publish to OneLake catalog and the handover files.
 
 - the source lakehouse (shop's own, possibly in another workspace) is never written by default, even when an earlier
   write left Krusgraph's plan marker on it: opt-in, unticked, with one line why;

@@ -177,7 +177,7 @@ async function main() {
     expectTrue((await fold.locator(":scope > summary").innerText()).trim() === "More outputs (5 ticked)", `fold says ${await fold.locator(":scope > summary").innerText()}`);
     const shown = await drawer.locator(".krusgraph-outputs > section.krusgraph-output:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     expectTrue(JSON.stringify(shown) === JSON.stringify(["Pipeline", "Semantic model", "Data agent"]), `shown in Change: ${shown.join(", ")}`);
-    // W1 (Gustav, 23 November 2026): the Suggested data products block, each part on its own line and as wide as the
+    // W1 (the founder, 23 November 2026): the Suggested data products block, each part on its own line and as wide as the
     // output cards above it
     await fold.locator(":scope > summary").click(); await settle(p, 400);
     const panel = drawer.locator("section.krusgraph-suggested[aria-label='Suggested data products']");
@@ -273,7 +273,7 @@ async function main() {
         said.includes("Krusgraph runs it only when you choose Run now") && (await card.getByRole("button", { name: /^Dry run/ }).count()) === 0,
         `notebooks ${before} -> ${after}; Run now: ${name} x${runNow}; Open in Fabric x${open}; card: ${said.slice(0, 300)}`);
       // never run: Create starts no job (Run now would call Fabric's jobs/instances)
-      const jobs = (await (await fetch(`${BASE}/e2e/log`)).json()).fabric_calls.filter((c) => c.includes("/jobs/instances"));
+      const jobs = (await (await fetch(`${BASE}/e2e/log`)).json()).fabric_calls.filter((c) => /\/jobs\/(\w+\/)?instances/.test(c));
       expectTrue(jobs.length === 0, `a job was started: ${jobs.join(", ")}`);
       return `${await shot(p, "21-starter-created")}; dry run: ${dry.slice(0, 90)}…; then the card shows ${name} with Open in Fabric and Run now; the doubles received one notebook and no job`;
     });
@@ -371,7 +371,7 @@ async function main() {
     }
     await shot(r, "11b-product-health", true);
     const health = said.join("; ");
-    // W3 (Gustav, 23 November 2026): Publish to OneLake catalog: after Prepare, the box and Write sit under Prepare again,
+    // W3 (the founder, 23 November 2026): Publish to OneLake catalog: after Prepare, the box and Write sit under Prepare again,
     // after a summary and "See the N changes", before the list; the words beside Write say what is missing
     let catalog = "";
     const prep = r.getByRole("button", { name: "Prepare (nothing is written)", exact: true }).first();

@@ -144,6 +144,12 @@ describe("modelFacts", () => {
     expect(modelFacts("one line\nmore")).toEqual(["one line"]);
     expect(modelFacts({ tables: 1, relationships_active: 0, measures: [], date_table: null })).toContain("No date table: no date column to relate one to");
   });
+  it("BIN1: says which binary columns Direct Lake made it leave out, and nothing when there are none", () => {
+    const said = "Binary columns are not allowed in a Direct Lake table; Krusgraph left out: fact_sale.photo, stock_item.photo.";
+    const base = { tables: 2, relationships_active: 1, measures: [] as unknown[], date_table: null as unknown };
+    expect(modelFacts({ ...base, binary_columns_left_out: { columns: [{}, {}], said } })).toContain(said);
+    expect(modelFacts(base).join(" ")).not.toContain("inary");
+  });
 });
 
 describe("schemaToUse", () => {

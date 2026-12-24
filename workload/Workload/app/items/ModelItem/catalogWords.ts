@@ -164,7 +164,7 @@ export function personValue(p: OwnerPerson): string {
 }
 
 /**
- * WB10 (Gustav's live test, 18 Nov 2026): the field showed 'demo_lh_api9', an API for GraphQL item's name. The owner
+ * WB10 (the founder's live test, 18 Nov 2026): the field showed 'demo_lh_api9', an API for GraphQL item's name. The owner
  * is a person or group: a value that names an item (an output this Krusgraph item built) is refused, and where the workspace's
  * people are known, so is anything that is not one of them or the signed-in person (Me). The engine checks the same
  * (catalog_publish/owner.py). Empty: no owner, which is allowed. Returns the sentence that says why not, or "".

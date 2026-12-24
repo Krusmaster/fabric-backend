@@ -36,6 +36,7 @@ from .multi_schema import source_object as _so, schema_words as _sw
 from .evidence import qi
 from .multi_schema import qt as _qt
 from .infer import Plan
+from .prefixed_names import plain
 
 TOPIC_PREFIX = "krusgraph-"                 # Krusgraph writes and replaces only topic files with this prefix
 MAX_TOPIC_CHARS_PER_SOURCE = 1_000_000      # documented: "up to 1 million characters of topic content" per SQL source
@@ -151,10 +152,11 @@ def _table_lines(plan: Plan, t, schema: str, refs: dict, names: dict, entries: d
         if c in key:
             said.append("part of the key")
         said += [f"points at {x}" for x in refs.get((t.name, c), [])]
+        field = plain(t.name, c)                       # TB3: VBAK~NETWR is the pack's NETWR
         for a in entry.get("amounts", []):
-            if a.get("column", "").lower() == c.lower():
+            if a.get("column", "").lower() == field.lower():
                 said.append(f"an amount at {a.get('level', 'its')} level, in the currency of {a.get('currency')}")
-        if c.upper() in (entry.get("delta") or []):
+        if field.upper() in (entry.get("delta") or []):
             said.append("a date the pack lists for changes (delta)")
         if said:
             lines.append(f"  - `{c}`: {'; '.join(said)}.")

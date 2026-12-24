@@ -1,4 +1,4 @@
-"""W1 (23 November 2026): the engine's part of what Gustav found in the Model item editor, on the synthetic shop sample.
+"""W1 (23 November 2026): the engine's part of what the founder found in the Model item editor, on the synthetic shop sample.
 
 - /schemas leaves Fabric's system schemas out (_rsc and any name starting with "_"; the SQL already left out sys,
   INFORMATION_SCHEMA, queryinsights, guest and db_*), also on the fallback query; a schema named in a request is still

@@ -360,7 +360,7 @@ def propose_plan(p, validation: dict | None = None, gamma: float = RESOLUTION, a
 
 
 def data_products(p) -> dict:
-    """ED2 (Gustav's editor test of 21 November 2026: the dry run's "Domains Krusgraph proposes", its "Data products"
+    """ED2 (the founder's editor test of 21 November 2026: the dry run's "Domains Krusgraph proposes", its "Data products"
     section and the site's demo grouped the shop's tables three ways). The one grouping of a plan's tables into data
     products that the editor's suggestions, the dry run's and the result's data product, and the site's demo all show:
     propose_plan on the plan the review left, by its rules only. The row check does not move a table between products
@@ -429,7 +429,7 @@ def _quote(name: str) -> str:
 
 
 def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str = "", validation: dict | None = None,
-             extra=None) -> str:
+             extra=None, about: dict | None = None) -> str:
     """One domain as an ODCS v3.2.0 data contract in YAML: each table with its columns and key, uniqueness of the key
     (duplicateValues mustBe 0), relationships as foreignKey, and an SQL rule counting orphans per relationship
     (mustBe 0). Freshness is left as a commented slaProperties block: the latency is the data owner's to agree."""
@@ -506,9 +506,12 @@ def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str =
     custom += list(extra(domain)) if callable(extra) else list(extra or [])   # n73: the caller's notes (the total that doubles, counted in the rows)
     if custom:
         doc["customProperties"] = custom
+    if about:                                          # DPO1: the owner's purpose, team, contact and stated refresh
+        from . import product_about as _about
+        doc = _about.odcs(doc, about)
     lines = [f"# ODCS {ODCS_VERSION} draft from Krusgraph's plan: review before use. Nothing was created in Fabric."]
     lines += _yaml(doc)
-    if dated:
+    if dated and not (about or {}).get("refresh"):
         lines += ["# Freshness: agree a latency with the data owner, then uncomment (no value is assumed here).",
                   "# slaProperties:", "#   - property: latency", "#     value: <agree>", "#     unit: d",
                   _one_line(f"#     element: {dated[0]}")]

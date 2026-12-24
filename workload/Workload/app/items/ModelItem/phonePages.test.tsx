@@ -15,6 +15,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { OutputsView, PreviewView, ReviewView } from "./ModelItemViews";
 import { DataProductView } from "./DataProductView";
+import { CreateConfirmView } from "./CreateConfirmView";
 import { KINDS, choicesFor } from "./buildWords";
 import { SUGGESTED_SET } from "./stepWords";
 import type { BuildCard, ManyAnswer } from "./engineClient";
@@ -161,7 +162,11 @@ export const PAGES: Record<string, () => React.ReactElement> = {
   },
   // U1: the dry run as summary cards, the suggested set on the synthetic shop (one card refused, so it is open)
   "dry-run": () => (
-    <PreviewView answer={DRY_RUN} onCreate={noop} mascotsOn={false} createLabel="Create" onChange={noop} onBack={noop} />
+    <PreviewView answer={DRY_RUN} onNext={noop} mascotsOn={false} onChange={noop} onBack={noop} />
+  ),
+  // UX1: the Create step before it writes: what Create writes, "This writes to Fabric.", Create N items and Back to Dry run
+  "create-confirm": () => (
+    <CreateConfirmView answer={DRY_RUN} createLabel="Create" onCreate={noop} onBack={noop} />
   ),
   product: () => (
     <DataProductView productName="Shop sales" outputs={TWO_PLANS} status={STATUS}

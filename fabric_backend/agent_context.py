@@ -10,6 +10,8 @@ The agent gets, in the shapes the Fabric data agent documentation describes:
   the header amounts that must not be summed over line rows (amounts.check, and validate_plan's amount_levels with the
   n106 flat-table findings when the plan was counted);
 - a data source description;
+- (DESC1) the column texts a landed SAP text table or a declared rules file gives, as in data_dictionary's notebook
+  draft (descriptions.declared), personal-data columns left out; nothing is added for a plan without them;
 - three to five example questions with their T-SQL from answer_query_draft (answers.draft), each over safe joins only,
   with a comment that names the joins.
 
@@ -47,6 +49,7 @@ EXAMPLES_RETRIEVED = 4             # "typically the top four": documented
 MIN_EXAMPLES, MAX_EXAMPLES = 3, 5
 MAX_ATTEMPTS = 30                  # answer_query_draft calls per build: a bound on time for wide schemas
 MAX_PATH_HOPS = 3
+GUARD_LINE_MAX = 3_000             # AG2: the Agent Guard line in the instructions; longer lists end with "and N more"
 
 LIMITS = {
     "instructions": {"max_chars": MAX_INSTRUCTIONS, "source": "fabric-docs docs/data-science/how-to-create-data-agent.md, ms.date 05/20/2026"},
@@ -105,7 +108,9 @@ def _on(r) -> str:
 
 
 def _not_counted(plan: Plan, r, validated: bool) -> str:
-    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you"}.get(r.rule, "inferred from the names")
+    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you",
+              "X3": "a link between two schemas you accepted after its values were counted",
+              "X4": "a link between two schemas by a weaker name you accepted after its values were counted"}.get(r.rule, "inferred from the names")
     if validated:
         return f"{origin}; not counted (validate_plan's max_items was used up)"
     return f"{origin}; not counted: create_data_agent with validate=true counts it"
@@ -203,6 +208,28 @@ def repeated_amounts(plan: Plan, validation: dict | None = None) -> list[dict]:
                                         f"{e['header_column']}. Never SUM it over the {e['table']} rows: take it once per "
                                         f"{e['header_column']} (MAX per {e['header_column']}), then sum.")})
     return out
+
+
+# ------------------------------------------------------------------ Agent Guard (AG2) ---------
+
+def guard_line(plan: Plan, limit: int = GUARD_LINE_MAX) -> str:
+    """One instruction line: join only on the plan's relationships, listed from the plan (many side first), within
+    `limit` characters; a longer list ends with how many more the data source instructions list."""
+    rels = [f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}" for r in plan.relationships]
+    if not rels:
+        return ("- Relationships (Agent Guard): the plan has no relationship between these tables, so answer from one "
+                "table at a time and ask before you join two.")
+    head = ("- Relationships (Agent Guard): join tables only on these relationships of the plan, on all of their columns; "
+            "for any other join, say that the plan does not cover it and ask first: ")
+    shown = []
+    for i, r in enumerate(rels):
+        more = len(rels) - i - 1
+        tail = f"; and {more} more in the data source instructions." if more else "."
+        if len(head + "; ".join(shown + [r]) + tail) > limit:
+            break
+        shown.append(r)
+    more = len(rels) - len(shown)
+    return head + "; ".join(shown) + (f"; and {more} more in the data source instructions." if more else ".")
 
 
 # ------------------------------------------------------------------ examples ------------------
@@ -364,6 +391,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
               "create_data_agent with validate=true counts them.")
     common = ["- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. "
               "For any other join, say that it is not checked and ask before you use it.",
+              guard_line(plan),
               "- Two tables that both point at the same table: aggregate each to that table's key first, then join; "
               "joining them row by row multiplies rows."]
     if amts:
@@ -406,10 +434,14 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     amount_lines = [f"- {a['instruction']} ({a['status']}; {a['via']})" for a in amts]
     used = {plan.keys.get(t.name, ([], "K3"))[1] for t in plan.schema} | {r.rule for r in plan.relationships}
     rules = [f"- {k}: {v.split(' (')[0]}" for k, v in RULES.items() if k in used and k != "confirmed"]
+    from . import descriptions as _descriptions                       # DESC1: the declared column texts the notebook draft sets
+    column_lines = _descriptions.declared(plan, personal_data)
+
     def ds_sections(tables):
         return [
             ("## General knowledge", [f"Tables live in {_sw(schema)} of {source_name}. {status}"], 0, ""),
             ("## Table descriptions", tables, 5, "table descriptions"),
+            ("## Column descriptions (declared)", column_lines, 6, "declared column descriptions"),
             ("## Safe joins (checked, many-to-one)", safe_lines, 0, ""),
             ("## Safe paths", path_lines, 4, "safe paths"),
             ("## Joins that are not safe", unsafe_lines, 2, "joins that are not safe"),
