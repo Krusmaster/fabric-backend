@@ -594,7 +594,7 @@ def model_schemas(parts: dict) -> set[str]:
 
 
 def model_basis(actual_schemas: set[str], gold_schema: str) -> str:
-    """W4 (Gustav's tenant test, 24 November 2026): which dry run a semantic model is compared with, by rules. "gold":
+    """W4 (the founder's tenant test, 24 November 2026): which dry run a semantic model is compared with, by rules. "gold":
     the dry run of a build with gold views (DPM1: the model reads them), when every partition of the model in Fabric
     reads the gold schema; "source" otherwise (the model on the plan's tables, or on silver). Only the choice between
     the two dry runs is made from the item; what is compared (tables, relationships, measures) is the dry run's. Before,
@@ -999,7 +999,7 @@ def _why(e: BaseException) -> str:
 # app registration may not have yet; a 401/403 there says which one, so the person knows what to add in Entra.
 DATASET_SCOPES_HINT = ("the sign-in may lack the Power BI permission Dataset.Read.All or Dataset.ReadWrite.All; an "
                        "administrator adds it to the app registration in Microsoft Entra and grants consent")
-# W4 (Gustav's tenant test, 24 November 2026: a model's refresh history answered HTTP 401): the delegated Power BI
+# W4 (the founder's tenant test, 24 November 2026: a model's refresh history answered HTTP 401): the delegated Power BI
 # permission the two reads need, named in a kind=consent answer as the creating tools name theirs (docs/SCOPES.md).
 DATASET_READ_SCOPE = "Dataset.Read.All"
 CONSENT_STEPS = (
@@ -1362,7 +1362,7 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
     # `counts` they stay among "differs" (their state) and are also counted under "earlier_version"
     earlier = sum(1 for ln in lines if ln.get("earlier_version"))
     real = counts["differs"] - earlier
-    summary = (f"{n} item(s): {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
+    summary = (f"{n} item{'' if n == 1 else 's'}: {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
                + (f"{earlier} built by an earlier version, " if earlier else "")
                + f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
     if figs:

@@ -32,7 +32,7 @@ changes" note). No `/workload/v1/` route is called for the decisions and the dou
 
 WB10 adds flow **20**: the editor inside `frame.html`, an iframe with Fabric's default sandbox (`allow-same-origin
 allow-scripts`: no `allow-downloads`, no `allow-popups`; Microsoft Learn, "How to relax the iFrame", ms.date 12/15/2025).
-A `data:` link with `download` clicked in the frame saves nothing there, as in Fabric (Gustav's live test, 18 Nov 2026).
+A `data:` link with `download` clicked in the frame saves nothing there, as in Fabric (the founder's live test, 18 Nov 2026).
 **Download as draw.io** then goes through the engine's single-use link (`POST /workload/v1/file`), which the stand-in
 host's `openBrowserTab` hands to the top frame to open, as Fabric's host does: one `.drawio` file is saved, and a second
 GET of the same link answers 410. Flow **21**: the Data Science starter's **Dry run** says what would be created

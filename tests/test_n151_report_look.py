@@ -1,4 +1,4 @@
-"""n151: create_report's default page reads like a report (Gustav's review of shop_report_visuals, 7 November 2026).
+"""n151: create_report's default page reads like a report (the founder's review of shop_report_visuals, 7 November 2026).
 
 Plain titles from a small mapping that never invents a meaning; cards for business tables only; a grid that fills
 1280 x 720 between even margins, with or without the month chart; whole-number formats for counts and quantities in
@@ -261,7 +261,7 @@ def test_the_month_chart_uses_year_month_so_years_stay_apart():
 
 # ------------------------------------------------------------------ create_semantic_model reads two counts ----------
 
-def test_create_semantic_model_reads_the_date_range_and_whole_quantities(shop, monkeypatch):
+def test_create_semantic_model_reads_the_date_range_and_whole_quantities(shop, monkeypatch, no_live_model, no_workspace_items):
     def execute(sql):
         if "first_date" in sql:
             return [{"first_date": "2026-09-01", "last_date": "2026-10-30"}]
@@ -276,7 +276,7 @@ def test_create_semantic_model_reads_the_date_range_and_whole_quantities(shop, m
     assert "whole numbers only" in out["read_from_rows"][1]
 
 
-def test_create_semantic_model_keeps_the_placeholder_when_the_rows_cannot_be_read(shop, monkeypatch):
+def test_create_semantic_model_keeps_the_placeholder_when_the_rows_cannot_be_read(shop, monkeypatch, no_live_model, no_workspace_items):
     def execute(sql):
         if "first_date" in sql or "fractions" in sql:
             raise RuntimeError("endpoint unavailable")

@@ -1,0 +1,111 @@
+/* AUD1 (22 December 2026, experimental): the data audit in /app (audit.js), loaded only while KRUSGRAPH_AUDIT is on.
+   The site's tokens only (site.css), so light and dark follow the theme; the chips are app.css's. One column, 16 px from
+   the edge on a phone; every button at least 44 px high; the result card fits a 390 x 800 screen without scrolling.
+   States are said in words; the colour only repeats them. A print stylesheet leaves the report alone on the page. */
+.audit-root[hidden] { display: none !important }
+.app-wrap.audit-mode .app-chat, .app-wrap.audit-mode .studio-root { display: none !important }
+.app-wrap:not(.audit-mode) .audit-root { display: none !important }
+.audit-modes { max-width: 760px; margin: 0 auto 10px; display: flex; gap: 8px; flex-wrap: wrap }
+.audit-modes .btn { min-height: 44px }
+.audit-modes .btn[aria-pressed="true"] { background: var(--onto-soft); border-color: var(--onto-d); color: var(--onto-ink) }
+.audit-root { max-width: 760px; margin: 0 auto; display: grid; gap: 14px }
+.audit-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start }
+.audit-head h1 { font-size: 26px; line-height: 1.15; margin: 0 }
+.audit-head p { margin: 2px 0 0 }
+.audit-sub { color: var(--muted); font-weight: 700; margin: 0 }
+.audit-where, .audit-reading, .audit-card, .audit-dry, .audit-report {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0;
+}
+.audit-where h2, .audit-reading h2, .audit-dry h2, .audit-report h2 { font-size: 20px; margin: 0 0 8px }
+.audit-path { margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere }
+.audit-name small { color: var(--muted); font-weight: 600 }
+.audit-ok { color: var(--sage-ink) }
+.audit-err { color: var(--coral-ink); font-weight: 700 }
+.audit-busy::after { content: " …" }
+.audit-progress { margin: 6px 0 0; color: var(--muted); font-weight: 700 }
+.audit-chip-row, .audit-btns { margin-top: 4px }
+.audit-root .app-chip { min-height: 44px }
+
+/* the map */
+.audit-map { display: block; width: 100%; height: auto; max-height: 190px }
+.audit-card .audit-map { max-height: 112px }
+.audit-n circle { fill: var(--onto-d); stroke: var(--card); stroke-width: 2 }
+.audit-n text { font: 700 10px var(--font-body); fill: var(--ink) }
+.audit-n { transition: opacity .25s ease }
+.audit-n.s-hide { opacity: 0 }
+.audit-l { stroke-width: 2.5; transition: stroke .2s ease }
+.audit-l.s-wait { stroke: var(--line-strong) }
+.audit-l.s-hold { stroke: var(--sage-d) }
+.audit-l.s-fail { stroke: var(--coral-d); stroke-dasharray: 6 4 }
+.audit-l.s-open { stroke: var(--mustard-d); stroke-dasharray: 2 4 }
+
+/* the result card: one screen on a phone */
+.audit-card { display: grid; gap: 7px; scroll-margin-top: 8px }   /* the page's scroll padding already clears the sticky header */
+.audit-card:focus { outline: none }
+.audit-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.audit-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px }
+.audit-pills { margin: 0; display: flex; gap: 6px; flex-wrap: wrap }
+.audit-sample { background: var(--mustard-soft); color: var(--mustard-ink); border-color: transparent }
+.audit-status { font-size: 21px; line-height: 1.2; margin: 0 }
+.audit-nums { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.audit-nums li { background: var(--bg); border-radius: var(--radius-s); padding: 6px 8px; font-size: 13px; line-height: 1.25; color: var(--muted) }
+.audit-nums strong { display: block; font-size: 17px; color: var(--ink) }
+.audit-said { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14.5px; line-height: 1.32 }
+.audit-build { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px }
+.audit-build h3 { font-size: 15px; margin: 0 0 4px }
+.audit-build ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px }
+.audit-build li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; font-size: 13.5px; line-height: 1.25; align-items: baseline }
+.audit-bw strong { font-weight: 700 }
+.audit-bw small { color: var(--muted); font-size: 11.5px; white-space: nowrap }
+.audit-bs { font-weight: 700; color: var(--sage-ink); font-size: 12.5px; text-align: right; max-width: 11em }
+.audit-build li.b-left_out .audit-bs, .audit-build li.b-step_first .audit-bs { color: var(--mustard-ink) }
+.audit-build li.b-nothing .audit-bs { color: var(--coral-ink) }
+.audit-go { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap }
+.audit-go small { flex-basis: 100% }
+.audit-logo { width: 20px; height: 20px; flex: none }
+.audit-btns { display: flex; flex-wrap: wrap; gap: 8px }
+
+/* the report */
+.audit-report { display: grid; gap: 10px }
+.audit-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.audit-actions .btn { min-height: 44px }
+.audit-toc ol { margin: 0; padding-left: 20px; columns: 2 220px }
+.audit-toc a { display: inline-block; padding: 6px 0; min-height: 24px }
+.audit-sec h3 { font-size: 17px; margin: 8px 0 6px; scroll-margin-top: 8px }
+.audit-tw { overflow-x: auto; max-width: 100% }
+.audit-tw:focus-visible { outline: 3px solid var(--focus) }
+.audit-t { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px }   /* scrolls inside its frame */
+.audit-t th, .audit-t td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: break-word }
+.audit-t td:first-child { min-width: 9em }
+.audit-rule p { max-width: 42ch; margin: 4px 0 0 }
+.audit-t th { font-weight: 800; color: var(--muted) }
+.audit-rule summary { cursor: pointer; font-weight: 700; min-height: 24px }
+.audit-foot { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px }
+.audit-foot p { margin: 2px 0 }
+
+@media (max-width: 520px) {
+  .audit-where, .audit-reading, .audit-card, .audit-dry, .audit-report { padding: 12px }
+  .audit-head h1 { font-size: 23px }
+  .audit-status { font-size: 18px }
+  .audit-nums li { padding: 4px 8px }
+  .audit-nums strong { font-size: 16px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .audit-n, .audit-l { transition: none }
+}
+@media print {
+  header, footer:not(.audit-foot), nav:not(.audit-toc), .audit-modes, .app-chat, .studio-root, .audit-head form,
+  .audit-where, .audit-reading, .audit-card-box, .audit-dry-box, .audit-actions, .audit-toc { display: none !important }
+  .audit-report-box[hidden] { display: block !important }
+  .audit-root, .app-wrap.audit-mode .audit-root, .app-wrap:not(.audit-mode) .audit-root { display: block !important; max-width: none }
+  .audit-report { border: 0; padding: 0; box-shadow: none }
+  .audit-tw { overflow: visible }
+  .audit-t { font-size: 11pt }
+  .audit-t tr, .audit-sec h3 { break-inside: avoid; page-break-inside: avoid }
+  .audit-rule[open] summary, .audit-rule summary { list-style: none }
+  .audit-rule p { display: block !important }
+  body { background: #fff; color: #000 }
+}
+/* room for the card to reach the top of the screen, so it is seen whole even when it is the last thing on the page */
+.audit-card-box:not(:empty) { min-height: calc(100vh - var(--audit-top, 0px) - 16px) }
+@media print { .audit-card-box:not(:empty) { min-height: 0 } }

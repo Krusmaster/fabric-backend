@@ -58,6 +58,9 @@ PAGES = {
                       "Krusgraph for Fabric is in public preview. What an organisation's administrator does to use the Krusgraph item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
     "/choose": ("choose.html", "Which Krusgraph should I use? — {{PRODUCT}}",
                 "Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source: who each is for, what it needs, where your data passes, its status and what it lacks today.", "product"),
+    # WAYS1: the three ways in a subscription is about (ways_in.py)
+    "/ways": ("ways.html", "Three ways in, the same rules — {{PRODUCT}}",
+              "{{PRODUCT}} in Microsoft Fabric, in Claude and other MCP clients, or as a guided chat in the browser: who each suits, what each needs, and the same plan, counted check, decisions and dry run in all three.", "product"),
     "/sap": ("sap.html", "SAP tables: keys and order-to-cash links — {{PRODUCT}}",
              "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page, from {{PRODUCT}}'s SAP pack.", "product"),
     # SRC1: the source systems the packs describe, their raw tables and the data products the engine proposes (sources_page.py)
@@ -67,6 +70,11 @@ PAGES = {
                             "The Salesforce standard objects {{PRODUCT}} knows, how a Copy job lands them in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any org.", "usecases"),
     "/sources/dynamics365": ("sources_dynamics365.html", "Dynamics 365 tables and data products — {{PRODUCT}}",
                              "The Dataverse and Business Central tables {{PRODUCT}} knows, how they land in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any environment.", "usecases"),
+    # SYS1: one page per source system; SAP moved here from /sources#sap, Infor M3 is a design with no pack
+    "/sources/sap": ("sources_sap.html", "SAP tables and data products — {{PRODUCT}}",
+                     "The SAP ERP and S/4HANA tables {{PRODUCT}} knows, how they land in Fabric, the data products the engine proposes on a synthetic demo, and how SAP customers connect to other systems. Not verified against an SAP system.", "usecases"),
+    "/sources/m3": ("sources_m3.html", "Infor M3: a design, no pack yet — {{PRODUCT}}",
+                    "{{PRODUCT}} has no Infor M3 pack: the M3 customer master and synthetic tables the code has, how M3 customers connect to other systems, and what the M3 pack design proposes, marked as proposed.", "usecases"),
     "/use-cases": ("use_cases.html", "Use cases — {{PRODUCT}}",
                    "Start from an undocumented lakehouse, a join to check or an app to build. Three synthetic examples drawn as maps show what {{PRODUCT}} proposes and what still needs your judgement.", "usecases"),
     "/use-cases/build": ("use_cases_build.html", "What you can build from a plan — {{PRODUCT}}",
@@ -179,12 +187,15 @@ def _vars() -> dict[str, str]:
         # the MCP clients the site names as working with the hosted service, and the address for those that register
         "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": mcp_base(url) + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
         "CONNECT_URL_OAUTH": mcp_base(url) + "/oauth",
+        "READ_URL": mcp_base(url) + "/mcp/read",                          # MCPRO1: the read-only address (read_address.py)
         # n169: the address Claude's connector dialog takes. Live on 8 November 2026: Claude's new custom-connector dialog
         # registers itself as an OAuth client, which /mcp does not offer ("Automatic client registration isn't supported"),
         # so with client registration on Claude uses /mcp/connect with "Register automatically"; /mcp keeps working for
         # connectors added before.
         "CLAUDE_URL": (mcp_base(url) + "/mcp/connect") if _registration_on() else url,
         "CLAUDE_WHY": CLAUDE_WHY if _registration_on() else "",
+        # DIRLINK1: the listing in Claude's connector directory, on the hosted krusgraph.com only (empty elsewhere)
+        "CLAUDE_DIRECTORY": CLAUDE_DIRECTORY_URL if _directory_on(url) else "", "CLAUDE_DIRECTORY_SERVER": CLAUDE_DIRECTORY_SERVER,
         "CLAUDE_PATH": CLAUDE_PATH,                                       # CN1: the menu path in Claude, one source (start_guide.py)
         # n146: one instruction for Claude Code on every page that gives one (llms.txt, and {{CLAUDE_CODE_CONNECT}} for /docs)
         "CLAUDE_CODE_CONNECT": _claude_code_connect(product.lower(), url, domain),
@@ -208,9 +219,20 @@ def _vars() -> dict[str, str]:
         # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
         # says "not switched on" while it is on, nor the reverse
         **_match_records_vars(),
+        "APP_LINE": _app_line(), "APP_FILM_LINE": _app_film_line(),        # APP2: the app's availability (ways_in)
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _app_line() -> str:
+    from . import ways_in
+    return ways_in.app_line()
+
+
+def _app_film_line() -> str:
+    from . import ways_in
+    return ways_in.film_line()
 
 
 def _match_records_vars() -> dict[str, str]:
@@ -227,6 +249,18 @@ def _default_tools() -> tuple[str, ...]:
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
 CLAUDE_WHY = ("Why /mcp/connect: Claude’s connector dialog now registers itself as a client, and /mcp/connect is the address "
               "that accepts that; connectors added earlier with /mcp keep working.")
+# DIRLINK1 (15 December 2026): Krusgraph's listing in Claude's connector directory, a community connector, and the
+# server address the listing gives. Shown only where the public MCP address is that address (the hosted krusgraph.com),
+# so a self-hosted copy never sends its users to someone else's listing (as discovery.glama_json).
+CLAUDE_DIRECTORY_URL = "https://claude.ai/directory/connectors/krusgraph"
+CLAUDE_DIRECTORY_SERVER = "https://krusgraph.com/mcp"
+
+
+def _directory_on(url: str | None = None) -> bool:
+    url = os.environ.get("MCP_PUBLIC_URL", "") if url is None else url
+    return url.strip().rstrip("/") == CLAUDE_DIRECTORY_SERVER
+
+
 from .start_guide import CLAUDE_PATH  # noqa: E402  (CN1: the menu path in Claude; /start, the docs, the home page, llms.txt)
 CLAUDE_STEP = "keep “Register automatically” selected (no client ID or secret), add it, then sign in with Microsoft now"
 
@@ -340,21 +374,24 @@ FIRST_QUESTION = ("List my Fabric workspaces, then map how the tables in the lak
 FIRST_QUESTION_TOOLS = ("list_workspaces", "list_sources", "plan_backend", "validate_plan")
 
 
-def consent_link() -> str:
-    """The admin consent link of /start's step 1, with /consent/done as where Microsoft brings the admin back."""
+def consent_link(client_id: str | None = None) -> str:
+    """The admin consent link of /start's step 1, with /consent/done as where Microsoft brings the admin back.
+    APCONS1: `client_id` names the app registration when the caller holds it (/app's EntraConfig), else ENTRA_CLIENT_ID."""
+    from urllib.parse import quote
     v = _vars()
-    return ("https://login.microsoftonline.com/organizations/adminconsent?client_id=" + v["CLIENT_ID"]
+    cid = v["CLIENT_ID"] if client_id is None else quote(client_id, safe="")
+    return ("https://login.microsoftonline.com/organizations/adminconsent?client_id=" + cid
             + "&redirect_uri=" + v["CONSENT_URL_ENC"])
 
 
-def admin_note() -> str:
+def admin_note(client_id: str | None = None) -> str:
     """n80: the note a person copies to their admin (the Connect menu, and the page after a sign-in that stopped for want
-    of admin consent): the consent link, what is approved, and /it. Copying sends nothing."""
+    of admin consent, MCP and, since APCONS1, /app): the consent link, what is approved, and /it. Copying sends nothing."""
     v = _vars()
     p = v["PRODUCT"]
     return (f"Hi, could you approve {p} for our Microsoft Entra tenant? It connects Claude and other AI clients to Microsoft "
             f"Fabric, so we can map and check our lakehouse tables.\n\n"
-            f"Admin consent link (sign in with an administrator account): {consent_link()}\n\n"
+            f"Admin consent link (sign in with an administrator account): {consent_link(client_id)}\n\n"
             f"What you approve: delegated Fabric permissions only. Every call runs as the signed-in person, with that "
             f"person's own Fabric rights; the app asks for no application permissions.\n\n"
             f"Each permission and why, what is stored, and how to revoke it: {site_url()}/it")
@@ -372,14 +409,11 @@ CLAUDE_NEW = "https://claude.ai/new"
 CLAUDE_DESKTOP_NEW = "claude://claude.ai/new?q="
 
 
-TRY_SHORT_NOTE = "The button copies the first question and opens Claude."    # n206: the home page's one line
-
-
 def try_in_claude_html(connect_href: str, short: bool = False) -> str:
     """The Try in Claude button: copies TRY_QUESTION (site.js, [data-try-claude]) and opens claude.ai/new in a new tab
     (a plain link, so it opens without JavaScript too); next to it the Claude Desktop link that fills the question in,
-    and "connect Krusgraph first" pointing at step 3 of /start. n206: short=True (the home page) keeps the two buttons
-    and one line, TRY_SHORT_NOTE; /start keeps the long note."""
+    and "connect Krusgraph first" pointing at step 3 of /start. n206: short=True (the home page) keeps the two buttons;
+    HOME2: without a line under them, only the empty status line site.js writes "Copied ..." into; /start keeps the long note."""
     from urllib.parse import quote
     e = lambda x: html.escape(x, quote=True)
     p = e(_vars()["PRODUCT"])
@@ -387,7 +421,7 @@ def try_in_claude_html(connect_href: str, short: bool = False) -> str:
             f'<a class="btn primary" href="{CLAUDE_NEW}" target="_blank" rel="noopener" data-try-claude data-question="{e(TRY_QUESTION)}">Try in Claude</a>'
             f'<a class="btn ghost small" href="{e(CLAUDE_DESKTOP_NEW + quote(TRY_QUESTION, safe=""))}" data-desktop-link>Open in Claude Desktop</a></p>')
     if short:
-        return head + f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">{e(TRY_SHORT_NOTE)}</p></div>'
+        return head + '<p class="muted tiny try-claude-note" role="status" aria-live="polite"></p></div>'
     return (head +
             f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">Connect {p} first (<a href="{e(connect_href)}">the steps above</a>). '
             f'The button copies the first question, <q>{e(TRY_QUESTION)}</q>, and opens a new chat on claude.ai: paste it there. '
@@ -398,7 +432,7 @@ def connect_menu_html(where: str) -> str:
     """The Connect button and its chooser: `where` is "start" (n149: step 3 of /start, "Choose your client"; the home
     page's hero has a plain link to /start instead) or "pop" (the panel opens over the page; n91: the hub's
     inline chooser is gone, the hub's node links to /start instead). A <details>, so it works without JavaScript; the copy buttons
-    need it (site.js). n80, Gustav's brief of 2 November 2026: Claude first and open (its connectors page, the address
+    need it (site.js). n80, the founder's brief of 2 November 2026: Claude first and open (its connectors page, the address
     to copy, a first question to copy), Lovable under it, the other clients folded at the bottom (VS Code, then Cursor),
     and the admin line last, with a note to copy for the admin. No address is printed: each copy button holds the one
     its client needs."""
@@ -409,7 +443,7 @@ def connect_menu_html(where: str) -> str:
     from .tool_status import CLIENTS, clients_working
     reg = _registration_on()
     working = clients_working(reg)                 # VS Code and Cursor only once the hosted service has signed them in, as in the hub
-    # n82: "Experimental: " only before a client whose MCP row in tool_status.CLIENTS says so (Gustav's decision of
+    # n82: "Experimental: " only before a client whose MCP row in tool_status.CLIENTS says so (the founder's decision of
     # 2 November 2026: VS Code, Cursor and Lovable are Tested end to end)
     word = {c.name: c.status for c in CLIENTS if c.path}
     exp = lambda c: "" if word.get(c) == "Tested end to end" else "Experimental: "
@@ -473,13 +507,13 @@ def hub_status_note(clients: list[str]) -> str:
 
 
 def hub_html() -> str:
-    """The start page's hub under the hero (Gustav's brief of 27 October 2026): your data in Fabric and what {{PRODUCT}}
+    """The start page's hub under the hero (the founder's brief of 27 October 2026): your data in Fabric and what {{PRODUCT}}
     builds there on the left, {{PRODUCT}} in the middle, where you build on the right, joined by lines as in the graph.
     n95: the cards carry names only, no status tags; the statuses are said once, in a muted line under the hub built from
     tool_status (hub_status_note), with a link to /docs#test-status; an MCP client is named only once it has signed
     in to the hosted service (Cursor and VS Code through client registration). Text names only, no third-party logos;
     the visual is hidden from screen readers, which get the same as one paragraph. n68: the middle node is the logo (the
-    mark and the wordmark; the mark alone under 720 px) in the same faint coral frame. n91 (Gustav's decision of 2 November
+    mark and the wordmark; the mark alone under 720 px) in the same faint coral frame. n91 (the founder's decision of 2 November
     2026): no Connect chooser in the "Your data in Fabric" card (the hero's stays); the node in the middle is a link to
     /start, the set-up guide, and the one part of the visual screen readers and the keyboard get, named for where it leads."""
     from . import tool_status as ts
@@ -566,7 +600,7 @@ FILM_LABEL = "Krusgraph overview film, synthetic demo data, AI-generated voice"
 # youtube.com; only a click makes site.js insert the youtube-nocookie.com player (the home page's frame-src allows
 # that host and nothing else, server.py).
 DEMO_YOUTUBE_ID = "er9fKRlidHA"
-DEMO_FILM_TITLE = "From raw data to checked relationships and the items you choose, in under 10 minutes"
+DEMO_FILM_TITLE = "From raw data to checked relationships and the items you choose"   # HERO1: no time claim
 DEMO_FILM_LENGTH = "8:14"
 DEMO_FILM_POSTER = "/static/media/krusgraph-demo-film-poster.webp"
 DEMO_FILM_NOTE = "Opens YouTube (youtube-nocookie.com). Synthetic data, AI voice."
@@ -872,6 +906,51 @@ def mon_film_html() -> str:
             '</figure>')
 
 
+# MIGDOCS1 (17 December 2026): the two films on the docs page "Krusgraph for migration". Drawn slides and a voice, no
+# captions burned into the picture, so the English track is on by default (unlike DW1's films). Native controls,
+# preload="none", playsinline, a poster, a download fallback and, under each player, the transcript read from the track.
+MIG_FILM_NOTE = "Made with AI: drawn slides and an AI-generated voice.{} Krusgraph is independent and not affiliated with Microsoft."
+MIG_FILMS = (
+    {"slug": "explained", "seconds": 90, "title": "Krusgraph, explained simply",
+     "line": "What Krusgraph does with the tables in Fabric, without technical words.", "made_up": False},
+    {"slug": "erp-project", "seconds": 107, "title": "How an ERP project can use Krusgraph",
+     "line": "Checking that migrated ERP data connects, re-running the checks after each load, and a data agent testers can ask.",
+     "made_up": True},
+)
+for _f in MIG_FILMS:
+    _f.update(mp4=f'/static/media/krusgraph-migration-{_f["slug"]}.mp4',
+              poster=f'/static/media/krusgraph-migration-{_f["slug"]}-poster.webp',
+              vtt=f'/static/media/krusgraph-migration-{_f["slug"]}.en.vtt',
+              aria=f'{_f["title"]}: a film with drawn slides, AI-generated voice',
+              note=MIG_FILM_NOTE.format(" The figures in the film are made up." if _f["made_up"] else ""))
+MIG_FILM = {f["slug"]: f for f in MIG_FILMS}
+
+
+def mig_film_html(slug: str) -> str:
+    """MIGDOCS1: one film on "Krusgraph for migration": its title and line, the player, the note, the length with the
+    captions file and the MP4, and the transcript (open, so it reads as the film's text)."""
+    f = MIG_FILM[slug]
+    esc = lambda s: html.escape(s, quote=False)
+    return (f'<div class="mig-film" id="film-migration-{slug}">\n'
+            f'  <h3 class="mig-film-h">{esc(f["title"])}</h3>\n'
+            f'  <p class="mig-film-line">{esc(f["line"])}</p>\n'
+            '  <figure class="so-film mig-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{html.escape(f["aria"])}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}" default>\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{esc(f["note"])}</figcaption>\n'
+            '  </figure>\n'
+            f'  <p class="mig-film-meta muted tiny">{f["seconds"]} seconds. <a href="{f["vtt"]}">Captions (WebVTT)</a> · '
+            f'<a href="{f["mp4"]}">MP4</a></p>\n'
+            f'  <details class="mig-film-tr" open><summary>Transcript: {esc(f["title"])}</summary>'
+            f'<p>{esc(film_transcript(f["vtt"]))}</p></details>\n'
+            '</div>')
+
+
 def bps_offer_html(rendered: str) -> str:
     """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
     stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
@@ -964,10 +1043,10 @@ VISION_FILMS = (
     {"id": "vision-film-golden-record", "title": "2. A golden record you can prove",
      "line": "One customer in a CRM, an ERP and master data, matched on a key and counted, not guessed.",
      "mp4": GOLDEN_FILM_MP4, "poster": GOLDEN_FILM_POSTER, "vtt": GOLDEN_FILM_VTT, "label": GOLDEN_FILM_LABEL},
-    {"id": "vision-film-less-waste", "title": "3. Far more with far less",
+    {"id": "vision-film-less-waste", "title": "3. Build only what the question needs",          # HERO1: was a possible savings reading
      "line": "Start from what is true in the data and the question asked, and build only what that needs.",
      "mp4": _VM + "less-waste.mp4", "poster": _VM + "less-waste-poster.webp", "vtt": _VM + "less-waste.en.vtt",
-     "label": "Far more with far less: a vision film on a synthetic example, AI-generated voice and music"},
+     "label": "Build only what the question needs: a vision film on a synthetic example, AI-generated voice and music"},
     {"id": "vision-film-purpose", "title": "4. Why we do this",
      "line": "Tools that show their work, evidence instead of guesses, and data architecture that lasts.",
      "mp4": _VM + "purpose.mp4", "poster": _VM + "purpose-poster.webp", "vtt": _VM + "purpose.en.vtt",
@@ -1211,6 +1290,60 @@ def guide_film_figures() -> dict:
     return figs
 
 
+# APFILM1 (20 December 2026): the film on the Krusgraph app, on the home page directly under the flow diagram
+# (HOME_OFFERING) and first on the docs page "Videos". One 16:9 file, a poster from the title card and English captions.
+# The DV1 pattern: native controls, playsinline, preload="none" (only the poster loads before play), the track offered
+# but not on by default because the captions are burned in. "Fabric 2.0" is Krusgraph's own name for the idea, said so
+# next to the film. APP2: under the film, the app's availability from ways_in.app_line_html (one switch, APMKT1's):
+# off, the closed test and no /app link; on, open to everyone who signs in, creating with a subscription or trial, and /app linked.
+APP_FILM_MP4 = "/static/media/krusgraph-app-film-en.mp4"
+APP_FILM_VERTICAL = "/static/media/krusgraph-app-film-en-vertical.mp4"   # 9:16, not embedded: for posts that link the site's copy
+APP_FILM_POSTER = "/static/media/krusgraph-app-film-en-poster.webp"
+APP_FILM_VTT = "/static/media/krusgraph-app-film-en.vtt"
+APP_FILM_SECONDS = 52
+APP_FILM_TITLE = "The Krusgraph app"
+APP_FILM_LINE = ("Choose one or several lakehouses and schemas, see how the tables connect, decide what is unclear, and create the "
+                 "items you want: an API for a website, a data agent that answers questions, or tables another system reads. "
+                 "The app builds notebooks, views, a pipeline, a semantic model, a report, a data agent, an API for GraphQL "
+                 "and an ontology in your Fabric.")
+APP_FILM_LABEL = "The Krusgraph app: a film on the sample shop in the app, AI-generated voice and music"
+APP_FILM_NOTE = ("Fabric 2.0 is our name for intent-driven data engineering: you say what you want, and the app takes "
+                 "you there one step at a time. Voice and music are made with AI. Krusgraph is "
+                 "independent and not a Microsoft product.")
+
+
+def app_film_html(home: bool = False) -> str:
+    """APFILM1: the app film. home=True is the home page's section under the flow diagram (a heading, the line, the
+    player, the note and the app's availability); otherwise the Videos page's block with its length, captions and transcript."""
+    esc = lambda s: html.escape(s, quote=False)
+    from . import ways_in
+    fig = ('<figure class="so-film app-film-fig">\n'
+           '    <div class="so-film-frame">\n'
+           f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{APP_FILM_POSTER}"\n'
+           f'        aria-label="{html.escape(APP_FILM_LABEL)}">\n'
+           f'        <source src="{APP_FILM_MP4}" type="video/mp4">\n'
+           f'        <track kind="captions" srclang="en" label="English" src="{APP_FILM_VTT}">\n'
+           f'        <p>Your browser cannot play this film. <a href="{APP_FILM_MP4}">Download it as MP4</a>.</p>\n'
+           '      </video>\n    </div>\n'
+           f'    <figcaption class="muted tiny so-film-note">{esc(APP_FILM_NOTE)}</figcaption>\n'
+           '  </figure>')
+    test = f'<p class="muted tiny app-film-test">{ways_in.app_line_html(film=True)}</p>'      # APP2: follows the switch
+    if home:
+        return (f'<section class="wrap app-film" id="app-film" aria-labelledby="app-film-h" style="padding-top:0">\n'
+                f'  <h2 id="app-film-h">{esc(APP_FILM_TITLE)}</h2>\n'
+                f'  <p class="intro">{esc(APP_FILM_LINE)}</p>\n'
+                f'  {fig}\n  {test}\n</section>')
+    words = film_transcript(APP_FILM_VTT)
+    return (f'<div class="dv-film app-film-docs" id="app-film">\n'
+            f'  <p class="dv-film-line">{esc(APP_FILM_LINE)}</p>\n'
+            f'  {fig}\n'
+            f'  <p class="dv-film-meta muted tiny">{APP_FILM_SECONDS} seconds. <a href="{APP_FILM_VTT}">Captions (WebVTT)</a> · '
+            f'<a href="{APP_FILM_MP4}">MP4</a></p>\n'
+            f'  <details class="dv-film-tr"><summary>Transcript: {esc(APP_FILM_TITLE)}</summary><p>{esc(words)}</p></details>\n'
+            f'  {test}\n'
+            '</div>')
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -1424,6 +1557,31 @@ def static_file(path: str) -> Path | None:
     """Resolve a /static/<path> request to a file inside the package's static dir, or None."""
     if not path or len(path) > 200 or path.startswith("/") or path.endswith("/") or ".." in path.split("/"):
         return None
+    if path.split("/")[0] == "chips":                      # CHK1: /check's chips, only while KRUSGRAPH_CHECK_CHIPS is on
+        from .check_chips import on as chips_on
+        if not chips_on():
+            return None
+    if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
+        from .guided_cleanup import on as cleanup_on
+        if not cleanup_on():
+            return None
+    if path.split("/")[0] == "handoff":                    # APLLM2: the card's files, only while KRUSGRAPH_APP_HANDOFF is on
+        from .guided_handoff import on as handoff_on
+        if not handoff_on():
+            return None
+    if path.split("/")[0] == "buildall":                   # BLD1: the build screen's files, only while KRUSGRAPH_BUILD_ALL is on
+        from .build_all import on as build_all_on
+        if not build_all_on():
+            return None
+    if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
+        from .guided_studio import on as studio_on
+        from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on
+        if not studio_on() and not (agent_on() and path in ("studio/agent.js", "studio/agent.css", "studio/studio.css")):
+            return None
+    if path.split("/")[0] == "audit":                      # AUD1: the data audit's files, only while KRUSGRAPH_AUDIT is on
+        from .guided_audit import on as audit_on
+        if not audit_on():
+            return None
     try:
         p = (STATIC_DIR / path).resolve()
         p.relative_to(STATIC_DIR.resolve())
@@ -1498,29 +1656,6 @@ def has_mascots(body: str, page: str) -> bool:
     return "data-mascot=" in body or page in MASCOT_PAGES_BY_SCRIPT
 
 
-def before_after_html() -> str:
-    """The total that doubles, before and after, from the synthetic rows in seed.AMOUNT_DEMO (one order, two lines): the
-    order amount summed over the joined line rows, then once per order. The numbers are computed, not typed."""
-    from .seed import AMOUNT_DEMO
-    (order_id, _, amount), = AMOUNT_DEMO["orders"][1]
-    lines = [r[2] for r in AMOUNT_DEMO["order_lines"][1] if r[0] == order_id]
-    n = lambda x: f"{x:,.0f}".replace(",", "\u00a0")
-    return f"""<section class="wrap before-after" id="example" aria-labelledby="example-h">
-  <div class="card">
-    <div class="ba-head"><div><p class="eyebrow">Before and after, on sample data</p>
-    <h2 id="example-h">The order total, doubled</h2>
-    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Joined to its lines, the amount repeats on each.</p></div>
-    <span class="ba-figure" aria-hidden="true"><span data-mascot="thinker" data-pose="look" data-label=""></span></span></div>
-    <dl class="ba">
-      <div class="ba-before"><dt>Before: summed over joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
-      <div class="ba-after"><dt>After: once per order</dt><dd>{n(amount)}</dd></div>
-    </dl>
-    <p class="muted tiny"><code>validate_plan</code> flags the order amount as a header amount and counts lines per order. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
-    <p class="ba-more"><a href="{BLOG_TOTALS}">Read the full walkthrough →</a></p>
-  </div>
-</section>"""
-
-
 def _tips_json() -> str:
     """n86b: the two sentences the question mark next to "ontology" and "data products" opens (concepts.TIPS), read by
     site.js and never run as a script."""
@@ -1530,7 +1665,7 @@ def _tips_json() -> str:
 
 
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
-           path: str = "", chat: bool = False, og_type: str = "website") -> str:
+           path: str = "", chat: bool = False, og_type: str = "website", og_image: tuple[str, str] | None = None) -> str:
     v = _vars()
     # LANG1: a language page says its own language; the English menu and footer around it are marked as English
     lang, skip = (LANG_PAGES[path][0], LANG_PAGES[path][4]) if path in LANG_PAGES else ("en", "Skip to content")
@@ -1542,7 +1677,10 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
     robots = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
     t, d = _fill(title), _fill(description)                       # _fill escapes
     canonical = html.escape(site_url() + (path or "/"), quote=True)
-    og_image = html.escape(f"https://{v['DOMAIN']}/static/og.png", quote=True)
+    # BLOG1: a blog post with a raster image of its own shares that image (og_image = (absolute url, alt text))
+    og_alt = html.escape(og_image[1] if og_image else f"{v['PRODUCT']}: For Microsoft Fabric.", quote=True)
+    og_size = "" if og_image else '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+    og_image = html.escape(og_image[0] if og_image else f"https://{v['DOMAIN']}/static/og.png", quote=True)
     md_alternate = (f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
                     if path in MARKDOWN_TWINS else "")                       # agents and crawlers get the text form in one hop
     # the mascot toggle only on a page that has mascots: a placeholder in the HTML, or the ones /demo's graph draws (n36:
@@ -1569,12 +1707,13 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:image" content="{og_image}">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{html.escape(v['PRODUCT'])}: For Microsoft Fabric.">
+{og_size}
+<meta property="og:image:alt" content="{og_alt}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{t}">
 <meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{og_image}">
+<meta name="twitter:image:alt" content="{og_alt}">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 {md_alternate}
 {"" if noindex else '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">'}
@@ -1622,7 +1761,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
       <p class="muted tiny">Microsoft Fabric and Fabric IQ are trademarks of Microsoft Corporation. {html.escape(v['PRODUCT'])} is an independent product, not made by Microsoft.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
+      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/ways">Three ways in</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
       <a href="{GITHUB}" rel="noopener">GitHub</a><a href="mailto:{html.escape(v['CONTACT'])}">{html.escape(v['CONTACT'])}</a>
     </nav>
     <div class="footer-controls">
@@ -1767,19 +1906,6 @@ def partners_vars() -> dict[str, str]:
             "DEMO_ORDER_LINES": str(d["finding"]["rows_per_header"]["max_lines"])}
 
 
-def before_after_mini_html() -> str:
-    """n149: the same before and after as before_after_html, as a small card under the hero's buttons, with a link down
-    to the section that explains it. The numbers come from seed.AMOUNT_DEMO, as there."""
-    from .seed import AMOUNT_DEMO
-    (order_id, _, amount), = AMOUNT_DEMO["orders"][1]
-    lines = [r[2] for r in AMOUNT_DEMO["order_lines"][1] if r[0] == order_id]
-    n = lambda x: f"{x:,.0f}".replace(",", "\u00a0")
-    return (f'    <p class="ba-mini"><span class="ba-mini-what">One order, {len(lines)} lines, sample data:</span> '
-            f'<span class="ba-mini-before">{n(amount * len(lines))}</span> <span aria-hidden="true">→</span>'
-            f'<span class="visually-hidden">becomes</span> <span class="ba-mini-after">{n(amount)}</span> '
-            f'<a href="#example">why</a></p>')
-
-
 # n92: the chat demo (on every ordinary page since n93). The three results it can show, with the tool that drafts them
 # and the tool that creates them in Fabric; what the chat says about creating comes from tool_status, not from the chat's
 # own text.
@@ -1796,7 +1922,7 @@ CHAT_OPTIONS = {"fixes": "fixes=true", "dbt": "project=true"}
 # n161: the results whose end text also says how far the drafting tool has been tried (data-draft-status-*)
 CHAT_DRAFT_STATUS = ("fixes",)
 # n93: the pages that never get the chat's button: /demo (a redirect to /check). n154: the button is on every other page,
-# the home page and /check included (Gustav's decision of 8 November 2026, undoing n149's PILL_OFF). /check's policy says
+# the home page and /check included (the founder's decision of 8 November 2026, undoing n149's PILL_OFF). /check's policy says
 # connect-src 'none', so the page carries the demo plan inline (chat_plan_html) and the chat fetches nothing there.
 CHAT_OFF = ("/demo",)
 
@@ -1854,7 +1980,7 @@ def chat_does(create):
 
 
 def chat_launch_html() -> str:
-    """The chat demo's button (n92, Gustav's decision of 4 November 2026; on every ordinary page since n93). Hidden
+    """The chat demo's button (n92, the founder's decision of 4 November 2026; on every ordinary page since n93). Hidden
     without JavaScript; site.js shows it, and the first click (or a chat to restore, n93) loads chat-demo.css and
     chat-demo.js, which fetch /demo/plan.json and nothing else. Each result's status sentence and whether the agent
     creates it in Fabric (tool_status.build_word) ride along as data attributes."""
@@ -1904,10 +2030,10 @@ def _home_vars() -> dict[str, str]:
     # n196: the before/after chip, "Which Krusgraph should I use?" and "What Krusgraph reads" left the home page
     # n206: the hub ("Your data in Fabric / What Krusgraph builds / Where you build") left the home page: it said what the
     # four-products diagram (HOME_OFFERING) says. hub_html stays for anyone who needs it.
-    return {"HOME_BEFORE_AFTER": before_after_html(),
-            "HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
+    return {"HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
             "HOME_DEMO_FILM": demo_film_html(),                                   # YT1: the YouTube film, click to load
             "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
+            "HOME_APP_FILM": app_film_html(home=True),                          # APFILM1: the app film, under the diagram
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
 
 
@@ -2028,6 +2154,10 @@ def render(path: str) -> str:
     if "{{CHOOSE_" in body:                                               # n177: the four ways (offering.py)
         ov = _offering().choose_vars()
         body = re.sub(r"\{\{(CHOOSE_\w+)\}\}", lambda m: ov[m.group(1)], body)
+    if "{{WAYS_" in body:                                                 # WAYS1: /ways and its entries (ways_in.py)
+        from . import ways_in
+        wv = {**ways_in.page_vars(), "WAYS_ENTRY_HOME": ways_in.entry_html("home"), "WAYS_ENTRY_PRICING": ways_in.entry_html("pricing")}
+        body = re.sub(r"\{\{(WAYS_\w+)\}\}", lambda m: wv[m.group(1)], body)
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
@@ -2041,6 +2171,9 @@ def render(path: str) -> str:
     if "{{START_GUIDE}}" in body:                                         # CN1: the step-by-step connect guide (start_guide.py)
         from .start_guide import guide_html
         body = body.replace("{{START_GUIDE}}", guide_html())
+    if "{{ORG_STEPS}}" in body:                                           # ONB1: three steps for an organisation (start_guide.py)
+        from .start_guide import org_steps_html
+        body = body.replace("{{ORG_STEPS}}", org_steps_html())
     if "{{START_CONNECT}}" in body:                                       # n149: the client chooser, on /start (it was the home page's)
         body = body.replace("{{START_CONNECT}}", connect_menu_html("start"))
     if "{{TRY_IN_CLAUDE}}" in body:                                       # n170: one click from the site into Claude
@@ -2060,6 +2193,9 @@ def render(path: str) -> str:
         from .use_cases import page_vars
         uv = page_vars()
         body = re.sub(r"\{\{(UC_\w+)\}\}", lambda m: uv.get(m.group(1), ""), body)
+    if "{{ACCESS_STEPS}}" in body:                                       # TENANT1: /pilot/fabric, only with the table on
+        from .tenant_access import pilot_html
+        body = body.replace("{{ACCESS_STEPS}}", pilot_html())
     body = _fill(_conditional(_access(body), v))
     if path in NOTICE_PAGES:                                               # BCDR2: the maintainer's service notice, if set
         body = service_notice_html() + body
@@ -2068,6 +2204,9 @@ def render(path: str) -> str:
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
+    if path == "/check":                                                   # CHK1: the chips and the card, only with their switch on
+        from .check_chips import apply as chips_apply
+        body, head = chips_apply(body, head)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
@@ -2126,11 +2265,14 @@ def scores_html() -> str:
     e = html.escape
     data = scores_data()
     history = f'<a href="{e(SCORES_HISTORY, quote=True)}" rel="noopener">the file\'s history on GitHub</a>'
-    if data is None:
-        return (f'<p class="note">This build does not carry <code>docs/scores.json</code>. Read the numbers in '
-                f'<a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">the repository</a> and '
-                f'their commit in {history}.</p>')
-    rows = scores_rows(data)
+    rows = scores_rows(data) if data else []
+    if not rows:
+        # TXT1: the hosted image carries the package only (.dockerignore), so docs/scores.json is not there and the page
+        # showed no number; it says so in plain words and links the numbers in the repository
+        return (f'<p class="note">There are no scores on this site yet: this server was installed without the file the '
+                f'numbers are read from, <code>docs/scores.json</code>. The numbers are in '
+                f'<a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">the repository</a>, and '
+                f'every change to them in {history}.</p>')
     when = scores_commit()
     as_of = (f"These numbers were last changed in commit <code>{e(when[0])}</code> on {e(when[1])}; every change is in {history}."
              if when else f"The commit and date of every change to these numbers are in {history}.")
@@ -2143,7 +2285,11 @@ def scores_html() -> str:
     sources = "".join(f'<li><strong>{e(r["title"])}</strong> (<code>{e(r["name"])}</code>): {e(r["source"])}. '
                       f'{r["row_count"]} rows in {r["tables"]} tables.</li>' for r in rows)
     columns = data.get("columns", {})
-    return f"""<p>{as_of}</p>
+    read = (f'The numbers below are read from <a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">'
+            '<code>docs/scores.json</code></a> when this page is opened; the tests fail when the engine gives other '
+            'numbers. Misses and wrong answers are listed with the hits.')
+    return f"""<p>{read}</p>
+  <p>{as_of}</p>
   <p>The corpora are synthetic rows or public schemas, never a customer's data, and nothing here was run in Fabric. How
   the corpus is built and how to run it again: <a href="{e(GITHUB, quote=True)}/blob/main/docs/SCORES.md" rel="noopener"><code>docs/SCORES.md</code></a>.</p>
   <p>The tables show the engine as it plans on main ({e(columns.get("after", "with the row profile"))}). How a key or a
@@ -2439,12 +2585,12 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
-DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
+DOCS_PATHS = {"Why": "/docs/why", "Connect an AI tool": "/docs/connect", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
@@ -2458,12 +2604,16 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
                    "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
                    # SR1: a short address that stays when the title is reworded
-                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules"}
+                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
+                   # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
+                   **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
+                       ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
+                       ("grok", "grok"), ("le-chat", "le-chat"), ("qwen-code", "qwen-code"), ("lovable", "lovable"))}}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
 DOCS_FIRST = ("/choose", "Which Krusgraph should I use?")
-DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST]}
+DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST, ("/ways", "Three ways in, one subscription")]}   # WAYS1
 # DS1: old /docs#anchors whose heading was renamed or became a part of another page (the rest follow the headings)
 DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs/explore-and-check",
                        "build-from-a-plan": "/docs/build-from-a-plan", "where-krusgraph-is-heading": "/docs/why/vision",
@@ -2532,6 +2682,14 @@ def docs_pages() -> list[dict]:
     for x in pages:
         x["ids"] = re.findall(r'<h[23] id="([^"]+)">', _md_to_html(x["md"]))
     return pages
+
+
+def connect_tool_pages() -> list[tuple[str, str]]:
+    """CG2: the per-tool pages under /docs/connect as (path, title), in the docs' order, read from docs_pages() so the
+    connect guide (connect_guide.py) and /start link exactly the pages the docs serve. Empty while client registration
+    is off: DOCS.md shows only the group's overview then."""
+    return [(x["path"], x["title"]) for x in docs_pages()
+            if x["group"] == "Connect an AI tool" and x["depth"] == 2 and x["path"].startswith(DOCS_PATHS["Connect an AI tool"] + "/")]
 
 
 def docs_anchors(pages: list[dict] | None = None) -> dict[str, str]:
@@ -2932,6 +3090,7 @@ def docs_page_html(path: str) -> str:
     figs = concepts.figures()
     figs["mon-film"] = lambda _rendered: mon_film_html()                     # DOC-MON2: the Monitor ERP film
     figs["mk-film"] = lambda _rendered: mk_film_html()                       # DOC-MK2: the Measure Killer film
+    figs.update({f"migration-film-{s}": (lambda _rendered, s=s: mig_film_html(s)) for s in MIG_FILM})   # MIGDOCS1
     figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
@@ -2960,6 +3119,7 @@ def docs_page_html(path: str) -> str:
     figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
     figs.update(docs_film_figures())                                         # DW1: the 17 docs explainer films
     figs.update(guide_film_figures())                                        # DV1: the tutorials and the Fabric films
+    figs["videos-app-film"] = lambda _rendered: app_film_html()              # APFILM1: the app film, first on "Videos"
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page
@@ -2983,6 +3143,7 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2:                                                    # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    body = _tool_logo(path, body)                                           # AGT1: a tool's logo beside its page's heading
     own = [(i, t) for _n, i, t in re.findall(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body)]
     otp = ("" if not own else '<aside class="docs-otp"><nav aria-label="On this page"><p class="docs-otp-h">On this page</p><ul>'
            + "".join(f'<li><a href="#{i}">{re.sub(r"<[^>]+>", "", t)}</a></li>' for i, t in own) + "</ul></nav></aside>")
@@ -3036,6 +3197,22 @@ def docs_page_html(path: str) -> str:
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 
 
+# AGT1 (21 December 2026, the founder's decision of that day): the tool's logo, small and nominative, beside the heading of its
+# page under /docs/connect and nowhere else (not in the menu, the header or a hero, never with Krusgraph's mark). The files
+# are Simple Icons 16.41.0 as published (static/tool-logos/LOGOS.md); a tool without one there has its name in text only.
+TOOL_LOGOS = {"/docs/connect/cursor": ("cursor.svg", "Cursor"), "/docs/connect/github-copilot": ("githubcopilot.svg", "GitHub Copilot"),
+              "/docs/connect/le-chat": ("mistralai.svg", "Mistral"), "/docs/connect/qwen-code": ("qwen.svg", "Qwen")}
+
+
+def _tool_logo(path: str, body: str) -> str:
+    if path not in TOOL_LOGOS:
+        return body
+    file, name = TOOL_LOGOS[path]
+    img = (f'<img class="tool-logo" src="/static/tool-logos/{file}" alt="{html.escape(name, quote=True)} logo" width="32" '
+           f'height="32" style="vertical-align:-4px;margin-right:12px;padding:5px;background:#fff;border-radius:8px">')
+    return re.sub(r"(<h1 id=\"[^\"]+\">)", lambda m: m.group(1) + img, body, count=1)
+
+
 def docs_page_md(path: str) -> str | None:
     """AI1: one docs page as Markdown (its <path>.md twin), cut from docs_md() like the HTML page: its own heading as the
     title, the figure markers left out, and where it is on the site. None when there is no such page."""
@@ -3059,16 +3236,71 @@ def lovable_html() -> str:
 
 
 # ------------------------------------------------------------------ n145: the blog -----------------------------------
-# Each post is a Markdown file in page_templates (BLOG-<slug>.md), served unchanged at <path>.md and rendered the way the
-# docs are. Its title, meta description and JSON-LD (Article, FAQPage) are read from the file, never written twice.
+# BLOG1: each post is a Markdown file in page_templates/blog/<slug>.md that starts with front matter between two "---"
+# lines (title, date, description, image, image_alt, tags; one "key: value" per line, tags separated by commas). The
+# body after it is served unchanged at <path>.md and rendered the way the docs are. A post is listed, routed, put in the
+# sitemap, llms.txt and the feed by being in the folder; nothing names it twice. Its title, meta description, Open
+# Graph and Twitter tags and JSON-LD (BlogPosting, plus FAQPage when the body has a "## FAQ") come from the file.
+# Images are our own files under /static/blog/ (or another /static/ file of the site): the page policy is unchanged.
 
-BLOG_AUTHOR = "Gustav Kruse"
+BLOG_AUTHOR = "Krusgraph"            # the founder's choice (22 Dec 2026): no person's name on the posts
 BLOG_PUBLISHER = "Kruse Consulting AB"
-BLOG_POSTS = [{"slug": "fabric-totals-double-after-join", "date": "2026-11-07"},
-              {"slug": "sap-sales-tables-in-fabric", "date": "2026-11-16"},           # D2: explainers on the SAP-shaped sample,
-              {"slug": "sap-tables-to-power-bi-report", "date": "2026-11-16"}]        # numbers asserted in tests/test_d2_explainers.py
-BLOG_DESC = "Articles on keys, grain and relationships between Microsoft Fabric tables, by Gustav Kruse, Kruse Consulting AB."
+BLOG_DIR = HERE / "page_templates" / "blog"
+BLOG_DESC = "Articles on keys, grain and relationships between Microsoft Fabric tables."
 BLOG_OWN_HOSTS = ("krusgraph.com",)
+BLOG_FEED = "/blog/feed.xml"
+BLOG_FIELDS = ("title", "date", "description", "image", "image_alt", "tags")
+BLOG_REQUIRED = ("title", "date", "description")
+_BLOG_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+_BLOG_IMAGE = re.compile(r"^!\[([^\]]+)\]\((/static/[A-Za-z0-9/_.-]+\.(?:webp|png|svg))\)$")
+
+
+def _blog_files() -> dict[str, str]:
+    """slug -> the file's text, from the package folder (or the installed package's resources)."""
+    if BLOG_DIR.is_dir():
+        return {p.stem: p.read_text(encoding="utf-8") for p in sorted(BLOG_DIR.glob("*.md"))}
+    folder = resources.files("fabric_backend").joinpath("page_templates", "blog")
+    return {p.name[:-3]: p.read_text(encoding="utf-8") for p in folder.iterdir() if p.name.endswith(".md")}
+
+
+def blog_split(text: str) -> tuple[dict, str]:
+    """(front matter, body). The front matter is the lines between a first line "---" and the next "---"; the body is
+    everything after that second line, byte for byte."""
+    if not text.startswith("---\n"):
+        raise ValueError("a blog post starts with front matter between two '---' lines")
+    end = text.index("\n---\n", 3)
+    meta: dict = {}
+    for ln in text[4:end].splitlines():
+        if not ln.strip():
+            continue
+        key, sep, value = ln.partition(":")
+        key, value = key.strip(), value.strip()
+        if not sep or key not in BLOG_FIELDS:
+            raise ValueError(f"unknown front matter line: {ln!r}")
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":     # a quoted value (a title with a colon)
+            value = value[1:-1]
+        meta[key] = value
+    meta["tags"] = [t.strip() for t in meta.get("tags", "").split(",") if t.strip()]
+    return meta, text[end + 5:]
+
+
+def _blog_meta(slug: str, text: str) -> dict:
+    meta, _ = blog_split(text)
+    missing = [k for k in BLOG_REQUIRED if not meta.get(k)]
+    if missing or not _BLOG_SLUG.fullmatch(slug) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["date"]):
+        raise ValueError(f"blog post {slug}: missing {missing} or a bad slug or date")
+    if bool(meta.get("image")) != bool(meta.get("image_alt")):
+        raise ValueError(f"blog post {slug}: an image needs its image_alt, and image_alt its image")
+    return dict(meta, slug=slug, image=meta.get("image", ""), image_alt=meta.get("image_alt", ""))
+
+
+def _load_blog_posts() -> list[dict]:
+    """Every post, newest first (then by slug)."""
+    posts = [_blog_meta(slug, text) for slug, text in _blog_files().items()]
+    return sorted(posts, key=lambda x: (x["date"], x["slug"]), reverse=True)
+
+
+BLOG_POSTS = _load_blog_posts()
 
 
 def _long_date(iso: str) -> str:
@@ -3083,20 +3315,15 @@ def _md_inline_plain(s: str) -> str:
 
 
 def blog_md(slug: str) -> str:
-    return _read(f"BLOG-{slug}.md")
+    """The post's body as written, without the front matter (what <path>.md serves and llms-full.txt holds)."""
+    return blog_split(_blog_files()[slug])[1]
 
 
 def blog_post(slug: str) -> dict:
     meta = next(x for x in BLOG_POSTS if x["slug"] == slug)
     md = blog_md(slug)
-    lines = md.splitlines()
-    title = _md_inline_plain(next(ln[2:] for ln in lines if ln.startswith("# ")))
-    quick = _md_inline_plain(next(ln for ln in lines if ln.startswith("**Quick answer:**"))[len("**Quick answer:**"):])
-    quick = quick[:1].upper() + quick[1:]
-    if len(quick) >= 160:                                       # cut at a word, under 160 characters with the ellipsis
-        quick = quick[:158].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     faq, q, fence, in_faq = [], None, False, False
-    for ln in lines:
+    for ln in md.splitlines():
         if ln.startswith("```"):
             fence = not fence
         if fence:
@@ -3108,20 +3335,37 @@ def blog_post(slug: str) -> dict:
         if q is not None and ln.strip():
             q["a"].append(ln.strip())
     faq = [{"q": x["q"], "a": _md_inline_plain(" ".join(x["a"]))} for x in faq]
-    return dict(meta, path="/blog/" + slug, md=md, title=title, description=quick, faq=faq,
-                author=BLOG_AUTHOR, publisher=BLOG_PUBLISHER, date_text=_long_date(meta["date"]))
+    return dict(meta, path="/blog/" + slug, md=md, faq=faq, author=BLOG_AUTHOR, publisher=BLOG_PUBLISHER,
+                date_text=_long_date(meta["date"]))
+
+
+def _blog_image_url(src: str) -> str:
+    return site_url() + src
+
+
+def _og_image(post: dict) -> tuple[str, str] | None:
+    """A raster header image is the post's Open Graph image; an SVG one is not (social sites do not show SVG)."""
+    if post["image"] and post["image"].endswith((".webp", ".png")):
+        return _blog_image_url(post["image"]), post["image_alt"]
+    return None
 
 
 def blog_json_ld(post: dict) -> str:
     url = site_url() + post["path"]
-    data = [
-        {"@context": "https://schema.org", "@type": "Article", "headline": post["title"], "description": post["description"],
-         "datePublished": post["date"], "inLanguage": "en", "url": url, "mainEntityOfPage": url,
-         "author": {"@type": "Person", "name": post["author"], "worksFor": {"@type": "Organization", "name": post["publisher"]}},
-         "publisher": {"@type": "Organization", "name": post["publisher"], "url": site_url() + "/"}},
-        {"@context": "https://schema.org", "@type": "FAQPage", "url": url,
-         "mainEntity": [{"@type": "Question", "name": x["q"], "acceptedAnswer": {"@type": "Answer", "text": x["a"]}} for x in post["faq"]]},
-    ]
+    art = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": post["title"],
+           "description": post["description"], "datePublished": post["date"], "dateModified": post["date"],
+           "inLanguage": "en", "url": url, "mainEntityOfPage": url,
+           "author": {"@type": "Organization", "name": post["author"], "url": site_url() + "/"},
+           "publisher": {"@type": "Organization", "name": post["publisher"], "url": site_url() + "/"}}
+    if post["tags"]:
+        art["keywords"] = ", ".join(post["tags"])
+    if post["image"]:
+        art["image"] = _blog_image_url(post["image"])
+    data = [art]
+    if post["faq"]:
+        data.append({"@context": "https://schema.org", "@type": "FAQPage", "url": url,
+                     "mainEntity": [{"@type": "Question", "name": x["q"], "acceptedAnswer": {"@type": "Answer", "text": x["a"]}}
+                                    for x in post["faq"]]})
     safe = lambda d: json.dumps(d, ensure_ascii=False).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     return "".join('<script type="application/ld+json">' + safe(d) + "</script>" for d in data)
 
@@ -3138,43 +3382,131 @@ def _offsite_noopener(body: str) -> str:
 
 
 def _byline(post: dict) -> str:
-    return (f'<p class="blog-meta muted"><time datetime="{post["date"]}">{post["date_text"]}</time> · '
-            f'{html.escape(post["author"])}, {html.escape(post["publisher"])}</p>')
+    return f'<p class="blog-meta muted"><time datetime="{post["date"]}">{post["date_text"]}</time></p>'
+
+
+def _blog_img(src: str, alt: str, eager: bool = False) -> str:
+    size = _image_size(src)
+    dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    lazy = "" if eager else ' loading="lazy"'
+    return f'<img src="{html.escape(src)}" alt="{html.escape(alt)}"{dims}{lazy} decoding="async">'
+
+
+def _image_size(src: str) -> tuple[int, int] | None:
+    """The pixel size of a /static/ image, read from the file's header (WebP VP8/VP8L/VP8X, PNG, an SVG's viewBox)."""
+    p = static_file(src[len("/static/"):]) if src.startswith("/static/") else None
+    if p is None:
+        return None
+    b = p.read_bytes()[:4096]
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        kind = b[12:16]
+        if kind == b"VP8X":
+            return 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+        if kind == b"VP8 ":
+            return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+        if kind == b"VP8L":
+            v = int.from_bytes(b[21:25], "little")
+            return (v & 0x3FFF) + 1, ((v >> 14) & 0x3FFF) + 1
+    m = re.search(rb'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', b)
+    return (round(float(m.group(1))), round(float(m.group(2)))) if m else None
+
+
+def _blog_body_html(md: str) -> str:
+    """The body rendered as the docs are; a line that is only ![alt](/static/...) becomes a figure with that alt text."""
+    figures, lines = {}, []
+    for ln in md.splitlines():
+        m = _BLOG_IMAGE.match(ln.strip())
+        if m:
+            name = f"blog-image-{len(figures) + 1}"
+            figures[name] = (lambda src, alt: lambda _r: f'<figure class="blog-figure">{_blog_img(src, alt)}</figure>')(m.group(2), m.group(1))
+            lines += [f"<!-- figure:{name} -->", "<!-- /figure -->"]
+        else:
+            lines.append(ln)
+    return _md_to_html("\n".join(lines), figures)
 
 
 def blog_post_html(slug: str) -> str:
     post = blog_post(slug)
-    body = _offsite_noopener(_md_to_html(post["md"]))
-    body = re.sub(r"^(<h1>.*?</h1>)", lambda m: m.group(1) + "\n" + _byline(post), body, count=1)
+    body = _offsite_noopener(_blog_body_html(post["md"]))
+    hero = (f'\n<figure class="blog-figure blog-hero">{_blog_img(post["image"], post["image_alt"], eager=True)}</figure>'
+            if post["image"] else "")
+    tags = ("".join(f'<li>{html.escape(t)}</li>' for t in post["tags"]))
+    tags = f'\n<ul class="blog-tags" aria-label="Tags">{tags}</ul>' if tags else ""
+    body = re.sub(r"^(<h1>.*?</h1>)", lambda m: m.group(1) + "\n" + _byline(post) + hero, body, count=1)
     main = f"""<article class="wrap prose docs blog">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/blog">Blog</a></li><li aria-current="page">{html.escape(post["title"])}</li></ol></nav>
-{body}
-<p class="blog-foot muted tiny"><a href="/blog">All articles</a> · <a href="{post["path"]}.md">This article as Markdown</a></p>
+{body}{tags}
+<p class="blog-foot muted tiny"><a href="/blog">All articles</a> · <a href="{post["path"]}.md">This article as Markdown</a> · <a href="{BLOG_FEED}">Feed</a></p>
 </article>"""
     md_link = f'<link rel="alternate" type="text/markdown" href="{post["path"]}.md" title="Markdown version">'
+    tags_meta = "".join(f'<meta property="article:tag" content="{html.escape(t, quote=True)}">' for t in post["tags"])
+    head = (md_link + _feed_link() + f'<meta property="article:published_time" content="{post["date"]}">' + tags_meta
+            + blog_json_ld(post))
     return _shell(post["title"] + " — {{PRODUCT}} blog", post["description"], main, page="blog", nav="blog",
-                  path=post["path"], head=md_link + blog_json_ld(post), og_type="article", chat=True)
+                  path=post["path"], head=head, og_type="article", chat=True, og_image=_og_image(post))
+
+
+def _feed_link() -> str:
+    return f'<link rel="alternate" type="application/atom+xml" href="{BLOG_FEED}" title="{html.escape(_vars()['PRODUCT'])} blog">'
 
 
 def blog_index_html() -> str:
     items = []
-    for meta in sorted(BLOG_POSTS, key=lambda x: x["date"], reverse=True):
+    for meta in BLOG_POSTS:                                   # newest first
         post = blog_post(meta["slug"])
-        items.append(f'<li class="blog-item"><h2><a href="{post["path"]}">{html.escape(post["title"])}</a></h2>{_byline(post)}'
-                     f'<p>{html.escape(post["description"])}</p></li>')
+        thumb = f'<div class="blog-thumb">{_blog_img(post["image"], "")}</div>' if post["image"] else ""   # decorative
+        items.append(f'<li class="blog-item{" has-thumb" if thumb else ""}">{thumb}<div><h2><a href="{post["path"]}">{html.escape(post["title"])}</a></h2>'
+                     f'{_byline(post)}<p>{html.escape(post["description"])}</p></div></li>')
     main = f"""<article class="wrap prose docs blog">
 <h1>Blog</h1>
 <p class="lead">{html.escape(BLOG_DESC)}</p>
 <ul class="blog-list">{"".join(items)}</ul>
+<p class="blog-foot muted tiny"><a href="{BLOG_FEED}">Subscribe to the feed (Atom)</a></p>
 </article>"""
-    return _shell("Blog — {{PRODUCT}}", BLOG_DESC, main, page="blog", nav="blog", path="/blog", chat=True)
+    return _shell("Blog — {{PRODUCT}}", BLOG_DESC, main, page="blog", nav="blog", path="/blog", chat=True, head=_feed_link())
+
+
+def blog_feed_xml() -> str:
+    """An Atom feed of every post, newest first: title, address, date, summary and tags (RFC 4287)."""
+    from xml.sax.saxutils import escape
+    origin, product = site_url(), _vars()["PRODUCT"]
+    updated = (BLOG_POSTS[0]["date"] if BLOG_POSTS else "2026-11-07") + "T00:00:00Z"
+    entries = []
+    for meta in BLOG_POSTS:
+        post = blog_post(meta["slug"])
+        url = origin + post["path"]
+        cats = "".join(f'<category term="{escape(t, {chr(34): "&quot;"})}"/>' for t in post["tags"])
+        entries.append(f"""  <entry>
+    <title>{escape(post["title"])}</title>
+    <link rel="alternate" type="text/html" href="{escape(url)}"/>
+    <id>{escape(url)}</id>
+    <published>{post["date"]}T00:00:00Z</published>
+    <updated>{post["date"]}T00:00:00Z</updated>
+    <author><name>{escape(post["author"])}</name></author>
+    <summary>{escape(post["description"])}</summary>
+    {cats}
+  </entry>
+""")
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{escape(product)} blog</title>
+  <subtitle>{escape(BLOG_DESC)}</subtitle>
+  <link rel="self" type="application/atom+xml" href="{escape(origin + BLOG_FEED)}"/>
+  <link rel="alternate" type="text/html" href="{escape(origin)}/blog"/>
+  <id>{escape(origin)}/blog</id>
+  <updated>{updated}</updated>
+{"".join(entries)}</feed>
+"""
 
 
 def start_md() -> str:
     """The get-started page as Markdown, converted from the same template the HTML page uses."""
     v = _vars()
-    from .start_guide import guide_html
+    from .start_guide import guide_html, org_steps_html
     body = (_read("start.html").replace("{{START_CONNECT}}", "")        # n149: the chooser's buttons need the page; the steps say the same
+            .replace("{{ORG_STEPS}}", org_steps_html(markdown=True))      # ONB1: three steps for an organisation
             .replace("{{START_GUIDE}}", guide_html(markdown=True))        # CN1: the guide's steps, without the pictures and the film
             .replace("{{CHOOSE_SHORT_START}}", _offering().short_html("start"))   # n177
             .replace("{{TRY_IN_CLAUDE}}", f"<p>Try it in Claude: open <a href=\"{CLAUDE_NEW}\">a new chat</a> and ask: <em>“{TRY_QUESTION}”</em></p>"))

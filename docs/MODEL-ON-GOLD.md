@@ -1,6 +1,6 @@
 # The semantic model on gold, grouped by data product (round DPM1)
 
-Gustav, 21 November 2026, looking at the shop sample's data flow and data products in the site's demo chat: *"ska vi
+The founder, 21 November 2026, looking at the shop sample's data flow and data products in the site's demo chat: *"ska vi
 inte använda dataprodukterna för den semantiska modellen?"* The flow card said the model `shop_model` "reads the source
 tables in shop (bronze) directly, not the gold views built in this run", while the data products picture grouped the
 same tables into `customers` and `products`. Now the model is built on gold and shaped by those data products.

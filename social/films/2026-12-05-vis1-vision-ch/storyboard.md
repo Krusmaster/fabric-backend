@@ -1,4 +1,4 @@
-2026-12-05, round VIS1. DRAFT for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round VIS1. DRAFT for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # VIS1 "Vision" (Swiss standard German): storyboard, sound and render
 

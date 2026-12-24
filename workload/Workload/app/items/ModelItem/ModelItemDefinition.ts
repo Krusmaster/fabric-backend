@@ -9,6 +9,10 @@
  *   outputs.json  what to build (n174: every output the MCP tools build), the ids of what was created, and the data
  *                 product that bundles them (name, items, owner not chosen yet, the plan's version)
  *   item.json     the definition format version and the editor's last view
+ *   scan.json     PRESCAN1 (only with the engine's KRUSGRAPH_PRESCAN on): the names pass over the item's workspace
+ *                 (fabric_backend/prescan.py): source, table and key names with their rule ids, fingerprints and the
+ *                 time each source was read. Never a row value. Absent until a names pass ran, so an item without it is
+ *                 saved exactly as before.
  *
  * Pure functions, no React and no Fabric client, so they run in unit tests (ModelItemDefinition.test.ts).
  */
@@ -16,6 +20,7 @@
 import type { MapData } from "./cardMap";
 import type { SchemasAnswer } from "./engineClient";
 import { cleanRoles } from "./roleWords";
+import { AboutRecord, cleanAbout } from "./aboutProduct";
 
 export const DEFINITION_VERSION = 1;
 export const ITEM_FORMAT = "krusgraph-model";
@@ -24,9 +29,10 @@ export const PARTS = {
   source: "source.json",
   outputs: "outputs.json",
   item: "item.json",
+  scan: "scan.json",   // PRESCAN1: written only when the item has a scan (ScanFile)
 } as const;
 
-export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product";
+export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle" | "cleanup";
 export type ReviewStatus = "proposed" | "accepted" | "rejected" | "open";
 
 /** One key or relationship of the review file, as review.py writes it. */
@@ -136,6 +142,21 @@ export interface RemovedItem {
   by: string;
 }
 
+/** ARCH1: what Archive did to one item (archive.py): the folder before, each schedule as it was, the saved definition
+ * (left out when too large to keep here; its digest stays) and a digest of its own fields, which Restore checks. */
+export interface ArchiveReceipt {
+  action: "archive";
+  receipt_id: string;
+  item: { id: string; type: string; name: string; workspace: string; output?: string | null };
+  folder_before: string | null;
+  archive_folder: { id: string; name: string };
+  schedules: { id: string; enabled: boolean; configuration?: unknown; switched_off: boolean }[];
+  definition_digest: string;
+  definition?: { parts: { path: string; payload: string; payloadType?: string }[] };
+  at: string;
+  by: string;
+}
+
 /** n180: what an output was built from (workload_api.plan_mark): the review's plan id and schema fingerprint, the exact
  * schema name and the number of links left after the review. */
 export interface PlanMark {
@@ -236,17 +257,23 @@ export interface OutputsDefinition {
   create_run?: unknown;
   /** n198: items Retire deleted from Fabric, with when and by whom (productWords.withRemoved) */
   removed?: RemovedItem[];
+  /** ARCH1: the receipts of Archive (fabric_backend/archive.py), one per archived item; Restore sends one back */
+  archived?: ArchiveReceipt[];
   /** n222: the suggested data products the person ticked (productSuggestions.ts); optional */
   products?: { id: string; name: string }[];
   /** n225: the plan of the latest Create and when it ran (productWords.withPlan); optional */
   plan?: { plan_id: string; at: string };
-  /** W2: how often the data agent's tables were selected again after the run (afterRun.MAX_SELECT_TRIES bounds it) */
+  /** W2: how often Select tables now was clicked after the run (afterRun.MAX_SELECT_TRIES bounds it; UX1b: clicks only) */
   agent_tables?: { tries: number; at: string };
   /** W3: the milestones Onto has cheered in the latest Create (cheer.ts), so none cheers twice */
   cheered?: { create: string; said: string[] };
+  /** FOLDER1: the workspace folder this item's Create built into (its id decides; the name is the one it had then) */
+  folder?: { id: string; name: string; workspace?: string };
   /** MLB2: the schema shortcuts Create the shortcuts made in the product lakehouse (path, name and target; never a
    * token). Kept apart from `created`: a shortcut is not an output, opens nothing and Retire never deletes one. */
   shortcuts?: ShortcutRecord[];
+  /** DPO1: About this data product, typed on the Data product page (aboutProduct.ts): purpose, stated refresh, contact */
+  about?: AboutRecord;
 }
 
 /** MLB2: one schema shortcut Krusgraph made (engineClient.ShortcutMade). */
@@ -317,6 +344,62 @@ export interface ModelDefinition {
   source?: SourceDefinition;
   outputs: OutputsDefinition;
   review?: ReviewFile;
+  /** PRESCAN1: the names pass (scan.json); absent unless the engine's switch is on and a pass ran */
+  scan?: ScanFile;
+}
+
+/** PRESCAN1: one suggested data product of the names pass (fabric_backend/prescan.py `_cards`). */
+export interface ScanSuggestion {
+  id: string;
+  name: string;
+  source: string;
+  source_name: string;
+  source_type: string;
+  schema: string;
+  tables: string[];
+  keys: { table: string; columns: string[]; rule: string; rule_words?: string }[];
+  links: { source: string; columns: string[]; target: string; rule: string }[];
+  open_items: string[];
+  catalog?: string | null;
+  reasons: string[];
+  rank: { evidence: number; catalog_fit: number; summable: boolean; open: number };
+}
+
+/** PRESCAN1: one source as the names pass read it. */
+export interface ScanSource {
+  id: string;
+  name: string;
+  type: string;
+  read_at: string;
+  state: "read" | "saved" | "not_read";
+  why?: string;
+  kind?: string;
+  schemas: { schema: string; fingerprint: string; tables: { name: string; fingerprint: string; columns: number; key?: string[]; key_rule?: string }[];
+    links: { source: string; columns: string[]; target: string; rule: string }[]; suggestions: ScanSuggestion[] }[];
+  not_read?: { schema: string; tables: number; why: string }[];
+  changed?: { since?: string; schemas: Record<string, unknown>[] };
+}
+
+/** PRESCAN1: scan.json, as the engine's POST /workload/v1/scan answers it (`scan`). */
+export interface ScanFile {
+  version: number;
+  kind: "krusgraph-scan";
+  workspace: string;
+  read_at?: string | null;
+  limits: { sources: number; tables: number };
+  sources: ScanSource[];
+  suggestions: ScanSuggestion[];
+  rank_rule?: string;
+  next: { resume_from: number; left: number } | null;
+}
+
+/** PRESCAN1: scan.json kept only when it has the shape the engine writes; anything else reads as no scan. */
+export function cleanScan(x: unknown): ScanFile | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const s = x as ScanFile;
+  if (s.kind !== "krusgraph-scan" || typeof s.workspace !== "string" || !Array.isArray(s.sources) || !Array.isArray(s.suggestions)) return undefined;
+  if (typeof s.version !== "number" || s.version > DEFINITION_VERSION) return undefined;
+  return s;
 }
 
 /** The parts as the workload client sends and receives them (ItemDefinitionPart). */
@@ -366,6 +449,7 @@ export function toParts(def: ModelDefinition): DefinitionPart[] {
   if (def.source) parts.push(part(PARTS.source, { ...syncLakehouses(def.source), version: DEFINITION_VERSION }));   // MLB1
   parts.push(part(PARTS.outputs, { ...def.outputs, version: DEFINITION_VERSION }));
   if (def.review) parts.push(part(PARTS.review, def.review));
+  if (def.scan) parts.push(part(PARTS.scan, def.scan));   // PRESCAN1: only once a names pass ran
   return parts;
 }
 
@@ -571,10 +655,23 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(Array.isArray(def.outputs?.pending) ? { pending: def.outputs.pending.filter((x) => x && typeof x.name === "string" && typeof x.type === "string") } : {}),   // n197
       ...(def.outputs?.create_run && typeof def.outputs.create_run === "object" ? { create_run: def.outputs.create_run } : {}),   // n197
       ...(Array.isArray(def.outputs?.removed) ? { removed: def.outputs.removed.filter((x) => x && typeof x.id === "string" && typeof x.removed_at === "string") } : {}),   // n198
+      ...(Array.isArray(def.outputs?.archived) ? { archived: def.outputs.archived.filter((x) => x && typeof x.receipt_id === "string" && x.item && typeof x.item.id === "string") } : {}),   // ARCH1
       ...(def.outputs?.plan && typeof def.outputs.plan.plan_id === "string" && typeof def.outputs.plan.at === "string"
         ? { plan: { plan_id: def.outputs.plan.plan_id, at: def.outputs.plan.at } } : {}),   // n225
       ...(Array.isArray(def.outputs?.products) ? { products: def.outputs.products.filter((x) => x && typeof x.id === "string" && typeof x.name === "string") } : {}),   // n222
       ...(Array.isArray(def.outputs?.shortcuts) ? { shortcuts: def.outputs.shortcuts.filter(isShortcutRecord) } : {}),   // MLB2
+      ...(def.outputs?.folder && typeof def.outputs.folder.id === "string" && typeof def.outputs.folder.name === "string"
+        ? { folder: { id: def.outputs.folder.id, name: def.outputs.folder.name,
+          ...(typeof def.outputs.folder.workspace === "string" ? { workspace: def.outputs.folder.workspace } : {}) } } : {}),   // FOLDER1
+      // UX1b: the count of Select tables now is kept across openings (it was dropped here, so the bound reset on every open)
+      ...(typeof def.outputs?.agent_tables?.tries === "number" && Number.isFinite(def.outputs.agent_tables.tries) && def.outputs.agent_tables.tries >= 0
+        ? { agent_tables: { tries: Math.floor(def.outputs.agent_tables.tries), at: String(def.outputs.agent_tables.at ?? "") } } : {}),
+      // POL1: Onto's once-per-Create cheer memory (cheer.ts) is kept across openings; it was dropped here, so a milestone
+      // cheered again on every open. Only the Create id and the milestone names; readCheered filters unknown names on read.
+      ...(def.outputs?.cheered && typeof def.outputs.cheered.create === "string" && Array.isArray(def.outputs.cheered.said)
+        ? { cheered: { create: def.outputs.cheered.create, said: def.outputs.cheered.said.filter((m): m is string => typeof m === "string") } } : {}),
+      // DPO1: About this data product is kept across openings (only text fields within their limits; nothing typed, nothing kept)
+      ...(cleanAbout(def.outputs?.about) ? { about: cleanAbout(def.outputs?.about) } : {}),
     },
     review: def.review,
   };
@@ -605,7 +702,10 @@ export function fromParts(parts: DefinitionPart[] | undefined): ModelDefinition 
   if (review && review.format !== "krusgraph-review") {
     throw new DefinitionError("review.json is not a Krusgraph review file");
   }
-  return migrate({ item: item as ItemSettings, source, outputs: outputs as OutputsDefinition, review });
+  const out = migrate({ item: item as ItemSettings, source, outputs: outputs as OutputsDefinition, review });
+  let scan: ScanFile | undefined;                        // PRESCAN1: absent, as before, without a scan.json
+  try { scan = cleanScan(read<ScanFile>(PARTS.scan)); } catch { scan = undefined; }   // a broken scan.json never blocks opening
+  return scan ? { ...out, scan } : out;
 }
 
 // ------------------------------------------------------------------ review helpers ------------------------------------

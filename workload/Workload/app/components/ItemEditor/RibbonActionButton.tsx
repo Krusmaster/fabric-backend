@@ -207,7 +207,7 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
     return (
       <Tooltip content={tooltipText} relationship="label">
         <Button
-          className={`ribbon-action-button ${className}`.trim()}
+          className={`ribbon-button ribbon-action-button ${className}`.trim()}
           appearance={appearance}
           disabled={disabled}
           onClick={handleClick}
@@ -228,7 +228,7 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
       <MenuTrigger disableButtonEnhancement>
         <Tooltip content={tooltipText} relationship="label">
           <Button
-            className={`ribbon-action-button ribbon-action-button--dropdown ${className}`.trim()}
+            className={`ribbon-button ribbon-action-button ribbon-action-button--dropdown ${className}`.trim()}
             appearance={appearance}
             disabled={disabled}
             data-testid={testId}

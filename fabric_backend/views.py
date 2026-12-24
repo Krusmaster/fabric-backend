@@ -119,7 +119,8 @@ def wide_view_sql(plan: Plan, fact: str, target: str, dialect: Dialect = TSQL, w
     qi = dialect.quote
     chain = dimension_chain(plan, fact)
     safe = lambda t, c: in_schema(plan.schema, t, c)            # noqa: E731
-    cols = [f"f.{qi(c)}" for c in plan.schema[fact].column_names if (fact, c) not in hidden]
+    cast = _guid_cast(plan, dialect)                             # GUID1: uniqueidentifier as text, with the switch on
+    cols = [cast(fact, c, f"f.{qi(c)}") for c in plan.schema[fact].column_names if (fact, c) not in hidden]
     aliases = [safe(fact, c) for c in plan.schema[fact].column_names if (fact, c) not in hidden]   # TB3: VBAK~VBELN AS VBELN
     joins = []
     tables = [fact]
@@ -130,13 +131,24 @@ def wide_view_sql(plan: Plan, fact: str, target: str, dialect: Dialect = TSQL, w
         for c in plan.schema[r.target].column_names:
             if (r.target, c) in hidden:
                 continue
-            cols.append(f"{tgt_alias}.{qi(c)}")
+            cols.append(cast(r.target, c, f"{tgt_alias}.{qi(c)}"))
             aliases.append(f"{r.target}_{safe(r.target, c)}")
     aliases = _unique(aliases)
     select = ",\n    ".join(f"{expr} AS {qi(a)}" for expr, a in zip(cols, aliases))
     sql = (f"{dialect.create_view} {dialect.table(target, 'vw_' + fact)}{dialect.view_comment(why)} AS\nSELECT\n    {select}\n"
            f"FROM {dialect.table(schema, fact)} AS f\n" + "\n".join(joins))
     return sql.rstrip(), tables
+
+
+def _guid_cast(plan: Plan, dialect: Dialect):
+    """GUID1 (KRUSGRAPH_GUID1, off by default): (table, column, expression) -> the select expression, CAST(... AS
+    varchar(36)) for a uniqueidentifier column in T-SQL, so a Direct Lake model on the view reads text; off, or in
+    another dialect, the expression as it is."""
+    from . import guid_columns as _guids
+    if dialect is not TSQL or not _guids.on():
+        return lambda t, c, expr: expr
+    types = {(t.name, c.name): c.data_type for t in plan.schema for c in t.columns}
+    return lambda t, c, expr: _guids.view_expr(expr, types.get((t, c)), True)
 
 
 def hard_relationships(plan: Plan) -> list[Relationship]:
@@ -159,8 +171,9 @@ def relationship_view_sql(plan: Plan, r: Relationship, target: str, dialect: Dia
     # (expression, alias) pairs, as wide_view_sql keeps them: the aliases are made unique as names, never re-read from
     # the SQL, so a column with ] or " AS " in its name keeps it (review L7)
     safe = lambda t, c: in_schema(plan.schema, t, c)            # noqa: E731  TB3: VBAK~VBELN AS VBELN
-    cols = [(f"s.{qi(c)}", safe(r.source, c)) for c in plan.schema[r.source].column_names if (r.source, c) not in hidden]
-    cols += [(f"t.{qi(c)}", f"{r.target}_{safe(r.target, c)}") for c in plan.schema[r.target].column_names if (r.target, c) not in hidden]
+    cast = _guid_cast(plan, dialect)                             # GUID1
+    cols = [(cast(r.source, c, f"s.{qi(c)}"), safe(r.source, c)) for c in plan.schema[r.source].column_names if (r.source, c) not in hidden]
+    cols += [(cast(r.target, c, f"t.{qi(c)}"), f"{r.target}_{safe(r.target, c)}") for c in plan.schema[r.target].column_names if (r.target, c) not in hidden]
     aliases = _unique([a for _, a in cols])
     name = f"vw_{r.source}_{r.field_name}"
     return (f"{dialect.create_view} {dialect.table(target, name)}{dialect.view_comment(why)} AS\nSELECT\n    "

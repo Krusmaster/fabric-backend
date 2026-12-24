@@ -1,0 +1,51 @@
+{
+  "card": "sap",
+  "system": "SAP S/4HANA or SAP ECC",
+  "aliases": ["sap", "s/4hana", "s4hana", "sap ecc", "ecc"],
+  "category": "ERP",
+  "written": "2026-12-22, round SRC2",
+  "pack": "sap",
+  "objects_from": "source_plan",
+  "objects": [
+    {"id": "KNA1", "pack_table": "KNA1", "covers": ["customer"]},
+    {"id": "MARA", "pack_table": "MARA", "covers": ["product"]},
+    {"id": "BKPF", "pack_table": "BKPF", "covers": ["ledger"]},
+    {"id": "BSEG", "pack_table": "BSEG", "covers": ["ledger"], "variant": "SAP ECC"},
+    {"id": "ACDOCA", "pack_table": "ACDOCA", "covers": ["ledger"], "variant": "SAP S/4HANA"}
+  ],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_said": ["sap_datasphere"],
+     "what": "Mirroring for SAP through SAP Datasphere",
+     "first": [{"what": "SAP Datasphere with Premium Outbound Integration (licensed by SAP)", "who": "SAP administrator", "fact": "mirroring_sap"},
+               {"what": "a replication flow from the SAP system to an ADLS Gen2 container (source_landing's checklist)", "who": "SAP administrator", "fact": "mirroring_sap"}],
+     "fact": "mirroring_sap"},
+    {"route": "copy_job", "rule": "I5", "status": "listed",
+     "what": "Copy job with SAP Table or SAP HANA as the source",
+     "first": [{"what": "an on-premises data gateway that reaches the SAP system", "who": "Fabric administrator", "fact": "gateway"},
+               {"what": "an SAP user for reading the tables", "who": "SAP administrator", "fact": "copy_sap"}],
+     "fact": "copy_sap"}
+  ],
+  "credentials": [
+    {"what": "an SAP user that may read the tables (or, in S/4HANA Cloud, a communication arrangement with its own user)", "who": "SAP administrator", "where": "in a Fabric connection or in SAP Datasphere, created by the customer", "fact": "sap_user"}
+  ],
+  "limits": [
+    {"what": "check that the route your tool reads SAP by is allowed under SAP's terms for your licence", "fact": "sap_terms"}
+  ],
+  "traps": [
+    {"what": "every SAP key starts with the client (MANDT); a key without it doubles rows across clients", "fact": "pack"}
+  ],
+  "questions": [
+    {"ask": "Do you have SAP Datasphere with Premium Outbound Integration? Mirroring for SAP needs it; without it the plan uses Copy job.", "unless": ["sap_datasphere", "no_sap_datasphere"]}
+  ],
+  "match_master": "SAP",
+  "match_columns": ["STCEG"],
+  "cost_notes": ["SAP Datasphere and its outbound integration are licensed by SAP; SAP's own terms apply."],
+  "facts": {
+    "mirroring_sap": {"says": "SAP (S/4HANA, ECC, BW) mirrors to Fabric through SAP Datasphere with Premium Outbound Integration", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sap", "read": "learn", "unverified": false},
+    "copy_sap": {"says": "Copy job and pipelines have SAP Table and SAP HANA as sources", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "gateway": {"says": "a source on premises is reached through an on-premises data gateway", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management", "read": "learn", "unverified": false},
+    "sap_user": {"says": "S/4HANA Cloud exposes OData through a communication arrangement with a communication user", "url": "https://help.sap.com", "read": "search_summary", "unverified": true},
+    "sap_terms": {"says": "SAP's terms of use decide which extraction routes a licence allows", "read": "general", "unverified": true},
+    "pack": {"says": "the SAP pack: keys with MANDT, the order-to-cash links, each citing a public SAP page", "read": "repo", "unverified": false}
+  }
+}

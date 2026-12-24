@@ -19,7 +19,7 @@ Baseline, measured by SM1 (AUDIT.md):
 | 4 | **SM5 Multi-lakehouse fixture + suggestion** | A synthetic, local fixture (below), 5 lakehouses in one fake workspace. Start's "Your data" suggests the source by name rules (G1). The plan works over several schemas of one item (G4) | `tests/test_sm5_multi_lakehouse.py`: layouts (a), (b) and (c) **plan** on the fixture. In (a) the suggestion is `bronze_lh` with **0 extra taps**. In (c) a plan over `sap` + `crm` in one lakehouse lists tables as `schema.table`, and the join check counts across the two schemas in one connection. The click-through still needs ≤ 4 taps on the one-lakehouse demo | "Choose a source first." with nothing suggested |
 | 5 | **SM6 Write to the right lakehouse** | `target_lakehouse` and `gold_lakehouse` for a lakehouse source (G2). Model, ontology and agent read where the build wrote (G3). The dry run says it in one line ("silver → silver_lh, gold → gold_lh") | **Multi-lakehouse (a) passes the end-to-end test**: the dry run on the fixture names `silver_lh` and `gold_lh`, the notebooks read bronze through its OneLake path, and the model's expression points at `gold_lh`. ≤ 4 taps with the suggestion taken | |
 | 6 | **SM7 Combine sources** | COMBINE-SOURCES.md: schema shortcuts in the dry run (G5); match rules M0-M3 with counts; the person's decisions in the flow state; conformed gold (xref, dims, re-keyed facts); one model, ontology and agent over it | **Multi-lakehouse (b) passes the end-to-end test** on the fixture: SAP + CRM → 1 `dim_customer`, the card shows the match counts in ≤ 25 words, and the model dry run has facts from both sources sharing `dim_customer` with no fact-to-fact relationship. Start → combined dry run in **≤ 6 taps** and ≤ 5 s locally | |
-| 7 | **SM8 Demo workspace and the phone test** (needs Gustav's ok for Fabric writes in the **demo** workspace) | Lay out the demo workspace as (a) and (b): `bronze_lh`, `silver_lh`, `gold_lh`, `sap_lh`, `crm_lh` with the synthetic SAP and Salesforce rows (`sap_demo.write_csv`, `salesforce_demo.write_csv`); then Gustav's phone test, timed | **Start → model dry run in ≤ 6 taps and ≤ 90 s on Gustav's phone**, on (a) and on (b), recorded in `docs/CHAT-TEST-<date>.md` with the seconds per step. Nothing outside the demo tenant | |
+| 7 | **SM8 Demo workspace and the phone test** (needs the founder's ok for Fabric writes in the **demo** workspace) | Lay out the demo workspace as (a) and (b): `bronze_lh`, `silver_lh`, `gold_lh`, `sap_lh`, `crm_lh` with the synthetic SAP and Salesforce rows (`sap_demo.write_csv`, `salesforce_demo.write_csv`); then the founder's phone test, timed | **Start → model dry run in ≤ 6 taps and ≤ 90 s on the founder's phone**, on (a) and on (b), recorded in `docs/CHAT-TEST-<date>.md` with the seconds per step. Nothing outside the demo tenant | |
 | 8 | **SM9 A second team** (after SM7) | Reference a shared entity from a second product (COMBINE-SOURCES.md section 5; DOMAINS-DESIGN.md part 4) | On the fixture, a third source (cases) is offered Sales' `dim_customer` with a counted overlap; one tap references it; no second customer table is built | |
 
 **SM2 is done** (21 November 2026): 4 taps and 2.8 s locally from Start to all three dry runs, at most 25 words and 3
@@ -45,7 +45,7 @@ gold_lh" in one line. The silver notebook is attached to `silver_lh` and reads `
 the gold notebook and the check are attached to `gold_lh` and read the silver tables as `silver_lh`.`silver`.`<table>`.
 The change: the model's expression points at **`silver_lh`**, not `gold_lh`, because the gold layer holds one wide view
 per fact table and the model's star (dimensions and facts, related) is the silver tables. A model over `gold_lh` needs
-star tables in gold first; that is Gustav's call (AUDIT.md section 14). Without the new parameters nothing changes.
+star tables in gold first; that is the founder's call (AUDIT.md section 14). Without the new parameters nothing changes.
 
 **SM7 is done in part** (21 November 2026; the rest is issue #152). On the fixture, layout (b): the match rules find
 `crm.Account.SAP_Customer_No__c` → `sap.KNA1.KUNNR` (M0; the party tables come from DP1's catalog, `customer` and
@@ -84,11 +84,11 @@ How it is built:
 
 `EXPECTED` lists, for each layout, what plan, check and dry run must say. SM5-SM7 measure "done" against it.
 
-## The demo-workspace round (SM8): what Gustav approves
+## The demo-workspace round (SM8): what the founder approves
 
 - Create 5 lakehouses in the demo workspace, schema-enabled, named as above, and one product lakehouse with two schema
   shortcuts.
 - Load the synthetic CSVs with the notebooks the demos already write.
-- Run start on (a) and on (b) to the dry runs, then Create only what Gustav taps.
+- Run start on (a) and on (b) to the dry runs, then Create only what the founder taps.
 - Delete everything afterwards on request.
 - Nothing outside the demo tenant. No secrets in the repo.

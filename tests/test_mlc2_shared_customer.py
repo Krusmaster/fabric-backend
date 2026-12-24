@@ -320,7 +320,11 @@ def test_create_builds_what_the_dry_run_showed(fixture_api, monkeypatch):
     assert "SHARED_STATEMENTS" not in sent[f"silver_{F.SCHEMA.replace('+', '_')}"]
 
 
-def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api):
+def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api, monkeypatch):
+    # DL1 added sfdc.Order and two reference columns to the demo; the ontology's dry run then passes one answer's size and
+    # leaves its entity parts out (said under `omitted`). This test reads the parts, so it lifts the size bound.
+    from fabric_backend import server as _S
+    monkeypatch.setattr(_S, "MAX_RESULT_CHARS", 200000)
     out = _dry(_review())
     m = _answer(out, "semantic_model")
     assert "dim_customer across Dynamics 365, Salesforce, Infor M3 and Oracle E-Business Suite" in m["shared_customer"]["line"]
@@ -342,7 +346,12 @@ def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api):
     assert "entityName: fact_d365_salesorder" in o["parts"]["tables/D365Salesorder.tmdl"]
     assert "entityName: fact_ebs_oe_order_lines_all" in o["parts"]["tables/EbsOEORDERLINESALL.tmdl"]
     assert "entityRelationship D365SalesorderHasCustomer" in o["parts"]["entityRelationships.tmdl"]
-    assert "entityName: account" in o["parts"]["tables/D365Account.tmdl"]         # each system's own record stays
+    # each system's own record stays. CK1: the rows give M3 its composite keys (K6, CONO + ORNO) and R6 carries
+    # OOLINE -> OOHEAD on them, so the ontology reads the silver layer, where the combined key columns are (n226), and
+    # says so: the record is silver.d365_account, no longer the source table account
+    account = o["parts"]["tables/D365Account.tmdl"]
+    assert "entityName: d365_account" in account and "schemaName: silver" in account
+    assert o["summary"]["reads"].startswith("Reads the silver layer") and o["summary"]["with_key"] == o["summary"]["entity_types"]
 
 
 def test_accepting_nothing_builds_each_system_apart_exactly_as_before(fixture_api):

@@ -11,6 +11,7 @@ Checked here, with no network, no Fabric and no GitHub:
   workload/scripts/build_package.py does.
 """
 from __future__ import annotations
+import codecs as _codecs
 
 import importlib.util
 import json
@@ -22,6 +23,11 @@ from pathlib import Path
 
 import pytest
 import yaml
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "templates" / "fabric-workload-ci"
@@ -48,12 +54,12 @@ def _files():
 # ------------------------------------------------------------------ nothing product-specific
 
 FORBIDDEN = [
-    r"krusgraph", r"kruse\s+consulting", r"org\.krus", r"modeler",
+    r"krusgraph", _r("xehfr") + r"\s+consulting", r"org\.krus", r"modeler",
     r"853a0cf0", r"44801570", r"1428587556",                        # the workload app, the GitHub owner and repo ids
     r"1\.0\.139[56]", r"3610190",                                   # our version history and first baseline
     r"workload\.krusgraph", r"krusgraph\.com", r"\.azurecontainerapps\.io", r"azurecr\.io",
     r"org-config/workloads/publish",                                # the portal link as seen in our tenant
-    r"cloud shell", r"\bsweden", r"gustav",
+    r"cloud shell", r"\bsweden", _r("thfgni"),
 ]
 
 

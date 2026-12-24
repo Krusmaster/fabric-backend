@@ -56,11 +56,11 @@ data by name are masked unless the person asks (`fabric_backend/privacy.py`).
 | --- | --- | --- | --- | --- |
 | `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
 | The items Krusgraph builds (notebooks, views, pipeline, semantic model, report, API for GraphQL, ontology, data agent, App) | The customer's workspace | Ordinary Fabric items | Until the customer deletes them | `docs/LIFECYCLE-DESIGN.md` §0 |
-| Tokens | Server memory only, keyed by a hash | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
+| Access tokens | Server memory only, keyed by a hash | The access token the client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
 | Workload console log | Azure Log Analytics, Sweden Central, when switched on | One JSON line per route: route, output, kind, duration. "No token, no body, no table contents, no item names" | `log_retention_days`, 30 to 730 days; 0 means not stored | `workload_api.py` (`log`), `deploy/azure_containerapp.py`, `deploy/krusgraph.example.json` |
 | MCP usage record | Same | Tool name, outcome kind, duration, dry run, optionally a salted hash of the tenant id. No user id, no IP address | Same | `fabric_backend/usage.py`, `fabric_backend/page_templates/PRIVACY.md` |
 | Rate-limit counters | Server memory, per replica | Salted hashes of user id and tenant id | Rolling minutes and hours | `fabric_backend/limits.py` |
-| Sign-in records for MCP clients other than Claude | Azure Table Storage, Sweden Central, encrypted with Krusgraph's own key | The sign-in in progress, Microsoft's tokens, Microsoft's refresh token | 10 minutes; 60 seconds; at most 90 days | `fabric_backend/registration_store.py`, `docs/CLIENT-REGISTRATION.md` |
+| Sign-in records for clients that sign in at `/mcp/connect` (Claude's connector dialog since n169, and other MCP clients) | Azure Table Storage, Sweden Central, encrypted (AES-256-GCM) with Krusgraph's own key | The sign-in in progress, Microsoft's tokens, Microsoft's refresh token | 10 minutes; 60 seconds; at most 90 days from the first sign-in | `fabric_backend/registration_store.py`, `docs/CLIENT-REGISTRATION.md` |
 | The pilot's tenant id | `deploy/krusgraph.json` (`workload_allowed_tenants`), git-ignored, never in the repository | The tenant id only | Until the pilot ends | `docs/WORKLOAD-PUBLISH.md`, A2 |
 
 The live log retention is not in the repository. `https://krusgraph.com/it` renders the live value. **To confirm by the
@@ -89,8 +89,9 @@ TODO 8).
 - **No long-lived tokens.** "Krusgraph holds no long-lived tokens. Every call runs as the signed-in user, on behalf of
   that user, while the item is open" (`docs/LIFECYCLE-DESIGN.md`, §0). Anything that runs while nobody is looking runs
   inside the customer's Fabric, under the customer's own identity, in the pipeline Krusgraph made.
-  The one exception is on the MCP path: for MCP clients other than Claude, Microsoft's refresh token is kept encrypted
-  for at most 90 days (section 2). Krusgraph for Fabric keeps no refresh token.
+  The one exception is on the MCP path: for a client that signs in at `/mcp/connect` (Claude's connector dialog
+  included), Microsoft's refresh token is kept encrypted for at most 90 days from the first sign-in (section 2); a
+  Claude connector added earlier at `/mcp` leaves none. Krusgraph for Fabric keeps no refresh token.
 - Tokens are checked before anything runs: RS256 signature against Microsoft's keys, expiry, audience, issuer, the
   delegated scope, and the tenant allow-list. 20 cases are tested (`docs/SECURITY.md`, `tests/test_security.py`,
   `tests/test_entra.py`).
@@ -118,6 +119,7 @@ registrations → API permissions); the customer's admin sees the exact list on 
 | `Workspace.Read.All` (Power BI Service) | List the workspace and its lakehouses | Yes |
 | `Lakehouse.Read.All` (Power BI Service) | Read the lakehouse and its SQL endpoint | Yes |
 | `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All`, `DataAgent.ReadWrite.All` (Power BI Service) | Create or update only the items the person chooses, after the dry run | Yes, for Create |
+| `Workspace.ReadWrite.All` (Power BI Service) | Since 18 December 2026: create workspace folders, the one the Krusgraph item's outputs go in and, when Archive is switched on, `_Archive`; when Archive is switched on, move Krusgraph's own items into `_Archive` and back. Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace; the permission itself allows changing workspaces, within the person's own workspace role | Yes, for the folder (without it the items go to the top of the workspace) and for Archive |
 | `user_impersonation` (Azure SQL Database) | Read column metadata and run the counting queries of the check on the SQL analytics endpoint | Yes |
 | `Dataset.ReadWrite.All` (Power BI Service) | One refresh of the new semantic model after Create | Optional |
 | `DataPipeline.Execute.All` (Power BI Service) | Run once or Schedule the new pipeline, only when the person ticks it | Optional |

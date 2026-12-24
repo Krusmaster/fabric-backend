@@ -57,7 +57,7 @@ from .infer import check_tables
 from .rayfin import rayfin_files
 from .ontology import bindings as ontology_bindings, ontology_ttl, summary as ontology_summary
 from .deploy import token_from_az
-from .platforms import local as _local, databricks as _databricks
+from .platforms import local as _local, databricks as _databricks, snowflake as _snowflake
 from .dialects import TSQL as _TSQL, of as _dialect_of
 from . import evidence as _evidence, semantic_model as _semantic_model, paths as _paths, dictionary as _dictionary
 from . import dbt as _dbt, graphs as _graphs, views as _views, compact as _compact
@@ -73,7 +73,8 @@ except ImportError:  # pragma: no cover
 
 INSTRUCTIONS = (
     "Tables in one source behind this local server: a Fabric SQL analytics endpoint, warehouse or SQL database, or a SQL "
-    "Server (FABRIC_ODBC), or Databricks Unity Catalog (KRUSGRAPH_PLATFORM=databricks, Draft only). plan_backend gives the "
+    "Server (FABRIC_ODBC), or Databricks Unity Catalog (KRUSGRAPH_PLATFORM=databricks, Draft only), or a Snowflake "
+    "database (KRUSGRAPH_PLATFORM=snowflake, Draft only). plan_backend gives the "
     "keys and relationships with the rule behind each (K0-K5, R0-R5); validate_plan checks them against the rows; "
     "review_plan keeps the plan, the decisions and the checks as a file to read back later. The "
     "databricks_* tools draft informational constraints, a Lakeflow pipeline, metric views and a bundle from the same "
@@ -86,6 +87,34 @@ try:
 except TypeError:  # pragma: no cover — an SDK without instructions
     mcp = _Server("fabric-backend")
 MAX_RESULT_CHARS = 60000                                  # the same bound as the remote server
+
+import contextvars as _contextvars  # noqa: E402
+from . import repo_hints as _repo_hints  # noqa: E402  (SCAN2)
+
+# SCAN2: the checked repo_hints of a plan_backend or validate_plan call, only while it runs and only with
+# KRUSGRAPH_REPO_HINTS on; None otherwise, and every plan is made as before.
+_REPO = _contextvars.ContextVar("krusgraph_local_repo_hints", default=None)
+_list_every_tool = mcp.list_tools
+
+
+async def _list_tools_scan2():
+    return _repo_hints.listing(await _list_every_tool())     # SCAN2: off, repo_hints is not listed
+
+
+mcp.list_tools = _list_tools_scan2
+
+
+@contextmanager
+def _repo_scope(given):
+    """SCAN2: the plans of this call with the repo's declarations (repo_hints.plan_with); off or not given, nothing."""
+    if not _repo_hints.on() or not given:
+        yield
+        return
+    mark = _REPO.set(_repo_hints.parse_hints(given))
+    try:
+        yield
+    finally:
+        _REPO.reset(mark)
 
 try:
     from mcp.types import ToolAnnotations
@@ -126,7 +155,8 @@ variables in the client's configuration (docs/LOCAL.md):
   FABRIC_SOURCE_KIND      SQLServer, Lakehouse (default), Warehouse or SQLDatabase
   FABRIC_SCHEMAS_ENABLED  1 for a lakehouse created with schemas
   FABRIC_TOKEN            a Fabric access token for create_backend; without it the Azure CLI (az login) is asked
-  KRUSGRAPH_PLATFORM      databricks for the Databricks adapter (Draft only; docs/DATABRICKS.md)
+  KRUSGRAPH_PLATFORM      databricks for the Databricks adapter (Draft only; docs/DATABRICKS.md), snowflake for the
+                          Snowflake adapter (Draft only; docs/SNOWFLAKE.md)
 
 Every tool reads; create_views and create_backend are dry runs until dry_run=false.
 """
@@ -137,7 +167,7 @@ def _token() -> str:
 
 
 def _execute_factory(schema: str):
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         return _platform().connect()
     dsn = os.environ.get("FABRIC_ODBC")
     if not dsn:
@@ -164,6 +194,8 @@ def _connection(schema: str):
 def _decision_scope(schema: str) -> str:
     """Where a decision applies: the platform, the database (or catalog) and the schema."""
     from . import decisions as _decisions
+    if _is_snowflake():                                       # PLAT1
+        return _decisions.scope_of("snowflake", _platform().catalog or "", schema)
     db = (_platform().catalog or "") if _is_databricks() else _odbc_part("Database")
     return _decisions.scope_of("databricks" if _is_databricks() else "fabric-odbc", db, schema)
 
@@ -180,7 +212,7 @@ def _plan_on(execute, schema: str, keys=None, confirmed=None, decisions: bool = 
         return _plan_raw(execute, schema, keys, confirmed)
     from .schema import Schema
     from .infer import plan as _make_plan
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         s = _platform().read_schema(execute, schema)
         planner = _make_plan
     elif os.environ.get("KRUSGRAPH_CSN"):
@@ -190,13 +222,18 @@ def _plan_on(execute, schema: str, keys=None, confirmed=None, decisions: bool = 
                                              keys=k, confirmed=c)[0]
     else:
         s, planner = Schema.from_sql(execute, schema), _make_plan
+    if _REPO.get():                                                # SCAN2: the decisions rank above the repo's declarations
+        inner = planner
+        planner = lambda sch, k, c: _repo_hints.plan_with(sch, _REPO.get(), lambda a, b, d, **kw: inner(a, b, d), k, c)  # noqa: E731
     return _decisions.plan(s, rules, planner, keys, confirmed)
 
 
 def _plan_raw(execute, schema: str, keys=None, confirmed=None):
     """The plan of one schema over an open connection: INFORMATION_SCHEMA through plan_from, or the Databricks adapter's
     reader (Unity Catalog: declared constraints, column tags) when KRUSGRAPH_PLATFORM=databricks."""
-    if _is_databricks():
+    if _REPO.get():                             # SCAN2: the repo's declarations, below the CSN and above the pack
+        return _plan_raw_repo(execute, schema, keys, confirmed)
+    if _is_databricks() or _is_snowflake():
         from .infer import plan as _make_plan
         return _make_plan(_platform().read_schema(execute, schema), keys, confirmed)
     if os.environ.get("KRUSGRAPH_CSN"):         # CDS2: a CSN file or folder on this machine; its keys and links come first
@@ -206,6 +243,24 @@ def _plan_raw(execute, schema: str, keys=None, confirmed=None):
                         prefix=os.environ.get("KRUSGRAPH_CSN_PREFIX") or None, keys=keys, confirmed=confirmed)
         return p
     return plan_from(execute=execute, schema=schema, keys=keys, confirmed=confirmed)
+
+
+def _plan_raw_repo(execute, schema: str, keys=None, confirmed=None):
+    """_plan_raw with the call's repo hints: the same reader and planner, around repo_hints.plan_with."""
+    from .infer import plan as _make_plan
+    from .schema import Schema
+    if _is_databricks() or _is_snowflake():
+        s = _platform().read_schema(execute, schema)
+        make = lambda sch, k, c, **kw: _make_plan(sch, k, c, **kw)  # noqa: E731
+    elif os.environ.get("KRUSGRAPH_CSN"):
+        from . import csn
+        s, model = Schema.from_sql(execute, schema), csn.read(os.environ["KRUSGRAPH_CSN"])
+        make = lambda sch, k, c, **kw: csn.plan(sch, model, prefix=os.environ.get("KRUSGRAPH_CSN_PREFIX") or None,  # noqa: E731
+                                                keys=k, confirmed=c, **kw)[0]
+    else:
+        s = Schema.from_sql(execute, schema)
+        make = lambda sch, k, c, **kw: _make_plan(sch, k, c, **{"declared": execute, **kw})  # noqa: E731
+    return _repo_hints.plan_with(s, _REPO.get(), make, keys, confirmed)
 
 
 def _plan(schema: str, keys=None, confirmed=None):
@@ -230,26 +285,45 @@ def _is_databricks() -> bool:
     return os.environ.get("KRUSGRAPH_PLATFORM", "").strip().lower() == "databricks"
 
 
+def _is_snowflake() -> bool:
+    """PLAT1: KRUSGRAPH_PLATFORM=snowflake reads a Snowflake database through platforms/snowflake.py (Draft only)."""
+    return os.environ.get("KRUSGRAPH_PLATFORM", "").strip().lower() == "snowflake"
+
+
 def _platform():
     """The local adapter: Databricks when KRUSGRAPH_PLATFORM=databricks (platforms/databricks.py), else the source behind
     FABRIC_ODBC with the kind FABRIC_SOURCE_KIND names (platforms/local.py)."""
     if _is_databricks():
         return _databricks.DatabricksPlatform.from_env()
+    if _is_snowflake():
+        return _snowflake.SnowflakePlatform.from_env()
     return _local.OdbcPlatform(_local.source_kind(os.environ.get("FABRIC_SOURCE_KIND", "Lakehouse")))
 
 
 def _dialect():
     """The SQL the drafts are written in: Databricks SQL with the catalog bound, else T-SQL."""
-    return _platform().dialect.with_catalog(_platform().catalog) if _is_databricks() else _TSQL
+    return _platform().dialect.with_catalog(_platform().catalog) if (_is_databricks() or _is_snowflake()) else _TSQL
 
 
 def _databricks_only(tool: str) -> str | None:
     if _is_databricks():
         return None
+    if _is_snowflake():
+        return json.dumps({"error": f"{tool} is a Databricks tool, and this server reads Snowflake.", "kind": "unsupported",
+                           "hint": "On Snowflake, create_views, dbt_schema and snowflake_semantic_view_draft draft from the same plan "
+                                   "(docs/SNOWFLAKE.md)."}, indent=2)
     return json.dumps({"error": f"{tool} is a Databricks tool, and this server reads the source behind FABRIC_ODBC.", "kind": "unsupported",
                        "hint": "Set KRUSGRAPH_PLATFORM=databricks with DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID and DATABRICKS_CATALOG "
                                "(docs/DATABRICKS.md); the Fabric drafts (semantic_model_draft, silver_notebook_draft, create_views) "
                                "serve the same purpose on Fabric."}, indent=2)
+
+
+def _snowflake_only(tool: str) -> str | None:
+    if _is_snowflake():
+        return None
+    return json.dumps({"error": f"{tool} is a Snowflake tool, and this server does not read Snowflake.", "kind": "unsupported",
+                       "hint": "Set KRUSGRAPH_PLATFORM=snowflake with SNOWFLAKE_ACCOUNT, SNOWFLAKE_DATABASE, SNOWFLAKE_WAREHOUSE and a "
+                               "sign-in (docs/SNOWFLAKE.md)."}, indent=2)
 
 
 def _fabric_only(tool: str, schema: str) -> str | None:
@@ -266,12 +340,41 @@ def _source_info(schema: str) -> dict:
         plat = _platform()
         return dict(workspace_id="", item_id="", item_name=plat.catalog or "", item_kind="Databricks", schema=schema,
                     sql_endpoint=plat.host or "", sql_db=plat.catalog or "", schemas_enabled=True)
+    if _is_snowflake():
+        plat = _platform()
+        return dict(workspace_id="", item_id="", item_name=plat.database or "", item_kind="Snowflake", schema=schema,
+                    sql_endpoint=plat.host or "", sql_db=plat.database or "", schemas_enabled=True)
     kind = _platform().kind
     flag = os.environ.get("FABRIC_SCHEMAS_ENABLED", "").strip().lower()
     schemas_enabled = True if kind != "Lakehouse" else (flag in ("1", "true", "yes") if flag else None)
     db = _odbc_part("Database")                               # empty when the string names none: the drafts keep their placeholder
     return dict(workspace_id="", item_id="", item_name=db, item_kind=kind, schema=schema,
                 sql_endpoint=_odbc_part("Server"), sql_db=db, schemas_enabled=schemas_enabled)
+
+
+# SCAN2: registered only with KRUSGRAPH_REPO_HINTS=1 (repo_hints.on, off by default); the function exists either way.
+@safe
+def analyze_repo(files: dict[str, str] | None = None, repo_path: str | None = None, schema: str | None = None) -> str:
+    """Read a repository's dbt schema files (unique, not_null, relationships, accepted_values, sources, exposures) and
+    TMDL relationships for the keys and links they declare, each with file and line. `files` as {path: text}, or
+    `repo_path`, a folder on this machine (walked without following links; profiles.yml, .env, seeds/, target/, logs/,
+    .git/ are never opened). With `schema`, the names are matched to the tables behind FABRIC_ODBC. Returns hints for
+    plan_backend's and validate_plan's repo_hints. Runs nothing, renders no Jinja, keeps nothing; the answer holds names
+    and line numbers, never file text."""
+    if bool(files) == bool((repo_path or "").strip()):
+        from .infer import PlanInputError
+        raise PlanInputError("give files ({path: text}) or repo_path (a folder on this machine), one of them")
+    reading = _repo_hints.read(files) if files else _repo_hints.read_dir(repo_path)
+    s = None
+    if (schema or "").strip():
+        from .schema import Schema
+        with _connection(schema) as execute:
+            s = _platform().read_schema(execute, schema) if _is_databricks() else Schema.from_sql(execute, schema)
+    return _compact.bounded(_repo_hints.analyze(reading, s), MAX_RESULT_CHARS, "Pass fewer files.")
+
+
+if _repo_hints.on():
+    analyze_repo = _tool("Read a repository's declared keys and links (nothing run)", RO)(analyze_repo)
 
 
 @_tool("List tables", RO)
@@ -289,24 +392,38 @@ def list_tables(schema: str = "dbo", tables: list[str] | None = None, detail: st
 @_tool("Plan keys and relationships", RO)
 @safe
 def plan_backend(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
-                 confirmed: list[dict] | None = None, tables: list[str] | None = None, detail: str = "auto") -> str:
+                 confirmed: list[dict] | None = None, tables: list[str] | None = None, detail: str = "auto",
+                 repo_hints: dict | None = None) -> str:
     """Infer primary keys and relationships (foreign keys) without deploying. Returns summary, keys and relationships
     with the rule that produced each, ambiguous columns to confirm, names read through the synonym table, suggested
     composite keys and a Mermaid ER diagram. `tables` narrows the answer to names or patterns; `detail` is "auto" (full up to 60 tables,
     then one line per key and relationship), "full" or "summary"."""
-    p = _plan(schema, keys=keys, confirmed=confirmed)
+    with _repo_scope(repo_hints):                                      # SCAN2: off or not given, nothing changes
+        p = _plan(schema, keys=keys, confirmed=confirmed)
     keep = _compact.match_tables(p.schema, tables)
     shown = _compact.sub_plan(p, keep)
     suggested = [s for s in _evidence.suggest_composite_keys(p) if keep is None or s["table"] in keep]
     from . import coverage as _coverage                                # n226: evidence state and coverage
     from . import decisions as _decisions                              # L1: what came from your team's earlier decisions
     decided = _decisions.answer(p)
+    repo = _repo_hints.digest(p)                                       # SCAN2: None without repo_hints
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)
-        return _compact.bounded(_with_decisions(body, decided), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+        return _compact.bounded(_with_repo(_with_decisions(body, decided), repo), MAX_RESULT_CHARS, _compact.NARROW_HINT)
     body = _coverage.attach(_compact.plan_full(shown, suggested, states=_coverage.entry_states(p)), p, per_item=False)
-    return _compact.bounded(_with_decisions(body, decided), MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
+    return _compact.bounded(_with_repo(_with_decisions(body, decided), repo), MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
+
+
+def _with_repo(body, repo: dict | None):
+    """SCAN2: the answer with the repo's declarations under `repo` (a JSON text or a dict in, the same kind out)."""
+    if not repo:
+        return body
+    if isinstance(body, str):
+        out = json.loads(body)
+        out["repo"] = repo
+        return json.dumps(out, indent=2, default=str)
+    return {**body, "repo": repo}
 
 
 def _with_decisions(body, decided: dict | None):
@@ -381,15 +498,16 @@ def _backend_dry_run(out: dict, workspace: str, writable: bool, tables, confirme
 @safe
 def rayfin_connector(connector: str = "data", source_type: str = "SqlAnalyticsEndpoint", schema: str = "dbo",
                      keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
-                     tables: list[str] | None = None, relationships: bool = True) -> str:
+                     tables: list[str] | None = None, relationships: bool = True, auth: str | None = None) -> str:
     """Generate Rayfin (Fabric Apps) connector entity classes + schema.ts for the source's tables, with
-    inferred keys and @one/@many relationships. Returns {path: content}; write them under your app."""
+    inferred keys and @one/@many relationships. Returns {path: content}; write them under your app. auth: "delegated"
+    (each viewer reads with own permissions) or "application" (every viewer reads as the app owner)."""
     refused = _fabric_only("rayfin_connector", schema)
     if refused:
         return refused
     p = _plan(schema, keys=keys, confirmed=confirmed)
     check_tables(p.schema, tables)
-    return json.dumps(rayfin_files(p, connector, source_type, tables=tables, relationships=relationships), indent=2)
+    return json.dumps(rayfin_files(p, connector, source_type, tables=tables, relationships=relationships, auth=auth), indent=2)
 
 
 @_tool("Draft a Fabric IQ ontology (nothing created)", RO)
@@ -412,7 +530,8 @@ def ontology_draft(name: str = "ontology", schema: str = "dbo", keys: dict[str, 
 @safe
 def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
                   max_items: int = 60, detail: str = "summary", profile: bool | dict = False,
-                  tables: list[str] | None = None, resume_from: int = 0, query: str | None = None) -> str:
+                  tables: list[str] | None = None, resume_from: int = 0, query: str | None = None,
+                  repo_hints: dict | None = None) -> str:
     """Check the plan's keys and relationships against the rows: is each key unique and free of NULLs, does every
     reference find its target (orphan count). One counting query per key and relationship, read-only. detail="summary"
     (default) gives the verdict line, totals, and every failing or not-counted check with its counts and rule, passing
@@ -428,7 +547,8 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
     detail = _evidence.pick_detail(detail)
     _profile.options(profile)
     with _connection(schema) as execute:
-        p = _plan_on(execute, schema, keys, confirmed)
+        with _repo_scope(repo_hints):                                  # SCAN2: off or not given, nothing changes
+            p = _plan_on(execute, schema, keys, confirmed)
         if query and not tables:                                        # AG1: count the tables the query names
             from . import query_check as _query_check
             tables = _query_check.tables_named(p, query) or None
@@ -455,6 +575,9 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
         if query:                                                       # AG1: the query against the plan and these counts
             from . import query_check as _query_check
             out["query_check"] = _query_check.check(p, query, full)
+        if getattr(p, "repo_hints", None):                              # SCAN2: code says, data says
+            out = json.loads(out) if isinstance(out, str) else out
+            out["repo"] = _repo_hints.compare(p, full)
         return json.dumps(out, indent=2, default=str)
 
 
@@ -611,11 +734,12 @@ def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys
 @_tool("How two tables connect", RO)
 @safe
 def join_path(start: str, end: str, schema: str = "dbo", keys: dict[str, list[str]] | None = None,
-              confirmed: list[dict] | None = None) -> str:
+              confirmed: list[dict] | None = None, role: str | None = None) -> str:
     """How two tables connect through the plan: the shortest chain of relationships with the rule per hop and a ready
-    T-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing."""
+    T-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing. role: words of your
+    question naming which of several equally short paths you mean ("ship to")."""
     p = _plan(schema, keys=keys, confirmed=confirmed)
-    return json.dumps(_paths.join_path(p, start, end, dialect=_dialect()), indent=2)
+    return json.dumps(_paths.join_path(p, start, end, dialect=_dialect(), role=role, compact=True), indent=2)
 
 
 @_tool("Data dictionary (Markdown)", RO)
@@ -684,7 +808,7 @@ def create_views(schema: str = "dbo", views_schema: str = "krusgraph", keys: dic
     returns the SQL."""
     with _connection(schema) as execute:
         p = _plan_on(execute, schema, keys, confirmed)
-        if _is_databricks():
+        if _is_databricks() or _is_snowflake():
             from .infer import PlanInputError
             if views_schema.lower() == schema.lower():
                 raise PlanInputError(f"views_schema {views_schema!r} is the source schema; the views need a schema of their own")
@@ -709,6 +833,9 @@ def create_views(schema: str = "dbo", views_schema: str = "krusgraph", keys: dic
             if _is_databricks():
                 out["hint"] = (out.get("hint", "") + " Creating views needs USE CATALOG, USE SCHEMA and CREATE TABLE on the views' schema "
                                "(and CREATE SCHEMA on the catalog when it is new).").strip()
+            elif _is_snowflake():
+                out["hint"] = (out.get("hint", "") + " Creating views needs USAGE on the database, CREATE VIEW on the views' schema "
+                               "(and CREATE SCHEMA on the database when it is new).").strip()
             else:
                 out["hint"] = (out.get("hint", "") + " If this endpoint refuses CREATE VIEW (a mirrored or SQL database endpoint, or missing "
                                "rights), create the views in a warehouse in the same workspace instead: the SQL is unchanged.").strip()
@@ -1058,6 +1185,31 @@ def databricks_lineage(schema: str = "default", table: str | None = None, days: 
                                      "where it can). Draft only: unit-tested; not yet run against a workspace."}, MAX_RESULT_CHARS)
 
 
+# ------------------------------------------------------------------ Snowflake (KRUSGRAPH_PLATFORM=snowflake) -------
+# PLAT1, Draft only: unit-tested with Snowflake mocked at its SQL API, never run against an account (docs/SNOWFLAKE.md).
+
+@_tool("Snowflake: draft a semantic view as YAML (nothing created)", RO)
+@safe
+def snowflake_semantic_view_draft(schema: str = "PUBLIC", target_schema: str = "krusgraph", name: str | None = None,
+                                  keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
+                                  show_personal_data: bool = False) -> str:
+    """The plan as one Snowflake semantic view in YAML for SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML: every table with its
+    key, columns as dimensions (dates as time dimensions), the sums semantic_model_draft would suggest as facts and
+    metrics, a row count per fact table, and the relationships that point at a table's key, each with its rule.
+    Personal columns left out unless show_personal_data. Returns the YAML, verify_sql (checks it, creates nothing) and
+    create_sql; runs neither."""
+    refused = _snowflake_only("snowflake_semantic_view_draft")
+    if refused:
+        return refused
+    from . import snowflake_drafts as _sd
+    p = _plan(schema, keys=keys, confirmed=confirmed)
+    out = _sd.semantic_view(p, _platform().database or "", target_schema, name, bool(show_personal_data))
+    out["summary"] = p.summary()
+    out["note"] = ("Draft only: unit-tested with Snowflake mocked; never created in Snowflake. Run verify_sql first: it checks the "
+                   "YAML against Snowflake's semantic view specification and creates nothing (docs/SNOWFLAKE.md).")
+    return _compact.bounded(out, MAX_RESULT_CHARS)
+
+
 # ------------------------------------------------------------------ MG1: Snowflake or Databricks -> Fabric (dry run) ----
 # Reads the source's metadata from files the customer exported on this machine; opens no Snowflake or Databricks
 # connection. With fabric_schema it reads that schema over FABRIC_ODBC (read-only) for the after-landing checks.
@@ -1084,7 +1236,7 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
         return json.dumps({"error": "plan_migration only plans: it creates nothing in Fabric, Snowflake or Databricks",
                            "kind": "unsupported", "hint": "call it with dry_run=true (the default)"})
     kw = dict(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
-    if fabric_schema and _is_databricks():
+    if fabric_schema and (_is_databricks() or _is_snowflake()):
         return json.dumps(_platform().unsupported("plan_migration").answer(), indent=2)
     if fabric_schema:
         with _connection(fabric_schema) as execute:

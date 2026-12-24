@@ -1,4 +1,4 @@
-/* Krusgraph chat demo (n92, Gustav's decision of 4 November 2026; on every ordinary page, with pictures and a memory
+/* Krusgraph chat demo (n92, the founder's decision of 4 November 2026; on every ordinary page, with pictures and a memory
    within the tab since n93). Loaded by site.js on a click on "Try a demo", or to restore a chat that was open on the
    previous page; it never opens by itself on a first visit. Buttons only: no free text, no AI, and the only request it
    makes is GET /demo/plan.json, the engine's output on the synthetic shop (fabric_backend/demo.py; n154: on /check,

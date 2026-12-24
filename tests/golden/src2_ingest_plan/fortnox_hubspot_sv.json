@@ -1,0 +1,637 @@
+{
+  "approval": "A person decides: the systems, the objects to land, the route, and every key. The plan is a proposal; the facts marked unverified are to be read on the vendor's page before anything is built on them.",
+  "cross_system": {
+    "after_landing": "plan_backend over the landed schemas together names the same candidates on the real column names, and validate_plan counts each on the rows. A key candidate (M0-M2) is offered for a person to accept only when its values are found; M5 and M6 always go to a person.",
+    "candidates": [
+      {
+        "class": "review",
+        "compared_after": "lower case, punctuation and the legal form (AB, Ltd, Limited, Oy, AS, GmbH, ...) removed",
+        "from": "Fortnox: customers.Name",
+        "rule": "M5",
+        "rule_name": "same name",
+        "to": "HubSpot: companies.name",
+        "why": "both are the customer's name"
+      },
+      {
+        "class": "review",
+        "compared_after": "lower case, the domain of an e-mail address or web site (no http://, https://, www. or path)",
+        "from": "Fortnox: customers.Email",
+        "rule": "M6",
+        "rule_name": "same domain",
+        "to": "HubSpot: companies.domain",
+        "why": "both are a web site or e-mail address"
+      }
+    ],
+    "questions": [
+      "No key candidate by name: which field holds the same customer number or organisation number in both systems? Name and web site candidates need a person's review.",
+      "Which company property in HubSpot holds the organisation number? HubSpot has no standard property for it."
+    ],
+    "rules": "cross_match M0-M6, on the column names the source cards give; nothing is counted before landing",
+    "without_a_customer_master": []
+  },
+  "dry_run": {
+    "after_landing": [
+      "plan_backend on the landed tables, one schema per system (fortnox, hubspot), read together as one plan",
+      "validate_plan: each key and link counted on the rows",
+      "the customer candidates above, counted on the rows before a person accepts one"
+    ],
+    "said": "Krusgraph would create nothing: this is a draft. No connection, shortcut, mirrored database, Copy job, dataflow or notebook is created, and no new permission is asked for.",
+    "would_create": []
+  },
+  "ingest_plan_version": "SRC2-1 (22 December 2026)",
+  "kind": "draft",
+  "need": {
+    "dims": [
+      "customer"
+    ],
+    "grain": null,
+    "measures": [],
+    "phrases": [],
+    "questions": [],
+    "roles": [
+      "customer",
+      "opportunity",
+      "opportunity_line",
+      "invoice",
+      "invoice_line"
+    ],
+    "text": "Försäljning per kund från Fortnox och HubSpot",
+    "traps": [
+      "\"Sales\" means two things: invoiced amounts in an ERP and won deals or opportunities in a CRM. The plan lands both and builds them as two measures; it never sums them."
+    ]
+  },
+  "never": "Krusgraph creates nothing here and never takes a password, token or secret: every credential below is created by the customer and kept in the customer's own Fabric connection or Azure Key Vault.",
+  "questions": [],
+  "said": [],
+  "systems": [
+    {
+      "card": "sources/fortnox.json",
+      "category": "ERP",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "an integration registered with Fortnox (a client id and a secret), on the customer's own registration or their tool's",
+          "where": "in the customer's own Azure Key Vault",
+          "who": "the customer, with Fortnox"
+        },
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "the customer's activation of that integration in Fortnox (OAuth 2 authorisation code)",
+          "where": "in Fortnox",
+          "who": "Fortnox administrator"
+        },
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "a place to keep the refresh token, which is replaced at every use",
+          "where": "in the customer's own Azure Key Vault",
+          "who": "Azure administrator"
+        }
+      ],
+      "facts": {
+        "fx_auth": {
+          "read": "search_summary",
+          "says": "OAuth 2 authorisation code; access token one hour; refresh token 45 days and single use; a registered integration with client id and secret",
+          "unverified": true,
+          "url": "https://www.fortnox.se/developer/authorization"
+        },
+        "fx_limits": {
+          "read": "search_summary",
+          "says": "25 calls per 5 seconds per token",
+          "unverified": true,
+          "url": "https://www.fortnox.se/developer/authorization"
+        },
+        "fx_objects": {
+          "read": "general",
+          "says": "the object names and keys are from the repository's notes on Fortnox's API description (October 2026); the field names were not read again",
+          "unverified": true,
+          "url": "https://api.fortnox.se/apidocs"
+        },
+        "fx_rows": {
+          "read": "general",
+          "says": "whether invoice rows come with the list call is not read",
+          "unverified": true,
+          "url": "https://api.fortnox.se/apidocs"
+        },
+        "no_connector": {
+          "read": "learn",
+          "says": "Fortnox is in neither Fabric's connector overview nor Power Query's connector list",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview"
+        }
+      },
+      "id": "fortnox",
+      "left_out": [],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "25 calls per 5 seconds per token"
+        },
+        {
+          "unverified": true,
+          "what": "an access token lasts one hour; a refresh token 45 days, and can be used once"
+        },
+        {
+          "unverified": true,
+          "what": "one company per token"
+        }
+      ],
+      "links": [],
+      "objects": [
+        {
+          "change_columns": [],
+          "covers": [
+            "customer"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "CustomerNumber"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "customers",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "customers"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "invoice",
+            "receivable"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "DocumentNumber"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "invoices",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "customer invoices"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "invoice_line"
+          ],
+          "fact": "fx_rows",
+          "key": [
+            "DocumentNumber",
+            "RowId"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "invoice_rows",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "the rows of an invoice"
+        }
+      ],
+      "pack": null,
+      "questions": [
+        "Do the invoice rows come with the invoice list, or one call per invoice? Not read on Fortnox's page."
+      ],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I7)"
+          }
+        ],
+        "cost_notes": [
+          "The notebook draws on the customer's Fabric capacity while it runs.",
+          "The system's API limits set how many calls a run can make; see limits.",
+          "No mirroring here: every load is a run of the notebook or the tool."
+        ],
+        "fact": "no_connector",
+        "first": [],
+        "label": "Notebook in your Fabric, or a data-movement tool you have",
+        "options": [
+          "a notebook in your own Fabric that calls the system's API: you read it, change it and run it (a notebook draft is not written by this version)",
+          "a data-movement tool you already have, configured from the table list below",
+          "a file export for a first try (rule I8)"
+        ],
+        "route": "notebook_draft",
+        "rule": "I7",
+        "status": "listed",
+        "what": "Fortnox's REST API (OpenAPI), read by a notebook in your Fabric or by a data-movement tool you have",
+        "who_does_what": [
+          {
+            "does": "creates the API sign-in the system asks for (see credentials)",
+            "who": "system administrator"
+          },
+          {
+            "does": "keeps the secret in the customer's own Azure Key Vault",
+            "who": "Azure administrator"
+          },
+          {
+            "does": "writes or adapts the notebook (or configures the tool) from the table list, and runs it",
+            "who": "workspace member"
+          },
+          {
+            "does": "the plan and the table list now; the keys, links and checks after landing",
+            "who": "Krusgraph"
+          }
+        ],
+        "why": "I7: the system has only an API"
+      },
+      "system": "Fortnox",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "CustomerNumber"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "CustomerNumber"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "customers",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          },
+          {
+            "columns": [
+              "DocumentNumber"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "DocumentNumber"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "invoices",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by invoice, receivable"
+          },
+          {
+            "columns": [
+              "DocumentNumber",
+              "RowId"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "DocumentNumber",
+              "RowId"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "invoice_rows",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by invoice_line"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": true,
+          "what": "a voucher's key is its series, number and financial year together"
+        },
+        {
+          "unverified": true,
+          "what": "each document type is its own object (invoices, orders, offers); none holds the others"
+        }
+      ]
+    },
+    {
+      "card": "sources/hubspot.json",
+      "category": "CRM",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "a private app in HubSpot with read scopes on companies, deals and line items; its access token does not expire",
+          "where": "in the customer's own Azure Key Vault, read by the customer's notebook or tool",
+          "who": "HubSpot administrator"
+        }
+      ],
+      "facts": {
+        "hs_assoc": {
+          "read": "general",
+          "says": "deals, companies and line items are joined by associations, many to many",
+          "unverified": true
+        },
+        "hs_limits": {
+          "read": "search_summary",
+          "says": "100 or 190 calls per 10 seconds per app; 250,000 to 1,000,000 per day per account by subscription",
+          "unverified": true,
+          "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines"
+        },
+        "hs_objects": {
+          "read": "general",
+          "says": "CRM API v3 objects (companies, deals, line items, products, contacts) with hs_object_id and hs_lastmodifieddate",
+          "unverified": true
+        },
+        "hs_token": {
+          "read": "search_summary",
+          "says": "a private app gives an access token that does not expire",
+          "unverified": true,
+          "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines"
+        },
+        "no_connector": {
+          "read": "learn",
+          "says": "HubSpot is in neither Fabric's connector overview nor Power Query's connector list",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview"
+        }
+      },
+      "id": "hubspot",
+      "left_out": [
+        {
+          "object": "contacts",
+          "why": "personal data: the need does not read it, so it is not landed"
+        }
+      ],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "100 or 190 calls per 10 seconds per app, and 250,000 to 1,000,000 calls per day per account, by subscription"
+        },
+        {
+          "unverified": true,
+          "what": "the daily limit is shared by every app in the account"
+        }
+      ],
+      "links": [
+        {
+          "fact": "hs_assoc",
+          "from": "deals",
+          "how": "through the association table, not a column: one deal can belong to several companies",
+          "rule": "source card (unverified)",
+          "to": "companies"
+        },
+        {
+          "fact": "hs_assoc",
+          "from": "line_items",
+          "how": "through the association table",
+          "rule": "source card (unverified)",
+          "to": "deals"
+        }
+      ],
+      "objects": [
+        {
+          "change_columns": [
+            "hs_lastmodifieddate"
+          ],
+          "covers": [
+            "customer"
+          ],
+          "fact": "hs_objects",
+          "key": [
+            "hs_object_id"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "companies",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "companies (the customer)"
+        },
+        {
+          "change_columns": [
+            "hs_lastmodifieddate"
+          ],
+          "covers": [
+            "opportunity"
+          ],
+          "fact": "hs_objects",
+          "key": [
+            "hs_object_id"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "deals",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "deals (won, open and lost)"
+        },
+        {
+          "change_columns": [
+            "hs_lastmodifieddate"
+          ],
+          "covers": [
+            "opportunity_line"
+          ],
+          "fact": "hs_objects",
+          "key": [
+            "hs_object_id"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "line_items",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "the products and amounts of a deal"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "opportunity"
+          ],
+          "fact": "hs_assoc",
+          "key": [
+            "deal_id",
+            "company_id"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "deal_company_associations",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "which deal belongs to which company"
+        }
+      ],
+      "pack": null,
+      "questions": [],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I7)"
+          }
+        ],
+        "cost_notes": [
+          "The notebook draws on the customer's Fabric capacity while it runs.",
+          "The system's API limits set how many calls a run can make; see limits.",
+          "No mirroring here: every load is a run of the notebook or the tool."
+        ],
+        "fact": "no_connector",
+        "first": [],
+        "label": "Notebook in your Fabric, or a data-movement tool you have",
+        "options": [
+          "a notebook in your own Fabric that calls the system's API: you read it, change it and run it (a notebook draft is not written by this version)",
+          "a data-movement tool you already have, configured from the table list below",
+          "a file export for a first try (rule I8)"
+        ],
+        "route": "notebook_draft",
+        "rule": "I7",
+        "status": "listed",
+        "what": "HubSpot's CRM API v3, read by a notebook in your Fabric or by a data-movement tool you have",
+        "who_does_what": [
+          {
+            "does": "creates the API sign-in the system asks for (see credentials)",
+            "who": "system administrator"
+          },
+          {
+            "does": "keeps the secret in the customer's own Azure Key Vault",
+            "who": "Azure administrator"
+          },
+          {
+            "does": "writes or adapts the notebook (or configures the tool) from the table list, and runs it",
+            "who": "workspace member"
+          },
+          {
+            "does": "the plan and the table list now; the keys, links and checks after landing",
+            "who": "Krusgraph"
+          }
+        ],
+        "why": "I7: the system has only an API"
+      },
+      "system": "HubSpot",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "hs_object_id",
+              "hs_lastmodifieddate"
+            ],
+            "delta_columns": [
+              "hs_lastmodifieddate"
+            ],
+            "keyColumns": [
+              "hs_object_id"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "companies",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          },
+          {
+            "columns": [
+              "hs_object_id",
+              "hs_lastmodifieddate"
+            ],
+            "delta_columns": [
+              "hs_lastmodifieddate"
+            ],
+            "keyColumns": [
+              "hs_object_id"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "deals",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by opportunity"
+          },
+          {
+            "columns": [
+              "hs_object_id",
+              "hs_lastmodifieddate"
+            ],
+            "delta_columns": [
+              "hs_lastmodifieddate"
+            ],
+            "keyColumns": [
+              "hs_object_id"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "line_items",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by opportunity_line"
+          },
+          {
+            "columns": [
+              "deal_id",
+              "company_id"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "deal_id",
+              "company_id"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "deal_company_associations",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by opportunity"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": true,
+          "what": "a deal can belong to several companies: a sum of deals per company counts such a deal twice"
+        },
+        {
+          "unverified": true,
+          "what": "the amount on a deal and the amounts on its line items are two numbers; use one"
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    "Fortnox: 25 calls per 5 seconds per token",
+    "Fortnox: OAuth 2 authorisation code; access token one hour; refresh token 45 days and single use; a registered integration with client id and secret",
+    "Fortnox: the object names and keys are from the repository's notes on Fortnox's API description (October 2026); the field names were not read again",
+    "Fortnox: whether invoice rows come with the list call is not read",
+    "HubSpot: 100 or 190 calls per 10 seconds per app; 250,000 to 1,000,000 per day per account by subscription",
+    "HubSpot: CRM API v3 objects (companies, deals, line items, products, contacts) with hs_object_id and hs_lastmodifieddate",
+    "HubSpot: a private app gives an access token that does not expire",
+    "HubSpot: deals, companies and line items are joined by associations, many to many"
+  ]
+}

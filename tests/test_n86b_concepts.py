@@ -20,6 +20,7 @@ HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/con
                 "/docs/concepts/krusgraph-as-a-tree",             # SR1
                 "/docs/concepts/sources",
                 "/docs/concepts/in-a-move-to-microsoft-fabric",   # DX1
+                "/docs/concepts/krusgraph-for-migration",         # MIGDOCS1
                 "/docs/concepts/sap-on-fabric", "/docs/concepts/sap-business-rules",   # SR1
                 "/docs/concepts/business-process-solutions-and-krusgraph",
                 "/docs/concepts/monitor-erp-and-krusgraph",
@@ -54,7 +55,9 @@ def test_the_concepts_group_sits_after_get_started_with_its_pages_in_the_menu(cl
     ps = pages.docs_pages()
     assert [x["path"] for x in ps if x["path"].startswith("/docs/concepts")] == HOW_IT_WORKS
     # TT1: the Tutorials group sits between Get started and How it works
-    assert pages.DOCS_GROUPS.index("How it works") == pages.DOCS_GROUPS.index("Tutorials") + 1 == pages.DOCS_GROUPS.index("Get started") + 2
+    # AGT1: "Connect an AI tool" sits between Get started and Tutorials
+    assert pages.DOCS_GROUPS.index("How it works") == pages.DOCS_GROUPS.index("Tutorials") + 1 == pages.DOCS_GROUPS.index("Get started") + 3
+    assert pages.DOCS_GROUPS.index("Connect an AI tool") == pages.DOCS_GROUPS.index("Get started") + 1
     assert next(x for x in ps if x["path"] == "/docs/why/vision")["group"] == "Why"
     menu = re.search(r'<nav class="docs-menu"[^>]*>(.*?)</nav>', client.get("/docs").text, re.S).group(1)
     for path in CONCEPTS + HOW_IT_WORKS:
@@ -164,7 +167,7 @@ def test_the_home_page_steps_link_to_the_concept_pages(client):
         assert f'href="{path}"' in steps, path
 
 
-# ------------------------------------------------------------------ Gustav's addition: the architecture diagrams ------
+# ------------------------------------------------------------------ The founder's addition: the architecture diagrams ------
 
 def _figures(text: str) -> list[str]:
     return re.findall(r'<figure class="cx-fig cx-arch".*?</figure>', text, re.S)

@@ -14,8 +14,9 @@ tests/krusgraph_checks/ beside the project's other files (fabric_backend/dbt.py 
   (as many rows as the line table, so a header amount added to it later could not be counted once per line unnoticed).
 
 Each file starts with a comment saying which check or pack rule it comes from and what was counted. T-SQL for
-dbt-fabric 1.12: no CTE (the adapter rejects nested CTEs, and a test is compiled inside one), no package (dbt-fabric's
-documentation says dbt-utils is not supported). A test passes when it returns no rows, as dbt's singular tests do.
+dbt-fabric 1.12: no CTE (the adapter rejects nested CTEs, and a test is compiled inside one), no package (dbt Labs' page on
+Fabric configurations says dbt-utils is not supported; the dbt-fabric README lists dbt_utils 1.4.1 as reviewed). A
+test passes when it returns no rows, as dbt's singular tests do.
 Deterministic: the same plan and counts give the same files. Nothing is run here.
 """
 from __future__ import annotations
@@ -81,7 +82,7 @@ def _key_test(dbt, source_name: str, table: str, cols: list[str], rule: str, cou
     head = [f"-- From Krusgraph's key check (validate_plan, keys): {table} is identified by {'+'.join(cols)} (rule {rule}); {counted}.",
             f"-- Returns the values of {'+'.join(cols)} that more than one row of the source has; passes when it returns none.",
             "-- On the source, before the staging model keeps one row per key: a duplicate there would be hidden after it.",
-            "-- No dbt-utils (dbt-fabric's documentation says it is not supported) and no CTE (dbt-fabric rejects nested CTEs)."]
+            "-- No dbt-utils (dbt Labs' page on Fabric configurations says it is not supported) and no CTE (dbt-fabric rejects nested CTEs)."]
     return ("\n".join(dbt._note(h) for h in head) + "\n"
             f"select {c}, count(*) as [rows]\nfrom {_source(dbt, source_name, table)}\ngroup by {c}\nhaving count(*) > 1\n")
 

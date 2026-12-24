@@ -9,7 +9,7 @@
  * Pure functions, no React, so productWords.test.ts runs them. The engine's side is fabric_backend/product_life.py.
  */
 import { BuildCard } from "./engineClient";
-import { CreatedItem, OutputsDefinition, ProductDefinition, RemovedItem } from "./ModelItemDefinition";
+import { ArchiveReceipt, CreatedItem, OutputsDefinition, ProductDefinition, RemovedItem } from "./ModelItemDefinition";
 import { itemTypeLabel, readLastCreate } from "./createWords";
 import { DiffShown, diffShown } from "./modelDiff";
 
@@ -53,6 +53,10 @@ export interface StatusAnswer {
   items: { id: string | null; type: string; name: string; workspace?: string | null; output?: string | null; state: ItemState; why: string }[];
   you?: string;
   people?: Person[] | null;
+  /** ARCH1: the server offers Archive (KRUSGRAPH_ARCHIVE) */
+  archive?: boolean;
+  /** DPO1: the server offers About this data product (KRUSGRAPH_DPO1); absent otherwise */
+  about?: boolean;
 }
 
 export interface Person {
@@ -124,7 +128,7 @@ export function rowsOf(outputs: OutputsDefinition, status?: StatusAnswer, plan?:
   }
   if (last && plan !== undefined) {
     const have = new Set(rows.map((r) => r.output).filter(Boolean));
-    // W1 (Gustav's Data product step, 23 November 2026): the pipeline writes the silver and gold notebooks itself and
+    // W1 (the founder's Data product step, 23 November 2026): the pipeline writes the silver and gold notebooks itself and
     // records them with output "pipeline", so "Gold views demo_lh_gold" was listed as "no id saved" while its id was
     // saved (and Update showed it up to date, and Look for leftovers found none). An item saved under that name counts.
     const named = new Set(rows.filter((r) => r.id).map((r) => r.name.toLowerCase()));
@@ -162,7 +166,7 @@ export function dayOf(iso: string | undefined): string {
   return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 
-/** W4 (Gustav's tenant test, 24 November 2026): items Retire deleted are a record, not part of the live list. Manage lists
+/** W4 (the founder's tenant test, 24 November 2026): items Retire deleted are a record, not part of the live list. Manage lists
  * the live items at full weight and the removed ones folded under "Removed (n)", closed by default. */
 export function splitRemoved(rows: ProductRow[]): { live: ProductRow[]; removed: ProductRow[] } {
   return { live: rows.filter((r) => r.state !== "removed"), removed: rows.filter((r) => r.state === "removed") };
@@ -181,7 +185,7 @@ export function summary(rows: ProductRow[]): string {
 }
 
 /** The pipeline's last run, from outputs.json's pipeline_jobs (n185/n197 job polling). */
-/** WB10 (Gustav's live test, 18 Nov 2026, #62): said when this data product has no pipeline at all. */
+/** WB10 (the founder's live test, 18 Nov 2026, #62): said when this data product has no pipeline at all. */
 export const NO_PIPELINE = "No pipeline built for this data product. The Data Factory card under Next steps builds one (a dry run first).";
 
 export function lastRunWords(outputs: OutputsDefinition): string {
@@ -346,7 +350,8 @@ export function typedNameOk(typed: string, productName: string): boolean {
 }
 
 export interface RetireAnswer {
-  scope: "soft" | "delete";
+  /** ARCH1: archive and restore answer in the same shape (archive.py) */
+  scope: "soft" | "delete" | "archive" | "restore";
   leftovers: boolean;
   dry_run: boolean;
   product: string;
@@ -354,10 +359,35 @@ export interface RetireAnswer {
   keeps: string;
   confirm?: string | null;
   items?: { id: string; type: string; name: string; workspace: string; output?: string | null }[];
-  steps?: { id: string; name: string; type: string; action: "remove_schedule" | "manual"; words: string; result?: string; why?: string }[];
+  steps?: { id: string; name: string; type: string; action?: "remove_schedule" | "manual"; words: string; result?: string; why?: string }[];
   refused: { id: string; name?: string; type?: string; why: string; gone?: boolean }[];
-  results?: { id: string; name: string; type: string; result: "deleted" | "already_gone" | "failed"; why?: string }[];
+  results?: { id: string; name: string; type: string; result: "deleted" | "already_gone" | "failed" | "archived" | "partial" | "restored" | "mismatch"; why?: string }[];
   removed?: RemovedItem[];
+  /** ARCH1: one receipt per archived item, kept in outputs.json's archived[] */
+  receipts?: ArchiveReceipt[];
+  /** ARCH1: the ids Restore put back and read back from Fabric */
+  restored?: string[];
+  /** ARCH1: Fabric's folders API is a preview, said with the dry run */
+  preview?: string;
+}
+
+/** ARCH1: a receipt's saved definition is kept in this item only up to this size (characters of JSON); above it only
+ * its digest is kept, and the receipt says so. */
+export const RECEIPT_KEEP = 256 * 1024;
+
+/** ARCH1: Archive's receipts into archived[] (a newer receipt of the same item replaces the older one). */
+export function withArchived(outputs: OutputsDefinition, receipts: ArchiveReceipt[]): OutputsDefinition {
+  if (!receipts.length) return outputs;
+  const ids = new Set(receipts.map((r) => r.item.id));
+  const kept = receipts.map((r) => (JSON.stringify(r).length > RECEIPT_KEEP ? { ...r, definition: undefined } : r));
+  return { ...outputs, archived: [...(outputs.archived ?? []).filter((r) => !ids.has(r.item.id)), ...kept] };
+}
+
+/** ARCH1: the receipts of the items Restore put back, taken out of archived[]. */
+export function withRestored(outputs: OutputsDefinition, ids: string[]): OutputsDefinition {
+  if (!ids.length) return outputs;
+  const gone = new Set(ids);
+  return { ...outputs, archived: (outputs.archived ?? []).filter((r) => !gone.has(r.item.id)) };
 }
 
 export function resultWords(r: { result: string; why?: string }): string {
@@ -365,6 +395,10 @@ export function resultWords(r: { result: string; why?: string }): string {
   if (r.result === "already_gone") return "Already gone from Fabric";
   if (r.result === "done") return "Done";
   if (r.result === "manual") return "A step for you in Fabric";
+  if (r.result === "archived") return "Archived: in _Archive, schedules off";
+  if (r.result === "restored") return "Restored and read back from Fabric";
+  if (r.result === "partial") return `Archived, but: ${r.why ?? "a schedule is still on"}`;
+  if (r.result === "mismatch") return `Restored, but: ${r.why ?? "Fabric does not match the receipt"}`;
   return `Not deleted: ${r.why ?? "Fabric refused"}`;
 }
 

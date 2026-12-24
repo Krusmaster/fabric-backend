@@ -5,11 +5,14 @@
   <h1>SAP, Salesforce and Dynamics 365: the raw tables {{PRODUCT}} knows</h1>
   <p class="lede">The raw tables {{PRODUCT}} recognises by name, how they land in Microsoft Fabric, and the data products the engine proposes from them. Every list is read from the knowledge packs and the engine's own run, not typed by hand.</p>
   <div class="card soft src-honest-box" data-kgc-avoid><p>{{SRC_HONEST_TOP}}</p></div>
+  {{SRC_NAV}}
 </section>
 
 <section class="wrap" aria-labelledby="src-three-h" style="padding-top:0">
-  <h2 id="src-three-h">Three sources</h2>
+  <h2 id="src-three-h">Three sources with a pack</h2>
   {{SRC_CARDS}}
+  <p class="muted">Infor M3 has no pack yet: <a href="/sources/m3">its page</a> shows what the code has and what the design proposes.</p>
+  {{SRC_STATUS_LINKS}}
 </section>
 
 <section class="wrap" aria-labelledby="src-table-h">
@@ -21,18 +24,7 @@
 <section class="wrap" aria-labelledby="src-cross-h">
   <h2 id="src-cross-h">Across sources</h2>
   {{SRC_CROSS}}
-</section>
-
-<section class="wrap" id="sap" aria-labelledby="src-sap-h">
-  <h2 id="src-sap-h">SAP</h2>
-  <p class="intro">{{SRC_SAP_COUNT}} tables and released CDS views of SAP ERP (ECC) and SAP S/4HANA. Every key starts with the client <code>MANDT</code>; the names are German abbreviations. Keys and links of <code>VBAK</code> and <code>VBAP</code>, each with its numbered source: <a href="/sap">the SAP page</a>.</p>
-  <h3>How SAP data reaches Fabric</h3>
-  {{SRC_SAP_ROUTES}}
-  <h3>Data products on the {{SRC_SAP_DEMO}}-table SAP demo</h3>
-  <p class="muted">Proposed from the planned relationships of the synthetic SAP-shaped demo (order to cash, procure to pay, finance, customer master and pricing).</p>
-  {{SRC_SAP_PRODUCTS}}
-  <h3>The tables, by module</h3>
-  {{SRC_SAP_TABLES}}
+  <p>How each system's tables connect to the others', by which rule, is in the "Across systems" section of each system page: <a href="/sources/sap#src-across-h">SAP</a>, <a href="/sources/salesforce#src-across-h">Salesforce</a>, <a href="/sources/dynamics365#src-across-h">Dynamics 365</a>, <a href="/sources/m3#src-across-h">Infor M3</a>.</p>
 </section>
 
 <section class="wrap" aria-labelledby="src-honest-h">

@@ -10,6 +10,7 @@
   validator searches for, said "Draft" until the founder had it removed (AT1, 9 December 2026), is not linked from the
   home page or the navigation, and claims no certification, compliance or endorsement.
 Nothing here uploads anything or calls Fabric, Entra or Azure."""
+import codecs as _codecs
 import importlib.util
 import json
 import re
@@ -22,6 +23,11 @@ from starlette.testclient import TestClient
 
 from fabric_backend import server
 from fabric_backend.pages import ATTESTATION_DRAFT_MARKER, ATTESTATION_PATH, PAGES, attestation_md
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "workload" / "Workload" / "Manifest"
@@ -210,7 +216,7 @@ def test_states_the_facts_the_founder_asked_for():
     md = attestation_md()
     assert "No row values" in md and "Delegated permissions only" in md and "no application permissions" in md
     assert "Azure Container Apps" in md and "Sweden Central" in md
-    assert "hello@krusgraph.com" in md and "gustav@" not in md       # SECURITY.md and security.txt (G1: the company address)
+    assert "hello@krusgraph.com" in md and _r("thfgni@") not in md       # SECURITY.md and security.txt (G1: the company address)
     for scope in ("Fabric.Extend", "Lakehouse.Read.All", "Item.ReadWrite.All", "user_impersonation", "DataPipeline.Execute.All"):
         assert scope in md, scope
     for gap in ("penetration test", "service level agreement", "publisher verification", "Marketplace offer"):

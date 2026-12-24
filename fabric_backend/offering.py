@@ -247,6 +247,24 @@ NOT_PRODUCTS = ("The chat demo on this site and Check my tables (/check) are way
                 "Marketplace (/pricing).")
 
 
+# APP2 (22 December 2026): the Krusgraph app, the guided chat in the browser, is a way in to the same engine (/ways), not
+# a fifth product. /choose says what it is and whether it is open from ways_in (APMKT1's switch); on, it links /app.
+APP_WAY = "The Krusgraph app, the guided chat in the browser, is a third way in to the same engine, with the same rules."
+
+
+def app_html() -> str:
+    from . import ways_in
+    return (f'<p class="muted tiny choose-app" id="app">{_e(APP_WAY)} {ways_in.app_line_html()} '
+            f'<a href="{ways_in.PATH}">{_e(ways_in.LINK)}</a>.</p>')
+
+
+def app_md(o: str) -> str:
+    from . import ways_in
+    from .guided_app import PATH as APP
+    link = f" [{ways_in.OPEN_LINK}]({o}{APP})." if ways_in.app_linked() else ""
+    return f"{APP_WAY} {ways_in.app_line()}{link} [{ways_in.LINK}]({o}{ways_in.PATH})."
+
+
 def val(w: dict, key: str):
     """A way's field; the ones that depend on today's status are functions."""
     return w[key]() if callable(w[key]) else w[key]
@@ -339,8 +357,7 @@ def picture_figure(key: str) -> str:
 
 def picture_html(key: str) -> str:
     _kind, _sym, _what, label = PICTURES[key]
-    return (f'<span class="off-pic mascot-only">{picture_figure(key)}'
-            f'<span class="off-pic-for" aria-hidden="true">{_e(label)}</span></span>')
+    return f'<span class="off-pic mascot-only">{picture_figure(key)}</span>'     # TRIM1: no small caption under the figure
 
 
 def sources() -> list[tuple[str, str]]:
@@ -370,11 +387,11 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
         f'{picture_html(w["key"])}'
         f'<span class="off-way-h"><span class="off-way-n">{_e(w["name"])}</span></span>'
         + (f'<span class="off-way-who">{_e(val(w, "who"))}</span>' if who else "") +
-        f'<span class="off-way-data"><span class="off-k">Data passes:</span> {_e(w["data_short"])}</span></a></li>'
+        f'</a></li>'
         for w in WAYS)
-    built = "".join(f'<li>{_e(b)} <span class="off-src-st">{_e(built_status(b))}</span></li>' for b in BUILT)
+    built = "".join(f'<li>{_e(b)}</li>' for b in BUILT)          # TRIM1: the status words stay in "The diagram in words"
     src = sources()
-    source_items = "".join(f'<li>{_e(n)} <span class="off-src-st">{_e(w)}</span></li>' for n, w in src)
+    source_items = "".join(f'<li>{_e(n)}</li>' for n, w in src)
     source_words = ", ".join(f"{n[0].lower() + n[1:] if n != 'SQL database' else n} ({w})" for n, w in src)
     words = "".join(
         f'<li><a href="{val(w, "docs")}">{_e(w["name"])}</a>: for {_e(val(w, "who")[0].lower() + val(w, "who")[1:])} '
@@ -390,7 +407,7 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
       {_arrow("off-a0", down_only=True)}
       <div class="off-src"><p class="off-col-h">Your tables in Fabric</p><ul>{source_items}</ul></div>
       {_arrow("off-a1")}
-      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p><p class="off-engine-s">{_e(ENGINE_SUB)}</p></div></div>
+      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p></div></div>
       {_arrow("off-a2")}
       <div class="off-built"><p class="off-col-h off-built-h">Built in Fabric</p><ul>{built}</ul></div>
     </div>
@@ -455,8 +472,8 @@ def short_html(where: str) -> str:
 
 def choose_vars() -> dict[str, str]:
     from .pages import HOME_DIAGRAM_INTRO            # HC2: MP-1's breadth line over the diagram here too; the cards keep "who"
-    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
-            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS),
+    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four products", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
+            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS), "CHOOSE_APP": app_html(),
             "CHOOSE_COMPARE": compare_html(), "CHOOSE_DECIDE": decide_html(), "CHOOSE_NO_AI": _e(NO_AI),
             "CHOOSE_SHORT_START": short_html("start"), "CHOOSE_ALTERNATIVES": alternatives_html()}
 
@@ -478,7 +495,7 @@ def choose_md() -> str:
             out.append(f"- **{label}:** " + ("; ".join(v) if isinstance(v, (list, tuple)) else v))
         out += [f"- **Docs:** {o}{val(w, 'docs')}", ""]
     out += alternatives_md()
-    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "",
+    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "", app_md(o), "",
             f"Security, data and what is in place: {o}/trust.md", ""]
     return "\n".join(out)
 

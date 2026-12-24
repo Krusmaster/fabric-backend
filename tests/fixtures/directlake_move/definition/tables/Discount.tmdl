@@ -1,0 +1,14 @@
+table Discount
+
+	measure 'Discount value' = SELECTEDVALUE(Discount[Discount], 0.1)
+
+	column Discount
+		dataType: double
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition Discount = calculated
+		mode: import
+		source = GENERATESERIES(0, 0.5, 0.05)
+
+	annotation PBI_Id = 7a1c

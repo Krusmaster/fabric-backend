@@ -1,0 +1,315 @@
+{
+ "schema": "shop",
+ "data": "the synthetic shop, fabric_backend/seed.py (7 tables, schema shop)",
+ "answer_key": "written by hand from seed.SCHEMAS (the column names) before the harness ran",
+ "written": "2026-12-16, round GRAPH1-M0",
+ "format": "path: the hops from start to end; on: [column of `from`, column of `to`] pairs",
+ "questions": [
+  {
+   "id": "shop-01",
+   "question": "How does an order connect to its customer?",
+   "start": "orders",
+   "end": "customers",
+   "path": [
+    {
+     "from": "orders",
+     "to": "customers",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-02",
+   "question": "How does an order line connect to its order?",
+   "start": "order_items",
+   "end": "orders",
+   "path": [
+    {
+     "from": "order_items",
+     "to": "orders",
+     "on": [
+      [
+       "order_id",
+       "order_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-03",
+   "question": "How does an order line connect to its product?",
+   "start": "order_items",
+   "end": "products",
+   "path": [
+    {
+     "from": "order_items",
+     "to": "products",
+     "on": [
+      [
+       "product_id",
+       "product_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-04",
+   "question": "How does a product connect to its category?",
+   "start": "products",
+   "end": "categories",
+   "path": [
+    {
+     "from": "products",
+     "to": "categories",
+     "on": [
+      [
+       "category_id",
+       "id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-05",
+   "question": "How does an address connect to its customer?",
+   "start": "addresses",
+   "end": "customers",
+   "path": [
+    {
+     "from": "addresses",
+     "to": "customers",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-06",
+   "question": "How does an order connect to the address it ships to?",
+   "start": "orders",
+   "end": "addresses",
+   "path": [
+    {
+     "from": "orders",
+     "to": "addresses",
+     "on": [
+      [
+       "ship_to_id",
+       "address_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-07",
+   "question": "How does an order line connect to the category of its product?",
+   "start": "order_items",
+   "end": "categories",
+   "path": [
+    {
+     "from": "order_items",
+     "to": "products",
+     "on": [
+      [
+       "product_id",
+       "product_id"
+      ]
+     ]
+    },
+    {
+     "from": "products",
+     "to": "categories",
+     "on": [
+      [
+       "category_id",
+       "id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-08",
+   "question": "How does an order line connect to the customer who placed the order?",
+   "start": "order_items",
+   "end": "customers",
+   "path": [
+    {
+     "from": "order_items",
+     "to": "orders",
+     "on": [
+      [
+       "order_id",
+       "order_id"
+      ]
+     ]
+    },
+    {
+     "from": "orders",
+     "to": "customers",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-09",
+   "question": "How does an audit log event connect to its customer?",
+   "start": "audit_log",
+   "end": "customers",
+   "path": [
+    {
+     "from": "audit_log",
+     "to": "customers",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-10",
+   "question": "How does a customer connect to the categories it has bought from?",
+   "start": "customers",
+   "end": "categories",
+   "path": [
+    {
+     "from": "customers",
+     "to": "orders",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    },
+    {
+     "from": "orders",
+     "to": "order_items",
+     "on": [
+      [
+       "order_id",
+       "order_id"
+      ]
+     ]
+    },
+    {
+     "from": "order_items",
+     "to": "products",
+     "on": [
+      [
+       "product_id",
+       "product_id"
+      ]
+     ]
+    },
+    {
+     "from": "products",
+     "to": "categories",
+     "on": [
+      [
+       "category_id",
+       "id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-11",
+   "question": "How does an audit log event connect to the orders of the same customer?",
+   "start": "audit_log",
+   "end": "orders",
+   "path": [
+    {
+     "from": "audit_log",
+     "to": "customers",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    },
+    {
+     "from": "customers",
+     "to": "orders",
+     "on": [
+      [
+       "customer_id",
+       "customer_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop-12",
+   "question": "How does a category connect to the ship-to addresses of orders with its products?",
+   "start": "categories",
+   "end": "addresses",
+   "path": [
+    {
+     "from": "categories",
+     "to": "products",
+     "on": [
+      [
+       "id",
+       "category_id"
+      ]
+     ]
+    },
+    {
+     "from": "products",
+     "to": "order_items",
+     "on": [
+      [
+       "product_id",
+       "product_id"
+      ]
+     ]
+    },
+    {
+     "from": "order_items",
+     "to": "orders",
+     "on": [
+      [
+       "order_id",
+       "order_id"
+      ]
+     ]
+    },
+    {
+     "from": "orders",
+     "to": "addresses",
+     "on": [
+      [
+       "ship_to_id",
+       "address_id"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 /**
- * WB14 (issue #108; Gustav's approval of 18 Nov 2026): "Save to lakehouse Files" beside Download and Copy.
+ * WB14 (issue #108; the founder's approval of 18 Nov 2026): "Save to lakehouse Files" beside Download and Copy.
  *
  * A generated file (the draw.io map, a notebook, the handover files, the contracts, the App package, EDIT-WITH-AI.md) is
  * written to Files/krusgraph/<item name>/<file> in the lakehouse the Model item already targets, through OneLake's

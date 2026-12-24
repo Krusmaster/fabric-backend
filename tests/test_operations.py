@@ -417,7 +417,7 @@ def test_entitlements_off_changes_nothing(shop, monkeypatch):
     assert "error" not in json.loads(server.create_views("Sales", "shop_lh", schema="shop", dry_run=False))
 
 
-def test_entitlements_on_refuses_paid_features_with_upgrade_but_dry_runs_stay_free(shop, monkeypatch):
+def test_entitlements_on_refuses_paid_features_with_upgrade_but_dry_runs_stay_free(shop, monkeypatch, no_workspace_items):
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS", "1")
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS_SOURCE", "env")
     monkeypatch.setenv("KRUSGRAPH_ENTITLED_TENANTS", json.dumps({OTHER_TID: ["create"]}))

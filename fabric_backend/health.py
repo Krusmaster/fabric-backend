@@ -742,7 +742,7 @@ _ORDER = {"fail": 0, "warn": 1, "pass": 2}
 
 
 def _iso(v) -> str | None:
-    """checked_at as ISO 8601 in UTC with its Z. W2 (Gustav, 23 November 2026: a check at 21:06 CET read "checked 19:06
+    """checked_at as ISO 8601 in UTC with its Z. W2 (the founder, 23 November 2026: a check at 21:06 CET read "checked 19:06
     UTC"): the check notebook writes UTC (datetime.now(timezone.utc)) and the SQL analytics endpoint returns the column as
     a datetime2 without a zone; without the Z the browser read it as its own local time and shifted it once more."""
     if v is None:

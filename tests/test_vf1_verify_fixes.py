@@ -128,7 +128,7 @@ def test_the_summary_counts_the_earlier_version_apart():
     out = vb.result(_live_like())
     assert all(x["earlier_version"] for x in out["lines"] if x["item"] in ("silver_shop", "gold_shop")), \
         [x["said"][:200] for x in out["lines"]]
-    assert out["summary"] == "8 item(s): 3 verified, 2 differ, 2 built by an earlier version, 1 not checked."
+    assert out["summary"] == "8 items: 3 verified, 2 differ, 2 built by an earlier version, 1 not checked."
     assert out["counts"] == {"verified": 3, "differs": 4, "not_checked": 1, "earlier_version": 2, "items": 8}
     assert out["label"].startswith("A check by rules, not a review by AI")
 

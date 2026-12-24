@@ -260,6 +260,8 @@ def fill(md: str) -> str:
         "CONCEPT_ONTOLOGY_COUNTS": ontology_counts_md, "CONCEPT_COMPOSITE": composite_md, "CONCEPT_DOMAINS": domains_md,
         "CONCEPT_DOMAIN_NAMES": domain_names_md, "CONCEPT_TRACE": trace_md, "CONCEPT_PLAN_COUNTS": plan_counts_md,
         "CONCEPT_ODCS": odcs_excerpt, "CONCEPT_FLOW": connect_flow_md, "CONCEPT_HOSTING": hosting_md,
+        "CONCEPT_ARCHITECTURE": architecture_md,
+        "CONCEPT_FABRIC_DIAGRAM": _fabric_diagram_md,                      # ARCH1 (2): fabric_diagram.py
         "CONCEPT_WHERE": where_md, "CONCEPT_WHERE_NOTES": where_notes_md,
         "CONCEPT_INTERFACE": lambda: f"`{i['source']}.{_cols(i['source_cols'])}` → `{i['target']}.{_cols(i['target_cols'])}`",
         "CONCEPT_UNASSIGNED": lambda: _listed(f"`{u['table']}`" for u in shop()["domains"]["unassigned"]),
@@ -419,7 +421,7 @@ def _domains(inner: str) -> str:
 
 
 def _vision(inner: str) -> str:
-    """Gustav's vision text, verbatim (round n86b's brief): three cards, an arrow between them, the band under them."""
+    """The founder's vision text, verbatim (round n86b's brief): three cards, an arrow between them, the band under them."""
     p = E(_product())
     cards = [
         ("cx-v-now", "Available today", "Check and create",
@@ -442,10 +444,21 @@ def _vision(inner: str) -> str:
 
 def figures() -> dict:
     return {"how-it-works": _how_svg, "ontology": _ontology, "domains": _domains, "connect": _connect_svg, "vision": _vision,
-            "hosting": _hosting, "where": _where}
+            "hosting": _hosting, "where": _where, "architecture": _architecture,
+            "fabric-diagram": _fabric_diagram}                              # ARCH1 (2): fabric_diagram.py
 
 
-# ------------------------------------------------------------------ n86b (Gustav's addition): architecture diagrams ----
+def _fabric_diagram(inner: str) -> str:
+    from . import fabric_diagram
+    return fabric_diagram.figure(inner)
+
+
+def _fabric_diagram_md() -> str:
+    from . import fabric_diagram
+    return fabric_diagram.words_md()
+
+
+# ------------------------------------------------------------------ n86b (the founder's addition): architecture diagrams ----
 # Three diagrams as inline SVG drawn in bands, one layer under the other, so the same picture reads at 1280 px and at
 # 375 px: on a phone the items of a band wrap to two per row and nothing scrolls sideways. Each has a short text version
 # for screen readers (aria-describedby a visually hidden paragraph), and /docs.md has the same facts as a list.
@@ -693,6 +706,96 @@ def _hosting(inner: str) -> str:
             f"({', '.join(sql)}) as you; they read your tables in your OneLake. {s['No table contents']}")
     return _two("cx-host", make, said, "Every fact in this picture is from <a href=\"/it\">the page for your IT department</a> "
                 "and the <a href=\"/privacy\">privacy policy</a>; the list below says the same.", inner)
+
+
+# ---- ARCH1: the architecture page: three ways in, one engine, your Fabric. Every fact is read where the site already
+# keeps it: the ways in from ways_in.py (TXT1: the item, the MCP server and the Krusgraph app, as /ways gives them; open
+# source is said beside them as the same code run by you), the names from offering.py, the sources and their status from
+# tool_status.SOURCES, where the hosted service runs and what passes through from the /it page (it_facts), and the folder
+# from folders.py (FOLDER1). The six built items are the ones "Two ways in, one plan" names; views are left out of the
+# picture because they are created through the SQL endpoint, and the words say so.
+
+ARCH_BUILT = ("Semantic model", "Report", "Ontology", "Notebooks and pipeline", "Data agent", "API for GraphQL")
+ARCH_BUILT_WORDS = "a semantic model, a report, an ontology, notebooks and a pipeline, a data agent and an API for GraphQL"
+
+
+def _or(xs) -> str:
+    xs = list(xs)
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " or " + xs[-1]
+
+
+def _arch_facts() -> dict:
+    from . import folders, offering
+    from . import tool_status as ts
+    doc = " ".join((folders.__doc__ or "").split())
+    if "the ontology stays at the workspace root" not in doc or "Workspace.ReadWrite.All" not in doc:
+        raise ValueError("folders.py no longer says what the architecture page says about the folder")
+    if "public preview" not in offering.PREVIEW:
+        raise ValueError("offering.PREVIEW no longer says public preview; the architecture page does")
+    names = {x["key"]: x["name"] for x in offering.WAYS}
+    from . import pages
+    who = "Claude and other MCP clients ([Connect](/docs/get-started/connect))" if pages._registration_on() else "Claude"
+    hosted = it_facts()["where"][_hosted_key(it_facts())].split(".")[0]          # "Azure, Sweden Central"
+    from . import ways_in
+    app = ways_in.app_short()                       # APP2's clause: follows KRUSGRAPH_APP_OPEN, never hard-coded
+    return {"fabric": names["fabric"], "self": names["self"], "clients": who, "hosted": hosted, "app": app,
+            "sources": [(n, ts.source_word(t)) for n, t in ts.SOURCES]}
+
+
+def architecture_md() -> str:
+    a, f = _arch_facts(), it_facts()
+    src = _or(f"a {n if n == 'SQL database' else n.lower()} ({w})" for n, w in a["sources"])
+    lines = [
+        "**The picture in words**", "",
+        f"1. **Three ways in.** **{a['fabric']}** (public preview): the Krusgraph item in your Fabric workspace, with its "
+        f"editor inside Fabric. **The hosted MCP server**: for {a['clients']}, where you ask in a chat and the assistant calls "
+        f"the tools. **The Krusgraph app**: the guided chat in your browser, with buttons ({a['app']}). "
+        f"All three are described on [Three ways in](/ways). **{a['self']}** is the same code under the MIT licence, run by "
+        "you in your own Azure or on your own machine.",
+        "2. **Your own Microsoft sign-in.** You sign in with your Microsoft work account. The Entra apps ask for delegated "
+        "permissions only, so every call runs as you, with your own Fabric rights.",
+        "3. **One engine.** It reads table and column names and types through the SQL endpoint, proposes keys and links by "
+        "fixed, named rules (no AI model), and counts them against your rows with counting queries. The hosted MCP server "
+        f"and the engine behind {a['fabric']} run in {a['hosted']}.",
+        "4. **Builds after your yes.** Every creating step answers with a dry run first. After your yes the engine "
+        f"creates, through Fabric's REST APIs, the items you asked for: {ARCH_BUILT_WORDS}. Views are the exception: they are created "
+        "through the SQL endpoint.",
+        "5. **Everything built is in your workspace.** Each one is an ordinary Fabric item. Built from the Krusgraph item, "
+        "they go in a workspace folder named after that item; the ontology stays at the top of the workspace, because "
+        "Fabric's call that creates it takes no folder. Creating the folder needs `Workspace.ReadWrite.All` on the "
+        "workload's Entra app; without it a folder of that name made by hand is used, and otherwise the items go to the "
+        "top of the workspace.",
+        f"6. **Your tables stay where they are**, in {src}. {{{{PRODUCT}}}} copies none of them.",
+        "", f"**What passes through, and what is kept.** {f['stored']['No table contents']} Each tool call leaves a usage "
+        f"record: {f['stored']['A usage record per tool call']} Everything that is stored, where and for how long: "
+        "[For your IT department](/it#stored).",
+    ]
+    return "\n".join(lines)
+
+
+def _architecture(inner: str) -> str:
+    a = _arch_facts()
+    p = _product()
+
+    def make(width: int, cols: int) -> str:
+        bands = [
+            {"title": "Three ways in", "tone": "c", "one_on_phone": True,
+             "items": [(a["fabric"], "", "none"), ("Hosted MCP server", "", "none"), ("The Krusgraph app", "", "none")]},
+            {"title": f"The {p} engine", "tone": "a", "one_on_phone": True,
+             "items": [("Reads names, counts rows", "", "none"), ("Proposes keys and links", "", "none"),
+                       ("Builds after your yes", "", "none")]},
+            {"title": "Built in your Fabric workspace", "tone": "b", "items": [(x, "", "none") for x in ARCH_BUILT]},
+            {"title": "Your tables", "tone": "e", "items": [(n, "", "none") for n, _w in a["sources"]]},
+        ]
+        links = [{"text": "signed in as you"}, {"text": "Fabric's REST APIs"}, {"text": "built on your tables"}]
+        side = {"from": 1, "to": 3, "edge": "right", "text": "SQL endpoint: names and counts"}
+        return _bands_svg(bands, links, width, cols, f"The architecture of {p}: three ways in, one engine, your Fabric", "cx-arch1", side)
+    said = (f"Four layers, top to bottom. Three ways in: {a['fabric']}, the hosted MCP server, and the Krusgraph app. "
+            f"They reach one {p} engine, signed in as you. The engine reads names and counts rows in your tables through the SQL "
+            "endpoint, proposes keys and links, and builds after your yes through Fabric's REST APIs: "
+            f"{ARCH_BUILT_WORDS}, in your Fabric workspace. Your tables, in "
+            f"{_or('a ' + (n if n == 'SQL database' else n.lower()) for n, _w in a['sources'])}, stay where they are.")
+    return _two("cx-arch1", make, said, "Three ways in, one engine, your Fabric.", inner)
 
 
 def _how_svg(inner: str) -> str:

@@ -1,4 +1,4 @@
-"""Round n92 (Gustav's decision of 4 November 2026): the chat demo on the start page; round n93 (his decision of the same
+"""Round n92 (the founder's decision of 4 November 2026): the chat demo on the start page; round n93 (his decision of the same
 day): pictures in the chat, Connect to the set-up guide, the button on every ordinary page, a memory within the tab.
 
 The numbers the chat shows come from /demo/plan.json, the engine's output on the synthetic shop, and these tests fail when

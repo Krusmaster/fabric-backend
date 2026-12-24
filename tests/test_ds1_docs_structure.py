@@ -73,7 +73,7 @@ MOVED = {
     "/docs/hosting-and-permissions/support": "/docs/support",
 }
 RENAMED = {"/docs/concepts/how-it-works": "The short version"}
-GROUPS = ["Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Run and reference"]   # TT1: Tutorials
+GROUPS = ["Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Run and reference"]   # TT1: Tutorials; AGT1: Connect an AI tool
 
 
 @pytest.fixture(scope="module")
@@ -167,6 +167,7 @@ def test_the_groups_hold_the_pages_asked_for():
     assert by("Why") == ["Why choose Krusgraph", "Business value", "Business first", "Vision"]   # DOC-UC, DOC-BF
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
     assert [x for x in gs if x != "Other MCP clients"] == ["Two ways in, one plan", "Connect",   # DX1: Two ways in
+                                                           "Read-only address for agents you build yourself",   # MCPRO1
                                                            "Krusgraph in Copilot Studio",           # CS2
                                                            "Copilot Studio, Joule and Krusgraph",
                                                            "Ask from Copilot",                      # OC10
@@ -177,6 +178,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Krusgraph as a tree",                        # SR1
                                          "Sources",
                                          "In a move to Microsoft Fabric",              # DX1
+                                         "Krusgraph for migration",                    # MIGDOCS1
                                          "SAP on Fabric",
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS

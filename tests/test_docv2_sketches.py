@@ -1,4 +1,4 @@
-"""DOCV2 (Gustav, 21 November 2026: "Gärna"): two more hand-drawn sketches on the docs page "Where Krusgraph is
+"""DOCV2 (the founder, 21 November 2026: "Gärna"): two more hand-drawn sketches on the docs page "Where Krusgraph is
 heading", drawn by DOCV1's pen (fabric_backend/heading_sketch.py): what Krusgraph builds in your Fabric, and how it
 keeps itself up to date.
 

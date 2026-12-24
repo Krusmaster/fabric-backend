@@ -382,7 +382,7 @@ def active_set(plan: Plan, rels: list[Relationship], validation: dict | None = N
 
 
 # ------------------------------------------------------------------ DPM1: the model on gold, by data product -------
-# Gustav, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den semantiska
+# The founder, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den semantiska
 # modellen?" When a build has gold views, the model reads them: the fact views (one wide view per fact table) and the
 # dimension views (gold.spec(dimensions=True)), a star schema in gold. It is one model, not one per data product: the
 # interface between two data products is a relationship, and a relationship holds only inside one model. Each data
@@ -432,7 +432,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     gschema = gspec["gold_schema"]
     shared = gspec.get("shared_customer") or {}                 # MLC2: the conformed customer replaces these views
     views = {v["fact"]: v for v in _gold.all_views(gspec) if v["fact"] in product_of and v["fact"] not in shared.get("replaces", {})}
-    kinds = {t: ("dimension" if v.get("kind") == "dimension" else "fact") for t, v in views.items()}
+    kinds = {t: ("dimension" if v.get("kind") in ("dimension", "entity") else "fact") for t, v in views.items()}   # GOLD2: an entity view is no fact
     checked = {k["table"]: k for k in (validation or {}).get("keys", [])}
     from . import graphs
     role0 = {t: r["role"] for t, r in graphs.analyze(plan, None)["roles"].items()}
@@ -453,6 +453,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
         for c in v["columns"]:
             dt = next((x.data_type for x in plan.schema[c["table"]].columns if x.name == c["column"]), "string")
             cols.append(Column(c["as"], dt))
+        cols += [Column(i["as"], "string") for i in v.get("images") or []]     # BIN2: only with the switch on
         tables[t] = Table(t, cols, schema=gschema)
         outname[t] = {(c["table"], c["column"].lower()): c["as"] for c in v["columns"]}
         outname[t].update({(k["table"], k["column"].lower()): k["same_as"] for k in v.get("keys_once", [])})
@@ -509,6 +510,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
         if col and (r.source, col.lower()) in outname[r.source]:
             add(r.source, outname[r.source][(r.source, col.lower())], r.target, r)
     conformed = _shared_tables(shared, plan, tables, kinds, keys, rels, gschema) if shared else None   # MLC2
+    bridges = _bridge_tables(gspec.get("document_links"), plan, tables, kinds, keys, key_ok, gschema)   # DL2
     if conformed:
         product_of = {**product_of, **{t: conformed["product"] for t in conformed["tables"]}}
     advanced = _prediction_tables(predictions, tables, kinds, keys, rels, gschema)    # AA1
@@ -547,8 +549,10 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
                                else "and no view joins it"))}
                    for d in products["domains"] for t in d["tables"] if t not in views and t not in shared.get("replaces", {})]
     n_f = sum(1 for k in kinds.values() if k == "fact")
-    said = (f"Built on gold: reads the gold views in schema {gschema} ({n_f} fact view(s), {len(kinds) - n_f} dimension view(s), "
-            f"a star schema), grouped into {len(groups)} data product(s): " + ", ".join(g["name"] for g in groups) + ".")
+    n_d = sum(1 for k in kinds.values() if k == "dimension")
+    said = (f"Built on gold: reads the gold views in schema {gschema} ({n_f} fact view(s), {n_d} dimension view(s), "
+            + (f"{len(bridges['tables'])} bridge table(s), " if bridges else "")
+            + f"a star schema), grouped into {len(groups)} data product(s): " + ", ".join(g["name"] for g in groups) + ".")
     return {"plan": gp, "schema": gschema, "kinds": kinds, "product_of": {t: product_of[t] for t in views if t in product_of},
             "products": groups, "interfaces": interfaces, "said": said,
             "data_products": [{"name": g["name"], "perspective": g["name"], "tables": g["tables"], "display_folder": g["name"]} for g in groups],
@@ -558,6 +562,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
             "keys_checked": validation is not None,
             "advanced_analytics": advanced, "source_plan": plan, "made_from": made_from,
             **({"sap_flow": flow} if flow else {}),
+            **({"bridges": bridges} if bridges else {}),
             **({"shared_customer": {"tables": list(conformed["tables"]), "replaces": dict(shared["replaces"]),
                                     "said": conformed["said"]}} if conformed else {})}
 
@@ -595,6 +600,68 @@ def _shared_tables(shared: dict, plan: Plan, tables: dict, kinds: dict, keys: di
     return {"tables": names, "product": SHARED_PRODUCT,
             "said": (f"The customer is shared across {_X.and_list([names_of.get(x, x) for x in shared.get('systems', [])])}: "
                      f"dim_customer and {len(names) - 1} re-keyed order tables, each related to dim_customer only.")}
+
+
+BRIDGE = "bridge"
+
+
+def _bridge_tables(dl: dict | None, plan: Plan, tables: dict, kinds: dict, keys: dict, key_ok, gschema: str) -> dict | None:
+    """DL2: each accepted document link's bridge (document_links.build_spec, gold.link_cells) as a table of the model on
+    gold, kind "bridge": its columns as the gold notebook writes them, no measure, nothing summed. It relates many to one
+    to each document view it links, on the document's key: a one-column key on from_<key>/to_<key>, a composite key
+    (M3's CONO + ORNO) on from_key/to_key, which hold the key in combined_keys' form, onto the combined key column the
+    document view carries. The filter goes one way only, from the document into the bridge (draft writes
+    crossFilteringBehavior: oneDirection), so a filter on one document never reaches the other and no amount is summed
+    through the bridge. A side whose document is not in the model, or has no key the bridge can relate to, is said
+    under not_related. Never a relationship between the two documents. None without a bridge."""
+    if not dl or not dl.get("tables"):
+        return None
+    from . import document_links as _DL
+    from .multi_schema import flat
+    from .schema import Column, Table
+    types = {}
+    for m in dl.get("accepted") or []:
+        for side in ("from", "to"):
+            t = flat(m[side]["table"])
+            for k in m[side]["key"]:
+                dt = next((c.data_type for c in plan.schema[t].columns if c.name.lower() == k.lower()), "string") if t in plan.schema else "string"
+                types[(m["id"], f"{side}_{k}")] = dt
+    out = {"tables": [], "relationships": [], "not_related": [], "schema": gschema}
+    by_name = dict(zip(dl["tables"], dl.get("accepted") or []))
+    for name in dl["tables"]:
+        if name in tables:
+            out["not_related"].append({"bridge": name, "why": f"the model already has a table named {name}, so the bridge is left out"})
+            continue
+        link = by_name.get(name, {})
+        cols = [Column(c, types.get((link.get("id"), c), "string")) for c in dl["columns"][name]]
+        tables[name] = Table(name, cols, schema=gschema)
+        kinds[name] = BRIDGE
+        out["tables"].append(name)
+    for r in _DL.model_relations(dl):
+        if r["bridge"] not in out["tables"]:
+            continue
+        doc = flat(r["table"])
+        why = ""
+        if doc not in tables or kinds.get(doc) == BRIDGE:
+            why = f"{doc} is not a view of this model (it is in no data product, or has no gold view)"
+        elif doc not in keys:
+            why = f"{doc} has no key in the model (the plan has no key {'+'.join(r['key'])} for it)"
+        elif [c.lower() for c in plan.keys.get(doc, ([], ""))[0]] != [c.lower() for c in r["key"]]:
+            why = f"the plan's key of {doc} is {'+'.join(plan.keys.get(doc, ([], ''))[0])}, not the document's key {'+'.join(r['key'])}"
+        else:
+            why = key_ok(doc)
+        if why:
+            out["not_related"].append({"bridge": r["bridge"], "side": r["side"], "table": doc, "why": why})
+            continue
+        col = r["single"] if r["single"] else r["combined"]
+        target = keys[doc][0][0]
+        out["relationships"].append(Relationship(r["bridge"], [col], doc, [target], "DL2",
+                                                 note=f"the {r['side']} document of the bridge; the filter goes from {doc} into the bridge only"))
+    names = ", ".join(out["tables"])
+    out["said"] = (f"{len(out['tables'])} bridge table(s) ({names}) from the accepted document links: no measure, each related "
+                   f"many to one to its documents ({len(out['relationships'])} relationship(s)), the filter one way only, from the "
+                   "document into the bridge, so no amount is summed through it.") if out["tables"] else ""
+    return out
 
 
 def _flow_table(plan: Plan, gspec: dict, tables: dict, kinds: dict, views: dict, product_of: dict, gschema: str) -> dict | None:
@@ -694,6 +761,42 @@ def draft_on_gold(plan: Plan, info: dict, gspec: dict, name: str = "semantic_mod
                  combined=False, on_gold=g, **({"changes": changes} if changes else {}))
 
 
+def _bridge_relationships(on_gold: dict | None, name: str, active: list, date_rels: list, calendar: str | None,
+                          rel_lines: list[str]) -> list[dict]:
+    """DL2: the bridges' relationships (gold_model's bridges), appended to rel_lines. Each is many (the bridge) to one
+    (the document), with crossFilteringBehavior: oneDirection written out, so a filter goes from the document into the
+    bridge and never back. Under the same rule as the rest (graphs.FilterPaths): a relationship that would open a
+    second route between two tables (a calendar that reaches both documents reaches the bridge twice) stays inactive,
+    with the reason. Returns one entry per relationship: {source, column, target, target_column, active, why?}."""
+    b = (on_gold or {}).get("bridges")
+    if not b or not b.get("relationships"):
+        return []
+    from . import graphs
+    paths = graphs.FilterPaths()
+    for r in active:
+        paths.add(r.source, r.target)
+    for d in date_rels:
+        if d["active"] and calendar:
+            paths.add(d["fact"], calendar)
+    out = []
+    for r in b["relationships"]:
+        clash = paths.clash(r.source, r.target)
+        if not clash:
+            paths.add(r.source, r.target)
+        e = {"source": r.source, "column": r.source_cols[0], "target": r.target, "target_column": r.target_cols[0],
+             "active": not clash, "cross_filter": "oneDirection", "rule": r.rule}
+        if clash:
+            e["why"] = clash + " (one active path between two tables)"
+        out.append(e)
+        rel_lines.append(f"relationship {_tag(name, 'relationship', r.source, r.source_cols[0], r.target)}")
+        if clash:
+            rel_lines.append("\tisActive: false")
+        rel_lines += [f"\tfromColumn: {tmdl_name(r.source)}.{tmdl_name(r.source_cols[0])}",
+                      f"\ttoColumn: {tmdl_name(r.target)}.{tmdl_name(r.target_cols[0])}",
+                      "\tcrossFilteringBehavior: oneDirection", "", "\tannotation Krusgraph_Bridge = document link", ""]
+    return out
+
+
 def envelope(parts: dict[str, str], name: str, description: str = "") -> dict:
     """The body for POST /workspaces/{id}/semanticModels and the `definition` for updateDefinition: every
     definition/*.tmdl part and definition.pbism as InlineBase64, plus the .platform part (type SemanticModel), the
@@ -748,6 +851,21 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     plan, source_of = safe_plan(plan)
     if source_of:
         whole_quantities = {(t, next((s for (tt, s), o in source_of.items() if tt == t and o == c), c)) for t, c in whole_quantities}
+    # BIN1: Direct Lake refuses a binary column on any table; without one the plan is the same object, untouched
+    from . import direct_lake_columns as _dl_columns, image_columns as _images
+    images = _images.found(plan) if _images.on() else {}            # BIN2: text columns with a picture, next to a binary one
+    plan, binary_left_out = _dl_columns.drop(plan)
+    # GUID1: a uniqueidentifier column is a GUID to Direct Lake, and a warehouse stores it as binary in Delta; it stays only
+    # when KRUSGRAPH_GUID1 is on and the model reads the silver tables or gold views, where the silver notebook wrote text
+    from . import guid_columns as _guids
+    guid_kept = guid_left_out = None
+    if _guids.found(plan):
+        on_layer = bool(on_gold) or bool(on_silver and pipeline_layer(info))
+        if not on_layer and combined is not False and _guids.on():
+            on_layer = bool(_combined.layer(info, _combined.carry(plan, tables)[1]))
+        guid_kept = _guids.keeps(plan, on_layer)
+        if not guid_kept:
+            plan, guid_left_out = _guids.drop(plan)
     original = plan
     plan, carried = _combined.carry(original, tables) if combined is not False else (original, {})
     layer = _combined.layer(info, carried)
@@ -757,7 +875,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     analysis = graphs.analyze(original, validation)
     if on_gold:                                                  # DPM1: the view's kind is the role (star schema)
         for t, kind in on_gold["kinds"].items():
-            analysis["roles"][t] = {"role": kind, "why": f"a gold {'fact' if kind == 'fact' else 'dimension'} view ({on_gold['schema']}.{t})"}
+            analysis["roles"][t] = {"role": kind, "why": (f"a bridge table of an accepted document link ({on_gold['schema']}.{t}): no measure"
+                                                          if kind == BRIDGE else
+                                                          f"a gold {'fact' if kind == 'fact' else 'dimension'} view ({on_gold['schema']}.{t})")}
     role_of = {t: r["role"] for t, r in analysis["roles"].items()}
     wanted = {t.lower() for t in tables} if tables else None
     chosen = [t for t in plan.schema if not wanted or t.name.lower() in wanted]
@@ -847,6 +967,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     measures, left_out_measures = _unused.drop_measures(measures, getattr(original, "left_out_measures", None)
                                                         or getattr((on_gold or {}).get("source_plan"), "left_out_measures", None) or set(),
                                                         on_gold=bool(on_gold))
+    bridge_of = set((on_gold or {}).get("bridges", {}).get("tables", []))   # DL2: a bridge has no measure, ever
+    if bridge_of:
+        measures = [m for m in measures if m["table"] not in bridge_of]
     by_table: dict[str, list[dict]] = {}
     for m in measures:
         by_table.setdefault(m["table"], []).append(m)
@@ -891,7 +1014,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             dt = data_type(c.data_type)
             is_key = len(key) == 1 and c.name == key[0] and t.name not in dup
             summarize = summarize_by(c.name, c.data_type, (t.name, c.name.lower()) in ref_cols or c.name in key)
-            if (t.name, c.name) in feeds:
+            if t.name in bridge_of:                                      # DL2: keys and names, nothing to sum
+                summarize = "none"
+            elif (t.name, c.name) in feeds:
                 summarize = "none"
                 lines.append(f"\t/// A price at the level of {t.name}, read by the measure {tmdl_name(feeds[(t.name, c.name)])} through RELATED. "
                              f"Not summed by default: a sum of prices over the line rows would count each price once per line.")
@@ -907,6 +1032,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 lines.append(f"\t/// {said}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")
+            if c.name in images.get(t.name, {}):                         # BIN2: shown as a picture in tables, matrices and cards
+                lines.append(f"\t\tdataCategory: {_images.CATEGORY}")
             if is_key:
                 lines.append("\t\tisKey")
             if dt == "int64":
@@ -982,12 +1109,13 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         if joined:
             rel_lines.append("\tisActive: false")
         rel_lines += [f"\tfromColumn: {tmdl_name(fact)}.{tmdl_name(col)}", f"\ttoColumn: {tmdl_name(calendar)}.Date", ""]
+    bridge_rels = _bridge_relationships(on_gold, name, active, date_rels, calendar, rel_lines)   # DL2
     if rel_lines:                       # with nothing to relate the document is left out: a TMDL document must hold an object,
         parts["definition/relationships.tmdl"] = "\n".join(rel_lines)      # and a comment-only one stops Power BI Desktop (see the module docstring)
     parts["definition.pbism"] = ('{\n  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/'
                                  'definitionProperties/1.0.0/schema.json",\n  "version": "4.2",\n  "settings": {}\n}\n')
 
-    keyless = [t.name for t in chosen if t.name not in plan.keys]
+    keyless = [t.name for t in chosen if t.name not in plan.keys and t.name not in bridge_of]
     multi_key = [t.name for t in chosen if len(plan.keys.get(t.name, ([], ""))[0]) > 1]
     readme = [f"# {name}: generated semantic model (TMDL)", "",
               f"Source: {kind} `{info.get('item_name') or database}`, schema `{schema}`, SQL analytics endpoint `{endpoint}`.",
@@ -1045,6 +1173,15 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                    "of a relationship, so a row relates exactly when every part matches. A key taken from names or a pack is not "
                    "counted here: validate_plan counts whether it is unique, and Power BI refuses a one side with duplicates."]
     readme += ["", "## Decisions to check", ""]
+    if binary_left_out:                                            # BIN1
+        readme += _dl_columns.readme(binary_left_out)
+    if guid_left_out:                                              # GUID1
+        readme += _guids.readme(guid_left_out)
+    if guid_kept:
+        readme += [f"- {guid_kept['said']}"]
+    images = {t: v for t, v in images.items() if f"definition/tables/{t}.tmdl" in parts}   # BIN2: the tables in the model
+    if images:
+        readme += _images.readme(images)
     for r, why in inactive:
         readme.append(f"- `{r.source}.{r.source_cols[0]} -> {r.target}` is inactive: {why}. Use USERELATIONSHIP in DAX or pick another active one.")
     for r in composite:
@@ -1172,11 +1309,30 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             readme += [f"- The display folder `{ADVANCED_ANALYTICS}` is reserved for prediction tables; TMDL has no empty folder, so it appears "
                        "once something is placed in it (the model's annotation `Krusgraph_AdvancedAnalyticsFolder` names it)."]
         readme += [f"- `{x['table']}` is not added: {x['why']}." for x in aa.get("not_added", [])] + [""]
+        if bridge_of:                                              # DL2: the document links' bridges
+            b = on_gold["bridges"]
+            summary["bridges"] = {"tables": list(b["tables"]), "measures": [], "relationships": bridge_rels,
+                                  "not_related": list(b["not_related"]), "said": b["said"]}
+            readme += ["## Document links (DL2)", "", b["said"], ""]
+            readme += [f"- `{x['source']}.{x['column']} -> {x['target']}.{x['target_column']}`: many to one, filter one way "
+                       f"(from `{x['target']}` into `{x['source']}`)" + ("." if x["active"] else f", inactive: {x['why']}.") for x in bridge_rels]
+            readme += [f"- `{x['bridge']}` " + (f"({x['side']} side, `{x['table']}`) " if x.get("side") else "") + f"is not related: {x['why']}."
+                       for x in b["not_related"]]
+            readme += ["- A bridge has no measure and every column is `summarizeBy: none`; no relationship joins two documents, "
+                       "so an amount is summed on its own fact only.", ""]
         parts["README.generated.md"] = "\n".join(readme)
     if layer:                                                      # n226: only when columns are combined
         summary["reads"] = {"layer": "silver", "schema": schema, "tables": f"{prefix}<table>", "said": layer["said"]}
         if carried:                                                # LFD9b: none on the pipeline's plain silver tables
             summary["combined_key_columns"] = _combined.describe(carried)
+    if binary_left_out:                                            # BIN1: only when a column was binary
+        summary["binary_columns_left_out"] = binary_left_out
+    if guid_left_out:                                              # GUID1: only when a column was a uniqueidentifier
+        summary["guid_columns_left_out"] = guid_left_out
+    if guid_kept:                                                  # GUID1: switch on, a model on silver or gold
+        summary["guid_columns_as_text"] = guid_kept
+    if images:                                                     # BIN2: only with the switch on and an image column
+        summary["image_columns"] = _images.model_summary(images)
     if flat:
         summary["flat_amounts"] = [{"table": t, "column": c, "header": h, "summarize_by": "none"} for (t, c), h in flat.items()]
     if dup.keys() & names:                                         # n150: only when the rows showed one

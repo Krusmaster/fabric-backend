@@ -10,6 +10,7 @@ import subprocess
 import pytest
 from conftest import docs_all
 from fabric_backend.pages import docs_pages
+from fabric_backend import pages   # BLOG1: the blog posts in PUBLIC
 
 from starlette.testclient import TestClient
 
@@ -72,9 +73,9 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
     assert "Good things happen when data connects." not in html
     h1 = re.search(r"<h1>(.*?)</h1>", html).group(1)
     # n149 (the UX review of 7 November 2026): the hero leads with the problem; the n39 promise follows above the points
-    assert h1 == "Why is your total twice what finance says?" and "MCP" not in h1 and "GraphQL" not in h1
+    assert h1 == "Loose notes in. Checked connections out." and "MCP" not in h1          # HERO1 (MSG1 5.1) and "GraphQL" not in h1
     lede = re.search(r'<p class="lede">(.*?)</p>', html).group(1)
-    assert lede == "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link."
+    assert lede == "Krusgraph works out how your Fabric tables belong together, and counts it against your rows before anything is built."
     # n196: the USP sentence and its points moved to the top of /docs ("What Krusgraph does")
     docs = client.get("/docs").text
     first = re.search(r"<p>(See how your tables connect:.*?)</p>", docs).group(1)
@@ -96,10 +97,10 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
 
 def test_home_introduces_the_developer_without_a_story(client):
     html = client.get("/").text
-    assert "One schema, with Gustav" in html and "I’m Gustav, the developer behind Krusgraph." in html      # HC1: shorter
+    assert "One schema, with the founder" in html and "I’m the developer behind Krusgraph." in html      # HC1: shorter
     note = html[html.index('id="developer"'):html.index("</section>", html.index('id="developer"'))]
     assert 'href="/partners">Try a pilot' in note and 'href="/support">Get help' in note
-    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email Gustav</a>' in note and "/issues" in note   # feedback: the other ways
+    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email the founder</a>' in note and "/issues" in note   # feedback: the other ways
     for word in ("price", "kr", "SEK", "response time", "within", "customers"):                       # no prices, terms or customers (n36)
         assert not re.search(rf"\b{word}\b", note, re.I), word
     html = _without_agreed_facts(html)                    # n53: the maintainer's facts line is the one place for it
@@ -208,7 +209,7 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
 
 def test_docs_describe_the_data_path(client):
     html = docs_all(client)
-    assert 'id="what-it-accesses"' in html and "From Claude, your tokens" in html and "held in memory only" in html and "no database" in html
+    assert 'id="what-it-accesses"' in html and "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf" in html and "held in memory only" in html and "no database" in html
     assert "https://krusgraph.test/mcp" in html and "client_id=cid-123" in html
     assert "<td><code>create_backend</code></td>" in html
     for code, text in infer.RULES.items():                                                 # the rules table comes from the engine
@@ -306,9 +307,8 @@ def test_home_hero_and_trust_row(client):
 
 # ------------------------------------------------------------------ SEO and agent discovery ---------------------
 
-PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
-          "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
-          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report",                          # D2
+PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/ways", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap", "/sources/m3", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
+          "/blog", *["/blog/" + x["slug"] for x in pages.BLOG_POSTS],                                     # n145, D2; BLOG1: the folder
           "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
 LANGS = {"/de": "de", "/ch": "de-CH", "/dk": "da", "/sv": "sv"}                                               # LANG1: the pages not in English
 
@@ -321,9 +321,11 @@ def test_every_public_page_has_canonical_open_graph_and_twitter_tags(client):
         canonical = "https://krusgraph.test" + path
         assert f'<link rel="canonical" href="{canonical}">' in html, path
         assert f'<meta property="og:url" content="{canonical}">' in html, path
-        assert '<meta property="og:image" content="https://krusgraph.test/static/og.png">' in html
+        own = next((x["image"] for x in pages.BLOG_POSTS if path == "/blog/" + x["slug"] and x["image"].endswith((".webp", ".png"))), "")
+        img = "https://krusgraph.test" + (own or "/static/og.png")              # BLOG1: a post with a raster image shares it
+        assert f'<meta property="og:image" content="{img}">' in html
         assert '<meta name="twitter:card" content="summary_large_image">' in html
-        assert '<meta name="twitter:image" content="https://krusgraph.test/static/og.png">' in html
+        assert f'<meta name="twitter:image" content="{img}">' in html
         assert re.search(r'<meta name="twitter:title" content="[^"]{5,}">', html)
         assert 'content="noindex' not in html, path
         titles.add(re.search(r"<title>([^<]+)</title>", html).group(1))
@@ -526,7 +528,7 @@ def test_docs_list_every_tool_the_server_defines_and_home_states_the_verificatio
     assert "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
     llms = client.get("/llms.txt").text
     assert "`validate_plan`" in llms and "`describe_backend`" in llms and "/demo/validation.json" in llms
-    assert "Forty-nine tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
+    assert "Fifty tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
     assert not re.search(r"\b[KR]0–[KR]\d", home) and "K0–K3" not in docs              # no rule ranges in the marketing text
 
 
@@ -573,7 +575,7 @@ def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     rows = [r for r in md.splitlines() if r.startswith("| `") and r.count("|") >= 6]
     assert "| Tool | Status | What it changes | Does | Arguments |" in md                      # status visible without scrolling
     shown = {r.split("|")[1].strip().strip("`"): r.split("|")[2].strip() for r in rows}
-    assert len(shown) == 49 + _match_on(), sorted(shown)        # MR1: match_records when KRUSGRAPH_MATCH_RECORDS is on; n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft
+    assert len(shown) == 50 + _match_on(), sorted(shown)        # MR1: match_records when KRUSGRAPH_MATCH_RECORDS is on; n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft; MIGDL1: directlake_move_draft
     # n234 (the founder, 12 November 2026): the docs page says plain words only; the record below stays in tool_status,
     # docs/LIVE-TEST.md and these tests
     for tool, status in shown.items():
@@ -638,7 +640,7 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
     usage records and logs exist). Cursor is named as working only where the hosted service signs it in: with client
     registration off, only as a client that cannot sign in; with it on (live test of 27 October 2026), in a sentence
     that sends it to /mcp/connect, gives the date it was tested, says what Krusgraph does not accept, or in the hub.
-    n82: Cursor is Tested end to end (Gustav's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
+    n82: Cursor is Tested end to end (the founder's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
     shown only once tool_status records Cursor as signed in, no longer needs "Experimental:" before it; nor does the home
     page's "connects Claude, VS Code and Cursor to Microsoft Fabric through MCP" (pages._clients_sentence, the same rule)."""
     from fabric_backend.discovery import PUBLIC_PAGES
@@ -652,6 +654,11 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
                           r'<div class="cg-panel" role="tabpanel" id="cursor".*?</p></div>', " ", text, flags=re.S)   # else why not; tests/test_cn1_start_guide.py)
         if path in ("/start.md", "/llms-full.txt"):     # CN1: the same Cursor tab, as Markdown
             text = re.sub(r"### Add \w+ to Cursor.*?(?=### Add \w+ to VS Code)", " ", text, flags=re.S)
+        if registration:                # AGT1: the "Connect an AI tool" pages (only with registration on) give Cursor's steps;
+            # Cursor is Tested end to end in tool_status.CLIENTS, and tests/test_agt1_connect_agents.py checks those pages
+            text = re.sub(r"## Connect an AI tool\n.*?(?=\n## Tutorials\n)", " ", text, flags=re.S)
+            text = re.sub(r"\[Connect Krusgraph to Cursor\]\([^)]*\)|Connect Krusgraph to Cursor|connect-krusgraph-to-cursor|/docs/connect/cursor",
+                          " ", text)
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
         low = plain.lower()
         for banned in ("every tool", "nothing stored", "stores nothing", "never data", "stays in your tenant"):   # n66: the last one
@@ -755,7 +762,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
     # TT1: Tutorials after Get started
-    assert groups[1:] == ["why-krusgraph", "get-started", "tutorials", "how-it-works", "check", "build", "krusgraph-for-fabric",
+    assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
+                          "how-it-works", "check", "build", "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",
@@ -894,7 +902,7 @@ def _note(row):
 
 
 def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses_from_tool_status(client):
-    """Gustav's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
+    """The founder's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
     Fabric" on the left, Krusgraph in the middle ("one plan, the rule behind every relationship"), "Where you build" on
     the right, joined by lines as in the graph; text names only, no third-party logos; the disclaimer word for word. A
     built part says "creates" only when tool_status records it created live on the hosted service (in the live run or after it),
@@ -935,7 +943,7 @@ def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses
 
 @pytest.mark.parametrize("registration", ["", "1"])
 def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, monkeypatch, registration):
-    """n91 (Gustav's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
+    """n91 (the founder's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
     chooser (#connect) stays, and so do the links to /#connect. The node in the middle (the mark and the word) is a link to
     /start, the whole node is the link, it is named for where it leads, and it is the hub's one stop on the keyboard: no
     aria-hidden around it, no tabindex taking it out. The inline mode's CSS is gone; the node looks the same at rest."""
@@ -945,8 +953,8 @@ def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, m
     assert "<details" not in row and "data-connect" not in row and "<summary" not in row and ">Connect<" not in row
     assert "connect-inline" not in html and 'connect_menu_html("inline")' not in (Path(__file__).resolve().parents[1] / "fabric_backend/pages.py").read_text()
     hero = html.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    # n149: the hero's secondary way in is a plain link to /start; the client chooser is on /start
-    assert "<details" not in hero and '<a class="btn secondary" href="/start">Connect to my Fabric</a>' in hero
+    # n149: the client chooser is on /start; HERO1: the hero's one button is /check, the way to /start is further down
+    assert "<details" not in hero and 'href="/start"' not in hero and '<a class="btn primary" href="/check">' in hero
     focusable = re.findall(r"<(a|button|summary|input|select|textarea)\b([^>]*)>", visual)
     assert len(focusable) == 1 and focusable[0][0] == "a", focusable                 # the node, and nothing else in the hub
     node = re.search(r'<span class="hub-node">(.*?)</span><span class="hub-sub"', visual, re.S).group(1)
@@ -972,7 +980,7 @@ def test_home_hub_names_vs_code_and_cursor_once_the_hosted_service_signs_them_in
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     row, visual, groups, said = _hub(client)
     assert [n for n, _ in groups["Where you build"]] == ["Claude", "VS Code", "Cursor", "Lovable"]
-    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: Gustav's decision of 2 November 2026
+    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: the founder's decision of 2 November 2026
     for name in ("Claude", "VS Code", "Cursor", "Lovable"):                             # no Experimental tag on any of them
         assert "experimental" not in dict(groups["Where you build"])[name], name
     assert "Independent product, not made by Microsoft, Anthropic, Anysphere or Lovable.</p>" in row
@@ -1108,9 +1116,9 @@ def test_the_home_page_shows_the_total_that_doubles_first_and_the_map_later(clie
     from fabric_backend.seed import AMOUNT_DEMO
     text = client.get("/").text
     amount = AMOUNT_DEMO["orders"][1][0][2]
-    assert text.index('id="example"') < text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
-    example = text[text.index('id="example"'):text.index("</section>", text.index('id="example"'))]
-    assert f"{amount * 2:,.0f}".replace(",", " ") in example and f"{amount:,.0f}".replace(",", " ") in example
+    assert text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
+    # HOME2: the before and after card left the home page
+    assert 'id="example"' not in text and "The order total, doubled" not in text and f"{amount * 2:,.0f}".replace(",", " ") not in text
     docs = docs_all(client)                                   # n183: the status sentence moved to the docs' test status
     words = re.sub(r"\?v=[0-9a-f]+", "", text)              # SRC2: the asset hash (06dc67403b) is not a status
     assert "403" not in words and "cause unknown" not in text and "not yet reviewed" not in text
@@ -1143,7 +1151,7 @@ def test_the_hero_plays_a_session_of_real_runs_with_where_and_when(client):
     home = client.get("/").text
     assert '<figure class="session"' not in home and "session-turn" not in home
     # n196: the film sits between the buttons and (YT1) the YouTube film, in the replay's former place
-    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="example"')
+    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="offering"')
     html = client.get(REPLAY_PAGE).text
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
     assert html.index('<h1 id="what-you-can-ask">') < html.index('<figure class="session"') < html.index("<code>list_workspaces</code>")
@@ -1243,8 +1251,8 @@ def test_the_facts_are_in_the_footer_on_the_home_page_and_on_it(client):
     home, it = client.get("/").text, client.get("/it").text
     footer = home[home.index('<footer'):]
     assert " · ".join(BEHIND) in footer and " · ".join(BUILT) in footer and 'href="/it"' in footer
-    gustav = home[home.index('id="developer"'):home.index('id="faq"')]
-    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in gustav
+    developer = home[home.index('id="developer"'):home.index('id="faq"')]
+    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in developer
     for fact in BEHIND + BUILT:
         assert f"<li>{fact}</li>" in it, fact
 
@@ -1303,7 +1311,7 @@ def test_the_old_demo_addresses_redirect_to_check(client):
     hero = re.search(r'<section class="hero">.*?</section>', home, re.S).group(0)
     assert 'href="/check?example=sample&amp;guide=1"' not in hero                      # n149: one demo button, after the example
     buttons = re.findall(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', home)
-    assert len(buttons) == 1 and home.index('id="example"') < home.index(buttons[0])
+    assert buttons == [] and 'id="demo"' not in home                     # HOME2: the demo's card left the home page; the footer links it
     js = client.get("/static/check.js").text
     assert 'guided = query.get("guide") === "1"' in js and '["sample", "sap", "crm", "billing", "mill", "sap_sd", "sap_mm"].includes(query.get("example"))' in js   # n192: mill, n202: SAP-shaped
     for step in ("How the tables connect", "Here the total doubles", "A suggestion to decide on", "On to Power BI or an app"):
@@ -1433,7 +1441,7 @@ def test_it_says_where_the_data_goes_and_who_publishes_the_app(client):
     assert "deploy/krusgraph.sh" in html and "Krusgraph does not host your data or apps" in html
     assert "Verified publisher: Kruse Consulting AB (Microsoft Entra publisher verification)" in html
     assert "nothing about its security" in html and "admin consent" in html
-    assert "7183870" not in html and 'id="unavailable">If Gustav is unavailable' in html and 'href="/docs#test-status"' in html
+    assert "7183870" not in html and 'id="unavailable">If the founder is unavailable' in html and 'href="/docs#test-status"' in html
     assert 'href="/terms"' in html
 
 
@@ -1480,7 +1488,7 @@ def test_the_home_page_offers_two_paths_after_the_demo(client):
     (/partners), one sentence each, with the site's one name per target. n206: "Try it yourself" links the two in its
     sentence; the button pair stays in the hero and the final call to action."""
     html = client.get("/").text
-    assert html.index('id="demo"') < html.index('id="paths"') < html.index('id="how"')
+    assert 'id="demo"' not in html and html.index('id="offering"') < html.index('id="paths"') < html.index('id="how"')   # HOME2
     paths = html[html.index('id="paths"'):html.index("</section>", html.index('id="paths"'))]
     assert "<h3>Try it yourself</h3>" in paths and "<h3>Help with one number</h3>" in paths
     assert '<a href="/check">the check page</a>' in paths and '<a href="/start">connect Krusgraph to your AI client</a>' in paths and 'href="/partners">Try a pilot</a>' in paths
@@ -1552,9 +1560,13 @@ def test_it_and_docs_say_where_tokens_are_kept_as_exactly_as_privacy(client, mon
     for the times /privacy gives, and /it and /docs say so in the same words and link there."""
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     it, docs, privacy = client.get("/it").text, docs_all(client), client.get("/privacy").text
-    assert "From Claude, tokens are exchanged on the person’s behalf (OAuth 2.0 on-behalf-of) and held in memory only, never written to disk or logs." in it
-    assert "From Claude, your tokens are exchanged on your behalf and held in memory only, never written to disk or logs." in docs
-    for text in (" are kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
+    assert ("Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are "
+            "held in memory only, never written to disk or logs.") in it
+    assert "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only," in docs
+    # TXT1: Claude's connector dialog signs in at /mcp/connect, so no page says that Claude's sign-in keeps nothing
+    for page in (it, docs):
+        assert "From Claude, tokens are exchanged" not in page and "From Claude, your tokens" not in page
+    for text in (" kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
                  'href="/privacy#sign-in-from-mcp-clients-other-than-claude"'):
         assert (text in it) == bool(registration) and (text in docs) == bool(registration), (text, registration)
     if registration:
@@ -1608,7 +1620,7 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     home = client.get("/").text
     assert "data-connect" not in home and "connect-inline" not in home
     hero = home.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start">Connect to my Fabric</a>' in hero
+    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start"' not in hero   # HERO1
     assert 'class="hub' not in home                                                     # n206: the hub left the home page
     # CN1: /start's client picker took the chooser's place (tests/test_cn1_start_guide.py); the chooser itself is checked as made
     from fabric_backend import pages
