@@ -57,6 +57,26 @@ def _later(monkeypatch, seconds):
     monkeypatch.setattr(flow, "_now", lambda: real() + seconds)
 
 
+class _Clock:
+    """This layer's `time` module with a clock the test moves: `time.time` (and so `_now`) reads `now`, everything else
+    is the real module. Only registration_flow sees it; Entra's tokens, the store and the validator keep real time."""
+
+    def __init__(self, now: float):
+        self.now = now
+
+    def time(self) -> float:
+        return self.now
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
+def _frozen(monkeypatch) -> _Clock:
+    clock = _Clock(float(int(time.time())) + 0.5)
+    monkeypatch.setattr(flow, "time", clock)
+    return clock
+
+
 def _same_answer(a, b):
     """Two token answers are the same: every field equal, and expires_in (the remaining lifetime, computed per request
     from the same expires_at) at most one second apart, since the two requests may fall either side of a second."""
@@ -219,6 +239,7 @@ def test_no_token_in_clear_in_the_table_or_the_log(env, capsys):
     answer cannot be read either: its inner seal needs the old secret, which the table does not hold."""
     with client(env=env) as c:
         rt1 = _signed_in(c, env)
+        _frozen(env["monkeypatch"])     # expires_in is expires_at minus the clock: a second's tick would change it
         first = _refresh(c, rt1).json()
         again = _refresh(c, rt1).json()
         assert again == first

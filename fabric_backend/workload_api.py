@@ -4955,7 +4955,8 @@ def routes(cfg, validator=None, obo=None) -> list:
     from .entra import Validator, OnBehalfOf, TokenError, TenantNotAllowed
     from .errors import explain
     from .workload_host import same_host_origin       # n168: the hosted editor's own calls are same-origin, no CORS
-    validator = validator or Validator(cfg)
+    from .tenant_access import workload_answered       # AU1 + SU2: subscribed, or a signup with the auto-allow on
+    validator = validator or Validator(cfg, subscribed=workload_answered)
     obo = obo or OnBehalfOf(cfg)
 
     def reply(body: dict, status: int, origin: str | None, extra: dict | None = None) -> Response:
@@ -5022,6 +5023,10 @@ def routes(cfg, validator=None, obo=None) -> list:
                 return reply({"error": str(e), "kind": "sign_in"}, 401, origin, {"WWW-Authenticate": 'Bearer error="invalid_token"'})
             from .usage_metrics import counts as _usage_counts          # UM1: the organisation and user, as salted hashes only
             _usage_counts.identity(claims.get("tid"), claims.get("oid") or claims.get("sub"))
+            from . import onboarding as _su2_onboarding                     # SU2: the onboarding page's steps (signups only)
+            _su2_onboarding.note(claims.get("tid"), "consented")
+            if where == "access":
+                _su2_onboarding.note(claims.get("tid"), "opened")
             from . import onboarding_funnel as _onboarding
             if _onboarding.enabled():                  # ONB1: the tenant's first sign-in (a day, never who)
                 _onboarding.note(claims.get("tid"), "sign_in")
@@ -5081,6 +5086,9 @@ def routes(cfg, validator=None, obo=None) -> list:
                         kind = activity.route_kind(where, req, out)
                         if kind:
                             activity.note(str(claims.get("tid") or ""), kind)
+                    if activity.route_kind(where, req, out) == "create":     # SU2: the onboarding page's first build
+                        from . import onboarding
+                        onboarding.note(str(claims.get("tid") or ""), "built")
                 except Exception:  # noqa: BLE001 — recording never changes the answer
                     pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
