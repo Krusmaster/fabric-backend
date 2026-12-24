@@ -845,3 +845,8 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/ALGORITHMS.md`, on the site at
+/docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
+recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
+Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).

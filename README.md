@@ -373,6 +373,11 @@ never with a token, a header or a traceback.
 A lakehouse SQL endpoint has no keys and no foreign keys, so names are all there is. Every result
 carries the rule that produced it, and you can overrule any of them.
 
+Every rule and check below is written out as mathematics, as the code and SQL that compute it, and as the step that
+uses it, with worked examples on the shop sample, in
+[fabric_backend/page_templates/ALGORITHMS.md](fabric_backend/page_templates/ALGORITHMS.md) (also on the site under
+docs, "The mathematics behind the rules and checks").
+
 | Rule | Keys | | Rule | Relationships |
 | --- | --- | --- | --- | --- |
 | K0 | declared primary key | | R0 | declared foreign key |

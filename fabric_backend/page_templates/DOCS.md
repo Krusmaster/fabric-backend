@@ -2211,6 +2211,10 @@ link's note names the columns it combines. A `_key` column that matches no key o
 
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
+The rules as formulas, with the code and a worked example: [keys by name](/docs/concepts/mathematics#keys-by-name-rules-k0-to-k5),
+[relationships by name](/docs/concepts/mathematics#relationships-by-name-rules-r0-to-r4) and
+[the SAP pack lookup](/docs/concepts/mathematics#the-sap-pack-lookup).
+
 ### How {{PRODUCT}} uses graph theory
 
 <!-- figure:docs-film-graph-theory -->
@@ -2255,6 +2259,17 @@ synthetic sample: the suggestion, its data check and the decision that stays you
 <!-- figure:docs-film-why-a-graph -->
 **Why a graph, and why GraphQL.** In 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs. [Film](/static/media/krusgraph-docs-why-a-graph.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
+
+The formulas behind each of these methods, the code that computes them and a worked example on the shop sample:
+[The mathematics behind the rules and checks](/docs/concepts/mathematics).
+
+### The mathematics behind the rules and checks
+
+What each rule and check computes, written as mathematics, then as the code and SQL that compute it, then as the
+step of {{PRODUCT}} that uses the result. The same text is in the repository as
+[ALGORITHMS.md](https://github.com/Krusmaster/fabric-backend/blob/main/fabric_backend/page_templates/ALGORITHMS.md).
+
+{{ALGORITHMS}}
 
 ### Ontologies
 
@@ -3206,6 +3221,9 @@ A plan is a proposal, so read it before anything is built.
    file for your own repository. Pass it back later as `previous`: the corrections apply again and what changed since
    is listed (see *Keep your review*).
 
+What the check counts, as formulas, with the SQL it sends: [Checking a plan against the rows](/docs/concepts/mathematics#checking-a-plan-against-the-rows-validate-plan)
+and [the total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
+
 <!-- figure:docs-film-verify-what-was-built -->
 **After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
@@ -3387,6 +3405,9 @@ field which source wins.
 used to match. No merge: nothing is joined or written. The golden record view, one row per customer with the winning
 value per field, comes next. Unit-tested on the synthetic set and the multi-lakehouse fixture (SQLite); three-part names
 were checked as SQL text only, and nothing has run against Fabric.
+
+The buckets as sets, with the SQL that counts them and the sample's numbers:
+[Matching records across systems](/docs/concepts/mathematics#matching-records-across-systems-match-records).
 
 {{#IF MATCH_RECORDS_OFF}}**Availability.** Not yet switched on in the hosted service; available in a [pilot](/partners) on request.{{/IF}}{{#IF MATCH_RECORDS_ON}}**Availability.** Switched on in the hosted service: `match_records` is in the tool listing. It reads and counts only; nothing is merged or written.{{/IF}}
 
@@ -4932,6 +4953,9 @@ JOIN (SELECT invoice_id, SUM(line_amount) AS lines_amount FROM invoice_lines GRO
 In the semantic model, keep `invoices` and `invoice_lines` as two tables with a one-to-many relationship, and put the measure for `invoice_amount` on `invoices`. The longer walk-through is in the article [Why your Fabric totals double when you join orders to order lines](/blog/fabric-totals-double-after-join).
 
 **With {{PRODUCT}}:** `validate_plan` finds this before a report shows it. It reports every header amount that a join with its line rows would repeat, with the line rows per header counted. `semantic_model_draft` puts the sum of such an amount on the header table and does not sum the column by default, with the reason written next to the measure. The [guided demo](/check?example=sample&guide=1) shows the total that doubles on a synthetic shop in your browser.
+
+Why the sum grows by the number of lines per header, as a formula with the shop sample's numbers:
+[The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
 
 {{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
 Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
