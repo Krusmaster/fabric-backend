@@ -4,7 +4,7 @@ Round LIC1, 24 December 2026.
 
 Krusgraph's code is public on GitHub. New versions are under the **Business Source License 1.1** (BSL), which is
 source-available: you can read all of the code, but it is not an open source licence. Versions published up to and
-including commit `d675d8e0a0b1bb6fa883baa7d94b8f8e2f91ce94` (24 December 2026) stay under the MIT licence.
+including commit `1046e2e723ca726dfd7c2c0571dcfcdb72d3db31` (24 December 2026) stay under the MIT licence.
 
 The licence text in [`LICENSE`](../LICENSE) is what counts. This page explains it in plain words and does not replace
 it. [`NOTICE`](../NOTICE) says which code is under which licence.
