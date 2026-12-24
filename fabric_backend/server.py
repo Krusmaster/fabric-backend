@@ -3498,7 +3498,6 @@ def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.
     return _bounded(out, MAX_RESULT_CHARS, "Pass fewer TMDL files in `tmdl` (one table's file and relationships.tmdl).")
 
 
-@mcp.tool(title="Shortest join path between two tables", annotations=RO)
 @safe
 def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: _p.End, schema: _p.Schema = "dbo",
               keys: _p.Keys = None, confirmed: _p.Confirmed = None, role: _p.JoinRole = None, ctx: Context = None) -> str:
@@ -3508,6 +3507,26 @@ def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: 
     p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     return json.dumps(_paths.join_path(p, start, end, role=role, compact=True), indent=2)   # JPATH1
+
+
+# GRAPH2a: with KRUSGRAPH_JOIN_TREE=1 (join_tree.on, read at start; off by default) join_path takes tables=[...] and
+# answers for three or more tables with the smallest join tree (fabric_backend/join_tree.py). Off, the function above is
+# registered as it was, in the same place, so the listing and every answer stay byte for byte; a `tables` argument
+# is then ignored by the SDK as any unknown argument is.
+from . import join_tree as _join_tree  # noqa: E402
+if _join_tree.on():
+    @safe
+    def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: _p.End, schema: _p.Schema = "dbo",
+                  keys: _p.Keys = None, confirmed: _p.Confirmed = None, role: _p.JoinRole = None,
+                  tables: _p.JoinTables = None, ctx: Context = None) -> str:
+        """Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns
+        each hop's rule, each equally short path (role picks one), T-SQL; with no path, the missing link as a confirmed
+        entry; with tables, the smallest join tree and its grain. Metadata only. Errors: {error, kind, hint}."""
+        p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
+        return json.dumps(_join_tree.answer(p, start, end, tables, role=role, compact=True), indent=2)
+
+
+join_path = mcp.tool(title="Shortest join path between two tables", annotations=RO)(join_path)
 
 
 @mcp.tool(title="Analyse the schema as a graph (roles, centrality, areas, ambiguity)", annotations=RO)

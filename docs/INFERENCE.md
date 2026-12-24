@@ -793,6 +793,212 @@ Since round n25 the pack's joins on a unique column and joins valid on a date (`
 no SAP table has an `id` or `<table>_id` column. `python tests/test_sap_inference.py` prints the table; the numbers are
 asserted in that test. Schemas without SAP tables plan exactly as before (the golden tests are unchanged).
 
+## More than two tables: the join tree (round GRAPH2a, 24 December 2026; unit tests only, not run in Fabric)
+
+`join_path` answers for two tables: the shortest and the safest chain of relationships between them. A report rarely
+asks about two: "quantity by customer and product category" touches `customers`, `products` and `categories`, and
+none of them is linked to another directly. With the operator switch `KRUSGRAPH_JOIN_TREE=1` (off by default), `join_path`
+takes `tables=[...]`; the tables to connect are `start`, `end` and `tables` together, and with three or more the
+answer is the cheapest **join tree** over the plan, the SQL that joins along it, its **grain**, and where it would
+repeat rows. With two tables, or with the switch off, the answer is byte for byte the one above (with the switch off
+the tool's parameters are as before, and a `tables` argument is ignored like any argument the tool does not have).
+
+This section has three parts: the mathematics, how it is written in the code, and how Krusgraph uses it, with a worked
+example on the synthetic shop whose numbers a test recomputes (`tests/test_graph2a_join_tree.py`).
+
+### 1. The mathematics
+
+**The graph.** The plan is a graph $G = (V, E)$: the tables are the nodes $V$, $n = |V|$, and each relationship is an
+edge $e = \lbrace u, v \rbrace \in E$, $m = |E|$, with its many side and its one side. Each edge carries the certainty $w(e) \in (0, 1]$
+of the rule that found it (declared or confirmed $1.0$, checked against the rows $0.9$, R1 $0.8$, R2 $0.6$, R3 and R4
+$0.5$) and the cost
+
+$$c(e) = \frac{1}{w(e)}, \qquad c(H) = \sum_{e \in E(H)} c(e) \quad \text{for a subgraph } H .$$
+
+This is the same cost as the safest path of `join_path`: a declared link costs $1$, an R1 link $1.25$, an R4 link
+$2$. The distance $\delta(u, v)$ is the cost of the cheapest path from $u$ to $v$ (Dijkstra), $\delta(u, v) = \infty$
+when none exists.
+
+**The Steiner tree problem.** Given the tables asked, the *terminals* $K \subseteq V$ with $k = |K|$, find
+
+$$T^{*} = \operatorname*{arg\,min} \Big\lbrace\, c(T) \;:\; T \subseteq G \text{ is a tree},\ K \subseteq V(T) \,\Big\rbrace.$$
+
+The tree may pass through tables nobody asked for, the *Steiner nodes* $V(T) \setminus K$. Two special cases are
+familiar: $k = 2$ is the shortest path, and $K = V$ is the minimum spanning tree. In general the problem is NP-hard
+(it is one of Karp's 21 NP-complete problems, 1972), but only in $k$: for a fixed number of terminals it is solved
+exactly in time polynomial in $n$.
+
+**Dreyfus–Wagner (1971).** For $X \subseteq K$ and a node $v$, let $S(X, v)$ be the cost of the cheapest tree that
+connects $X \cup \lbrace v \rbrace$. Then
+
+$$S(\lbrace t \rbrace, v) = \delta(t, v),$$
+
+$$S(X, v) = \min_{u \in V} \Big[\, \delta(v, u) + \min_{\emptyset \neq X' \subsetneq X} \big( S(X', u) + S(X \setminus X', u) \big) \Big] \qquad (|X| \ge 2),$$
+
+and for any $q \in K$ the answer is $c(T^{*}) = S(K \setminus \lbrace q \rbrace,\ q)$.
+
+*Why it holds.* Take a cheapest tree for $X \cup \lbrace v \rbrace$ and walk from $v$ along the tree until the first node $u$ that
+is a terminal or has degree at least three (if $v$ itself has degree two or more, $u = v$). The walk is a path, so it
+costs at least $\delta(v, u)$. At $u$ the rest of the tree falls into at least two subtrees, which split $X$ into a
+nonempty $X'$ and the nonempty rest (when $u \in X$, $X' = \lbrace u \rbrace$ and $S(\lbrace u \rbrace, u) = 0$). Each subtree connects its
+part of $X$ with $u$, so it costs at least $S(X', u)$ or $S(X \setminus X', u)$. The right-hand side is therefore at
+most the cheapest tree; it is also at least it, because every term is the cost of a connected subgraph containing
+$X \cup \lbrace v \rbrace$, and a connected subgraph contains a spanning tree that costs no more.
+
+*Cost.* There are $2^{k-1}$ subsets of $K \setminus \lbrace q \rbrace$; over all of them, the pairs $(X, X')$ with
+$X' \subsetneq X$ number at most $3^{k-1}$ (each terminal is in $X'$, in $X \setminus X'$ or outside $X$). With all
+distances computed first (Dijkstra from every node, $O(n m + n^2 \log n)$), the inner minimum costs $O(3^k n)$ in all
+and the outer minimum $O(2^k n^2)$:
+
+$$O\big(3^{k} n + 2^{k} n^{2} + n m + n^{2} \log n\big).$$
+
+Krusgraph computes the outer minimum as a Dijkstra run per subset instead of a minimum over all $u$ (the variant of
+Erickson, Monma and Veinott, 1987): the inner minimum at each $u$ is the starting distance of $u$, and the Dijkstra adds
+the cheapest $\delta(v, u)$. That gives the same values in
+
+$$O\big(3^{k} n + 2^{k} (m + n \log n)\big),$$
+
+without the table of all distances. For $k = 8$ tables over $n = 300$ that is $3^7 \cdot 300 = 656\,100$ split
+evaluations and $2^7 = 128$ Dijkstra runs.
+
+**Fewer tables before the exact search.** Every node $v$ of a cheapest tree is joined to each terminal $t$ by a path in
+that tree, so $\delta(t, v) \le c(T^{*})$. With any tree $T$ already found,
+
+$$v \in V(T^{*}) \;\Longrightarrow\; \max_{t \in K} \delta(t, v) \;\le\; c(T^{*}) \;\le\; c(T),$$
+
+so the exact search runs only over the nodes within $c(T)$ of every terminal, where $T$ is the approximate tree below.
+
+**The 2-approximation (Kou, Markowsky and Berman, 1981).** (1) Build the complete graph on $K$ with edge weights
+$\delta(s, t)$, the *metric closure*. (2) Take its minimum spanning tree $M$. (3) Replace each edge of $M$ by a cheapest
+path in $G$. (4) Take a minimum spanning tree of the union and (5) remove, again and again, any leaf that is not a
+terminal. With $\ell$ the number of leaves of $T^{*}$,
+
+$$c(T_{\mathrm{KMB}}) \;\le\; 2\Big(1 - \frac{1}{\ell}\Big)\, c(T^{*}) \;\le\; 2\Big(1 - \frac{1}{k}\Big)\, c(T^{*}).$$
+
+*Why it holds.* Double every edge of $T^{*}$: the result has an Euler tour of cost $2\,c(T^{*})$ that passes every
+node of $T^{*}$, every terminal included. Its $\ell$ leaves cut the tour into $\ell$ stretches from leaf to leaf;
+leaving out the dearest stretch (its nodes are visited elsewhere on the tour) leaves a walk of cost at most $(1 - 1/\ell) \cdot 2\,c(T^{*})$ that still visits every
+terminal. Visiting the terminals in the order of that walk is a path in the metric closure, and by the triangle
+inequality for $\delta$ it costs no more than the walk. A path through all terminals is a spanning tree of the closure,
+so $c(M)$ is at most that. Steps (3) to (5) never add cost: the paths may share edges (counted once), and a spanning
+tree and the removal of leaves only drop edges. Every leaf of $T^{*}$ is a terminal (a Steiner leaf could be cut off
+for less), so $\ell \le k$.
+
+**Ties.** Let $T$ be the exact tree. If another tree $T' \neq T$ has the same cost, then $T'$ is not a proper subtree of
+$T$ (costs are positive), so some edge $e$ of $T$ is not in $T'$, and the cheapest tree of $G - e$ costs $c(T)$ again.
+So searching once more with each edge of $T$ left out finds whether $T$ is the only cheapest tree, and at least one
+other when it is not.
+
+**The grain and doubled rows.** Orient each edge from its many side to its one side. Joining along an edge in that
+direction matches a row with at most one row on the other side (the one side's key is unique); joining against it
+matches a row with every row that refers to it. For a node $r$ of the tree:
+
+$$r \text{ is the grain of } T \iff \text{every edge of } T, \text{ walked away from } r, \text{ goes many} \to \text{one}.$$
+
+Then every row of the join is one row of $r$ with at most one row of each other table, so the join has at most $|r|$
+rows and repeats none of them (an inner join drops the rows whose reference finds nothing). The grain is unique: on the
+path from $r$ to another node $r'$ the edges point away from $r$, so walked from $r'$ the first one goes one $\to$ many.
+Count, for each node, the edges whose one side it is: a tree with $N$ nodes has $N - 1$ edges, so if no node is the
+one side of two edges, exactly one node is the one side of none, every edge points away from it, and it is the grain.
+So a tree without a grain has a node $p$ that is the one side of two edges, from tables $A$ and $B$. A row $x$ of $p$ is then
+joined with all $|A_x|$ rows of $A$ and all $|B_x|$ rows of $B$ that refer to it,
+
+$$|A_x| \cdot |B_x| \ \text{rows for } x, \qquad \text{so} \qquad \sum_{\text{join}} a = \sum_{y \in A} a(y)\, |B_{p(y)}|$$
+
+for an amount $a$ of $A$ in the join of $A$, $p$ and $B$: each row of $A$ counts once per row of $B$ that shares its
+$p$ row. A table's rows can repeat in the join exactly when it is not the grain, and the answer says so for each table
+with amount columns.
+
+### 2. How it is written in the code
+
+All of it is in `fabric_backend/join_tree.py`, plain Python, no data read, deterministic.
+
+| Step | Function | What it does |
+| --- | --- | --- |
+| Graph and costs | `Graph.__init__` | Nodes are the tables in name order. Each relationship costs `round(1 / graphs.certainty(r), 4)`, kept as an integer of 1/10 000 (`UNIT`), so equal trees compare equal exactly. Between two tables only the cheapest link is kept; equally cheap ones (sold-to and payer) are ordered by the words of `role`, then by name, and listed under `also`. |
+| Distances | `Graph.dijkstra` | Multi-source Dijkstra with a heap ordered by (distance, node index) and strict improvement only, so the same plan gives the same tree. |
+| Exact | `dreyfus_wagner` | `S[X]` for the subsets of all terminals but the last; each unordered split once (the part with the lowest terminal); `split[X][v]` is the inner minimum; the Dijkstra from those values is the outer minimum; `rebuild` walks the back pointers; an `assert` checks that the rebuilt tree costs exactly `S[full][q]`. |
+| Approximate | `kmb`, `_spanning`, `_prune` | Metric closure from the terminals' Dijkstra runs, Kruskal on it in (distance, names) order, each edge expanded to its shortest path, Kruskal on the union, non-terminal leaves cut. |
+| Choice | `tree` | Terminals not connected over the key joins are tried again with the plan's conditional links (cost plus `CONDITIONAL_EXTRA` = 2); still not connected is an error that names the groups. Exact when `k <= EXACT_TERMINALS` (8) and at most `EXACT_TABLES` (300) tables are within the approximate tree's cost of every terminal; otherwise approximate. More than `MAX_TERMINALS` (30) is an error. |
+| Ties | `tree`, `_rank` | One more exact search per tree edge with that edge left out (`banned=`); the trees found are ordered by: a grain exists, the words of `role`, fewer conditional links, the sorted list of their links. |
+| Grain, doubled rows | `grain`, `_first_down`, `_answer` | Breadth first from a table: the first one-to-many step names where its rows repeat. The fan-out check per pair of tables asked reuses `paths.fan_out` on the tree path between them. |
+| SQL | `_sql` | `FROM` the grain (or the first table asked), then `JOIN` in breadth-first order, so every `ON` refers to a table joined before it; a conditional link's condition is in its `ON` (`paths._extra_on`). |
+| The tool | `answer` | With the switch off or two tables: `paths.join_path`, unchanged. `server.join_path` and `mcp_server.join_path` register the variant with `tables` only when `join_tree.on()` at start. |
+
+The heart of the exact search, the recurrence as code:
+
+```python
+for X in range(1, full + 1):                      # subsets of the terminals but the last, smaller ones first
+    ...
+    for v in nodes:                               # the inner minimum: split X at v
+        best[v] = min(S[s1][v] + S[X ^ s1][v] for s1 in subs)
+    S[X], back[X] = g.dijkstra({v: best[v] for v in nodes if best[v] < INF}, allowed, banned)   # + delta(v, u)
+cost = S[full][q]
+```
+
+### 3. How Krusgraph uses it
+
+With `KRUSGRAPH_JOIN_TREE=1` on the server (hosted or local), an agent or a person asks `join_path` with
+`start="customers"`, `end="products"` and `tables=["categories"]` (and, on the hosted server, the workspace and the
+source as for any plan).
+
+**Worked example (the synthetic shop, without rows read).** The shop's six relationships are all R1, certainty $0.8$,
+cost $1.25$. The terminals are $K = \lbrace \texttt{categories}, \texttt{customers}, \texttt{products} \rbrace$, $k = 3$. Distances
+from two of them:
+
+| $v$ | `categories` | `products` | `order_items` | `orders` | `customers` | `addresses` | `audit_log` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| $\delta(\texttt{categories}, v)$ | 0 | 1.25 | 2.5 | 3.75 | 5 | 6.25 | 6.25 |
+| $\delta(\texttt{customers}, v)$ | 5 | 3.75 | 2.5 | 1.25 | 0 | 1.25 | 1.25 |
+
+With $q = \texttt{products}$ and $X = \lbrace \texttt{categories}, \texttt{customers} \rbrace$, the split at each $u$ is
+$S(\lbrace \texttt{categories} \rbrace, u) + S(\lbrace \texttt{customers} \rbrace, u)$, which is $5$ for every table on the chain from
+`categories` to `customers` and $7.5$ for `addresses` and `audit_log`. The answer is
+
+$$S(X, \texttt{products}) = \min_u \big[\, 5 + \delta(u, \texttt{products}) \big] = 5 + 0 = 5 = 4 \times 1.25 ,$$
+
+the tree `customers ← orders ← order_items → products → categories` with two Steiner tables, `orders` and
+`order_items`. The approximate tree costs 5 as well, and 5 of the 7 tables are within 5 of all three terminals, so the
+exact search runs over those 5. Leaving out each of the 4 links in turn gives no other tree of cost 5. Every link,
+walked away from `order_items`, goes many → one, so the grain is `order_items`: one row per order line, and its
+`quantity` is not repeated. The answer (cut):
+
+```json
+{"tree": {"algorithm": "exact (Dreyfus-Wagner)", "cost": 5.0, "links": 4, "through": ["order_items", "orders"],
+          "ties": "none: no other tree of the same cost"},
+ "grain": {"table": "order_items"},
+ "amounts": [{"table": "order_items", "columns": ["quantity"], "repeated": false}]}
+```
+
+```sql
+SELECT TOP (100) t3.[customer_id] AS [customers_customer_id], t2.[product_id] AS [products_product_id], t4.[id] AS [categories_id]
+FROM [shop].[order_items] AS t0
+JOIN [shop].[orders] AS t1 ON t0.[order_id] = t1.[order_id]
+JOIN [shop].[products] AS t2 ON t0.[product_id] = t2.[product_id]
+JOIN [shop].[customers] AS t3 ON t1.[customer_id] = t3.[customer_id]
+JOIN [shop].[categories] AS t4 ON t2.[category_id] = t4.[id]
+```
+
+**Where totals would repeat.** `tables = {audit_log, orders, customers}` gives the tree
+`audit_log → customers ← orders`, cost $2 \times 1.25 = 2.5$, with no grain: `customers` is the one side of both links,
+so each order is joined to every audit event of its customer. The answer gives the SQL, and `fan_out` names
+`customers`, the two branches, and what to do instead: sum each side to the key of `customers` first and join the sums.
+
+**Measured against an answer key.** `examples/graph_map_measure/trees.py` asks the hosted tool offline (the rows in
+SQLite, no Fabric) 16 questions of three or four tables on the shop, the mill and the SAP sample, whose trees, grains
+and fan-out tables were written by hand in `questions_trees.json` before the script ran. The tree, the grain and the
+fan-out are those of the key in 15 of 16. The one that differs, `shop-t03`, asks for the cities of the *customer's*
+addresses; with the rows read, the plan also has `orders.ship_to_id → addresses` (R5), and the tree over it costs 4.5
+against 5 through `customers`, so the answer is the ship-to address. The cheapest tree is cheapest by certainty, not by
+meaning. Over `synth(300)` (300 tables, 806 relationships), 18 random sets of 3 to 8 tables (seed 7): the
+approximate tree cost more than the exact one in 10, at most $1.2308$ times as much (20 against 16.25 for 7 tables),
+inside the bound $2(1 - 1/7) \approx 1.71$. `results_trees.json` has every number.
+
+**What the tree cannot know.** Which of two equally cheap trees or links your question means (the answer says
+`ties` or `choose`; `role=` picks), whether a cheaper tree means what you mean (shop-t03 above), and how many rows the
+join returns: no row is read for the tree. A grain says rows do not repeat; it does not say that every reference finds
+its row (`validate_plan` counts that).
+
 ## Rerunning
 
 ```

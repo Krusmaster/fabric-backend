@@ -140,6 +140,8 @@ SEC4a (24 December 2026, unit-tested only; not run in a Fabric tenant): to confi
 
 GUID2 (24 December 2026, unit-tested on SQLite only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_GUID2=1` on the server, on a lakehouse or warehouse whose customer table has a `uniqueidentifier` column named after the table (`customer_guid`) next to a number column K2 also takes (`customer_no`), and whose order table holds the same GUID column: that `plan_backend` keys the customer table by the GUID column (step "K2 GUID tie-break" in `guid_keys`), plans the order table's GUID column to it, and that `validate_plan` counts the GUID key and the link on the SQL endpoint as it counts any other; that a GUID landed as text (`varchar(36)`) is linked the same way; and with the switch off, that nothing changes. Not seen: how the SQL endpoint compares a `uniqueidentifier` column with a text column holding the same GUID in upper case.
 
+GRAPH2a (24 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_JOIN_TREE=1` on the server): to confirm from an MCP client against a lakehouse with synthetic data that `join_path` lists `tables` in its parameters only with the switch on, that `join_path` with `start="customers"`, `end="products"` and `tables=["categories"]` answers with the tree, the grain `order_items` and SQL that the SQL analytics endpoint accepts, and that an answer for two tables is the same as with the switch off. Not seen: how the SQL runs on large tables, and the answer size on a source with hundreds of tables.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
