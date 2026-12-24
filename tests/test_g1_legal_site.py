@@ -74,7 +74,7 @@ def test_the_cookie_button_is_the_mascot_pill_under_it_with_the_note_below(clien
 
 def test_footer_company_details_from_the_registry_overridable_and_marked_when_empty(client, monkeypatch):
     f = _footer(client.get("/").text)
-    assert "Kruse Consulting AB · Org. no. 559174-8719 · Svartmangatan 4 D, 753 12 Uppsala" in f
+    assert "Kruse Consulting AB · Org. no. 559174-8719 · Uppsala and Bern" in f
     assert "mailto:hello@krusgraph.test" in f and "to be added" not in f and legal.missing() == []
     monkeypatch.setenv("COMPANY_ORGNR", "556000-0000")
     monkeypatch.setenv("COMPANY_ADDRESS", "Exempelgatan 1, 753 20 Uppsala")
@@ -130,7 +130,7 @@ def test_privacy_covers_the_gdpr_points(client):
     for words in ("Who is responsible", "controller", "processor", "Legal basis", "Who else processes it", "Microsoft",
                   "Azure", "Transfers outside the EU", "How long it is kept", "Data processing for organisations",
                   "ChatGPT", "OpenAI", "Copilot", "Anthropic", "IMY", "FDPIC", "ICO", 'href="/cookies"',
-                  "559174-8719", "Svartmangatan 4 D, 753 12 Uppsala, Sweden", "Swiss Federal Act on Data Protection"):
+                  "559174-8719", "Uppsala and Bern", "Swiss Federal Act on Data Protection"):
         assert words in html, words
     md = client.get("/privacy.md").text
     assert "Who is responsible" in md and "{{" not in md

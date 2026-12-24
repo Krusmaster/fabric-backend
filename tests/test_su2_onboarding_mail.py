@@ -711,7 +711,7 @@ def test_every_text_is_plain_has_the_company_line_and_privacy_and_no_ruled_out_w
     low = (m.subject + "\n" + m.text).lower()
     for word in BANNED:
         assert not re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", low), (step, word)
-    assert "Kruse Consulting AB · Org. no. 559174-8719 · Svartmangatan 4 D, 753 12 Uppsala" in m.text
+    assert "Kruse Consulting AB · Org. no. 559174-8719 · Uppsala and Bern" in m.text
     assert "https://krusgraph.com/privacy" in m.text and 'href="https://krusgraph.com/privacy"' in m.html
     assert ("Stop these reminders: https://krusgraph.com/unsubscribe/" in m.text) == mail_texts.STEPS[step][1]
     assert len(m.text.split("\n--\n")[0].split()) < 170                # short

@@ -206,7 +206,7 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
     footer = client.get("/").text.split('<footer class="site-footer">')[1]
     # G1: the company details have their own line (legal.py): the registry address unless the deployment sets another
     assert "Kruse Consulting AB · Open source under the MIT licence" in footer and "Sweden" not in _without_agreed_facts(footer)
-    assert "Kruse Consulting AB · Org. no. 123456-7890 · Svartmangatan 4 D, 753 12 Uppsala" in footer
+    assert "Kruse Consulting AB · Org. no. 123456-7890 · Uppsala and Bern" in footer
 
 
 def test_docs_describe_the_data_path(client):
