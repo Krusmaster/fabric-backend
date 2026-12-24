@@ -5,25 +5,21 @@ setting, `KRUSGRAPH_IGNITE`, which is **off by default**. Status: experimental. 
 replaced by test doubles (`tests/test_igf1_ignite.py`); not tried against a Fabric tenant by us.
 
 - **Off** (unset, or any value other than `1`, `true`, `yes`, `on`): `tools/list`, every tool answer and the website are
-  byte for byte what they were before IGF1. The two new parameters are left out of `tools/list` and ignored if a client
-  sends them anyway; `tests/golden/hosted_listing.json` is unchanged.
+  byte for byte what they were before IGF1. The new parameter of item 2 is left out of `tools/list` and ignored if a
+  client sends it anyway; `tests/golden/hosted_listing.json` is unchanged.
 - **On**: the three additions below. The code is `fabric_backend/ignite.py`.
 
 Every Microsoft page below was read on 14 December 2026; the date in brackets is the page's own "updated" date.
 
-## 1. Refresh the SQL analytics endpoint's metadata before reading
+## 1. Refresh the SQL analytics endpoint's metadata before reading (moved to Sync SQL endpoint)
 
-`plan_backend` and `validate_plan` read a lakehouse through its SQL analytics endpoint. A Delta table written a few
-minutes ago may not be in the endpoint's metadata yet. With the switch on and a lakehouse as the source:
-
-- the answer gets `sql_endpoint_metadata` with `state: offered`: the call Fabric documents, the permission and the
-  role it needs, and the words "pass `refresh_metadata=true`". Nothing is sent.
-- with `refresh_metadata=true`, Krusgraph sends that call once **before** it reads, waits a bounded time (about half a
-  minute at most) and then reads whatever the refresh answered. `state` is `refreshed` (with `tables`, a count per
-  status, and `not_synced`, the names of at most ten tables whose sync did not succeed), `refused` (with the HTTP status;
-  for 401/403 the permission and the role are named), `accepted`, `failed`, `timeout` or `not_sent`, each with the reason.
-  A refresh that did not happen never stops the plan or the check.
-- a source that is not a lakehouse gets nothing extra.
+Since 22 December 2026 (round PERM1) this is no longer a part of the switch. The sync of the SQL analytics endpoint is
+the explicit **Sync SQL endpoint** of round TBL1: `sync_sql_endpoint=true` on `list_tables` and `start`, and the button
+in the workload editor and `/app` (`fabric_backend/table_gap.py`, `docs/SCOPES.md`). It needs no switch,
+is sent only when the person asks for it, and its outcome is under `sql_endpoint_sync`. `plan_backend` and
+`validate_plan` no longer offer a refresh of their own, and `sql_endpoint_metadata` is gone from their answers. A client
+that still sends IGF1's old parameter to those two tools gets exactly what `sync_sql_endpoint=true` does, so it does not
+break.
 
 What Microsoft documents, and what Krusgraph sends:
 
@@ -82,7 +78,7 @@ Source: [Manage surge protection, Workspace-level surge protection](https://lear
 
 ## Known with the switch on
 
-- The golden answers and listing (`tests/test_golden.py`) record the switch off, so they differ when it is on. The read-only listing stays under its size cap with the switch on (84 817 characters, cap 84 850; 84 465 off):
-  room was made by cutting repetition from nine existing read-only tool descriptions, not by raising the cap
-  (`tests/test_igf1_ignite.py` checks it).
+- The golden answers and listing (`tests/test_golden.py`) record the switch off, so they differ when it is on. Since
+  PERM1 the read-only listing is the same size with the switch on and off (item 1 adds no parameter any more; item 2's
+  parameter is on a creating tool); `tests/test_igf1_ignite.py` checks it against the cap.
 - Item 3 applies to the answers that pass through the tools' common error handling (`errors.safe`).

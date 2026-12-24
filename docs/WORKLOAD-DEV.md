@@ -98,7 +98,8 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
    `accessTokenAcceptedVersion`). Our server accepts version 2 tokens only, as it does for the MCP app.
 3. **API permissions → Add a permission**, delegated: Power BI Service (Fabric) `Workspace.Read.All`,
    `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names), `Lakehouse.Read.All` and, since
-   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in; section 20);
+   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in, section 20, and, when Archive is
+   switched on, moves Krusgraph's own items into `_Archive` and back; nothing is deleted);
    Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
@@ -450,7 +451,7 @@ editor's unit tests (`buildWords.test.ts`, `dataFlow.test.ts`). In this order:
    | Data agent | `DataAgent.ReadWrite.All` | `Item.ReadWrite.All` |
    | App (Rayfin, preview), n181 | `Item.ReadWrite.All` (Create App Backend; the package path needs none) | |
    | App preflight, optional (n181) | `Tenant.Read.All` (reads "Enable Fabric App Items (preview)"; only a Fabric administrator's sign-in can) | |
-   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph only creates the folder with it, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
+   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph creates folders with it and, when Archive is switched on, moves its own items into `_Archive` and back with Items - Move Item, deleting nothing, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
    | Schema shortcuts of several lakehouses, MLB2 (Create the shortcuts) | `OneLake.ReadWrite.All` (OneLake Shortcuts - Create Shortcut; without it Create the shortcuts answers `kind: consent` and its dry run still works) | |
 
    If step 3.3 already granted `Item.ReadWrite.All` and `Workspace.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
@@ -1207,7 +1208,8 @@ this item's workspace by default); the Krusgraph item itself stays where it is.
   puts the items in it." or "Create puts the items in the folder Krusgraph1 (exists)." It reads only.
 - **The permission.** Create Folder needs `Workspace.ReadWrite.All`. The owner approved it in chat on 18 December 2026:
   the workload app asks for it (`access.WORKLOAD_ONLY`; step 3.3 and the table in step 7), and Krusgraph uses it only to
-  create this folder; it never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
+  create folders (this one, and `_Archive` when Archive is switched on) and, with Archive on, to move its own items into
+  `_Archive` and back; it deletes nothing and never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
   (it allows changing workspaces, within the signed-in person's own workspace role), which is why /it and
   `docs/SCOPES.md` say so. The hosted MCP app does not ask for it (`access.NOT_REQUESTED`). An organisation that
   consented before 18 December 2026 grants admin consent for the workload app again (the admin consent link in
@@ -1320,6 +1322,40 @@ is saved with the same parts as before. Files: `fabric_backend/prescan.py` (the 
   the route) and `prescan1.test.tsx` (the editor with the engine mocked).
 - **Not run against Fabric.** Faked Fabric and SQL endpoint only (`docs/LIVE-TEST.md`). The editor changed: a new package
   is needed; the manifest did not change.
+
+### 23. Round DUP1: the engine refuses a second Create while an earlier one runs (off by default)
+
+POL2 made the editor read the item's operations before Create and wait while a step of an earlier Create still runs.
+That does not cover a Create that reaches the engine another way: a second browser tab, an editor older than POL2, or a
+direct caller of `POST /workload/v1/build`. With the operator switch `KRUSGRAPH_DUP1=1` (off by default; off, every
+answer is as before) the engine makes the same check itself (`fabric_backend/create_guard.py`).
+
+- **What is checked.** A Create step: `/build` with `dry_run` false and an `item_id` (`refresh_only` and `select_tables`
+  are not a Create and are left alone; a request without `item_id` cannot be tied to an item and is not checked). The
+  item's latest Create is read from the operation store, the records `POST /workload/v1/operation {item_id}` answers. A
+  step is still running when its state is `running`, `waiting_capacity` or `pending_fabric` and it started less than
+  **two hours** ago (`WINDOW`). One step runs at most about an hour (twenty minutes of capacity waits, two Fabric
+  follows of twenty minutes each), so two hours never cuts a real step short, and a record left `running` by a stopped
+  engine does not hold the item for longer; a step without a heartbeat for 120 s is `lost` and does not hold it at all.
+- **What is refused.** Another Create (another `create_id`, or none) while a step runs, or the same output of the same
+  Create again. Nothing is sent to Fabric. The answer is HTTP 409 with `kind: earlier_create_running`, words naming the
+  step and when it started, a hint, and `earlier` (the latest Create's `create_id` and its running steps with their
+  `operation_id`). The editor shows POL2's prompt "An earlier Create may still be running" for it, with Check and
+  Continue, rather than an error card.
+- **What goes on.** The other steps of the same Create (its own `create_id`): what one Create sends side by side and
+  what POL2's Continue sends. A caller that does not know the earlier `create_id` may send `continue_create: true`: the
+  step is then taken as part of the earlier Create; when its output is the one still running, nothing is sent and the
+  answer (HTTP 202) is that step's operation (`continued`, `operation_id`), to be read with `POST /workload/v1/operation`.
+- **Two requests at the same moment.** The check and a claim on the item are made under one lock per sign-in and item;
+  the claim stays until the step's operation is recorded (background) or answered (synchronous). Of two requests, one
+  goes on.
+- **Not covered.** Several engine replicas: the store is shared, but the moment between check and record is not locked
+  across replicas, so two requests landing on two replicas at the same moment can both go on. Two different people
+  creating the same item: operations are kept per sign-in. The MCP create tools (`create_backend` and the others): they
+  do not go through `/build` and know no Krusgraph item; their own `check` reads a started create.
+- **Tests.** `tests/test_dup1_create_guard.py` (switch off, a running step refused with nothing sent, an ended step,
+  a step past the window, Continue and `continue_create`, two requests at the same moment) and `dup1EngineGuard.test.tsx`
+  (the editor with the engine mocked). Not run in Fabric (`docs/LIVE-TEST.md`).
 
 ## Save to lakehouse Files
 

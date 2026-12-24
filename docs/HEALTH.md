@@ -86,6 +86,10 @@ needs this library); the item's review and Update do that.
 
 ## 3. Alerts
 
+The drift monitor (`create_drift_monitor`) has an e-mail alert that needs no Key Vault and no webhook: an Office 365
+Outlook activity in its pipeline that your own Fabric sends from (Krusgraph never sends e-mail). See
+[NOTEBOOKS.md](NOTEBOOKS.md), *The e-mail alert*. The health and rules notebooks below still use the Key Vault path.
+
 ### Teams or Power Automate (optional)
 
 1. Make the webhook: in Teams, a workflow "When a Teams webhook request is received" that posts to a channel; or a

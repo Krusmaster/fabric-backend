@@ -30,6 +30,9 @@ import os
 import time
 from dataclasses import dataclass, field
 
+# `.default`: the exchanged token carries what the app registration holds. An opt-in permission (access.OPT_IN, e.g.
+# DataPipeline.Execute.All, or PERM1's Lakehouse.Read.All and OneLake.Read.All) is never named in a sign-in or consent
+# request; it reaches the token only once an administrator adds it to the app registration and consents.
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 SQL_SCOPE = "https://database.windows.net/.default"
 AUTHORITY = "https://login.microsoftonline.com"
