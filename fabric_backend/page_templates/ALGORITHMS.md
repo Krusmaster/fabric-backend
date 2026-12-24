@@ -211,7 +211,7 @@ did not apply under `proposed`, with the counts. The same statement checks candi
 **What it does not tell you.** With a `sample`, only the first values are compared and the answer says so. A dense
 range of whole numbers fits many keys by chance, so R6 never links whole numbers without a name to support it.
 
-## Checking a plan against the rows: validate_plan
+## Counting a plan against the rows: validate_plan
 
 **The mathematics.** Two counts, one for a key and one for a relationship.
 

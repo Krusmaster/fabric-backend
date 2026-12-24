@@ -59,7 +59,7 @@ def db():
 # ------------------------------------------------------------------ every algorithm has its three parts -------------
 
 ALGORITHMS = ["Keys by name: rules K0 to K5", "Relationships by name: rules R0 to R4", "The SAP pack lookup",
-              "Keys and links counted in the rows: rules K6, R5 and R6", "Checking a plan against the rows: validate_plan",
+              "Keys and links counted in the rows: rules K6, R5 and R6", "Counting a plan against the rows: validate_plan",
               "The total that doubles: rows per header", "The plan as a graph: certainty and cost", "Join paths: join_path",
               "Roles, centrality and subject areas: analyze_schema", "Active and inactive relationships",
               "Candidate links: suggest_relationships", "Lineage and impact: lineage",

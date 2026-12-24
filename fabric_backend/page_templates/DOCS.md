@@ -3221,7 +3221,7 @@ A plan is a proposal, so read it before anything is built.
    file for your own repository. Pass it back later as `previous`: the corrections apply again and what changed since
    is listed (see *Keep your review*).
 
-What the check counts, as formulas, with the SQL it sends: [Checking a plan against the rows](/docs/concepts/mathematics#checking-a-plan-against-the-rows-validate-plan)
+What the check counts, as formulas, with the SQL it sends: [Counting a plan against the rows](/docs/concepts/mathematics#counting-a-plan-against-the-rows-validate-plan)
 and [the total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
 
 <!-- figure:docs-film-verify-what-was-built -->
