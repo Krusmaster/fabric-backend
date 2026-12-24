@@ -300,7 +300,7 @@ def affinity(column: str, prefix: str, target: str, key: str, target_prefix: str
 ERROR_CHARS = 160                   # MS1: the most of a failed statement's message a plan carries
 _VENDOR = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")                 # [42S02] [Microsoft][ODBC Driver 18 ...][SQL Server]
 _CALL = re.compile(r"(?:\s*\((?:\d+|SQL\w+)\))+\s*$")             # (208) (SQLExecDirectW)
-_DOTTED = re.compile(r"[\w\[\]-]+(?:\.[\w\[\]-]+)+")
+_DOTTED = re.compile(r"(?<![\w\[\]-])[\w\[\]-]+(?:\.[\w\[\]-]+)+")   # SEC4a: starts only where a run starts (linear)
 _LONG = re.compile(r"[A-Za-z0-9+/=_-]{32,}")
 
 
