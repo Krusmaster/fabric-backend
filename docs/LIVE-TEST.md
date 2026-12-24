@@ -897,3 +897,5 @@ text, and that its line breaks read as before (whether the Office 365 Outlook ac
 been tried); with `KRUSGRAPH_BIN2_OWN=1`, that a model on the gold views still shows its pictures; with
 `KRUSGRAPH_CREATE_FRESH=1` and `KRUSGRAPH_PERF1=1`, that a Create right after a review sends the counting statements
 again.
+
+ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.

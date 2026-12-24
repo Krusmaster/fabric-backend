@@ -139,9 +139,11 @@ def test_docs_have_the_first_questions_and_the_first_time_errors(client):
         assert f"<code>{kind}</code>" in docs
     assert "Workspace settings → Workspace type → Edit" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
     from fabric_backend import errors
-    assert errors.docs_url("first-time-errors").endswith("/docs#first-time-errors")
+    # ONB2 (K5): the hint links the section's own page, which works without JavaScript; /docs#first-time-errors did not
+    assert errors.docs_url("first-time-errors").endswith("/docs/get-started/first-time-errors")
+    assert client.get("/docs/get-started/first-time-errors").status_code == 200
     for kind in errors.FIRST_TIME:
-        assert errors._answer(kind, "x")["hint"].endswith("/docs#first-time-errors")
+        assert errors._answer(kind, "x")["hint"].endswith("/docs/get-started/first-time-errors")
     assert "first-time-errors" not in errors._answer("timeout", "x")["hint"]
 
 
@@ -150,7 +152,7 @@ def test_support_page_is_a_help_page_without_contributions(client):
     assert "<h1>Get help with Krusgraph</h1>" in html and "<title>Get help with Krusgraph</title>" in html
     assert "mailto:hello@krusgraph.test?subject=Help%20with%20Krusgraph" in html
     assert "<code>error</code>, <code>kind</code> and <code>hint</code>" in html and "with no guaranteed response time" in html
-    assert 'href="https://github.com/Krusmaster/fabric-backend/issues"' in html and 'href="/docs#first-time-errors"' in html
+    assert 'href="https://github.com/Krusmaster/fabric-backend/issues"' in html and 'href="/docs/get-started/first-time-errors"' in html   # ONB2 (K5)
     for kind in ("sign_in", "consent", "no_access", "capacity", "schema_not_found"):
         assert f"<code>{kind}</code>" in html, kind
     main = html.split('<main id="main"')[1].split("</main>")[0].lower()

@@ -93,13 +93,36 @@ def site_origin() -> str:
     return f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else "https://krusgraph.com"
 
 
+# ONB2: sections that have a page of their own. /docs#<anchor> reaches them only through static/docs.js, so without
+# JavaScript (or for a crawler) the reader lands on the overview; the page itself works everywhere.
+DOCS_PAGES = {"first-time-errors": "/docs/get-started/first-time-errors"}
+
+
 def docs_url(anchor: str = "") -> str:
-    """The operator's docs page (the origin of MCP_PUBLIC_URL; krusgraph.com when unset), with an anchor."""
+    """The operator's docs page (the origin of MCP_PUBLIC_URL; krusgraph.com when unset): the section's own page when
+    it has one (DOCS_PAGES), else /docs with the anchor."""
+    if anchor in DOCS_PAGES:
+        return f"{site_origin()}{DOCS_PAGES[anchor]}"
     return f"{site_origin()}/docs" + (f"#{anchor}" if anchor else "")
 
 
-def _answer(kind: str, error: str) -> dict:
-    hint = HINTS.get(kind, HINTS["unexpected"])
+# ONB2: a Conditional Access block is not a multifactor step the user can complete by signing in again. The kind stays
+# "mfa" (clients, the editor's EDITOR_HINTS, lineage and missing.py key on it); only the hint differs. Codes from
+# Microsoft Learn, "Microsoft Entra authentication and authorization error codes" (entra/identity-platform/
+# reference-error-codes, ms.date 3 February 2025, read 24 December 2026): 53000 DeviceNotCompliant, 53001
+# DeviceNotDomainJoined, 53002 ApplicationUsedIsNotAnApprovedApp, 53003 BlockedByConditionalAccess, 530032
+# BlockedByConditionalAccessOnSecurityPolicy. 50074, 50076 and 50079 are multifactor steps (50076 and 50079 name a
+# Conditional Access policy as one possible cause, but what the user does is the multifactor step), so they keep HINTS["mfa"].
+MFA_CODES = ("50076", "50079", "50074")
+CA_CODES = ("53000", "53001", "53002", "53003", "530032")
+CA_HINT = ("Your organisation's Conditional Access policy blocked this sign-in, for example because it requires a "
+           "compliant or managed device, an approved app, or does not allow this app. Signing in again does not change "
+           "that by itself: ask your Microsoft Entra administrator which Conditional Access policy applies to Krusgraph, "
+           "then sign in again in your MCP client.")
+
+
+def _answer(kind: str, error: str, hint: str | None = None) -> dict:
+    hint = hint or HINTS.get(kind, HINTS["unexpected"])
     if kind in FIRST_TIME:
         hint += f" Step by step: {docs_url('first-time-errors')}"
     return {"error": error, "kind": kind, "hint": hint}
@@ -244,7 +267,10 @@ def _aadsts(text: str) -> dict | None:
     low = text.lower()
     if code == "65001" or "consent" in low:
         return _answer("consent", "Your organisation has not consented to this app yet (Entra AADSTS65001).")
-    if code in ("50076", "50079", "50074", "53003") or "multi-factor" in low or "conditional access" in low:
+    if code in CA_CODES or (code not in MFA_CODES and "conditional access" in low and "multi-factor" not in low):
+        return _answer("mfa", f"Your organisation's Conditional Access policy blocked the token exchange (Entra AADSTS{code}).",
+                       hint=CA_HINT)
+    if code in MFA_CODES or "multi-factor" in low or "conditional access" in low:
         return _answer("mfa", f"Your organisation's sign-in policy blocked the token exchange (Entra AADSTS{code}).")
     if code in ("7000215", "7000222", "700016", "90002", "700025"):
         return _answer("server_config", f"The connector's own Entra registration was rejected (AADSTS{code}).")

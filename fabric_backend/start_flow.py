@@ -40,6 +40,8 @@ from __future__ import annotations
 
 import json
 
+from . import errors
+
 TOOL = "start"
 LATEST = "latest"   # BL47 (#104): the card's read-only "is this card still the latest?" (server._start_latest)
 PROMPT = "start"
@@ -482,14 +484,37 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
 
     if now == "workspace":
         out["say"] = "Hi! Which workspace shall we start in?"
-        if picks:
-            if meta.get("preselected"):
-                out["say"] = f"Hi! You have one workspace I can use, {meta['preselected']}. Shall we start there?"
+        listed = isinstance(options, dict) and options.get("step") == "workspace" and isinstance(options.get("items"), list)
+        no_capacity = bool(picks) and not meta.get("preselected") and all(
+            str(a.get("hint", "")).startswith("no capacity") for a in picks)
+        if listed and not options["items"]:
+            # ONB2 (K4): the list was read and is empty. Learn, Workspaces - List Workspaces (rest/api/fabric/core/
+            # workspaces/list-workspaces, read 24 December 2026): "Returns a list of workspaces the principal can access";
+            # a workspace without capacity is listed too (server.start marks it), so an empty list means no workspace role.
+            out["say"] = ("Hi! Your account sees no Fabric workspaces yet. That usually means it has no role on any "
+                          "workspace: ask a workspace admin to add you (Viewer is enough to plan, Contributor to create), "
+                          "or create a workspace on a Fabric capacity (a trial capacity is fine). Until then, try the "
+                          "synthetic shop sample.")
+            out["learn"] = errors.LEARN_TRIAL
+            actions.append(sample_button)
+            actions.append(_call("List my workspaces", "list_workspaces", {}))
+        elif no_capacity:
+            # ONB2 (K2): every listed workspace lacks a capacity, so nothing can run in any of them yet
+            out["say"] = (f"Hi! None of your workspaces is on a Fabric capacity, so nothing can run there yet. Assign "
+                          f"one (a trial capacity is fine) in {errors.WORKSPACE_TYPE_PATH}, or try the synthetic shop "
+                          "sample first.")
+            out["learn"] = errors.LEARN_REASSIGN
+            actions.append(sample_button)
             actions += picks
         else:
-            actions.append(_call("List my workspaces", "list_workspaces", {}))
+            if picks:
+                if meta.get("preselected"):
+                    out["say"] = f"Hi! You have one workspace I can use, {meta['preselected']}. Shall we start there?"
+                actions += picks
+            else:
+                actions.append(_call("List my workspaces", "list_workspaces", {}))
+            actions.append({**sample_button, **({"more": True} if picks else {})})   # SM2: into Details when you have data
         out["then"] = "Next: start with workspace set to the one the user names."
-        actions.append({**sample_button, **({"more": True} if picks else {})})   # SM2: into Details when you have data
     elif now == "source":
         out["say"] = f"Which lakehouse or warehouse in {c['workspace']} holds your tables?"
         if picks:
