@@ -520,6 +520,8 @@ def build_request(body) -> dict:
     if about:
         flags["about"] = about
     flags.update(_ids(body))
+    from . import create_guard
+    flags.update(create_guard.continue_flag(body))                 # DUP1: POL2's Continue for any caller (KRUSGRAPH_DUP1)
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
             "created": [{k: c.get(k) for k in ("type", "id", "name", "workspace", "output", "plan") if k != "plan" or isinstance(c.get(k), dict)}
@@ -5080,20 +5082,37 @@ def routes(cfg, validator=None, obo=None) -> list:
                 except Exception:  # noqa: BLE001 — recording never changes the answer
                     pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
-            if "respond-async" in request.headers.get("prefer", "").lower():
-                # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
-                from . import operations
-                fn = run_build_background if where == "build" else run
-                try:
-                    op = await run_in_threadpool(
-                        lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
-                                                 item=req.get("item_id"), output=(req.get("only") or [None])[0],
-                                                 create=req.get("create_id")))
-                    return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
-                except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
-                    log("op_start_failed", route=where, error=type(exc).__name__)
-            out, status = answered(await run_in_threadpool(work))
-            return reply(out, status, origin)
+
+            async def respond(admitted=None):
+                if "respond-async" in request.headers.get("prefer", "").lower():
+                    # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
+                    from . import operations
+                    fn = run_build_background if where == "build" else run
+                    try:
+                        op = await run_in_threadpool(
+                            lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
+                                                     item=req.get("item_id"), output=(req.get("only") or [None])[0],
+                                                     create=req.get("create_id")))
+                        if admitted is not None:
+                            admitted.started(op)
+                        return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
+                    except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
+                        log("op_start_failed", route=where, error=type(exc).__name__)
+                out, status = answered(await run_in_threadpool(work))
+                return reply(out, status, origin)
+
+            from . import create_guard
+            if not create_guard.applies(where, req):
+                return await respond()
+            from . import operations                   # DUP1: a second Create while an earlier one still runs (KRUSGRAPH_DUP1)
+            admitted = await run_in_threadpool(create_guard.admit, operations.owner_of(claims), req)
+            if admitted.answer is not None:
+                log("create_guard", route=where, outcome=admitted.answer.get("kind") or "continued")
+                return reply(admitted.answer, admitted.status, origin)
+            try:
+                return await respond(admitted)
+            finally:
+                admitted.release()
         return handler
 
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),

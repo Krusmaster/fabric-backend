@@ -1321,6 +1321,40 @@ is saved with the same parts as before. Files: `fabric_backend/prescan.py` (the 
 - **Not run against Fabric.** Faked Fabric and SQL endpoint only (`docs/LIVE-TEST.md`). The editor changed: a new package
   is needed; the manifest did not change.
 
+### 23. Round DUP1: the engine refuses a second Create while an earlier one runs (off by default)
+
+POL2 made the editor read the item's operations before Create and wait while a step of an earlier Create still runs.
+That does not cover a Create that reaches the engine another way: a second browser tab, an editor older than POL2, or a
+direct caller of `POST /workload/v1/build`. With the operator switch `KRUSGRAPH_DUP1=1` (off by default; off, every
+answer is as before) the engine makes the same check itself (`fabric_backend/create_guard.py`).
+
+- **What is checked.** A Create step: `/build` with `dry_run` false and an `item_id` (`refresh_only` and `select_tables`
+  are not a Create and are left alone; a request without `item_id` cannot be tied to an item and is not checked). The
+  item's latest Create is read from the operation store, the records `POST /workload/v1/operation {item_id}` answers. A
+  step is still running when its state is `running`, `waiting_capacity` or `pending_fabric` and it started less than
+  **two hours** ago (`WINDOW`). One step runs at most about an hour (twenty minutes of capacity waits, two Fabric
+  follows of twenty minutes each), so two hours never cuts a real step short, and a record left `running` by a stopped
+  engine does not hold the item for longer; a step without a heartbeat for 120 s is `lost` and does not hold it at all.
+- **What is refused.** Another Create (another `create_id`, or none) while a step runs, or the same output of the same
+  Create again. Nothing is sent to Fabric. The answer is HTTP 409 with `kind: earlier_create_running`, words naming the
+  step and when it started, a hint, and `earlier` (the latest Create's `create_id` and its running steps with their
+  `operation_id`). The editor shows POL2's prompt "An earlier Create may still be running" for it, with Check and
+  Continue, rather than an error card.
+- **What goes on.** The other steps of the same Create (its own `create_id`): what one Create sends side by side and
+  what POL2's Continue sends. A caller that does not know the earlier `create_id` may send `continue_create: true`: the
+  step is then taken as part of the earlier Create; when its output is the one still running, nothing is sent and the
+  answer (HTTP 202) is that step's operation (`continued`, `operation_id`), to be read with `POST /workload/v1/operation`.
+- **Two requests at the same moment.** The check and a claim on the item are made under one lock per sign-in and item;
+  the claim stays until the step's operation is recorded (background) or answered (synchronous). Of two requests, one
+  goes on.
+- **Not covered.** Several engine replicas: the store is shared, but the moment between check and record is not locked
+  across replicas, so two requests landing on two replicas at the same moment can both go on. Two different people
+  creating the same item: operations are kept per sign-in. The MCP create tools (`create_backend` and the others): they
+  do not go through `/build` and know no Krusgraph item; their own `check` reads a started create.
+- **Tests.** `tests/test_dup1_create_guard.py` (switch off, a running step refused with nothing sent, an ended step,
+  a step past the window, Continue and `continue_create`, two requests at the same moment) and `dup1EngineGuard.test.tsx`
+  (the editor with the engine mocked). Not run in Fabric (`docs/LIVE-TEST.md`).
+
 ## Save to lakehouse Files
 
 Round WB14 (issue #108; Gustav's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file
