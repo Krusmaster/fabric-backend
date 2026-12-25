@@ -1166,6 +1166,9 @@ def ontology_state(name: str, items) -> dict:
     mine = [g for g in graphs if name.lower() in str(g.get("displayName") or "").lower()]
     from . import ontology_honest as _ontology_honest
     honest = _ontology_honest.on()           # ONTO2 (KRUSGRAPH_ONTOLOGY_HONEST_CHECK): off, the default, the answers below are as before
+    if honest:                               # ONTO5: the whole name, or the name and a known ending; not a part of a longer name
+        from . import ontology_graph_name as _graph_name
+        mine = [g for g in mine if _graph_name.is_graph_of(name, g.get("displayName"))]
     if mine and honest:
         return _ontology_honest.name_only(mine[0].get("displayName"), limit)
     if mine:
