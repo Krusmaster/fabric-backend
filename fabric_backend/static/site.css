@@ -1417,7 +1417,8 @@ body.nav-open .kgc-launch{visibility:hidden}
 .docs-otp{display:none}
 .docs-otp-h{margin:0 0 6px;font-weight:600;font-size:14px}
 .docs-otp ul{list-style:none;margin:0;padding:0;font-size:14px}
-.docs-otp a{color:var(--muted);text-decoration:none}
+/* A11Y1 (25 December 2026): each link is a block at least 24 px high (WCAG 2.2, 2.5.8 target size); one-line links were 19 px, stacked */
+.docs-otp a{display:block;padding:2px 0;color:var(--muted);text-decoration:none}
 .docs-otp a:hover{color:var(--coral-ink);text-decoration:underline}
 @media (min-width:960px){
   .docs-layout{grid-template-columns:230px minmax(0,1fr);gap:32px}
