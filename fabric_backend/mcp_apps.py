@@ -295,7 +295,8 @@ def card_html() -> str:
     pic = pictures.html_parts()
     from . import mcp_apps_next as nxt                       # n218: next steps as buttons, every key and link's state
     from .mcp_apps_size import SIZE_JS                   # WB13 (#89): the content's height, every card
-    return (_HTML.replace("__SIZE_JS__", SIZE_JS).replace("__ALLOWED__", allowed).replace("__PROTOCOL__", PROTOCOL_VERSION)
+    from . import plain_states                           # WORD2: the card's label for the state, read at start
+    return plain_states.card(_HTML.replace("__SIZE_JS__", SIZE_JS).replace("__ALLOWED__", allowed).replace("__PROTOCOL__", PROTOCOL_VERSION)
             .replace("__STEP_LABEL__", json.dumps({t: STEP_LABEL[t] for t in NEXT_STEP_TOOLS}, separators=(",", ":"))).replace("__PICTURES__", pic["section"])
             .replace("__READ_JS__", READ_JS + CALL_JS + RESULT_JS + nxt.js() + mcp_apps_build.actions_js() + pic["js"])
             .replace("__MASCOT_CSS__", mascots.CSS).replace("__RESULT_CSS__", RESULT_CSS + nxt.NEXT_CSS + mcp_apps_build.ACTIONS_CSS + pic["css"]).replace("__MASCOT_TOGGLE__", mascots.TOGGLE)

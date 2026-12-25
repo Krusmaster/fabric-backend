@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from . import plain_states as _plain_states          # WORD2: the shown word of a proposal; the field value stays
+
 PACKS = Path(__file__).parent / "packs"
 RULE = "SAP pack"
 BLANK_RULES = (RULE, "SAP DDIC")          # SR2: rules whose links read SAP's blank as no reference (the pack, the dictionary)
@@ -915,7 +917,7 @@ def verification(validation: dict, where: str, when: str, pack: str = "sap") -> 
                          "why": "listed only, not applied" if r.get("apply") is False else "not in the answer (raise max_items, or the columns were missing)"})
     counts = {k: sum(1 for x in rows if x["proposal"] == k) for k in ("verified", "review", "no evidence", "not checked")}
     return {"where": where, "when": when, "counts": counts, "relationships": rows,
-            "summary": ", ".join(f"{v} {k}" for k, v in counts.items()),
+            "summary": ", ".join(f"{v} {_plain_states.proposal(k)}" for k, v in counts.items()),
             "note": "Proposals from counts, not proof of meaning: a relationship that held on one system can fail on another. "
                     "Record only runs on systems you may describe, and describe them without naming a company."}
 
@@ -968,6 +970,6 @@ def verification_markdown(report: dict) -> str:
     order = {"review": 0, "verified": 1, "no evidence": 2, "not checked": 3}
     for x in sorted(report["relationships"], key=lambda x: (order[x["proposal"]], x["module"], x["source"])):
         ev = x.get("evidence", {})
-        out.append(f"| {x['proposal']} | {x['source']}.{'+'.join(x['source_cols'])} → {x['target']} | {x['kind']} | "
+        out.append(f"| {_plain_states.proposal(x['proposal'])} | {x['source']}.{'+'.join(x['source_cols'])} → {x['target']} | {x['kind']} | "
                    f"{ev.get('rows_with_value', '')} | {ev.get('orphans', '')} | {ev.get('several', '')} | {x['why'].replace('|', '/')} |")
     return "\n".join(out) + "\n"
