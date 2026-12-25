@@ -24,7 +24,7 @@ from fabric_backend import verify_build as vb
 TESTS = Path(__file__).resolve().parent
 OFF = json.loads((TESTS / "fixtures" / "onto2" / "verify_off.json").read_text(encoding="utf-8"))
 SWITCH = "KRUSGRAPH_ONTOLOGY_HONEST_CHECK"
-PLAIN = "KRUSGRAPH_PLAIN_STATES"            # round WORD2's setting; it may not be in this tree yet
+PLAIN = "KRUSGRAPH_PLAIN_STATES"            # round WORD2's setting: shown words only
 
 SAME = {"differences": [], "checked": {"entity_types": 7, "relationship_types": 6}}
 CHANGED = {"differences": [{"what": "key", "said": "Entity type Orders has the key order_id in the dry run and none in Fabric."}],
@@ -189,8 +189,8 @@ def test_with_word2s_plain_states_on_too_the_counts_still_add_up(monkeypatch, ho
     out = _shown()["answer"]
     _adds_up(out)
     assert out["counts"] == {"verified": 1, "differs": 1, "not_checked": 3, "items": 5}
-    word2 = hasattr(switches, "plain_states")
-    assert out["summary"] == ("5 items: 1 matches the dry run, 1 differs, 3 not checked." if word2 else "5 items: 1 verified, 1 differs, 3 not checked.")
+    assert switches.plain_states() and out["summary"] == "5 items: 1 matches the dry run, 1 differs, 3 not checked."
+    assert out["lines"][0]["said"].startswith("shop_model (semantic model): matches the dry run. ")
     for ln in out["lines"][1:4]:
         assert ln["said"].split(": ", 1)[1].startswith("not checked. ") and "matches the dry run" not in ln["said"]
     monkeypatch.delenv(SWITCH)

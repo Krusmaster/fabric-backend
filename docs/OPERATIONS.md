@@ -263,6 +263,15 @@ read or counted) and shows the suggested data products first; off, the route `/w
 editor is as before. What it reads and stores: `docs/WORKLOAD-DEV.md` section 22. The server logs one line per pass
 (event `prescan_pass`: counts and seconds, no names).
 
+**The read-back's states in plain words (WORD2, off by default).** With `KRUSGRAPH_PLAIN_STATES=1` the text a person
+reads from `verify_build` says "matches the dry run" for an item and "agrees with the rows" for a figure, where it says
+"verified" today: the summary, each item's line, the cards' labels and head ("All match the dry run", "Matches the dry
+run"), the line a card leaves for the chat, and three more sentences that used the word (`apply_change`, the
+cross-schema rule X3, the SAP pack's proposal table). No field changes: `state` is still `verified`, `counts.verified`
+still counts it, and `check = 'proven'` in the health table is untouched. Off, every answer and card is byte for byte
+as before. Read at every call for the answers and at start for the cards' labels, so restart after changing it
+(`fabric_backend/plain_states.py`). The Fabric workload's read-back view has its own fixed label and does not follow it.
+
 **Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
 customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
 `last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is

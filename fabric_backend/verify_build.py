@@ -46,6 +46,8 @@ from __future__ import annotations
 import json
 import re
 
+from .plain_states import word          # WORD2: the shown word for a state; the state itself unless KRUSGRAPH_PLAIN_STATES is on
+
 VERIFIED, DIFFERS, NOT_CHECKED = "verified", "differs", "not checked"
 STATES = (VERIFIED, DIFFERS, NOT_CHECKED)
 LABEL = ("A check by rules, not a review by AI: Krusgraph read back what is in Fabric and compared it with the dry run, "
@@ -1259,7 +1261,7 @@ def shortcut_line(expected: dict, actual: dict | None = None, not_checked: str |
     elif cmp["differences"]:
         ln["said"] = f"{name} (schema shortcut): {DIFFERS}. " + " ".join(d["said"] for d in cmp["differences"])
     else:
-        ln["said"] = f"{name} (schema shortcut): {VERIFIED}. Present, pointing at {where} as the dry run said."
+        ln["said"] = f"{name} (schema shortcut): {word(VERIFIED)}. Present, pointing at {where} as the dry run said."
     return ln
 
 
@@ -1277,7 +1279,7 @@ def line(kind: str, name: str, definition: dict | None = None, not_checked: str 
          doubles: list[dict] | None = None, state_check: dict | None = None, notes: list[str] | None = None) -> dict:
     """One result line for one item. `definition` is a compare_* answer; `not_checked` the reason the definition could
     not be compared (not found, not readable, time)."""
-    word = WORD_OF.get(kind, kind)
+    kind_word = WORD_OF.get(kind, kind)
     out = {"item": name, "kind": kind, "type": TYPE_OF.get(kind, kind)}
     parts, states = [], []
     if not_checked:
@@ -1300,7 +1302,7 @@ def line(kind: str, name: str, definition: dict | None = None, not_checked: str 
         states += [f["state"] for f in figs]
         c = {s: sum(1 for f in figs if f["state"] == s) for s in STATES}
         shown = ", ".join(f"{f['kpi']} = {_fmt(f['source_rows'])}" for f in figs if "source_rows" in f)
-        parts.append("Figures: " + ", ".join(f"{c[s]} {s}" for s in STATES if c[s]) + (f" (from the rows: {shown})" if shown else "") + "."
+        parts.append("Figures: " + ", ".join(f"{c[s]} {word(s, 'figure', c[s])}" for s in STATES if c[s]) + (f" (from the rows: {shown})" if shown else "") + "."
                      + "".join(" " + f["said"] for f in figs if f["state"] == DIFFERS))
     if doubles:
         out["doubled_totals"] = doubles
@@ -1322,9 +1324,9 @@ def line(kind: str, name: str, definition: dict | None = None, not_checked: str 
         # the dry run's, but an item whose every difference comes from an earlier Krusgraph is said to be one, apart
         # from a real difference, with the one action that mends it; the differences are all still listed
         out["earlier_version"] = True
-        out["said"] = f"{name} ({word}): {out['state']}, {EARLIER_VERSION_SHORT}. " + " ".join(parts)
+        out["said"] = f"{name} ({kind_word}): {out['state']}, {EARLIER_VERSION_SHORT}. " + " ".join(parts)
     else:
-        out["said"] = f"{name} ({word}): {out['state']}. " + " ".join(parts)
+        out["said"] = f"{name} ({kind_word}): {word(out['state'])}. " + " ".join(parts)
     return out
 
 
@@ -1368,12 +1370,12 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
     # `counts` they stay among "differs" (their state) and are also counted under "earlier_version"
     earlier = sum(1 for ln in lines if ln.get("earlier_version"))
     real = counts["differs"] - earlier
-    summary = (f"{n} item{'' if n == 1 else 's'}: {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
+    summary = (f"{n} item{'' if n == 1 else 's'}: {counts['verified']} {word(VERIFIED, 'item', counts['verified'])}, {real} differ{'s' if real == 1 else ''}, "
                + (f"{earlier} built by an earlier version, " if earlier else "")
                + f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
     if figs:
         fc = {s: sum(1 for f in figs if f["state"] == s) for s in STATES}
-        summary += f" Figures: {fc[VERIFIED]} verified, {fc[DIFFERS]} differ{'s' if fc[DIFFERS] == 1 else ''}, {fc[NOT_CHECKED]} not checked."
+        summary += f" Figures: {fc[VERIFIED]} {word(VERIFIED, 'figure', fc[VERIFIED])}, {fc[DIFFERS]} differ{'s' if fc[DIFFERS] == 1 else ''}, {fc[NOT_CHECKED]} not checked."
     out = {"label": LABEL, "summary": summary, "counts": {**counts, **({"earlier_version": earlier} if earlier else {}), "items": n}, "lines": lines,
            "result_lines": [ln["said"] for ln in lines], "fixes": fixes, "sql": sql,
            "compared_with": expected_note or EXPECTED_FROM, "writes": "nothing: every call is a read",

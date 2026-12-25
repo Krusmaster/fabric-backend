@@ -88,7 +88,8 @@ def card_html() -> str:
     from . import mcp_apps_pictures as pictures           # WB13 (#71): the small map, the review card's drawing
     from .mcp_apps_size import SIZE_JS                   # WB13 (#89)
     pic = pictures.html_parts()
-    return (_HTML.replace("__SIZE_JS__", SIZE_JS).replace("__PROTOCOL__", mcp_apps.PROTOCOL_VERSION)
+    from . import plain_states                           # WORD2: the card's label for the state, read at start
+    return plain_states.card(_HTML.replace("__SIZE_JS__", SIZE_JS).replace("__PROTOCOL__", mcp_apps.PROTOCOL_VERSION)
             .replace("__ALLOWED__", json.dumps(ALLOWED, separators=(",", ":"))).replace("__PICTURES__", pic["section"])
             .replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.CALL_JS + mcp_apps.RESULT_JS + nxt.js() + pic["js"])
             .replace("__MASCOT_CSS__", mascots.CSS).replace("__RESULT_CSS__", mcp_apps.RESULT_CSS + nxt.NEXT_CSS + pic["css"] + START_CSS)
