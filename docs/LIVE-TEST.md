@@ -923,6 +923,8 @@ ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft E
 
 START3 (24 December 2026, unit-tested only): not run against Fabric. The corrected note in the start tool's sample (step check) is read from the code and from the seed rows in SQLite; that `plan_backend` on a lakehouse applies `orders.ship_to_id -> addresses` by rule R5 has not been read again in a live tenant in this round.
 
+SEO1 (25 December 2026, unit-tested only): meta descriptions of the docs pages and eleven more links in `/llms.txt`. Site text only: no tool answer changes and nothing was run in Fabric. Not confirmed on the deployed service: the descriptions as krusgraph.com serves them after a deploy, and what a search engine shows for them.
+
 A11Y1 (25 December 2026, tested locally only): one rule in `site.css` (the docs pages' "On this page" links are 24 px high or more) and an accessibility audit of eleven pages (`docs/ACCESSIBILITY.md`). No answer changed, so nothing new to run in Fabric. Not confirmed on the deployed service: the same checks against krusgraph.com itself, and `/app` behind its sign-in, which the local audit could not open.
 
 ONTO2 (25 December 2026, unit-tested only; `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`): not run in Fabric. To confirm in a live
