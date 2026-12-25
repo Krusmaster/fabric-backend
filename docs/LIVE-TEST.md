@@ -945,6 +945,8 @@ FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing
 
 SITEIMG1 (24 December 2026, unit-tested only): five docs sketches (`/docs/concepts/worked-example`, "What is an MCP server for Microsoft Fabric?", "Architecture"). Nothing was run in Fabric: the numbers in the worked example's sketches are recomputed from `fabric_backend/seed.py` in SQLite (`tests/test_siteimg1_figures.py`). Not confirmed on the deployed service: that `/mcp/read` and `/app`, the first drawn in the architecture sketch and the second named there as the Krusgraph app, answer on krusgraph.com (`docs/MCP-REGISTRY.md` says `/mcp/read` answered 404 there on 24 December 2026), and how the sketches look in a browser with Segoe UI (they were rendered with Chromium's fallback fonts).
 
+ICON1 (25 December 2026, unit-tested only): the sketches "How Krusgraph runs" and "What MCP is" redrawn in `site.css` colours with Microsoft's Fabric item icons beside Lakehouse, Warehouse and SQL database (`tests/test_icon1.py`). Nothing was run in Fabric and no tool changed. Not confirmed on the deployed service: that the two docs pages show the new files after a deploy (a browser may hold the old picture until its cache expires), and how the sketches look in a browser other than Chromium, which is the only one they were opened in.
+
 WORD2 (25 December 2026, unit-tested only): `KRUSGRAPH_PLAIN_STATES=1` changes shown words in `verify_build`'s answer and
 on its cards ("matches the dry run", "agrees with the rows"); no state, count or field changes. Not run in Fabric and not
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.

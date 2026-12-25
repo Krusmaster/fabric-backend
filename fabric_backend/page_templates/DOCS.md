@@ -6007,7 +6007,8 @@ The same three ways in, with the address each one reaches, who signs in, and wha
   counting queries.
 - **Your Microsoft Fabric.** The engine reaches it as you: the SQL endpoint for names, types and counting queries, and
   Fabric's REST APIs to create the items you asked for, after your yes. Your tables stay where they are, in a
-  lakehouse, a warehouse or a SQL database.
+  lakehouse, a warehouse or a SQL database. The Fabric item icons in the sketch are Microsoft's, shown unchanged
+  beside the names Lakehouse, Warehouse and SQL database.
 - **Microsoft Entra ID.** You sign in with your Microsoft work account. The permissions are delegated only, so every
   call runs as you, with your own Fabric rights. An administrator approves the app once and can revoke it.
 - **Not kept.** No table contents are stored. Names, counts, sample rows and query results pass through to your MCP
@@ -6782,7 +6783,8 @@ server:** each tool has a name, a description and typed inputs; four of {{PRODUC
 `plan_backend`, `validate_plan` and `create_semantic_model`. At `/mcp` a creating tool answers with a dry run first;
 `/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself), with no
 creating tools and no row values. **Your own sign-in:** each call runs with your Microsoft sign-in and your
-permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database.
+permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database. The Fabric item icons in
+the sketch are Microsoft's, shown unchanged beside the names Lakehouse, Warehouse and SQL database.
 <!-- /figure -->
 
 An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:

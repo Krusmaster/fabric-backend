@@ -128,7 +128,10 @@ package's `svg/` folder: `lakehouse_48_item.svg`, `data_warehouse_48_item.svg`, 
 `notebook_48_item.svg`, `pipeline_48_item.svg`, `semantic_model_48_item.svg`, `report_48_item.svg`,
 `data_agent_48_item.svg` and `ontology_48_item.svg`. `manifest.json` in that folder names each file with its SHA-256
 and the item name shown beside it, and `README.md` there quotes the terms. They are shown unchanged, only scaled evenly,
-each with its item name beside it, on that docs page and nowhere else. **These files are not under this repository's MIT
+each with its item name beside it, in documentation only: in that diagram, and (round ICON1) three of them, Lakehouse,
+Warehouse and SQL database, in the docs sketches `fabric_backend/static/hosted-architecture.svg` and
+`fabric_backend/static/mcp-call.svg` (and their portrait versions), which hold a copy of each icon's markup, unchanged.
+**These files, and the copies of their markup in those four sketches, are not under this repository's MIT
 licence.** The package's `package.json` says MIT, but the tarball holds no licence file, so the terms relied on are
 Microsoft Learn's, *Microsoft Fabric product, experience, and item icons*
 (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these icons in architectural
