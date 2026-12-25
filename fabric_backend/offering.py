@@ -445,7 +445,7 @@ def compare_html() -> str:
     head = "".join(f'<th scope="col" class="cmp-{w["colour"]}"><a href="{val(w, "docs")}">{_e(w["name"])}</a></th>' for w in WAYS)
     body = "".join(f'<tr><th scope="row">{_e(label)}</th>' + "".join(f"<td>{_cell(w, key)}</td>" for w in WAYS) + "</tr>"
                    for key, label in TABLE_ROWS)
-    return (f'<div class="table-wrap choose-table" tabindex="0" role="region" aria-labelledby="compare-h"><table>'
+    return (f'<div class="table-wrap choose-table" tabindex="0" role="region" aria-label="Table: the four products side by side"><table>'
             f'<thead><tr><th scope="col"><span class="visually-hidden">Question</span></th>{head}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
 
@@ -536,7 +536,7 @@ def alternatives_html() -> str:
     rows = "".join(f'<tr><th scope="row">{_e(n)}</th><td>{_e(d)}</td><td>{_e(a)}</td></tr>' for n, d, a in ALTERNATIVES)
     return (f'<section class="wrap choose-alternatives" id="{ALTERNATIVES_ID}" aria-labelledby="{ALTERNATIVES_ID}-h">'
             f'<h2 id="{ALTERNATIVES_ID}-h">{_e(ALTERNATIVES_H)}</h2><p class="intro">{_e(ALTERNATIVES_INTRO)}</p>'
-            f'<div class="table-wrap" tabindex="0" role="region" aria-labelledby="{ALTERNATIVES_ID}-h"><table>'
+            f'<div class="table-wrap" tabindex="0" role="region" aria-label="Table: {_e(ALTERNATIVES_H)}"><table>'
             '<thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">What Krusgraph adds</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>'
             '<p class="muted tiny">Krusgraph is independent and not made by Microsoft; the names are used descriptively. '

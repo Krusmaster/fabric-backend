@@ -611,7 +611,7 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 @media (min-width:900px){.cg-step-pic{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
 .cg-step-text{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;min-width:0}
 .cg-step-text .step-n{margin:0;width:36px;height:36px;font-size:17px;background:var(--coral-soft);color:var(--coral-ink)}
-.cg-step-h{margin:4px 0 6px;font-size:19px}
+.cg-step-h{margin:4px 0 6px;font-size:19px;line-height:inherit}
 .cg-step-body p{margin:0 0 8px}
 .cg-step-body .copy-row{margin:4px 0 10px}
 .cg-see{background:var(--sage-soft);border-radius:var(--radius-s);padding:8px 12px;font-size:15px}
@@ -750,7 +750,7 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .start-paths .path-card:hover{border-color:var(--line-strong)}
 .path-go{font-weight:700;color:var(--coral-ink)}
 .copy-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.copy-row pre{margin:0;flex:1 1 260px;min-width:0;overflow-x:auto}
+.copy-row pre{margin:0;flex:1 1 260px;min-width:0;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}   /* A11Y2: a long address wraps on a phone instead of scrolling sideways out of the keyboard's reach; the hero's row below stays on one line and is focusable */
 .plain-list{margin:0 0 8px;padding-left:18px;line-height:1.6}
 /* use cases: the three tasks first, the industry details behind a disclosure */
 .uc-tasks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}

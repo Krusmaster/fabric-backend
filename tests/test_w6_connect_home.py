@@ -44,7 +44,7 @@ def test_the_home_hero_shows_the_same_address_as_start_with_a_copy_button(client
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     home, start = client.get("/").text, client.get("/start").text
     row = _hero_address(home)
-    shown = re.search(r'<div class="copy-row"><pre tabindex="0" aria-label="Connector address"><code id="connect-url">([^<]+)</code></pre>'
+    shown = re.search(r'<div class="copy-row"><pre tabindex="0" role="group" aria-label="Connector address"><code id="connect-url">([^<]+)</code></pre>'
                       r'<button type="button" class="btn ghost small" data-copy="#connect-url">Copy</button></div>', row)
     assert shown, row
     expected = "https://krusgraph.test/mcp/connect" if registration else "https://krusgraph.test/mcp"
