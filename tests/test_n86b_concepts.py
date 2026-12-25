@@ -25,6 +25,7 @@ HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/con
                 "/docs/concepts/in-a-move-to-microsoft-fabric",   # DX1
                 "/docs/concepts/krusgraph-for-migration",         # MIGDOCS1
                 "/docs/concepts/sap-on-fabric", "/docs/concepts/sap-business-rules",   # SR1
+                "/docs/concepts/sap-worked-example",              # CASE2
                 "/docs/concepts/business-process-solutions-and-krusgraph",
                 "/docs/concepts/monitor-erp-and-krusgraph",
                "/docs/concepts/intent-driven-design",   # DOC-BPS, DOC-MON, DOC-ID

@@ -678,6 +678,10 @@ Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls not
 
 Docs only: the page at `/docs/concepts/worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic shop of `fabric_backend/seed.py`, with the SQL run on SQLite (`tests/test_case1_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `validate_plan` and the dry run of `create_semantic_model` on a lakehouse seeded with the same rows, so whether a SQL analytics endpoint gives the same counts, the same R5 link for `orders.ship_to_id` and the same dry-run summary (6 active relationships, 1 inactive, 14 definition files) has not been compared.
 
+## The docs page "A worked example on SAP tables" (CASE2, 25 December 2026)
+
+Docs only: the page at `/docs/concepts/sap-worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic SAP-shaped tables of `fabric_backend/sap_demo.py`, with the SQL run on SQLite (`tests/test_case2_sap_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `sap_pack_draft` and `validate_plan` on a lakehouse loaded with the same rows, and the page's four SQL statements on a SQL analytics endpoint. Not run on an SAP system or an SAP extract: the sample's rows are written from the pack, so the page shows how the tools answer on SAP-shaped tables, not that the pack is right about SAP.
+
 ## Three docs pages from users' questions (DOCS3, 25 December 2026)
 
 Docs only: the pages at `/docs/answers/bridge-table-many-to-many`, `/docs/answers/merge-gives-duplicates` and `/docs/answers/total-is-not-the-sum-of-the-rows` call nothing in Fabric and change no tool's answer. Their figures are the answers of the SQL on each page and of the code on the synthetic shop of `fabric_backend/seed.py` (and, for one key that is not unique, `fabric_backend/shop_faults.py`), run on SQLite (`tests/test_docs3_forum_pages.py` recomputes them). Not run in Fabric, Power BI or Power Query for these pages: the same SQL on a SQL analytics endpoint, a merge in Power Query on the same rows, a Direct Lake model with a bridge table and a filter in both directions, and the visual in which every category row would show all 60 orders (stated from Learn's rule for filter direction, and said on the page not to have been run). What the pages say about Power BI, Power Query and Direct Lake is from Microsoft Learn as read on 25 December 2026.
@@ -933,6 +937,8 @@ Graph), and what it is named (the check looks for the types GraphModel and Graph
 graph's name; both come from earlier rounds, not from a live read in this one); and that an ontology without a graph
 answers questions through its bindings, as Learn says. No call that reads which entity types a graph holds was found on
 Learn, so the graph check stays a read of the item list.
+
+SLASH1 and ONTO4 (25 December 2026, unit-tested only): not run against the deployed site or in Fabric. SLASH1 is tested with the app in the test client; not confirmed on krusgraph.com: that `/docs/` answers 301 to `/docs` there (a proxy in front could answer first). ONTO4 (`KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`) changes a fix's words only; not confirmed in a live tenant: that Home > Manage > Graph is where the ontology item shows its graph, as Learn says.
 
 FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
 `checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
