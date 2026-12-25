@@ -154,27 +154,19 @@ def short_answer(md: str) -> str:
     return _plain(para.strip()[len(SHORT):])
 
 
-DESCRIPTION_MAX = 220          # pages.py falls back to the generic docs description above this length
+DESCRIPTION_MAX = 160          # SEO1: what a search result shows (page_meta.LIMIT); it was 220, the old fallback length
 
 
 def description(md: str) -> str:
     """DISC: the meta description of a question page, from its "Short answer" (the generic docs description said
-    nothing about the question). The whole short answer when it fits, else its sentences up to the limit, else its words
-    with an ellipsis. "" when the page has no short answer."""
+    nothing about the question). The whole short answer when it fits, else cut by page_meta.fit. "" when the page has
+    no short answer."""
     text = short_answer(md)
     if not text:
         return ""
     text = text[0].upper() + text[1:]
-    if len(text) <= DESCRIPTION_MAX:
-        return text
-    out = ""
-    for sentence in re.split(r"(?<=[.!?])\s+", text):
-        if len(out) + len(sentence) + 1 > DESCRIPTION_MAX:
-            break
-        out = (out + " " + sentence).strip()
-    if out:
-        return out
-    return text[:DESCRIPTION_MAX - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    from . import page_meta                                               # SEO1: one rule for every docs page's description
+    return page_meta.fit(text, DESCRIPTION_MAX)
 
 
 def json_ld(page: dict, origin: str, product: str) -> str:

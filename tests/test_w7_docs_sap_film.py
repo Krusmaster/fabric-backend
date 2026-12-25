@@ -35,7 +35,8 @@ def test_the_sap_docs_page_is_where_the_menu_says():
 def test_the_film_is_on_the_docs_sap_page_under_its_heading(client):
     html = client.get(SAP_DOCS).text
     assert html.count("<video") == 1
-    assert html.index('<h1 id="sap-on-fabric">') < html.index('id="sap-film"') < html.index("SAP tables do not follow general naming rules")
+    body = html.split("</head>", 1)[1]            # SEO1: the page's description now starts with the same words, in the head
+    assert body.index('<h1 id="sap-on-fabric">') < body.index('id="sap-film"') < body.index("SAP tables do not follow general naming rules")
     film = _film(html)
     assert '<a href="/sap">the SAP page</a>' in film
     for said in ("shown on our SAP-shaped example, not data from an SAP system", "Voice: AI-generated.",
