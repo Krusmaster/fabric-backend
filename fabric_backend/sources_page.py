@@ -333,8 +333,8 @@ def tables_html(key: str) -> str:
             f'<details class="src-mod" data-kgc-avoid{" open" if i == 0 else ""}><summary><span class="src-mod-t">{e(mod["title"])}</span> '
             f'<span class="pill">{len(mod["tables"])} tables</span></summary>'
             + _wrap(("Table", "In plain words", "Level", "Key"), rows, "Tables of " + mod["module"], avoid=False)
-            + (f'<h4>Main links ({len(mod["relationships"])} applied)</h4><ul class="src-rels">{rels}</ul>' if rels else "")
-            + (f'<h4>Traps</h4><ul class="src-traps">{traps}</ul>' if traps else "")
+            + (f'<h3>Main links ({len(mod["relationships"])} applied)</h3><ul class="src-rels">{rels}</ul>' if rels else "")
+            + (f'<h3>Traps</h3><ul class="src-traps">{traps}</ul>' if traps else "")
             + "</details>")
     return "".join(out)
 
@@ -963,7 +963,7 @@ def status_rows(key: str) -> list[dict]:
 def status_html(key: str) -> str:
     rows = [[e(r["part"]), f'<span class="pill src-st-{e(r["state"])}">{e(STATES[r["state"]])}</span>', r["detail"]]
             for r in status_rows(key)]
-    return _wrap(("Part", "State", "What the code shows"), rows, "What is built and what is missing")
+    return _wrap(("Part", "State", "What the code shows"), rows, "Table: what is built and what is missing")
 
 
 def status_links_html() -> str:
@@ -990,7 +990,7 @@ html[data-mascots="off"] .src-fig{display:none}
 .src-mod{border:1px solid var(--line);border-radius:var(--radius-s);background:var(--card);padding:10px 14px;margin:0 0 10px}
 .src-mod summary{font-weight:700;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .src-mod-t{flex:1 1 220px;min-width:0}
-.src-mod h4{margin:14px 0 6px}
+.src-mod h3{margin:14px 0 6px;font-size:1em;line-height:inherit}
 .src-honest-box{border-left:4px solid var(--sage, var(--line))}
 .src-honest-box p{margin:0}
 .src-ctas{display:flex;flex-wrap:wrap;gap:12px}

@@ -85,7 +85,7 @@ def test_every_system_page_opens_with_the_table_and_it_is_wrapped_to_step_aside(
         assert '<h2 id="src-status-h">What is built and what is missing</h2>' in main, key
         sec = _section(text)
         assert sec.count('<div class="table-wrap src-stack" data-kgc-avoid role="region" '
-                         'aria-label="What is built and what is missing">') == 1, key      # as _wrap does (SRC2)
+                         'aria-label="Table: what is built and what is missing">') == 1, key      # as _wrap does (SRC2)
         assert tuple(_cells(text)) == PARTS, key
         for _part, (state, _detail) in _cells(text).items():
             assert state in sp.STATES.values(), (key, state)

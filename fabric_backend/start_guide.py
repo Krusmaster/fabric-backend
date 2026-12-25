@@ -123,12 +123,13 @@ def _code(text: str, label: str, cid: str = "") -> str:
             f'{_copy(text, label)}</div>')
 
 
-def _step(n: int, title: str, body: str, see: str, shot: str = "", sid: str = "") -> str:
+def _step(n: int, title: str, body: str, see: str, shot: str = "", sid: str = "", level: int = 4) -> str:
+    """`level` is the step heading's: 4 under /start's h3 panels, 3 under /mcp/connect's h2 panels (A11Y2)."""
     idattr = f' id="{sid}"' if sid else ""
     pic = _img(shot) if shot else ""
     return (f'<li class="cg-step{" cg-step-pic" if shot else ""}"{idattr}><div class="cg-step-text">'
             f'<span class="step-n coral" aria-hidden="true">{n}</span><div class="cg-step-body">'
-            f'<h4 class="cg-step-h"><span class="visually-hidden">Step {n}: </span>{title}</h4>{body}'
+            f'<h{level} class="cg-step-h"><span class="visually-hidden">Step {n}: </span>{title}</h{level}>{body}'
             f'<p class="cg-see"><strong>You should see:</strong> {see}</p></div></div>{pic}</li>')
 
 

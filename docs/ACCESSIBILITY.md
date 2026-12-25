@@ -107,9 +107,9 @@ signed in, and the pages behind the sign-in need a work account.
 | Finding | Where | Why not in this round |
 | --- | --- | --- |
 | A film's heading is an `h3` directly under the page's `h1` (axe-core's `heading-order`, a best practice, not a WCAG rule) | seven docs pages, among them "The short version" and "Use with Lovable" (`pages.docs_film_html`, `mig_film_html`, `guide_film_html`) | the level depends on where the film sits in the text, and three tests pin the `h3`; not among the audited pages |
-| "Main links" is an `h4` under an `h2` | `/sources/salesforce`, `/sources/dynamics365`, `/sources/sap` (`sources_page.py`) | not among the audited pages |
-| A section and the table inside it are landmarks with one name (`landmark-unique`, a best practice) | `/choose`, the four `/sources/…` pages | not among the audited pages |
-| The connector address on the home page is a `pre` with an `aria-label` and no role (axe-core cannot decide `aria-prohibited-attr`) | `home.html` | a test pins the markup; a screen reader test would say whether the name is read |
+| "Main links" is an `h4` under an `h2` | `/sources/salesforce`, `/sources/dynamics365`, `/sources/sap` (`sources_page.py`) | not among the audited pages. Fixed in A11Y2 (below) |
+| A section and the table inside it are landmarks with one name (`landmark-unique`, a best practice) | `/choose`, the four `/sources/…` pages | not among the audited pages. Fixed in A11Y2 (below) |
+| The connector address on the home page is a `pre` with an `aria-label` and no role (axe-core cannot decide `aria-prohibited-attr`) | `home.html` | a test pins the markup; a screen reader test would say whether the name is read. Fixed in A11Y2 (below): the `pre` has `role="group"` |
 | The check that runs with every change does not include the WCAG 2.2 AA rules | `tests/a11y1_site_axe.js`, `TAGS` | adding `wcag22aa` there passes today, but `/accessibility` describes that check as WCAG 2.0 and 2.1, and that page is the maintainer's |
 | Two link names with two addresses each | the footer and the docs menu | the footer is the maintainer's |
 
@@ -128,6 +128,59 @@ The statement was not changed in this round. Where it and the audit differ:
 
 Not done in this round either: a test with a screen reader, a magnifier or voice control; the films' audio description;
 contrast of text drawn inside pictures other than the three sketches.
+
+## The second audit of 25 December 2026
+
+Round A11Y2 ran axe-core 4.14.1 (in a scratch folder, for the audit) on `/`, `/check`, `/pricing`, `/trust`,
+`/use-cases`, `/blog`, `/start`, `/mcp/connect`, `/docs`, "A worked example", "How relationships are inferred", the
+answers page `why-is-my-power-bi-total-doubled` and "One plan, five Fabric pieces", and then on every address of the
+sitemap and `/mcp/connect`: 174 addresses. Each was opened three ways: light at 1280 px, dark at 1280 px (the system's
+colour scheme and the theme button's `data-theme` on `<html>`, both) and light at 390 px. The site ran with client
+registration on, as production does: `/mcp/connect` exists only then, and the connector address on `/start` is longer.
+The check with every change (`tests/test_a11y1_axe.py`) runs with it off, which is how the first finding got past it.
+
+| | Before | After A11Y2 |
+| --- | --- | --- |
+| The 13 pages, 39 scans, WCAG 2.0 and 2.1 A and AA rules | 1 violation, serious (`scrollable-region-focusable`, `/start` at 390 px) | 0 |
+| All 174 addresses, 522 scans, the same rules | 1 (the same one) | 0 |
+| All 174 addresses, best practice `heading-order` | 42 (14 pages) | 30 (10 docs pages: a film's `h3`, below) |
+| All 174 addresses, best practice `landmark-unique` | 18 (`/choose`, the four `/sources/…` pages) | 0 |
+| All 174 addresses, `aria-prohibited-attr` that axe-core could not decide | 9 (`/`, `/partners`, `/partners/workspace`) | 0 |
+
+Contrast: axe-core found no `color-contrast` violation in either theme. For the text it could not decide (behind the
+sticky header, over the docs menu, inside figures) the round computed each text colour against the nearest solid
+background on 18 pages, light, dark and at 390 px: nothing under 4.5:1 (3:1 for large text).
+Tab reached the skip link first on each of the 13 pages, and every stop the pass reached had an outline.
+
+### Fixed
+
+- **The connector address on `/start`** (`site.css`, `.copy-row pre`): with registration on, the address is wider than
+  a 390 px screen and scrolled sideways in a `pre` that Tab does not reach. It wraps now. The home page's row stays on
+  one line; it takes focus, as before.
+- **A name on an element with no role**: the home page's connector address (`home.html`) and the "Pilot steps" row on
+  `/partners` and `/partners/workspace` are `role="group"`, a role that may have a name.
+- **Two landmarks with one name**: on `/choose` and the four `/sources/…` pages the scrolling table is named "Table: …"
+  where it had the name of the section around it (`offering.py`, `sources_page.py`).
+- **Skipped heading levels**: a step on `/mcp/connect` is an `h3` under its panel's `h2` (`connect_guide.py`; `/start`
+  keeps the `h4` under its `h3`), and "Main links" and "Traps" on three `/sources/…` pages are `h3`. They are drawn as
+  before (`.cg-step-h`, `.src-mod h3`).
+
+`tests/test_a11y2_axe.py` pins this from the served HTML with registration off and on (no name on an element whose
+role does not allow one, landmark names, heading levels, one `h1`, the language, the skip link, alt texts, labels on
+fields), and opens `/`, `/check`, `/start` and `/mcp/connect` in Chromium with registration on, light, dark and at
+390 px, with the pinned axe-core 4.14.0 (`tests/a11y2_axe.js`): no serious or critical violation, and today none at all.
+
+### Not changed
+
+- The brand colours and the primary button's colour: no finding needed them. The dark text on the coral button
+  measures 6.0:1 (7.2:1 in the dark theme).
+- A film's heading is an `h3` directly under the page's `h1` on ten docs pages (`heading-order`, a best practice, not
+  a WCAG rule): the level depends on where the film sits in the text and three tests pin it, as noted above.
+- The text over the gradient at the top of `/check` and over the film posters: axe-core cannot decide it and the
+  round's own pass cannot either; read by eye only, as before.
+- `/accessibility`, the accessibility row on `/trust`, and the check with every change, which still runs with client
+  registration off.
+- Not done: a screen reader, a magnifier or voice control; `/app` behind its sign-in.
 
 ## Films on the site (DV1)
 

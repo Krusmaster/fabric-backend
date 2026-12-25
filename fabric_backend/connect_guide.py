@@ -37,7 +37,7 @@ import html
 import json
 from dataclasses import dataclass
 
-from .start_guide import CLAUDE_PATH, SAMPLE_PHRASE, START_PHRASE, _code, _copy, _step
+from .start_guide import CLAUDE_PATH, SAMPLE_PHRASE, START_PHRASE, _code, _copy, _step as _start_step
 
 PAGE_PATH = "/mcp/connect"
 REPO = "Krusmaster/fabric-backend"
@@ -75,6 +75,11 @@ TRADEMARKS = ("Krusgraph is independent of the companies behind the tools named 
 # CG2: the docs page under /docs/connect for a client of this guide (and of /start), by the client's key. A page that the
 # docs do not serve (registration off) is not linked; a docs page no client has is linked from the "other" panel.
 DOCS_PAGE = {"cursor": "/docs/connect/cursor", "vscode": "/docs/connect/github-copilot", "lovable": "/docs/connect/lovable"}
+
+
+def _step(n: int, title: str, body: str, see: str, shot: str = "", sid: str = "") -> str:
+    """A11Y2: /start's step, with an h3: on this page a panel's heading is an h2, and an h4 under it skipped a level."""
+    return _start_step(n, title, body, see, shot, sid, level=3)
 
 
 def commands(connect_url: str) -> dict[str, str]:
