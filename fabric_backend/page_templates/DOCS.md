@@ -6517,6 +6517,7 @@ it. The source files named are in the [repository]({{GITHUB}}).
 What changed for you in {{PRODUCT}} in the last three months, in plain words. Only what is live on {{DOMAIN}} is listed.
 
 The full technical log, with what is not yet live, is [CHANGELOG.md on GitHub]({{GITHUB}}/blob/main/CHANGELOG.md).
+The changes merged each week are on [What's new, week by week](/docs/whats-new).
 Krusgraph for Fabric is in public preview: the name Krusgraph.Modeler is registered, and it is published to an
 organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 
@@ -6600,6 +6601,111 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 {{#IF CLIENT_REGISTRATION}}- Other MCP clients, such as VS Code, sign in at `/mcp/connect`.
 {{/IF}}- [Check my tables](/check): drop CSV or Excel files and see the keys and links, in your browser; the files are not uploaded.
 - Published in the official MCP Registry as `com.krusgraph/krusgraph`.
+
+### What's new, week by week
+
+What changed in the docs, the guided app, the tools and on the site, one week per section, with the newest week first.
+
+Each week lists what a reader or a user can see in the changes merged that week. A line that names an operator switch is
+about something that is off by default; an operator turns it on. Each line links the change on GitHub. What is live on
+{{DOMAIN}}, month by month, is on [What's new](/docs/reference/what-s-new).
+
+#### 18–25 December 2026
+
+**New docs pages**
+
+- [A worked example: from seven tables to a checked plan](/docs/concepts/worked-example): the synthetic shop, from the
+  plan by names to the check against the rows and the total that would double
+  ([#580](https://github.com/Krusmaster/fabric-backend/pull/580)).
+- [A worked example on SAP tables: from seventeen tables to a checked plan](/docs/concepts/sap-worked-example): the
+  same steps on synthetic SAP-shaped tables, with the SAP pack's keys and links
+  ([#592](https://github.com/Krusmaster/fabric-backend/pull/592)).
+- [The mathematics behind the rules and checks](/docs/concepts/mathematics): the formulas behind the key and link
+  rules and the checks, with worked examples ([#568](https://github.com/Krusmaster/fabric-backend/pull/568)).
+- [When you do not need {{PRODUCT}}](/docs/concepts/when-you-do-not-need-krusgraph): seven cases where something you
+  already have is enough ([#577](https://github.com/Krusmaster/fabric-backend/pull/577)).
+- [Choosing what to build](/docs/items): one page per item {{PRODUCT}} builds or drafts, each with the need it fills,
+  pros and cons, and how to build, check and remove it ([#572](https://github.com/Krusmaster/fabric-backend/pull/572)).
+- Three answers to questions people ask:
+  [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many),
+  [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates) and
+  [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows)
+  ([#586](https://github.com/Krusmaster/fabric-backend/pull/586)).
+- [First-time errors](/docs/get-started/first-time-errors) and [Connect](/docs/get-started/connect) say what a person
+  who is not an Entra admin does, and the docs overview starts with "Try it first"
+  ([#575](https://github.com/Krusmaster/fabric-backend/pull/575)).
+
+<!-- figure:worked-example-tables -->
+The sketch from [A worked example](/docs/concepts/worked-example#the-column-no-naming-rule-places), now in the site's
+own colours: the seven tables of the synthetic shop, each key with the id of its rule, and an arrow from each column
+that refers to another table to the key it points at. That page describes it in full.
+<!-- /figure -->
+
+**The guided app and the tools**
+
+- [The {{PRODUCT}} app](/ways) is open to every signed-in Microsoft work account
+  ([#508](https://github.com/Krusmaster/fabric-backend/pull/508)).
+- When Microsoft Entra stops the sign-in to the app for want of an admin's approval, the app says so and shows what the
+  admin does ([#501](https://github.com/Krusmaster/fabric-backend/pull/501)).
+- After "Skip for now" at Decide, the app's dry run and Create leave that link out until you decide, as the option says
+  ([#540](https://github.com/Krusmaster/fabric-backend/pull/540)).
+- When a lakehouse's SQL analytics endpoint does not show some of its tables, `list_tables`, `plan_backend` and `start`
+  name those tables and the likely cause. `sync_sql_endpoint=true` syncs the endpoint first, only when you ask
+  ([#514](https://github.com/Krusmaster/fabric-backend/pull/514)).
+- `start` says why at step 1 when your account sees no workspace, or no workspace with a capacity, and offers the
+  sample first. A sign-in stopped by Conditional Access gets its own hint
+  ([#576](https://github.com/Krusmaster/fabric-backend/pull/576)).
+- In the {{PRODUCT}} item's editor, the Create step shows what will be written and asks before it writes; reopening an
+  item never starts a write without a click ([#542](https://github.com/Krusmaster/fabric-backend/pull/542),
+  [#543](https://github.com/Krusmaster/fabric-backend/pull/543)).
+- [Check](/check) also links a column named after a table, such as `Customer`, to that table's key when the names and
+  types fit, and no longer says
+  "Enough to start" while links are missing ([#507](https://github.com/Krusmaster/fabric-backend/pull/507)).
+- The data audit in the app, behind `KRUSGRAPH_AUDIT`: off by default; an operator turns it on
+  ([#524](https://github.com/Krusmaster/fabric-backend/pull/524)).
+- `join_path` over three or more tables, the smallest join tree, behind `KRUSGRAPH_JOIN_TREE`: off by default; an
+  operator turns it on ([#569](https://github.com/Krusmaster/fabric-backend/pull/569)).
+- `verify_build`'s states in plain words, such as "matches the dry run", behind `KRUSGRAPH_PLAIN_STATES`: off by
+  default; an operator turns it on ([#587](https://github.com/Krusmaster/fabric-backend/pull/587)).
+
+**The read-only address /mcp/read**
+
+- A second address, `/mcp/read`, for agents you build yourself: the same sign-in, with only the tools that read and
+  draft. Nothing there creates anything in Fabric, and answers carry no row values.
+  [Read-only address for agents you build yourself](/docs/get-started/read-only-address-for-agents-you-build-yourself)
+  has the details ([#528](https://github.com/Krusmaster/fabric-backend/pull/528)).
+- `/mcp/read` refuses a `show_personal_data` value other than false, and never passes on a parameter its list of tools
+  leaves out ([#571](https://github.com/Krusmaster/fabric-backend/pull/571)).
+
+**Stored sign-in tokens: the texts match the code**
+
+- Access tokens, and the tokens exchanged for Fabric and SQL, are held in memory only.
+{{#IF CLIENT_REGISTRATION}}- For a client that signs in at `/mcp/connect` (client registration, off by default; an operator turns it on),
+  Microsoft's refresh token is kept encrypted. It is used for at most 90 days from the first sign-in, and a sweep for
+  expired records deletes it after that.
+{{/IF}}- The [privacy policy](/privacy), [Security and data](/trust), [For your IT department](/it) and the docs now say the
+  same ([#584](https://github.com/Krusmaster/fabric-backend/pull/584),
+  [#595](https://github.com/Krusmaster/fabric-backend/pull/595)).
+
+**The site**
+
+- The sketches "How {{PRODUCT}} runs" and "What MCP is" are drawn in the site's own colours, with Microsoft's Fabric
+  item icons and labels beside Lakehouse, Warehouse and SQL database
+  ([#594](https://github.com/Krusmaster/fabric-backend/pull/594)). The worked example's three sketches use the site's
+  colours too ([#596](https://github.com/Krusmaster/fabric-backend/pull/596)).
+- `/healthz` names the git commit the running image was built from
+  ([#582](https://github.com/Krusmaster/fabric-backend/pull/582)).
+- A docs address with a trailing slash, such as `/docs/whats-new/`, redirects to the address without it
+  ([#591](https://github.com/Krusmaster/fabric-backend/pull/591)).
+- Accessibility: the "On this page" links on the docs pages are larger, at least 24 px high
+  ([#588](https://github.com/Krusmaster/fabric-backend/pull/588)).
+
+<!-- figure:worked-example-doubled-total -->
+The sketch from [A worked example](/docs/concepts/worked-example#the-total-that-would-double), now in the site's own
+colours: the same column summed at two levels, with the two bars drawn to scale, and the total that came out too large
+in coral. That page describes it in full. The redrawn sketch with the Fabric item icons is on
+[Architecture](/docs/hosting-and-permissions/architecture#how-it-runs).
+<!-- /figure -->
 
 ## Support
 
