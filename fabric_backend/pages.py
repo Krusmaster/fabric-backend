@@ -2387,7 +2387,7 @@ def docs_md() -> str:
     from . import answer_pages                                               # AI1: "Krusgraph in brief", from tool_status
     if "{{FACTS}}" in md:
         md = md.replace("{{FACTS}}", answer_pages.facts_md(_vars(), site_url(), _registration_on()))
-    md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()), _vars())
+    md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()).replace("{{GLOSSARY_RULES}}", _glossary_rules()), _vars())
     return _fill(concepts.fill(_tool_statuses(md)), escape=False)          # n86b: the Concepts pages' examples and statuses
 
 
@@ -2600,6 +2600,12 @@ def _rules_table() -> str:
             continue
         rows.append(f"| {code} | {'keys' if code.startswith('K') else 'relationships'} | {text.replace('|', '/')} |")
     return "\n".join(rows)
+
+
+def _glossary_rules() -> str:
+    """GLOSS1: the glossary's rule table, one line per rule from infer.RULES (fabric_backend/glossary.py)."""
+    from . import glossary
+    return glossary.rules_table()
 
 
 def _with_toc(rendered: str) -> str:
