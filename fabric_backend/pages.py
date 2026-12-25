@@ -2632,6 +2632,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "the-mathematics-behind-the-rules-and-checks": "/docs/concepts/mathematics",
                    # CASE1: a short address that stays when the title is reworded
                    "a-worked-example-from-seven-tables-to-a-checked-plan": "/docs/concepts/worked-example",
+                   # CASE2: the SAP counterpart, a short address that stays when the title is reworded
+                   "a-worked-example-on-sap-tables-from-seventeen-tables-to-a-checked-plan": "/docs/concepts/sap-worked-example",
                    # DOCS3: three question pages, short addresses that stay when a title is reworded
                    "when-does-a-many-to-many-relationship-need-a-bridge-table": "/docs/answers/bridge-table-many-to-many",
                    "why-does-a-merge-give-duplicate-rows": "/docs/answers/merge-gives-duplicates",
