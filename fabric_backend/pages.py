@@ -3269,7 +3269,10 @@ def docs_page_html(path: str) -> str:
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     if 'class="math-display"' in body or 'class="katex"' in body:           # MATH1: the typeset formulas' styles, on their page only
         head += "".join(f'<link rel="stylesheet" href="{css}?v={_vars()["ASSET_V"]}">' for css in math_render.STYLESHEETS)
-    return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
+    # SEC: _shell's _fill escapes only {{VAR}} values; the page title and the description taken from the page's own text
+    # are escaped here, so a quote in a first paragraph cannot end the content="…" attribute (tests/test_meta_escape.py)
+    title = title if not pg["depth"] else f'{html.escape(pg["title"], quote=True)} — {{{{PRODUCT}}}} docs'
+    return _shell(title, html.escape(desc, quote=True), main, page="docs", nav="docs", path=path, chat=True, head=head)
 
 
 # AGT1 (21 December 2026, the founder's decision of that day): the tool's logo, small and nominative, beside the heading of its
