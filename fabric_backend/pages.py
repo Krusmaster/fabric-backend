@@ -2322,7 +2322,7 @@ def scores_html() -> str:
 
 
 PRIVACY_DESC = "How {{PRODUCT}} handles your Microsoft sign-in, access tokens, metadata, sample rows, query results, usage records and technical logs."
-DOCS_DESC = "Connect {{PRODUCT}} to Claude, explore and check a plan against your data, keep the review, build from it, and the status of each tool: what it changes and how far it has been tested."
+DOCS_DESC = "Connect {{PRODUCT}} to Claude, explore and check a plan against your data, keep the review, build from it, and see the status of each tool."   # SEO1: within 160 characters
 LOVABLE_DESC = "Plan and create a GraphQL API in Microsoft Fabric from Lovable's chat with {{PRODUCT}} as a custom MCP connector, finish the three portal steps, then connect Lovable's Microsoft Fabric connector to it: the path that ran on 30 October 2026."
 
 
@@ -3257,9 +3257,12 @@ def docs_page_html(path: str) -> str:
 </div>{anchors}"""
     title = "{{PRODUCT}} — docs" if not pg["depth"] else f'{pg["title"]} — {{{{PRODUCT}}}} docs'
     first = re.search(r"<p>(.*?)</p>", re.sub(r"<video\b.*?</video>", "", body, flags=re.S), flags=re.S)   # W7: not a film's fallback
-    desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
-    desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
-    from . import answer_pages
+    from . import answer_pages, page_meta
+    # SEO1: the page's own first paragraph, cut at a sentence to fit a search result; before, a paragraph over 220
+    # characters gave the generic description, the same line on 63 pages (page_meta has the rules)
+    desc = DOCS_DESC if not (pg["depth"] and first) else page_meta.docs_description(
+        pg["title"], html.unescape(re.sub(r"<[^>]+>", "", first.group(1))), DOCS_DESC,
+        shared=page_meta.opening(pg["md"]) in page_meta.shared_openings(pages))
     if pg["group"] == answer_pages.GROUP and pg["depth"] == 2 and answer_pages.description(pg["md"]):
         desc = answer_pages.description(pg["md"])                          # DISC: the question page's short answer
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""

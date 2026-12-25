@@ -927,6 +927,8 @@ ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft E
 
 START3 (24 December 2026, unit-tested only): not run against Fabric. The corrected note in the start tool's sample (step check) is read from the code and from the seed rows in SQLite; that `plan_backend` on a lakehouse applies `orders.ship_to_id -> addresses` by rule R5 has not been read again in a live tenant in this round.
 
+SEO1 (25 December 2026, unit-tested only): meta descriptions of the docs pages and eleven more links in `/llms.txt`. Site text only: no tool answer changes and nothing was run in Fabric. Not confirmed on the deployed service: the descriptions as krusgraph.com serves them after a deploy, and what a search engine shows for them.
+
 A11Y1 (25 December 2026, tested locally only): one rule in `site.css` (the docs pages' "On this page" links are 24 px high or more) and an accessibility audit of eleven pages (`docs/ACCESSIBILITY.md`). No answer changed, so nothing new to run in Fabric. Not confirmed on the deployed service: the same checks against krusgraph.com itself, and `/app` behind its sign-in, which the local audit could not open.
 
 ONTO2 (25 December 2026, unit-tested only; `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`): not run in Fabric. To confirm in a live
@@ -935,6 +937,8 @@ Graph), and what it is named (the check looks for the types GraphModel and Graph
 graph's name; both come from earlier rounds, not from a live read in this one); and that an ontology without a graph
 answers questions through its bindings, as Learn says. No call that reads which entity types a graph holds was found on
 Learn, so the graph check stays a read of the item list.
+
+SLASH1 and ONTO4 (25 December 2026, unit-tested only): not run against the deployed site or in Fabric. SLASH1 is tested with the app in the test client; not confirmed on krusgraph.com: that `/docs/` answers 301 to `/docs` there (a proxy in front could answer first). ONTO4 (`KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`) changes a fix's words only; not confirmed in a live tenant: that Home > Manage > Graph is where the ontology item shows its graph, as Learn says.
 
 FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
 `checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
