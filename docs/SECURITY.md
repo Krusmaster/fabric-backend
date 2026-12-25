@@ -126,13 +126,23 @@ refresh token is kept encrypted, is used for at most 90 days from the first sign
    (`registration.FAMILY_TTL`), under one key of its own (`KRUSGRAPH_REGISTRATION_KEY`). The 90 days limit use, not
    storage. A renewal after them is refused (`Layer._refresh` reads the line's `until`, and the store hands out no
    expired record), but a refused renewal does not delete the expired record from the table. It is
-   deleted by the sweep in `registration_store.TableStore._purge`, which has no timer: a write of a new record (a
+   deleted by a sweep, in one of two modes. Without `KRUSGRAPH_TOKEN_SWEEP_TIMER=1` (off by default) the only sweep
+   is `registration_store.TableStore._purge`, which has no timer: a write of a new record (a
    sign-in that starts or finishes) starts it, at most once every 10 minutes per replica (`PURGE_EVERY`), for at most
    200 records of each kind (`PURGE_BATCH`), and a sweep that fails stops without a log line and is not retried before
    the next one. So with no new sign-in, or with a sweep that keeps failing, an expired record stays in the table,
-   encrypted and unused, past the 90 days; a sweep on a timer with a log line for a failure is not built. With
+   encrypted and unused, past the 90 days. With the switch on (`token_sweep.py`, round SWEEP1) each replica also
+   sweeps on a timer, in a thread of its own: first one to three minutes after it starts, then every 10 to 12 minutes
+   (`EVERY` plus a random `JITTER`), 200 records at a time until no expired record is left, at most
+   5 000 deletions a run (`RUN_CAP`; the next run goes on). Each delete names the ETag of the expired version the
+   listing returned, so a record written again in between is left alone, and one that another replica already deleted
+   counts as done. A run that deletes records writes the console line `krusgraph.client_registration.sweep` with
+   counts per kind, and a run that fails writes `krusgraph.client_registration.sweep_failed` with the error's type and
+   a count, never a record's key or content. An expired record then stays until the next timer sweep that succeeds;
+   the sweep that a new record starts is unchanged. The timer has not been run against the table at krusgraph.com
+   (`docs/LIVE-TEST.md`). With
    `KRUSGRAPH_REGISTRATION_STORE=memory` an expired record is dropped when it is next looked up, or at a write once the
-   store holds more than 10 000 records, and every record is lost at a restart. Since n83, after each refresh, also the answer it gave, encrypted, used for 60
+   store holds more than 10 000 records, or by the timer when the switch is on, and every record is lost at a restart. Since n83, after each refresh, also the answer it gave, encrypted, used for 60
    seconds so that a retry gets the same answer. A stolen old refresh token used within those 60 seconds is not
    detected (`docs/REFRESH-ROTATION.md`). The access token a client gets is Entra's, so the server cannot tell which client
    holds it or revoke one before it expires; loopback addresses can be claimed by any local program (the page warns).

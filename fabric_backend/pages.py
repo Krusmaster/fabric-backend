@@ -184,6 +184,13 @@ def _vars() -> dict[str, str]:
         "RATE_LIMITS": "" if os.environ.get("KRUSGRAPH_RATE_LIMITS", "1").strip().lower() in {"0", "off", "false", "no"} else "1",
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
+        # SWEEP1: how the expired sign-in records are swept, for the pages that say it: only when a new record is written,
+        # or also on a timer (KRUSGRAPH_TOKEN_SWEEP_TIMER, token_sweep.py). SWEEP_ON_* (privacy) are both empty without client registration; SWEEP_WHEN is /trust's half sentence.
+        "SWEEP_WHEN": (f"which runs on a timer, every {_sweep_minutes()} minutes, and when a new sign-in record is written"
+                       if _sweep_timer_on() else "which starts when a new sign-in record is written and not on a timer"),
+        "SWEEP_ON_PUT": "1" if _registration_on() and not _sweep_timer_on() else "",
+        "SWEEP_ON_TIMER": "1" if _registration_on() and _sweep_timer_on() else "",
+        "SWEEP_MINUTES": _sweep_minutes(),
         # the MCP clients the site names as working with the hosted service, and the address for those that register
         "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": mcp_base(url) + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
         "CONNECT_URL_OAUTH": mcp_base(url) + "/oauth",
@@ -322,6 +329,17 @@ def _activity_on() -> bool:
 def _registration_on() -> bool:
     from .registration import effective
     return effective()                                  # review L17: not the flag alone; a layer that refused is off
+
+
+def _sweep_timer_on() -> bool:
+    from .token_sweep import enabled
+    return enabled()
+
+
+def _sweep_minutes() -> str:
+    """SWEEP1: the timer's cadence as the pages give it, from token_sweep's constants: "10 to 12"."""
+    from .token_sweep import EVERY, JITTER
+    return f"{EVERY // 60} to {(EVERY + JITTER) // 60}"
 
 
 def _listed(names: list[str]) -> str:

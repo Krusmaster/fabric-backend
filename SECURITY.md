@@ -24,10 +24,14 @@ at `/mcp/connect` (`KRUSGRAPH_CLIENT_REGISTRATION=1`; on at krusgraph.com, where
 connector dialog and for other MCP clients), Microsoft's refresh token is kept encrypted, is used for at most 90 days
 from the first sign-in and is deleted by a sweep after that (AES-256-GCM, in Azure Table Storage), and is never given to
 the client. The 90 days limit use, not storage: a renewal after them is refused, and the record is deleted by the sweep
-for expired records, not on the day itself. That sweep has no timer of its own: it starts when a sign-in at
+for expired records, not on the day itself. Without `KRUSGRAPH_TOKEN_SWEEP_TIMER=1` (off by default) that sweep has
+no timer of its own: it starts when a sign-in at
 `/mcp/connect` writes a new record, at most once every 10 minutes per replica, takes at most 200 records of each kind
 at a time, and is not retried before the next one if it fails. With no new sign-in no sweep runs, so an expired record
-can stay in the table, encrypted and unused, until one does. A Claude connector added earlier
+can stay in the table, encrypted and unused, until one does. With the switch on, each replica also sweeps on a timer,
+every 10 to 12 minutes, in batches until no expired record is left or 5 000 deletions were tried in that run, and
+writes a log line with counts when it deletes records and one with the error's type and a count when it fails; an
+expired record can then stay until the next timer sweep that succeeds. A Claude connector added earlier
 at `/mcp` leaves no refresh token. Usage lines carry the tool name, the outcome and the
 duration, and at most a salted hash of the tenant id. Details: `docs/SECURITY.md` (sign-in and the MCP endpoint) and
 `docs/OPERATIONS.md` section 3 (usage statistics).
