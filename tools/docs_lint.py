@@ -187,6 +187,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
     # --- status: a Status column that is not the hosted tool's status ----------------------------------------------
     ("status", "docs/DATABRICKS.md", r".",
      "The table's Status is the tool's status on Databricks (the local server), not the hosted tool_status."),
+    ("tools", "fabric_backend/page_templates/TOOL_EXAMPLES.md", r"^Also in the answer: ",
+     "EXAMPLES1: the keys of a tool's answer as the tool returned them (tools/tool_examples.py), `join_counts` among them; not tool names."),
     ("status", "docs/SNOWFLAKE.md", r".",
      "The table's Status is the tool's status on Snowflake (the local server, PLAT1), not the hosted tool_status."),
 ]

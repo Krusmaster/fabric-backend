@@ -6252,6 +6252,8 @@ below and the server's instructions.
 Your MCP client may list fewer tools than this table: by default the hosted server lists only the
 {{DEFAULT_TOOL_COUNT}} tools of the guided path ({{DEFAULT_TOOLS}}), and every other tool here is still registered,
 answers when it is called by name, and is listed when the operator sets `KRUSGRAPH_ADVANCED_TOOLS=1`.
+[Example calls](#example-calls) shows one call and part of its answer for each tool that runs on the synthetic shop
+sample.
 
 All tools take the workspace by id or display name. `schema` defaults to `dbo`; `keys` overrides a table's key
 (`{"order_items": ["order_id", "line_no"]}`), `confirmed` adds relationships the rules did not make
@@ -6330,6 +6332,10 @@ plan is right.
 With the operator setting `KRUSGRAPH_PLAIN_STATES=1` (off by default) the text a person reads says "matches the dry
 run" for an item and "agrees with the rows" for a figure in place of that state's name. The fields stay as they are:
 `state` is still `verified` and `counts.verified` still counts it.
+
+### Example calls
+
+{{TOOL_EXAMPLES}}
 
 ### For agents
 
