@@ -555,7 +555,7 @@ def test_local_page_registry_line_and_plugin_coming_soon(client):
     t = docs_all(client)                                       # n183: the registry line moved from the home page to the docs
     assert "registry.modelcontextprotocol.io" in t and "com.krusgraph/krusgraph" in t
     docs = docs_all(client)
-    assert "coming soon" in docs and "plugin/krusgraph" in docs and "not published yet" in docs
+    assert "coming soon" not in docs and "plugin/krusgraph" in docs and "planned and not published yet" in docs   # QA3: no undated promise
     for t in (docs, client.get("/").text, client.get("/llms.txt").text):
         assert "Claude directory" not in t and "connector directory" not in t and "Verified connector" not in t
 

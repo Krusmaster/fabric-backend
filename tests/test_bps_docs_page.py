@@ -63,7 +63,7 @@ def test_the_page_opens_with_go_further_and_names_both_forms(site):
     text = _body(site)
     assert text.startswith("Business Process Solutions and Krusgraph Using Business Process Solutions in Microsoft "
                            "Fabric and want to go further?")
-    assert "the Krusgraph MCP server, which works with your AI assistant" in text and "Krusgraph for Fabric" in text
+    assert "the Krusgraph MCP server, which you use from your AI assistant" in text and "Krusgraph for Fabric" in text
     assert '<a href="/docs/get-started/connect">Get started with the MCP server</a>' in page
     assert re.search(r'<meta name="description" content="Using Business Process Solutions in Microsoft Fabric and want '
                      r'to go further\?', page)

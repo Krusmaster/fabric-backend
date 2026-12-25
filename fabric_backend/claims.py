@@ -112,7 +112,7 @@ def markdown() -> str:
     return (f"| Output | Status | What it is |\n| --- | --- | --- |\n{rows}\n\n{meaning}\n\n{RUNS}\n\n{CHECK_LINE}")
 
 
-INTRO = "From the plan you reviewed, in your own Fabric workspace. Each chip says how far that output has been proven today."
+INTRO = "From the plan you reviewed, in your own Fabric workspace. Each chip says how far that output has been tested today."
 
 
 def section_html() -> str:
