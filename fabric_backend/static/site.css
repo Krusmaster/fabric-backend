@@ -1997,6 +1997,9 @@ a.chip:hover{text-decoration:underline}
 .dv-film .dv-film-tr{margin:8px 0 0}
 .dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .dv-film .dv-film-tr p{margin:4px 0 0}
+/* HEAD2: a film's heading is an h2 under the page's h1 and an h3 inside a section (heading_order.py); it looks the
+   same as either, so what h2 and h3 set differently is set here by class */
+.dw-film .dw-film-h,.dv-film .dv-film-h,.mig-film .mig-film-h{line-height:1.2;text-wrap:wrap;scroll-margin-top:0}
 /* MIGDOCS1: the two films on "Krusgraph for migration", DV1's look */
 .mig-film{margin:4px 0 32px}
 .mig-film .mig-film-h{margin:28px 0 4px;font-size:18px}
