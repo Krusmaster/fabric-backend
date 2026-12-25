@@ -948,3 +948,5 @@ SITEIMG1 (24 December 2026, unit-tested only): five docs sketches (`/docs/concep
 WORD2 (25 December 2026, unit-tested only): `KRUSGRAPH_PLAIN_STATES=1` changes shown words in `verify_build`'s answer and
 on its cards ("matches the dry run", "agrees with the rows"); no state, count or field changes. Not run in Fabric and not
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
+
+TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.
