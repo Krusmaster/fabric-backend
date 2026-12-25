@@ -106,7 +106,7 @@ signed in, and the pages behind the sign-in need a work account.
 
 | Finding | Where | Why not in this round |
 | --- | --- | --- |
-| A film's heading is an `h3` directly under the page's `h1` (axe-core's `heading-order`, a best practice, not a WCAG rule) | seven docs pages, among them "The short version" and "Use with Lovable" (`pages.docs_film_html`, `mig_film_html`, `guide_film_html`) | the level depends on where the film sits in the text, and three tests pin the `h3`; not among the audited pages |
+| A film's heading is an `h3` directly under the page's `h1` (axe-core's `heading-order`, a best practice, not a WCAG rule) | seven docs pages, among them "The short version" and "Use with Lovable" (`pages.docs_film_html`, `mig_film_html`, `guide_film_html`) | the level depends on where the film sits in the text, and three tests pin the `h3`; not among the audited pages. Fixed in HEAD2 (below) |
 | "Main links" is an `h4` under an `h2` | `/sources/salesforce`, `/sources/dynamics365`, `/sources/sap` (`sources_page.py`) | not among the audited pages. Fixed in A11Y2 (below) |
 | A section and the table inside it are landmarks with one name (`landmark-unique`, a best practice) | `/choose`, the four `/sources/…` pages | not among the audited pages. Fixed in A11Y2 (below) |
 | The connector address on the home page is a `pre` with an `aria-label` and no role (axe-core cannot decide `aria-prohibited-attr`) | `home.html` | a test pins the markup; a screen reader test would say whether the name is read. Fixed in A11Y2 (below): the `pre` has `role="group"` |
@@ -143,7 +143,7 @@ The check with every change (`tests/test_a11y1_axe.py`) runs with it off, which 
 | --- | --- | --- |
 | The 13 pages, 39 scans, WCAG 2.0 and 2.1 A and AA rules | 1 violation, serious (`scrollable-region-focusable`, `/start` at 390 px) | 0 |
 | All 174 addresses, 522 scans, the same rules | 1 (the same one) | 0 |
-| All 174 addresses, best practice `heading-order` | 42 (14 pages) | 30 (10 docs pages: a film's `h3`, below) |
+| All 174 addresses, best practice `heading-order` | 42 (14 pages) | 30 (10 docs pages: a film's `h3`, below); 0 after HEAD2 |
 | All 174 addresses, best practice `landmark-unique` | 18 (`/choose`, the four `/sources/…` pages) | 0 |
 | All 174 addresses, `aria-prohibited-attr` that axe-core could not decide | 9 (`/`, `/partners`, `/partners/workspace`) | 0 |
 
@@ -174,8 +174,12 @@ fields), and opens `/`, `/check`, `/start` and `/mcp/connect` in Chromium with r
 
 - The brand colours and the primary button's colour: no finding needed them. The dark text on the coral button
   measures 6.0:1 (7.2:1 in the dark theme).
-- A film's heading is an `h3` directly under the page's `h1` on ten docs pages (`heading-order`, a best practice, not
-  a WCAG rule): the level depends on where the film sits in the text and three tests pin it, as noted above.
+- A film's heading was an `h3` directly under the page's `h1` on ten docs pages (`heading-order`, a best practice, not
+  a WCAG rule), and A11Y2 left it. Round HEAD2 (25 December 2026) changed it: the level follows where the film sits
+  (`fabric_backend/heading_order.py`), an `h2` directly under the `h1` and an `h3` inside a section, as on "Videos".
+  `site.css` sets by class what `h2` and `h3` set differently, and full-page screenshots of four docs pages at 1280
+  and 390 px were the same before and after, pixel for pixel. The same 522 scans then found no `heading-order`.
+  `tests/test_head2_heading_order.py` reads every docs page with client registration off and on.
 - The text over the gradient at the top of `/check` and over the film posters: axe-core cannot decide it and the
   round's own pass cannot either; read by eye only, as before.
 - `/accessibility`, the accessibility row on `/trust`, and the check with every change, which still runs with client

@@ -108,10 +108,11 @@ def test_each_player_follows_the_pattern(client):
             assert f'<p class="dw-film-line">{_html.escape(f["line"], quote=False)}</p>' in block
             urls = set(re.findall(r'(?:src|href|poster)="([^"]+)"', block))
             assert urls == {f"/static/media/krusgraph-docs-{slug}{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}, urls
-            if f["heading"]:
-                assert f'<h3 class="dw-film-h">{_html.escape(f["heading"])}</h3>' in block
-            else:
+            if f["heading"]:                        # HEAD2: each stands directly under its page's h1, so it is an h2
+                assert f'<h2 class="dw-film-h">{_html.escape(f["heading"])}</h2>' in block
                 assert "<h3" not in block
+            else:
+                assert not re.search(r"<h[1-6]", block)
         assert "<iframe" not in art and "autoplay" not in art and 'preload="auto"' not in art and 'preload="metadata"' not in art
 
 

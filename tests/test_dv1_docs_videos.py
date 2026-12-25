@@ -169,7 +169,10 @@ def test_each_player_follows_the_pattern(client, path):
         assert track == f'<track kind="captions" srclang="en" label="English" src="{f["vtt"]}">', slug   # not default
         assert f'<a href="{f["mp4"]}">Download it as MP4</a>' in block
         assert f'<figcaption class="muted tiny so-film-note">{_html.escape(f["note"], quote=False)}</figcaption>' in block
-        assert f'<h3 class="dv-film-h">{_html.escape(f["title"], quote=False)}</h3>' in block    # no id: "On this page" unchanged
+        # no id: "On this page" unchanged. HEAD2: an h3 inside a section of Videos, an h2 directly under a subject page's h1
+        n = 3 if path == VIDEOS else 2
+        assert f'<h{n} class="dv-film-h">{_html.escape(f["title"], quote=False)}</h{n}>' in block
+        assert len(re.findall(r"<h[1-6]", block)) == 1
         assert "AI-generated voice and music" in f["aria"] and "synthetic data" in f["aria"]
     assert "autoplay" not in art and 'preload="auto"' not in art and "<iframe" not in art
 
