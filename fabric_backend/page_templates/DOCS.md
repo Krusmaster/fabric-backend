@@ -2407,6 +2407,14 @@ and the seventh relationship carries what was counted as its note:
 
 > 7 tables: 6 with a counted key, 0 with a key by name only, 1 without a key; 7 links proposed, 1 counted, 1 hold; 0 columns that look like references are unlinked.
 
+<!-- figure:worked-example-tables -->
+The seven tables as boxes, with the row count of each. A key column carries the id of its rule: K2 on five tables, K5
+on the two key columns of `order_items`, and no key on `audit_log` (K3). A solid arrow runs from each column that
+refers to another table to the key it points at, by rule R1: `products.category_id` to `categories`,
+`order_items.product_id` to `products`, `order_items.order_id` to `orders`, and `customer_id` on `orders`, `addresses`
+and `audit_log` to `customers`. One dashed arrow, by rule R5, runs from `orders.ship_to_id` to `addresses`.
+<!-- /figure -->
+
 Had a value been missing from `addresses`, or had two tables qualified, R5 would have listed the link under
 `proposed` with the reason and applied nothing.
 
@@ -2435,6 +2443,13 @@ that relationship as `confirmed`.
 and the answer's summary reads:
 
 > Keys: 6 of 6 hold. Links: 7 of 7 hold. The plan also asks 1 open question.
+
+<!-- figure:worked-example-names-then-rows -->
+Three steps, top to bottom. First `plan_backend` reads the names and proposes keys and links, each with the id of its
+rule; with a connection to the rows it also counts the role column (R5). Then `validate_plan` counts each key and each
+link of the plan against the rows. Last, a person decides: the plan's open question is the table without a key, and
+the counts show that the data agrees with the plan today, not what a link means.
+<!-- /figure -->
 
 | Key of | Rows | Distinct key values | Rows with a NULL in the key |
 | --- | --- | --- | --- |
@@ -2476,6 +2491,13 @@ A sum of the list price over the joined rows counts each product once per order 
 shows the two sums:
 
 > products.list_price summed over the joined order_items rows: 22 610.90; once per products row: 1 666.60 (about 13.6x).
+
+<!-- figure:worked-example-doubled-total -->
+Two bars drawn to scale, with the two sums quoted above: the list price summed once per `products` row, a short bar,
+and the same column summed over the joined `order_items` rows, a bar as wide as the sketch. Under them, what to do
+instead: sum the list price on `products`, one row per product, and join the result, or sum an amount that sits on
+`order_items`.
+<!-- /figure -->
 
 and `validate_plan` says what to do instead:
 
@@ -5630,6 +5652,35 @@ your own Fabric workspace.
 {{CONCEPT_ARCHITECTURE}}
 <!-- /figure -->
 
+#### How it runs
+
+The same three ways in, with the address each one reaches, who signs in, and what a tool call leaves behind.
+
+<!-- figure:hosted-architecture -->
+- **Where you ask.** An AI client with an MCP client, where you ask in a chat and it calls the tools. {{PRODUCT}} for
+  Fabric, the {{PRODUCT}} item in your workspace with its editor inside Fabric. The {{PRODUCT}} app, the guided chat
+  in your browser.
+- **{{PRODUCT}}, hosted in Azure, Sweden Central.** `/mcp` is the MCP server; a creating tool answers with a dry run
+  first. `/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself): no
+  creating tools, no row values. `workload.krusgraph.com` is the editor in Fabric's frame and the engine it calls.
+  `krusgraph.com` is where the {{PRODUCT}} app is: a dry run first, then a person confirms the names. Behind them is
+  one engine, which proposes keys and links by fixed, named rules (no AI model) and counts them against your rows with
+  counting queries.
+- **Your Microsoft Fabric.** The engine reaches it as you: the SQL endpoint for names, types and counting queries, and
+  Fabric's REST APIs to create the items you asked for, after your yes. Your tables stay where they are, in a
+  lakehouse, a warehouse or a SQL database.
+- **Microsoft Entra ID.** You sign in with your Microsoft work account. The permissions are delegated only, so every
+  call runs as you, with your own Fabric rights. An administrator approves the app once and can revoke it.
+- **Not kept.** No table contents are stored. Names, counts, sample rows and query results pass through to your MCP
+  client while a call runs and are not kept.
+- **The usage record.** Each tool call leaves one record: the tool's name, the outcome, the duration, whether it was a
+  dry run and, at most, a salted hash of the tenant id. No user id, no IP address, no workspace, table or column
+  names, no queries or results.
+<!-- /figure -->
+
+What a sign-in keeps, and for how long, is on [What it accesses](/docs/hosting-and-permissions/what-it-accesses) and
+on the [privacy page](/privacy).
+
 #### What the app reads and builds
 
 The same flow for the {{PRODUCT}} app, item by item: the sources it reads in your Fabric workspace, what it does in
@@ -6372,6 +6423,15 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 
 <!-- figure:docs-film-what-is-mcp -->
 In 42 seconds: what MCP is, and what an MCP server for Fabric does. [Film](/static/media/krusgraph-docs-what-is-mcp.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
+<!-- figure:mcp-call -->
+Top to bottom. **An AI client:** you ask in plain words, and the client chooses which tool to call. **Named tools on a
+server:** each tool has a name, a description and typed inputs; four of {{PRODUCT}}'s are shown, `list_workspaces`,
+`plan_backend`, `validate_plan` and `create_semantic_model`. At `/mcp` a creating tool answers with a dry run first;
+`/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself), with no
+creating tools and no row values. **Your own sign-in:** each call runs with your Microsoft sign-in and your
+permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database.
 <!-- /figure -->
 
 An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:
