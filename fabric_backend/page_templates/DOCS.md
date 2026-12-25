@@ -4094,8 +4094,16 @@ relationship types (`tests/test_on1_shared_ontology.py`, `tests/test_on2_shared_
   not received this shared ontology. The single-source ontology and pipeline paths have run live on synthetic data
   ([test status](#test-status)).
 - Fabric IQ's ontology is a preview feature in Fabric, and its definition format can change.
-- A person builds the ontology's graph in Fabric (open the ontology and refresh its graph); until a graph exists,
-  `verify_build` reports the ontology as `differs` or `not checked`.
+- The ontology's graph is optional. Microsoft Learn: "The graph isn't required, and Fabric doesn't materialize it
+  without your input"; a person chooses it in the ontology (Home > Manage > Graph), for the entity types that meet the
+  graph's limits, a key among them
+  ([Materialize a graph from an ontology](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph),
+  page updated 17 November 2026, read 25 December 2026). Learn's
+  [overview](https://learn.microsoft.com/en-us/fabric/iq/ontology/overview) says this replaces the earlier picture in
+  which every ontology had a built graph. `verify_build` compares the ontology's definition with the dry run and reads
+  no graph's content. By default it still reports an ontology with no graph item in the workspace as `differs`, which
+  is stricter than Learn; with the operator setting `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1` that is `not checked` with a
+  note that the graph is optional, and a graph item matched on its name alone is `not checked` as well.
 - Not built yet: the combined semantic model over this gold (`create_semantic_model` answers `not_yet` on this path),
   Order and Invoice across sources on this path (the document links above are read on a plan over several schemas, and
   name no Dataverse field), filtered lookups as relationships, and Business Central counted on rows (its names

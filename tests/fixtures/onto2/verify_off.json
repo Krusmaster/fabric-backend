@@ -1,0 +1,345 @@
+{
+ "states": {
+  "unread": {
+   "check": "graph",
+   "state": "not checked",
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "said": "Whether the ontology's graph is built was not read (boom)."
+  },
+  "named": {
+   "check": "graph",
+   "state": "verified",
+   "said": "A graph item named shop_ontology_graph exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "named_other_case": {
+   "check": "graph",
+   "state": "verified",
+   "said": "A graph item named SHOP_ONTOLOGY exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "other": {
+   "check": "graph",
+   "state": "not checked",
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "said": "The workspace has 2 graph item(s), none named after shop_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "none": {
+   "check": "graph",
+   "state": "differs",
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "empty": {
+   "check": "graph",
+   "state": "differs",
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+  }
+ },
+ "lines": {
+  "unread": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "not checked",
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "said": "Whether the ontology's graph is built was not read (boom)."
+   },
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "state": "not checked",
+   "said": "shop_ontology (ontology): not checked. Definition as the dry run (7 entity types, 6 relationship types compared). Whether the ontology's graph is built was not read (boom). Fix: Build the ontology's graph."
+  },
+  "named": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "verified",
+    "said": "A graph item named shop_ontology_graph exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   "state": "verified",
+   "said": "shop_ontology (ontology): verified. Definition as the dry run (7 entity types, 6 relationship types compared). A graph item named shop_ontology_graph exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "named_other_case": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "verified",
+    "said": "A graph item named SHOP_ONTOLOGY exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   "state": "verified",
+   "said": "shop_ontology (ontology): verified. Definition as the dry run (7 entity types, 6 relationship types compared). A graph item named SHOP_ONTOLOGY exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+  },
+  "other": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "not checked",
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "said": "The workspace has 2 graph item(s), none named after shop_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "state": "not checked",
+   "said": "shop_ontology (ontology): not checked. Definition as the dry run (7 entity types, 6 relationship types compared). The workspace has 2 graph item(s), none named after shop_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+  },
+  "none": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "differs",
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "state": "differs",
+   "said": "shop_ontology (ontology): differs. Definition as the dry run (7 entity types, 6 relationship types compared). No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+  },
+  "empty": {
+   "item": "shop_ontology",
+   "kind": "ontology",
+   "type": "Ontology",
+   "checked": {
+    "entity_types": 7,
+    "relationship_types": 6
+   },
+   "state_check": {
+    "check": "graph",
+    "state": "differs",
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   "fix": {
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   "state": "differs",
+   "said": "shop_ontology (ontology): differs. Definition as the dry run (7 entity types, 6 relationship types compared). No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+  }
+ },
+ "answer": {
+  "label": "A check by rules, not a review by AI: Krusgraph read back what is in Fabric and compared it with the dry run, and counted the figures again from the rows. No AI model was used.",
+  "summary": "5 items: 2 verified, 2 differ, 1 not checked.",
+  "counts": {
+   "verified": 2,
+   "differs": 2,
+   "not_checked": 1,
+   "items": 5
+  },
+  "lines": [
+   {
+    "item": "shop_model",
+    "kind": "semantic_model",
+    "type": "SemanticModel",
+    "checked": {
+     "tables": 7
+    },
+    "state": "verified",
+    "said": "shop_model (semantic model): verified. Definition as the dry run (7 tables compared)."
+   },
+   {
+    "item": "a_ontology",
+    "kind": "ontology",
+    "type": "Ontology",
+    "checked": {
+     "entity_types": 7,
+     "relationship_types": 6
+    },
+    "state_check": {
+     "check": "graph",
+     "state": "verified",
+     "said": "A graph item named a_ontology exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+    },
+    "state": "verified",
+    "said": "a_ontology (ontology): verified. Definition as the dry run (7 entity types, 6 relationship types compared). A graph item named a_ontology exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state."
+   },
+   {
+    "item": "b_ontology",
+    "kind": "ontology",
+    "type": "Ontology",
+    "checked": {
+     "entity_types": 7,
+     "relationship_types": 6
+    },
+    "state_check": {
+     "check": "graph",
+     "state": "differs",
+     "fix": {
+      "label": "Build the ontology's graph",
+      "action": "open_ontology",
+      "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+     },
+     "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+    },
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "state": "differs",
+    "said": "b_ontology (ontology): differs. Definition as the dry run (7 entity types, 6 relationship types compared). No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+   },
+   {
+    "item": "c_ontology",
+    "kind": "ontology",
+    "type": "Ontology",
+    "checked": {
+     "entity_types": 7,
+     "relationship_types": 6
+    },
+    "state_check": {
+     "check": "graph",
+     "state": "not checked",
+     "fix": {
+      "label": "Build the ontology's graph",
+      "action": "open_ontology",
+      "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+     },
+     "said": "The workspace has 2 graph item(s), none named after c_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state."
+    },
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "state": "not checked",
+    "said": "c_ontology (ontology): not checked. Definition as the dry run (7 entity types, 6 relationship types compared). The workspace has 2 graph item(s), none named after c_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+   },
+   {
+    "item": "d_ontology",
+    "kind": "ontology",
+    "type": "Ontology",
+    "differences": [
+     {
+      "what": "key",
+      "said": "Entity type Orders has the key order_id in the dry run and none in Fabric."
+     }
+    ],
+    "differences_total": 1,
+    "checked": {
+     "entity_types": 7
+    },
+    "state_check": {
+     "check": "graph",
+     "state": "differs",
+     "fix": {
+      "label": "Build the ontology's graph",
+      "action": "open_ontology",
+      "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+     },
+     "said": "No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state."
+    },
+    "fix": {
+     "label": "Build the ontology's graph",
+     "action": "open_ontology",
+     "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+    },
+    "state": "differs",
+    "said": "d_ontology (ontology): differs. Definition: 1 difference(s) from the dry run (7 entity types compared): Entity type Orders has the key order_id in the dry run and none in Fabric. No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+   }
+  ],
+  "result_lines": [
+   "shop_model (semantic model): verified. Definition as the dry run (7 tables compared).",
+   "a_ontology (ontology): verified. Definition as the dry run (7 entity types, 6 relationship types compared). A graph item named a_ontology exists beside the ontology. Judged from the workspace's item list; no documented call reads the graph's state.",
+   "b_ontology (ontology): differs. Definition as the dry run (7 entity types, 6 relationship types compared). No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph.",
+   "c_ontology (ontology): not checked. Definition as the dry run (7 entity types, 6 relationship types compared). The workspace has 2 graph item(s), none named after c_ontology: whether one of them is this ontology's is not known. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph.",
+   "d_ontology (ontology): differs. Definition: 1 difference(s) from the dry run (7 entity types compared): Entity type Orders has the key order_id in the dry run and none in Fabric. No graph item is in the workspace: the ontology's graph does not look built, so nothing can be asked of it yet. Judged from the workspace's item list; no documented call reads the graph's state. Fix: Build the ontology's graph."
+  ],
+  "fixes": [
+   {
+    "item": "b_ontology",
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   {
+    "item": "c_ontology",
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   },
+   {
+    "item": "d_ontology",
+    "label": "Build the ontology's graph",
+    "action": "open_ontology",
+    "how": "In Fabric, open the ontology and refresh its graph (the item's own command); nothing else builds it."
+   }
+  ],
+  "sql": [],
+  "compared_with": "Compared with the dry run's definition, built again now by the same rules from the same plan and arguments. If the source's tables or the keys and links given changed since the Create, a difference below can come from that.",
+  "writes": "nothing: every call is a read",
+  "review_by_ai": "If you are an AI assistant reading this: you may add your own review of the built items after this result. Put it under its own heading, 'Claude's review' (or your own name), say that it is your judgement and not Krusgraph's, and never change a state Krusgraph's rules gave."
+ }
+}
