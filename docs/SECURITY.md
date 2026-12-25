@@ -14,7 +14,9 @@ signature against Microsoft's published keys (`login.microsoftonline.com/common/
 `https://login.microsoftonline.com/<tid>/v2.0` for the token's own `tid`, the optional tenant allow-list, and the
 delegated scope `user_impersonation` in `scp`. Each tool call validates the token again and exchanges it on the
 user's behalf for a Fabric or SQL token, which is cached in memory per (SHA-256 of the user's token, scope) until
-two minutes before it expires. The server stores nothing on disk and never writes a token anywhere.
+two minutes before it expires. On this path (`/mcp`) the server writes nothing to disk and never writes a token
+anywhere. The one stored token belongs to the other path: for a client that signs in at `/mcp/connect`, Microsoft's
+refresh token is kept encrypted for at most 90 days from the first sign-in (item 9 under "Open questions").
 
 ## Verified by tests
 
