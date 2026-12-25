@@ -121,7 +121,7 @@ def facts(v: dict, origin: str, registration_on: bool) -> list[tuple[str, str]]:
          f"{_listed(other_src)} experimental.", "/docs/reference/test-status"),
         (connect + f" Every call runs with that user's own Fabric permissions.", "/docs/get-started/connect"),
         (clients, "/docs/reference/overview-tools-functions-and-clients"),
-        (f"It is listed in the official MCP Registry as `{REGISTRY_NAME}`.",          # the project's listing, as llms.txt says
+        (f"It is listed in the MCP Registry as `{REGISTRY_NAME}`.",          # the project's listing, as llms.txt says
          "https://registry.modelcontextprotocol.io/v0.1/servers?search=" + REGISTRY_NAME.replace("/", "%2F")),
         (f"{p} is made by Kruse Consulting AB in Uppsala, Sweden, and is open source under the MIT licence.",
          "https://github.com/Krusmaster/fabric-backend"),

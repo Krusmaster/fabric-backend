@@ -783,7 +783,7 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 | A tool answers with a `kind`, such as `consent`, `no_access` or `capacity` | [First-time errors](/docs/get-started/first-time-errors) has each `kind` with what to do, and who does it. |
 
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
-published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (read back 26 October 2026), and listed on Glama as a
+published in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (read back 26 October 2026), and listed on Glama as a
 [server](https://glama.ai/mcp/servers/bvyhihljl6){{#IF CLIENT_REGISTRATION}} and a [connector](https://glama.ai/mcp/connectors/com.krusgraph/krusgraph){{/IF}}.
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
 Adding Krusgraph to an agent in Microsoft Copilot Studio? [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio)
@@ -1188,7 +1188,7 @@ control most of them; Krusgraph's code and its operator control the rest.
 | Layer | Who controls it | What it decides | Source |
 | --- | --- | --- | --- |
 | Your Microsoft Entra sign-in | Your Entra admin | Who can sign in. Conditional Access policies apply to sign-ins: "if a user wants to access a resource, then they must complete an action". With Krusgraph, Conditional Access is not tested yet. Removing the admin consent for the Krusgraph app stops new tokens. | [Conditional Access overview](https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview) (Learn); [Trust](/trust) |
-| Copilot Studio's MCP connection | The agent's author | None, API key or OAuth 2.0. Choose OAuth 2.0: "OAuth 2.0 lets individual users authenticate with the server", so Krusgraph works with each user's own permissions. | [Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) (Learn) |
+| Copilot Studio's MCP connection | The agent's author | None, API key or OAuth 2.0. Choose OAuth 2.0: "OAuth 2.0 lets individual users authenticate with the server", so Krusgraph runs with each user's own permissions. | [Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) (Learn) |
 | Power Platform data policies | Your Power Platform admin | Access to MCP servers goes through Power Platform connectors, so a data policy over those connectors also covers the MCP server and its tools. | [The same Learn page](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) |
 | Krusgraph acts as the user | Krusgraph's code | Delegated permissions only: every call runs on behalf of the signed-in user, with no application permissions. Each token is checked for signature, expiry, audience, issuer and tenant. | [Trust](/trust); [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | Fabric workspace roles and item permissions | The workspace owner | What the user, and so Krusgraph, can read and change. Viewer is enough to read and plan; Contributor is needed to create. | [First-time errors](/docs/get-started/first-time-errors) |
@@ -1417,7 +1417,7 @@ then the schemas with their table counts. On the sample this step is skipped.
 
 - **The map.** 7 tables, 6 with a key, 6 relationships. Each relationship comes from rule R1 (the column is named
   after the table it points at). `audit_log` has no key and is reported, not given one.
-- **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
+- **The rows.** The sample has 272 rows; the six tables with a key hold 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
 - **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
   joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
   bought is quantity × list price on each line, summed per customer, not a sum of the list price column after the join.
@@ -1428,7 +1428,7 @@ then the schemas with their table counts. On the sample this step is skipped.
 #### 4. Decide: what needs a person
 
 `orders.ship_to_id` is named after no table, so no naming rule linked it. The check counted it: 60 of 60 values are
-found in `addresses.address_id`, and the next candidate, `customers`, has 35 of 60. You accept or reject the link;
+found in `addresses.address_id` (60 rows, 15 different values), and the next candidate, `customers`, has 35 of 60. You accept or reject the link;
 {{PRODUCT}} does not decide it. For this question the customer is `orders.customer_id`; `ship_to_id` is where an order
 went.
 
@@ -2407,6 +2407,8 @@ the sample's rows then answers:
 and the seventh relationship carries what was counted as its note:
 
 > R5 (role column), counted in the rows: 15 of 15 value(s) of orders.ship_to_id are in addresses.address_id, same type family (number)
+
+The note counts different values, 15 of 15; the table above counts rows, 60 of 60. Both are the same finding.
 
 > 7 tables: 6 with a counted key, 0 with a key by name only, 1 without a key; 7 links proposed, 1 counted, 1 hold; 0 columns that look like references are unlinked.
 
@@ -3482,7 +3484,7 @@ The 90 days start when the workload runs in your tenant ([the status below](#sta
 applies after the 90 days is agreed with you before they end.
 <!-- /figure -->
 
-Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+Krusgraph comes in two forms: the Krusgraph MCP server, which you use from your AI assistant, and Krusgraph for Fabric, a
 workload you use inside your Fabric workspace. Both work alongside what you already have.
 [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
@@ -3615,7 +3617,7 @@ Salesforce, Inc.*
 **Running Monitor ERP and want your data in Microsoft Fabric?** Krusgraph maps the tables once they are in Fabric,
 proposes keys and links by rule, counts them on your rows and builds the items you approve.
 
-Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+Krusgraph comes in two forms: the Krusgraph MCP server, which you use from your AI assistant, and Krusgraph for Fabric, a
 workload you use inside your Fabric workspace. Both read the tables after they have landed in Fabric; neither connects
 to Monitor ERP. [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
@@ -3833,7 +3835,7 @@ partner, and Krusgraph takes over from there.
 - Planning, checking and building: created live in Fabric on synthetic data; the data agent is experimental.
 - Bringing in a source: planned, on the roadmap; designed, not built.
 - Asking the data agent in Microsoft 365 Copilot: Microsoft's, as Learn documents it; not yet tested with Krusgraph.
-- Copilot as an MCP client: GitHub Copilot in VS Code, in agent mode, works with Krusgraph (tried 8 December 2026);
+- Copilot as an MCP client: GitHub Copilot in VS Code, in agent mode, has been tried with Krusgraph (8 December 2026);
   Microsoft 365 Copilot, Copilot in Teams and Copilot Studio have not yet been tried.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
@@ -6232,7 +6234,7 @@ tool or item without a word below is available; otherwise one of these plain wor
 
 Krusgraph for Fabric, the Krusgraph item, is in public preview: it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
-covered by unit tests against test doubles of Fabric. {{PRODUCT}} is published in the official
+covered by unit tests against test doubles of Fabric. {{PRODUCT}} is published in the
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as
 `com.krusgraph/krusgraph`.
 
@@ -6282,7 +6284,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `sap_pack_draft` | {{status}} | {{changes}} | which tables the SAP pack recognises (with or without a prefix such as `sap_`), their keys with `MANDT`, the order-to-cash relationships it applies with the public source of each, what it lists but does not apply (`VBFA` is many-to-many), what is missing, and the traps; optionally one export: Krusgraph keys/confirmed, Data API builder config, an extraction list with open-mirroring `keyColumns`, or dbt sources. See [SAP on Fabric](#sap-on-fabric) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `variant`, `export` |
 | `plan_drift` | {{status}} | {{changes}} | today's plan against an existing API for GraphQL item: new tables and columns, columns the API still maps that are gone, relationships the plan no longer supports, and whether `create_backend` with that name would change anything | `workspace`, `source`, `api`, `schema`, `keys`, `confirmed`, `tables`, `writable` |
 | `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run`, `refresh`, `check`, `silver_schema`, `pipeline`, `target_lakehouse`, `roles`, `preview` |
-| `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is validated against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run`, `check` |
+| `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is checked against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run`, `check` |
 | `create_views` | {{status}} | {{changes}} | `CREATE OR ALTER VIEW` in a schema of its own (default `krusgraph`, created if missing) on the source's SQL analytics endpoint or warehouse: one wide view per fact table with its dimensions, one per header table (`vw_orders`: each order with its customer and, once `orders.ship_to_id` is confirmed, its ship-to address), one per hard-to-read relationship; `dry_run=true` returns the SQL; needs the SQL right to create objects (Contributor) | `workspace`, `source`, `schema`, `views_schema`, `keys`, `confirmed`, `dry_run` |
 | `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; Agent Guard reads every example against the plan first and drops one with a doubled total or a join the plan does not cover, naming it under `agent_guard` ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)); `ontology=` adds an ontology of the workspace as another data source (a Fabric preview; not tried by us); needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `ontology`, `dry_run`, `validate`, `test_questions`, `layer`, `silver_schema`, `gold_schema`, `pipeline`, `requirements`, `target_lakehouse`, `gold_lakehouse` |
 | `create_ontology` | {{status}} | {{changes}} | creates a Fabric IQ ontology (preview) item from the plan or updates the one of that name in place: entity types with keys and properties, relationship types and Direct Lake-style bindings in the item's generation-2 definition; `dry_run=true` (default) returns the parts and the REST call only; needs `Item.ReadWrite.All` and Contributor on the workspace (`POST /workspaces/{id}/ontologies`, `updateDefinition`; fabric-rest-api-specs read 26 October 2026) | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run`, `check`, `silver_schema`, `pipeline`, `target_lakehouse` |
@@ -6336,8 +6338,8 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
 A Claude plugin that bundles this connector with a skill for the whole workflow and the commands `/krusgraph:plan`,
-`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`) and
-coming soon (Planned); it is not published yet.
+`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`); it is
+planned and not published yet.
 
 ### With Microsoft's Fabric MCP servers
 
@@ -6600,7 +6602,7 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 - Silver notebooks, a drift monitor that compares today's plan with the last one, and lineage (what builds on a table).
 {{#IF CLIENT_REGISTRATION}}- Other MCP clients, such as VS Code, sign in at `/mcp/connect`.
 {{/IF}}- [Check my tables](/check): drop CSV or Excel files and see the keys and links, in your browser; the files are not uploaded.
-- Published in the official MCP Registry as `com.krusgraph/krusgraph`.
+- Published in the MCP Registry as `com.krusgraph/krusgraph`.
 
 ### What's new, week by week
 
