@@ -222,8 +222,6 @@ RENDERED_ALLOW: list[tuple[str, str, str]] = [
      "The date the registry listing was last read, written as 'verified'; the founder decides the reword (found by LINT2)."),
     (r"^/start(?:\.md)?$", r"Or in one click:",
      "The install links of Cursor and VS Code on /start: a literal click, and a banned word; the founder decides (found by LINT2)."),
-    (r"^/start(?:\.md)?$", r"a Krusgraph sign-in that works with your own Fabric permissions",
-     "'works with' in start_guide.py; WORDS1 rewords it (QA3's list, 8). Remove this entry when WORDS1 has merged."),
 ]
 
 # The words ROUND-RULES bans in public text ("Truthfulness"). "saves" is a saving claim; the verb "save" (a button,
