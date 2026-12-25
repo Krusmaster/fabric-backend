@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 925" width="620" height="925" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A price on the product, summed over the order lines. products has 8 rows and order_items 134: 16.75 order_items rows for each products row on average, between 13 and 27. list_price summed once per products row is 1 666.60; summed over the joined order_items rows it is 22 610.90, about 13.6x. Both bars are drawn to scale. Instead: sum list_price on products, one row per product, and join the result, or sum an amount that sits on order_items.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 925" width="620" height="925" font-family="'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="A price on the product, summed over the order lines. products has 8 rows and order_items 134: 16.75 order_items rows for each products row on average, between 13 and 27. list_price summed once per products row is 1 666.60; summed over the joined order_items rows it is 22 610.90, about 13.6x. Both bars are drawn to scale. Instead: sum list_price on products, one row per product, and join the result, or sum an amount that sits on order_items.">
 <title>The total that would double</title>
-<defs><marker id="a0F6CBD" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#0F6CBD"/></marker></defs>
+<defs><marker id="aLav" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#5B4A9E"/></marker></defs>
 <rect width="620" height="925" fill="#FBF8F5"/>
-<text x="30" y="52" font-size="16" font-weight="700" fill="#B23A24" letter-spacing="4">DOUBLED TOTALS</text>
-<text x="30" y="94" font-size="31" font-weight="700" fill="#12305A">A price on the product,</text>
-<text x="30" y="134" font-size="31" font-weight="700" fill="#12305A">summed over the order lines</text>
-<rect x="30" y="174" width="232" height="92" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M30 220 V186 Q30 174 42 174 H250 Q262 174 262 186 V220 Z" fill="#12305A"/>
-<text x="46" y="203.46" font-size="19" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">products</text>
-<text x="248" y="203" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">8 rows</text>
-<text x="46" y="249.46" font-size="19" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">list_price</text>
-<rect x="358" y="174" width="232" height="92" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M358 220 V186 Q358 174 370 174 H578 Q590 174 590 186 V220 Z" fill="#12305A"/>
-<text x="374" y="203.46" font-size="19" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">order_items</text>
-<text x="576" y="203" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">134 rows</text>
-<text x="374" y="249.46" font-size="19" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">product_id</text>
-<path d="M358 243.0 H272" fill="none" stroke="#0F6CBD" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<circle cx="358" cy="243" r="7" fill="#0F6CBD"/>
+<text x="30" y="52" font-size="16" font-weight="700" fill="#5B5660" letter-spacing="4">DOUBLED TOTALS</text>
+<text x="30" y="94" font-size="31" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">A price on the product,</text>
+<text x="30" y="134" font-size="31" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">summed over the order lines</text>
+<rect x="30" y="174" width="232" height="92" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M30 220 V186 Q30 174 42 174 H250 Q262 174 262 186 V220 Z" fill="#1B1B1F"/>
+<text x="46" y="203.46" font-size="19" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">products</text>
+<text x="248" y="203" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">8 rows</text>
+<text x="46" y="249.46" font-size="19" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">list_price</text>
+<rect x="358" y="174" width="232" height="92" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M358 220 V186 Q358 174 370 174 H578 Q590 174 590 186 V220 Z" fill="#1B1B1F"/>
+<text x="374" y="203.46" font-size="19" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">order_items</text>
+<text x="576" y="203" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">134 rows</text>
+<text x="374" y="249.46" font-size="19" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">product_id</text>
+<path d="M358 243.0 H272" fill="none" stroke="#5B4A9E" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<circle cx="358" cy="243" r="7" fill="#5B4A9E"/>
 <text x="30" y="306" font-size="21" fill="#5B5660">16.75 order_items rows for each products row on</text>
 <text x="30" y="335" font-size="21" fill="#5B5660">average, between 13 and 27.</text>
 <text x="30" y="386" font-size="21" font-weight="700" fill="#1B1B1F">list_price summed once per products row</text>
@@ -29,7 +29,7 @@
 <rect x="292.472" y="610.4" width="192.432" height="42" rx="21" fill="#FCE3DC"/>
 <text x="388.688" y="638.75" font-size="21" font-weight="700" fill="#B23A24" text-anchor="middle">about 13.6x</text>
 <rect x="30" y="681" width="560" height="174" rx="22" fill="#E6EFE6"/>
-<text x="52" y="733" font-size="27" font-weight="700" fill="#3F6A46">Instead</text>
+<text x="52" y="733" font-size="27" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#3F6A46">Instead</text>
 <text x="52" y="767" font-size="21" fill="#1B1B1F">Sum list_price on products, one row per</text>
 <text x="52" y="796" font-size="21" fill="#1B1B1F">product, and join the result.</text>
 <text x="52" y="825" font-size="21" fill="#1B1B1F">Or sum an amount that sits on order_items.</text>
