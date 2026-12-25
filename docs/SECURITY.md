@@ -16,7 +16,8 @@ delegated scope `user_impersonation` in `scp`. Each tool call validates the toke
 user's behalf for a Fabric or SQL token, which is cached in memory per (SHA-256 of the user's token, scope) until
 two minutes before it expires. On this path (`/mcp`) the server writes nothing to disk and never writes a token
 anywhere. The one stored token belongs to the other path: for a client that signs in at `/mcp/connect`, Microsoft's
-refresh token is kept encrypted for at most 90 days from the first sign-in (item 9 under "Open questions").
+refresh token is kept encrypted, is used for at most 90 days from the first sign-in and is deleted by a sweep after that
+(item 9 under "Open questions" says when the sweep runs).
 
 ## Verified by tests
 
@@ -121,8 +122,17 @@ refresh token is kept encrypted for at most 90 days from the first sign-in (item
    Krusgraph runs a small authorization server at `/oauth` in front of the one Entra app for clients that sign in at
    `/mcp/connect`; every client shares that Entra app, so Krusgraph's own consent page per client (name, domain,
    redirect address) is the control against the confused deputy. It holds Entra's tokens encrypted for 60 seconds
-   and Entra's refresh tokens encrypted for up to 90 days in Azure Table Storage, under one key of its own
-   (`KRUSGRAPH_REGISTRATION_KEY`); since n83, after each refresh, also the answer it gave, encrypted, used for 60
+   and Entra's refresh tokens encrypted in Azure Table Storage, used for at most 90 days from the first sign-in
+   (`registration.FAMILY_TTL`), under one key of its own (`KRUSGRAPH_REGISTRATION_KEY`). The 90 days limit use, not
+   storage. A renewal after them is refused (`Layer._refresh` reads the line's `until`, and the store hands out no
+   expired record), but a refused renewal does not delete the expired record from the table. It is
+   deleted by the sweep in `registration_store.TableStore._purge`, which has no timer: a write of a new record (a
+   sign-in that starts or finishes) starts it, at most once every 10 minutes per replica (`PURGE_EVERY`), for at most
+   200 records of each kind (`PURGE_BATCH`), and a sweep that fails stops without a log line and is not retried before
+   the next one. So with no new sign-in, or with a sweep that keeps failing, an expired record stays in the table,
+   encrypted and unused, past the 90 days; a sweep on a timer with a log line for a failure is not built. With
+   `KRUSGRAPH_REGISTRATION_STORE=memory` an expired record is dropped when it is next looked up, or at a write once the
+   store holds more than 10 000 records, and every record is lost at a restart. Since n83, after each refresh, also the answer it gave, encrypted, used for 60
    seconds so that a retry gets the same answer. A stolen old refresh token used within those 60 seconds is not
    detected (`docs/REFRESH-ROTATION.md`). The access token a client gets is Entra's, so the server cannot tell which client
    holds it or revoke one before it expires; loopback addresses can be claimed by any local program (the page warns).
