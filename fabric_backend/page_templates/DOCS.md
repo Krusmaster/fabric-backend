@@ -6370,7 +6370,7 @@ The words these docs use, each in one or two plain sentences, with the page that
 #### Where your data lives
 
 - **OneLake:** the one storage that Microsoft Fabric keeps for a whole organisation. Lakehouses and warehouses keep
-  their tables in it. [Where it runs](/docs/concepts/where-it-runs)
+  their tables in it. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
 - **Workspace:** a shared folder in Fabric where a team keeps its items, with roles that decide who may read or
   change them. [Connect](/docs/get-started/connect)
 - **Capacity:** the computing power a Fabric workspace runs on. When it is paused, nothing in the workspace answers.
@@ -6399,25 +6399,72 @@ The words these docs use, each in one or two plain sentences, with the page that
   [How relationships are inferred](/docs/concepts/how-relationships-are-inferred)
 - **Plan:** the keys and links {{PRODUCT}} proposes for a set of tables, each with its rule. Making a plan reads names and
   changes nothing. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
-- **Check (`validate_plan`):** counting on your rows whether each key is unique and whether each link finds what it
-  points at. It returns counts, not the rows. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
+- **Check (`validate_plan`):** three counts on your rows: is each key unique, is it free of NULLs, and does each link
+  find the row it points at (a row that does not is an orphan). It returns counts and a verdict, not the rows.
+  [Review, check, then create](/docs/explore-and-check/review-check-then-create)
 - **Dry run:** what a creating step would create or change, shown before anything is written. Nothing is created until
   you say yes. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
 - **Review file:** one file with the plan, your decisions and the checks, for your own repository, so the next person
-  can see why. [Keep your review](/docs/explore-and-check/keep-your-review)
+  can see why. [Review file and data dictionary (draft)](/docs/items/review-file-and-data-dictionary-draft)
+
+#### {{PRODUCT}}'s own words
+
+- **Source:** the Fabric item whose tables {{PRODUCT}} reads, such as a lakehouse, a warehouse or a mirrored database.
+  `list_sources` shows the ones in a workspace. [Sources](/docs/concepts/sources)
+- **SAP pack:** {{PRODUCT}}'s list of known SAP tables with their keys and links, such as `VBAK` and `VBAP`, each with the
+  public SAP page it rests on. On SAP tables it is read before the name rules, and the plan shows it as the rule
+  `SAP pack`. [SAP on Fabric](/docs/concepts/sap-on-fabric)
+- **Ambiguous column:** a column whose name could point at two or more tables. The plan reports it with its candidates
+  and links nothing until a person says which table is meant. [A worked example](/docs/concepts/worked-example#what-an-ambiguous-column-looks-like)
+- **Decisions:** what the plan leaves to a person, such as accepting or rejecting a link no rule could settle.
+  `review_plan` keeps each decision with its reason in a file. [Keep your review](/docs/explore-and-check/keep-your-review)
+- **Fan-out:** a join that gives more rows than it started with, because one row meets several on the other side. A sum
+  over those rows counts the same number several times, which is how a total doubles.
+  [Check SQL from an agent](/docs/explore-and-check/check-sql-from-an-agent)
+- **Bridge table:** a table with one row for each pair of two other tables, such as which product is on which order.
+  Rule K4 finds one when no column names a key and the table starts with two or more reference columns. [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+- **Read-back (`verify_build`):** after a create, each built item is read back and compared with its dry run, by rules,
+  not by AI. Each line ends as `verified`, `differs` or `not checked`. [Tools](/docs/reference/tools)
+- **Drift:** what happens when the source's tables or columns change after something was built from the plan, so the
+  built item no longer fits. `plan_drift` compares today's plan with an existing API, and the drift monitor compares
+  each night's plan with the last one. [Drift monitor](/docs/items/drift-monitor)
+- **Switch (operator setting):** a setting named `KRUSGRAPH_…` that the person who runs the server sets. Each one below
+  changes nothing until it is set. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+
+#### The rules, one by one
+
+Each key and each link in a plan carries one of these codes. The line is the engine's own text for the rule, without
+its examples; the linked page has the whole text. K6, R5 and R6 count the rows, and the rest read names only.
+
+{{GLOSSARY_RULES}}
+
+#### The switches, by name
+
+| Switch | What it does when the operator sets it | Says more |
+| --- | --- | --- |
+| `KRUSGRAPH_READ_ONLY` | leaves out the tools that create or change something in Fabric | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
+| `KRUSGRAPH_NO_ROW_VALUES` | leaves out `sample_rows` and removes row values from the other answers, keeping names and counts | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
+| `KRUSGRAPH_ADVANCED_TOOLS` | the MCP client lists the tools outside the guided path as well | [Tools](/docs/reference/tools) |
+| `KRUSGRAPH_PLAIN_STATES` | `verify_build`'s text says "matches the dry run" and "agrees with the rows" in place of the state's name; the fields stay as they are | [Tools](/docs/reference/tools) |
+| `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | the honest check: `verify_build` reports an ontology with no graph item, or a graph matched on its name alone, as `not checked` | [Shared ontology](/docs/build-from-a-plan/shared-ontology) |
+| `KRUSGRAPH_DLK1` | the dry run and `verify_build` also say whether a semantic model still runs in Direct Lake | [Power BI semantic model (Direct Lake)](/docs/items/power-bi-semantic-model-direct-lake) |
+| `KRUSGRAPH_MATCH_RECORDS` | registers the tool `match_records`, which reads and counts only | [Match records across systems](/docs/explore-and-check/match-records-across-systems) |
+| `KRUSGRAPH_JOIN_TREE` | `join_path` over three or more tables gives the smallest join tree | [What's new, week by week](/docs/whats-new) |
+| `KRUSGRAPH_AUDIT` | turns on the data audit in the app | [What's new, week by week](/docs/whats-new) |
+| `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | lists the workspaces where `publish_catalog` may write; empty means none | [Published catalog entry](/docs/items/published-catalog-entry) |
 
 #### What can be built from the plan
 
 - **Notebook:** a page of code in Fabric that prepares data when it runs. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
 - **Pipeline:** a Fabric item that runs steps in order, such as notebooks and a check, and stops when a step fails.
-  [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+  [Pipeline](/docs/items/pipeline)
 - **Silver and gold:** two layers of tables. Silver is the source cleaned up, with duplicates removed and broken links
-  set aside; gold is tables shaped for reports. [Data products](/docs/concepts/data-products)
+  set aside; gold is tables shaped for reports. [Choosing what to build](/docs/items)
 - **Semantic model:** the layer Power BI reports read: the tables, how they relate, and the measures such as "total
   sales". [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
 - **Direct Lake:** a way for a semantic model to read the tables in OneLake directly instead of keeping its own copy.
-  [Tools](/docs/reference/tools)
-- **Report:** a Power BI page of charts and figures on top of a semantic model. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+  [Power BI semantic model (Direct Lake)](/docs/items/power-bi-semantic-model-direct-lake)
+- **Report:** a Power BI page of charts and figures on top of a semantic model. [Power BI report](/docs/items/power-bi-report)
 - **Ontology (Fabric IQ):** the business things (customer, order, product) and how they relate, described once for
   Fabric. A preview feature of Fabric. [Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)
 - **Data agent:** a Fabric item that answers questions in plain words about your data, with Fabric's own AI.
