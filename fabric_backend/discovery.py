@@ -278,6 +278,8 @@ def llms_txt() -> str:
     others_kept = (f"; a client that signs in at {v['CONNECT_URL']} (Claude's connector dialog and other MCP clients) also "
                    f"{CONNECT_RECORDS} for at most {reg.FAMILY_TTL // 86400} days from the first sign-in, as the privacy "
                    "policy describes" if v["CLIENT_REGISTRATION"] else "")
+    from . import page_meta
+    more_pages = page_meta.llms_lines(o)                                  # SEO1: sitemap pages llms.txt did not link
     return f"""# {p}
 
 > {USP} {p} turns the tables in a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and an API for GraphQL item. It is a remote MCP server at {v['MCP_URL']}: you add it to Claude as a custom connector and sign in with a Microsoft Entra work account, and every call runs with that account's own Fabric permissions. {clients_said}
@@ -297,7 +299,7 @@ It reads table and column names, infers keys and relationships from names (decla
 - [Run it locally]({o}/local.md): the same engine on your own machine over ODBC (SQL Server with Windows sign-in, or a Fabric SQL endpoint), and exactly what leaves the machine
 - [Use cases]({o}/use-cases.md): three tasks to start from (an undocumented lakehouse, a join to check, an app to build), then nine illustrative schemas from different industries (retail, manufacturing, SaaS, professional services, AML, financial crime prevention, pharmaceutical research, environment and sustainability, property): typical tables, the keys and links found in them with their rules, what you build
 - [For your IT department]({o}/it): the Entra app's delegated permissions in plain words, what is stored, where and for how long, that /check runs in the browser, how to revoke access, the MIT source, and who stands behind it
-- [Pricing]({o}/pricing): Check (free, in the browser, no account); reading, checks, drafts and dry runs free in {p} in Claude (MCP) and in Microsoft Fabric; the code open source (MIT); the Team and Business plans add creating items and are bought through Microsoft Marketplace, each with a one-month free trial; the one-year term, paid monthly, is the usual choice (a 12-month commitment after the first 72 hours) and the one-month term the flexible one. Prices and plans are shown in Microsoft Marketplace. A pilot with named deliveries is on request and invoiced; where your data goes on {o}/it#data-goes
+{more_pages}- [Pricing]({o}/pricing): Check (free, in the browser, no account); reading, checks, drafts and dry runs free in {p} in Claude (MCP) and in Microsoft Fabric; the code open source (MIT); the Team and Business plans add creating items and are bought through Microsoft Marketplace, each with a one-month free trial; the one-year term, paid monthly, is the usual choice (a 12-month commitment after the first 72 hours) and the one-month term the flexible one. Prices and plans are shown in Microsoft Marketplace. A pilot with named deliveries is on request and invoiced; where your data goes on {o}/it#data-goes
 - [Terms]({o}/terms): the draft terms of the preview
 - [Blog]({o}/blog): articles: {blog_line}
 - [Privacy policy]({o}/privacy.md): sign-in, metadata, sample rows and query results, access tokens, usage records and technical logs
