@@ -121,7 +121,8 @@ def test_the_status_section_says_what_was_tested_and_what_was_not(client):
     status = _text(art[art.index('<h2 id="status">'):art.index('<h2 id="the-calls-in-order">')])
     for said in ("Unit-tested on synthetic data only", "Not yet run against a live Fabric tenant (26 November 2026)",
                  "Fabric IQ's ontology is a preview feature in Fabric",
-                 "A person builds the ontology's graph in Fabric",
+                 "The ontology's graph is optional", "Fabric doesn't materialize it without your input",      # ONTO2: as Learn says
+                 "read 25 December 2026",
                  "Not built yet: the combined semantic model", "Order and Invoice across sources",
                  "filtered lookups as relationships", "Business Central counted on rows"):
         assert said in status, said

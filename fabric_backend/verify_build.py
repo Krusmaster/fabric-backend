@@ -46,8 +46,6 @@ from __future__ import annotations
 import json
 import re
 
-from . import ontology_honest as _ontology_honest          # ONTO2: KRUSGRAPH_ONTOLOGY_HONEST_CHECK, off by default
-
 VERIFIED, DIFFERS, NOT_CHECKED = "verified", "differs", "not checked"
 STATES = (VERIFIED, DIFFERS, NOT_CHECKED)
 LABEL = ("A check by rules, not a review by AI: Krusgraph read back what is in Fabric and compared it with the dry run, "
@@ -1164,7 +1162,8 @@ def ontology_state(name: str, items) -> dict:
         return {"check": "graph", "state": NOT_CHECKED, "fix": GRAPH_FIX, "said": f"Whether the ontology's graph is built was not read ({_why(items)})."}
     graphs = [i for i in items or [] if str(i.get("type") or "").lower() in ("graphmodel", "graph")]
     mine = [g for g in graphs if name.lower() in str(g.get("displayName") or "").lower()]
-    honest = _ontology_honest.on()           # ONTO2: off (the default), the answers below are as before
+    from . import ontology_honest as _ontology_honest
+    honest = _ontology_honest.on()           # ONTO2 (KRUSGRAPH_ONTOLOGY_HONEST_CHECK): off, the default, the answers below are as before
     if mine and honest:
         return _ontology_honest.name_only(mine[0].get("displayName"), limit)
     if mine:
