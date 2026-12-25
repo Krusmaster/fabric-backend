@@ -678,6 +678,10 @@ Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls not
 
 Docs only: the page at `/docs/concepts/worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic shop of `fabric_backend/seed.py`, with the SQL run on SQLite (`tests/test_case1_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `validate_plan` and the dry run of `create_semantic_model` on a lakehouse seeded with the same rows, so whether a SQL analytics endpoint gives the same counts, the same R5 link for `orders.ship_to_id` and the same dry-run summary (6 active relationships, 1 inactive, 14 definition files) has not been compared.
 
+## Three docs pages from users' questions (DOCS3, 25 December 2026)
+
+Docs only: the pages at `/docs/answers/bridge-table-many-to-many`, `/docs/answers/merge-gives-duplicates` and `/docs/answers/total-is-not-the-sum-of-the-rows` call nothing in Fabric and change no tool's answer. Their figures are the answers of the SQL on each page and of the code on the synthetic shop of `fabric_backend/seed.py` (and, for one key that is not unique, `fabric_backend/shop_faults.py`), run on SQLite (`tests/test_docs3_forum_pages.py` recomputes them). Not run in Fabric, Power BI or Power Query for these pages: the same SQL on a SQL analytics endpoint, a merge in Power Query on the same rows, a Direct Lake model with a bridge table and a filter in both directions, and the visual in which every category row would show all 60 orders (stated from Learn's rule for filter direction, and said on the page not to have been run). What the pages say about Power BI, Power Query and Direct Lake is from Microsoft Learn as read on 25 December 2026.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with

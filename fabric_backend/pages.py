@@ -2632,6 +2632,10 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "the-mathematics-behind-the-rules-and-checks": "/docs/concepts/mathematics",
                    # CASE1: a short address that stays when the title is reworded
                    "a-worked-example-from-seven-tables-to-a-checked-plan": "/docs/concepts/worked-example",
+                   # DOCS3: three question pages, short addresses that stay when a title is reworded
+                   "when-does-a-many-to-many-relationship-need-a-bridge-table": "/docs/answers/bridge-table-many-to-many",
+                   "why-does-a-merge-give-duplicate-rows": "/docs/answers/merge-gives-duplicates",
+                   "why-is-the-total-not-the-sum-of-the-rows": "/docs/answers/total-is-not-the-sum-of-the-rows",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
                    **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
                        ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
