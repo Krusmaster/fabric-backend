@@ -950,3 +950,5 @@ on its cards ("matches the dry run", "agrees with the rows"); no state, count or
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
 
 TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.
+
+RECOLOR1 (25 December 2026, unit-tested only): colours and font stacks of the three sketches on `/docs/concepts/worked-example`; no tool or answer changes and nothing was run in Fabric. Not confirmed in a browser that has Fredoka and Nunito installed or Segoe UI as its system font: a picture file cannot load the site's font files, so the sketches were rendered with Chromium's fallback fonts on Linux only, and the dark theme shows them as light pictures, as before.

@@ -1,134 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 1478" width="620" height="1478" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="The shop sample as a diagram: 7 tables, 6 keys and 7 relationships. Keys by rule K2: categories.id, products.product_id, customers.customer_id, orders.order_id, addresses.address_id; by rule K5: order_items.order_id plus line_no; audit_log has no key (K3). Links by rule R1: products.category_id to categories, order_items.product_id to products, order_items.order_id to orders, orders.customer_id, addresses.customer_id and audit_log.customer_id to customers. One link by rule R5, counted in the rows: orders.ship_to_id to addresses. 23 columns and 272 rows in all.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 1478" width="620" height="1478" font-family="'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="The shop sample as a diagram: 7 tables, 6 keys and 7 relationships. Keys by rule K2: categories.id, products.product_id, customers.customer_id, orders.order_id, addresses.address_id; by rule K5: order_items.order_id plus line_no; audit_log has no key (K3). Links by rule R1: products.category_id to categories, order_items.product_id to products, order_items.order_id to orders, orders.customer_id, addresses.customer_id and audit_log.customer_id to customers. One link by rule R5, counted in the rows: orders.ship_to_id to addresses. 23 columns and 272 rows in all.">
 <title>The shop sample: tables, keys and relationships</title>
-<defs><marker id="a0F6CBD" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#0F6CBD"/></marker><marker id="a5B4A9E" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#5B4A9E"/></marker></defs>
+<defs><marker id="aLav" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#5B4A9E"/></marker><marker id="aSage" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#3F6A46"/></marker></defs>
 <rect width="620" height="1478" fill="#FBF8F5"/>
-<text x="30" y="56" font-size="33" font-weight="700" fill="#12305A">The shop sample: 7 tables,</text>
-<text x="30" y="98" font-size="33" font-weight="700" fill="#12305A">6 keys, 7 relationships</text>
+<text x="30" y="56" font-size="33" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">The shop sample: 7 tables,</text>
+<text x="30" y="98" font-size="33" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">6 keys, 7 relationships</text>
 <text x="30" y="142" font-size="21" fill="#5B5660">No table declares a key. Every key and link carries</text>
 <text x="30" y="171" font-size="21" fill="#5B5660">the id of the rule that proposed it.</text>
-<rect x="40" y="206" width="246" height="140" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M40 254 V218 Q40 206 52 206 H274 Q286 206 286 218 V254 Z" fill="#12305A"/>
-<text x="56" y="236.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">categories</text>
-<text x="272" y="235.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">3 rows</text>
-<text x="56" y="282.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">id</text>
-<rect x="227" y="263.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="250" y="281.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<rect x="40" y="206" width="246" height="140" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M40 254 V218 Q40 206 52 206 H274 Q286 206 286 218 V254 Z" fill="#1B1B1F"/>
+<text x="56" y="236.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">categories</text>
+<text x="272" y="235.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">3 rows</text>
+<text x="56" y="282.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">id</text>
+<rect x="227" y="263.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="250" y="281.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <path d="M52 298.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="326.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">name</text>
-<rect x="40" y="396" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M40 444 V408 Q40 396 52 396 H274 Q286 396 286 408 V444 Z" fill="#12305A"/>
-<text x="56" y="426.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">customers</text>
-<text x="272" y="425.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">10 rows</text>
-<text x="56" y="472.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">customer_id</text>
-<rect x="227" y="453.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="250" y="471.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<text x="56" y="326.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">name</text>
+<rect x="40" y="396" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M40 444 V408 Q40 396 52 396 H274 Q286 396 286 408 V444 Z" fill="#1B1B1F"/>
+<text x="56" y="426.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">customers</text>
+<text x="272" y="425.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">10 rows</text>
+<text x="56" y="472.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">customer_id</text>
+<rect x="227" y="453.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="250" y="471.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <path d="M52 488.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="516.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">name</text>
+<text x="56" y="516.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">name</text>
 <path d="M52 532.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="560.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">country</text>
-<rect x="40" y="630" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M40 678 V642 Q40 630 52 630 H274 Q286 630 286 642 V678 Z" fill="#12305A"/>
-<text x="56" y="660.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">addresses</text>
-<text x="272" y="659.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">17 rows</text>
-<text x="56" y="706.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">address_id</text>
-<rect x="227" y="687.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="250" y="705.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<text x="56" y="560.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">country</text>
+<rect x="40" y="630" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M40 678 V642 Q40 630 52 630 H274 Q286 630 286 642 V678 Z" fill="#1B1B1F"/>
+<text x="56" y="660.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">addresses</text>
+<text x="272" y="659.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">17 rows</text>
+<text x="56" y="706.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">address_id</text>
+<rect x="227" y="687.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="250" y="705.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <path d="M52 722.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="750.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">customer_id</text>
+<text x="56" y="750.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">customer_id</text>
 <path d="M52 766.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="794.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">city</text>
-<rect x="40" y="864" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#5E5862" stroke-width="3"/>
-<path d="M40 912 V876 Q40 864 52 864 H274 Q286 864 286 876 V912 Z" fill="#5E5862"/>
-<text x="56" y="894.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">audit_log</text>
-<text x="272" y="893.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">40 rows</text>
-<text x="56" y="940.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">event</text>
+<text x="56" y="794.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">city</text>
+<rect x="40" y="864" width="246" height="184" rx="12" fill="#FFFFFF" stroke="#5B5660" stroke-width="3"/>
+<path d="M40 912 V876 Q40 864 52 864 H274 Q286 864 286 876 V912 Z" fill="#5B5660"/>
+<text x="56" y="894.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">audit_log</text>
+<text x="272" y="893.44" font-size="16" font-weight="600" fill="#E9E1DA" text-anchor="end">40 rows</text>
+<text x="56" y="940.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">event</text>
 <path d="M52 956.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="984.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">customer_id</text>
+<text x="56" y="984.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">customer_id</text>
 <path d="M52 1000.0 H274" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="56" y="1028.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">happened_at</text>
-<rect x="336" y="206" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M336 254 V218 Q336 206 348 206 H570 Q582 206 582 218 V254 Z" fill="#12305A"/>
-<text x="352" y="236.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">products</text>
-<text x="568" y="235.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">8 rows</text>
-<text x="352" y="282.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">product_id</text>
-<rect x="523" y="263.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="546" y="281.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<text x="56" y="1028.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">happened_at</text>
+<rect x="336" y="206" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M336 254 V218 Q336 206 348 206 H570 Q582 206 582 218 V254 Z" fill="#1B1B1F"/>
+<text x="352" y="236.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">products</text>
+<text x="568" y="235.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">8 rows</text>
+<text x="352" y="282.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">product_id</text>
+<rect x="523" y="263.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="546" y="281.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <path d="M348 298.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="326.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">name</text>
+<text x="352" y="326.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">name</text>
 <path d="M348 342.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="370.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">category_id</text>
+<text x="352" y="370.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">category_id</text>
 <path d="M348 386.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="414.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">list_price</text>
-<rect x="336" y="494" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M336 542 V506 Q336 494 348 494 H570 Q582 494 582 506 V542 Z" fill="#12305A"/>
-<text x="352" y="524.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">order_items</text>
-<text x="568" y="523.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">134 rows</text>
-<text x="352" y="570.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">order_id</text>
-<rect x="523" y="551.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="546" y="569.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
+<text x="352" y="414.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">list_price</text>
+<rect x="336" y="494" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M336 542 V506 Q336 494 348 494 H570 Q582 494 582 506 V542 Z" fill="#1B1B1F"/>
+<text x="352" y="524.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">order_items</text>
+<text x="568" y="523.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">134 rows</text>
+<text x="352" y="570.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">order_id</text>
+<rect x="523" y="551.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="546" y="569.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
 <path d="M348 586.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="614.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">line_no</text>
-<rect x="523" y="595.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="546" y="613.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
+<text x="352" y="614.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">line_no</text>
+<rect x="523" y="595.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="546" y="613.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
 <path d="M348 630.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="658.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">product_id</text>
+<text x="352" y="658.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">product_id</text>
 <path d="M348 674.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="702.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">quantity</text>
-<rect x="336" y="782" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
-<path d="M336 830 V794 Q336 782 348 782 H570 Q582 782 582 794 V830 Z" fill="#12305A"/>
-<text x="352" y="812.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">orders</text>
-<text x="568" y="811.44" font-size="16" font-weight="600" fill="#BCCBE0" text-anchor="end">60 rows</text>
-<text x="352" y="858.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">order_id</text>
-<rect x="523" y="839.68" width="46" height="24.64" rx="7" fill="#12305A"/>
-<text x="546" y="857.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<text x="352" y="702.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">quantity</text>
+<rect x="336" y="782" width="246" height="228" rx="12" fill="#FFFFFF" stroke="#1B1B1F" stroke-width="3"/>
+<path d="M336 830 V794 Q336 782 348 782 H570 Q582 782 582 794 V830 Z" fill="#1B1B1F"/>
+<text x="352" y="812.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5">orders</text>
+<text x="568" y="811.44" font-size="16" font-weight="600" fill="#D8CEC5" text-anchor="end">60 rows</text>
+<text x="352" y="858.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#1B1B1F">order_id</text>
+<rect x="523" y="839.68" width="46" height="24.64" rx="7" fill="#1B1B1F"/>
+<text x="546" y="857.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <path d="M348 874.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="902.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">customer_id</text>
+<text x="352" y="902.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">customer_id</text>
 <path d="M348 918.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="946.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">order_date</text>
+<text x="352" y="946.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">order_date</text>
 <path d="M348 962.0 H570" fill="none" stroke="#E9E1DA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="352" y="990.8" font-size="20" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">ship_to_id</text>
+<text x="352" y="990.8" font-size="20" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#1B1B1F">ship_to_id</text>
 <text x="163" y="1076" font-size="19" font-weight="600" fill="#5B5660" text-anchor="middle">no key (K3)</text>
-<path d="M336 364 H311 V276 H295" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<circle cx="336" cy="364" r="6" fill="#0F6CBD"/>
-<rect x="294" y="308" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="311" y="325.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<path d="M336 896 H320 V466 H295" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<circle cx="336" cy="896" r="6" fill="#0F6CBD"/>
-<rect x="305" y="593" width="30" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="320" y="610.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<path d="M336 984 H302 V700 H295" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="8 6" marker-end="url(#a5B4A9E)"/>
-<circle cx="336" cy="984" r="6" fill="#5B4A9E"/>
-<rect x="287" y="827" width="30" height="24" rx="8" fill="#ECE7F7" stroke="#5B4A9E" stroke-width="2"/>
-<text x="302" y="844.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R5</text>
-<path d="M40 978.0 H20 V466.0 H31" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<path d="M40 744.0 H20" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="40" cy="978" r="6" fill="#0F6CBD"/>
-<circle cx="40" cy="744" r="6" fill="#0F6CBD"/>
-<rect x="3" y="593" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="20" y="610.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<rect x="3" y="827" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="20" y="844.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<path d="M582 652.0 H600 V276.0 H591" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<circle cx="582" cy="652" r="6" fill="#0F6CBD"/>
-<rect x="583" y="452" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="600" y="469.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<path d="M406 722 V772" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
-<circle cx="406" cy="722" r="6" fill="#0F6CBD"/>
-<rect x="389" y="738" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2"/>
-<text x="406" y="755.6" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#0F6CBD" text-anchor="middle">R1</text>
-<text x="434" y="756" font-size="18" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#5B5660">order_id</text>
+<path d="M336 364 H311 V276 H295" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<circle cx="336" cy="364" r="6" fill="#5B4A9E"/>
+<rect x="294" y="308" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="311" y="325.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<path d="M336 896 H320 V466 H295" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<circle cx="336" cy="896" r="6" fill="#5B4A9E"/>
+<rect x="305" y="593" width="30" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="320" y="610.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<path d="M336 984 H302 V700 H295" fill="none" stroke="#3F6A46" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="8 6" marker-end="url(#aSage)"/>
+<circle cx="336" cy="984" r="6" fill="#3F6A46"/>
+<rect x="287" y="827" width="30" height="24" rx="8" fill="#E6EFE6" stroke="#3F6A46" stroke-width="2"/>
+<text x="302" y="844.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#3F6A46" text-anchor="middle">R5</text>
+<path d="M40 978.0 H20 V466.0 H31" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<path d="M40 744.0 H20" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="40" cy="978" r="6" fill="#5B4A9E"/>
+<circle cx="40" cy="744" r="6" fill="#5B4A9E"/>
+<rect x="3" y="593" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="20" y="610.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<rect x="3" y="827" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="20" y="844.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<path d="M582 652.0 H600 V276.0 H591" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<circle cx="582" cy="652" r="6" fill="#5B4A9E"/>
+<rect x="583" y="452" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="600" y="469.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<path d="M406 722 V772" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
+<circle cx="406" cy="722" r="6" fill="#5B4A9E"/>
+<rect x="389" y="738" width="34" height="24" rx="8" fill="#FFFFFF" stroke="#5B4A9E" stroke-width="2"/>
+<text x="406" y="755.6" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#5B4A9E" text-anchor="middle">R1</text>
+<text x="434" y="756" font-size="18" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" fill="#5B5660">order_id</text>
 <rect x="30" y="1116" width="560" height="256" rx="14" fill="#FFF9F4" stroke="#D8CEC5" stroke-width="2"/>
-<text x="52" y="1156" font-size="23" font-weight="700" fill="#12305A">Keys</text>
-<rect x="52" y="1170.1" width="48" height="27" rx="7" fill="#12305A"/>
-<text x="76" y="1189.2" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
+<text x="52" y="1156" font-size="23" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">Keys</text>
+<rect x="52" y="1170.1" width="48" height="27" rx="7" fill="#1B1B1F"/>
+<text x="76" y="1189.2" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K2</text>
 <text x="114" y="1190" font-size="20" fill="#1B1B1F">named id, or after its table</text>
-<rect x="52" y="1206.1" width="48" height="27" rx="7" fill="#12305A"/>
-<text x="76" y="1225.2" font-size="16" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
+<rect x="52" y="1206.1" width="48" height="27" rx="7" fill="#1B1B1F"/>
+<text x="76" y="1225.2" font-size="16" font-family="ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace" font-weight="700" fill="#FBF8F5" text-anchor="middle">K5</text>
 <text x="114" y="1226" font-size="20" fill="#1B1B1F">header reference plus line number</text>
-<text x="52" y="1276" font-size="23" font-weight="700" fill="#12305A">Relationships</text>
-<path d="M52 1303.6 H92" fill="none" stroke="#0F6CBD" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
+<text x="52" y="1276" font-size="23" font-family="'Fredoka', ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="600" fill="#1B1B1F">Relationships</text>
+<path d="M52 1303.6 H92" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#aLav)"/>
 <text x="114" y="1310" font-size="20" fill="#1B1B1F">R1: column named after the table</text>
-<path d="M52 1339.6 H92" fill="none" stroke="#5B4A9E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="9 7" marker-end="url(#a5B4A9E)"/>
+<path d="M52 1339.6 H92" fill="none" stroke="#3F6A46" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="9 7" marker-end="url(#aSage)"/>
 <text x="114" y="1346" font-size="20" fill="#1B1B1F">R5: role column, counted in the rows</text>
 <text x="30" y="1416" font-size="20" fill="#5B5660">23 columns, 272 rows. The arrow points at the key;</text>
 <text x="30" y="1444" font-size="20" fill="#5B5660">the dot sits on the column that refers to it.</text>
