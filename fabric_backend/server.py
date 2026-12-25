@@ -8232,6 +8232,7 @@ def build_app(host: str = "0.0.0.0"):
     # n86a: the docs' sub-pages, cut out of DOCS.md when they are rendered (which pages exist follows the same settings
     # as the text, so they are looked up per request); the same headers and policy as /docs
     from .pages import docs_page_html, docs_page_md, docs_pages, docs_redirects
+    from . import docs_slash as _docs_slash
 
     async def docs_sub(request):
         path = request.url.path
@@ -8243,6 +8244,10 @@ def build_app(host: str = "0.0.0.0"):
         moved = docs_redirects().get(path.rstrip("/"))               # DS1: a page that moved answers 301 to its new address
         if moved:
             return RedirectResponse(moved, status_code=301)
+        slash = _docs_slash.slash_target(path, request.url.query,       # SLASH1: /docs/ and /docs/<page>/ answer 301 without the slash
+                                         lambda bare: any(x["path"] == bare for x in docs_pages()))
+        if slash:
+            return RedirectResponse(slash, status_code=301)
         if not any(x["path"] == path for x in docs_pages()[1:]):
             return HTMLResponse(not_found_html(path), status_code=404, headers={"X-Robots-Tag": "noindex", **PAGE_HEADERS})
         return compressed(request, docs_page_html(path).encode("utf-8"), "text/html; charset=utf-8", {"Cache-Control": PAGE_CACHE, **PAGE_HEADERS})

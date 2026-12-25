@@ -1171,8 +1171,10 @@ def ontology_state(name: str, items) -> dict:
     if mine:
         return {"check": "graph", "state": VERIFIED, "said": f"A graph item named {mine[0].get('displayName')} exists beside the ontology. {limit}"}
     if graphs:
-        return {"check": "graph", "state": NOT_CHECKED, "fix": GRAPH_FIX,
-                "said": f"The workspace has {len(graphs)} graph item(s), none named after {name}: whether one of them is this ontology's is not known. {limit}"}
+        said = f"The workspace has {len(graphs)} graph item(s), none named after {name}: whether one of them is this ontology's is not known. {limit}"
+        if honest:                           # ONTO4: the fix as Learn says it (Home > Manage > Graph)
+            return _ontology_honest.others(said)
+        return {"check": "graph", "state": NOT_CHECKED, "fix": GRAPH_FIX, "said": said}
     if honest:
         return _ontology_honest.no_graph(limit)
     return {"check": "graph", "state": DIFFERS, "fix": GRAPH_FIX,
