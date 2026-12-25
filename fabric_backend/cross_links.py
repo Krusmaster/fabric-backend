@@ -641,7 +641,8 @@ def answer(result: dict, counted: bool) -> dict:
             if cd["offer"] == "accept":
                 e["confirmed"] = confirmed_entry(c)
         items.append(e)
-    out = {"rule": ("X2 name and key; X3 verified on the rows; X4 a weaker name (the R3, R4 and R5 shapes), counted, "
+    from . import plain_states                           # WORD2: KRUSGRAPH_PLAIN_STATES, off by default
+    out = {"rule": ("X2 name and key; " + plain_states.text("X3 verified on the rows", plain_states.X3) + "; X4 a weaker name (the R3, R4 and R5 shapes), counted, "
                     f"{MIN_DISTINCT_WEAK} or more values (docs/MULTI-SOURCE.md)"), "wording": WORDING, "candidates": items}
     if result.get("not_same_type"):
         out["not_same_type"] = [{"from": c["from"]["table"] + "." + c["from"]["column"], "to": c["to"]["table"] + "."

@@ -613,6 +613,11 @@ What is measured or recorded, and where; no claim beyond what these say.
   `cost_sweep` found is switched off after a dry run and a yes per item, with a receipt, and `switch_on` puts the
   previous schedule back; it never deletes anything and needs a permission the hosted app does not have yet.
 
+**What two tool names say.** `validate_plan` counts: whether each key is unique and filled, and how many references
+find no target. It does not say that the data is right. `verify_build` reads back what was built and compares it with
+the dry run. The state `verified` means no difference was found in what it read; it does not say that the data or the
+plan is right.
+
 ## Status
 
 Version history: [CHANGELOG.md](CHANGELOG.md). The docs page gives every tool one status in the same words as the site
@@ -806,12 +811,12 @@ with Markdown versions of the pages (`/docs.md`, `/start.md`, `/privacy.md`, `/l
 `/mcp/server-card`, an AI Catalog at `/.well-known/ai-catalog.json`, and `/.well-known/glama.json`, the file with which
 the maintainer confirms the Glama listing (served only when `MCP_PUBLIC_URL` is on krusgraph.com, a 404 anywhere else).
 The auth guard covers exactly `/mcp`. `server.json` is the MCP Registry entry; publishing it is described in
-`docs/PUBLISHING.md` (published as `com.krusgraph/krusgraph`, verified 26 October 2026).
+`docs/PUBLISHING.md` (published as `com.krusgraph/krusgraph`, read back 26 October 2026).
 
 ### In the MCP Registry
 
 The hosted server is in the official MCP Registry (registry.modelcontextprotocol.io) as `com.krusgraph/krusgraph`; the
-name is proven with a DNS record on krusgraph.com. It is not on github.com/mcp (checked 12 November 2026): that page
+name is tied to krusgraph.com by a DNS record. It is not on github.com/mcp (checked 12 November 2026): that page
 reads the official registry and shows the entries GitHub chooses. What is left to do, the founder's steps and the
 other directories are in [docs/MCP-REGISTRY.md](docs/MCP-REGISTRY.md). The Python package is not on PyPI, so
 `server.json` lists the remote server and no package.
