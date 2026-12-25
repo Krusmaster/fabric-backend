@@ -38,6 +38,7 @@ from .graphql import definition
 from .deploy import FABRIC, deploy, connection_card, find_item_by_name, source_for, SOURCE_ITEM_TYPES, ENDPOINT_ITEM_ROUTES
 from .rayfin import rayfin_files
 from . import ontology as _ontology
+from . import plain_states as _plain_states                       # WORD2: KRUSGRAPH_PLAIN_STATES, shown words only
 from .deploy import create_ontology as _create_ontology
 from .errors import HINTS, SchemaEmpty, TimeLimit, _fabric_body, capacity_answer, classify_http, safe
 from .errors import note_schema as _note_schema
@@ -728,7 +729,7 @@ def _card_lines(name: str, call: dict, data: dict) -> list[str]:
     if data.get("error"):
         return []
     if name == "verify_build":
-        return [f"checked {ln['item']} ({_verify.WORD_OF.get(ln.get('kind'), ln.get('kind'))}): {ln.get('state')}"
+        return [f"checked {ln['item']} ({_verify.WORD_OF.get(ln.get('kind'), ln.get('kind'))}): {_plain_states.word(ln.get('state'))}"
                 for ln in data.get("lines") or [] if isinstance(ln, dict) and ln.get("item")][:4]
     if name not in CARD_KIND:
         return []
@@ -2372,7 +2373,6 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
     Krusgraph item's Check does (workload_api.count_document_links), into the file's `document_links`; read-only.
     APDL2: review_plan and /app's dry run and review download count them too; a decision taken in the item's Decide step
     comes with `previous` (merge carries it), and without a count the previous file's links are carried as they were."""
-    from datetime import datetime, timezone
     from . import review as _review
     prev = _review.read(previous) if previous else None
     k, c = _review.merge_arguments(_review.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
@@ -2394,7 +2394,7 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         getattr(execute, "close", lambda: None)()
     rv = _review.build(p, base, {"platform": "fabric", "workspace": workspace, "source": source, "schema": schema},
                          decisions=decisions, checks=checks, previous=prev, tables=sorted(keep) if keep is not None else None,
-                         checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+                         checked_at=_review.now_minute())
     if found:
         rv["data_products"] = found
     old_docs = [m for m in (prev or {}).get("document_links") or [] if isinstance(m, dict) and m.get("id")]
@@ -4107,7 +4107,7 @@ def _apply_change(workspace: str, source: str, change, schema: str = "dbo", appl
         numbers = {"state": _ca.NOT_CHECKED, "said": "no run was needed: no rows change. The numbers layer above counts the change on "
                                                      "the source; verify_build counts the model's figures after the refresh."}
     elif (run_result or {}).get("status") != "Succeeded":
-        numbers = {"state": _ca.NOT_CHECKED, "said": "the numbers are verified after a run that succeeded; the run is "
+        numbers = {"state": _ca.NOT_CHECKED, "said": _plain_states.text("the numbers are verified after a run that succeeded", _plain_states.NUMBERS_AFTER_RUN) + "; the run is "
                                                      + str((run_result or {}).get("status") or "not started").lower()
                                                      + ". apply_change again with the same list, or verify_build, checks it later."}
     else:
@@ -6690,7 +6690,7 @@ def _verify_checks(result: dict) -> dict:
                          "state": "failed", "counts": d["said"], **({"sql": "\n\n".join(d["sql"])} if d.get("sql") else {})})
     counts = {s: sum(1 for r in rows if r["state"] == s) for s in ("passed", "failed", "not_checked")}
     return {"rows": rows[:_mcp_apps_next.CHECK_MAX], "counts": counts, "sql_for_all": True, "title": "Every item and figure",
-            "words": {"passed": _verify.VERIFIED, "failed": _verify.DIFFERS, "not_checked": _verify.NOT_CHECKED},
+            "words": _plain_states.checks_words({"passed": _verify.VERIFIED, "failed": _verify.DIFFERS, "not_checked": _verify.NOT_CHECKED}),
             "label": _verify.LABEL}
 
 
@@ -8232,6 +8232,7 @@ def build_app(host: str = "0.0.0.0"):
     # n86a: the docs' sub-pages, cut out of DOCS.md when they are rendered (which pages exist follows the same settings
     # as the text, so they are looked up per request); the same headers and policy as /docs
     from .pages import docs_page_html, docs_page_md, docs_pages, docs_redirects
+    from . import docs_slash as _docs_slash
 
     async def docs_sub(request):
         path = request.url.path
@@ -8243,6 +8244,10 @@ def build_app(host: str = "0.0.0.0"):
         moved = docs_redirects().get(path.rstrip("/"))               # DS1: a page that moved answers 301 to its new address
         if moved:
             return RedirectResponse(moved, status_code=301)
+        slash = _docs_slash.slash_target(path, request.url.query,       # SLASH1: /docs/ and /docs/<page>/ answer 301 without the slash
+                                         lambda bare: any(x["path"] == bare for x in docs_pages()))
+        if slash:
+            return RedirectResponse(slash, status_code=301)
         if not any(x["path"] == path for x in docs_pages()[1:]):
             return HTMLResponse(not_found_html(path), status_code=404, headers={"X-Robots-Tag": "noindex", **PAGE_HEADERS})
         return compressed(request, docs_page_html(path).encode("utf-8"), "text/html; charset=utf-8", {"Cache-Control": PAGE_CACHE, **PAGE_HEADERS})

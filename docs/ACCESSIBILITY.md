@@ -69,6 +69,66 @@ aria-hidden>` at the edges of tab lists and toolbars, for arrow keys) are left o
 `dataFlow.boxLabel`), so there is no other exception: the test fails on any finding. The site and the fixture pages have
 no exclusion.
 
+## The audit of 25 December 2026
+
+Round A11Y1 of 25 December 2026 looked again at eleven pages, by hand-written checks in Chromium and with axe-core
+4.14.0 from disk: `/`, `/docs`, the concept pages "How relationships are inferred" and "A worked example" (with
+SITEIMG1's three sketches), the answers pages `bridge-table-many-to-many`, `merge-gives-duplicates` and
+`total-is-not-the-sum-of-the-rows`, `/privacy`, `/accessibility`, `/support` and `/scores`. Each was opened at 1280 and
+390 px, light and dark (by the system's colour scheme, and by the theme button's stored choice against the system's).
+`/app` was not looked at: locally it answers with a redirect to Microsoft's sign-in, as it does for a visitor who is not
+signed in, and the pages behind the sign-in need a work account.
+
+| Looked at | How | Found |
+| --- | --- | --- |
+| Contrast | axe-core's `color-contrast` in both themes; the fills of the text in the three sketches computed against their own backgrounds (the sketches keep a light background in the dark theme) | nothing. axe-core cannot decide the text over the film posters and the gradient behind `/support`'s kicker; those were read by eye only |
+| Alt text | every `img` has an `alt`, every drawn figure that is not hidden has a name; the sketches' alt texts say what is drawn | nothing |
+| Heading order | one `h1`, no skipped level | nothing on the eleven pages. Elsewhere, see below |
+| Landmarks | one `main`, a header and a footer, every `nav` named | nothing |
+| Focus order and a visible focus | Tab through every stop: the skip link first, then in reading order, each with a 3 px outline (#5B4A9E on light, #CFC4F0 on dark) | nothing |
+| Link names | no empty name, no "here" or "read more" | nothing. Two names lead to two addresses: "Use with Lovable" (the footer's page and the docs page) and "Why Krusgraph" on `/docs` |
+| Language | `lang="en"` and a title of its own on every page | nothing |
+| 200 % zoom | a 640 px viewport (a 1280 px window at 200 %) and 320 px (WCAG 1.4.10), then the text spacing of 1.4.12 | no sideways scroll, no clipped text. The header stays at the top (80 px), a third of a 256 px high window |
+| Reduced motion | `prefers-reduced-motion: reduce`: running animations, transitions, smooth scrolling, a playing film | nothing moves. Without the setting the home page's first film starts by itself, muted, with a Pause button (below) |
+| WCAG 2.2 AA rules (`wcag22aa`), which the check that runs with every change does not include | axe-core on the eleven pages, then on all 165 addresses of that check | `target-size` (2.5.8): the "On this page" links beside a docs page were 19 px high and stacked, on 22 docs pages at 1280 px, "A worked example" among them |
+
+### Fixed
+
+- **The "On this page" links** (`fabric_backend/static/site.css`, `.docs-otp a`): each link is now a block with 2 px of
+  padding above and below, 26 px high for one line. After the change axe-core's WCAG 2.2 AA rules find nothing on any
+  page of the site. `tests/test_a11y1.py` keeps this and what the audit found in order: alt texts and figure names,
+  heading levels, one `main` and named navigation, a language and a title, names on links and buttons, captions and no
+  `autoplay` attribute on films (read from the served HTML); and in Chromium (`tests/a11y1_audit.js`) the WCAG 2.2 AA
+  rules, the height of the links, a visible focus indicator on every Tab stop, no sideways scroll at 640 and 320 px and
+  nothing moving under reduced motion.
+
+### Left for the maintainer
+
+| Finding | Where | Why not in this round |
+| --- | --- | --- |
+| A film's heading is an `h3` directly under the page's `h1` (axe-core's `heading-order`, a best practice, not a WCAG rule) | seven docs pages, among them "The short version" and "Use with Lovable" (`pages.docs_film_html`, `mig_film_html`, `guide_film_html`) | the level depends on where the film sits in the text, and three tests pin the `h3`; not among the audited pages |
+| "Main links" is an `h4` under an `h2` | `/sources/salesforce`, `/sources/dynamics365`, `/sources/sap` (`sources_page.py`) | not among the audited pages |
+| A section and the table inside it are landmarks with one name (`landmark-unique`, a best practice) | `/choose`, the four `/sources/…` pages | not among the audited pages |
+| The connector address on the home page is a `pre` with an `aria-label` and no role (axe-core cannot decide `aria-prohibited-attr`) | `home.html` | a test pins the markup; a screen reader test would say whether the name is read |
+| The check that runs with every change does not include the WCAG 2.2 AA rules | `tests/a11y1_site_axe.js`, `TAGS` | adding `wcag22aa` there passes today, but `/accessibility` describes that check as WCAG 2.0 and 2.1, and that page is the maintainer's |
+| Two link names with two addresses each | the footer and the docs menu | the footer is the maintainer's |
+
+### What `/accessibility` says, and what the audit saw
+
+The statement was not changed in this round. Where it and the audit differ:
+
+| The statement says | The audit saw |
+| --- | --- |
+| "last updated 15 November 2026" | the text has a paragraph that begins "Since 30 November 2026"; the date in `legal.ACCESSIBILITY_UPDATED` did not follow |
+| "The overview film has English captions and plays only when you start it." | on the home page that film starts by itself, muted and looping, unless the system asks for reduced motion (`site.js`, n196); it has controls, a Pause button and captions. The site also has many more films than one, all with a captions track |
+| Known gap: the data flow boxes of the editor's dry run have names that do not start with the words they show | fixed in U1 (above, "Left open"); the gap is still listed |
+| "Our aim is the WCAG 2.2 level AA standard", and the check of 15 November used the 2.2 rules | the check with every change runs the 2.0 and 2.1 rules, as the statement's next paragraph says; a 2.2 finding (target size) had come in since and is fixed here |
+| The sign-in pages under `/oauth` and `/marketplace` are named as not checked | `/app` and the pages behind its sign-in are not checked either, and are not named |
+| "every page of this site … at 375 and 1280 pixels" | holds: 165 addresses, 660 scans, no finding under the 2.0 and 2.1 rules on 25 December 2026 |
+
+Not done in this round either: a test with a screen reader, a magnifier or voice control; the films' audio description;
+contrast of text drawn inside pictures other than the three sketches.
+
 ## Films on the site (DV1)
 
 Every film on the site is a native `<video>` with visible controls, no autoplay, `preload="none"` (only the poster loads

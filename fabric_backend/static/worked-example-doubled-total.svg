@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1209" width="1200" height="1209" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="A price on the product, summed over the order lines. products has 8 rows and order_items 134: 16.75 order_items rows for each products row on average, between 13 and 27. list_price summed once per products row is 1 666.60; summed over the joined order_items rows it is 22 610.90, about 13.6x. Both bars are drawn to scale. Instead: sum list_price on products, one row per product, and join the result, or sum an amount that sits on order_items.">
+<title>The total that would double</title>
+<defs><marker id="a0F6CBD" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#0F6CBD"/></marker></defs>
+<rect width="1200" height="1209" fill="#FBF8F5"/>
+<text x="60" y="78" font-size="23" font-weight="700" fill="#B23A24" letter-spacing="4">DOUBLED TOTALS</text>
+<text x="60" y="138" font-size="46" font-weight="700" fill="#12305A">A price on the product,</text>
+<text x="60" y="194" font-size="46" font-weight="700" fill="#12305A">summed over the order lines</text>
+<rect x="60" y="254" width="440" height="122" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
+<path d="M60 314 V266 Q60 254 72 254 H488 Q500 254 500 266 V314 Z" fill="#12305A"/>
+<text x="76" y="293.18" font-size="27" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">products</text>
+<text x="486" y="290" font-size="20" font-weight="600" fill="#BCCBE0" text-anchor="end">8 rows</text>
+<text x="76" y="354.18" font-size="27" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">list_price</text>
+<rect x="700" y="254" width="440" height="122" rx="12" fill="#FFFFFF" stroke="#12305A" stroke-width="3"/>
+<path d="M700 314 V266 Q700 254 712 254 H1128 Q1140 254 1140 266 V314 Z" fill="#12305A"/>
+<text x="716" y="293.18" font-size="27" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#FBF8F5">order_items</text>
+<text x="1126" y="290" font-size="20" font-weight="600" fill="#BCCBE0" text-anchor="end">134 rows</text>
+<text x="716" y="354.18" font-size="27" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" fill="#1B1B1F">product_id</text>
+<path d="M700 345.0 H510" fill="none" stroke="#0F6CBD" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0F6CBD)"/>
+<circle cx="700" cy="345" r="7" fill="#0F6CBD"/>
+<text x="600" y="325" font-size="22" font-weight="600" fill="#5B5660" text-anchor="middle">many lines,</text>
+<text x="600" y="383" font-size="22" font-weight="600" fill="#5B5660" text-anchor="middle">one product</text>
+<text x="60" y="432" font-size="28" fill="#5B5660">16.75 order_items rows for each products row on average,</text>
+<text x="60" y="471" font-size="28" fill="#5B5660">between 13 and 27.</text>
+<text x="60" y="544" font-size="28" font-weight="700" fill="#1B1B1F">list_price summed once per products row</text>
+<rect x="60" y="566" width="79.6" height="70" rx="8" fill="#6F9775"/>
+<text x="165.6" y="622" font-size="60" font-weight="700" fill="#3F6A46">1 666.60</text>
+<text x="60" y="698" font-size="28" font-weight="700" fill="#1B1B1F">list_price summed over the joined order_items rows</text>
+<rect x="60" y="720" width="1080" height="70" rx="8" fill="#F2735C"/>
+<text x="60" y="860" font-size="60" font-weight="700" fill="#B23A24">22 610.90</text>
+<rect x="428.708" y="811.6" width="236.576" height="56" rx="28" fill="#FCE3DC"/>
+<text x="546.996" y="849.4" font-size="28" font-weight="700" fill="#B23A24" text-anchor="middle">about 13.6x</text>
+<rect x="60" y="910" width="1080" height="205" rx="22" fill="#E6EFE6"/>
+<text x="100" y="980" font-size="34" font-weight="700" fill="#3F6A46">Instead</text>
+<text x="100" y="1025" font-size="28" fill="#1B1B1F">Sum list_price on products, one row per product, and join the result.</text>
+<text x="100" y="1064" font-size="28" fill="#1B1B1F">Or sum an amount that sits on order_items.</text>
+<text x="1140" y="1165" font-size="24" fill="#5B5660" text-anchor="end">Both bars are drawn to scale · the shop sample</text>
+</svg>

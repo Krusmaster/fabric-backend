@@ -23,7 +23,12 @@ from test_site import SALES
 QUESTIONS = ["/docs/answers/why-is-my-power-bi-total-doubled",
              "/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse",
              "/docs/answers/how-do-i-create-a-fabric-iq-ontology-from-my-tables",
-             "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric"]
+             "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric",
+             # DOCS3 (25 December 2026): three questions in the words people use, on the shop sample (their numbers are
+             # recomputed in tests/test_docs3_forum_pages.py)
+             "/docs/answers/bridge-table-many-to-many",
+             "/docs/answers/merge-gives-duplicates",
+             "/docs/answers/total-is-not-the-sum-of-the-rows"]
 # DISC (4 December 2026): question pages with steps instead of a worked example: a short answer, the steps, what
 # Krusgraph does, each part's status word and links to the longer pages
 HOW_TO = ["/docs/answers/how-do-i-build-a-power-bi-semantic-model-from-sap-tables-in-fabric",

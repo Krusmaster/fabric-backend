@@ -783,7 +783,7 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 | A tool answers with a `kind`, such as `consent`, `no_access` or `capacity` | [First-time errors](/docs/get-started/first-time-errors) has each `kind` with what to do, and who does it. |
 
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
-published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026), and listed on Glama as a
+published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (read back 26 October 2026), and listed on Glama as a
 [server](https://glama.ai/mcp/servers/bvyhihljl6){{#IF CLIENT_REGISTRATION}} and a [connector](https://glama.ai/mcp/connectors/com.krusgraph/krusgraph){{/IF}}.
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
 Adding Krusgraph to an agent in Microsoft Copilot Studio? [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio)
@@ -1467,7 +1467,7 @@ against Microsoft's published report schemas and has not run live.
 
 - **`verify_build`** reads each item back and compares it with its dry run, by rules, not by AI. It counts each card
   of the report again from the rows with one SQL statement and puts that count beside the model's own number. What it
-  could not read it marks as not checked, never as verified.
+  could not read it marks as `not checked`, never as a match.
 - **`lineage`** lists what builds on a table: APIs, semantic models and views, and data agents marked as not certain.
 - **The review file** from step 4 says which decisions the number rests on, each with its reason.
 
@@ -2248,6 +2248,9 @@ link's note names the columns it combines. A `_key` column that matches no key o
 
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
+A table that holds the pairs of two other tables (rule K4, a junction) is a bridge:
+[When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
 The rules as formulas, with the code and a worked example: [keys by name](/docs/concepts/mathematics#keys-by-name-rules-k0-to-k5),
 [relationships by name](/docs/concepts/mathematics#relationships-by-name-rules-r0-to-r4) and
 [the SAP pack lookup](/docs/concepts/mathematics#the-sap-pack-lookup).
@@ -2407,6 +2410,14 @@ and the seventh relationship carries what was counted as its note:
 
 > 7 tables: 6 with a counted key, 0 with a key by name only, 1 without a key; 7 links proposed, 1 counted, 1 hold; 0 columns that look like references are unlinked.
 
+<!-- figure:worked-example-tables -->
+The seven tables as boxes, with the row count of each. A key column carries the id of its rule: K2 on five tables, K5
+on the two key columns of `order_items`, and no key on `audit_log` (K3). A solid arrow runs from each column that
+refers to another table to the key it points at, by rule R1: `products.category_id` to `categories`,
+`order_items.product_id` to `products`, `order_items.order_id` to `orders`, and `customer_id` on `orders`, `addresses`
+and `audit_log` to `customers`. One dashed arrow, by rule R5, runs from `orders.ship_to_id` to `addresses`.
+<!-- /figure -->
+
 Had a value been missing from `addresses`, or had two tables qualified, R5 would have listed the link under
 `proposed` with the reason and applied nothing.
 
@@ -2435,6 +2446,13 @@ that relationship as `confirmed`.
 and the answer's summary reads:
 
 > Keys: 6 of 6 hold. Links: 7 of 7 hold. The plan also asks 1 open question.
+
+<!-- figure:worked-example-names-then-rows -->
+Three steps, top to bottom. First `plan_backend` reads the names and proposes keys and links, each with the id of its
+rule; with a connection to the rows it also counts the role column (R5). Then `validate_plan` counts each key and each
+link of the plan against the rows. Last, a person decides: the plan's open question is the table without a key, and
+the counts show that the data agrees with the plan today, not what a link means.
+<!-- /figure -->
 
 | Key of | Rows | Distinct key values | Rows with a NULL in the key |
 | --- | --- | --- | --- |
@@ -2476,6 +2494,13 @@ A sum of the list price over the joined rows counts each product once per order 
 shows the two sums:
 
 > products.list_price summed over the joined order_items rows: 22 610.90; once per products row: 1 666.60 (about 13.6x).
+
+<!-- figure:worked-example-doubled-total -->
+Two bars drawn to scale, with the two sums quoted above: the list price summed once per `products` row, a short bar,
+and the same column summed over the joined `order_items` rows, a bar as wide as the sketch. Under them, what to do
+instead: sum the list price on `products`, one row per product, and join the result, or sum an amount that sits on
+`order_items`.
+<!-- /figure -->
 
 and `validate_plan` says what to do instead:
 
@@ -2557,7 +2582,8 @@ for r in p.relationships:
 ```
 
 Next: [Review, check, then create](/docs/explore-and-check/review-check-then-create) is the same order of work on a
-source of your own.
+source of your own. [A worked example on SAP tables](/docs/concepts/sap-worked-example) follows a synthetic SAP-shaped
+sample through the same steps.
 
 ### Ontologies
 
@@ -2910,6 +2936,9 @@ only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 Where the business rules of an SAP system live, layer by layer, and which of them Krusgraph checks today:
 [SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
 
+The pack followed step by step on a synthetic sample, with the counts the code gives:
+[A worked example on SAP tables](/docs/concepts/sap-worked-example).
+
 SAP data brought into Fabric by Microsoft's Business Process Solutions: what each product does, and where they could
 fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/business-process-solutions-and-krusgraph).
 
@@ -2922,6 +2951,8 @@ built, and what {{PRODUCT}} does not do.
 
 **Nothing on this page has been run on a real SAP system.** What is built is tested on synthetic, SAP-shaped tables
 ([the sample and what was measured]({{GITHUB}}/blob/main/docs/SAMPLE-SAP.md)).
+[A worked example on SAP tables](/docs/concepts/sap-worked-example) follows one such sample from its tables to a
+checked plan.
 
 #### Seven places a rule can live
 
@@ -3112,6 +3143,328 @@ shape, made before a real example was seen, and it will change once one has been
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
 Microsoft, Microsoft Fabric and Dataverse are trademarks of the Microsoft group of companies.*
+
+### A worked example on SAP tables: from seventeen tables to a checked plan
+
+**Synthetic data.** The SAP counterpart of [A worked example](/docs/concepts/worked-example): one sample followed from
+its tables to a checked plan, with the answers the code gives at each step and what is left for a person to decide.
+The sample is {{PRODUCT}}'s own synthetic SAP-shaped tables: seventeen tables with the names and columns of SAP's
+sales tables (`VBAK`, `VBAP`, `KNA1`, `MARA` and others) and rows that are all made up. No row comes from an SAP system
+or from a company's data. What the SAP pack is and what it covers is on [SAP on Fabric](/docs/concepts/sap-on-fabric);
+where an SAP system's business rules live is on
+[SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
+
+#### How the numbers on this page were made
+
+Every figure below is an answer of the code in the repository, run on the rows that `fabric_backend/sap_demo.py` holds
+(the same rows every run). The plan from the names is `plan()` on the schema alone. The answers of `plan_backend`,
+`sap_pack_draft` and `validate_plan` are those tools' own code with the sign-in and the source lookup replaced and the
+SQL run on the sample's rows in an in-memory SQLite database. The two sums at the end are the SQL shown, run on the same
+rows. This page's steps were not run in Fabric and not on an SAP system, and a source of your own gives other numbers.
+The sample's rows were written from the pack, so the run shows how the tools answer on SAP-shaped tables. It does not
+show that the pack is right about SAP. `tests/test_case2_sap_worked_example.py` recomputes each figure, table row
+and quoted answer on this page, so a change of the pack, the rules or the sample fails that test until the page is
+corrected.
+
+#### The seventeen tables
+
+The tables are named in lower case with a leading `sap_`, one way an extract can land them.
+
+| Table | Columns | Rows |
+| --- | --- | --- |
+| `sap_t001` | `MANDT, BUKRS, KTOPL, WAERS, ADRNR` | 2 |
+| `sap_tvko` | `MANDT, VKORG, BUKRS, WAERS` | 2 |
+| `sap_kna1` | `MANDT, KUNNR, NAME1, STRAS, PSTLZ, ORT01, LAND1, TELF1, ADRNR` | 4 |
+| `sap_mara` | `MANDT, MATNR, MTART, MEINS` | 4 |
+| `sap_makt` | `MANDT, MATNR, SPRAS, MAKTX` | 6 |
+| `sap_vbak` | `MANDT, VBELN, AUART, VBTYP, KUNNR, VKORG, NETWR, WAERK, ERDAT, AEDAT, KNUMV` | 3 |
+| `sap_vbap` | `MANDT, VBELN, POSNR, MATNR, NETWR, WAERK, KWMENG, VRKME, ERDAT` | 6 |
+| `sap_vbep` | `MANDT, VBELN, POSNR, ETENR, EDATU, WMENG, VRKME` | 5 |
+| `sap_likp` | `MANDT, VBELN, LFART, KUNNR, KUNAG, VKORG, ERDAT` | 1 |
+| `sap_lips` | `MANDT, VBELN, POSNR, MATNR, VGBEL, VGPOS, LFIMG, VRKME` | 2 |
+| `sap_vbrk` | `MANDT, VBELN, FKART, KUNAG, KUNRG, VKORG, BUKRS, NETWR, MWSBK, WAERK, FKDAT, KNUMV` | 1 |
+| `sap_vbrp` | `MANDT, VBELN, POSNR, MATNR, AUBEL, AUPOS, VGBEL, VGPOS, NETWR, FKIMG, VRKME` | 2 |
+| `sap_vbfa` | `MANDT, VBELV, POSNV, VBELN, POSNN, VBTYP_N, VBTYP_V, RFMNG` | 4 |
+| `sap_vbpa` | `MANDT, VBELN, POSNR, PARVW, KUNNR, PARNR, ADRNR` | 5 |
+| `sap_knvk` | `MANDT, PARNR, KUNNR, LIFNR, NAMEV, NAME1, TELF1, PAFKT` | 1 |
+| `sap_adrc` | `CLIENT, ADDRNUMBER, DATE_FROM, NATION, DATE_TO, NAME1, STREET, POST_CODE1, CITY1, COUNTRY` | 7 |
+| `sap_adr6` | `CLIENT, ADDRNUMBER, PERSNUMBER, DATE_FROM, CONSNUMBER, SMTP_ADDR, FLGDEFAULT` | 2 |
+
+That is 131 columns and 57 rows in all. No table declares a primary key or a foreign key. The sample holds two
+clients: client `100` with two orders, and client `200` with one order that has the same number as an order of client
+`100`.
+
+#### What the name rules find on their own
+
+The general name rules look for a column named `id` or after its table, and for a column named after the table it
+points at. SAP's names follow neither pattern: no column of `sap_vbak` is called `vbak_id`, and `KUNNR` does not
+contain the name `kna1`. With the SAP pack switched off, the plan from the names reads:
+
+> 17 tables, 0 with keys, 0 relationships
+
+Nothing is guessed from the column names here. On these tables every key and every relationship of the plan comes
+from the pack, or from a person.
+
+#### The plan with the SAP pack
+
+The SAP pack is a list, kept in the repository, of SAP tables with their keys and the relationships between them. A
+table is recognised by its name, here with the leading `sap_`. `plan_backend` on the sample's rows answers:
+
+> 17 tables, 17 with keys, 24 relationships
+
+> counted in this call: 17 key(s), 17 unique
+
+> 17 table(s) recognised by the sap pack: keys and relationships from its public sources (rule "SAP pack"), to be checked with validate_plan — see plan.pack
+
+| Table | Key | Rule |
+| --- | --- | --- |
+| `sap_t001` | `MANDT` + `BUKRS` | SAP pack |
+| `sap_tvko` | `MANDT` + `VKORG` | SAP pack |
+| `sap_kna1` | `MANDT` + `KUNNR` | SAP pack |
+| `sap_mara` | `MANDT` + `MATNR` | SAP pack |
+| `sap_makt` | `MANDT` + `MATNR` + `SPRAS` | SAP pack |
+| `sap_vbak` | `MANDT` + `VBELN` | SAP pack |
+| `sap_vbap` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbep` | `MANDT` + `VBELN` + `POSNR` + `ETENR` | SAP pack |
+| `sap_likp` | `MANDT` + `VBELN` | SAP pack |
+| `sap_lips` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbrk` | `MANDT` + `VBELN` | SAP pack |
+| `sap_vbrp` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbfa` | `MANDT` + `VBELV` + `POSNV` + `VBELN` + `POSNN` + `VBTYP_N` | SAP pack |
+| `sap_vbpa` | `MANDT` + `VBELN` + `POSNR` + `PARVW` | SAP pack |
+| `sap_knvk` | `MANDT` + `PARNR` | SAP pack |
+| `sap_adrc` | `CLIENT` + `ADDRNUMBER` + `DATE_FROM` + `NATION` | SAP pack |
+| `sap_adr6` | `CLIENT` + `ADDRNUMBER` + `PERSNUMBER` + `DATE_FROM` + `CONSNUMBER` | SAP pack |
+
+Three things in these keys are SAP's own and worth reading slowly.
+
+- **`MANDT` is in every key.** `MANDT` is the client: one SAP database can hold several clients, each with its own
+  orders and customers. The address tables call the same column `CLIENT`. A document number is unique within a
+  client and not across clients, so the pack puts the client first in each key and in each relationship.
+- **`VBELN` is a document number, and the table says which document.** In `sap_vbak` it is a sales order, in
+  `sap_likp` a delivery and in `sap_vbrk` a billing document. The column name alone does not say which.
+- **`POSNR` is the item number within a document.** An item is identified by client, document and item:
+  `MANDT` + `VBELN` + `POSNR`. A schedule line adds `ETENR`.
+
+The 24 relationships, each with the rule `SAP pack`:
+
+| Columns | Point at | Rule |
+| --- | --- | --- |
+| `sap_vbap.MANDT+VBELN` | `sap_vbak.MANDT+VBELN` | SAP pack |
+| `sap_vbep.MANDT+VBELN+POSNR` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbak.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbak.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_vbap.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_makt.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_tvko.MANDT+BUKRS` | `sap_t001.MANDT+BUKRS` | SAP pack |
+| `sap_lips.MANDT+VBELN` | `sap_likp.MANDT+VBELN` | SAP pack |
+| `sap_lips.MANDT+VGBEL+VGPOS` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_lips.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_likp.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_likp.MANDT+KUNAG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrp.MANDT+VBELN` | `sap_vbrk.MANDT+VBELN` | SAP pack |
+| `sap_vbrp.MANDT+AUBEL+AUPOS` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbrp.MANDT+VGBEL+VGPOS` | `sap_lips.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbrp.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_vbrk.MANDT+KUNAG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+KUNRG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_vbpa.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+BUKRS` | `sap_t001.MANDT+BUKRS` | SAP pack |
+| `sap_likp.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_knvk.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbpa.MANDT+PARNR` | `sap_knvk.MANDT+PARNR` | SAP pack |
+
+A delivery item does not point at its order item through `VBELN`, which on `sap_lips` is the delivery's own number.
+It points through `VGBEL` and `VGPOS`, and a billing item through `AUBEL` and `AUPOS`. The plan carries the pack's
+note on such a line:
+
+> sap pack (order_to_cash): VGBEL/VGPOS name the reference document; for deliveries created from sales orders that is the order item. Deliveries without an order reference leave them empty.; source: SAP Help Portal
+
+`sap_pack_draft` shows the same plan from the pack's side, and how far the pack's knowledge goes:
+
+> 17 SAP table(s) recognised, 34 pack relationship(s) apply, 6 listed but not applied, 27 pack table(s) missing that would complete them
+
+> documented in public sources, not verified against data; validate_plan with the same keys/confirmed verifies it
+
+The 34 are the 24 above and 10 that hold only for some rows or on some date, which the pack states as a condition:
+three from a table's address number to the address row valid on the day of the call, one from an e-mail address to
+its address, and six from the document flow `sap_vbfa` to the item or header its row names. The 6 that are listed
+and not applied are all from `sap_vbpa`, which holds the sold-to, ship-to and payer rows of orders, deliveries and
+billing documents in one table. A row of it finds a sales order only when it is an order's row, so the draft marks
+each of the 6 as conditional and leaves it out of the plan until a person confirms that the rows are of that kind.
+
+**What a person decides here.** Whether each line fits the system the tables came from. The pack's lines come from
+public documentation, not from your system, and each line names its source. A key or relationship you know replaces
+the pack's: `keys` sets a table's key and `confirmed` sets a relationship.
+
+#### What the pack does not recognise
+
+**A table of your own.** SAP reserves names that start with `Z` for a company's own tables. The pack lists standard
+tables and knows none of them. Take the same schema with one invented table added, `sap_zsd_order_ext` with the
+columns `MANDT`, `VBELN` and `ZZ_PRIO`. The plan from the names then reads:
+
+> 18 tables, 17 with keys, 27 relationships
+
+> no key (query only; can reference others, cannot be referenced): sap_zsd_order_ext
+
+The table gets no key (rule K3). The three new relationships are not from the pack. They come from the general rule
+R3, which links a table to each table whose whole key appears among its columns:
+
+| Columns | Point at | Rule |
+| --- | --- | --- |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_vbak.MANDT+VBELN` | R3 |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_likp.MANDT+VBELN` | R3 |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_vbrk.MANDT+VBELN` | R3 |
+
+So on SAP tables the rule column says where a line comes from: `SAP pack` is a line the pack lists with a public
+source, and R3 is a line inferred from the column names. The name rule cannot tell an order number from a delivery
+number, so it proposes all three and the rows decide which of them hold.
+
+**A table that has not landed.** `sap_knvk.LIFNR` is a supplier number, and the supplier table `LFA1` is not in the
+sample. The plan reports the column as unlinked and links it to nothing. `LFA1` is one of the 27 tables the draft
+lists as missing.
+
+**Your system's settings and code.** Which order types count as revenue, which document categories are a delivery at
+your company, and what a program does when a document is posted are not in the pack and not in the rows.
+[SAP business rules](/docs/concepts/sap-business-rules) lists what is checked and what is not.
+
+**What a person decides here.** The key of each table of your own, and which of the R3 lines to keep after the check.
+
+#### The check against the rows
+
+`validate_plan` counts each key and each relationship against the rows. On the sample that is 51 counts, and the
+answer's summary reads:
+
+> Keys: 17 of 17 hold. Links: 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition).
+
+Every key has as many distinct values as its table has rows and no NULL. That includes `sap_vbak`, where order
+`0000000001` exists in client `100` and in client `200`: the two rows differ in `MANDT`, so the key holds. The
+relationship that fails, and the 10 with a condition:
+
+| Relationship | Rows with a value | Rows with no matching key (orphans) |
+| --- | --- | --- |
+| `sap_vbap.MANDT+VBELN` → `sap_vbak` | 6 | 1 |
+| `sap_kna1.MANDT+ADRNR` → `sap_adrc` | 3 | 0 |
+| `sap_t001.MANDT+ADRNR` → `sap_adrc` | 1 | 0 |
+| `sap_vbpa.MANDT+ADRNR` → `sap_adrc` | 1 | 0 |
+| `sap_adr6.CLIENT+ADDRNUMBER+DATE_FROM` → `sap_adrc` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELV+POSNV` → `sap_vbap` | 4 | 0 |
+| `sap_vbfa.MANDT+VBELN+POSNN` → `sap_lips` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN+POSNN` → `sap_vbrp` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_vbak` | 0 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_likp` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_vbrk` | 2 | 0 |
+
+The first line is the one that fails, and the answer gives its verdict:
+
+> 1 of 6 rows (16.7%) point at nothing
+
+The sample has one item of order `0000000009`, and no such order exists. The other 23 relationships of the plan have
+no orphan. `sap_vbfa.MANDT+VBELN` → `sap_vbak` has no row to check, because no flow row of the sample names a sales
+document as its subsequent document: that line is neither confirmed nor refuted. The answer ends with what the counts
+do and do not say:
+
+> Counts over the whole tables at the moment of the call. They show the data agrees with the plan today; they do not prove the meaning, and new rows can change them.
+
+**What a person decides here.** What an orphan means. An item without its order can be an extract that took the two
+tables at different moments, a filter on one of them, or an error in the data. The count shows that the row is
+there. It does not say why.
+
+#### The client in every join
+
+The pack's own text on the client:
+
+> Every client-specific table starts its key with the client (MANDT). One database can hold several clients, so a join on VBELN alone can pair an order of one client with an item of another. The pack's keys and relationships always carry MANDT; when an extract has dropped the column, the pack drops it on both sides and says so.
+
+The sample shows it. Joined on client and order number, the three orders meet 5 item rows:
+
+```sql
+SELECT COUNT(*) AS item_rows
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.MANDT = h.MANDT AND i.VBELN = h.VBELN
+```
+
+Joined on the order number alone, the same query returns 9 rows, because order `0000000001` of client `100` also
+meets the item of client `200`, and the other way round:
+
+```sql
+SELECT COUNT(*) AS item_rows
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.VBELN = h.VBELN
+```
+
+#### The total that would double
+
+`sap_vbak.NETWR` is the net value of a whole order, and `sap_vbap.NETWR` that of one item. `validate_plan` names the
+header amount as one that a join would repeat: 1.67 `sap_vbap` rows for each `sap_vbak` row on average, between 1 and 3.
+The pack's text:
+
+> VBAK.NETWR is the net value of the whole document, VBAP.NETWR that of one item. Summing VBAK.NETWR over a join with VBAP counts each order once per item (Krusgraph's 'the total that doubles' check, amounts.py); summing VBAP.NETWR over a join with VBEP counts each item once per schedule line. Sum each amount on its own table.
+
+Summed on the header table, one row per order, the net value of the three orders is 750.00:
+
+```sql
+SELECT SUM(NETWR) AS net_value
+FROM sap.sap_vbak
+```
+
+Summed over the join with the items, the same column gives 1950.00, which is 2.6 times as much. Order `0000000001`
+has three items, so its 600.00 is counted three times; the other two orders have one item each:
+
+```sql
+SELECT SUM(h.NETWR) AS net_value
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.MANDT = h.MANDT AND i.VBELN = h.VBELN
+```
+
+Without `MANDT` in the join the sum is 2700.00, the two errors on top of each other. `validate_plan` says what to do
+instead:
+
+> Aggregate NETWR on sap_vbak (one row per sap_vbak) and join the result, or sum a sap_vbap amount; never SUM(sap_vbak.NETWR) over sap_vbap rows.
+
+The item amounts have a trap of their own. `sap_vbap.NETWR` summed on the item table is 790.00, not 750.00: the
+difference is the 40.00 of the item whose order does not exist. The amounts of the sample are in one currency. On a
+source of your own the column `WAERK` names each document's currency, and amounts in different currencies do not add
+up.
+
+**What a person decides here.** At which level each amount is summed, and whether rows that point at nothing belong
+in a total.
+
+#### What a person decides
+
+| Step | The code answers | A person decides |
+| --- | --- | --- |
+| **The name rules on their own** | That the general rules find no key and no relationship in SAP's column names. | Nothing yet: the plan needs the pack, or the keys from a person. |
+| **The plan with the SAP pack** | Each key with the client in it, and each relationship with the rule that produced it and its source. | Whether each line fits the system the tables came from; a key or relationship you know replaces the pack's. |
+| **What the pack does not recognise** | A table of your own without a key, and its links by the general rule R3; a column whose table has not landed, as unlinked. | The key of each table of your own, and which inferred lines to keep. |
+| **The check against the rows** | For each key the rows, distinct values and NULLs; for each relationship the rows with no matching key. | What an orphan means, and what to do about a line with no rows to check. |
+| **The total that would double** | Which amount sits on a header table, and how many item rows repeat it. | At which level each amount is summed, and whether orphan rows belong in a total. |
+
+#### Try it yourself
+
+From the repository, the plan and the check's SQL on the same rows, with no Fabric and no SAP system:
+
+```python
+from fabric_backend import sap_demo
+from fabric_backend.infer import plan
+
+schema, execute = sap_demo.sqlite()
+p = plan(schema)
+print(p.summary())
+for table, (columns, rule) in p.keys.items():
+    print(table, columns, rule)
+for r in p.relationships:
+    print(r.source, r.source_cols, "->", r.target, r.target_cols, r.rule)
+print(execute("SELECT SUM(NETWR) AS net_value FROM sap.sap_vbak"))
+```
+
+On tables of your own in Fabric, `sap_pack_draft` answers what the pack recognises and what is missing, and
+`validate_plan` counts the plan against the rows. Neither changes anything.
+
+Next: [A worked example](/docs/concepts/worked-example) follows the shop sample through the same steps and on to a
+dry run, and [Review, check, then create](/docs/explore-and-check/review-check-then-create) is the same order of work
+on a source of your own.
 
 ### Business Process Solutions and Krusgraph
 
@@ -3325,7 +3678,7 @@ The same steps as for any source ([The short version](/docs/concepts/the-short-v
 as for SAP ([SAP on Fabric](/docs/concepts/sap-on-fabric)). A Monitor pack would be built only from three sources:
 Monitor's own documentation, as far as it is public or shared with permission; a customer's schema export (table and
 column names, types and declared keys, no rows), given with written permission; and checks on that customer's own rows,
-run in the customer's Fabric. Nothing in it would be guessed, and a key or link would be marked verified only after a
+run in the customer's Fabric. Nothing in it would be guessed, and a key or link would be marked as counted only after a
 check on real rows.
 
 #### The gap Krusgraph fills
@@ -4069,8 +4422,16 @@ relationship types (`tests/test_on1_shared_ontology.py`, `tests/test_on2_shared_
   not received this shared ontology. The single-source ontology and pipeline paths have run live on synthetic data
   ([test status](#test-status)).
 - Fabric IQ's ontology is a preview feature in Fabric, and its definition format can change.
-- A person builds the ontology's graph in Fabric (open the ontology and refresh its graph); until a graph exists,
-  `verify_build` does not report the ontology as verified.
+- The ontology's graph is optional. Microsoft Learn: "The graph isn't required, and Fabric doesn't materialize it
+  without your input"; a person chooses it in the ontology (Home > Manage > Graph), for the entity types that meet the
+  graph's limits, a key among them
+  ([Materialize a graph from an ontology](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph),
+  page updated 17 November 2026, read 25 December 2026). Learn's
+  [overview](https://learn.microsoft.com/en-us/fabric/iq/ontology/overview) says this replaces the earlier picture in
+  which every ontology had a built graph. `verify_build` compares the ontology's definition with the dry run and reads
+  no graph's content. By default it still reports an ontology with no graph item in the workspace as `differs`, which
+  is stricter than Learn; with the operator setting `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1` that is `not checked` with a
+  note that the graph is optional, and a graph item matched on its name alone is `not checked` as well.
 - Not built yet: the combined semantic model over this gold (`create_semantic_model` answers `not_yet` on this path),
   Order and Invoice across sources on this path (the document links above are read on a plan over several schemas, and
   name no Dataverse field), filtered lookups as relationships, and Business Central counted on rows (its names
@@ -5630,6 +5991,35 @@ your own Fabric workspace.
 {{CONCEPT_ARCHITECTURE}}
 <!-- /figure -->
 
+#### How it runs
+
+The same three ways in, with the address each one reaches, who signs in, and what a tool call leaves behind.
+
+<!-- figure:hosted-architecture -->
+- **Where you ask.** An AI client with an MCP client, where you ask in a chat and it calls the tools. {{PRODUCT}} for
+  Fabric, the {{PRODUCT}} item in your workspace with its editor inside Fabric. The {{PRODUCT}} app, the guided chat
+  in your browser.
+- **{{PRODUCT}}, hosted in Azure, Sweden Central.** `/mcp` is the MCP server; a creating tool answers with a dry run
+  first. `/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself): no
+  creating tools, no row values. `workload.krusgraph.com` is the editor in Fabric's frame and the engine it calls.
+  `krusgraph.com` is where the {{PRODUCT}} app is: a dry run first, then a person confirms the names. Behind them is
+  one engine, which proposes keys and links by fixed, named rules (no AI model) and counts them against your rows with
+  counting queries.
+- **Your Microsoft Fabric.** The engine reaches it as you: the SQL endpoint for names, types and counting queries, and
+  Fabric's REST APIs to create the items you asked for, after your yes. Your tables stay where they are, in a
+  lakehouse, a warehouse or a SQL database.
+- **Microsoft Entra ID.** You sign in with your Microsoft work account. The permissions are delegated only, so every
+  call runs as you, with your own Fabric rights. An administrator approves the app once and can revoke it.
+- **Not kept.** No table contents are stored. Names, counts, sample rows and query results pass through to your MCP
+  client while a call runs and are not kept.
+- **The usage record.** Each tool call leaves one record: the tool's name, the outcome, the duration, whether it was a
+  dry run and, at most, a salted hash of the tenant id. No user id, no IP address, no workspace, table or column
+  names, no queries or results.
+<!-- /figure -->
+
+What a sign-in keeps, and for how long, is on [What it accesses](/docs/hosting-and-permissions/what-it-accesses) and
+on the [privacy page](/privacy).
+
 #### What the app reads and builds
 
 The same flow for the {{PRODUCT}} app, item by item: the sources it reads in your Fabric workspace, what it does in
@@ -5904,7 +6294,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `drift_monitor_draft` | {{status}} | {{changes}} | a notebook and a pipeline that every night read the lakehouse's schema, compare the plan with the last saved one (the `plan_drift` and `lineage` logic as a library), save the new plan in `krusgraph.plans`, and, when something changed, have the pipeline's Office 365 Outlook activity e-mail a short summary to `alert_email` (default: your own address from your sign-in; `"off"` for none; your Fabric sends it, {{PRODUCT}} never does), with a webhook (Teams or Power Automate) as an option; plus the daily schedule; the notebook installs the library at the tag of the server's version unless `library_ref` names another tag, a commit or `main` | `workspace`, `source`, `schema`, `name`, `at`, `time_zone`, `library_ref`, `alert_email` |
 | `create_drift_monitor` | {{status}} | {{changes}} | creates or updates that notebook and pipeline and, with `schedule=true`, adds the daily schedule unless one at that time exists (`schedule=false` is the default, as the hosted app does not request `DataPipeline.Execute.All`); no secret anywhere and no e-mail sent when it builds (the Outlook activity is created Inactive until you choose its connection, unless `alert_connection` names one); `dry_run=true` (default) returns the items and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`), and `DataPipeline.Execute.All` (or `Item.Execute.All`) for the schedule | `workspace`, `source`, `name`, `schema`, `at`, `time_zone`, `library_ref`, `schedule`, `dry_run`, `health_model`, `product`, `plan_id`, `alert_email`, `alert_connection` |
 | `answer_query_draft` | {{status}} | {{changes}} | a question in Swedish or English about the given tables as T-SQL over the safest join path (each step with its rule), and with `api` as GraphQL in that API's field names, or why GraphQL cannot answer it; reads counts, sums, averages, "per"/"för varje" groupings, top N and "latest", and lists what it assumed; runs nothing; columns that look like personal data are left out unless `show_personal_data=true` (the key stands in) | `workspace`, `source`, `question`, `tables`, `schema`, `api`, `keys`, `confirmed`, `show_personal_data` |
-| `verify_build` | {{status}} | {{changes}} | what was built, verified by rules, not by AI (read-only): each item named in `items` is read back with getDefinition and compared with its dry run, built again from the same plan: a semantic model's tables, columns (combined key columns among them), relationships (active or inactive, cardinality) and measures with the table each sits on; a report's visuals; an ontology's entity types, keys, relationship types and data bindings; an API for GraphQL's types, fields and relationships; a pipeline's steps and its three notebooks. A report's cards are counted again from the rows with one SQL statement each and put beside the model's own number (a DAX query, when Power BI answers; otherwise the figure is shown and the line says not checked). Flags a header's amount summed once per line (a doubled total), a model never refreshed, a pipeline never run, an ontology without a graph item and an App still empty, each with the one action that fixes it. One line per item: verified, differs, or not checked with the reason; never "verified" for what it could not read; within the call's time budget. A source in another workspace than the build: `workspace` is where the items are, `source_workspace` where the source is; silver and gold are read in the build workspace's lakehouse the notebooks are attached to in the Model editor, else its first by name, as Create chose. A semantic model whose tables read the gold schema is compared with the dry run of a build with gold views (the model on the gold views), not with the model on the source. A pipeline's activities are compared with the dry run also when its notebooks' dry run cannot be rebuilt. When Power BI refuses the refresh history or a DAX query for a missing permission, the answer carries `consent` (kind consent, scope `Dataset.Read.All`, the Entra steps in docs/SCOPES.md) | `workspace`, `source`, `items`, `schema`, `keys`, `confirmed`, `tables`, `silver_schema`, `source_workspace` |
+| `verify_build` | {{status}} | {{changes}} | what was built, read back and compared with the dry run, by rules, not by AI (read-only): each item named in `items` is read back with getDefinition and compared with its dry run, built again from the same plan: a semantic model's tables, columns (combined key columns among them), relationships (active or inactive, cardinality) and measures with the table each sits on; a report's visuals; an ontology's entity types, keys, relationship types and data bindings; an API for GraphQL's types, fields and relationships; a pipeline's steps and its three notebooks. A report's cards are counted again from the rows with one SQL statement each and put beside the model's own number (a DAX query, when Power BI answers; otherwise the figure is shown and the line says not checked). Flags a header's amount summed once per line (a doubled total), a model never refreshed, a pipeline never run, an ontology without a graph item and an App still empty, each with the one action that fixes it. One line per item: verified, differs, or not checked with the reason; never "verified" for what it could not read; within the call's time budget. A source in another workspace than the build: `workspace` is where the items are, `source_workspace` where the source is; silver and gold are read in the build workspace's lakehouse the notebooks are attached to in the Model editor, else its first by name, as Create chose. A semantic model whose tables read the gold schema is compared with the dry run of a build with gold views (the model on the gold views), not with the model on the source. A pipeline's activities are compared with the dry run also when its notebooks' dry run cannot be rebuilt. When Power BI refuses the refresh history or a DAX query for a missing permission, the answer carries `consent` (kind consent, scope `Dataset.Read.All`, the Entra steps in docs/SCOPES.md) | `workspace`, `source`, `items`, `schema`, `keys`, `confirmed`, `tables`, `silver_schema`, `source_workspace` |
 | `publish_catalog` | {{status}} | {{changes}} | a OneLake catalog entry for each data product the plan proves (CA1): a product card with a plain description, the owner you name, the proposed domain, tags, the ODCS contract, glossary terms from the ontology's entity names, the row-check evidence ("6 of 6 keys unique, 0 orphan rows, checked 17 Nov 2026") and the quality rules that follow from it; then the diff of what it would write as you (Update Item descriptions on items Krusgraph built or with none; existing tags added, never removed) with a confirm value and the undo calls, and handover files for what needs a Fabric admin (tags, domains), a workspace admin (assign the workspace to a domain), a Purview steward (being retired by Microsoft) or a reviewer (endorsement: never set by Krusgraph). Dry run by default; writes only with the confirm and in a workspace the operator allows (`docs/CATALOG-ACCELERATOR.md`) | `workspace`, `source`, `schema`, `items`, `owner`, `check_rows`, `dry_run`, `confirm` |
 | `suggest_relationships` | {{status}} | {{changes}} | columns that could point at another table's key but are in no relationship, ranked by name, type and triangular closure, the best `check` counted against the data (inclusion share, distinct values); each with a ready `confirmed` entry; suggests only, never applies | `workspace`, `source`, `schema`, `keys`, `confirmed`, `check` |
 | `compare_semantic_model` | {{status}} | {{changes}} | an existing semantic model (name or id) against the plan: relationships the model lacks, ones a rule or the data contradicts (with the rule or the count), other cardinality, filters in both directions, active against inactive, links the plan lacks (with a `confirmed` entry), columns summed that the `summarizeBy` rule would not sum, suggested measures it lacks; reads the model's TMDL through Fabric's getDefinition (needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All`), or `tmdl` from a PBIP folder or Git, which needs nothing; `check_data=true` counts against the rows | `workspace`, `source`, `model`, `schema`, `keys`, `confirmed`, `check_data`, `max_items`, `tmdl` |
@@ -5929,6 +6319,14 @@ happened, in plain words), `kind` (a stable code such as `not_found`, `no_access
 an account or organisation makes too many calls in a short time) and `hint` (what to do next). Tokens, request
 headers and stack traces never appear in these answers. A query result too large for one answer comes back as valid
 JSON with every list cut to its first items and a `truncated` note saying so; page with `first:`/`after` for the rest.
+
+**What two tool names say.** `validate_plan` counts: whether each key is unique and filled, and how many references
+find no target. It does not say that the data is right. `verify_build` reads back what was built and compares it with
+the dry run. The state `verified` means no difference was found in what it read; it does not say that the data or the
+plan is right.
+With the operator setting `KRUSGRAPH_PLAIN_STATES=1` (off by default) the text a person reads says "matches the dry
+run" for an item and "agrees with the rows" for a figure in place of that state's name. The fields stay as they are:
+`state` is still `verified` and `counts.verified` still counts it.
 
 ### For agents
 
@@ -6306,6 +6704,8 @@ In the semantic model, keep `invoices` and `invoice_lines` as two tables with a 
 Why the sum grows by the number of lines per header, as a formula with the shop sample's numbers:
 [The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
 
+Related questions: [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows), [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates) and [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
 {{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
 Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
 <!-- /figure -->{{/IF}}
@@ -6342,6 +6742,8 @@ WHERE o.customer_id IS NOT NULL AND c.customer_id IS NULL;
 
 A Fabric warehouse can declare keys with `PRIMARY KEY NONCLUSTERED ... NOT ENFORCED`; they are not checked by Fabric, so the same counts apply there.
 
+What a join does on a column that is not a key: [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
+
 **With {{PRODUCT}}:** `plan_backend` proposes the keys and relationships by fixed rules and names the rule behind each one: here rule K2 for the key of `customers` and rule R1 for the link from `orders`. A column that could point at two tables is reported, never guessed. `validate_plan` then runs the counts above for every key and relationship and answers with the numbers. The rules are listed on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred).
 
 ### How do I create a Fabric IQ ontology from my tables?
@@ -6372,6 +6774,15 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 
 <!-- figure:docs-film-what-is-mcp -->
 In 42 seconds: what MCP is, and what an MCP server for Fabric does. [Film](/static/media/krusgraph-docs-what-is-mcp.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
+<!-- figure:mcp-call -->
+Top to bottom. **An AI client:** you ask in plain words, and the client chooses which tool to call. **Named tools on a
+server:** each tool has a name, a description and typed inputs; four of {{PRODUCT}}'s are shown, `list_workspaces`,
+`plan_backend`, `validate_plan` and `create_semantic_model`. At `/mcp` a creating tool answers with a dry run first;
+`/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself), with no
+creating tools and no row values. **Your own sign-in:** each call runs with your Microsoft sign-in and your
+permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database.
 <!-- /figure -->
 
 An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:
@@ -6560,3 +6971,169 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 - `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
 
 **More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Keep your review](/docs/explore-and-check/keep-your-review) and the [tool table](/docs/reference/tools).
+
+### When does a many-to-many relationship need a bridge table?
+
+**Short answer:** when a row on one side can match several rows on the other side, and the other way round, as with orders and products or products and tags. A bridge table holds one row for each pair that belongs to each other, and each side relates to the bridge one-to-many. Count the rows per key on both sides first: the need shows in the counts.
+
+**What a bridge table is.** Microsoft's modelling guidance calls it a bridging table: a third table that stores one row for each association between two tables, related to each of them one-to-many. The same guidance advises against relating two dimension tables directly with many-to-many cardinality ([Learn: many-to-many relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-many-to-many), read 25 December 2026). A fact table can play the same part: Learn describes a fact table that behaves like a bridging table between two dimension tables ([Learn: bi-directional relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-bidirectional-filtering), read the same day).
+
+**An example.** The synthetic shop of [A worked example](/docs/concepts/worked-example) has `orders`, `products` and `order_items`, with one `order_items` row per order line. An order holds several products and a product is in several orders, so `orders` and `products` are many-to-many, and `order_items` is the table between them: 134 rows that pair 60 orders with 8 products.
+
+```sql
+SELECT COUNT(*) AS row_count, COUNT(DISTINCT order_id) AS orders, COUNT(DISTINCT product_id) AS products
+FROM shop.order_items;
+```
+
+**How to spot the need by counting.** Take the pairs you have, in a table or a query, and count the most values one key meets on each side. Here an order holds up to 3 different products, and a product is in up to 25 different orders. More than 1 on both sides is many-to-many, and the pairs need a table of their own. When one of the two numbers is 1, a plain one-to-many relationship does the job and no bridge is needed.
+
+```sql
+SELECT
+  (SELECT MAX(n) FROM (SELECT COUNT(DISTINCT product_id) AS n FROM shop.order_items GROUP BY order_id) AS o) AS most_products_in_one_order,
+  (SELECT MAX(n) FROM (SELECT COUNT(DISTINCT order_id) AS n FROM shop.order_items GROUP BY product_id) AS p) AS most_orders_for_one_product;
+```
+
+**Count the pairs before you build on them.** A pair that is in the bridge twice counts everything behind it twice for that pair, and no measure hides that. In the shop, 12 pairs of order and product occur more than once: the 134 rows hold 122 different pairs. For an order line table that is as it should be, because its key is the order and the line number, and one product can be on two lines. For a table that holds nothing but the pairs, each of those rows would be a fault.
+
+```sql
+SELECT COUNT(*) AS pairs_more_than_once
+FROM (SELECT order_id, product_id FROM shop.order_items GROUP BY order_id, product_id HAVING COUNT(*) > 1) AS d;
+```
+
+**In Power BI and Direct Lake.** What Microsoft Learn says, read 25 December 2026:
+
+- The "one" side of a relationship must hold unique values. In an import model a refresh that loads a duplicate into a "one" side column fails ([Learn: model relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-relationships-understand)). In a Direct Lake model queries fail when a one-side column holds duplicates, and the web modelling experience issues no queries to check the cardinality or the cross filter direction you choose ([Learn: Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview)). So in Direct Lake the counting is yours to do before the model is used.
+- A filter always passes from the "one" side to the "many" side. To carry it on from the bridge to the other side, one relationship has to filter in both directions. Here the two Learn pages above differ in emphasis: the many-to-many guidance sets one relationship to filter in both directions, and the bi-directional guidance recommends keeping the model's relationships single-direction and turning the second direction on inside the measure that needs it, with the DAX function `CROSSFILTER` ([Learn](https://learn.microsoft.com/dax/crossfilter-function-dax)).
+- Across a many-to-many relationship the rows of a visual add up to more than its total, and both are right. [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows) shows it with the shop's orders.
+
+**With {{PRODUCT}}:** what the plan reports for a bridge, and where it stops.
+
+- `plan_backend` keys a table that has no key column of its own and starts with two or more reference columns by those columns as one key (rule K4, a junction), and makes each of them a relationship to its table. A `product_tags` table with the columns `product_id` and `tag_id`, added to the shop next to a `tags` table, gets the key `product_id` + `tag_id` by K4 and two relationships by R1. An order line table is keyed by its order and line number instead (rule K5): `order_items` by `order_id` + `line_no`.
+- `analyze_schema` gives the K4 table the role `bridge`, with the reason "many-to-many pattern: 2 references out and a junction key (K4)". `order_items` gets the role `fact`.
+- `validate_plan` counts the key and both references against the rows. For `order_items`: 134 rows, 134 distinct values of `order_id` + `line_no`, and no row without its order or its product. The pair `order_id` + `product_id` is counted only when you give it as the key with `keys`, and then the answer is "not unique: 12 duplicate rows (122 distinct values in 134 rows)".
+- `semantic_model_draft` writes the bridge as a table marked with the role bridge and one relationship from the bridge to each side, many to one, with the filter passing from the "one" side.
+
+What it does not do: {{PRODUCT}} does not make a bridge table out of two tables that have none between them, or out of a column that holds a list of values; the pairs must already be a table in the source. The draft never writes a relationship with many-to-many cardinality or with a filter in both directions, and no measure with `CROSSFILTER`; that choice stays with the person who builds the report. One bridge is built by {{PRODUCT}} itself: the table for an accepted link between two systems' documents, described on [Shared ontology](/docs/build-from-a-plan/shared-ontology#links-between-documents-d0-d1).
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py`, run in SQLite (`tests/test_docs3_forum_pages.py`). Nothing on this page was run in Fabric or in Power BI.
+
+**More:** [How relationships are inferred](/docs/concepts/how-relationships-are-inferred), [Power BI semantic model (Direct Lake)](/docs/items/power-bi-semantic-model-direct-lake) and [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
+
+### Why does a merge give duplicate rows?
+
+**Short answer:** because the column you merge on has more than one row per value in the table you bring in. A merge returns one row for every match, so a row with two matches comes out twice, even when neither table holds a duplicate row. Count the rows per key value before you merge, and merge on a column that is unique in the table you look up.
+
+**Why it happens.** In Power Query a left outer merge "keeps all the rows from the left table and brings in any matching rows from the right table" ([Learn: left outer join](https://learn.microsoft.com/power-query/merge-queries-left-outer), read 25 December 2026), and expanding the merged column "expands tables in table[column] into multiple rows and columns" ([Learn: Table.ExpandTableColumn](https://learn.microsoft.com/powerquery-m/table-expandtablecolumn)). The example on the first of those pages looks up a table whose ID is unique, so every row finds at most one match and the row count stays. When the table you look up has two rows for a value, each row that carries that value comes out twice. A join in SQL does the same, and that is why the numbers below can be counted with SQL before the merge is built.
+
+**An example.** In the synthetic shop of [A worked example](/docs/concepts/worked-example), `orders` has 60 rows and `addresses` has 17. Neither table has a duplicate row: `order_id` is unique in `orders` and `address_id` is unique in `addresses`. Both have a `customer_id` column, and a merge on it looks reasonable. It returns 103 rows, not 60.
+
+```sql
+SELECT COUNT(*) AS rows_after_merge
+FROM shop.orders AS o
+LEFT JOIN shop.addresses AS a ON a.customer_id = o.customer_id;
+```
+
+**How to count it before you merge.** First ask whether the column is unique in the table you bring in: rows against distinct values. In `addresses` there are 17 rows and 10 distinct values of `customer_id`, so it is not; 7 customers have more than one address.
+
+```sql
+SELECT COUNT(*) AS row_count, COUNT(DISTINCT customer_id) AS distinct_values
+FROM shop.addresses;
+```
+
+Then count the rows the merge will return, without running it: each row of the left table times the rows its value has on the right. Here 103, the number the merge gave. The 43 orders of the customers with two addresses come out twice, and the other 17 once.
+
+```sql
+SELECT SUM(a.n) AS rows_after_merge
+FROM shop.orders AS o
+JOIN (SELECT customer_id, COUNT(*) AS n FROM shop.addresses GROUP BY customer_id) AS a
+  ON a.customer_id = o.customer_id;
+```
+
+**The fix.** Merge on a column that is unique in the table you look up. An order carries its own address in `ship_to_id`, and `address_id` is unique in `addresses`, so this merge keeps the 60 rows:
+
+```sql
+SELECT COUNT(*) AS rows_after_merge
+FROM shop.orders AS o
+LEFT JOIN shop.addresses AS a ON a.address_id = o.ship_to_id;
+```
+
+When no such column exists, bring the table you look up to one row per value first (group it, or keep one row by a stated rule), or leave the two tables apart and relate them in the model. When the duplicates come from a load that appended the same rows again, the merge is not the fault: the table has lost its key, and the same count shows it.
+
+**With {{PRODUCT}}:** `validate_plan` runs that count for every key of the plan and answers with the rows, the distinct values and the NULLs, so a column that cannot be merged on without repeating rows is named before anything is built on it.
+
+- On the shop as it is, all six keys hold: `addresses.address_id` has 17 rows and 17 distinct values. The plan relates `orders` to `addresses` through `ship_to_id` (rule R5, counted in the rows) and never on `customer_id`, because `customer_id` is not the key of `addresses`.
+- On the same shop with one fault planted, a second row for one customer (`fabric_backend/shop_faults.py`, described in [PLANTED-FAULTS.md](https://github.com/Krusmaster/fabric-backend/blob/main/docs/PLANTED-FAULTS.md)), the answer for the key of `customers` is "not unique: 1 duplicate rows (10 distinct values in 11 rows)", and every relationship onto it carries "but the target key of customers is not unique, so a row can match more than one". A merge of the 60 orders with those customers returns 68 rows, because the customer with two rows has 8 orders.
+- `semantic_model_draft` sets no key on such a table and writes no relationship onto it, with the reason in the draft's README. `validate_plan` with `fixes=true` proposes what to do about the duplicate rows; [Fix data issues](/docs/explore-and-check/fix-data-issues) has the steps.
+
+What it does not do: {{PRODUCT}} reads tables in Fabric, not the steps of a Power Query query, so it does not see a merge inside a dataflow or a semantic model. It counts the keys of the tables the merge reads, and it does not find why a load wrote a row twice.
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py` and its faulty twin, run in SQLite (`tests/test_docs3_forum_pages.py`). Nothing on this page was run in Fabric or in Power Query.
+
+**More:** [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
+### Why is the total not the sum of the rows?
+
+**Short answer:** there are three usual causes. A join repeats an amount, so the total is too large. A row belongs to several groups, so the rows add up to more than a total that is right. Or the measure is computed again for the total and is not a sum of the rows shown. The first is a fault in the data model and can be counted; the other two are how the numbers are meant to behave.
+
+The examples use the synthetic shop of [A worked example](/docs/concepts/worked-example).
+
+**1. A join repeats an amount: the total is wrong.** `products` has 8 rows and the values of `products.list_price` sum to 1666.6. Join `products` to `order_items` and sum the same column over the joined rows, and the answer is 22610.9, because each product is counted once per order line: 134 joined rows for 8 products.
+
+```sql
+SELECT SUM(list_price) AS price_once FROM shop.products;
+```
+
+```sql
+SELECT SUM(p.list_price) AS price_over_the_join, COUNT(*) AS joined_rows, COUNT(DISTINCT p.product_id) AS products
+FROM shop.products AS p
+JOIN shop.order_items AS i ON i.product_id = p.product_id;
+```
+
+The sign: more joined rows than rows in the table the amount sits on. The fix is to sum each amount in its own table, or to bring the other table to one row per key before the join. [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) walks through it, and [The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header) has the formula.
+
+**2. A row belongs to several groups: the total is right and the rows are right.** Count the orders per product category. An order with a bike and a helmet is in two categories, so the three rows, 39, 22 and 44, add up to 105, and the shop has 60 orders. Nothing is wrong: each row answers "how many orders held something from this category", and the total answers "how many orders".
+
+```sql
+SELECT c.name AS category, COUNT(DISTINCT i.order_id) AS orders
+FROM shop.order_items AS i
+JOIN shop.products AS p ON p.product_id = i.product_id
+JOIN shop.categories AS c ON c.id = p.category_id
+GROUP BY c.name
+ORDER BY c.name;
+```
+
+```sql
+SELECT COUNT(DISTINCT order_id) AS orders FROM shop.order_items;
+```
+
+Microsoft's guidance has the same case with customers and joint accounts, calls such numbers non-additive, and advises telling the readers of the report so ([Learn: many-to-many relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-many-to-many), read 25 December 2026). [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many) has the counting.
+
+**3. The measure is computed again for the total.** In a Power BI table or matrix, "by default the total row shows the result of evaluating the field across the entire filter context of the report page" ([Learn: tables in Power BI reports](https://learn.microsoft.com/power-bi/visuals/power-bi-visualization-tables), read 25 December 2026). The total is the measure run once more over all the rows behind the visual, and no row shown is added to another. For a plain sum the two agree. For a highest value, an average, a distinct count or a measure with a condition in it they do not. The highest list price per category is 59, 899 and 6.5; the total row shows 899, the highest of all, and not 964.5.
+
+```sql
+SELECT c.name AS category, MAX(p.list_price) AS highest_price
+FROM shop.products AS p
+JOIN shop.categories AS c ON c.id = p.category_id
+GROUP BY c.name
+ORDER BY c.name;
+```
+
+```sql
+SELECT MAX(list_price) AS highest_price FROM shop.products;
+```
+
+When the total should be the sum of the rows shown, the same Learn page describes custom totals for a table or matrix, and a measure can be written to sum over the groups.
+
+**Filter direction: every row shows the same number.** A related sign is a visual where each row repeats the grand total. Learn's rule is that a filter always passes from the "one" side of a relationship to the "many" side, and the other way only when the relationship filters in both directions ([Learn: model relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-relationships-understand), read 25 December 2026). In the shop a category filters `products`, and `products` filters `order_items`, but `order_items` is on the "many" side of `orders`, so the filter stops there. By that rule a count of the rows of `orders` per category would show all 60 orders on every row; we have not run that in Power BI. Counting the distinct `order_id` values in `order_items`, as the SQL of cause 2 does, gives 39, 22 and 44. Learn's own example of this is in the many-to-many guidance above, where both customers show the total until one relationship filters in both directions.
+
+**With {{PRODUCT}}:** the first cause is the one it counts.
+
+- `validate_plan` reports every amount that sits on a table other rows point at, with the rows per row counted: for `products.list_price`, 16.75 `order_items` rows for each `products` row on average, between 13 and 27. Its advice for the shop reads "Aggregate list_price on products (one row per products) and join the result, or sum a order_items amount; never SUM(products.list_price) over order_items rows."
+- `semantic_model_draft` does not sum such a column by default (`summarizeBy: none` on `products.list_price`) and writes the shop's order amount as quantity times price over the order lines.
+- Every relationship in the draft filters one way, from the "one" side. The draft writes no filter in both directions.
+
+What it does not do: {{PRODUCT}} does not read the DAX of your measures and does not look at a report, so it cannot tell which of the three causes is behind a total you see. Causes 2 and 3 are outside its checks. It reports where a join would repeat an amount, and whether a report sums the amount that way is not in the plan.
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py`, run in SQLite (`tests/test_docs3_forum_pages.py`); the sums 1666.6 and 22610.9 and the rows per product are the ones on [A worked example](/docs/concepts/worked-example). Nothing on this page was run in Fabric or in Power BI.
+
+**More:** [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), [Review, check, then create](/docs/explore-and-check/review-check-then-create) and [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)

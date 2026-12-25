@@ -678,6 +678,14 @@ Docs only: the page at `/docs/concepts/when-you-do-not-need-krusgraph` calls not
 
 Docs only: the page at `/docs/concepts/worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic shop of `fabric_backend/seed.py`, with the SQL run on SQLite (`tests/test_case1_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `validate_plan` and the dry run of `create_semantic_model` on a lakehouse seeded with the same rows, so whether a SQL analytics endpoint gives the same counts, the same R5 link for `orders.ship_to_id` and the same dry-run summary (6 active relationships, 1 inactive, 14 definition files) has not been compared.
 
+## The docs page "A worked example on SAP tables" (CASE2, 25 December 2026)
+
+Docs only: the page at `/docs/concepts/sap-worked-example` calls nothing in Fabric and changes no tool's answer. Its figures are the code's answers on the synthetic SAP-shaped tables of `fabric_backend/sap_demo.py`, with the SQL run on SQLite (`tests/test_case2_sap_worked_example.py` recomputes them). Not run in Fabric for this page: `plan_backend`, `sap_pack_draft` and `validate_plan` on a lakehouse loaded with the same rows, and the page's four SQL statements on a SQL analytics endpoint. Not run on an SAP system or an SAP extract: the sample's rows are written from the pack, so the page shows how the tools answer on SAP-shaped tables, not that the pack is right about SAP.
+
+## Three docs pages from users' questions (DOCS3, 25 December 2026)
+
+Docs only: the pages at `/docs/answers/bridge-table-many-to-many`, `/docs/answers/merge-gives-duplicates` and `/docs/answers/total-is-not-the-sum-of-the-rows` call nothing in Fabric and change no tool's answer. Their figures are the answers of the SQL on each page and of the code on the synthetic shop of `fabric_backend/seed.py` (and, for one key that is not unique, `fabric_backend/shop_faults.py`), run on SQLite (`tests/test_docs3_forum_pages.py` recomputes them). Not run in Fabric, Power BI or Power Query for these pages: the same SQL on a SQL analytics endpoint, a merge in Power Query on the same rows, a Direct Lake model with a bridge table and a filter in both directions, and the visual in which every category row would show all 60 orders (stated from Learn's rule for filter direction, and said on the page not to have been run). What the pages say about Power BI, Power Query and Direct Lake is from Microsoft Learn as read on 25 December 2026.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -916,5 +924,29 @@ client: the error kinds and their hints are read from `fabric_backend/errors.py`
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
 
 ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
+
+START3 (24 December 2026, unit-tested only): not run against Fabric. The corrected note in the start tool's sample (step check) is read from the code and from the seed rows in SQLite; that `plan_backend` on a lakehouse applies `orders.ship_to_id -> addresses` by rule R5 has not been read again in a live tenant in this round.
+
+SEO1 (25 December 2026, unit-tested only): meta descriptions of the docs pages and eleven more links in `/llms.txt`. Site text only: no tool answer changes and nothing was run in Fabric. Not confirmed on the deployed service: the descriptions as krusgraph.com serves them after a deploy, and what a search engine shows for them.
+
+A11Y1 (25 December 2026, tested locally only): one rule in `site.css` (the docs pages' "On this page" links are 24 px high or more) and an accessibility audit of eleven pages (`docs/ACCESSIBILITY.md`). No answer changed, so nothing new to run in Fabric. Not confirmed on the deployed service: the same checks against krusgraph.com itself, and `/app` behind its sign-in, which the local audit could not open.
+
+ONTO2 (25 December 2026, unit-tested only; `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`): not run in Fabric. To confirm in a live
+tenant: which item type the workspace's item list gives a graph that a person built from an ontology (Home > Manage >
+Graph), and what it is named (the check looks for the types GraphModel and Graph and for the ontology's name in the
+graph's name; both come from earlier rounds, not from a live read in this one); and that an ontology without a graph
+answers questions through its bindings, as Learn says. No call that reads which entity types a graph holds was found on
+Learn, so the graph check stays a read of the item list.
+
+SLASH1 and ONTO4 (25 December 2026, unit-tested only): not run against the deployed site or in Fabric. SLASH1 is tested with the app in the test client; not confirmed on krusgraph.com: that `/docs/` answers 301 to `/docs` there (a proxy in front could answer first). ONTO4 (`KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`) changes a fix's words only; not confirmed in a live tenant: that Home > Manage > Graph is where the ontology item shows its graph, as Learn says.
+
+FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
+`checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
+
+SITEIMG1 (24 December 2026, unit-tested only): five docs sketches (`/docs/concepts/worked-example`, "What is an MCP server for Microsoft Fabric?", "Architecture"). Nothing was run in Fabric: the numbers in the worked example's sketches are recomputed from `fabric_backend/seed.py` in SQLite (`tests/test_siteimg1_figures.py`). Not confirmed on the deployed service: that `/mcp/read` and `/app`, the first drawn in the architecture sketch and the second named there as the Krusgraph app, answer on krusgraph.com (`docs/MCP-REGISTRY.md` says `/mcp/read` answered 404 there on 24 December 2026), and how the sketches look in a browser with Segoe UI (they were rendered with Chromium's fallback fonts).
+
+WORD2 (25 December 2026, unit-tested only): `KRUSGRAPH_PLAIN_STATES=1` changes shown words in `verify_build`'s answer and
+on its cards ("matches the dry run", "agrees with the rows"); no state, count or field changes. Not run in Fabric and not
+seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
 
 TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.

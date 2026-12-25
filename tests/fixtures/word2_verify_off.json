@@ -1,0 +1,30 @@
+{
+ "summary": "5 items: 2 verified, 1 differs, 2 not checked. Figures: 2 verified, 0 differ, 1 not checked.",
+ "result_lines": [
+  "shop_model (semantic model): not checked. Definition as the dry run (5 tables, 4 relationships compared). Figures: 2 verified, 1 not checked (from the rows: Revenue = 1 250, Orders = 40).",
+  "shop_ontology (ontology): verified. Definition as the dry run (5 entity types compared).",
+  "shop_gold (schema shortcut): verified. Present, pointing at workspace w / item i / Tables/gold as the dry run said.",
+  "shop_api (API for GraphQL): differs. Definition: 1 difference(s) from the dry run (5 tables, 4 relationships compared): Relationship orders.customer_id -> customers.customer_id is active in the dry run and inactive in Fabric.",
+  "shop_report (report): not checked. Definition not checked: not read in time."
+ ],
+ "counts": {
+  "verified": 2,
+  "differs": 1,
+  "not_checked": 2,
+  "items": 5
+ },
+ "head": "Some differ",
+ "rows": [
+  "1 relationship differs: active and inactive swapped",
+  "Not checked: definition as the dry run (5 tables, 4 relationships compared)",
+  "Not checked: not read in time",
+  "Matches the plan",
+  "Matches the plan"
+ ],
+ "result": "5 items: 2 verified, 1 differs, 2 not checked. Figures: 2 verified, 0 differ, 1 not checked.",
+ "clines": [
+  "shop_api (API for GraphQL): differs. Definition: 1 difference from the dry run (5 tables, 4 relationships compared): Relationship orders.customer_id -> customers.customer_id is active in the dry run and inactive in Fabric.",
+  "shop_model (semantic model): not checked. Definition as the dry run (5 tables, 4 relationships compared). Figures: 2 verified, 1 not checked (from the rows: Revenue = 1 250, Orders = 40).",
+  "shop_report (report): not checked. Definition not checked: not read in time."
+ ]
+}

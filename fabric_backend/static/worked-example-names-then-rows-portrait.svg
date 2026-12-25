@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 1284" width="620" height="1284" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Names first, then rows, in three steps. 1, plan_backend reads the names: it proposes keys and links from the table and column names, each with the id of its rule; on the shop sample 7 tables, 6 with keys, 6 relationships, and one more link counted in the rows by rule R5. 2, validate_plan counts the rows: each key and each link against the rows; keys 6 of 6 hold, links 7 of 7 hold. 3, a person decides: the plan asks one open question, a table without a key; the counts show that the data agrees with the plan today and do not prove the meaning.">
+<title>Names first, then rows</title>
+<defs><marker id="a12305A" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1.2 L9 5 L1 8.8 Z" fill="#12305A"/></marker></defs>
+<rect width="620" height="1284" fill="#FBF8F5"/>
+<text x="30" y="60" font-size="34" font-weight="700" fill="#12305A">Names first, then rows</text>
+<text x="30" y="96" font-size="19" fill="#5B5660">A plan is proposed from the names. Then each key and</text>
+<text x="30" y="122" font-size="19" fill="#5B5660">link is counted.</text>
+<rect x="30" y="168" width="560" height="366" rx="18" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="3"/>
+<circle cx="75" cy="214" r="21" fill="#0F6CBD"/>
+<text x="75" y="221.56" font-size="23" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="114" y="222.5" font-size="25" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">plan_backend</text>
+<rect x="54" y="248" width="179.486" height="34" rx="17" fill="#E3EEF9"/>
+<text x="143.743" y="270.95" font-size="17" font-weight="700" fill="#12305A" text-anchor="middle">reads the names</text>
+<text x="54" y="321" font-size="21" fill="#1B1B1F">Proposes keys and links from the table and</text>
+<text x="54" y="350" font-size="21" fill="#1B1B1F">column names, each with the id of its rule: K2,</text>
+<text x="54" y="379" font-size="21" fill="#1B1B1F">K5, R1.</text>
+<rect x="54" y="408" width="512" height="46" rx="10" fill="#E3EEF9"/>
+<text x="310" y="437.3" font-size="18" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A" text-anchor="middle">7 tables, 6 with keys, 6 relationships</text>
+<rect x="54" y="464" width="512" height="46" rx="10" fill="#ECE7F7"/>
+<text x="310" y="493.65" font-size="19" font-weight="700" fill="#5B4A9E" text-anchor="middle">+1 link counted in the rows (R5)</text>
+<path d="M310 542 V567" fill="none" stroke="#12305A" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a12305A)"/>
+<rect x="30" y="580" width="560" height="339" rx="18" fill="#FFFFFF" stroke="#3F6A46" stroke-width="3"/>
+<circle cx="75" cy="626" r="21" fill="#3F6A46"/>
+<text x="75" y="633.56" font-size="23" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="114" y="634.5" font-size="25" font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-weight="700" fill="#12305A">validate_plan</text>
+<rect x="54" y="660" width="175.8" height="34" rx="17" fill="#E6EFE6"/>
+<text x="141.9" y="682.95" font-size="17" font-weight="700" fill="#3F6A46" text-anchor="middle">counts the rows</text>
+<text x="54" y="733" font-size="21" fill="#1B1B1F">Counts each key and each link of the plan</text>
+<text x="54" y="762" font-size="21" fill="#1B1B1F">against the rows: 13 counts.</text>
+<rect x="54" y="791" width="512" height="104" rx="12" fill="#E6EFE6"/>
+<text x="310" y="835" font-size="30" font-weight="700" fill="#3F6A46" text-anchor="middle">Keys: 6 of 6 hold.</text>
+<text x="310" y="875" font-size="30" font-weight="700" fill="#3F6A46" text-anchor="middle">Links: 7 of 7 hold.</text>
+<path d="M310 927 V952" fill="none" stroke="#12305A" stroke-width="4" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a12305A)"/>
+<rect x="30" y="965" width="560" height="249" rx="18" fill="#FFFFFF" stroke="#7F5404" stroke-width="3"/>
+<circle cx="75" cy="1011" r="21" fill="#7F5404"/>
+<text x="75" y="1018.56" font-size="23" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="114" y="1019.5" font-size="25" font-weight="700" fill="#12305A">A person decides</text>
+<text x="54" y="1070" font-size="21" fill="#1B1B1F">The plan also asks 1 open question: one table</text>
+<text x="54" y="1099" font-size="21" fill="#1B1B1F">has no key.</text>
+<text x="54" y="1128" font-size="21" fill="#1B1B1F">The counts show that the data agrees with the</text>
+<text x="54" y="1157" font-size="21" fill="#1B1B1F">plan today.</text>
+<text x="54" y="1186" font-size="21" fill="#1B1B1F">They do not prove the meaning.</text>
+<text x="590" y="1254" font-size="17" fill="#5B5660" text-anchor="end">Numbers from the shop sample, seven tables</text>
+</svg>

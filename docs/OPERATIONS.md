@@ -263,6 +263,15 @@ read or counted) and shows the suggested data products first; off, the route `/w
 editor is as before. What it reads and stores: `docs/WORKLOAD-DEV.md` section 22. The server logs one line per pass
 (event `prescan_pass`: counts and seconds, no names).
 
+**The read-back's states in plain words (WORD2, off by default).** With `KRUSGRAPH_PLAIN_STATES=1` the text a person
+reads from `verify_build` says "matches the dry run" for an item and "agrees with the rows" for a figure, where it says
+"verified" today: the summary, each item's line, the cards' labels and head ("All match the dry run", "Matches the dry
+run"), the line a card leaves for the chat, and three more sentences that used the word (`apply_change`, the
+cross-schema rule X3, the SAP pack's proposal table). No field changes: `state` is still `verified`, `counts.verified`
+still counts it, and `check = 'proven'` in the health table is untouched. Off, every answer and card is byte for byte
+as before. Read at every call for the answers and at start for the cards' labels, so restart after changing it
+(`fabric_backend/plain_states.py`). The Fabric workload's read-back view has its own fixed label and does not follow it.
+
 **Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
 customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
 `last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is
@@ -272,6 +281,19 @@ month without a first check, and `Suspended` subscriptions. It takes the same to
 setting, 403 without the token): in a browser, type the token into its form; otherwise
 `curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
 decision.
+
+**An ontology's graph, said as far as it was read (ONTO2, off by default).** With `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`
+two answers of `verify_build`'s graph check for an ontology change. A graph item whose name contains the ontology's
+name is `not checked` where it is `verified` today: the name was matched in the workspace's item list and nothing of the
+graph was read. No graph item in the workspace is `not checked`, with a note that the graph is optional, where it is
+`differs` with the fix "Build the ontology's graph" today; Microsoft Learn says Fabric builds a graph only when a person
+chooses it (https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph, read 25 December 2026). With
+the setting on, an ontology's line is therefore `not checked` at best, also when its definition is as the dry run, and
+`counts` and the summary follow the lines. The definition's own comparison and the two other graph answers keep their
+state and words; when graph items exist but none carries the ontology's name, the fix is "Check the ontology's graph
+(optional)", pointing to Home > Manage > Graph in the ontology, where Learn says the graph is materialized and refreshed
+(ONTO4). Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
+works beside `KRUSGRAPH_PLAIN_STATES`, which changes shown words only.
 
 **Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's
 current term (`term_end`, `term_unit`), read from the `term` that the resolve, Get subscription and the webhook already

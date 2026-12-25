@@ -28,6 +28,7 @@ from fabric_backend import mcp_apps, mcp_apps_review, server
 from test_golden import SRC, fabric  # noqa: F401  (the hosted server against the synthetic shop workspace)
 
 ROOT = Path(__file__).resolve().parents[1]
+LIVE_AT = "2026-11-06T09:00Z"          # the minute the live shop's checks carry in these tests
 CARDS = {"validate_plan": mcp_apps.card_html, "review_plan": mcp_apps_review.card_html}
 
 
@@ -43,8 +44,12 @@ needs_browser = pytest.mark.skipif(not _playwright(), reason="node + playwright 
 @pytest.fixture
 def live_shop(fabric, monkeypatch):  # noqa: F811
     """The shop as the live run of 6 November 2026 answered: no header amount finding, so every check passes."""
-    from fabric_backend import amounts
+    from fabric_backend import amounts, review
     monkeypatch.setattr(amounts, "check", lambda *a, **k: {"findings": []})
+    # FLAKE1: review_plan stamps each check with the minute it ran. The tests below call it twice and compare the two
+    # answers whole; in CI the minute turned between the calls once (23:15 and 23:16 on 24 December 2026). The run of
+    # 6 November 2026 is one moment, so the clock stands still here.
+    monkeypatch.setattr(review, "now_minute", lambda: LIVE_AT)
     return fabric
 
 

@@ -584,7 +584,7 @@ def item_state(tokens, sid: str, op_id: str, owner: str) -> dict:
     return out
 
 
-TILES_SENTENCE = re.compile(r"^(\d+) items?: (\d+) verified, (\d+) differs?, (\d+) not checked\.\s*")
+from .plain_states import TILES_SENTENCE          # WORD2: the sentence in either wording ("verified", "match the dry run")
 
 
 def summary_not_on_tiles(summary: str, counts: dict) -> str:
