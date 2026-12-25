@@ -184,6 +184,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Krusgraph for migration",                    # MIGDOCS1
                                          "SAP on Fabric",
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
+                                         "A worked example on SAP tables: from seventeen tables to a checked plan",   # CASE2
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
                                          "Intent-driven design",                       # DOC-ID

@@ -2582,7 +2582,8 @@ for r in p.relationships:
 ```
 
 Next: [Review, check, then create](/docs/explore-and-check/review-check-then-create) is the same order of work on a
-source of your own.
+source of your own. [A worked example on SAP tables](/docs/concepts/sap-worked-example) follows a synthetic SAP-shaped
+sample through the same steps.
 
 ### Ontologies
 
@@ -2935,6 +2936,9 @@ only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 Where the business rules of an SAP system live, layer by layer, and which of them Krusgraph checks today:
 [SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
 
+The pack followed step by step on a synthetic sample, with the counts the code gives:
+[A worked example on SAP tables](/docs/concepts/sap-worked-example).
+
 SAP data brought into Fabric by Microsoft's Business Process Solutions: what each product does, and where they could
 fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/business-process-solutions-and-krusgraph).
 
@@ -2947,6 +2951,8 @@ built, and what {{PRODUCT}} does not do.
 
 **Nothing on this page has been run on a real SAP system.** What is built is tested on synthetic, SAP-shaped tables
 ([the sample and what was measured]({{GITHUB}}/blob/main/docs/SAMPLE-SAP.md)).
+[A worked example on SAP tables](/docs/concepts/sap-worked-example) follows one such sample from its tables to a
+checked plan.
 
 #### Seven places a rule can live
 
@@ -3137,6 +3143,328 @@ shape, made before a real example was seen, and it will change once one has been
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
 Microsoft, Microsoft Fabric and Dataverse are trademarks of the Microsoft group of companies.*
+
+### A worked example on SAP tables: from seventeen tables to a checked plan
+
+**Synthetic data.** The SAP counterpart of [A worked example](/docs/concepts/worked-example): one sample followed from
+its tables to a checked plan, with the answers the code gives at each step and what is left for a person to decide.
+The sample is {{PRODUCT}}'s own synthetic SAP-shaped tables: seventeen tables with the names and columns of SAP's
+sales tables (`VBAK`, `VBAP`, `KNA1`, `MARA` and others) and rows that are all made up. No row comes from an SAP system
+or from a company's data. What the SAP pack is and what it covers is on [SAP on Fabric](/docs/concepts/sap-on-fabric);
+where an SAP system's business rules live is on
+[SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
+
+#### How the numbers on this page were made
+
+Every figure below is an answer of the code in the repository, run on the rows that `fabric_backend/sap_demo.py` holds
+(the same rows every run). The plan from the names is `plan()` on the schema alone. The answers of `plan_backend`,
+`sap_pack_draft` and `validate_plan` are those tools' own code with the sign-in and the source lookup replaced and the
+SQL run on the sample's rows in an in-memory SQLite database. The two sums at the end are the SQL shown, run on the same
+rows. This page's steps were not run in Fabric and not on an SAP system, and a source of your own gives other numbers.
+The sample's rows were written from the pack, so the run shows how the tools answer on SAP-shaped tables. It does not
+show that the pack is right about SAP. `tests/test_case2_sap_worked_example.py` recomputes each figure, table row
+and quoted answer on this page, so a change of the pack, the rules or the sample fails that test until the page is
+corrected.
+
+#### The seventeen tables
+
+The tables are named in lower case with a leading `sap_`, one way an extract can land them.
+
+| Table | Columns | Rows |
+| --- | --- | --- |
+| `sap_t001` | `MANDT, BUKRS, KTOPL, WAERS, ADRNR` | 2 |
+| `sap_tvko` | `MANDT, VKORG, BUKRS, WAERS` | 2 |
+| `sap_kna1` | `MANDT, KUNNR, NAME1, STRAS, PSTLZ, ORT01, LAND1, TELF1, ADRNR` | 4 |
+| `sap_mara` | `MANDT, MATNR, MTART, MEINS` | 4 |
+| `sap_makt` | `MANDT, MATNR, SPRAS, MAKTX` | 6 |
+| `sap_vbak` | `MANDT, VBELN, AUART, VBTYP, KUNNR, VKORG, NETWR, WAERK, ERDAT, AEDAT, KNUMV` | 3 |
+| `sap_vbap` | `MANDT, VBELN, POSNR, MATNR, NETWR, WAERK, KWMENG, VRKME, ERDAT` | 6 |
+| `sap_vbep` | `MANDT, VBELN, POSNR, ETENR, EDATU, WMENG, VRKME` | 5 |
+| `sap_likp` | `MANDT, VBELN, LFART, KUNNR, KUNAG, VKORG, ERDAT` | 1 |
+| `sap_lips` | `MANDT, VBELN, POSNR, MATNR, VGBEL, VGPOS, LFIMG, VRKME` | 2 |
+| `sap_vbrk` | `MANDT, VBELN, FKART, KUNAG, KUNRG, VKORG, BUKRS, NETWR, MWSBK, WAERK, FKDAT, KNUMV` | 1 |
+| `sap_vbrp` | `MANDT, VBELN, POSNR, MATNR, AUBEL, AUPOS, VGBEL, VGPOS, NETWR, FKIMG, VRKME` | 2 |
+| `sap_vbfa` | `MANDT, VBELV, POSNV, VBELN, POSNN, VBTYP_N, VBTYP_V, RFMNG` | 4 |
+| `sap_vbpa` | `MANDT, VBELN, POSNR, PARVW, KUNNR, PARNR, ADRNR` | 5 |
+| `sap_knvk` | `MANDT, PARNR, KUNNR, LIFNR, NAMEV, NAME1, TELF1, PAFKT` | 1 |
+| `sap_adrc` | `CLIENT, ADDRNUMBER, DATE_FROM, NATION, DATE_TO, NAME1, STREET, POST_CODE1, CITY1, COUNTRY` | 7 |
+| `sap_adr6` | `CLIENT, ADDRNUMBER, PERSNUMBER, DATE_FROM, CONSNUMBER, SMTP_ADDR, FLGDEFAULT` | 2 |
+
+That is 131 columns and 57 rows in all. No table declares a primary key or a foreign key. The sample holds two
+clients: client `100` with two orders, and client `200` with one order that has the same number as an order of client
+`100`.
+
+#### What the name rules find on their own
+
+The general name rules look for a column named `id` or after its table, and for a column named after the table it
+points at. SAP's names follow neither pattern: no column of `sap_vbak` is called `vbak_id`, and `KUNNR` does not
+contain the name `kna1`. With the SAP pack switched off, the plan from the names reads:
+
+> 17 tables, 0 with keys, 0 relationships
+
+Nothing is guessed from the column names here. On these tables every key and every relationship of the plan comes
+from the pack, or from a person.
+
+#### The plan with the SAP pack
+
+The SAP pack is a list, kept in the repository, of SAP tables with their keys and the relationships between them. A
+table is recognised by its name, here with the leading `sap_`. `plan_backend` on the sample's rows answers:
+
+> 17 tables, 17 with keys, 24 relationships
+
+> counted in this call: 17 key(s), 17 unique
+
+> 17 table(s) recognised by the sap pack: keys and relationships from its public sources (rule "SAP pack"), to be checked with validate_plan — see plan.pack
+
+| Table | Key | Rule |
+| --- | --- | --- |
+| `sap_t001` | `MANDT` + `BUKRS` | SAP pack |
+| `sap_tvko` | `MANDT` + `VKORG` | SAP pack |
+| `sap_kna1` | `MANDT` + `KUNNR` | SAP pack |
+| `sap_mara` | `MANDT` + `MATNR` | SAP pack |
+| `sap_makt` | `MANDT` + `MATNR` + `SPRAS` | SAP pack |
+| `sap_vbak` | `MANDT` + `VBELN` | SAP pack |
+| `sap_vbap` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbep` | `MANDT` + `VBELN` + `POSNR` + `ETENR` | SAP pack |
+| `sap_likp` | `MANDT` + `VBELN` | SAP pack |
+| `sap_lips` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbrk` | `MANDT` + `VBELN` | SAP pack |
+| `sap_vbrp` | `MANDT` + `VBELN` + `POSNR` | SAP pack |
+| `sap_vbfa` | `MANDT` + `VBELV` + `POSNV` + `VBELN` + `POSNN` + `VBTYP_N` | SAP pack |
+| `sap_vbpa` | `MANDT` + `VBELN` + `POSNR` + `PARVW` | SAP pack |
+| `sap_knvk` | `MANDT` + `PARNR` | SAP pack |
+| `sap_adrc` | `CLIENT` + `ADDRNUMBER` + `DATE_FROM` + `NATION` | SAP pack |
+| `sap_adr6` | `CLIENT` + `ADDRNUMBER` + `PERSNUMBER` + `DATE_FROM` + `CONSNUMBER` | SAP pack |
+
+Three things in these keys are SAP's own and worth reading slowly.
+
+- **`MANDT` is in every key.** `MANDT` is the client: one SAP database can hold several clients, each with its own
+  orders and customers. The address tables call the same column `CLIENT`. A document number is unique within a
+  client and not across clients, so the pack puts the client first in each key and in each relationship.
+- **`VBELN` is a document number, and the table says which document.** In `sap_vbak` it is a sales order, in
+  `sap_likp` a delivery and in `sap_vbrk` a billing document. The column name alone does not say which.
+- **`POSNR` is the item number within a document.** An item is identified by client, document and item:
+  `MANDT` + `VBELN` + `POSNR`. A schedule line adds `ETENR`.
+
+The 24 relationships, each with the rule `SAP pack`:
+
+| Columns | Point at | Rule |
+| --- | --- | --- |
+| `sap_vbap.MANDT+VBELN` | `sap_vbak.MANDT+VBELN` | SAP pack |
+| `sap_vbep.MANDT+VBELN+POSNR` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbak.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbak.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_vbap.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_makt.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_tvko.MANDT+BUKRS` | `sap_t001.MANDT+BUKRS` | SAP pack |
+| `sap_lips.MANDT+VBELN` | `sap_likp.MANDT+VBELN` | SAP pack |
+| `sap_lips.MANDT+VGBEL+VGPOS` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_lips.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_likp.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_likp.MANDT+KUNAG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrp.MANDT+VBELN` | `sap_vbrk.MANDT+VBELN` | SAP pack |
+| `sap_vbrp.MANDT+AUBEL+AUPOS` | `sap_vbap.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbrp.MANDT+VGBEL+VGPOS` | `sap_lips.MANDT+VBELN+POSNR` | SAP pack |
+| `sap_vbrp.MANDT+MATNR` | `sap_mara.MANDT+MATNR` | SAP pack |
+| `sap_vbrk.MANDT+KUNAG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+KUNRG` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_vbpa.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbrk.MANDT+BUKRS` | `sap_t001.MANDT+BUKRS` | SAP pack |
+| `sap_likp.MANDT+VKORG` | `sap_tvko.MANDT+VKORG` | SAP pack |
+| `sap_knvk.MANDT+KUNNR` | `sap_kna1.MANDT+KUNNR` | SAP pack |
+| `sap_vbpa.MANDT+PARNR` | `sap_knvk.MANDT+PARNR` | SAP pack |
+
+A delivery item does not point at its order item through `VBELN`, which on `sap_lips` is the delivery's own number.
+It points through `VGBEL` and `VGPOS`, and a billing item through `AUBEL` and `AUPOS`. The plan carries the pack's
+note on such a line:
+
+> sap pack (order_to_cash): VGBEL/VGPOS name the reference document; for deliveries created from sales orders that is the order item. Deliveries without an order reference leave them empty.; source: SAP Help Portal
+
+`sap_pack_draft` shows the same plan from the pack's side, and how far the pack's knowledge goes:
+
+> 17 SAP table(s) recognised, 34 pack relationship(s) apply, 6 listed but not applied, 27 pack table(s) missing that would complete them
+
+> documented in public sources, not verified against data; validate_plan with the same keys/confirmed verifies it
+
+The 34 are the 24 above and 10 that hold only for some rows or on some date, which the pack states as a condition:
+three from a table's address number to the address row valid on the day of the call, one from an e-mail address to
+its address, and six from the document flow `sap_vbfa` to the item or header its row names. The 6 that are listed
+and not applied are all from `sap_vbpa`, which holds the sold-to, ship-to and payer rows of orders, deliveries and
+billing documents in one table. A row of it finds a sales order only when it is an order's row, so the draft marks
+each of the 6 as conditional and leaves it out of the plan until a person confirms that the rows are of that kind.
+
+**What a person decides here.** Whether each line fits the system the tables came from. The pack's lines come from
+public documentation, not from your system, and each line names its source. A key or relationship you know replaces
+the pack's: `keys` sets a table's key and `confirmed` sets a relationship.
+
+#### What the pack does not recognise
+
+**A table of your own.** SAP reserves names that start with `Z` for a company's own tables. The pack lists standard
+tables and knows none of them. Take the same schema with one invented table added, `sap_zsd_order_ext` with the
+columns `MANDT`, `VBELN` and `ZZ_PRIO`. The plan from the names then reads:
+
+> 18 tables, 17 with keys, 27 relationships
+
+> no key (query only; can reference others, cannot be referenced): sap_zsd_order_ext
+
+The table gets no key (rule K3). The three new relationships are not from the pack. They come from the general rule
+R3, which links a table to each table whose whole key appears among its columns:
+
+| Columns | Point at | Rule |
+| --- | --- | --- |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_vbak.MANDT+VBELN` | R3 |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_likp.MANDT+VBELN` | R3 |
+| `sap_zsd_order_ext.MANDT+VBELN` | `sap_vbrk.MANDT+VBELN` | R3 |
+
+So on SAP tables the rule column says where a line comes from: `SAP pack` is a line the pack lists with a public
+source, and R3 is a line inferred from the column names. The name rule cannot tell an order number from a delivery
+number, so it proposes all three and the rows decide which of them hold.
+
+**A table that has not landed.** `sap_knvk.LIFNR` is a supplier number, and the supplier table `LFA1` is not in the
+sample. The plan reports the column as unlinked and links it to nothing. `LFA1` is one of the 27 tables the draft
+lists as missing.
+
+**Your system's settings and code.** Which order types count as revenue, which document categories are a delivery at
+your company, and what a program does when a document is posted are not in the pack and not in the rows.
+[SAP business rules](/docs/concepts/sap-business-rules) lists what is checked and what is not.
+
+**What a person decides here.** The key of each table of your own, and which of the R3 lines to keep after the check.
+
+#### The check against the rows
+
+`validate_plan` counts each key and each relationship against the rows. On the sample that is 51 counts, and the
+answer's summary reads:
+
+> Keys: 17 of 17 hold. Links: 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition).
+
+Every key has as many distinct values as its table has rows and no NULL. That includes `sap_vbak`, where order
+`0000000001` exists in client `100` and in client `200`: the two rows differ in `MANDT`, so the key holds. The
+relationship that fails, and the 10 with a condition:
+
+| Relationship | Rows with a value | Rows with no matching key (orphans) |
+| --- | --- | --- |
+| `sap_vbap.MANDT+VBELN` → `sap_vbak` | 6 | 1 |
+| `sap_kna1.MANDT+ADRNR` → `sap_adrc` | 3 | 0 |
+| `sap_t001.MANDT+ADRNR` → `sap_adrc` | 1 | 0 |
+| `sap_vbpa.MANDT+ADRNR` → `sap_adrc` | 1 | 0 |
+| `sap_adr6.CLIENT+ADDRNUMBER+DATE_FROM` → `sap_adrc` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELV+POSNV` → `sap_vbap` | 4 | 0 |
+| `sap_vbfa.MANDT+VBELN+POSNN` → `sap_lips` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN+POSNN` → `sap_vbrp` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_vbak` | 0 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_likp` | 2 | 0 |
+| `sap_vbfa.MANDT+VBELN` → `sap_vbrk` | 2 | 0 |
+
+The first line is the one that fails, and the answer gives its verdict:
+
+> 1 of 6 rows (16.7%) point at nothing
+
+The sample has one item of order `0000000009`, and no such order exists. The other 23 relationships of the plan have
+no orphan. `sap_vbfa.MANDT+VBELN` → `sap_vbak` has no row to check, because no flow row of the sample names a sales
+document as its subsequent document: that line is neither confirmed nor refuted. The answer ends with what the counts
+do and do not say:
+
+> Counts over the whole tables at the moment of the call. They show the data agrees with the plan today; they do not prove the meaning, and new rows can change them.
+
+**What a person decides here.** What an orphan means. An item without its order can be an extract that took the two
+tables at different moments, a filter on one of them, or an error in the data. The count shows that the row is
+there. It does not say why.
+
+#### The client in every join
+
+The pack's own text on the client:
+
+> Every client-specific table starts its key with the client (MANDT). One database can hold several clients, so a join on VBELN alone can pair an order of one client with an item of another. The pack's keys and relationships always carry MANDT; when an extract has dropped the column, the pack drops it on both sides and says so.
+
+The sample shows it. Joined on client and order number, the three orders meet 5 item rows:
+
+```sql
+SELECT COUNT(*) AS item_rows
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.MANDT = h.MANDT AND i.VBELN = h.VBELN
+```
+
+Joined on the order number alone, the same query returns 9 rows, because order `0000000001` of client `100` also
+meets the item of client `200`, and the other way round:
+
+```sql
+SELECT COUNT(*) AS item_rows
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.VBELN = h.VBELN
+```
+
+#### The total that would double
+
+`sap_vbak.NETWR` is the net value of a whole order, and `sap_vbap.NETWR` that of one item. `validate_plan` names the
+header amount as one that a join would repeat: 1.67 `sap_vbap` rows for each `sap_vbak` row on average, between 1 and 3.
+The pack's text:
+
+> VBAK.NETWR is the net value of the whole document, VBAP.NETWR that of one item. Summing VBAK.NETWR over a join with VBAP counts each order once per item (Krusgraph's 'the total that doubles' check, amounts.py); summing VBAP.NETWR over a join with VBEP counts each item once per schedule line. Sum each amount on its own table.
+
+Summed on the header table, one row per order, the net value of the three orders is 750.00:
+
+```sql
+SELECT SUM(NETWR) AS net_value
+FROM sap.sap_vbak
+```
+
+Summed over the join with the items, the same column gives 1950.00, which is 2.6 times as much. Order `0000000001`
+has three items, so its 600.00 is counted three times; the other two orders have one item each:
+
+```sql
+SELECT SUM(h.NETWR) AS net_value
+FROM sap.sap_vbak AS h
+JOIN sap.sap_vbap AS i ON i.MANDT = h.MANDT AND i.VBELN = h.VBELN
+```
+
+Without `MANDT` in the join the sum is 2700.00, the two errors on top of each other. `validate_plan` says what to do
+instead:
+
+> Aggregate NETWR on sap_vbak (one row per sap_vbak) and join the result, or sum a sap_vbap amount; never SUM(sap_vbak.NETWR) over sap_vbap rows.
+
+The item amounts have a trap of their own. `sap_vbap.NETWR` summed on the item table is 790.00, not 750.00: the
+difference is the 40.00 of the item whose order does not exist. The amounts of the sample are in one currency. On a
+source of your own the column `WAERK` names each document's currency, and amounts in different currencies do not add
+up.
+
+**What a person decides here.** At which level each amount is summed, and whether rows that point at nothing belong
+in a total.
+
+#### What a person decides
+
+| Step | The code answers | A person decides |
+| --- | --- | --- |
+| **The name rules on their own** | That the general rules find no key and no relationship in SAP's column names. | Nothing yet: the plan needs the pack, or the keys from a person. |
+| **The plan with the SAP pack** | Each key with the client in it, and each relationship with the rule that produced it and its source. | Whether each line fits the system the tables came from; a key or relationship you know replaces the pack's. |
+| **What the pack does not recognise** | A table of your own without a key, and its links by the general rule R3; a column whose table has not landed, as unlinked. | The key of each table of your own, and which inferred lines to keep. |
+| **The check against the rows** | For each key the rows, distinct values and NULLs; for each relationship the rows with no matching key. | What an orphan means, and what to do about a line with no rows to check. |
+| **The total that would double** | Which amount sits on a header table, and how many item rows repeat it. | At which level each amount is summed, and whether orphan rows belong in a total. |
+
+#### Try it yourself
+
+From the repository, the plan and the check's SQL on the same rows, with no Fabric and no SAP system:
+
+```python
+from fabric_backend import sap_demo
+from fabric_backend.infer import plan
+
+schema, execute = sap_demo.sqlite()
+p = plan(schema)
+print(p.summary())
+for table, (columns, rule) in p.keys.items():
+    print(table, columns, rule)
+for r in p.relationships:
+    print(r.source, r.source_cols, "->", r.target, r.target_cols, r.rule)
+print(execute("SELECT SUM(NETWR) AS net_value FROM sap.sap_vbak"))
+```
+
+On tables of your own in Fabric, `sap_pack_draft` answers what the pack recognises and what is missing, and
+`validate_plan` counts the plan against the rows. Neither changes anything.
+
+Next: [A worked example](/docs/concepts/worked-example) follows the shop sample through the same steps and on to a
+dry run, and [Review, check, then create](/docs/explore-and-check/review-check-then-create) is the same order of work
+on a source of your own.
 
 ### Business Process Solutions and Krusgraph
 
