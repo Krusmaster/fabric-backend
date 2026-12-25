@@ -2372,7 +2372,6 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
     Krusgraph item's Check does (workload_api.count_document_links), into the file's `document_links`; read-only.
     APDL2: review_plan and /app's dry run and review download count them too; a decision taken in the item's Decide step
     comes with `previous` (merge carries it), and without a count the previous file's links are carried as they were."""
-    from datetime import datetime, timezone
     from . import review as _review
     prev = _review.read(previous) if previous else None
     k, c = _review.merge_arguments(_review.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
@@ -2394,7 +2393,7 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         getattr(execute, "close", lambda: None)()
     rv = _review.build(p, base, {"platform": "fabric", "workspace": workspace, "source": source, "schema": schema},
                          decisions=decisions, checks=checks, previous=prev, tables=sorted(keep) if keep is not None else None,
-                         checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+                         checked_at=_review.now_minute())
     if found:
         rv["data_products"] = found
     old_docs = [m for m in (prev or {}).get("document_links") or [] if isinstance(m, dict) and m.get("id")]
@@ -7910,7 +7909,8 @@ def build_app(host: str = "0.0.0.0"):
         body["mode"] = _switches.mode()           # n123: default, read-only, no-row-values, or both
         if os.environ.get("KRUSGRAPH_BUILD"):      # the source tag the deploy script built; lets it tell revisions apart
             body["build"] = os.environ["KRUSGRAPH_BUILD"]
-        return JSONResponse(body)
+        from . import build_commit as _bc          # HEALTH1: "commit" only when the image carries a valid KRUSGRAPH_COMMIT
+        return JSONResponse(_bc.add_to(body))
     app.router.routes.append(Route("/healthz", health))   # the container probes and the deploy script's build check
 
     async def health_public(_request):

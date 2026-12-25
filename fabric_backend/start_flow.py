@@ -1304,10 +1304,11 @@ def _sample(step: str | None, c: dict | None = None, run: bool = False) -> dict:
                  "rules": rule_words(r["rule"] for r in p["relationships"]),
                  "no_key": p["keyless"], "proof": proof, "doubled": doubled, "advice": advice,
                  "check": d["validation"]["summary"],
-                 # F1 B4: the sample's plan is made from the names alone; on a real source the plan also counts
+                 # F1 B4, START3: the sample's plan is made from the names alone (demo.demo_plan, no rows read); the hosted
+                 # plan (server._hosted_plan) also counts, and applies the R5 link where the rows support it
                  "note": ("This sample plan reads the names only. On your own data the plan also counts columns like "
-                          "orders.ship_to_id against the rows and would already propose that link (rule R5); the "
-                          "sample asks you about it in step 3.")}
+                          "orders.ship_to_id against the rows and applies that link (rule R5) when the rows support it; "
+                          "otherwise it stays proposed, not applied. The sample asks you about it in step 3.")}
         need = f"{len(waiting)} {'needs' if len(waiting) == 1 else 'need'} you" if waiting else "nothing needs you"
         lines = [f"{len(p['tables'])} tables, {len(p['relationships'])} links, {need}.",
                  f"{proof['links_holding']} of {proof['links']} links hold.",

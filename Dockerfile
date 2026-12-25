@@ -41,4 +41,8 @@ RUN useradd --uid 10001 --create-home app
 USER 10001
 ENV HOST=0.0.0.0 PORT=8000 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 KRUSGRAPH_WORKLOAD_DIST=/app/workload-dist
 EXPOSE 8000
+# HEALTH1: the git commit this image was built from, shown as "commit" on /healthz (fabric_backend/build_commit.py).
+# Last, so no layer above is rebuilt for it; without the build argument it is empty and /healthz has no "commit".
+ARG KRUSGRAPH_COMMIT=
+ENV KRUSGRAPH_COMMIT=$KRUSGRAPH_COMMIT
 CMD ["fabric-backend-server"]

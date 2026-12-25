@@ -431,7 +431,7 @@ def test_the_start_path_names_no_tool_in_what_a_person_reads():
     assert card == {"title": "Start Krusgraph", "result": first["say"], "onto": first["say"]}
     lost = start_flow.guide(workspace="demo", source="demo_lh", schema="shop", step="bogus")       # F1 B13: the place is kept
     assert lost["step"]["key"] == "check" and lost["unknown_step"]["asked"] == "bogus" and lost["say"].startswith("I don't know a step called “bogus”")
-    assert "would already propose that link (rule R5)" in start_flow.guide(sample=True)["found"]["note"]   # F1 B4
+    assert "applies that link (rule R5) when the rows support it" in start_flow.guide(sample=True)["found"]["note"]   # F1 B4
     confirm = start_flow.guide(workspace="demo", source="demo_lh", schema="shop", step="create")
     assert "call start" not in confirm["say"] and 'After a yes: start with step="create"' in confirm["then"]
 

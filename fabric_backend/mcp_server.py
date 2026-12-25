@@ -605,7 +605,6 @@ def review_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, c
     runs validate_plan's counting queries. `previous` takes an earlier file from this tool: its corrections are applied
     again, schema changes are listed, and a check on a table that changed becomes stale. Holds names, types, rules,
     decisions and counts, never row values or the connection string. Creates nothing."""
-    from datetime import datetime, timezone
     from . import compact as _compact, review as _review
     prev = _review.read(previous) if previous else None
     k, c = _review.merge_arguments(_review.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
@@ -619,7 +618,7 @@ def review_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, c
                 checks["sap_flow"] = _sap_flow.check(p, execute)
     rv = _review.build(p, base, {"platform": _platform().name, "schema": schema}, decisions=decisions, checks=checks,
                        previous=prev, tables=sorted(keep) if keep is not None else None,
-                       checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+                       checked_at=_review.now_minute())
     return _review.answer(rv, MAX_RESULT_CHARS)
 
 

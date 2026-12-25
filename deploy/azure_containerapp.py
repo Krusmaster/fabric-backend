@@ -869,11 +869,45 @@ def deploy(az, config):
     report(az, config, build=tag)
 
 
+def source_commit(root=ROOT):
+    """HEALTH1: the checkout's HEAD as a 40-character hex id, or "" (no repository, no commit, anything unexpected).
+    Read from the .git files, with no git command (HEAD, then the branch's ref file or packed-refs; a linked worktree's
+    .git file is followed). The image build passes it as KRUSGRAPH_COMMIT and /healthz shows it as "commit";
+    uncommitted changes are not reflected."""
+    def valid(text):
+        text = text.strip().lower()
+        return text if re.fullmatch(r"[0-9a-f]{40}", text) else ""
+    try:
+        git = Path(root) / ".git"
+        if git.is_file():                         # a linked worktree: "gitdir: <path>"
+            pointer = git.read_text(encoding="utf-8").strip()
+            if not pointer.startswith("gitdir:"):
+                return ""
+            git = (Path(root) / pointer[len("gitdir:"):].strip()).resolve()
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+        if not head.startswith("ref:"):
+            return valid(head)                    # detached, as in the deploy workflow's checkout of one commit
+        ref = head[len("ref:"):].strip()
+        common = git / "commondir"                # branches of a linked worktree live in the main repository
+        if common.is_file():
+            git = (git / common.read_text(encoding="utf-8").strip()).resolve()
+        if (git / ref).is_file():
+            return valid((git / ref).read_text(encoding="utf-8"))
+        for line in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+            if line.endswith(" " + ref):
+                return valid(line.split(" ", 1)[0])
+    except (OSError, UnicodeDecodeError):
+        pass
+    return ""
+
+
 def build_image(az, config, registry, tag):
     """`az acr build` of this checkout as krusgraph:<tag>; returns the immutable image reference (by digest)."""
     print(f"Bygger servern i Azure ({tag}). Detta kan ta flera minuter…", flush=True)
+    commit = source_commit()
+    commit_arg = ["--build-arg", f"KRUSGRAPH_COMMIT={commit}"] if commit else []     # HEALTH1: baked into the image
     az.run("acr", "build", "--registry", config["registry"], "--image", f"krusgraph:{tag}",
-           "--file", str(ROOT / "Dockerfile"), "--platform", "linux/amd64", str(ROOT), raw=True)
+           "--file", str(ROOT / "Dockerfile"), "--platform", "linux/amd64", *commit_arg, str(ROOT), raw=True)
     image = az.run("acr", "repository", "show", "--name", config["registry"], "--image", f"krusgraph:{tag}")
     return f"{registry['loginServer']}/krusgraph@{image['digest']}"
 

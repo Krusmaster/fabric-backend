@@ -662,6 +662,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 `tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
 
+## The commit on /healthz (HEALTH1, 24 December 2026)
+
+`tests/test_health1_commit.py` covers the server's answer, the Dockerfile's build argument and the argument the deploy script gives `az acr build`, with a fake `az`. Not run in Azure: no image has been built with `--build-arg KRUSGRAPH_COMMIT=…` in the registry, so that `curl -s https://krusgraph.com/healthz` shows `"commit"` equal to the deployed commit, and that `"build"` is still the tag `--update` printed, is to be read after the next deploy.
+
 ## The docs pages per built item (ITEMS1, 24 December 2026)
 
 Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
@@ -912,5 +916,10 @@ client: the error kinds and their hints are read from `fabric_backend/errors.py`
 `fabric_backend/start_flow.py`, and the texts were not followed by a first-time user.
 
 ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft Entra. To confirm in a live tenant: that a sign-in blocked by a Conditional Access policy (AADSTS53003, or 53000-53002 and 530032) answers kind `mfa` with the Conditional Access hint, and a multifactor step (AADSTS50076) still the multifactor one; that the start tool's step 1 for an account with no workspace role says so and offers the sample first, and for an account whose workspaces have no capacity says that and offers the sample first.
+
+START3 (24 December 2026, unit-tested only): not run against Fabric. The corrected note in the start tool's sample (step check) is read from the code and from the seed rows in SQLite; that `plan_backend` on a lakehouse applies `orders.ship_to_id -> addresses` by rule R5 has not been read again in a live tenant in this round.
+
+FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
+`checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
 
 SITEIMG1 (24 December 2026, unit-tested only): five docs sketches (`/docs/concepts/worked-example`, "What is an MCP server for Microsoft Fabric?", "Architecture"). Nothing was run in Fabric: the numbers in the worked example's sketches are recomputed from `fabric_backend/seed.py` in SQLite (`tests/test_siteimg1_figures.py`). Not confirmed on the deployed service: that `/mcp/read` and `/app`, the first drawn in the architecture sketch and the second named there as the Krusgraph app, answer on krusgraph.com (`docs/MCP-REGISTRY.md` says `/mcp/read` answered 404 there on 24 December 2026), and how the sketches look in a browser with Segoe UI (they were rendered with Chromium's fallback fonts).
