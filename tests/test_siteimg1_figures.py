@@ -205,8 +205,9 @@ def test_the_architecture_sketch_says_what_the_public_pages_say_and_nothing_abou
     for absent in ("token", "refresh", "encrypt", "secret", "password", "90 days", "in memory", "on disk"):
         assert absent not in low, absent                         # what a sign-in keeps is in the text of the pages, not drawn here
     t = _texts(name)
-    for addr in ("/mcp", read_address.PATH, "workload.krusgraph.com", "/app"):
+    for addr in ("/mcp", read_address.PATH, "workload.krusgraph.com", "krusgraph.com"):
         assert addr in t, addr
+    assert "/app" not in t and not re.search(r"(?<![\w/.])/app\b", words)      # the app's address follows a switch (APP2); not drawn
     it = re.sub(r"<[^>]+>", " ", client.get("/it").text)
     assert "Hosted in Azure, Sweden Central" in it and "HOSTED IN AZURE, SWEDEN CENTRAL" in words
     net = next(x for x in pages.docs_pages() if x["path"] == "/docs/krusgraph-for-fabric/network-hosts")["md"]

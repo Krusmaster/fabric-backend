@@ -5663,8 +5663,9 @@ The same three ways in, with the address each one reaches, who signs in, and wha
 - **{{PRODUCT}}, hosted in Azure, Sweden Central.** `/mcp` is the MCP server; a creating tool answers with a dry run
   first. `/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself): no
   creating tools, no row values. `workload.krusgraph.com` is the editor in Fabric's frame and the engine it calls.
-  `/app` is the guided chat: a dry run first, then a person confirms the names. Behind them is one engine, which
-  proposes keys and links by fixed, named rules (no AI model) and counts them against your rows with counting queries.
+  `krusgraph.com` is where the {{PRODUCT}} app is: a dry run first, then a person confirms the names. Behind them is
+  one engine, which proposes keys and links by fixed, named rules (no AI model) and counts them against your rows with
+  counting queries.
 - **Your Microsoft Fabric.** The engine reaches it as you: the SQL endpoint for names, types and counting queries, and
   Fabric's REST APIs to create the items you asked for, after your yes. Your tables stay where they are, in a
   lakehouse, a warehouse or a SQL database.
