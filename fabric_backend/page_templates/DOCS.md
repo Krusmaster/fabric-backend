@@ -2248,6 +2248,9 @@ link's note names the columns it combines. A `_key` column that matches no key o
 
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
+A table that holds the pairs of two other tables (rule K4, a junction) is a bridge:
+[When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
 The rules as formulas, with the code and a worked example: [keys by name](/docs/concepts/mathematics#keys-by-name-rules-k0-to-k5),
 [relationships by name](/docs/concepts/mathematics#relationships-by-name-rules-r0-to-r4) and
 [the SAP pack lookup](/docs/concepts/mathematics#the-sap-pack-lookup).
@@ -6357,6 +6360,8 @@ In the semantic model, keep `invoices` and `invoice_lines` as two tables with a 
 Why the sum grows by the number of lines per header, as a formula with the shop sample's numbers:
 [The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header).
 
+Related questions: [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows), [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates) and [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
 {{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
 Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
 <!-- /figure -->{{/IF}}
@@ -6392,6 +6397,8 @@ WHERE o.customer_id IS NOT NULL AND c.customer_id IS NULL;
 ```
 
 A Fabric warehouse can declare keys with `PRIMARY KEY NONCLUSTERED ... NOT ENFORCED`; they are not checked by Fabric, so the same counts apply there.
+
+What a join does on a column that is not a key: [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
 
 **With {{PRODUCT}}:** `plan_backend` proposes the keys and relationships by fixed rules and names the rule behind each one: here rule K2 for the key of `customers` and rule R1 for the link from `orders`. A column that could point at two tables is reported, never guessed. `validate_plan` then runs the counts above for every key and relationship and answers with the numbers. The rules are listed on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred).
 
@@ -6620,3 +6627,169 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 - `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
 
 **More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Keep your review](/docs/explore-and-check/keep-your-review) and the [tool table](/docs/reference/tools).
+
+### When does a many-to-many relationship need a bridge table?
+
+**Short answer:** when a row on one side can match several rows on the other side, and the other way round, as with orders and products or products and tags. A bridge table holds one row for each pair that belongs to each other, and each side relates to the bridge one-to-many. Count the rows per key on both sides first: the need shows in the counts.
+
+**What a bridge table is.** Microsoft's modelling guidance calls it a bridging table: a third table that stores one row for each association between two tables, related to each of them one-to-many. The same guidance advises against relating two dimension tables directly with many-to-many cardinality ([Learn: many-to-many relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-many-to-many), read 25 December 2026). A fact table can play the same part: Learn describes a fact table that behaves like a bridging table between two dimension tables ([Learn: bi-directional relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-bidirectional-filtering), read the same day).
+
+**An example.** The synthetic shop of [A worked example](/docs/concepts/worked-example) has `orders`, `products` and `order_items`, with one `order_items` row per order line. An order holds several products and a product is in several orders, so `orders` and `products` are many-to-many, and `order_items` is the table between them: 134 rows that pair 60 orders with 8 products.
+
+```sql
+SELECT COUNT(*) AS row_count, COUNT(DISTINCT order_id) AS orders, COUNT(DISTINCT product_id) AS products
+FROM shop.order_items;
+```
+
+**How to spot the need by counting.** Take the pairs you have, in a table or a query, and count the most values one key meets on each side. Here an order holds up to 3 different products, and a product is in up to 25 different orders. More than 1 on both sides is many-to-many, and the pairs need a table of their own. When one of the two numbers is 1, a plain one-to-many relationship does the job and no bridge is needed.
+
+```sql
+SELECT
+  (SELECT MAX(n) FROM (SELECT COUNT(DISTINCT product_id) AS n FROM shop.order_items GROUP BY order_id) AS o) AS most_products_in_one_order,
+  (SELECT MAX(n) FROM (SELECT COUNT(DISTINCT order_id) AS n FROM shop.order_items GROUP BY product_id) AS p) AS most_orders_for_one_product;
+```
+
+**Count the pairs before you build on them.** A pair that is in the bridge twice counts everything behind it twice for that pair, and no measure hides that. In the shop, 12 pairs of order and product occur more than once: the 134 rows hold 122 different pairs. For an order line table that is as it should be, because its key is the order and the line number, and one product can be on two lines. For a table that holds nothing but the pairs, each of those rows would be a fault.
+
+```sql
+SELECT COUNT(*) AS pairs_more_than_once
+FROM (SELECT order_id, product_id FROM shop.order_items GROUP BY order_id, product_id HAVING COUNT(*) > 1) AS d;
+```
+
+**In Power BI and Direct Lake.** What Microsoft Learn says, read 25 December 2026:
+
+- The "one" side of a relationship must hold unique values. In an import model a refresh that loads a duplicate into a "one" side column fails ([Learn: model relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-relationships-understand)). In a Direct Lake model queries fail when a one-side column holds duplicates, and the web modelling experience issues no queries to check the cardinality or the cross filter direction you choose ([Learn: Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview)). So in Direct Lake the counting is yours to do before the model is used.
+- A filter always passes from the "one" side to the "many" side. To carry it on from the bridge to the other side, one relationship has to filter in both directions. Here the two Learn pages above differ in emphasis: the many-to-many guidance sets one relationship to filter in both directions, and the bi-directional guidance recommends keeping the model's relationships single-direction and turning the second direction on inside the measure that needs it, with the DAX function `CROSSFILTER` ([Learn](https://learn.microsoft.com/dax/crossfilter-function-dax)).
+- Across a many-to-many relationship the rows of a visual add up to more than its total, and both are right. [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows) shows it with the shop's orders.
+
+**With {{PRODUCT}}:** what the plan reports for a bridge, and where it stops.
+
+- `plan_backend` keys a table that has no key column of its own and starts with two or more reference columns by those columns as one key (rule K4, a junction), and makes each of them a relationship to its table. A `product_tags` table with the columns `product_id` and `tag_id`, added to the shop next to a `tags` table, gets the key `product_id` + `tag_id` by K4 and two relationships by R1. An order line table is keyed by its order and line number instead (rule K5): `order_items` by `order_id` + `line_no`.
+- `analyze_schema` gives the K4 table the role `bridge`, with the reason "many-to-many pattern: 2 references out and a junction key (K4)". `order_items` gets the role `fact`.
+- `validate_plan` counts the key and both references against the rows. For `order_items`: 134 rows, 134 distinct values of `order_id` + `line_no`, and no row without its order or its product. The pair `order_id` + `product_id` is counted only when you give it as the key with `keys`, and then the answer is "not unique: 12 duplicate rows (122 distinct values in 134 rows)".
+- `semantic_model_draft` writes the bridge as a table marked with the role bridge and one relationship from the bridge to each side, many to one, with the filter passing from the "one" side.
+
+What it does not do: {{PRODUCT}} does not make a bridge table out of two tables that have none between them, or out of a column that holds a list of values; the pairs must already be a table in the source. The draft never writes a relationship with many-to-many cardinality or with a filter in both directions, and no measure with `CROSSFILTER`; that choice stays with the person who builds the report. One bridge is built by {{PRODUCT}} itself: the table for an accepted link between two systems' documents, described on [Shared ontology](/docs/build-from-a-plan/shared-ontology#links-between-documents-d0-d1).
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py`, run in SQLite (`tests/test_docs3_forum_pages.py`). Nothing on this page was run in Fabric or in Power BI.
+
+**More:** [How relationships are inferred](/docs/concepts/how-relationships-are-inferred), [Power BI semantic model (Direct Lake)](/docs/items/power-bi-semantic-model-direct-lake) and [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
+
+### Why does a merge give duplicate rows?
+
+**Short answer:** because the column you merge on has more than one row per value in the table you bring in. A merge returns one row for every match, so a row with two matches comes out twice, even when neither table holds a duplicate row. Count the rows per key value before you merge, and merge on a column that is unique in the table you look up.
+
+**Why it happens.** In Power Query a left outer merge "keeps all the rows from the left table and brings in any matching rows from the right table" ([Learn: left outer join](https://learn.microsoft.com/power-query/merge-queries-left-outer), read 25 December 2026), and expanding the merged column "expands tables in table[column] into multiple rows and columns" ([Learn: Table.ExpandTableColumn](https://learn.microsoft.com/powerquery-m/table-expandtablecolumn)). The example on the first of those pages looks up a table whose ID is unique, so every row finds at most one match and the row count stays. When the table you look up has two rows for a value, each row that carries that value comes out twice. A join in SQL does the same, and that is why the numbers below can be counted with SQL before the merge is built.
+
+**An example.** In the synthetic shop of [A worked example](/docs/concepts/worked-example), `orders` has 60 rows and `addresses` has 17. Neither table has a duplicate row: `order_id` is unique in `orders` and `address_id` is unique in `addresses`. Both have a `customer_id` column, and a merge on it looks reasonable. It returns 103 rows, not 60.
+
+```sql
+SELECT COUNT(*) AS rows_after_merge
+FROM shop.orders AS o
+LEFT JOIN shop.addresses AS a ON a.customer_id = o.customer_id;
+```
+
+**How to count it before you merge.** First ask whether the column is unique in the table you bring in: rows against distinct values. In `addresses` there are 17 rows and 10 distinct values of `customer_id`, so it is not; 7 customers have more than one address.
+
+```sql
+SELECT COUNT(*) AS row_count, COUNT(DISTINCT customer_id) AS distinct_values
+FROM shop.addresses;
+```
+
+Then count the rows the merge will return, without running it: each row of the left table times the rows its value has on the right. Here 103, the number the merge gave. The 43 orders of the customers with two addresses come out twice, and the other 17 once.
+
+```sql
+SELECT SUM(a.n) AS rows_after_merge
+FROM shop.orders AS o
+JOIN (SELECT customer_id, COUNT(*) AS n FROM shop.addresses GROUP BY customer_id) AS a
+  ON a.customer_id = o.customer_id;
+```
+
+**The fix.** Merge on a column that is unique in the table you look up. An order carries its own address in `ship_to_id`, and `address_id` is unique in `addresses`, so this merge keeps the 60 rows:
+
+```sql
+SELECT COUNT(*) AS rows_after_merge
+FROM shop.orders AS o
+LEFT JOIN shop.addresses AS a ON a.address_id = o.ship_to_id;
+```
+
+When no such column exists, bring the table you look up to one row per value first (group it, or keep one row by a stated rule), or leave the two tables apart and relate them in the model. When the duplicates come from a load that appended the same rows again, the merge is not the fault: the table has lost its key, and the same count shows it.
+
+**With {{PRODUCT}}:** `validate_plan` runs that count for every key of the plan and answers with the rows, the distinct values and the NULLs, so a column that cannot be merged on without repeating rows is named before anything is built on it.
+
+- On the shop as it is, all six keys hold: `addresses.address_id` has 17 rows and 17 distinct values. The plan relates `orders` to `addresses` through `ship_to_id` (rule R5, counted in the rows) and never on `customer_id`, because `customer_id` is not the key of `addresses`.
+- On the same shop with one fault planted, a second row for one customer (`fabric_backend/shop_faults.py`, described in [PLANTED-FAULTS.md](https://github.com/Krusmaster/fabric-backend/blob/main/docs/PLANTED-FAULTS.md)), the answer for the key of `customers` is "not unique: 1 duplicate rows (10 distinct values in 11 rows)", and every relationship onto it carries "but the target key of customers is not unique, so a row can match more than one". A merge of the 60 orders with those customers returns 68 rows, because the customer with two rows has 8 orders.
+- `semantic_model_draft` sets no key on such a table and writes no relationship onto it, with the reason in the draft's README. `validate_plan` with `fixes=true` proposes what to do about the duplicate rows; [Fix data issues](/docs/explore-and-check/fix-data-issues) has the steps.
+
+What it does not do: {{PRODUCT}} reads tables in Fabric, not the steps of a Power Query query, so it does not see a merge inside a dataflow or a semantic model. It counts the keys of the tables the merge reads, and it does not find why a load wrote a row twice.
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py` and its faulty twin, run in SQLite (`tests/test_docs3_forum_pages.py`). Nothing on this page was run in Fabric or in Power Query.
+
+**More:** [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
+
+### Why is the total not the sum of the rows?
+
+**Short answer:** there are three usual causes. A join repeats an amount, so the total is too large. A row belongs to several groups, so the rows add up to more than a total that is right. Or the measure is computed again for the total and is not a sum of the rows shown. The first is a fault in the data model and can be counted; the other two are how the numbers are meant to behave.
+
+The examples use the synthetic shop of [A worked example](/docs/concepts/worked-example).
+
+**1. A join repeats an amount: the total is wrong.** `products` has 8 rows and the values of `products.list_price` sum to 1666.6. Join `products` to `order_items` and sum the same column over the joined rows, and the answer is 22610.9, because each product is counted once per order line: 134 joined rows for 8 products.
+
+```sql
+SELECT SUM(list_price) AS price_once FROM shop.products;
+```
+
+```sql
+SELECT SUM(p.list_price) AS price_over_the_join, COUNT(*) AS joined_rows, COUNT(DISTINCT p.product_id) AS products
+FROM shop.products AS p
+JOIN shop.order_items AS i ON i.product_id = p.product_id;
+```
+
+The sign: more joined rows than rows in the table the amount sits on. The fix is to sum each amount in its own table, or to bring the other table to one row per key before the join. [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) walks through it, and [The total that doubles](/docs/concepts/mathematics#the-total-that-doubles-rows-per-header) has the formula.
+
+**2. A row belongs to several groups: the total is right and the rows are right.** Count the orders per product category. An order with a bike and a helmet is in two categories, so the three rows, 39, 22 and 44, add up to 105, and the shop has 60 orders. Nothing is wrong: each row answers "how many orders held something from this category", and the total answers "how many orders".
+
+```sql
+SELECT c.name AS category, COUNT(DISTINCT i.order_id) AS orders
+FROM shop.order_items AS i
+JOIN shop.products AS p ON p.product_id = i.product_id
+JOIN shop.categories AS c ON c.id = p.category_id
+GROUP BY c.name
+ORDER BY c.name;
+```
+
+```sql
+SELECT COUNT(DISTINCT order_id) AS orders FROM shop.order_items;
+```
+
+Microsoft's guidance has the same case with customers and joint accounts, calls such numbers non-additive, and advises telling the readers of the report so ([Learn: many-to-many relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-many-to-many), read 25 December 2026). [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many) has the counting.
+
+**3. The measure is computed again for the total.** In a Power BI table or matrix, "by default the total row shows the result of evaluating the field across the entire filter context of the report page" ([Learn: tables in Power BI reports](https://learn.microsoft.com/power-bi/visuals/power-bi-visualization-tables), read 25 December 2026). The total is the measure run once more over all the rows behind the visual, and no row shown is added to another. For a plain sum the two agree. For a highest value, an average, a distinct count or a measure with a condition in it they do not. The highest list price per category is 59, 899 and 6.5; the total row shows 899, the highest of all, and not 964.5.
+
+```sql
+SELECT c.name AS category, MAX(p.list_price) AS highest_price
+FROM shop.products AS p
+JOIN shop.categories AS c ON c.id = p.category_id
+GROUP BY c.name
+ORDER BY c.name;
+```
+
+```sql
+SELECT MAX(list_price) AS highest_price FROM shop.products;
+```
+
+When the total should be the sum of the rows shown, the same Learn page describes custom totals for a table or matrix, and a measure can be written to sum over the groups.
+
+**Filter direction: every row shows the same number.** A related sign is a visual where each row repeats the grand total. Learn's rule is that a filter always passes from the "one" side of a relationship to the "many" side, and the other way only when the relationship filters in both directions ([Learn: model relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-relationships-understand), read 25 December 2026). In the shop a category filters `products`, and `products` filters `order_items`, but `order_items` is on the "many" side of `orders`, so the filter stops there. By that rule a count of the rows of `orders` per category would show all 60 orders on every row; we have not run that in Power BI. Counting the distinct `order_id` values in `order_items`, as the SQL of cause 2 does, gives 39, 22 and 44. Learn's own example of this is in the many-to-many guidance above, where both customers show the total until one relationship filters in both directions.
+
+**With {{PRODUCT}}:** the first cause is the one it counts.
+
+- `validate_plan` reports every amount that sits on a table other rows point at, with the rows per row counted: for `products.list_price`, 16.75 `order_items` rows for each `products` row on average, between 13 and 27. Its advice for the shop reads "Aggregate list_price on products (one row per products) and join the result, or sum a order_items amount; never SUM(products.list_price) over order_items rows."
+- `semantic_model_draft` does not sum such a column by default (`summarizeBy: none` on `products.list_price`) and writes the shop's order amount as quantity times price over the order lines.
+- Every relationship in the draft filters one way, from the "one" side. The draft writes no filter in both directions.
+
+What it does not do: {{PRODUCT}} does not read the DAX of your measures and does not look at a report, so it cannot tell which of the three causes is behind a total you see. Causes 2 and 3 are outside its checks. It reports where a join would repeat an amount, and whether a report sums the amount that way is not in the plan.
+
+The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py`, run in SQLite (`tests/test_docs3_forum_pages.py`); the sums 1666.6 and 22610.9 and the rows per product are the ones on [A worked example](/docs/concepts/worked-example). Nothing on this page was run in Fabric or in Power BI.
+
+**More:** [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), [Review, check, then create](/docs/explore-and-check/review-check-then-create) and [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
