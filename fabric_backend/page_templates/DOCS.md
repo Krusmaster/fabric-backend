@@ -981,8 +981,8 @@ type is a list of several types is cut. {{PRODUCT}}'s tool inputs use neither (a
 
 Every call runs on behalf of the signed-in user, with delegated permissions only, so the agent can read and change in
 Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at
-`/mcp/connect` (Copilot Studio, Claude's connector dialog and other MCP clients), Microsoft's refresh token is kept encrypted
-for at most 90 days from the first sign-in.{{/IF}} Nothing is created before a
+`/mcp/connect` (Copilot Studio, Claude's connector dialog and other MCP clients), Microsoft's refresh token is kept encrypted,
+is used for at most 90 days from the first sign-in and is deleted by a sweep after that.{{/IF}} Nothing is created before a
 dry run and the user's yes, and the MCP tools never delete. The layers that decide what an agent can do, from your
 Entra sign-in to Fabric's workspace roles, are in [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph#sign-in-and-permissions).
 
@@ -1195,7 +1195,7 @@ control most of them; Krusgraph's code and its operator control the rest.
 | Consent for creating | Your Entra admin | A create that needs a permission not yet granted answers "consent" and names the scope. The dry run still works. | [First-time errors](/docs/get-started/first-time-errors) |
 | Dry run, then the user's yes | The user | Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete; an item of the same name is updated in place. | [Review, check, then create](/docs/explore-and-check/review-check-then-create) |
 | Columns that look like personal data | Krusgraph's rules | Masked in sample rows unless the user asks for them. | [Tools](/docs/reference/tools) |
-| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at `/mcp/connect` (Claude's connector dialog included), Microsoft's refresh token is kept encrypted for at most 90 days from the first sign-in.{{/IF}} No table contents are stored. | [Trust](/trust) |
+| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at `/mcp/connect` (Claude's connector dialog included), Microsoft's refresh token is kept encrypted, is used for at most 90 days from the first sign-in and is deleted by a sweep after that.{{/IF}} No table contents are stored. | [Trust](/trust) |
 
 #### Status
 
@@ -6007,7 +6007,8 @@ The same three ways in, with the address each one reaches, who signs in, and wha
   counting queries.
 - **Your Microsoft Fabric.** The engine reaches it as you: the SQL endpoint for names, types and counting queries, and
   Fabric's REST APIs to create the items you asked for, after your yes. Your tables stay where they are, in a
-  lakehouse, a warehouse or a SQL database.
+  lakehouse, a warehouse or a SQL database. The Fabric item icons in the sketch are Microsoft's, shown unchanged
+  beside the names Lakehouse, Warehouse and SQL database.
 - **Microsoft Entra ID.** You sign in with your Microsoft work account. The permissions are delegated only, so every
   call runs as you, with your own Fabric rights. An administrator approves the app once and can revoke it.
 - **Not kept.** No table contents are stored. Names, counts, sample rows and query results pass through to your MCP
@@ -6067,8 +6068,8 @@ clients, signing in through {{DOMAIN}}/oauth), three things are kept encrypted (
 service's own) in {{REGISTRATION_WHERE}}:
 
 - the Microsoft tokens of a sign-in, until your client collects them (at most 60 seconds);
-- Microsoft's refresh token, for as long as your client keeps renewing its access, at most 90 days from the first
-  sign-in. It is never given to the client;
+- Microsoft's refresh token, used for as long as your client keeps renewing its access, at most 90 days from the first
+  sign-in, and deleted by a sweep after that. It is never given to the client;
 - after each renewal, the answer given (an access token and the next refresh token), for at most 60 seconds, so the
   client gets the same answer if it asks again.
 
@@ -6197,8 +6198,8 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
 - **Table contents:** none. Names, counts, sample rows and query results pass through memory to your client and are not kept.
 - **Access tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
 - **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins at `/mcp/connect` (Claude's
-  connector dialog and other MCP clients), encrypted (10 minutes to at most 90 days; Microsoft's refresh token is the one
-  kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
+  connector dialog and other MCP clients), encrypted (used for 10 minutes to at most 90 days and deleted once used or by a sweep after that; Microsoft's refresh
+  token is the one kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
   operations such as a Create in progress (2 days: item names, states, counts and Fabric's messages, the owner as a
   keyed hash); the decisions of the guided path in the chat (4 hours).
 - **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
@@ -6782,7 +6783,8 @@ server:** each tool has a name, a description and typed inputs; four of {{PRODUC
 `plan_backend`, `validate_plan` and `create_semantic_model`. At `/mcp` a creating tool answers with a dry run first;
 `/mcp/read` is the [read-only address](/docs/get-started/read-only-address-for-agents-you-build-yourself), with no
 creating tools and no row values. **Your own sign-in:** each call runs with your Microsoft sign-in and your
-permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database.
+permissions. **Microsoft Fabric:** your tables in a lakehouse, warehouse or SQL database. The Fabric item icons in
+the sketch are Microsoft's, shown unchanged beside the names Lakehouse, Warehouse and SQL database.
 <!-- /figure -->
 
 An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:

@@ -3128,9 +3128,11 @@ SITEIMG1 = {"worked-example-tables": ("The shop sample's tables, keys and relati
             "worked-example-doubled-total": ("The total that would double, as a sketch",
                                              "The same column summed at two levels, the two bars drawn to scale."),
             "mcp-call": ("What MCP is, as a sketch",
-                         "An AI client calls named tools on a server; each call runs with your own sign-in."),
+                         "An AI client calls named tools on a server; each call runs with your own sign-in. "
+                         "The Fabric item icons are Microsoft's, shown unchanged beside each item's name."),
             "hosted-architecture": ("How Krusgraph runs, as a sketch",
-                                    "Where you ask, what is hosted where, who signs in, and what a tool call leaves behind.")}
+                                    "Where you ask, what is hosted where, who signs in, and what a tool call leaves behind. "
+                                    "The Fabric item icons are Microsoft's, shown unchanged beside each item's name.")}
 _SITEIMG1_READ: dict[str, tuple] = {}
 
 

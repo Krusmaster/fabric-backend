@@ -276,8 +276,8 @@ def llms_txt() -> str:
     # connector dialog signs in there too, so the sentence no longer says "other MCP clients" only)
     from . import registration as reg
     others_kept = (f"; a client that signs in at {v['CONNECT_URL']} (Claude's connector dialog and other MCP clients) also "
-                   f"{CONNECT_RECORDS} for at most {reg.FAMILY_TTL // 86400} days from the first sign-in, as the privacy "
-                   "policy describes" if v["CLIENT_REGISTRATION"] else "")
+                   f"{CONNECT_RECORDS}, used for at most {reg.FAMILY_TTL // 86400} days from the first sign-in and deleted by a "
+                   "sweep after that, as the privacy policy describes" if v["CLIENT_REGISTRATION"] else "")
     from . import page_meta
     more_pages = page_meta.llms_lines(o)                                  # SEO1: sitemap pages llms.txt did not link
     return f"""# {p}

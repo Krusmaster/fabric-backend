@@ -81,7 +81,8 @@ def test_with_registration_on_every_page_names_the_connect_address_the_days_and_
     assert "Revoke sessions" in trust and "stays encrypted and unused until it expires" in trust
     assert "Disconnecting the connector alone leaves it" in docs
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"Microsoft's refresh token among them for at most {DAYS} days from the first sign-in" in readme
+    assert (f"Microsoft's refresh token among them, used for at most {DAYS} days from the first sign-in and deleted by a "
+            "sweep after that") in readme
 
 
 def test_with_registration_off_no_refresh_token_is_said_to_be_kept(client, monkeypatch):

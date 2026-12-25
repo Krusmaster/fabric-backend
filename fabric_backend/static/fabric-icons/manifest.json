@@ -1,5 +1,5 @@
 {
-  "about": "ARCH1 (2): Microsoft's Fabric item icons for the architecture diagram on the docs page /docs/hosting-and-permissions/architecture, and for nothing else. Every file is Microsoft's, copied byte for byte from the npm package below at the exact version, never edited. sha256 is of the file in that version; tests/test_arch1_diagram.py checks it. These files are not under this repository's MIT licence: Microsoft's terms below govern them. See README.md in this folder.",
+  "about": "ARCH1 (2): Microsoft's Fabric item icons for the architecture diagram on the docs page /docs/hosting-and-permissions/architecture and, since ICON1 (25 December 2026), as unchanged copies of the markup of three of them inside the docs sketches listed under embeddedIn; for nothing else. Every file is Microsoft's, copied byte for byte from the npm package below at the exact version, never edited. sha256 is of the file in that version; tests/test_arch1_diagram.py checks it. These files are not under this repository's MIT licence: Microsoft's terms below govern them. See README.md in this folder.",
   "package": "@fabric-msft/svg-icons",
   "version": "13.0.0",
   "tarball": "https://registry.npmjs.org/@fabric-msft/svg-icons/-/svg-icons-13.0.0.tgz",
@@ -8,8 +8,31 @@
   "servedAt": "/static/fabric-icons",
   "terms": "https://learn.microsoft.com/en-us/fabric/fundamentals/icons",
   "usedOn": [
-    "/docs/hosting-and-permissions/architecture"
+    "/docs/hosting-and-permissions/architecture",
+    "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric"
   ],
+  "embeddedIn": {
+    "hosted-architecture.svg": [
+      "lakehouse_48_item.svg",
+      "data_warehouse_48_item.svg",
+      "sql_database_48_item.svg"
+    ],
+    "hosted-architecture-portrait.svg": [
+      "lakehouse_48_item.svg",
+      "data_warehouse_48_item.svg",
+      "sql_database_48_item.svg"
+    ],
+    "mcp-call.svg": [
+      "lakehouse_48_item.svg",
+      "data_warehouse_48_item.svg",
+      "sql_database_48_item.svg"
+    ],
+    "mcp-call-portrait.svg": [
+      "lakehouse_48_item.svg",
+      "data_warehouse_48_item.svg",
+      "sql_database_48_item.svg"
+    ]
+  },
   "files": {
     "data_agent_48_item.svg": {
       "sha256": "cc263e20fdb76f6bcde3a941f926e1cee6a07cee4407ed6374857b3354e60ab6",

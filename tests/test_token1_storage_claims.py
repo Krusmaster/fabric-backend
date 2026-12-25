@@ -25,7 +25,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DAYS = reg.FAMILY_TTL // 86400
 
 # the one statement; "is kept" is optional because docs/TRUST.md lists three records in one sentence
-STATEMENT = re.compile(r"Microsoft[’']s refresh token (?:is kept )?encrypted for at most (\d+) days from the first sign-in")
+# TOKEN2: the days limit use; deletion is by a sweep after them (tests/test_token2_wording.py)
+STATEMENT = re.compile(r"Microsoft[’']s refresh token (?:is kept )?encrypted, (?:is )?used for at most (\d+) days from the "
+                       r"first sign-in and (?:is )?deleted by a sweep after that")
 # the same fact where the sentence is built around a list or a table cell
 LOOSE = re.compile(r"refresh token[^|]{0,400}?at most (\d+) days from the first sign-in", re.S)
 
@@ -87,7 +89,8 @@ def test_the_llms_sentence_takes_its_days_from_the_same_constant(monkeypatch):
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     reg.set_installed(None)
     on = discovery.llms_txt()
-    assert f"{discovery.CONNECT_RECORDS} for at most {DAYS} days from the first sign-in" in on
+    assert (f"{discovery.CONNECT_RECORDS}, used for at most {DAYS} days from the first sign-in and deleted by a sweep "
+            "after that") in on
     assert "Claude's connector dialog and other MCP clients" in on
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "0")
     assert "refresh token" not in discovery.llms_txt()

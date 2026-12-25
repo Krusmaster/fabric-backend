@@ -597,6 +597,12 @@ signed in). {memory}</p>
         if not found:
             return err("invalid_grant", "the refresh token is unknown, expired or revoked")
         rec, etag = found
+        if int(rec.get("until") or 0) and time.time() >= int(rec["until"]):
+            # TOKEN2: the line's end is the first sign-in plus the line's lifetime, whatever expiry the record carries.
+            # A rotation in the line's last minute writes the record with 60 more seconds (the floor below, which keeps
+            # a ttl of 0 from meaning "no expiry"); without this check each such rotation could be followed by another.
+            self.store.delete("family", family)
+            return err("invalid_grant", "the refresh token is unknown, expired or revoked")
         if not hmac.compare_digest(rec.get("client_id", "").encode(), client_id.encode()) or \
                 not hmac.compare_digest(rec.get("hash", ""), reg.sha256_hex(secret)):
             replayed = self._replay(family, rec, secret, client_id, "retry")
