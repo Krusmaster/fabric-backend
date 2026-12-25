@@ -524,7 +524,7 @@ def create_api_status() -> str:
     """create_backend in a sentence for the pages that offer creating the API: what ran live and what did not."""
     s = STATUS["create_backend"]
     if s.live and "create_backend" in LIVE_RUN_PARTLY:
-        later = ("; one new API was created live on 26 November 2026 and verified, not yet queried"
+        later = ("; one new API was created live on 26 November 2026 and read back by verify_build, not yet queried"
                  if "create_backend" in LATER_CREATE else "")
         return f"Creating a new API is experimental{later}; updating one in place was tested end to end on {LIVE_RUN_DATE}"
     return "Creating the API is " + phrase("create_backend")
@@ -607,7 +607,7 @@ CONNECT_NOTE = "client registration is switched on at krusgraph.com since 27 Oct
 # n80: the one-click buttons on the site's Connect menu, checked by the founder on 2 November 2026: each button works in its
 # client. Only that: the button, not a new sign-in or run through it.
 BUTTONS_VERIFIED = "2 November 2026"
-BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (verified by the founder on " + BUTTONS_VERIFIED + ")"
+BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (checked by the founder on " + BUTTONS_VERIFIED + ")"
 # n82: the founder decided on 2 November 2026 that VS Code and Cursor are no longer marked Experimental (he verified them; their
 # sign-in and tool runs at /mcp/connect were on 27 October 2026), and neither is Lovable, whose flow ran live on
 # 30 October 2026 (docs/LOVABLE-END-TO-END.md). Claude Code (not tried) and Glama are unchanged.

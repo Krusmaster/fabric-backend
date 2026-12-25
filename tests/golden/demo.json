@@ -3084,7 +3084,7 @@
     ],
     "sql": "SELECT 'kunder' AS [table_name], COUNT(*) AS [rows] FROM [data].[kunder]\nUNION ALL\nSELECT 'ordrar' AS [table_name], COUNT(*) AS [rows] FROM [data].[ordrar]",
     "title": "How many rows in every table?",
-    "why": "The first thing to know, and the fastest way to see that the connection works."
+    "why": "The first thing to know, and a way to see that the connection works."
    }
   ],
   "source": {

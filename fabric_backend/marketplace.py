@@ -1335,7 +1335,7 @@ signing in.</p>
 <div class="ctas"><a class="btn primary" href="{to}">Every administrator's steps</a></div>""", delete=[FLOW_COOKIE])
             if (tid == MSA_TENANT or not GUID.match(tid)) and to == TRIAL_WELCOME_PATH:
                 return _trial_page(f"""<p class="lede">You signed in with a personal Microsoft account.</p>
-<p>This list belongs to your organisation: Krusgraph works with the Microsoft Fabric of a work or school account.</p>
+<p>This list belongs to your organisation: Krusgraph reads the Microsoft Fabric of a work or school account.</p>
 <div class="ctas"><a class="btn primary" href="{TRIAL_WELCOME_PATH}">Sign in with a work account</a></div>
 <p>Or try it on the sample data first: <a href="{SAMPLE_CHECK}">the check on a synthetic shop</a> in your browser, with no
 account.</p>""", delete=[FLOW_COOKIE])
