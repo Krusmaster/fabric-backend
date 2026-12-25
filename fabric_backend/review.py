@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 
 from .infer import Plan
 from .drift import plan_snapshot as _snapshot, snapshot_diff as _diff
@@ -141,6 +142,13 @@ def _items(plan: Plan, base: Plan, snap: dict) -> list[dict]:
         items.append({"id": rel_id(r.source, r.source_cols, r.target), "type": "relationship", "source": r.source,
                       "columns": list(r.source_cols), "target": r.target, "target_columns": list(r.target_cols), "rule": r.rule})
     return items
+
+
+def now_minute() -> str:
+    """The time a check is recorded at: now in UTC, to the minute. review_plan stamps every check of one answer with one
+    call of this, so two answers made on either side of a minute's turn differ in `checked_at` and nothing else (FLAKE1:
+    a test that compares two answers holds this still)."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 
 
 def _check_from(entry: dict, kind: str, checked_at: str) -> dict:
