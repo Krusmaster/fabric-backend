@@ -1500,8 +1500,8 @@ answered, at the sign-in itself? See the box under [Connect](/docs/get-started/c
 | `schema_not_found` | The schema has no tables for this sign-in | A lakehouse without "Lakehouse schemas" has everything in `dbo`. One created with schemas has them by name (`list_tables` with another schema). Tables created minutes ago are not in the SQL analytics endpoint yet. Open the endpoint in Fabric, refresh its metadata, then try again. |
 | `sql_sign_in` | The SQL analytics endpoint refused the token | Reconnect the connector. If it persists, the account lacks access to the item itself. Share the lakehouse or warehouse, not only the workspace. |
 
-Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself. Their answers use
-the same three fields. Two that a first session can meet: `source_not_ready` (Fabric is still provisioning the SQL
+Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself, and each has
+a section on [When a call fails](/docs/reference/when-a-call-fails). Their answers use the same three fields. Two that a first session can meet: `source_not_ready` (Fabric is still provisioning the SQL
 analytics endpoint of a new source; wait a minute and try again) and `unsupported` (the item is not a lakehouse,
 warehouse, SQL database or mirrored database; choose one of those as the source).
 
@@ -6514,6 +6514,737 @@ it. The source files named are in the [repository]({{GITHUB}}).
   [Overview: tools, functions and clients](/docs/reference/overview-tools-functions-and-clients).
 - **The Claude plugin** is planned and not published. [For agents](/docs/reference/for-agents)
 
+### When a call fails
+
+Every error kind a tool can answer with, when it happens, what fixes it, and an example answer.
+
+A tool call that cannot be completed answers with JSON that has three fields: `error` (what happened, in plain
+words), `kind` (a stable code) and `hint` (what fixes it). Some kinds add fields, such as `retry_after` or `started`;
+they are named below. No token, request header or stack trace is in an answer. This page has one section per `kind`.
+The list is compared with the code by a test (`tests/test_trouble1_kinds.py` in the [repository]({{GITHUB}})), so a
+kind added to the code without a section here fails that test.
+
+The steps for the kinds a new user meets first are on [First-time errors](/docs/get-started/first-time-errors). What to
+do in the Krusgraph item in Fabric is on [Troubleshooting](/docs/troubleshooting). The example answers use invented
+names (`Sales`, `shop`, `orders`) and ids; the `hint` texts are the ones the code answers with. An example may leave out
+the added fields its section names.
+
+- **Sign-in and access:** [`sign_in`](#sign-in), [`mfa`](#mfa), [`consent`](#consent), [`no_access`](#no-access),
+  [`sql_sign_in`](#sql-sign-in), [`tenant_not_allowed`](#tenant-not-allowed), [`upgrade`](#upgrade)
+- **The workspace and its capacity:** [`capacity`](#capacity), [`capacity_starting`](#capacity-starting),
+  [`feature_disabled`](#feature-disabled)
+- **Something was not found:** [`not_found`](#not-found), [`source_not_ready`](#source-not-ready),
+  [`schema_not_found`](#schema-not-found), [`schema_ambiguous`](#schema-ambiguous),
+  [`table_not_found`](#table-not-found), [`column_not_found`](#column-not-found)
+- **Waiting and limits:** [`timeout`](#timeout), [`time_limit`](#time-limit), [`rate_limited`](#rate-limited),
+  [`throttled`](#throttled), [`unreachable`](#unreachable), [`fabric_unavailable`](#fabric-unavailable)
+- **What the call asked for:** [`bad_input`](#bad-input), [`bad_request`](#bad-request),
+  [`unsupported`](#unsupported), [`invalid_query`](#invalid-query), [`read_only`](#read-only),
+  [`not_understood`](#not-understood), [`cross_workspace`](#cross-workspace), [`cross_source`](#cross-source)
+- **A create that stopped before writing:** [`already_exists`](#already-exists), [`would_remove`](#would-remove),
+  [`needs_confirmation`](#needs-confirmation), [`not_allowed`](#not-allowed), [`not_yet`](#not-yet),
+  [`stale`](#stale), [`switched_off`](#switched-off)
+- **Fabric, SQL and the server:** [`fabric_refused`](#fabric-refused), [`fabric_error`](#fabric-error),
+  [`sql_error`](#sql-error), [`server_config`](#server-config), [`unexpected`](#unexpected)
+
+#### `sign_in`
+
+**When:** the request has no sign-in the server can use: Fabric answered HTTP 401, the sign-in expired or was revoked,
+or it could not be exchanged for a Fabric token.
+
+**What to do:** sign in again in your MCP client. In Claude: **Customize → Connectors → Yours → Reconnect**. The steps
+are on [First-time errors](/docs/get-started/first-time-errors).
+
+```json
+{
+  "error": "Fabric did not accept the sign-in for workspace 'Sales', source 'shop' (HTTP 401).",
+  "kind": "sign_in",
+  "hint": "Sign in again in your MCP client (in Claude: Customize → Connectors → Yours → Reconnect). The sign-in has expired or was rejected. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `mfa`
+
+**When:** your organisation's sign-in policy stopped the token exchange: Microsoft Entra asked for multi-factor
+authentication (AADSTS50074, 50076 or 50079), or a Conditional Access policy blocked the sign-in (AADSTS53000 to 53003
+or 530032).
+
+**What to do:** for multi-factor authentication, sign in again in your MCP client and complete the extra step. For a
+Conditional Access block the `hint` says that signing in again does not change it by itself: ask your Microsoft Entra
+administrator which policy applies to {{PRODUCT}}, then sign in again.
+
+```json
+{
+  "error": "Your organisation's sign-in policy blocked the token exchange (Entra AADSTS50076).",
+  "kind": "mfa",
+  "hint": "Your organisation requires multi-factor authentication for this app. Sign in again in your MCP client and complete it. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `consent`
+
+**When:** your Microsoft Entra organisation has not consented to the app (AADSTS65001), or Fabric refused a creating
+or reading call because the token lacks a delegated permission. In the second case the answer has `scope` with the
+permission's name.
+
+**What to do:** an administrator of your organisation grants consent once, then you sign in again. When the answer
+names a `scope`, the operator adds that permission to the Entra app and an administrator consents; the dry run still
+works without it. See [First-time errors](/docs/get-started/first-time-errors).
+
+```json
+{
+  "error": "Your organisation has not consented to this app yet (Entra AADSTS65001).",
+  "kind": "consent",
+  "hint": "An administrator of your Microsoft Entra organisation has to grant consent once, then sign in again. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `no_access`
+
+**When:** you are signed in, but Fabric answered HTTP 403: the workspace or item is not shared with your account, or
+your role in the workspace is not enough for a create.
+
+**What to do:** ask for a role on the workspace. Viewer is enough to plan, Contributor to create. Then try again.
+
+```json
+{
+  "error": "The signed-in account has no access to workspace 'Sales', source 'shop' (HTTP 403).",
+  "kind": "no_access",
+  "hint": "The signed-in account cannot open it. Ask for access to the workspace (Viewer is enough to plan, Contributor to create), then try again. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `sql_sign_in`
+
+**When:** the SQL analytics endpoint refused the sign-in (login failed, SQLSTATE 28000 or error 18456).
+
+**What to do:** sign in again in your MCP client. If it persists, the account lacks access to the item itself: share
+the lakehouse or warehouse, not only the workspace.
+
+```json
+{
+  "error": "The SQL analytics endpoint refused the sign-in for workspace 'Sales', source 'shop'.",
+  "kind": "sql_sign_in",
+  "hint": "The SQL analytics endpoint refused the sign-in. Sign in again in your MCP client; if it persists, the account lacks access to the item. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `tenant_not_allowed`
+
+**When:** the operator has turned {{PRODUCT}} off for your organisation, and the call would create or change
+something. The answer adds `reason`, `tenant` (your tenant id), `steps` and `pilot_page`. This check runs only on a
+server whose operator has set `KRUSGRAPH_INVOICES=1`.
+
+**What to do:** your administrator writes to the operator with the tenant id in the answer. Nothing was created or
+changed.
+
+```json
+{
+  "error": "Krusgraph is turned off for your organisation.",
+  "kind": "tenant_not_allowed",
+  "reason": "revoked",
+  "tenant": "00000000-0000-0000-0000-000000000000",
+  "hint": "Access for an organisation has three steps: 1. Admin consent: an administrator of your organisation grants admin consent for the Krusgraph workload app once. The address and what it allows are on https://krusgraph.com/pilot/fabric. 2. Trial or access: your administrator asks at krusgraph.com with your tenant id, and we turn on a trial or access for your organisation and reply when it is done. 3. Purchase: to keep using Krusgraph after the trial, an administrator or purchaser in your organisation subscribes once for everyone through Microsoft Marketplace. Microsoft bills. Access stays on while the subscription is active. What to do next: your administrator asks at krusgraph.com, with your tenant id, 00000000-0000-0000-0000-000000000000. Nothing was created or changed."
+}
+```
+
+#### `upgrade`
+
+**When:** the call needs a paid feature (creating items in Fabric, lineage across the workspace, or the nightly drift
+monitor) and your organisation does not have it on this server. The answer adds `feature`. The check is off unless
+the operator has set `KRUSGRAPH_ENTITLEMENTS=1` or `KRUSGRAPH_TRIAL=1`.
+
+**What to do:** open the address in the `hint`. The dry run (`dry_run=true`), planning, the check and the drafts stay
+free.
+
+```json
+{
+  "error": "Creating items in Fabric is part of the paid plan, and your organisation does not have it on this server.",
+  "kind": "upgrade",
+  "feature": "create",
+  "hint": "See https://krusgraph.com/pricing for the plans. The dry run (dry_run=true) is free and shows exactly what would be created. Planning, validation and the drafts stay free."
+}
+```
+
+#### `capacity`
+
+**When:** the workspace has no active Fabric capacity. `capacity_case` says which: `not_active` (the workspace is on
+a capacity that is paused or suspended), `no_capacity` (it is on none) or `unknown`.
+
+**What to do:** the answer's `fixes` list each fix with who does it, the click path and the Microsoft Learn link. An
+administrator of the capacity resumes it in the Azure portal (resuming also resumes billing), or a workspace admin
+assigns the workspace to an active capacity under **Workspace settings → Workspace type → Edit**. A trial capacity is
+fine. {{PRODUCT}} never resumes or assigns a capacity for you. Sources:
+[Pause and resume your capacity](https://learn.microsoft.com/fabric/enterprise/pause-resume) and
+[Reassign a workspace to a different capacity](https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity)
+on Microsoft Learn.
+
+```json
+{
+  "error": "The workspace is not assigned to any Fabric capacity, so nothing can run in it. Fabric said: WorkspaceNotOnCapacity.",
+  "kind": "capacity",
+  "hint": "Assign the workspace to an active capacity (a workspace admin who is also admin or contributor on that capacity: Workspace settings → Workspace type → Edit, or the call in fixes); a trial capacity is fine. Krusgraph never assigns a capacity for you. Step by step: https://krusgraph.com/docs/get-started/first-time-errors",
+  "capacity_case": "no_capacity",
+  "fixes": [
+    {
+      "fix": "Assign the workspace to a capacity that is active",
+      "who": "A workspace admin who is also admin or contributor on the active capacity"
+    }
+  ]
+}
+```
+
+#### `capacity_starting`
+
+**When:** only on a server with a demo capacity (`KRUSGRAPH_DEMO_CAPACITY_ID` set by the operator): the demo
+workspace's capacity was asleep and this call started it. The answer adds `retry_after` (60 seconds) and
+`capacity_state`.
+
+**What to do:** wait the seconds in `retry_after` and call the same tool again. Nothing was read or changed.
+
+```json
+{
+  "error": "Fabric is starting for the demo; try again in about a minute.",
+  "kind": "capacity_starting",
+  "retry_after": 60,
+  "hint": "The demo workspace's Fabric capacity sleeps when nobody uses it and was started by this call. Wait the seconds in retry_after and call the same tool again; nothing was read or changed.",
+  "capacity_state": "Resuming"
+}
+```
+
+#### `feature_disabled`
+
+**When:** Fabric refused a create and its answer says the item type is turned off in the tenant's settings.
+
+**What to do:** a Fabric administrator enables the item type in the admin portal's tenant settings, for the whole
+organisation or a security group you are in. The token's permissions are not the problem.
+
+```json
+{
+  "error": "Fabric refused creating the ontology 'shop' (HTTP 403): the feature looks turned off in the tenant's settings.",
+  "kind": "feature_disabled",
+  "hint": "A Fabric administrator enables the item type in the admin portal's tenant settings (items in preview are often off by default), for the whole organisation or a security group the user is in. The token's permissions are not the problem."
+}
+```
+
+#### `not_found`
+
+**When:** Fabric answered HTTP 404, or the workspace, source, API for GraphQL or semantic model named in the call is
+not among those the signed-in account can see.
+
+**What to do:** check the workspace id and the name. `list_sources` shows what the signed-in account can see.
+
+```json
+{
+  "error": "Workspace 'Sales', source 'shop' was not found (HTTP 404).",
+  "kind": "not_found",
+  "hint": "Check the workspace id and the source name: list_sources shows what the signed-in account can see."
+}
+```
+
+#### `source_not_ready`
+
+**When:** the source has no SQL analytics endpoint yet, none of its tables is visible through the endpoint yet, or
+Fabric could not give a definition or OneLake path that was created moments ago.
+
+**What to do:** wait a minute and try again. When no table is visible, the `hint` says to call `list_tables` with
+`sync_sql_endpoint=true`, or to sync the endpoint in Fabric, and then plan again.
+
+```json
+{
+  "error": "lakehouse has no SQL analytics endpoint yet (provisioningStatus=InProgress)",
+  "kind": "source_not_ready",
+  "hint": "Fabric is still provisioning the SQL analytics endpoint for this source. Wait a minute and try again."
+}
+```
+
+#### `schema_not_found`
+
+**When:** the schema has no tables for this sign-in: it does not exist in the source, or its tables are not in the
+SQL analytics endpoint yet.
+
+**What to do:** call `list_tables` with another schema. A lakehouse's default schema is `dbo` unless it was created
+with schemas. For tables created minutes ago, open the SQL analytics endpoint in Fabric and refresh its metadata.
+
+```json
+{
+  "error": "Schema 'sales' has no tables in 'shop' (workspace Sales); it may not exist in this source.",
+  "kind": "schema_not_found",
+  "hint": "list_tables with another schema shows that schema's tables; a lakehouse's default schema is 'dbo' unless it was created with schemas. Tables created minutes ago may not be in the SQL analytics endpoint yet: open the endpoint in Fabric and refresh its metadata. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+}
+```
+
+#### `schema_ambiguous`
+
+**When:** the schema name in the call matches two or more schemas that differ only by case, such as `Shop` and
+`shop`. The answer adds `schemas` with their names.
+
+**What to do:** call again with `schema` spelled exactly as one of the names in `schemas`. Nothing was read from the
+tables or changed.
+
+```json
+{
+  "error": "schema 'SHOP' matches 2 schemas that differ only by case: 'Shop', 'shop'. Which one is meant?",
+  "kind": "schema_ambiguous",
+  "schemas": ["Shop", "shop"],
+  "hint": "Ask the user which schema they mean, then call again with schema spelled exactly as one of these. Nothing was read from the tables or changed."
+}
+```
+
+#### `table_not_found`
+
+**When:** the table named in the call is not in the schema, or the SQL analytics endpoint has no such object
+(SQLSTATE 42S02).
+
+**What to do:** check the table name; `list_tables` shows the tables in a schema. A table created minutes ago may not
+be in the endpoint yet: open the endpoint in Fabric, refresh its metadata, then try again.
+
+```json
+{
+  "error": "The SQL analytics endpoint has no such table for workspace 'Sales', source 'shop': [42S02] Invalid object name 'dbo.orders'",
+  "kind": "table_not_found",
+  "hint": "Check the table name in the SQL analytics endpoint. A table created minutes ago may not be exposed there yet: open the endpoint in Fabric and refresh its metadata, then try again."
+}
+```
+
+#### `column_not_found`
+
+**When:** the SQL analytics endpoint has no such column (SQLSTATE 42S22), for example a key column passed in `keys`
+that is not in the table.
+
+**What to do:** check the column names against `list_tables`.
+
+```json
+{
+  "error": "The SQL analytics endpoint has no such column for workspace 'Sales', source 'shop': [42S22] Invalid column name 'customer_id'",
+  "kind": "column_not_found",
+  "hint": "Check the column names: the keys you passed must exist in the table."
+}
+```
+
+#### `timeout`
+
+**When:** Fabric or the SQL analytics endpoint did not answer before the call ended. After a create that was sent,
+the answer adds `started` with the item's `name`, the `operation` id and the value to pass as `check`.
+
+**What to do:** with `started`: do not run the create again. It was sent once and Fabric is working on it. Call the
+same tool with the same arguments and `check` set to the value under `started`; that only reads and says how it went.
+Without `started`: try again; a paused capacity or a cold SQL endpoint can cause it.
+
+```json
+{
+  "error": "Fabric is still working on 'shop_api'; the operation did not finish before this answer.",
+  "kind": "timeout",
+  "started": {
+    "name": "shop_api",
+    "operation": "11111111-2222-3333-4444-555555555555",
+    "check": "11111111-2222-3333-4444-555555555555"
+  },
+  "hint": "Do not run the create again: it was sent once and Fabric is working on it. To see how it went, call create_backend with the same arguments and check='11111111-2222-3333-4444-555555555555'; that only reads."
+}
+```
+
+Without `started`:
+
+```json
+{
+  "error": "Fabric did not answer in time for workspace 'Sales', source 'shop'.",
+  "kind": "timeout",
+  "hint": "Fabric or the SQL endpoint did not answer in time. Try again; a paused capacity or a cold SQL endpoint can cause this."
+}
+```
+
+#### `time_limit`
+
+**When:** the call's own time budget ran out before it was done. The budget for a reading call is on
+[Known limitations](/docs/reference/known-limitations).
+
+**What to do:** narrow the call with `tables`, or a schema with fewer tables, or call again. A check (`validate_plan`)
+returns what it counted and a `resume_from` to go on from instead of this answer.
+
+```json
+{
+  "error": "the time budget of 45 s for this call ran out",
+  "kind": "time_limit",
+  "hint": "Nothing more was read after the budget ran out. Narrow the call (tables=[...], a schema with fewer tables) or call again; a check (validate_plan) returns what it counted and a resume_from instead."
+}
+```
+
+#### `rate_limited`
+
+**When:** your account or your organisation made more calls than this server's limit in a short span. The answer adds
+`retry_after` in seconds. The limits are on [Known limitations](/docs/reference/known-limitations).
+
+**What to do:** wait the seconds in `retry_after`, then call again. Nothing was run for this call. If the work needs
+more, ask the operator about higher limits.
+
+```json
+{
+  "error": "Too many calls from your account in a short time: the limit is 30 calls per minute for your account on this server.",
+  "kind": "rate_limited",
+  "retry_after": 21,
+  "hint": "Try again in 21 seconds. Nothing was run for this call. If your work needs more, ask the operator about higher limits."
+}
+```
+
+#### `throttled`
+
+**When:** Fabric itself is limiting requests (HTTP 429, or a throttling code in its answer) because the capacity is
+busy.
+
+**What to do:** wait a little and try again. The Capacity Metrics app shows what uses the capacity
+([Microsoft Learn](https://learn.microsoft.com/fabric/enterprise/metrics-app)).
+
+```json
+{
+  "error": "Fabric is throttling workspace 'Sales', source 'shop' (HTTP 429).",
+  "kind": "throttled",
+  "hint": "Fabric is rate-limiting requests: the capacity is busy. Wait a little and try again; the Capacity Metrics app shows what uses it (https://learn.microsoft.com/fabric/enterprise/metrics-app)."
+}
+```
+
+#### `unreachable`
+
+**When:** the server could not open a connection to Fabric or to the SQL analytics endpoint.
+
+**What to do:** try again in a moment.
+
+```json
+{
+  "error": "The server could not reach Fabric for workspace 'Sales', source 'shop'.",
+  "kind": "unreachable",
+  "hint": "The server could not reach Fabric. Try again in a moment."
+}
+```
+
+#### `fabric_unavailable`
+
+**When:** Fabric answered with a server error (HTTP 500 or higher).
+
+**What to do:** wait, then try again. The `hint` says how long.
+
+```json
+{
+  "error": "Fabric answered HTTP 503 for workspace 'Sales', source 'shop'.",
+  "kind": "fabric_unavailable",
+  "hint": "Fabric answered with a server error. Try again in a few minutes."
+}
+```
+
+#### `bad_input`
+
+**When:** an argument does not fit the plan: a table or column name that is not in the schema, a table in the wrong
+role, or a review file that cannot be read.
+
+**What to do:** check the names against `list_tables` (case does not matter). The `hint` names the argument when the
+code knows which one it is, such as `tables`, `silver_schema` or the review file.
+
+```json
+{
+  "error": "tables: not in the schema: 'order'",
+  "kind": "bad_input",
+  "hint": "Check the keys and confirmed you passed: table and column names must match list_tables (case does not matter)."
+}
+```
+
+#### `bad_request`
+
+**When:** an argument has a value the tool does not take, such as a `layer` other than `source`, `silver` or `gold`,
+a schedule that cannot be read, or a target lakehouse from another workspace.
+
+**What to do:** follow the `hint`: it names the argument and the value to use or leave out.
+
+```json
+{
+  "error": "layer is \"source\", \"silver\" or \"gold\"; got 'bronze'.",
+  "kind": "bad_request",
+  "hint": "Leave it out for the source tables."
+}
+```
+
+#### `unsupported`
+
+**When:** the item or the request is of a type the tool does not handle: a source that is not a lakehouse, warehouse,
+SQL database or mirrored database; a tool that writes with Spark pointed at an item that is not a lakehouse; a
+question with no GraphQL form; or a tool for another platform than the one this server reads.
+
+**What to do:** choose a lakehouse, warehouse, SQL database or mirrored database as the source. For the other cases
+the `hint` names the alternative, such as adding the tables to a lakehouse as OneLake shortcuts.
+
+```json
+{
+  "error": "cannot expose item type Notebook",
+  "kind": "unsupported",
+  "hint": "Choose a lakehouse, warehouse, SQL database or mirrored database as the source."
+}
+```
+
+#### `invalid_query`
+
+**When:** `query_graphql` got text that is not valid GraphQL, more than one operation, or a query that Fabric's API
+for GraphQL refused.
+
+**What to do:** fix the query. `describe_backend` lists the API's types, fields and relationships by their exact
+names. Split several operations into separate calls.
+
+```json
+{
+  "error": "Send exactly one GraphQL query operation (fragments are allowed).",
+  "kind": "invalid_query",
+  "hint": "Split several operations into separate calls."
+}
+```
+
+#### `read_only`
+
+**When:** `query_graphql` got a mutation or a subscription. The tool only reads.
+
+**What to do:** send a query instead. Changes to data belong in Fabric itself, or in an app that uses the API with
+its own permissions.
+
+```json
+{
+  "error": "Mutations and subscriptions are not allowed through this tool; it only reads.",
+  "kind": "read_only",
+  "hint": "Ask a question instead (a query). Changes to data belong in Fabric itself or in an app that uses the API with its own permissions."
+}
+```
+
+#### `not_understood`
+
+**When:** `query_graphql` got a question in words, and part of it could not be turned into a query. Nothing was run.
+The answer adds `not_understood`, `understood` and `tsql`.
+
+**What to do:** rephrase without the part named in `not_understood`, or take the T-SQL from `answer_query_draft` and
+add the condition yourself. No {{PRODUCT}} tool runs T-SQL: the `hint` says where to run it.
+
+```json
+{
+  "error": "Part of the question was not understood, so nothing was run: last year: a condition (date, amount or filter) in the question that the query does not apply; add a WHERE",
+  "kind": "not_understood",
+  "hint": "Rephrase without it, or take the T-SQL from answer_query_draft and add the condition. No Krusgraph tool runs T-SQL. Run it in the Fabric portal's SQL query editor on the source's SQL analytics endpoint (open the lakehouse or warehouse, then SQL analytics endpoint, New SQL query), or in SSMS, VS Code (mssql) or another SQL client connected to that endpoint."
+}
+```
+
+#### `cross_workspace`
+
+**When:** `match_records` was given sides in different workspaces. Nothing was read or counted.
+
+**What to do:** create a OneLake shortcut to the other workspace's table in a lakehouse of this workspace
+(**Lakehouse → Tables → New shortcut → Microsoft OneLake**), then name that lakehouse as the side's source.
+
+```json
+{
+  "error": "The sides are in different workspaces; nothing was read or counted.",
+  "kind": "cross_workspace",
+  "hint": "match_records counts all sides in one T-SQL query over one SQL connection, and one query cannot read two workspaces. Create a OneLake shortcut to the other workspace's table in a lakehouse of this workspace (Lakehouse, Tables, New shortcut, Microsoft OneLake), then name that lakehouse as the side's source."
+}
+```
+
+#### `cross_source`
+
+**When:** `match_records` was given sources that do not share one SQL endpoint host (a Fabric SQL database has its
+own). The answer adds `sources`. Nothing was read or counted.
+
+**What to do:** create a OneLake shortcut to the table in a lakehouse of the workspace, or mirror the database, then
+name that lakehouse as the side's source.
+
+```json
+{
+  "error": "The sources do not share one SQL endpoint host; nothing was read or counted.",
+  "kind": "cross_source",
+  "hint": "These sources have different SQL endpoint hosts (a Fabric SQL database has its own), so one T-SQL query cannot read them together. Create a OneLake shortcut to the table in a lakehouse of the workspace, or mirror the database, then name that lakehouse as the side's source."
+}
+```
+
+#### `already_exists`
+
+**When:** an item of that name is already in the workspace, and the tool does not update or delete it. From
+`create_report` the answer adds `existing` and `next_steps`.
+
+**What to do:** choose another name, or open the existing item.
+
+```json
+{
+  "error": "A report named 'Shop overview' already exists in workspace Sales (id 11111111-2222-3333-4444-555555555555); nothing was created.",
+  "kind": "already_exists",
+  "hint": "Choose another name, or open the existing report. This tool never updates or deletes a report."
+}
+```
+
+#### `would_remove`
+
+**When:** running `create_backend` again on an existing API for GraphQL would remove relationships the API has today.
+Nothing was written. The answer adds `relationships_lost` and `keep_with_confirmed`.
+
+**What to do:** run `create_backend` again with `confirmed` set to the value of `keep_with_confirmed`, added to any
+`confirmed` you already pass, and the relationships are kept. To drop them on purpose, call it with
+`allow_removals=true`.
+
+```json
+{
+  "error": "updating 'shop_api' would remove 1 relationship(s) the API has today; nothing was written.",
+  "kind": "would_remove",
+  "hint": "They are kept when create_backend runs again with confirmed=keep_with_confirmed (added to any confirmed you already pass). To drop them on purpose, call it with allow_removals=true."
+}
+```
+
+#### `needs_confirmation`
+
+**When:** `create_pipeline` was called with `run_once` or `schedule`, and `confirm_jobs` is missing or does not match
+those jobs. Nothing was created, run or scheduled. The answer adds `jobs`.
+
+**What to do:** run the dry run with the same `run_once` and `schedule`, show the person `jobs.words`, and after
+their yes pass `jobs.confirm` as `confirm_jobs`.
+
+```json
+{
+  "error": "Run once and Schedule start only after a dry run that shows them and the person's confirmation; confirm_jobs is missing. Nothing was created, run or scheduled.",
+  "kind": "needs_confirmation",
+  "hint": "Run the dry run with the same run_once and schedule, show jobs.words, and on a yes pass jobs.confirm as confirm_jobs."
+}
+```
+
+#### `not_allowed`
+
+**When:** `publish_catalog` was asked to write, and its guard refused: the `confirm` value of the dry run is missing
+or belongs to another dry run, the items changed since the dry run, or writing to the catalog is not switched on for
+the workspace.
+
+**What to do:** run the dry run again and send back its `confirm` value. For a workspace that is not switched on,
+the operator decides. Nothing was written; the dry run's diff and handover files can still be used.
+
+```json
+{
+  "error": "send back the confirm value of the dry run, so what is written is what you saw",
+  "kind": "not_allowed",
+  "hint": "Nothing was written. The dry run's diff and handover files stay yours to use."
+}
+```
+
+#### `not_yet`
+
+**When:** a build over two sources combined by an accepted match asks for a part that is not there yet: the combined
+semantic model is a dry run in this version, and the shared ontology needs the conformed gold tables first. Nothing
+was created.
+
+**What to do:** follow the `hint`. For the ontology: run `create_pipeline` with the same workspace, source and schema
+(dry run first), and call `create_ontology` again when its run has succeeded.
+
+```json
+{
+  "error": "The combined model is a dry run in this version: its conformed gold is not built by the pipeline yet.",
+  "kind": "not_yet",
+  "hint": "Run the gold SQL of the dry run in the product lakehouse first, or build each source apart (reject the match)."
+}
+```
+
+#### `stale`
+
+**When:** a match between two sources that you accepted earlier is no longer found by the rules on the rows as they
+are now, so nothing is combined or shared.
+
+**What to do:** open **Decide** on the start card again and decide on the match as it is now.
+
+```json
+{
+  "error": "The match you accepted is no longer found by the rules on these rows, so nothing is combined.",
+  "kind": "stale",
+  "hint": "Open Decide on the start card again."
+}
+```
+
+#### `switched_off`
+
+**When:** the operator has switched off a group of tools on this server: `KRUSGRAPH_READ_ONLY=1` (no tools that
+create or change something in Fabric) or `KRUSGRAPH_NO_ROW_VALUES=1` (no tools that return row values).
+
+**What to do:** the operator of the server decides this setting. `tools/list` shows the tools the server offers.
+
+```json
+{
+  "error": "create_backend is switched off on this server (KRUSGRAPH_READ_ONLY=1: no tools that create or change something in Fabric).",
+  "kind": "switched_off",
+  "hint": "The operator of this server decides this setting; tools/list shows the tools it offers."
+}
+```
+
+#### `fabric_refused`
+
+**When:** Fabric refused a create with an error code this server does not know. The answer quotes the code.
+
+**What to do:** the cause is not known to the server. Check that the token has the permission the `hint` names, that
+the account is Contributor on the workspace, and the tenant settings for the item type.
+
+```json
+{
+  "error": "Fabric refused creating the ontology 'shop' (HTTP 403) with an error code this server does not know: SomeNewCode.",
+  "kind": "fabric_refused",
+  "hint": "The cause is unknown here: it may be a missing permission in the token, the workspace role, or a tenant setting. Check that the token has Item.ReadWrite.All, that the account is Contributor on the workspace, and the tenant settings for this item type."
+}
+```
+
+#### `fabric_error`
+
+**When:** Fabric answered with an error that fits none of the kinds above, an answer from Fabric lacked a field, or a
+create ended as failed.
+
+**What to do:** read the message from Fabric in `error`. `list_sources` and `list_tables` show what the account can
+see. After a failed create, run the dry run again and read what it says before creating.
+
+```json
+{
+  "error": "Fabric answered HTTP 400 for workspace 'Sales', source 'shop': The request is invalid.",
+  "kind": "fabric_error",
+  "hint": "Check the message from Fabric above; list_sources and list_tables show what the account can see."
+}
+```
+
+#### `sql_error`
+
+**When:** the SQL analytics endpoint answered with an error that is not a missing table or column, a refused sign-in,
+a timeout or a lost connection.
+
+**What to do:** read the endpoint's message in `error`.
+
+```json
+{
+  "error": "The SQL analytics endpoint answered with an error for workspace 'Sales', source 'shop': [42000] Incorrect syntax near 'FROM'",
+  "kind": "sql_error",
+  "hint": "Check the message from the SQL analytics endpoint above."
+}
+```
+
+#### `server_config`
+
+**When:** the connector itself is set up wrongly: its own Entra registration was rejected, it could not read its
+sign-in secret, the SQL driver is not installed, or it has no sign-in configured.
+
+**What to do:** nothing is wrong with your account. Contact the operator of the server.
+
+```json
+{
+  "error": "The SQL driver is not installed on this server.",
+  "kind": "server_config",
+  "hint": "This is a configuration problem on the connector itself, not with your account. Contact the operator."
+}
+```
+
+#### `unexpected`
+
+**When:** the tool failed in a way the server has no kind for.
+
+**What to do:** try again. If it keeps failing, report the `kind` and the `error` text to the operator, or through
+[Support](/docs/support).
+
+```json
+{
+  "error": "ValueError while handling workspace 'Sales', source 'shop': boom",
+  "kind": "unexpected",
+  "hint": "Try again. If it keeps failing, report the kind and the message to the operator."
+}
+```
+
 ### What's new
 
 What changed for you in {{PRODUCT}} in the last three months, in plain words. Only what is live on {{DOMAIN}} is listed.
@@ -6749,6 +7480,8 @@ first ones a new user meets.
 | `time_limit` | The call's time budget ran out before it was done. Narrow it with `tables`, or call again; a check returns what it counted and a `resume_from` to go on from. |
 | `rate_limited` | Too many calls in a short time from you or your organisation. Wait the seconds in `retry_after`, then call again. The limits are on [Known limitations](/docs/reference/known-limitations). |
 | `throttled` | Fabric itself is limiting requests because the capacity is busy. Wait a little and try again. |
+
+Every `kind` a tool can answer with, each with an example answer, is on [When a call fails](/docs/reference/when-a-call-fails).
 
 ## Answers
 
