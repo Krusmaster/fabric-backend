@@ -1,6 +1,6 @@
 # Publishing to the MCP Registry
 
-`server.json` in the repository root describes the hosted server for the official MCP Registry
+`server.json` in the repository root describes the hosted server for the MCP Registry
 (https://registry.modelcontextprotocol.io). **Published on 26 October 2026 as `com.krusgraph/krusgraph` 0.6.0
 (status active).** These are the steps, for the owner of krusgraph.com to run by hand (Azure Cloud Shell works:
 the binary is `mcp-publisher_linux_amd64`). Nothing here runs in CI. The TXT record on krusgraph.com holds the public

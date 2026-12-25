@@ -815,9 +815,9 @@ The auth guard covers exactly `/mcp`. `server.json` is the MCP Registry entry; p
 
 ### In the MCP Registry
 
-The hosted server is in the official MCP Registry (registry.modelcontextprotocol.io) as `com.krusgraph/krusgraph`; the
+The hosted server is in the MCP Registry (registry.modelcontextprotocol.io) as `com.krusgraph/krusgraph`; the
 name is tied to krusgraph.com by a DNS record. It is not on github.com/mcp (checked 12 November 2026): that page
-reads the official registry and shows the entries GitHub chooses. What is left to do, the founder's steps and the
+reads that registry and shows the entries GitHub chooses. What is left to do, the founder's steps and the
 other directories are in [docs/MCP-REGISTRY.md](docs/MCP-REGISTRY.md). The Python package is not on PyPI, so
 `server.json` lists the remote server and no package.
 

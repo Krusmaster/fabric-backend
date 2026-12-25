@@ -1,6 +1,7 @@
 """Round REG1 (24 December 2026): the address the MCP Server Card at /mcp/server-card lists.
 
-server.json, the entry for the official MCP Registry, has named https://krusgraph.com/mcp/connect since round SE1
+server.json, the entry for the MCP Registry (registry.modelcontextprotocol.io), has named
+https://krusgraph.com/mcp/connect since round SE1
 (29 November 2026): the address where MCP clients other than Claude register themselves and sign in
 (registration.py). The server card has kept listing /mcp, so a client that reads the card is sent to an address where
 it cannot register. With the operator switch KRUSGRAPH_CARD_CONNECT_URL=1, and only while client registration is in

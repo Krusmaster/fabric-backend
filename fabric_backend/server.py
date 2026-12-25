@@ -4863,7 +4863,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
            "after_creation": list(REPORT_AFTER_CREATION),
            "note": "Unit-tested with the REST calls mocked (201, 202 with a long-running operation, 403, a name already taken); the "
                    "page with visuals (n144) was created in Fabric on 7 November 2026; its look of round n151 (titles, layout, theme, "
-                   "slicers) is validated against Microsoft's published PBIR schemas and has not run live. "
+                   "slicers) is checked against Microsoft's published PBIR schemas in the tests and has not run live. "
                    + _tool_status.answer_note("create_report")
                    + " Without the permission the create answers kind=consent naming it, see docs/SCOPES.md."}
     if dry_run:

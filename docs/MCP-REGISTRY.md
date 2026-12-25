@@ -6,7 +6,7 @@ on his **private laptop** (never the work computer).
 
 ## State on 24 December 2026 (round REG1)
 
-- **Official registry, read 24 December 2026** through
+- **MCP Registry, read 24 December 2026** through
   `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`: still 0.6.0, 0.7.0 and
   0.8.0 (0.8.0 latest, published 28 October 2026), all with the old description and the remote
   `https://krusgraph.com/mcp`. 0.8.1 is not there.
@@ -30,7 +30,7 @@ on his **private laptop** (never the work computer).
 
 ## State on 4 December 2026 (round DISC)
 
-- **Official registry.** Read through `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`
+- **MCP Registry.** Read through `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`
   on 4 December 2026: 0.6.0, 0.7.0 and 0.8.0, with 0.8.0 latest. All three still carry the old description ("Turn
   Microsoft Fabric tables into an explainable graph and a GraphQL API.") and the remote `https://krusgraph.com/mcp`.
 - **server.json** is prepared as **0.8.1** (round SE1, 29 November 2026): the remote `https://krusgraph.com/mcp/connect`
@@ -50,12 +50,12 @@ on his **private laptop** (never the work computer).
 
 ## The short version
 
-- Krusgraph **is** in the official MCP Registry: `com.krusgraph/krusgraph`, versions 0.6.0, 0.7.0 and 0.8.0, 0.8.0
+- Krusgraph **is** in the MCP Registry: `com.krusgraph/krusgraph`, versions 0.6.0, 0.7.0 and 0.8.0, 0.8.0
   marked latest, status active (read from `https://registry.modelcontextprotocol.io/v0.1/servers?search=krusgraph`
   on 12 November 2026, and the same on 4 December 2026). The steps that got it there are in [PUBLISHING.md](PUBLISHING.md).
 - Krusgraph is **not** on github.com/mcp: `https://github.com/mcp?search=krusgraph` answered "No MCPs found matching
   "krusgraph"" on 12 November 2026.
-- github.com/mcp is not a full copy of the official registry. It showed 770 servers that day; the official registry
+- github.com/mcp is not a full copy of the MCP Registry. It showed 770 servers that day; the MCP Registry
   held 62,833 latest entries, 37,749 of them remote-only like ours. Being published is needed, and it is not enough.
 - So there is no new `server.json` to write and no new name to verify. What is left is three things, in this order:
   decide the remote URL (below), publish the next version, and ask GitHub to list it.
@@ -69,14 +69,14 @@ What could be read, and what could not:
 | github.com/mcp itself | read 12 November 2026 | "Servers and tools from the community that connect models to files, APIs, databases, and more." 770 servers. No submission form, no link to a publishing guide. |
 | Microsoft Learn, "Publish a .NET MCP server to the MCP Registry", https://learn.microsoft.com/en-us/dotnet/ai/quickstarts/publish-mcp-registry | page dated 4 March 2026 | "The Official MCP Registry is an *upstream data source* for the MCP ecosystem. Other MCP registries, such as the GitHub MCP Registry, will soon use the Official MCP Registry as a source of MCP server listings." |
 | GitHub Blog, "How to find, install, and manage MCP servers with the GitHub MCP Registry", https://github.blog/ai-and-ml/generative-ai/how-to-find-install-and-manage-mcp-servers-with-the-github-mcp-registry/ | about October 2025 | Seen through a search summary, not read in full (github.blog was outside this session's network): publish to the open registry and "downstream registries (like GitHub's) automatically pick up updates". |
-| MCP Registry docs, registry aggregators, https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/registry-aggregators.mdx | read 12 November 2026 | How any downstream registry reads the official one: `GET /v0.1/servers`, hourly at most, with `updated_since`. GitHub is not named. |
+| MCP Registry docs, registry aggregators, https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/registry-aggregators.mdx | read 12 November 2026 | How any downstream registry reads the MCP Registry: `GET /v0.1/servers`, hourly at most, with `updated_since`. GitHub is not named. |
 | docs.github.com | not read | Outside this session's network. If GitHub documents a nomination route, it is there; look before step 4 below. |
 
 What was observed on 12 November 2026, which is stronger than the texts:
 
-- The entries on github.com/mcp carry official-registry names (`com.microsoft/microsoft-fabric`,
+- The entries on github.com/mcp carry MCP Registry names (`com.microsoft/microsoft-fabric`,
   `com.techfabric.databricks/field-guide`), and the listing page shows the README of the GitHub repository the
-  registry entry names. So the official registry is the source of the data.
+  registry entry names. So the MCP Registry is the source of the data.
 - A small remote server from another company is listed: `com.techfabric.databricks/field-guide` (DNS namespace, remote
   URL, first published 19 October 2026, a public GitHub repository named in `server.json` from 22 October). Its
   sibling `com.techfabric/techfabric`, published the same day **without** a `repository`, is not listed.
@@ -89,7 +89,7 @@ What was observed on 12 November 2026, which is stronger than the texts:
   partnerships@github.com", and that it was approved five days later. One person's comment, about a local server;
   GitHub has not confirmed this route in anything read here.
 
-Conclusion: github.com/mcp reads the official registry and GitHub chooses which entries to show. A public GitHub
+Conclusion: github.com/mcp reads the MCP Registry and GitHub chooses which entries to show. A public GitHub
 repository in `server.json` looks necessary. There is no submission of its own that could be found; the nomination by
 email is the one route anyone has reported. The VS Code MCP gallery is fed from github.com/mcp (same comment), so a
 listing there is also how Krusgraph would appear in VS Code.
@@ -205,7 +205,7 @@ If there is none, the reported route is an email to partnerships@github.com. A t
 > Subject: MCP Registry nomination: com.krusgraph/krusgraph
 >
 > Hello. I would like to nominate Krusgraph for the GitHub MCP Registry (github.com/mcp).
-> Name in the official MCP Registry: com.krusgraph/krusgraph
+> Name in the MCP Registry: com.krusgraph/krusgraph
 > (https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph)
 > Repository (public, MIT): https://github.com/Krusmaster/fabric-backend
 > Remote server: <the URL in the published entry>, Streamable HTTP, sign-in with a Microsoft work account (OAuth).
@@ -219,7 +219,7 @@ repository.
 
 **5. Check the listing.**
 
-- Official registry: the `curl` in step 3, or https://registry.modelcontextprotocol.io and search "krusgraph".
+- MCP Registry: the `curl` in step 3, or https://registry.modelcontextprotocol.io and search "krusgraph".
 - GitHub: https://github.com/mcp?search=krusgraph, and after a listing `https://github.com/mcp/com.krusgraph/krusgraph`.
   The page shows this repository's `README.md`, so its top is what a visitor reads.
 - VS Code: the MCP servers gallery in the Extensions view, search "krusgraph"; install from there and sign in once,
@@ -230,7 +230,7 @@ read 12 November 2026): every publish needs a version string not used before; a 
 cannot be changed; plain semantic versions are sorted and the highest is marked latest; ranges (`^1.2`, `1.x`, `>=1`)
 are refused. A change of text alone therefore also needs a new version; a suffix such as `0.8.0-1` is accepted but
 sorts **before** 0.8.0 and is not marked latest, so use the next patch version. Each release: steps 2 and 3. GitHub's
-listing follows the official registry; if it shows an old version a day later, say so in the same email thread.
+listing follows the MCP Registry; if it shows an old version a day later, say so in the same email thread.
 
 ## Other directories
 
@@ -239,16 +239,16 @@ line rests on the DEV Community post named above (3 November 2026) and must be c
 
 | Directory | State for Krusgraph | What it asks for |
 | --- | --- | --- |
-| Official MCP Registry, registry.modelcontextprotocol.io | published, 0.8.0 latest (4 Dec 2026); 0.8.1 prepared | `server.json`, a verified namespace, `mcp-publisher publish`. No review, no fee. |
-| GitHub MCP Registry, github.com/mcp (feeds the VS Code gallery) | not listed | The official registry entry with a public GitHub repository, and GitHub's choice; steps 3 to 5. |
-| Glama, glama.ai | listed since 27 October 2026 (`deploy/SUBMISSION.md`) | Imports the official registry. Ownership through `/.well-known/glama.json`, which the site serves. |
+| MCP Registry, registry.modelcontextprotocol.io | published, 0.8.0 latest (4 Dec 2026); 0.8.1 prepared | `server.json`, a verified namespace, `mcp-publisher publish`. No review, no fee. |
+| GitHub MCP Registry, github.com/mcp (feeds the VS Code gallery) | not listed | The MCP Registry entry with a public GitHub repository, and GitHub's choice; steps 3 to 5. |
+| Glama, glama.ai | listed since 27 October 2026 (`deploy/SUBMISSION.md`) | Imports the MCP Registry. Ownership through `/.well-known/glama.json`, which the site serves. |
 | Claude Connectors Directory, https://claude.com/docs/connectors/building/submission (read 12 November 2026) | not submitted; the pack is [DIRECTORY-SUBMISSION.md](DIRECTORY-SUBMISSION.md) (refreshed 4 Dec 2026) | Portal claude.ai/directory/manage, "MCP connector". A remote HTTPS server, OAuth 2.0, a `title` and `readOnlyHint` or `destructiveHint` on every tool, documentation URL, privacy policy URL, support contact, icon, a test account for reviewers with a filled workspace, any paid Claude plan, ten portal steps with seven policy acknowledgments. Listed as a Community connector after an automatic scan; some get a person's review. |
 | Claude plugin directory | not submitted ([PUBLISHING.md](PUBLISHING.md)) | The folder `plugin/krusgraph` as a plugin bundle, submitted after the connector and paired with it. |
 | Microsoft: Azure API Center's partner MCP list, https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server (page dated 29 May 2026) | not listed | "A curated list of partner MCP servers"; the page gives no way for a third party to apply. A customer can register `https://krusgraph.com/mcp/connect` in their own API Center by hand (title, summary, runtime URL, environment), and from there into their Microsoft Foundry tool catalog. Worth one sentence in `/docs`; nothing to submit. |
 | Microsoft: Marketplace | separate work ([MARKETPLACE-SETUP.md](MARKETPLACE-SETUP.md)) | The Fabric workload offer, not an MCP list. |
 | Smithery, smithery.ai | not read | A remote server is published by URL from Smithery's CLI or site, with an account; Smithery connects to the server to read the tools, so its client must be able to sign in at `/mcp/connect`. |
 | mcp.so | not read | A web form: name, URL, description. |
-| PulseMCP, pulsemcp.com | not read | Believed to read the official registry; check whether Krusgraph is already there before doing anything. |
+| PulseMCP, pulsemcp.com | not read | Believed to read the MCP Registry; check whether Krusgraph is already there before doing anything. |
 | ChatGPT app directory | not submitted | Review. Organisation and domain verification, a public HTTPS server, website, support, privacy and terms URLs, test cases, a video for the reviewer, a test account without MFA (a Microsoft work account without MFA needs thought). |
 | Docker MCP Catalog, awesome-remote-mcp-servers (GitHub) | not submitted | A pull request to the list's repository, reviewed by its maintainers. |
 
