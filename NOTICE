@@ -84,7 +84,9 @@ Krusgraph (fabric-backend) - licence notice
      workload editor, in docs sketches under fabric_backend/static/ and in
      social/films/2026-12-05-vis1-source/icons/; the nine item icons from
      @fabric-msft/svg-icons 13.0.0 in fabric_backend/static/fabric-icons/
-     (the docs architecture diagram; manifest.json and README.md there); and
+     (the docs architecture diagram; manifest.json and README.md there),
+     with copies of the markup of three of them in the docs sketches
+     fabric_backend/static/hosted-architecture*.svg and mcp-call*.svg; and
      the Fabric icon in social/films/pipeline-tt/common/fabric.svg :
      Microsoft's terms on Microsoft Learn, as THIRD_PARTY_NOTICES.md quotes
      them.
