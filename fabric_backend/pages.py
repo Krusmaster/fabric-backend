@@ -1276,8 +1276,9 @@ def film_transcript(url: str) -> str:
 
 
 def guide_film_html(slug: str, transcript: bool = False) -> str:
-    """DV1: one tutorial or Krusgraph for Fabric film: its title (h3, no id) and line, the player and the note; on the
-    Videos page also its length, the captions file and the transcript in a closed <details>."""
+    """DV1: one tutorial or Krusgraph for Fabric film: its title (an h3 here, no id; heading_order sets the level on the
+    page) and line, the player and the note; on the Videos page also its length, the captions file and the transcript
+    in a closed <details>."""
     f = GUIDE_FILM[slug]
     esc = lambda s: html.escape(s, quote=False)
     more = ""
@@ -3257,6 +3258,8 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2:                                                    # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    from . import heading_order
+    body = heading_order.film_heading_levels(body)                          # HEAD2: a film under the h1 has an h2, not an h3
     body = _tool_logo(path, body)                                           # AGT1: a tool's logo beside its page's heading
     own = [(i, t) for _n, i, t in re.findall(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body)]
     otp = ("" if not own else '<aside class="docs-otp"><nav aria-label="On this page"><p class="docs-otp-h">On this page</p><ul>'

@@ -31,7 +31,8 @@ def test_the_film_is_the_third_on_the_graph_theory_page(client):
     art = h[h.index('<article class="prose docs">'):h.index("</article>")]
     ids = re.findall(r'<div class="dw-film" id="film-([a-z0-9-]+)">', art)
     assert ids == ["graph-theory", "graph-algorithms", SLUG], ids
-    assert '<h3 class="dw-film-h">Why a graph, and why GraphQL</h3>' in art
+    assert '<h2 class="dw-film-h">Why a graph, and why GraphQL</h2>' in art          # HEAD2: directly under the h1, so an h2
+    assert '<h3 class="dw-film-h">' not in art
 
 
 def test_the_files_have_no_third_party_name_and_stream():

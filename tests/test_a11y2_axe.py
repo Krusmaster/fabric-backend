@@ -191,9 +191,7 @@ def test_heading_levels_do_not_skip_and_each_page_has_one_h1(served):
         levels = [n for n, _text in page.headings]
         assert levels.count(1) == 1 and levels[0] == 1, (path, levels[:5])
         skipped = [(a, b, page.headings[i + 1][1]) for i, (a, b) in enumerate(zip(levels, levels[1:])) if b > a + 1]
-        if path == "/docs/concepts/worked-example" or path.startswith("/docs/"):
-            continue                                            # a film's h3 under the h1 is listed as left open, not fixed here
-        assert skipped == [], (path, skipped[:3])
+        assert skipped == [], (path, skipped[:3])              # HEAD2: the docs pages too (tests/test_head2_heading_order.py)
     for path in ("/sources/sap", "/sources/salesforce", "/sources/dynamics365"):
         html = served[path][0]
         assert re.search(r"<h3>Main links \(\d+ applied\)</h3>", html) and "<h4>Main links" not in html and "<h4>Traps</h4>" not in html, path
