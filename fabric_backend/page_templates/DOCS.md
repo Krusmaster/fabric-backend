@@ -6569,7 +6569,8 @@ A tool call that cannot be completed answers with JSON that has three fields: `e
 words), `kind` (a stable code) and `hint` (what fixes it). Some kinds add fields, such as `retry_after` or `started`;
 they are named below. No token, request header or stack trace is in an answer. This page has one section per `kind`.
 The list is compared with the code by a test (`tests/test_trouble1_kinds.py` in the [repository]({{GITHUB}})), so a
-kind added to the code without a section here fails that test.
+kind added to the code without a section here fails that test. The kinds that only the {{PRODUCT}} app and the
+Krusgraph item in Fabric answer with are not on this page.
 
 The steps for the kinds a new user meets first are on [First-time errors](/docs/get-started/first-time-errors). What to
 do in the Krusgraph item in Fabric is on [Troubleshooting](/docs/troubleshooting). The example answers use invented
@@ -6584,15 +6585,19 @@ the added fields its section names.
   [`schema_not_found`](#schema-not-found), [`schema_ambiguous`](#schema-ambiguous),
   [`table_not_found`](#table-not-found), [`column_not_found`](#column-not-found)
 - **Waiting and limits:** [`timeout`](#timeout), [`time_limit`](#time-limit), [`rate_limited`](#rate-limited),
-  [`throttled`](#throttled), [`unreachable`](#unreachable), [`fabric_unavailable`](#fabric-unavailable)
+  [`throttled`](#throttled), [`unreachable`](#unreachable), [`fabric_unavailable`](#fabric-unavailable),
+  [`network`](#network)
 - **What the call asked for:** [`bad_input`](#bad-input), [`bad_request`](#bad-request),
   [`unsupported`](#unsupported), [`invalid_query`](#invalid-query), [`read_only`](#read-only),
-  [`not_understood`](#not-understood), [`cross_workspace`](#cross-workspace), [`cross_source`](#cross-source)
+  [`not_understood`](#not-understood), [`cross_workspace`](#cross-workspace), [`cross_source`](#cross-source),
+  [`too_large`](#too-large), [`nothing_named`](#nothing-named), [`too_many`](#too-many),
+  [`not_available_here`](#not-available-here)
 - **A create that stopped before writing:** [`already_exists`](#already-exists), [`would_remove`](#would-remove),
   [`needs_confirmation`](#needs-confirmation), [`not_allowed`](#not-allowed), [`not_yet`](#not-yet),
-  [`stale`](#stale), [`switched_off`](#switched-off)
+  [`stale`](#stale), [`switched_off`](#switched-off), [`outside_organisation`](#outside-organisation)
 - **Fabric, SQL and the server:** [`fabric_refused`](#fabric-refused), [`fabric_error`](#fabric-error),
-  [`sql_error`](#sql-error), [`server_config`](#server-config), [`unexpected`](#unexpected)
+  [`fabric_failed`](#fabric-failed), [`sql_error`](#sql-error), [`server_config`](#server-config),
+  [`unexpected`](#unexpected)
 
 #### `sign_in`
 
@@ -6978,6 +6983,23 @@ busy.
 }
 ```
 
+#### `network`
+
+**When:** `list_tables` or `start` was called with `sync_sql_endpoint=true`, and the request that asks Fabric to sync
+the SQL analytics endpoint could not be sent. The kind is inside the answer's `sql_endpoint_sync`, with
+`state` `failed`; the tables were still read, as they are now.
+
+**What to do:** try again.
+
+```json
+{
+  "state": "failed",
+  "kind": "network",
+  "error": "The sync could not be sent (ConnectionError).",
+  "hint": "Try again."
+}
+```
+
 #### `bad_input`
 
 **When:** an argument does not fit the plan: a table or column name that is not in the schema, a table in the wrong
@@ -7104,6 +7126,80 @@ name that lakehouse as the side's source.
 }
 ```
 
+#### `too_large`
+
+**When:** `compare_semantic_model` or `directlake_move_draft` got TMDL files, passed in `tmdl` or read from the model,
+that hold more characters than the tool reads in one call. The answer adds `limit_chars`. The bound is 2,000,000
+characters unless the operator has set `KRUSGRAPH_MAX_TMDL_CHARS`. Nothing was read.
+
+**What to do:** pass the TMDL files of the tables you want checked as `tmdl`, with `relationships.tmdl`. If you
+already passed `tmdl`, pass fewer files.
+
+```json
+{
+  "error": "The model's TMDL files hold 2400000 characters, more than the 2000000 this tool reads in one call; nothing was read.",
+  "kind": "too_large",
+  "limit_chars": 2000000,
+  "hint": "Pass fewer TMDL files in `tmdl`: the files of the tables you want checked and relationships.tmdl."
+}
+```
+
+#### `nothing_named`
+
+**When:** `sweep_apply` was called with neither `switch_off` nor `switch_on`. The tool is listed only on a server
+whose operator has set `KRUSGRAPH_SWEEP_APPLY=1`.
+
+**What to do:** run `cost_sweep` on the workspace. Each R2 or R3 finding carries the `switch_off` ids to send. To
+switch a schedule back on, send the receipt of the earlier switch-off as `switch_on`.
+
+```json
+{
+  "error": "Nothing to switch: give switch_off (ids from cost_sweep's findings R2 and R3) or switch_on (the receipts of earlier switch-offs).",
+  "kind": "nothing_named",
+  "hint": "Run cost_sweep on the workspace; each R2 or R3 finding carries the switch_off ids to send here."
+}
+```
+
+#### `too_many`
+
+**When:** `sweep_apply` was called with more than 10 schedules in `switch_off` and `switch_on` together. Nothing was
+read or changed.
+
+**What to do:** send them in smaller groups, each with its own dry run.
+
+```json
+{
+  "error": "At most 10 schedules in one call; 14 were named.",
+  "kind": "too_many",
+  "hint": "Send them in smaller groups, each with its own dry run."
+}
+```
+
+#### `not_available_here`
+
+**When:** only at the read-only address, `/mcp/read`: the call named a tool that address does not serve (a creating
+tool, `sample_rows` or `query_graphql`), a `start` step that leads to creating, or an option that returns row values
+or personal-data columns, such as `show_personal_data=true`. For a creating tool the answer adds `place` with the
+workspace, source and schema the call named, and `open_in_app` where this server offers the {{PRODUCT}} app. See
+[Read-only address for agents you build yourself](#read-only-address-for-agents-you-build-yourself).
+
+**What to do:** for a create, open the {{PRODUCT}} app, pick the same workspace, source and schema, and run the dry
+run there, or use an MCP client at `{{MCP_URL}}` that asks before each tool call. For an option, call the tool
+without it. `tools/list` at the address shows the tools it offers.
+
+```json
+{
+  "error": "create_backend is not available at /mcp/read: this address is read-only and nothing here creates or changes anything in Fabric.",
+  "kind": "not_available_here",
+  "hint": "Creating is done by a person, from the Krusgraph app or from an MCP client at /mcp that asks before each tool call; this address only reads and drafts.",
+  "place": {
+    "workspace": "Sales",
+    "source": "shop",
+    "schema": "dbo"
+  }
+}
+```
+
 #### `already_exists`
 
 **When:** an item of that name is already in the workspace, and the tool does not update or delete it. From
@@ -7216,6 +7312,25 @@ create or change something in Fabric) or `KRUSGRAPH_NO_ROW_VALUES=1` (no tools t
 }
 ```
 
+#### `outside_organisation`
+
+**When:** only on a server whose operator has set `KRUSGRAPH_ALERT_GUARD=1`: `create_drift_monitor` was called with
+`dry_run=false` and an `alert_email` that names an address outside your organisation's domains. The answer adds
+`outside_organisation` with those addresses. Nothing was sent to Fabric. The dry run names the same addresses under
+`alert`.
+
+**What to do:** use an address in your own domain, or leave `alert_email` out so that the mail goes to you. The
+operator can name more domains in `KRUSGRAPH_ALERT_DOMAINS`.
+
+```json
+{
+  "error": "alert_email names an address outside your organisation; nothing was sent to Fabric.",
+  "kind": "outside_organisation",
+  "hint": "Use an address in your own domain, leave alert_email out (the mail goes to you), or ask the operator to add the domain to KRUSGRAPH_ALERT_DOMAINS.",
+  "outside_organisation": ["hello@example.org"]
+}
+```
+
 #### `fabric_refused`
 
 **When:** Fabric refused a create with an error code this server does not know. The answer quotes the code.
@@ -7244,6 +7359,23 @@ see. After a failed create, run the dry run again and read what it says before c
   "error": "Fabric answered HTTP 400 for workspace 'Sales', source 'shop': The request is invalid.",
   "kind": "fabric_error",
   "hint": "Check the message from Fabric above; list_sources and list_tables show what the account can see."
+}
+```
+
+#### `fabric_failed`
+
+**When:** `list_tables` or `start` was called with `sync_sql_endpoint=true`, and Fabric's sync of the SQL analytics
+endpoint ended in a state other than done. The kind is inside the answer's `sql_endpoint_sync`, with
+`state` `failed`; the tables were still read, as they are now.
+
+**What to do:** open the SQL analytics endpoint in Fabric and choose **Refresh**, or try again later.
+
+```json
+{
+  "state": "failed",
+  "kind": "fabric_failed",
+  "error": "Fabric's sync of the SQL analytics endpoint ended as Failed.",
+  "hint": "Open the SQL analytics endpoint in Fabric and choose Refresh, or try again later."
 }
 ```
 
