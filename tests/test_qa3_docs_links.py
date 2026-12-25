@@ -45,6 +45,10 @@ ALLOWED = [
     (r"partner API key|set up by you or your partner|business partner",
      "Monitor ERP's own name for its key, the reader's own supplier (tools/docs_lint.py ALLOW, audit DOCS4-14) and SAP's "
      "business-partner table; no partnership of Krusgraph."),
+    (r"the partner, its roles|link from partner to customer|\(partner [12]\)|document flow, partners \(|Partners of sales, delivery|"
+     r"holds the partners of deliveries|(?:item-level )?partner rows",
+     "SAPDOC1: SAP's partner functions (VBPA) and business partner (BUT000, BUT050) in the SAP pack's own part titles, "
+     "table names, link roles and reasons, as tools/sap_pack_table.py lists them; no partnership of Krusgraph."),
     (r"anyone who works with data engineering|how my team works with data engineering",
      "A user's quote: 'works with' as in 'does this work', no claim that two products fit."),
     # --- plain English, no claim ------------------------------------------------------------------------------------------

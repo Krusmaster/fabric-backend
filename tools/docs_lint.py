@@ -189,6 +189,11 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "The table's Status is the tool's status on Databricks (the local server), not the hosted tool_status."),
     ("tools", "fabric_backend/page_templates/TOOL_EXAMPLES.md", r"^Also in the answer: ",
      "EXAMPLES1: the keys of a tool's answer as the tool returned them (tools/tool_examples.py), `join_counts` among them; not tool names."),
+    ("banned", "fabric_backend/page_templates/SAP_PACK_TABLE.md", r"\b[Pp]artners?\b",
+     "SAPDOC1: SAP's business partner and partner functions (BUT000, VBPA), as the SAP pack's files name its tables and links "
+     "(tools/sap_pack_table.py); no partnership of Krusgraph."),
+    ("banned", "fabric_backend/page_templates/SAP_PACK_TABLE.md", r"\b[Cc]ost (?:and profit )?centers?\b",
+     "SAPDOC1: SAP's cost center (CSKS), a table of the SAP pack's finance part; no cost claim."),
     ("status", "docs/SNOWFLAKE.md", r".",
      "The table's Status is the tool's status on Snowflake (the local server, PLAT1), not the hosted tool_status."),
 ]
