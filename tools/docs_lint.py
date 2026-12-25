@@ -24,8 +24,10 @@ and docs/*.md (public in the repository). The checks:
 - status: a status word next to a tool (`tool` (experimental), `tool` is planned, or a table's Status column) is one of
   the words tool_status gives that tool.
 - env: every KRUSGRAPH_* variable the docs name is read somewhere in the code, the tests or the deployment files.
-- banned: none of the words ROUND-RULES bans in public text is in the prose of a site page (link targets, inline code and
-  HTML attributes are not prose).
+- banned: none of the words ROUND-RULES bans in public text is in the prose of a site page (link targets, code (inline,
+  a fenced block, <code>, <pre>) and HTML attributes are not prose). LINT2: read twice, in the templates (file and line)
+  and on every rendered page, so a sentence that Python writes (fabric_backend/*.py) is read as well; a rendered hit
+  that the template check already has is reported once, by the template check.
 - alt: every <img> on a rendered site page has an alt attribute.
 
 - rules: a rule range ("K0–K5, R0–R4") is the name rules or every rule of infer.RULES, never a mix of the two.
@@ -33,17 +35,22 @@ and docs/*.md (public in the repository). The checks:
 
 A finding that is not a clear fix today goes in ALLOW below with the reason. An ALLOW entry that matches nothing is
 printed as "unused" (and fails with --strict): another docs change may have fixed the line, so it is a prompt to remove
-the entry, not a reason for main to go red when two docs changes merge in either order. Runs in about 15 s.
+the entry, not a reason for main to go red when two docs changes merge in either order.
+
+LINT2 (25 December 2026): the site is rendered twice, with client registration off and on (production runs with it on,
+and some docs pages exist only then), each in its own process, side by side, so the two take the time of one.
 """
 from __future__ import annotations
 
 import ast
 import html as _html
+import json
 import logging
 import os
 import re
+import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,7 +58,9 @@ sys.path.insert(0, str(ROOT))
 TEMPLATES = ROOT / "fabric_backend" / "page_templates"
 DOCS = ROOT / "docs"
 SITE_HOSTS = ("krusgraph.com", "www.krusgraph.com")
-SELF = {"docs_lint.py", "test_docs4_docs_lint.py"}          # this lint and its test name what the docs must not
+PRODUCT = "Krusgraph"                                       # the name the lint's site is rendered with
+# this lint and its tests name what the docs must not
+SELF = {"docs_lint.py", "test_docs4_docs_lint.py", "test_lint2_docs_lint.py"}
 
 # ------------------------------------------------------------------ allowlist ---------------------------------------
 # (check, file relative to the repository, a regex the finding's message or line must match, the reason). Every entry
@@ -95,6 +104,56 @@ ALLOW: list[tuple[str, str, str, str]] = [
     ("banned", "fabric_backend/page_templates/WORKLOAD-ATTESTATION.md", r"integrated with the market place",
      "Quotes Microsoft's attestation checklist line verbatim; not Krusgraph's claim."),
 
+    # --- LINT2 (25 December 2026): the words QA3 read by hand and this list had not. Three kinds: a denial, another
+    # party's word, and plain English that claims nothing; then the true hits that wait for a decision, each with who
+    # decides. A banned-word entry excuses the word only where its regex matches around that word.
+    # a denial: the page says that something is NOT verified or validated
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"\bnot (?:yet |been )?verified\b",
+     "A denial: the page says what has not been verified (by us, or against data)."),
+    ("banned", "fabric_backend/page_templates/blog/sap-sales-tables-in-fabric.md", r"not verified against an SAP system",
+     "A denial: the SAP pack's keys were not verified against an SAP system."),
+    ("banned", "fabric_backend/page_templates/demo_local.html", r"never a verified fact", "A denial: a suggestion is a question, never a verified fact."),
+    ("banned", "fabric_backend/page_templates/home.html", r"nothing in the pack is verified", "A denial: nothing in the SAP pack is verified against an SAP system."),
+    ("banned", "fabric_backend/page_templates/sap.html", r"nothing is verified against", "A denial: nothing is verified against an SAP system."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"not (?:been )?validated by",
+     "Fabric's own name for its tenant setting (workloads not validated by Microsoft), and the statement that Microsoft "
+     "has not validated the workload."),
+    ("banned", "fabric_backend/page_templates/pilot_fabric.html", r"not (?:been )?validated by Microsoft",
+     "Fabric's own name for its tenant setting, and the statement that Microsoft has not validated the workload."),
+    # a state name of a tool, or another party's word or status
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"verified, differs, or not checked|never \"verified\" for what it could not read",
+     "verify_build's three state names and its rule for the first; WORD1 and WORD2 (KRUSGRAPH_PLAIN_STATES) decide the name."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"Microsoft's status: (?:the data agent is )?GA|Copilot Chat as GA|\| (?:The data agent: )?GA \|",
+     "Microsoft's own release status of a Microsoft feature, as Learn states it; no status of Krusgraph."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"generally available in Fabric since",
+     "Fabric's release status of materialized lake views, no status of Krusgraph; QA3 did not re-read it on Learn (its list, 9)."),
+    ("banned", "fabric_backend/page_templates/TRUST.md", r"Verified publisher Kruse Consulting AB",
+     "Microsoft Entra's name for the status (publisher verification); the row says what it does and does not confirm."),
+    ("banned", "fabric_backend/page_templates/it.html", r"Verified publisher: Kruse Consulting AB",
+     "Microsoft Entra's name for the status (publisher verification) in the company facts."),
+    ("banned", "fabric_backend/page_templates/TRUST.md", r"Tokens are validated per tenant",
+     "A step of the sign-in: a token's signature and tenant are checked; no claim that Krusgraph is validated."),
+    ("banned", "fabric_backend/page_templates/WORKLOAD-ATTESTATION.md", r"The service works with limitations|English is the only supported language",
+     "Two lines of Microsoft's attestation checklist, quoted verbatim; not Krusgraph's claim."),
+    # plain English, no claim
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"than the only one that exists|the default and the only mode",
+     "Says there is one schema spelling, and one mode; no comparison with another product."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"same official identifier", "A VAT or organisation number: an identifier an authority issued."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"how my team works with data engineering|anyone who works with data",
+     "A user's quote: 'works with' as in 'does this work', no claim that two products fit."),
+    ("banned", "fabric_backend/page_templates/LOCAL.md", r"is the only tool that writes", "Counts the local server's writing tools: one; no comparison with another product."),
+    ("banned", "fabric_backend/page_templates/blog/fabric-totals-double-after-join.md", r"The only visible clue", "Plain English: one clue in a query result; no claim about Krusgraph."),
+    ("banned", "fabric_backend/page_templates/cookies.html", r"The only cookies are on the sign-in pages", "Says where the site sets cookies; no comparison with another product."),
+    # true hits, not reworded in LINT2 (it changes no page text): who decides
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"we can now build in an afternoon",
+     "A time claim inside a user's quote on /docs/get-started; the founder decides whether the quote stays (QA3's list, 2)."),
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"A validated decision is one you can follow back",
+     "A banned word used as a term, defined on /docs/why/business-first as traceable; the founder decides (QA3's list, 4)."),
+    ("banned", "fabric_backend/page_templates/blog/synthetic-shop-sample-walkthrough.md", r"The quickest way to see what",
+     "A speed word about the reader's route to the sample, not about the product; the founder decides the reword (found by LINT2)."),
+    ("banned", "fabric_backend/page_templates/terms.html", r"used only to say what \{\{PRODUCT\}\} works with",
+     "'works with' on a legal page, which a round may not change; the founder decides (found by LINT2, next to WORDS1's pages)."),
+
     # --- tools: names that are not this server's tools, on purpose ------------------------------------------------
     ("tools", "fabric_backend/page_templates/DOCS.md", r"^\| `create_drift_monitor` \|.*`plan_id`",
      "An argument of create_drift_monitor in the tool table's Arguments column (DOCS3), not a tool name."),
@@ -132,12 +191,58 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "The table's Status is the tool's status on Snowflake (the local server, PLAT1), not the hosted tool_status."),
 ]
 
+# LINT2: the banned words that only a rendered page has, in text that Python writes (fabric_backend/*.py) or fills in.
+# (a regex over the page's path, a regex over the page's prose, the reason). A banned word inside a match of the second,
+# on a page the first matches, is not reported. An entry that excuses nothing in either mode is printed as "unused".
+RENDERED_ALLOW: list[tuple[str, str, str]] = [
+    # --- a denial ------------------------------------------------------------------------------------------------------
+    (r".", r"\b(?:not(?: yet)?|nothing(?: has been)?|never|nor) verified\b",
+     "A denial: the page says what has not been verified (a status of tool_status.py, the source pages, /llms.txt)."),
+    (r"^/sources\b", r"verified against data: nothing yet", "A denial: nothing of the pack has been verified against data."),
+    # --- another party's word, or a word of the data --------------------------------------------------------------------
+    (r"^/(?:sources|sap)\b", r"\bpartners?\b",
+     "A partner in the data: SAP's business partner and partner functions (BUT000, VBPA) and the 'partner roles' level of "
+     "a Salesforce or Dynamics 365 table; no partnership of Krusgraph."),
+    (r"^/sources\b", r"\bcost (?:and profit )?centers?\b", "SAP's cost center (CSKS), a table of the finance pack; no cost claim."),
+    (r"^/docs(?:\.md|/concepts/mathematics(?:\.md)?)$", r"\bcost\b",
+     "MATH1: a graph term, the cost of an edge, c(e) = 1/w(e) (the same use as ALGORITHMS.md's entry above); no price or saving claim."),
+    (r"^/(?:choose|ways)\b", r"workloads not validated by Microsoft", "Fabric's own name for its tenant setting."),
+    (r"^/(?:it|privacy)(?:\.md)?$", r"not kept: validated and exchanged",
+     "What happens to a token: its signature is checked and it is dropped; no claim that Krusgraph is validated."),
+    # --- plain English, no claim ----------------------------------------------------------------------------------------
+    (r"^/sources\b", r"\ban official identifier\b", "A VAT or organisation number: an identifier an authority issued (rule M1)."),
+    (r"^/choose(?:\.md)?$", r"your Azure costs are yours",
+     "Says who pays for the reader's own Azure resources when they host the code; no saving claim and no amount."),
+    # --- true hits in text that Python writes, not reworded in LINT2: who decides -----------------------------------------
+    (r"^/docs/krusgraph-for-fabric/next-steps-with-other-workloads", r"fits what was proven",
+     "'proven' as counted against the rows, in the page's lead (offering.py); with DOCS.md's four, the founder decides (DOCS4-08)."),
+    (r"^/llms\.txt$", r"each proven data product",
+     "'proven' as counted against the rows, in publish_catalog's line of /llms.txt; the founder decides, with DOCS4-08."),
+    (r"^/llms\.txt$", r"; verified \d+ \w+ 20\d\d\)",
+     "The date the registry listing was last read, written as 'verified'; the founder decides the reword (found by LINT2)."),
+    (r"^/start(?:\.md)?$", r"Or in one click:",
+     "The install links of Cursor and VS Code on /start: a literal click, and a banned word; the founder decides (found by LINT2)."),
+]
+
 # The words ROUND-RULES bans in public text ("Truthfulness"). "saves" is a saving claim; the verb "save" (a button,
 # "save it as a PDF") is not on the list.
 BANNED = [r"nothing leaves Fabric", r"never reads rows", r"hallucinat\w*", r"\bsafer\b", r"\bpartners?\b", r"\bcertified\b",
           r"\bendorsed\b", r"generally available", r"\bproven\b", r"integrated with", r"together with", r"\bmakers?\b",
           r"\bfaster\b", r"\bsaves\b", r"\bsavings?\b", r"\bcosts?\b",
-          r"(?:€|\$|£)\s?\d", r"\b\d[\d  ,.]*\s?(?:€|EUR|USD|SEK|kr\b|kronor)"]
+          r"(?:€|\$|£)\s?\d", r"\b\d[\d  ,.]*\s?(?:€|EUR|USD|SEK|kr\b|kronor)",
+          # LINT2 (25 December 2026): the rest of the round rules' list, as QA3 read it by hand. Time, speed and saving
+          # claims are whole phrases: a bare "time", "minutes" or "seconds" is a unit far more often than a claim
+          # ("retry_after in seconds"), so those need the words that make them one ("in a few seconds").
+          r"\bfastest\b", r"\bquick(?:er|est)\b", r"\b(?:in|within) (?:just |only |a few |mere |under \w+ )?minutes\b",
+          r"\b(?:in|within) (?:just|only|a few|mere) (?:seconds|hours|days)\b", r"\bin no time\b",
+          r"\bsav(?:e|ed|ing) (?:you |us |them |your team |a lot of |much |more )?time\b", r"\btime[- ]savers?\b",
+          r"\ban afternoon\b", r"\bworks with\b", r"\bvalidated\b", r"\bthe only\b", r"\bseamless(?:ly)?\b",
+          r"\bone[- ]click\b", r"\bself-learning\b", r"\bstores nothing\b", r"\bverified\b", r"\bofficial(?:ly)?\b",
+          # "GA" in capitals is the status word; in lower case it is no word of the site. The rule bans it for Krusgraph:
+          # another party's status of its own feature is an ALLOW entry that says whose.
+          r"\b(?-i:GA)\b"]
+_BANNED_ANY = re.compile("|".join(f"(?:{b})" for b in BANNED), re.I)
+_BANNED_PHRASES = [b for b in BANNED if " " in b]              # the ones a line break can split
 # A bare "safer": the rule bans it without a comparison; the regex above flags every use, an ALLOW entry can keep one.
 
 # Statements that were true once and are known to be false now: (phrase, since when and the source). Checked on every
@@ -367,14 +472,191 @@ def _prose(ln: str, html_file: bool) -> str:
     return s
 
 
+_CODE_BLOCK = re.compile(r"<!--.*?-->|<(script|style|pre|code)\b[^>]*>.*?</\1\s*>", re.S | re.I)
+
+
+def _blank(m: re.Match) -> str:
+    return " " + "\n" * m.group(0).count("\n")                  # the text goes, the line numbers stay
+
+
+def prose_lines(p: Path) -> list[str]:
+    """LINT2: the prose of a template, line by line (the same line numbers as the file). Code is not prose: a fenced
+    block and inline code in Markdown, and <code>, <pre>, <script>, <style> and a comment in either, over any number
+    of lines."""
+    html_file = p.suffix == ".html"
+    ls = lines(p)
+    if not html_file:
+        fence = ""
+        for i, ln in enumerate(ls):
+            m = re.match(r"\s*(```+|~~~+)", ln)
+            if fence:
+                if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not ln.strip().strip("`~"):
+                    fence = ""
+                ls[i] = ""
+            elif m:
+                fence = m.group(1)
+                ls[i] = ""
+            else:
+                ls[i] = re.sub(r"`[^`]*`", " ", ln)              # before the block rule: `<pre>` in backticks opens nothing
+    text = _CODE_BLOCK.sub(_blank, "\n".join(ls))
+    if html_file:
+        text = re.sub(r"<[^>]*>", _blank, text)                  # a tag and its attributes, also over two lines
+    out = [_prose(ln, html_file) for ln in text.split("\n")]
+    return out + [""] * (len(ls) - len(out))
+
+
 def check_banned() -> list[Finding]:
     out = []
     for p in site_files():
-        for i, ln in enumerate(lines(p), 1):
-            prose = _prose(ln, p.suffix == ".html")
+        raw, prose = lines(p), prose_lines(p)
+        for i, text in enumerate(prose, 1):
             for b in BANNED:
-                for m in re.finditer(b, prose, flags=re.I):
-                    out.append(Finding("banned", rel(p), i, f"banned in public text: '{m.group(0)}'", ln))
+                for m in re.finditer(b, text, flags=re.I):
+                    out.append(Finding("banned", rel(p), i, f"banned in public text: '{m.group(0)}'", raw[i - 1]))
+            if i < len(prose) and prose[i].strip():              # LINT2: a phrase the line break splits ("works\nwith")
+                head = text.rstrip()
+                two = head + " " + prose[i].lstrip()
+                for b in _BANNED_PHRASES:
+                    for m in re.finditer(b, two, flags=re.I):
+                        if m.start() < len(head) < m.end():
+                            out.append(Finding("banned", rel(p), i, f"banned in public text: '{m.group(0)}'",
+                                               raw[i - 1].rstrip() + " " + raw[i].lstrip()))
+    return out
+
+
+# ------------------------------------------------------------------ banned words on the rendered pages (LINT2) -------
+
+def _norm(s: str) -> str:
+    """Text as its words only, so a rendered sentence and its template line compare equal whatever the markup."""
+    return re.sub(r"[^a-z0-9]+", " ", _html.unescape(s).lower()).strip()
+
+
+def rendered_prose(body: str, is_html: bool) -> str:
+    """What a reader reads on a rendered page, as one line: for HTML, <main> (the whole page when it has none) without
+    code, scripts, styles and the menus; for a text page (/llms.txt, /docs.md), the text without its code."""
+    if not is_html:
+        s = re.sub(r"^\s*(```|~~~).*?^\s*\1[`~]*\s*$", " ", body, flags=re.S | re.M)
+        s = re.sub(r"\]\([^)\s]*\)", "]", re.sub(r"`[^`\n]*`", " ", s))
+        return re.sub(r"\s+", " ", s)
+    m = re.search(r"<main\b.*?</main>", body, flags=re.S | re.I)
+    s = re.sub(r"<!--.*?-->|<(script|style|pre|code|nav|template)\b[^>]*>.*?</\1\s*>", " ", m.group(0) if m else body,
+               flags=re.S | re.I)
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", s)))
+
+
+Claim = tuple[str, str, int]                 # the banned word, the words around it, where the word starts in them
+
+
+def rendered_claims(prose: str) -> list[tuple[Claim, tuple[int, int]]]:
+    """Every banned word in a page's prose, with the words around it, and its place in the prose."""
+    out = []
+    for m in _BANNED_ANY.finditer(prose):
+        lo = max(0, m.start() - 70)
+        raw = prose[lo:m.end() + 70]
+        around = raw.strip()
+        out.append(((m.group(0), around, m.start() - lo - (len(raw) - len(raw.lstrip()))), m.span()))
+    return out
+
+
+def _snippets(claim: Claim, loose: bool = False) -> list[str]:
+    """The word with less and less of its surroundings, as whole words only, then the clause it stands in: the longest
+    that a source holds places it. loose: also the word with a word or two on each side, to find a line, not to excuse."""
+    word, around, at = claim
+    end = at + len(word)
+    out = []
+    for n in (45, 22, 10) if loose else (45, 22):
+        left, right = around[max(0, at - n):at], around[end:end + n]
+        if at > n:
+            left = left.partition(" ")[2]                        # the cut may be inside a word: drop that word
+        if end + n < len(around):
+            right = right.rpartition(" ")[0]
+        out.append(_norm(left + word + right))
+    left, right = re.split(r"[.!?:;|] ", around[:at])[-1], re.split(r"[.!?:;|](?: |$)", around[end:])[0]
+    if len(left) + len(right) >= 20:
+        out.insert(2, _norm(left + word + right))                # the clause
+    for side in (word + around[end:end + 45].rpartition(" ")[0], around[max(0, at - 45):at].partition(" ")[2] + word):
+        if len(side) - len(word) >= 30:                          # a heading or a filled-in name on one side only
+            out.insert(2, _norm(side))
+    return [x for x in dict.fromkeys(out) if x and (len(x.split()) >= 4 or not loose)]
+
+
+class _Words:
+    """A source file as its words only, with the line of every word, to find where a rendered sentence was written."""
+
+    def __init__(self, p: Path, ls: list[str]):
+        self.file, self.starts = rel(p), []
+        parts, at = [], 1
+        for i, ln in enumerate(ls, 1):
+            n = _norm(ln)
+            if n:
+                self.starts.append((at, i))
+                parts.append(n)
+                at += len(n) + 1
+        self.text = " " + " ".join(parts) + " "
+
+    def line(self, snippet: str) -> int:
+        at = self.text.find(" " + snippet + " ")
+        if at < 0:
+            return 0
+        line = 0
+        for start, i in self.starts:
+            if start > at + 1:
+                break
+            line = i
+        return line
+
+
+def _template_words() -> list[_Words]:
+    """The templates' prose as words, with the product's name where the page has it."""
+    return [_Words(p, [ln.replace("{{PRODUCT}}", PRODUCT) for ln in prose_lines(p)]) for p in site_files()]
+
+
+_TEMPLATE_WORDS: list[_Words] = []
+_IN_TEMPLATE: dict[Claim, bool] = {}
+
+
+def in_a_template(claim: Claim) -> bool:
+    """True when the prose of a template holds the claim's sentence: check_banned read it there and reports it with
+    the file and line, so the rendered page need not report it again."""
+    if claim not in _IN_TEMPLATE:
+        if not _TEMPLATE_WORDS:
+            _TEMPLATE_WORDS.extend(_template_words())
+        _IN_TEMPLATE[claim] = any(t.line(x) for x in _snippets(claim) for t in _TEMPLATE_WORDS)
+    return _IN_TEMPLATE[claim]
+
+
+def page_claims(page: str, prose: str) -> list[Claim]:
+    """The banned words in a rendered page's prose that are left to report: not in a sentence a template holds, and
+    not inside a match of a RENDERED_ALLOW entry for this page (which is then marked as used)."""
+    found = [(c, span) for c, span in rendered_claims(prose) if not in_a_template(c)]
+    allowed = [(m.span(), n) for n, (where, rx, _why) in enumerate(RENDERED_ALLOW) if found and re.search(where, page)
+               for m in re.finditer(rx, prose, flags=re.I)]
+    out = []
+    for claim, (lo, hi) in found:
+        by = [n for (a, b), n in allowed if a < hi and lo < b]
+        RENDERED_USED.update(by)
+        if not by:
+            out.append(claim)
+    return out
+
+
+def locate_claims(claims: dict[Claim, set[str]]) -> list[Finding]:
+    """A finding for every banned word that only a rendered page has (Python wrote the sentence, or filled it in). The
+    file and line are where fabric_backend/*.py or a template holds the words, when one does; else the page."""
+    code: list[_Words] = []
+    out = []
+    for claim, on in sorted(claims.items()):
+        if not code:
+            code = [_Words(p, lines(p)) for p in sorted((ROOT / "fabric_backend").glob("*.py"))]
+            code += _TEMPLATE_WORDS or _template_words()
+        f, ln = "", 0
+        for x in _snippets(claim, loose=True):
+            f, ln = next(((t.file, t.line(x)) for t in code if t.line(x)), ("", 0))
+            if f:
+                break
+        where = sorted(on)
+        out.append(Finding("banned", f or f"<site {where[0]}>", ln, f"banned in public text: '{claim[0]}' (as rendered on "
+                           f"{', '.join(where[:3])}: \"{claim[1]}\")", claim[1]))
     return out
 
 
@@ -468,6 +750,10 @@ def check_repo_links() -> list[Finding]:
 # ------------------------------------------------------------------ checks: the rendered site ----------------------
 
 _PAGE_CACHE: dict[str, tuple[int, str, str]] = {}
+REGISTRATION = "KRUSGRAPH_CLIENT_REGISTRATION"
+MODES = ("", "1")                 # LINT2: client registration off and on; production runs with it on
+CRAWLED: dict[str, list[str]] = {}          # per mode, the pages the last run read
+RENDERED_USED: set[int] = set()             # the RENDERED_ALLOW entries (by place in the list) the last run needed
 
 
 def fetch(client, path: str) -> tuple[int, str, str]:
@@ -529,6 +815,7 @@ def check_site(client) -> list[Finding]:
     retired: dict[tuple[str, str], set[str]] = {}
     leftovers: dict[str, set[str]] = {}
     no_alt: dict[str, set[str]] = {}
+    claims: dict[Claim, set[str]] = {}
     while todo:
         page = todo.pop(0)
         if page in seen:
@@ -548,6 +835,9 @@ def check_site(client) -> list[Finding]:
             if not re.search(r"\balt=", m.group(0)):
                 no_alt.setdefault(m.group(0)[:120], set()).add(page)
         is_html = "<html" in body[:500].lower() or "<!doctype" in body[:200].lower()
+        if is_html or final.endswith((".md", ".txt")):               # LINT2: the banned words, as the reader gets the page
+            for claim in page_claims(page, rendered_prose(body, is_html)):
+                claims.setdefault(claim, set()).add(page)
         for m in re.finditer(r'\b(?:href|src)="([^"]+)"' if is_html else r"\]\((/[^)\s]*)\)", body):
             href = _html.unescape(m.group(1))
             if href.startswith("#"):
@@ -589,6 +879,8 @@ def check_site(client) -> list[Finding]:
                            f"(on {', '.join(sorted(on)[:3])})", said))
     for tag, on in sorted(no_alt.items()):
         out.append(Finding("alt", f"<site {sorted(on)[0]}>", 0, f"<img> without alt: {tag}", tag))
+    out += locate_claims(claims)
+    CRAWLED[os.environ.get(REGISTRATION, "")] = sorted(p for p in seen if _PAGE_CACHE.get(p, (0,))[0] == 200)
     return out
 
 
@@ -616,56 +908,130 @@ def check_template_variables() -> list[Finding]:
 QUIET_LOGGERS = ("httpx", "fabric_backend", "krusgraph", "mcp", "")
 
 
-def site_client():
+def site_client(registration: str = ""):
     os.environ.setdefault("KRUSGRAPH_ADVANCED_TOOLS", "1")
     from starlette.testclient import TestClient
     from fabric_backend import server                       # imported before the site's settings, as the tests do
     for name in QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
-    os.environ["PRODUCT_NAME"] = "Krusgraph"
+    os.environ["PRODUCT_NAME"] = PRODUCT
     os.environ["MCP_PUBLIC_URL"] = "https://krusgraph.com/mcp"
+    os.environ[REGISTRATION] = registration
+    if registration:                                        # what registration needs to be in effect (as tests/test_qa3_docs_links.py)
+        os.environ.setdefault("ENTRA_CLIENT_ID", "cid-123")
+        os.environ.setdefault("CONTACT_EMAIL", "hello@krusgraph.test")
     return TestClient(server.build_app())
 
 
-def run(site: bool = True) -> tuple[list[Finding], list[tuple[str, str, str, str]]]:
-    """All findings not covered by ALLOW, and the ALLOW entries that matched nothing."""
-    code = code_text()
-    registry = tool_registry()
-    findings = (check_tools(registry, identifiers(code)) + check_kinds(error_kinds()) + check_env(code)
-                + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges()
-                + check_repo_links())
-    if site:
-        saved = dict(os.environ)          # the site's settings must not leak into the caller (CI runs this in pytest)
-        # CL1: nor the quieter log levels. Left at WARNING, the "krusgraph" logger dropped every later INFO line in the
-        # same process, so a test that reads its log with caplog (test_n204's activation path) found it empty when this
-        # ran first on its xdist worker.
-        levels = {name: logging.getLogger(name).level for name in QUIET_LOGGERS}
-        try:
-            with site_client() as client:
-                findings += check_site(client) + check_doc_links(client)
-        finally:
-            os.environ.clear()
-            os.environ.update(saved)
-            for name, level in levels.items():
-                logging.getLogger(name).setLevel(level)
-    else:
-        findings += check_doc_links(None)
+def site_findings(registration: str = "") -> list[Finding]:
+    """The checks that need the rendered site, in this process, with client registration off ("") or on ("1")."""
+    saved = dict(os.environ)          # the site's settings must not leak into the caller (CI runs this in pytest)
+    # CL1: nor the quieter log levels. Left at WARNING, the "krusgraph" logger dropped every later INFO line in the
+    # same process, so a test that reads its log with caplog (test_n204's activation path) found it empty when this
+    # ran first on its xdist worker.
+    levels = {name: logging.getLogger(name).level for name in QUIET_LOGGERS}
+    _PAGE_CACHE.clear()
+    try:
+        with site_client(registration) as client:
+            return check_site(client) + check_doc_links(client)
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+        for name, level in levels.items():
+            logging.getLogger(name).setLevel(level)
+
+
+_MARK = "DOCS_LINT_SITE "
+
+
+def _start_site(registration: str) -> subprocess.Popen:
+    return subprocess.Popen([sys.executable, str(Path(__file__).resolve()), f"--site-mode={registration}"], cwd=ROOT,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+
+
+def _read_site(registration: str, proc: subprocess.Popen) -> list[Finding]:
+    out, err = proc.communicate()
+    line = next((x for x in reversed(out.splitlines()) if x.startswith(_MARK)), "")
+    if proc.returncode != 0 or not line:
+        raise RuntimeError(f"docs_lint: the site with client registration {'on' if registration else 'off'} did not "
+                           f"render (exit {proc.returncode}):\n{err[-3000:]}")
+    got = json.loads(line[len(_MARK):])
+    CRAWLED[registration] = got["pages"]
+    RENDERED_USED.update(got["allowed"])
+    return [Finding(**f) for f in got["findings"]]
+
+
+def _allows(rx: str, f: Finding) -> bool:
+    """An ALLOW entry's regex matches the finding's line or message. LINT2: for a banned word, it must match around
+    that word, so an entry for one word on a line does not excuse another word on the same line."""
+    if f.check != "banned":
+        return bool(re.search(rx, f.text) or re.search(rx, f.message))
+    word = f.message.split("'")[1].lower() if "'" in f.message else ""
+    return any(word in m.group(0).lower() for m in re.finditer(rx, f.text))
+
+
+def apply_allow(findings: list[Finding]) -> tuple[list[Finding], list[tuple[str, str, str, str]]]:
+    """The findings that no ALLOW entry covers (one that both modes of the site have, once), and the entries that
+    covered nothing."""
+    seen, once = set(), []
+    for f in findings:
+        key = (f.check, f.file, f.line, f.text, f.message.split(" (")[0])     # the pages it is on differ by mode
+        if key not in seen:
+            seen.add(key)
+            once.append(f)
     used = [False] * len(ALLOW)
     left = []
-    for f in findings:
+    for f in once:
         hit = False
         for n, (check, file, rx, _why) in enumerate(ALLOW):
-            if f.check == check and f.file == file and (re.search(rx, f.text) or re.search(rx, f.message)):
+            if f.check == check and f.file == file and _allows(rx, f):
                 used[n] = hit = True
         if not hit:
             left.append(f)
     return left, [a for a, u in zip(ALLOW, used) if not u]
 
 
+def run(site: bool = True, modes: tuple[str, ...] = MODES) -> tuple[list[Finding], list[tuple[str, str, str, str]]]:
+    """All findings not covered by ALLOW, and the ALLOW entries that matched nothing. LINT2: the site is rendered once
+    per mode, each in its own process next to the file checks here, and a finding both modes have is reported once."""
+    CRAWLED.clear()
+    RENDERED_USED.clear()
+    procs = [(m, _start_site(m)) for m in modes] if site else []
+    try:
+        code = code_text()
+        registry = tool_registry()
+        findings = (check_tools(registry, identifiers(code)) + check_kinds(error_kinds()) + check_env(code)
+                    + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges()
+                    + check_repo_links())
+        if site:
+            for m, proc in procs:
+                findings += _read_site(m, proc)
+        else:
+            findings += check_doc_links(None)
+    finally:
+        for _m, proc in procs:
+            if proc.poll() is None:
+                proc.kill()
+                proc.communicate()
+    left, unused = apply_allow(findings)
+    if site and set(modes) == set(MODES):                    # one mode alone cannot say that an entry is not needed
+        unused += [("banned", f"<rendered {where}>", rx, why) for n, (where, rx, why) in enumerate(RENDERED_ALLOW)
+                   if n not in RENDERED_USED]
+    return left, unused
+
+
 def main(argv: list[str]) -> int:
     if "--list" in argv:
         for check, file, rx, why in ALLOW:
             print(f"[{check}] {file} /{rx}/: {why}")
+        for where, rx, why in RENDERED_ALLOW:
+            print(f"[banned] rendered pages /{where}/ /{rx}/: {why}")
+        return 0
+    mode = next((a.split("=", 1)[1] for a in argv if a.startswith("--site-mode=")), None)
+    if mode is not None:              # one mode's site checks, for run(): the findings as one line of JSON
+        found = site_findings(mode)
+        print(_MARK + json.dumps({"findings": [asdict(f) for f in found], "pages": CRAWLED.get(mode, []),
+                                  "allowed": sorted(RENDERED_USED)}))
         return 0
     findings, unused = run(site="--no-site" not in argv)
     for f in findings:
