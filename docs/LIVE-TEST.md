@@ -934,6 +934,8 @@ graph's name; both come from earlier rounds, not from a live read in this one); 
 answers questions through its bindings, as Learn says. No call that reads which entity types a graph holds was found on
 Learn, so the graph check stays a read of the item list.
 
+SLASH1 and ONTO4 (25 December 2026, unit-tested only): not run against the deployed site or in Fabric. SLASH1 is tested with the app in the test client; not confirmed on krusgraph.com: that `/docs/` answers 301 to `/docs` there (a proxy in front could answer first). ONTO4 (`KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`) changes a fix's words only; not confirmed in a live tenant: that Home > Manage > Graph is where the ontology item shows its graph, as Learn says.
+
 FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
 `checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
 

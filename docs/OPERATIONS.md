@@ -289,8 +289,10 @@ graph was read. No graph item in the workspace is `not checked`, with a note tha
 `differs` with the fix "Build the ontology's graph" today; Microsoft Learn says Fabric builds a graph only when a person
 chooses it (https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph, read 25 December 2026). With
 the setting on, an ontology's line is therefore `not checked` at best, also when its definition is as the dry run, and
-`counts` and the summary follow the lines. The definition's own comparison and the two other graph answers are
-untouched. Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
+`counts` and the summary follow the lines. The definition's own comparison and the two other graph answers keep their
+state and words; when graph items exist but none carries the ontology's name, the fix is "Check the ontology's graph
+(optional)", pointing to Home > Manage > Graph in the ontology, where Learn says the graph is materialized and refreshed
+(ONTO4). Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
 works beside `KRUSGRAPH_PLAIN_STATES`, which changes shown words only.
 
 **Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's

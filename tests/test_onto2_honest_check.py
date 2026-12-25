@@ -139,8 +139,13 @@ def test_on_no_graph_is_not_checked_with_the_note_that_the_graph_is_optional(hon
 
 def test_on_the_two_other_answers_stay_as_they_are(honest):
     now = _shown()
-    for key in ("unread", "other"):
-        assert now["states"][key] == OFF["states"][key] and now["lines"][key] == OFF["lines"][key]
+    assert now["states"]["unread"] == OFF["states"]["unread"] and now["lines"]["unread"] == OFF["lines"]["unread"]
+    # ONTO4: graph items without the name keep their state and words; only the fix is the one Learn describes
+    other = {k: v for k, v in now["states"]["other"].items() if k != "fix"}
+    assert other == {k: v for k, v in OFF["states"]["other"].items() if k != "fix"}
+    assert now["states"]["other"]["fix"] == ontology_honest.GRAPH_FIX != OFF["states"]["other"]["fix"] == vb.GRAPH_FIX
+    assert now["lines"]["other"]["said"] == OFF["lines"]["other"]["said"].replace(
+        "Fix: " + vb.GRAPH_FIX["label"] + ".", "Fix: " + ontology_honest.GRAPH_FIX["label"] + ".")
     assert now["states"]["other"]["state"] == now["states"]["unread"]["state"] == "not checked"
 
 
@@ -161,7 +166,7 @@ def test_on_the_summary_and_the_counts_add_up(honest):
     assert out["counts"] == {"verified": 1, "differs": 1, "not_checked": 3, "items": 5}
     assert out["summary"] == "5 items: 1 verified, 1 differs, 3 not checked."
     # the one fix left is the unchanged answer's (graph items exist, none carries the name); the optional graph asks for none
-    assert out["fixes"] == [{"item": "c_ontology", **vb.GRAPH_FIX}]
+    assert out["fixes"] == [{"item": "c_ontology", **ontology_honest.GRAPH_FIX}]       # ONTO4: the fix as Learn says it
     # off, the same five items: one moved from verified and one from differs to not checked, and nothing else moved
     off = OFF["answer"]["counts"]
     assert (off["verified"] - 1, off["differs"] - 1, off["not_checked"] + 2, off["items"]) == (1, 1, 3, 5)
