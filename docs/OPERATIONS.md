@@ -292,7 +292,10 @@ the setting on, an ontology's line is therefore `not checked` at best, also when
 `counts` and the summary follow the lines. The definition's own comparison and the two other graph answers keep their
 state and words; when graph items exist but none carries the ontology's name, the fix is "Check the ontology's graph
 (optional)", pointing to Home > Manage > Graph in the ontology, where Learn says the graph is materialized and refreshed
-(ONTO4). Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
+(ONTO4). With the setting on, a graph item counts as the ontology's only when its name is the ontology's name, or that
+name, a separator and `graph` or `graphmodel`, without regard to letter case, so the graph of `shop_ontology_2` is no
+longer taken for `shop_ontology`'s; how Fabric names the graph is not on Learn, and the question is open in
+`docs/LIVE-TEST.md` (ONTO5, `fabric_backend/ontology_graph_name.py`). Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
 works beside `KRUSGRAPH_PLAIN_STATES`, which changes shown words only.
 
 **Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's
