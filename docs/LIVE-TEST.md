@@ -923,6 +923,13 @@ ONB2 (24 December 2026, unit-tested only): not run against Fabric or Microsoft E
 
 START3 (24 December 2026, unit-tested only): not run against Fabric. The corrected note in the start tool's sample (step check) is read from the code and from the seed rows in SQLite; that `plan_backend` on a lakehouse applies `orders.ship_to_id -> addresses` by rule R5 has not been read again in a live tenant in this round.
 
+ONTO2 (25 December 2026, unit-tested only; `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`): not run in Fabric. To confirm in a live
+tenant: which item type the workspace's item list gives a graph that a person built from an ontology (Home > Manage >
+Graph), and what it is named (the check looks for the types GraphModel and Graph and for the ontology's name in the
+graph's name; both come from earlier rounds, not from a live read in this one); and that an ontology without a graph
+answers questions through its bindings, as Learn says. No call that reads which entity types a graph holds was found on
+Learn, so the graph check stays a read of the item list.
+
 FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing new to run in Fabric. `review_plan`'s
 `checked_at` is read from one function (`review.now_minute()`, UTC to the minute, as before); not re-run live.
 

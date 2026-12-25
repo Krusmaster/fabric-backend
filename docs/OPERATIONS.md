@@ -273,6 +273,17 @@ setting, 403 without the token): in a browser, type the token into its form; oth
 `curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
 decision.
 
+**An ontology's graph, said as far as it was read (ONTO2, off by default).** With `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`
+two answers of `verify_build`'s graph check for an ontology change. A graph item whose name contains the ontology's
+name is `not checked` where it is `verified` today: the name was matched in the workspace's item list and nothing of the
+graph was read. No graph item in the workspace is `not checked`, with a note that the graph is optional, where it is
+`differs` with the fix "Build the ontology's graph" today; Microsoft Learn says Fabric builds a graph only when a person
+chooses it (https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph, read 25 December 2026). With
+the setting on, an ontology's line is therefore `not checked` at best, also when its definition is as the dry run, and
+`counts` and the summary follow the lines. The definition's own comparison and the two other graph answers are
+untouched. Off, every answer is byte for byte as before. Read at every call (`fabric_backend/ontology_honest.py`); it
+works beside `KRUSGRAPH_PLAIN_STATES`, which changes shown words only.
+
 **Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's
 current term (`term_end`, `term_unit`), read from the `term` that the resolve, Get subscription and the webhook already
 carry; no new call or permission. `/admin/customers` lists active subscriptions whose term ends within 60 days, with
