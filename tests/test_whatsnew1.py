@@ -56,6 +56,7 @@ def test_the_page_renders_in_tool_reference_at_its_short_address(client, page):
     assert "{{" not in page and '<h1 id="what-s-new-week-by-week">' in page
     assert f'<h2 id="{pages._slug(FIRST_WEEK)}">{FIRST_WEEK}</h2>' in page        # a week is a #### on the page, its h2
     art = _article(page)
+    art = art[art.index(f'<h2 id="{pages._slug(FIRST_WEEK)}">'):]                 # WEEK2: the first week's own section
     order = [art.index(f"<strong>{g}</strong>") for g in GROUPS]
     assert order == sorted(order)
     assert client.get(PATH + ".md").status_code == 200
@@ -65,8 +66,10 @@ def test_the_page_renders_in_tool_reference_at_its_short_address(client, page):
 def test_weeks_are_sections_newest_first():
     md = next(x for x in pages.docs_pages() if x["path"] == PATH)["md"]
     weeks = re.findall(r"^#### (.+)$", md, flags=re.M)
-    assert weeks and weeks[0] == FIRST_WEEK
-    ends = [int(re.search(r"–(\d+) ", w).group(1)) + 100 * ["November", "December"].index(w.split()[-2]) for w in weeks]
+    assert weeks and weeks[-1] == FIRST_WEEK                                      # WEEK2: newer sections stand above it
+    # a section is a span of days ("18–25 December 2026") or one day ("25 December 2026"); it is ordered by its last day
+    ends = [int(re.fullmatch(r"(?:\d+–)?(\d+) \w+ \d{4}", w).group(1)) + 100 * ["November", "December"].index(w.split()[-2])
+            for w in weeks]
     assert ends == sorted(ends, reverse=True)
 
 
