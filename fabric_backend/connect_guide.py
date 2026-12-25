@@ -270,7 +270,7 @@ def panels(connect_url: str, product: str = "Krusgraph", tools: dict[str, str] |
         _step(2, "Sign in with Microsoft",
               _signin_body("Creating the connection signs you in.", p) +
               '<p class="muted tiny">For the people who chat with the agent, use <strong>User authentication</strong>, so '
-              'each of them signs in and works with their own permissions.</p>',
+              'each of them signs in and uses their own permissions.</p>',
               f"{p}’s tools listed on its settings page in the agent."),
         _step(3, "Check it works", _check_body("In the agent’s test chat"), SEE_START),
     ], '<p class="muted">Not tried with Copilot Studio yet: these steps follow Microsoft Learn. Licences, publishing to '

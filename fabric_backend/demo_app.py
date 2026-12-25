@@ -171,7 +171,7 @@ def questions(p: Plan, analysis: dict, dialect: str, n: int = 5, execute=None) -
         hops = " → ".join([best[0]] + [(r.target if fwd else r.source) for r, fwd in best[2]])
         add(f"path:{best[0]}>{best[1]}", f"From {best[0]} to {best[1]} in one query", f"The longest shortest path in the graph: {hops}. join_path writes this SQL.", sql)
     counts = "\nUNION ALL\n".join(f"SELECT '{t.name.replace(chr(39), chr(39) * 2)}' AS {qi('table_name')}, COUNT(*) AS {qi('rows')} FROM {tn(t.name)}" for t in p.schema)
-    add("counts", "How many rows in every table?", "The first thing to know, and the fastest way to see that the connection works.", counts)
+    add("counts", "How many rows in every table?", "The first thing to know, and a way to see that the connection works.", counts)
     return out[:n]
 
 

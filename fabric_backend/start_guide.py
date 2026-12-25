@@ -193,7 +193,7 @@ def claude_panel(markdown: bool = False) -> str:
     if reg:
         steps.append(_step(n, "Allow Claude",
                            f'<p>Click <strong>Allow and sign in with Microsoft</strong>. The page names the client (Claude, '
-                           f'from claude.ai) and what it gets: a {p} sign-in that works with your own Fabric permissions.</p>',
+                           f'from claude.ai) and what it gets: a {p} sign-in that uses your own Fabric permissions.</p>',
                            "Microsoft’s sign-in page.", "allow" if pics else ""))
         n += 1
     steps.append(_step(n, "Sign in with Microsoft",
