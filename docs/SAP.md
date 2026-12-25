@@ -22,6 +22,9 @@ SAP table and column names survive, with or without a prefix.
 | `business_partner` (round n24) | business partner `BUT000`, roles `BUT100`, addresses `BUT020`, relationships between partners `BUT050`; links to customer and supplier `CVI_CUST_LINK`, `CVI_VEND_LINK`; central addresses `ADRC` (round n27); telephone numbers `ADR2` and e-mail addresses `ADR6` (round n29) | 15, all applied; link table → `BUT000` on the partner's GUID (kind `unique`); the address links to `ADRC` valid today in the standard version (round n28); `ADR2`/`ADR6` → `ADRC` on the standard version (round n29) |
 | `accounting_document` | `BKPF`; `BSEG` (ECC); `ACDOCA` (S/4HANA) | 4: `BSEG` → `BKPF`, `ACDOCA` → `BKPF`, `VBRK` → `BKPF`, `BKPF` → `T001` |
 
+Every table with its key columns and every link, made from these files by `tools/sap_pack_table.py`:
+[What the SAP pack recognises](https://krusgraph.com/docs/concepts/sap-on-fabric#what-the-sap-pack-recognises).
+
 Per table: key (with `MANDT`), level (header, item, schedule line, master, text, organisation, status, partner,
 document flow), an English and a German name in our own words, the amount columns with their level and currency
 column, quantity columns with their unit column, the number columns that carry leading zeros, the columns a delta

@@ -2902,7 +2902,7 @@ declarative files with the keys and the order-to-cash relationships of `KNA1`, `
 `VBAP`, `VBEP`, `VBPA`, `LIKP`, `LIPS`, `VBRK`, `VBRP`, `VBFA`, and the procure-to-pay relationships of `LFA1`, `EBAN`, `EKKO`, `EKPO`, `EKET`, `EKBE`, `RBKP`, `RSEG`, and the finance relationships of `BKPF`, `BSEG`, `ACDOCA`, `SKA1`, `SKB1`, `BSID`, `BSIK`, `CSKS`, the pricing conditions `KONV`/`PRCD_ELEMENTS`, and the business partner `BUT000` with its links to customers and suppliers, each citing a public SAP
 page, written for raw ECC and S/4HANA table names (`VBAK`, `vbak`, `sap_vbak`). It has not yet been run on an SAP
 extract, mirrored or otherwise, and other naming is not recognised yet. Every relationship it adds carries the rule `SAP pack`; `sap_pack_draft` shows what it recognises and
-what is missing, and `validate_plan` checks it against the rows, because a pack is a sourced suggestion, not proof.
+what is missing ([every table, key and link of the pack](#what-the-sap-pack-recognises) is listed below), and `validate_plan` checks it against the rows, because a pack is a sourced suggestion, not proof.
 
 A synthetic example (no data from any SAP system):
 
@@ -2937,6 +2937,10 @@ only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 
 Where the business rules of an SAP system live, layer by layer, and which of them Krusgraph checks today:
 [SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
+
+#### What the SAP pack recognises
+
+{{SAP_PACK_TABLE}}
 
 The pack followed step by step on a synthetic sample, with the counts the code gives:
 [A worked example on SAP tables](/docs/concepts/sap-worked-example).
