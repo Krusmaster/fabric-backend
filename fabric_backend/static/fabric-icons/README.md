@@ -1,9 +1,18 @@
 # Microsoft Fabric item icons (not under this repository's MIT licence)
 
-Round ARCH1 (2), 21 December 2026. The nine SVG files in this folder are Microsoft's Fabric item icons. They are used
-in one place: the architecture diagram on the docs page `/docs/hosting-and-permissions/architecture` ("What the app
-reads and builds"), beside the name of the Fabric item each one stands for. They are not used on the front page, in
-films, in social posts or in marketing material.
+Round ARCH1 (2), 21 December 2026; round ICON1, 25 December 2026. The nine SVG files in this folder are Microsoft's
+Fabric item icons. They are used in documentation only, each beside the name of the Fabric item it stands for:
+
+- the architecture diagram "What the app reads and builds" on the docs page
+  `/docs/hosting-and-permissions/architecture` (all nine, as `<img>`);
+- the sketch "How Krusgraph runs" on the same page (`static/hosted-architecture.svg` and its portrait version) and the
+  sketch "What MCP is" on `/docs/answers/what-is-an-mcp-server-for-microsoft-fabric` (`static/mcp-call.svg` and its
+  portrait version): Lakehouse, Warehouse and SQL database. A picture file cannot load another file, so these four
+  hold a copy of each icon's markup, unchanged and only moved and scaled evenly; `tests/test_icon1.py` compares every
+  copy with the file here.
+
+They are not used on the front page, in a page header, in a share image, in films, in social posts or in marketing
+material.
 
 **These files are not Krusgraph's and are not covered by the `LICENSE` file at the root of this repository.** Microsoft
 owns them, and Microsoft's terms below decide what may be done with them.
@@ -36,7 +45,8 @@ The package has no item icon for the API for GraphQL, so the diagram names that 
 ## Microsoft's terms
 
 From Microsoft Learn, *Microsoft Fabric product, experience, and item icons*
-(https://learn.microsoft.com/en-us/fabric/fundamentals/icons), read on 21 December 2026:
+(https://learn.microsoft.com/en-us/fabric/fundamentals/icons), read on 21 December 2026 and again on 25 December
+2026 (the page says it was updated on 16 December 2026; the terms read the same):
 
 > Microsoft permits the use of these icons in architectural diagrams, training materials, or documentation. You can
 > copy, distribute, and display the icons only for the permitted use unless granted explicit permission by Microsoft.
@@ -51,6 +61,8 @@ to represent your own product or service.
 - Never edit a file here. To take a newer version, copy the files again from the package and write the new hashes and
   version in `manifest.json` and above.
 - Show an icon only at an even scale, with its item name beside it, in an architecture diagram or documentation.
+- A sketch that holds a copy of an icon's markup is covered by the same terms for that part, not by the `LICENSE`
+  file; when a file here changes, the copies change with it (`tests/test_icon1.py` fails until they do).
 - Never use one of these icons for Krusgraph: Krusgraph is drawn with its own mark.
 - Krusgraph is independent and is not a Microsoft product. Microsoft, Microsoft Fabric and Power BI are trademarks of
   the Microsoft group of companies.

@@ -947,8 +947,14 @@ FLAKE1 (25 December 2026, unit-tested only): no change to any answer, so nothing
 
 SITEIMG1 (24 December 2026, unit-tested only): five docs sketches (`/docs/concepts/worked-example`, "What is an MCP server for Microsoft Fabric?", "Architecture"). Nothing was run in Fabric: the numbers in the worked example's sketches are recomputed from `fabric_backend/seed.py` in SQLite (`tests/test_siteimg1_figures.py`). Not confirmed on the deployed service: that `/mcp/read` and `/app`, the first drawn in the architecture sketch and the second named there as the Krusgraph app, answer on krusgraph.com (`docs/MCP-REGISTRY.md` says `/mcp/read` answered 404 there on 24 December 2026), and how the sketches look in a browser with Segoe UI (they were rendered with Chromium's fallback fonts).
 
+ICON1 (25 December 2026, unit-tested only): the sketches "How Krusgraph runs" and "What MCP is" redrawn in `site.css` colours with Microsoft's Fabric item icons beside Lakehouse, Warehouse and SQL database (`tests/test_icon1.py`). Nothing was run in Fabric and no tool changed. Not confirmed on the deployed service: that the two docs pages show the new files after a deploy (a browser may hold the old picture until its cache expires), and how the sketches look in a browser other than Chromium, which is the only one they were opened in.
+
 WORD2 (25 December 2026, unit-tested only): `KRUSGRAPH_PLAIN_STATES=1` changes shown words in `verify_build`'s answer and
 on its cards ("matches the dry run", "agrees with the rows"); no state, count or field changes. Not run in Fabric and not
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
 
 TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.
+
+TOKEN2 (25 December 2026, unit-tested only): texts, and one check in `Layer._refresh` (a renewal after the line's `until` is refused). Not read from the running service: when the sweep for expired sign-in records last ran in the table at krusgraph.com, whether any record there is past its 90 days, and whether the app's identity may delete rows (a sweep that fails writes no log line).
+
+RECOLOR1 (25 December 2026, unit-tested only): colours and font stacks of the three sketches on `/docs/concepts/worked-example`; no tool or answer changes and nothing was run in Fabric. Not confirmed in a browser that has Fredoka and Nunito installed or Segoe UI as its system font: a picture file cannot load the site's font files, so the sketches were rendered with Chromium's fallback fonts on Linux only, and the dark theme shows them as light pictures, as before.
