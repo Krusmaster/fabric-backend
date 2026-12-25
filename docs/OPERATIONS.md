@@ -1044,6 +1044,7 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_CLIENT_REGISTRATION` | `0` | sign-in at `/mcp/connect` for MCP clients other than Claude (section 6) |
 | `KRUSGRAPH_CLIENT_REGISTRATION_DCR` | `0` | also dynamic client registration at `/oauth/register` |
 | `KRUSGRAPH_REGISTRATION_STORE` | unset | `memory` (one replica) or `https://<account>.table.core.windows.net/<table>` |
+| `KRUSGRAPH_TOKEN_SWEEP_TIMER` | `0` | SWEEP1: each replica also deletes the expired records of the registration table on a timer, every 10 to 12 minutes, in batches of 200 and at most 5 000 deletions a run (`fabric_backend/token_sweep.py`). Console lines: `krusgraph.client_registration.sweep` with counts per kind when records were deleted, `krusgraph.client_registration.sweep_failed` with the error's type and a count when a run failed (for `http_403`, check the role "Storage Table Data Contributor" of the app's identity on the table). Off, only a new sign-in record starts a sweep, as before ([SECURITY.md](SECURITY.md) item 9). Read once, when the server starts |
 | `KRUSGRAPH_REGISTRATION_KEY`, `KRUSGRAPH_REGISTRATION_KEY_KEYVAULT_URI` | unset | the layer's key (32 random bytes, base64), or where Key Vault has it |
 | `KRUSGRAPH_REGISTRATION_CLIENT_DOMAINS` | unset (any) | hosts allowed as CIMD client ids |
 | `KRUSGRAPH_REGISTRATION_RATE_IP`, `_RATE_CLIENT`, `_RATE_REGISTER` | `60/minute,600/hour`, `300/minute,6000/hour`, `10/hour` | the sign-in limits |

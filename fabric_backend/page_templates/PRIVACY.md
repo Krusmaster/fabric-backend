@@ -91,9 +91,11 @@ client. A Claude connector added at {{DOMAIN}}/mcp leaves no refresh token with 
 {{DOMAIN}}/mcp/connect, the address this site gives for Claude's connector dialog and for other MCP clients, goes
 through the service's own sign-in, and a few records are kept encrypted: Microsoft's refresh token is kept encrypted, is
 used for at most 90 days from the first sign-in and is deleted by a sweep after that. The 90 days are how long it can be
-used: a renewal after them is refused. The record is deleted by a sweep for expired records, which runs when someone
+used: a renewal after them is refused.{{/IF}}{{#IF SWEEP_ON_PUT}} The record is deleted by a sweep for expired records, which runs when someone
 signs in at {{DOMAIN}}/mcp/connect and not on a timer; until it has run, the record can stay, encrypted and unused,
-past the 90 days. In the table below, the rows marked /mcp/connect apply to every client that
+past the 90 days.{{/IF}}{{#IF SWEEP_ON_TIMER}} The record is deleted by a sweep for expired records, which runs on a timer, every {{SWEEP_MINUTES}} minutes, and when
+someone signs in at {{DOMAIN}}/mcp/connect; until one has run, the record can stay, encrypted and unused,
+past the 90 days.{{/IF}}{{#IF CLIENT_REGISTRATION}} In the table below, the rows marked /mcp/connect apply to every client that
 signs in there, Claude included. The 60-second window below is how long a stored answer may be reused; it is not when the
 record is deleted.{{/IF}} Each token, per client:
 

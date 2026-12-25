@@ -8500,6 +8500,10 @@ def build_app(host: str = "0.0.0.0"):
     layer = _registration.install(cfg, auth.validator)
     if layer is not None:
         app.router.routes.extend(layer.routes())
+    # SWEEP1: KRUSGRAPH_TOKEN_SWEEP_TIMER=1 also sweeps the expired sign-in records on a timer (token_sweep.py), in a
+    # daemon thread like the trial sweep above. Off (the default), start() returns at once and nothing is started.
+    from . import token_sweep as _token_sweep
+    _token_sweep.start(layer.store if layer is not None else None)
 
     # AP1: the guided chat at /app (guided_app.py): Entra sign-in with this app, then the read-only half of the start
     # path. Every /app route answers the site's 404 while KRUSGRAPH_APP_TENANTS is empty, and for any other tenant;
