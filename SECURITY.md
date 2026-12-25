@@ -21,8 +21,13 @@ No customer data. The server reads a customer's Fabric metadata and data on the 
 call runs, and keeps none of it: no tables, rows, queries or results. Access tokens and on-behalf-of tokens are held in
 memory only, keyed by a hash, until shortly before they expire. One kind of token is stored: for a client that signs in
 at `/mcp/connect` (`KRUSGRAPH_CLIENT_REGISTRATION=1`; on at krusgraph.com, where it is the address given for Claude's
-connector dialog and for other MCP clients), Microsoft's refresh token is kept encrypted for at most 90 days from the
-first sign-in (AES-256-GCM, in Azure Table Storage), and is never given to the client. A Claude connector added earlier
+connector dialog and for other MCP clients), Microsoft's refresh token is kept encrypted, is used for at most 90 days
+from the first sign-in and is deleted by a sweep after that (AES-256-GCM, in Azure Table Storage), and is never given to
+the client. The 90 days limit use, not storage: a renewal after them is refused, and the record is deleted by the sweep
+for expired records, not on the day itself. That sweep has no timer of its own: it starts when a sign-in at
+`/mcp/connect` writes a new record, at most once every 10 minutes per replica, takes at most 200 records of each kind
+at a time, and is not retried before the next one if it fails. With no new sign-in no sweep runs, so an expired record
+can stay in the table, encrypted and unused, until one does. A Claude connector added earlier
 at `/mcp` leaves no refresh token. Usage lines carry the tool name, the outcome and the
 duration, and at most a salted hash of the tenant id. Details: `docs/SECURITY.md` (sign-in and the MCP endpoint) and
 `docs/OPERATIONS.md` section 3 (usage statistics).

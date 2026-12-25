@@ -950,3 +950,5 @@ on its cards ("matches the dry run", "agrees with the rows"); no state, count or
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
 
 TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.
+
+TOKEN2 (25 December 2026, unit-tested only): texts, and one check in `Layer._refresh` (a renewal after the line's `until` is refused). Not read from the running service: when the sweep for expired sign-in records last ran in the table at krusgraph.com, whether any record there is past its 90 days, and whether the app's identity may delete rows (a sweep that fails writes no log line).
