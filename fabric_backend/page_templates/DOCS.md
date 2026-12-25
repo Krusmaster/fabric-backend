@@ -7528,6 +7528,46 @@ Each week lists what a reader or a user can see in the changes merged that week.
 about something that is off by default; an operator turns it on. Each line links the change on GitHub. What is live on
 {{DOMAIN}}, month by month, is on [What's new](/docs/reference/what-s-new).
 
+#### 25 December 2026
+
+Merged on 25 December, after the week below was written.
+
+**New docs pages**
+
+- [When a call fails](/docs/reference/when-a-call-fails): one section for each of the 49 error kinds a tool call can
+  answer with, saying when it happens and what fixes it, with an example answer. A test compares the page with the
+  code, so a kind added to the code without a section fails
+  ([#603](https://github.com/Krusmaster/fabric-backend/pull/603),
+  [#605](https://github.com/Krusmaster/fabric-backend/pull/605)).
+- [Example calls](/docs/reference/example-calls): one call and part of its answer for each of the 34 tools that run on
+  the synthetic shop sample. A creating tool shows its dry run. The examples are made by the tools, not written by
+  hand, and a test fails when an answer moves away from the page
+  ([#608](https://github.com/Krusmaster/fabric-backend/pull/608)).
+- The [Glossary](/docs/reference/glossary) explains nine more of {{PRODUCT}}'s own words, such as SAP pack, fan-out
+  and drift. It has [each rule K0–K6 and R0–R6 in one line](/docs/reference/glossary#the-rules-one-by-one), taken from
+  the code, and [the operator switches by name](/docs/reference/glossary#the-switches-by-name)
+  ([#606](https://github.com/Krusmaster/fabric-backend/pull/606)).
+
+**Wording that says what has been tested**
+
+- Ten claims on the docs pages are reworded to say what has been tried or tested and no more. The shop sample's
+  numbers say what each one counts: 272 rows in the seven tables, 232 in the six tables with a key. A test follows
+  every internal link and anchor on every docs page
+  ([#600](https://github.com/Krusmaster/fabric-backend/pull/600)).
+- The same rewording outside the docs pages, in the texts on [/start](/start) and in tool answers: the note in
+  `create_report`'s answer says its look is checked against Microsoft's published PBIR schemas in the tests and has
+  not run live ([#601](https://github.com/Krusmaster/fabric-backend/pull/601)).
+- The check that runs with every change reads the whole list of claim words on every page of the site, with client
+  registration off and on ([#602](https://github.com/Krusmaster/fabric-backend/pull/602)).
+
+**Accessibility**
+
+- On [/start](/start), the connector address wraps on a phone instead of scrolling sideways. Scrolling tables have
+  names of their own for a screen reader, and headings on the connect and source pages no longer skip a level
+  ([#604](https://github.com/Krusmaster/fabric-backend/pull/604)).
+- A film's heading on a docs page has the level its place on the page gives it, so the headings of a page come in
+  order ([#607](https://github.com/Krusmaster/fabric-backend/pull/607)).
+
 #### 18–25 December 2026
 
 **New docs pages**
