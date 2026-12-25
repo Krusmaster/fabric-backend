@@ -38,6 +38,7 @@ from .graphql import definition
 from .deploy import FABRIC, deploy, connection_card, find_item_by_name, source_for, SOURCE_ITEM_TYPES, ENDPOINT_ITEM_ROUTES
 from .rayfin import rayfin_files
 from . import ontology as _ontology
+from . import plain_states as _plain_states                       # WORD2: KRUSGRAPH_PLAIN_STATES, shown words only
 from .deploy import create_ontology as _create_ontology
 from .errors import HINTS, SchemaEmpty, TimeLimit, _fabric_body, capacity_answer, classify_http, safe
 from .errors import note_schema as _note_schema
@@ -728,7 +729,7 @@ def _card_lines(name: str, call: dict, data: dict) -> list[str]:
     if data.get("error"):
         return []
     if name == "verify_build":
-        return [f"checked {ln['item']} ({_verify.WORD_OF.get(ln.get('kind'), ln.get('kind'))}): {ln.get('state')}"
+        return [f"checked {ln['item']} ({_verify.WORD_OF.get(ln.get('kind'), ln.get('kind'))}): {_plain_states.word(ln.get('state'))}"
                 for ln in data.get("lines") or [] if isinstance(ln, dict) and ln.get("item")][:4]
     if name not in CARD_KIND:
         return []
@@ -4106,7 +4107,7 @@ def _apply_change(workspace: str, source: str, change, schema: str = "dbo", appl
         numbers = {"state": _ca.NOT_CHECKED, "said": "no run was needed: no rows change. The numbers layer above counts the change on "
                                                      "the source; verify_build counts the model's figures after the refresh."}
     elif (run_result or {}).get("status") != "Succeeded":
-        numbers = {"state": _ca.NOT_CHECKED, "said": "the numbers are verified after a run that succeeded; the run is "
+        numbers = {"state": _ca.NOT_CHECKED, "said": _plain_states.text("the numbers are verified after a run that succeeded", _plain_states.NUMBERS_AFTER_RUN) + "; the run is "
                                                      + str((run_result or {}).get("status") or "not started").lower()
                                                      + ". apply_change again with the same list, or verify_build, checks it later."}
     else:
@@ -6689,7 +6690,7 @@ def _verify_checks(result: dict) -> dict:
                          "state": "failed", "counts": d["said"], **({"sql": "\n\n".join(d["sql"])} if d.get("sql") else {})})
     counts = {s: sum(1 for r in rows if r["state"] == s) for s in ("passed", "failed", "not_checked")}
     return {"rows": rows[:_mcp_apps_next.CHECK_MAX], "counts": counts, "sql_for_all": True, "title": "Every item and figure",
-            "words": {"passed": _verify.VERIFIED, "failed": _verify.DIFFERS, "not_checked": _verify.NOT_CHECKED},
+            "words": _plain_states.checks_words({"passed": _verify.VERIFIED, "failed": _verify.DIFFERS, "not_checked": _verify.NOT_CHECKED}),
             "label": _verify.LABEL}
 
 

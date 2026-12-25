@@ -26,6 +26,7 @@ import re
 
 READ_ONLY = "KRUSGRAPH_READ_ONLY"
 NO_ROW_VALUES = "KRUSGRAPH_NO_ROW_VALUES"
+PLAIN_STATES = "KRUSGRAPH_PLAIN_STATES"     # round WORD2 (fabric_backend/plain_states.py): shown words only, read at every call
 ROW_VALUE_TOOLS = ("sample_rows",)          # the tools whose answer is row values and nothing else
 REMOVED = "(value removed)"
 _ON = {"1", "true", "yes", "on"}
@@ -47,6 +48,11 @@ def read_only(environ=None) -> bool:
 
 def no_row_values(environ=None) -> bool:
     return _on(NO_ROW_VALUES, environ)
+
+
+def plain_states(environ=None) -> bool:
+    """WORD2: the read-back's states in plain words ("matches the dry run"); no tool, field or stored value changes."""
+    return _on(PLAIN_STATES, environ)
 
 
 def mode(environ=None) -> str:

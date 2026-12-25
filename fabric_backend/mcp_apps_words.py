@@ -795,7 +795,8 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
     counts = {s: sum(1 for x in items if x.get("state") == s) for s in VERIFY_HEAD}
     earlier = sum(1 for x in items if _earlier(x))
     state = "differs" if counts["differs"] else "verified" if items and counts["verified"] == len(items) else "not checked"
-    head = VERIFY_HEAD[state] if not (state == "not checked" and counts["verified"]) else "Not all checked"
+    from . import plain_states                                        # WORD2: KRUSGRAPH_PLAIN_STATES, off by default
+    head = plain_states.head(VERIFY_HEAD)[state] if not (state == "not checked" and counts["verified"]) else "Not all checked"
     if state == "differs" and earlier == counts["differs"]:           # VF1: nothing differs but the version
         head = EARLIER_HEAD if not counts["not checked"] else "Not all checked"
     rows = []
@@ -803,9 +804,9 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
         st, kind = str(x.get("state")), str(x.get("kind") or "")
         row = {"name": str(x.get("item") or ""), "kind": kind, "word": WORD_OF.get(kind, kind.replace("_", " ")), "state": st}
         if st == "verified":
-            row["line"] = "Matches the plan"
+            row["line"] = plain_states.row("Matches the plan")
         elif st == "differs":
-            row["line"] = EARLIER_LINE if _earlier(x) else plain("; ".join(_differs_words(x)) or "Differs from the plan")
+            row["line"] = EARLIER_LINE if _earlier(x) else plain("; ".join(_differs_words(x)) or plain_states.row_differs("Differs from the plan"))
             if _earlier(x):
                 row["earlier"] = True
             diffs = [d for d in x.get("differences") or [] if isinstance(d, dict)]
