@@ -7642,6 +7642,11 @@ Merged on 25 December, after the week below was written.
   and drift. It has [each rule K0–K6 and R0–R6 in one line](/docs/reference/glossary#the-rules-one-by-one), taken from
   the code, and [the operator switches by name](/docs/reference/glossary#the-switches-by-name)
   ([#606](https://github.com/Krusmaster/fabric-backend/pull/606)).
+- [SAP on Fabric](/docs/concepts/sap-on-fabric#what-the-sap-pack-recognises) lists what the SAP pack recognises: each
+  of its 79 tables with its plain name, key columns and variant (ECC, S/4HANA or both), and each of its 189 links, 173
+  applied to a plan and 16 listed only. Under the list the page says what the pack does not cover. The list is made
+  from the pack's files, and a test fails when the two differ
+  ([#610](https://github.com/Krusmaster/fabric-backend/pull/610)).
 
 **Wording that says what has been tested**
 
@@ -7662,6 +7667,38 @@ Merged on 25 December, after the week below was written.
   ([#604](https://github.com/Krusmaster/fabric-backend/pull/604)).
 - A film's heading on a docs page has the level its place on the page gives it, so the headings of a page come in
   order ([#607](https://github.com/Krusmaster/fabric-backend/pull/607)).
+
+**The tools and the hosted service**
+
+- [Shared ontology](/docs/build-from-a-plan/shared-ontology) says that an ontology's graph is optional, as
+  [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph) does.
+  `verify_build` says the same behind `KRUSGRAPH_ONTOLOGY_HONEST_CHECK`: off by default; an operator turns it on. With
+  it on, an ontology with no graph item is `not checked` in place of `differs`, and a graph item matched on its name
+  alone is `not checked` in place of `verified` ([#589](https://github.com/Krusmaster/fabric-backend/pull/589)).
+- With `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` on, `verify_build` also takes a graph item for an ontology's own only by its
+  whole name: the ontology's name, or that name followed by `graph` or `graphmodel`. So `shop_ontology` does not take
+  the graph of `shop_ontology_2`. Off by default; with it off the answers are as before. How Fabric names the graph
+  item has not been read in a live workspace ([#597](https://github.com/Krusmaster/fabric-backend/pull/597)).
+- A sweep on a timer for expired sign-in records, behind `KRUSGRAPH_TOKEN_SWEEP_TIMER`: off by default; an operator
+  turns it on. With it off, expired records are deleted when a new sign-in record is written, as before.
+{{#IF CLIENT_REGISTRATION}}  The records belong to clients that sign in at `/mcp/connect` (client registration, itself off by default).
+{{/IF}}  The timer has not been run against Azure Table Storage ([#598](https://github.com/Krusmaster/fabric-backend/pull/598)).
+- `review_plan` reads the moment it stamps on its checks from one clock, once for each answer, so every check of one
+  review carries the same stamp. No answer changes ([#583](https://github.com/Krusmaster/fabric-backend/pull/583)).
+
+**The site**
+
+- Five sketches on the docs pages: three on [A worked example](/docs/concepts/worked-example) (the seven tables, names
+  first and rows second, the total that would double), one on
+  [What is an MCP server for Microsoft Fabric?](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric) and one in a
+  new section, [How it runs](/docs/hosting-and-permissions/architecture#how-it-runs), on Architecture. Each has a
+  version for a narrow screen and a description in words
+  ([#585](https://github.com/Krusmaster/fabric-backend/pull/585)).
+- Each docs page has a description of its own for search results and link previews: at most 160 characters, taken
+  from the page's first paragraph. `/llms.txt` links eleven public pages it had left out
+  ([#590](https://github.com/Krusmaster/fabric-backend/pull/590)).
+- A quotation mark in a docs page's first paragraph no longer cuts that description short
+  ([#593](https://github.com/Krusmaster/fabric-backend/pull/593)).
 
 #### 18–25 December 2026
 
