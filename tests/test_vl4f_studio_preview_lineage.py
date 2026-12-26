@@ -75,10 +75,7 @@ def _outputs(**kw):
 
 def test_the_workload_api_ignores_preview_with_the_switch_off(monkeypatch):
     monkeypatch.delenv(guided_studio.ENV, raising=False)
-    try:
-        req = _outputs(preview=True)
-    except workload_api.BadRequest:
-        pytest.skip("this request shape needs more fields")
+    req = _outputs(preview=True)                 # a BadRequest here fails the test: the request must be one the API takes
     assert "preview" not in req["outputs"][0]
     monkeypatch.setenv(guided_studio.ENV, "1")
     assert _outputs(preview=True)["outputs"][0]["preview"] is True
