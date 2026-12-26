@@ -2693,6 +2693,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "when-does-a-many-to-many-relationship-need-a-bridge-table": "/docs/answers/bridge-table-many-to-many",
                    "why-does-a-merge-give-duplicate-rows": "/docs/answers/merge-gives-duplicates",
                    "why-is-the-total-not-the-sum-of-the-rows": "/docs/answers/total-is-not-the-sum-of-the-rows",
+                   # FAQ2: the questions asked before a first try, a short address
+                   "frequently-asked-questions": "/docs/faq",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
                    **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
                        ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
