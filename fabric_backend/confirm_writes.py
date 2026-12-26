@@ -24,12 +24,17 @@ draws a random key at its first use: a token then holds only in that process, so
 is refused by another replica (the answer is confirm_needed, and a new dry run gives a token that works). The token
 and the key are never logged here, and the answers name neither the key nor anything derived from it but the token.
 
-A tool opts in through OPT_IN (its name -> the function that reads the dry run's facts and plan). Today
-create_backend and create_views; the other creating tools can be added the same way.
+A tool opts in through OPT_IN (its name -> the function that reads the dry run's facts and plan). CONFIRM1 opted in
+create_backend and create_views; round FOLLOW1 (2026-12-26) the other creating tools: create_semantic_model,
+create_report, create_ontology, create_data_agent, create_silver_notebook, create_gold_views, create_pipeline,
+create_drift_monitor and publish_catalog. What a dry run leaves out to fit one answer (a semantic model's or an
+ontology's table parts, a pipeline's notebooks) the tool hands to `unshown` during the dry run, so the plan hash covers
+what the write would send and not only what the answer shows. `unshown` does nothing outside this module's dry run.
 """
 from __future__ import annotations
 
 import base64
+import contextvars
 import hashlib
 import hmac
 import inspect
@@ -54,6 +59,12 @@ CONFIRM_NEEDED = "confirm_needed"
 MAX_NAMES = 12                 # names listed in the form; more are counted
 _ON = {"1", "true", "yes", "on"}
 _SKIP_ARGS = {"dry_run", "check", "ctx", "confirm_token", "confirmation"}
+# FOLLOW1: a tool's own confirm code of its dry run (publish_catalog's confirm over its writes, create_pipeline's
+# confirm_jobs over what runs). It is empty in the dry run and set in the write, so it is not one of "the same
+# arguments"; the code itself is in the plan hash, and the tool checks it as before.
+TOOL_SKIP_ARGS = {"publish_catalog": {"confirm"}, "create_pipeline": {"confirm_jobs"}}
+# FOLLOW1: a dry run whose answer has no dry_run field is known by this field (publish_catalog answers its cards).
+DRY_FIELD = {"publish_catalog": "products"}
 
 _now: Callable[[], float] = time.time     # tests move the clock
 _key_lock = threading.Lock()
@@ -106,10 +117,149 @@ def _views(dry: dict, args: dict) -> tuple[dict, dict]:
     return facts, plan
 
 
+# ------------------------------------------------------------------ FOLLOW1: the other creating tools ---------------
+
+def _where(args: dict) -> dict:
+    return {"workspace": str(args.get("workspace") or ""), "source": str(args.get("source") or "")}
+
+
+def _named(dry: dict, key: str, fallback: str) -> str:
+    item = dry.get(key)
+    return str(item.get("name") or fallback) if isinstance(item, dict) else fallback
+
+
+def _semantic_model(dry: dict, args: dict) -> tuple[dict, dict]:
+    s = dry.get("summary") if isinstance(dry.get("summary"), dict) else {}
+    action = "refresh" if dry.get("mode") == "refresh_only" else ("update" if dry.get("replaces") else "create")
+    counts = {k: v for k, v in (("tables", s.get("tables")),
+                                ("relationships", (s.get("relationships_active") or 0) + (s.get("relationships_inactive") or 0)
+                                 if "relationships_active" in s else None),
+                                ("measures", len(s["measures"]) if isinstance(s.get("measures"), list) else None)) if v is not None}
+    facts = {"item": str(args.get("name") or ""), "item_type": "semantic model", "action": action, **_where(args), "counts": counts}
+    plan = {"action": action, "rest": dry.get("rest"), "parts": dry.get("parts"), "omitted": dry.get("omitted"),
+            "refresh": dry.get("refresh"), "replaces": dry.get("replaces")}
+    return facts, plan
+
+
+def _report(dry: dict, args: dict) -> tuple[dict, dict]:
+    rep = dry.get("report") if isinstance(dry.get("report"), dict) else {}
+    facts = {"item": str(args.get("name") or rep.get("name") or ""), "item_type": "Power BI report", "action": "create",
+             "workspace": str(args.get("workspace") or ""), "source": "", "model": str(args.get("model") or ""),
+             "counts": {"pages": rep.get("pages", 1), "visuals": len(rep.get("visuals") or [])}}
+    plan = {"report": rep, "rest": dry.get("rest"), "parts": dry.get("parts")}   # not name_check: it holds the time of the check
+    return facts, plan
+
+
+def _ontology(dry: dict, args: dict) -> tuple[dict, dict]:
+    s = dry.get("summary") if isinstance(dry.get("summary"), dict) else {}
+    counts = {k: s[w] for k, w in (("entity types", "entity_types"), ("relationship types", "relationship_types")) if w in s}
+    facts = {"item": str(args.get("name") or ""), "item_type": "ontology", "action": "create or update", **_where(args),
+             "counts": counts}
+    plan = {"summary": s, "rest": dry.get("rest"), "parts": dry.get("parts"), "omitted": dry.get("omitted")}
+    return facts, plan
+
+
+def _data_agent(dry: dict, args: dict) -> tuple[dict, dict]:
+    agent = dry.get("agent") if isinstance(dry.get("agent"), dict) else {}
+    counts = {**_summary_counts(dry), "example queries": len(agent.get("fewshots") or [])}
+    facts = {"item": str(args.get("name") or agent.get("name") or ""), "item_type": "data agent", "action": "create or update",
+             **_where(args), "counts": counts}
+    plan = {"agent": agent, "rest": dry.get("rest"), "ontology": dry.get("ontology"), "semantic_model": dry.get("semantic_model"),
+            "layer": dry.get("layer")}
+    return facts, plan
+
+
+def _silver(dry: dict, args: dict) -> tuple[dict, dict]:
+    steps = [x for x in dry.get("steps") or [] if isinstance(x, dict)]
+    facts = {"item": _named(dry, "notebook", str(args.get("name") or "")), "item_type": "notebook", "action": "create or update",
+             **_where(args), "counts": {"silver tables": len(steps)}}
+    plan = {"notebook": dry.get("notebook"), "rest": dry.get("rest"), "steps": steps}
+    return facts, plan
+
+
+def _gold(dry: dict, args: dict) -> tuple[dict, dict]:
+    views = [x for x in dry.get("views") or [] if isinstance(x, dict)]
+    facts = {"item": _named(dry, "notebook", str(args.get("name") or "")), "item_type": "notebook", "action": "create or update",
+             **_where(args), "counts": {"gold views": len(views)}}
+    plan = {"notebook": dry.get("notebook"), "rest": dry.get("rest"),
+            "views": [{"name": v.get("name"), "sql": v.get("sql")} for v in views]}
+    return facts, plan
+
+
+def _pipeline(dry: dict, args: dict) -> tuple[dict, dict]:
+    notebooks = [x for x in dry.get("notebooks") or [] if isinstance(x, dict)]
+    pipeline = _named(dry, "pipeline", str(args.get("name") or ""))
+    jobs = dry.get("jobs") if isinstance(dry.get("jobs"), dict) else {}
+    counts = {"notebooks": len(notebooks), "data pipelines": 1}
+    if jobs.get("run_once"):
+        counts["runs"] = 1
+    if jobs.get("schedule"):
+        counts["schedules"] = 1
+    facts = {"items": [str(n.get("name")) for n in notebooks] + [pipeline], "item_type": "items (notebooks and a data pipeline)",
+             "action": "create or update", **_where(args), "counts": counts}
+    plan = {"notebooks": [{k: v for k, v in n.items() if k != "omitted"} for n in notebooks], "pipeline": dry.get("pipeline"),
+            "rest": dry.get("rest"), "jobs": {k: jobs.get(k) for k in ("run_once", "schedule", "confirm", "rest")} if jobs else None}
+    return facts, plan
+
+
+def _drift_monitor(dry: dict, args: dict) -> tuple[dict, dict]:
+    if args.get("health_model"):                       # HL1: a semantic model and a report instead; the whole dry run
+        facts = {"item": str(args.get("name") or ""), "item_type": "health model and report", "action": "create or update",
+                 **_where(args), "counts": {}}
+        return facts, {k: v for k, v in dry.items() if k not in ("note", "coverage")}
+    names = [_named(dry, "notebook", str(args.get("name") or "")), _named(dry, "pipeline", f"{args.get('name')}_nightly")]
+    counts = {"notebooks": 1, "data pipelines": 1, **({"schedules": 1} if args.get("schedule") else {})}
+    facts = {"items": names, "item_type": "items (a notebook and a data pipeline)", "action": "create or update",
+             **_where(args), "counts": counts}
+    plan = {"notebook": dry.get("notebook"), "pipeline": dry.get("pipeline"), "schedule": dry.get("schedule") if args.get("schedule") else None,
+            "alert": dry.get("alert"), "rest": dry.get("rest")}
+    return facts, plan
+
+
+def _catalog(dry: dict, args: dict) -> tuple[dict, dict]:
+    products = [x for x in dry.get("products") or [] if isinstance(x, dict)]
+    writes = dry.get("writes") or []
+    facts = {"items": [str(x.get("name")) for x in products], "item_type": "data product cards", "action": "publish",
+             **_where(args), "counts": {"data products": len(products), "writes": len(writes)}}
+    plan = {"confirm": dry.get("confirm"), "writes": writes, "diff": dry.get("diff")}
+    return facts, plan
+
+
 OPT_IN: dict[str, Callable[[dict, dict], tuple[dict, dict]]] = {
     "create_backend": _backend,
     "create_views": _views,
+    "create_semantic_model": _semantic_model,          # FOLLOW1, from here on
+    "create_report": _report,
+    "create_ontology": _ontology,
+    "create_data_agent": _data_agent,
+    "create_silver_notebook": _silver,
+    "create_gold_views": _gold,
+    "create_pipeline": _pipeline,
+    "create_drift_monitor": _drift_monitor,
+    "publish_catalog": _catalog,
 }
+
+
+# ------------------------------------------------------------------ what a dry run leaves out ---------------------------
+
+_UNSHOWN: contextvars.ContextVar = contextvars.ContextVar("krusgraph_confirm_unshown", default=None)
+
+
+def unshown(key: str, value) -> None:
+    """What the write would send but the dry run's answer may leave out to fit (FOLLOW1): kept for the plan hash of
+    this dry run. A no-op outside the dry run this module makes (switch off, a direct call, a write)."""
+    held_now = _UNSHOWN.get()
+    if held_now is not None:
+        held_now[key] = value
+
+
+def _dry_with_unshown(fn: Callable, kw: dict) -> tuple[str, dict]:
+    mark_ = _UNSHOWN.set({})
+    try:
+        text = fn(**{**kw, "dry_run": True})
+        return text, dict(_UNSHOWN.get() or {})
+    finally:
+        _UNSHOWN.reset(mark_)
 
 
 def message(tool: str, facts: dict) -> str:
@@ -120,9 +270,12 @@ def message(tool: str, facts: dict) -> str:
         names = facts["items"][:MAX_NAMES]
         more = len(facts["items"]) - len(names)
         listed = ", ".join(names) + (f" and {more} more" if more > 0 else "")
-        what = f"{facts['action']} {len(facts['items'])} {facts['item_type']} in schema {facts.get('views_schema')!r}: {listed}"
+        schema = f" in schema {facts.get('views_schema')!r}" if "views_schema" in facts else ""
+        what = f"{facts['action']} {len(facts['items'])} {facts['item_type']}{schema}: {listed}"
     else:
         what = f"{facts['action']} the {facts['item_type']} {facts.get('item')!r}"
+        if facts.get("model"):
+            what += f" on the semantic model {facts['model']!r}"
     return (f"Krusgraph {tool} will {what}, {where}" + (f" ({counts})" if counts else "") +
             ". Nothing changes in Fabric unless you confirm.")
 
@@ -140,12 +293,14 @@ def _key() -> bytes:
         return _process_key
 
 
-def normalized_args(fn: Callable, args: dict) -> str:
-    """The call's arguments as one string: defaults filled in, keys sorted; dry_run, check, ctx and the token left out."""
+def normalized_args(fn: Callable, args: dict, tool: str = "") -> str:
+    """The call's arguments as one string: defaults filled in, keys sorted; dry_run, check, ctx and the token left out,
+    and the tool's own confirm code (TOOL_SKIP_ARGS)."""
     sig = inspect.signature(fn)
     bound = {k: p.default for k, p in sig.parameters.items() if p.default is not inspect.Parameter.empty}
     bound.update(args)
-    return _canon({k: v for k, v in bound.items() if k not in _SKIP_ARGS})
+    skip = _SKIP_ARGS | TOOL_SKIP_ARGS.get(tool, set())
+    return _canon({k: v for k, v in bound.items() if k not in skip})
 
 
 def plan_hash(plan: dict) -> str:
@@ -175,6 +330,11 @@ def check_token(token: str, tool: str, args_text: str, digest: str) -> str | Non
     if expires < _now() or expires > _now() + TOKEN_SECONDS + 60:
         return "expired"
     return None
+
+
+def _digest(plan: dict, extra: dict) -> str:
+    """The plan hash, with what the dry run left out of its answer (unshown) when there is any."""
+    return plan_hash({**plan, "unshown": extra} if extra else plan)
 
 
 def _iso(t: int) -> str:
@@ -213,8 +373,13 @@ def _loads(text) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def _dry_ok(data: dict | None) -> bool:
-    return bool(data) and data.get("dry_run") is True and not data.get("error") and not data.get("kind")
+def _dry_ok(data: dict | None, tool: str = "") -> bool:
+    if not data or data.get("error") or data.get("kind"):
+        return False
+    if data.get("dry_run") is True:
+        return True
+    field = DRY_FIELD.get(tool)                       # FOLLOW1: publish_catalog's dry run has no dry_run field
+    return bool(field) and "dry_run" not in data and field in data
 
 
 def held(text) -> bool:
@@ -260,7 +425,7 @@ def wrap(tool: str, fn: Callable) -> Callable:
             dry = _loads(fn(**{**kw, "dry_run": True, "ctx": ctx}))
         except Exception:  # noqa: BLE001 - the body says what went wrong
             return None
-        if not _dry_ok(dry):
+        if not _dry_ok(dry, tool):
             return None
         facts, _plan = facts_of(dry, kw)
         return Elicit(message(tool, facts), ConfirmForm)
@@ -282,15 +447,19 @@ def wrap(tool: str, fn: Callable) -> Callable:
         if str(kw.get("check") or "").strip():
             return fn(**kw)
         if kw.get("dry_run", True):
-            text = fn(**kw)
+            if can_elicit(ctx):
+                return fn(**kw)
+            text, extra = _dry_with_unshown(fn, kw)
             dry = _loads(text)
-            if not _dry_ok(dry) or can_elicit(ctx):
+            if not _dry_ok(dry, tool):
                 return text
             facts, plan = facts_of(dry, kw)
-            tok, expires = make_token(tool, normalized_args(fn, kw), plan_hash(plan))
+            tok, expires = make_token(tool, normalized_args(fn, kw, tool), _digest(plan, extra))
             dry["confirm_token"] = tok
             dry["confirm_expires_at"] = _iso(expires)
-            dry["confirm"] = (f"Show the user what would be created ({message(tool, facts)}) On their yes, call {tool} "
+            # FOLLOW1: publish_catalog's dry run has a confirm of its own (the hash of its writes); the sentence goes
+            # next to it instead of over it.
+            dry["confirm" if "confirm" not in dry else "confirm_step"] = (f"Show the user what would be created ({message(tool, facts)}) On their yes, call {tool} "
                               f"again with the same arguments, dry_run=false and this confirm_token. It holds for "
                               f"{TOKEN_SECONDS // 60} minutes and for these arguments only.")
             return json.dumps(dry, indent=2, default=str)
@@ -301,16 +470,16 @@ def wrap(tool: str, fn: Callable) -> Callable:
                 return fn(**kw)
             action = outcome.action if not isinstance(outcome, AcceptedElicitation) else "accept without confirm"
             dry = _loads(fn(**{**kw, "dry_run": True}))
-            facts = facts_of(dry, kw)[0] if _dry_ok(dry) else {"workspace": str(kw.get("workspace") or "")}
+            facts = facts_of(dry, kw)[0] if _dry_ok(dry, tool) else {"workspace": str(kw.get("workspace") or "")}
             return held_answer(NOT_CONFIRMED, facts, answer=action,
                                message="Nothing was created or changed in Fabric: the user did not confirm.",
                                hint=f"Ask the user what to change, or call {tool} again with dry_run=false when they want it.")
-        text = fn(**{**kw, "dry_run": True})
+        text, extra = _dry_with_unshown(fn, kw)
         dry = _loads(text)
-        if not _dry_ok(dry):
+        if not _dry_ok(dry, tool):
             return text                                    # the dry run's own refusal or error stands
         facts, plan = facts_of(dry, kw)
-        reason = check_token(token, tool, normalized_args(fn, kw), plan_hash(plan))
+        reason = check_token(token, tool, normalized_args(fn, kw, tool), _digest(plan, extra))
         if reason is None:
             return fn(**kw)
         words = {"missing": "no confirm_token was given",

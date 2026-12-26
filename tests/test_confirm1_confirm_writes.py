@@ -92,7 +92,8 @@ def test_off_gives_the_function_back_unchanged(monkeypatch):
     assert cw.held(json.dumps({"kind": "confirm_needed", "dry_run": False})) is False
     monkeypatch.setenv(cw.SWITCH, "1")
     assert cw.opt_in("create_backend", fn) is not fn
-    assert cw.opt_in("create_report", fn) is fn                          # not opted in yet: as before
+    assert cw.opt_in("plan_backend", fn) is fn                           # not a creating tool: as before (FOLLOW1 opted
+    #                                                                      create_report in, so a tool outside OPT_IN stands here)
 
 
 def test_off_the_server_lists_no_confirm_token():
@@ -108,16 +109,18 @@ def test_on_the_server_lists_confirm_token_and_nothing_else_new():
     code = ("import asyncio, json\nfrom fabric_backend import server\n"
             "t = {x.name: x for x in asyncio.run(server._list_every_tool())}\n"
             "print(json.dumps({n: {'props': list(t[n].input_schema['properties']), 'desc': t[n].description, "
-            "'title': t[n].title} for n in ('create_backend', 'create_views', 'create_report')}))\n")
+            "'title': t[n].title} for n in t}))\n")
     env = {**os.environ, cw.SWITCH: "1"}
     on = json.loads(subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True,
                                    cwd=ROOT).stdout.strip().splitlines()[-1])
     from fabric_backend import server
     off = {x.name: x for x in asyncio.run(server._list_every_tool())}
-    for n in ("create_backend", "create_views"):
+    for n in cw.OPT_IN:                                                   # FOLLOW1: every opted-in tool, not two
         assert on[n]["props"] == list(off[n].input_schema["properties"]) + ["confirm_token"]
         assert on[n]["desc"] == off[n].description and on[n]["title"] == off[n].title
-    assert on["create_report"]["props"] == list(off["create_report"].input_schema["properties"])
+    for n in set(off) - set(cw.OPT_IN):                                   # and every other tool exactly as before
+        assert on[n]["props"] == list(off[n].input_schema["properties"]), n
+        assert on[n]["desc"] == off[n].description and on[n]["title"] == off[n].title, n
 
 
 # ------------------------------------------------------------------ on, elicitation -----------------------------------
