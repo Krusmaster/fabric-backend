@@ -1,7 +1,7 @@
 # Confirmed writes (`KRUSGRAPH_CONFIRM_WRITES`)
 
-2026-12-26, round CONFIRM1. An operator switch, off by default. Off, the tools, the tool listing and every answer are
-as before.
+2026-12-26, round CONFIRM1; extended the same day in round FOLLOW1 to the other creating tools. An operator switch, off
+by default. Off, the tools, the tool listing and every answer are as before.
 
 ## Why
 
@@ -10,12 +10,13 @@ second call to a dry run the user has seen: a model can call `dry_run=false` str
 sees what will be created (the item names, the workspace and the counts from the dry run) before anything changes in
 Fabric, and says yes to it.
 
-Today two tools take part: `create_backend` and `create_views`. The others answer as before (see
-[Later](#later)).
+Eleven tools take part: `create_backend` and `create_views` (CONFIRM1), and since FOLLOW1 `create_semantic_model`,
+`create_report`, `create_ontology`, `create_data_agent`, `create_silver_notebook`, `create_gold_views`,
+`create_pipeline`, `create_drift_monitor` and `publish_catalog` (see [The tools](#the-tools)).
 
 ## How it works
 
-With `KRUSGRAPH_CONFIRM_WRITES=1` on the server, a call of `create_backend` or `create_views` with `dry_run=false`
+With `KRUSGRAPH_CONFIRM_WRITES=1` on the server, a call of one of these tools with `dry_run=false`
 goes one of two ways, chosen per call by what the client declared when it connected.
 
 ### A client with elicitation
@@ -43,11 +44,13 @@ version 2025-11-25, and an `InputRequiredResult` round from 2026-07-28 on. A dry
 The dry run's answer carries three more fields:
 
 - `confirm_token`: an HMAC-SHA256 over the tool's name, the call's arguments (defaults filled in, keys sorted;
-  `dry_run`, `check` and the token itself left out) and a hash of the dry run's plan (for `create_backend` the API
-  definition and the REST call it would make, for `create_views` the views' SQL), with an expiry;
+  `dry_run`, `check` and the token itself left out) and a hash of the dry run's plan (what the write would send; per
+  tool in [The tools](#the-tools)), with an expiry;
 - `confirm_expires_at`: when the token stops holding, 15 minutes after the dry run (UTC);
 - `confirm`: a sentence for the model: show the user what would be created, and on their yes call again with the same
-  arguments, `dry_run=false` and this token.
+  arguments, `dry_run=false` and this token. `publish_catalog`'s dry run already has a `confirm` of its own (the hash of
+  its writes, which its write needs as before), so there the sentence is in `confirm_step` and `confirm` stays the
+  tool's.
 
 `dry_run=false` then needs that token in `confirm_token`. The server works out the dry run again and checks the token
 against it. When the token is missing, has expired, or does not match (other arguments, another tool, or a plan that
@@ -62,7 +65,7 @@ it: a model can pass the token on without asking. The form above is the way that
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KRUSGRAPH_CONFIRM_WRITES` | `0` | The switch: `1`, `true`, `yes` or `on` turns confirmed writes on for `create_backend` and `create_views` |
+| `KRUSGRAPH_CONFIRM_WRITES` | `0` | The switch: `1`, `true`, `yes` or `on` turns confirmed writes on for the eleven tools above |
 | `KRUSGRAPH_CONFIRM_KEY` | unset | The key of the token's HMAC: a secret (an app setting, or a Key Vault reference), never in a repository. Use a long random value, for example 32 random bytes in hex |
 
 Without `KRUSGRAPH_CONFIRM_KEY` each server process draws a random key the first time it makes or checks a token.
@@ -82,21 +85,49 @@ change does not touch the deployment files. Until then the hosted server answers
 
 - With the switch off: nothing. `tests/test_golden.py` holds the listing and the answers byte for byte.
 - With the switch on: the dry run itself, the other tools, the read-only address `/mcp/read` (it lists no creating
-  tool), the local stdio server, and the Fabric workload's editor (its build route calls the engine directly, not
-  these tools).
+  tool), the local stdio server, and the Fabric workload's editor. The editor has its own review and Create: its build
+  route calls the engine (`create_backend`) or the module's functions of the other tools, and FOLLOW1 registers the
+  confirmed form only as the MCP tool, so the module's functions stay as they were.
 - A call with `check` set (how a started create went) reads only and is not asked about.
 - An answer `not_confirmed` or `confirm_needed` is counted as a dry run in the usage and activity records, since nothing
   was written.
 
-## Later
+## The tools
 
-Each creating tool opts in with one entry in `confirm_writes.OPT_IN` (the function that reads the names and counts
-and the plan from that tool's dry run) and the `opt_in` call where `server.py` registers it. Not yet opted in:
-`create_semantic_model`, `create_report`, `create_ontology`, `create_data_agent`, `create_silver_notebook`,
-`create_gold_views`, `create_pipeline`, `create_drift_monitor` and `publish_catalog`.
+Each creating tool opts in with one entry in `confirm_writes.OPT_IN` (the function that reads the names and counts and
+the plan from that tool's dry run) and `confirm=True` where `server.py` registers it (CONFIRM1's two tools use the
+`opt_in` call there). The form and `would_create` show the names, the workspace and the counts below; the hash covers
+the plan column.
+
+| Tool | Form and `would_create` | Plan hash |
+|---|---|---|
+| `create_backend` | the API's name; create or update; tables, relationships | the API definition, the REST call, what changes |
+| `create_views` | the views' names and schema; views | the schema and each view's SQL |
+| `create_semantic_model` | the model's name; create, update or refresh; tables, relationships, measures | the REST call, every definition part, the refresh and what an update replaces |
+| `create_report` | the report's name and its semantic model; pages, visuals | the visuals, the REST call and the PBIR parts |
+| `create_ontology` | the ontology's name; entity types, relationship types | the summary, the REST call and every definition part |
+| `create_data_agent` | the agent's name; tables, relationships, example queries | the agent's instructions, data source, tables, examples, topics and templates, the REST calls, the ontology or semantic model it adds |
+| `create_silver_notebook` | the notebook's name; silver tables | the notebook, the REST call and the steps |
+| `create_gold_views` | the notebook's name; gold views | the notebook, the REST call and each view's SQL |
+| `create_pipeline` | the notebooks' and the pipeline's names; notebooks, data pipelines, runs and schedules when asked | every notebook's text, the pipeline definition, the REST calls and the jobs with their `confirm` |
+| `create_drift_monitor` | the notebook's and the pipeline's names; notebooks, data pipelines, schedules when asked | the notebook, the pipeline, the schedule when asked, the alert and the REST calls; with `health_model=true` the whole dry run but its note |
+| `publish_catalog` | the data products' names; data products, writes | its own `confirm`, the writes and the diff |
+
+What a dry run leaves out to fit one answer (a semantic model's or an ontology's table parts, a pipeline's notebooks
+past the answer's size, a gold or drift monitor notebook that `_bounded` would shorten) the tool hands to
+`confirm_writes.unshown` during the dry run, so the hash covers what the write would send, not only what the answer
+shows. `create_report`'s `name_check.checked_at` (the time of the check) is not in the hash.
+
+Two tools have a confirm code of their own: `publish_catalog`'s `confirm` (over its writes) and `create_pipeline`'s
+`confirm_jobs` (over what runs and when). Each is empty in the dry run and set in the write, so it is not one of the
+token's arguments; the code is in the plan hash and the tool still checks it as before. A valid token never replaces
+it: `publish_catalog` still needs its `confirm` and a workspace on its allow list, `create_pipeline` still needs
+`confirm_jobs` for Run once or Schedule.
 
 ## Not tried live
 
 Unit-tested only, with the python-sdk's in-process client in both protocol forms and the recorded Fabric doubles of
-`tests/golden_support.py`. Not run against Fabric, and not tried from an MCP client that shows elicitation
+`tests/golden_support.py` (`tests/test_confirm1_confirm_writes.py`, and for the nine tools of FOLLOW1
+`tests/test_follow1_confirm_progress.py`). The recorded shop has no catalog writes, so `publish_catalog` is tested up to
+its own guard. Not run against Fabric, and not tried from an MCP client that shows elicitation
 forms ([LIVE-TEST.md](LIVE-TEST.md)).

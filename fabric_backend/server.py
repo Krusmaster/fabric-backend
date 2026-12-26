@@ -856,8 +856,11 @@ def _titled_tool(register):
     KRUSGRAPH_READ_ONLY and KRUSGRAPH_NO_ROW_VALUES) is not registered; with both off nothing changes. n205: the title
     ends in "(experimental)" when tool_status.experimental() says so (tool_status.titled); the name never changes.
     MCPERR1: the registered form goes through tool_result.registered (progress with KRUSGRAPH_PROGRESS=1 and a
-    progressToken); isError is set on the finished result (tool_result.serve, below)."""
-    def tool(*args, title: str | None = None, annotations: ToolAnnotations | None = None, **kwargs):
+    progressToken); isError is set on the finished result (tool_result.serve, below).
+    FOLLOW1: confirm=True opts a creating tool into confirmed writes (confirm_writes.opt_in; KRUSGRAPH_CONFIRM_WRITES=1).
+    Only the MCP tool asks; the module's function stays the tool as before, so the Fabric workload's editor, which calls
+    it with its own review and Create, is unchanged. Off, opt_in gives fn back and both are the same object."""
+    def tool(*args, title: str | None = None, annotations: ToolAnnotations | None = None, confirm: bool = False, **kwargs):
         def wrap(fn):
             nonlocal title, annotations
             name = kwargs.get("name") or fn.__name__
@@ -867,15 +870,17 @@ def _titled_tool(register):
             guarded = _switches.guard(_instrumented(fn, name), name, annotations)
             if not _switches.register(name, annotations):
                 return guarded
+            asked = _confirm_writes.opt_in(name, fn) if confirm else fn
+            served = guarded if asked is fn else _switches.guard(_instrumented(asked, name), name, annotations)
             extra = _mcp_apps.registration(name)                # n137: structuredContent for the cards, flag on only
             if extra:
-                shown = guarded                                 # DIR1: mcp_apps.structured makes it neutral and bounded
+                shown = served                                  # DIR1: mcp_apps.structured makes it neutral and bounded
                 if name in _mcp_apps_build.ACTION_TOOLS:        # n169: the Builder's and the Thinker's buttons
-                    shown = _mcp_apps_build.with_actions(name, guarded, _item_names, _workspace_id_ctx)
+                    shown = _mcp_apps_build.with_actions(name, served, _item_names, _workspace_id_ctx)
                 kw = {**kwargs, **extra}
                 register(*args, title=title, annotations=annotations, **kw)(_tool_result.registered(_mcp_apps.structured(shown, name)))
                 return guarded                                  # the module's function still answers text
-            register(*args, title=title, annotations=annotations, **kwargs)(_tool_result.registered(_directory_bounded(guarded)))
+            register(*args, title=title, annotations=annotations, **kwargs)(_tool_result.registered(_directory_bounded(served)))
             return guarded
         return wrap
     return tool
@@ -3057,7 +3062,7 @@ def ontology_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Ontology
     return _bounded(out, MAX_RESULT_CHARS)                 # may still cut the binding lists, and says so under `truncated`
 
 
-@mcp.tool(title="Create or update a Fabric IQ ontology from the plan (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update a Fabric IQ ontology from the plan (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("ontology")
 def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.OntologyName, schema: _p.Schema = "dbo", keys: _p.Keys = None,
@@ -3077,6 +3082,7 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
         return shared
     began = time.monotonic()
     p, args = _ontology_inputs(workspace, source, schema, keys, confirmed, ctx)
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
     lay = _layers(args, silver_schema, "", pipeline, ctx, need=_combines(p, tables), which=("silver",))   # WB2 (#54)
@@ -3090,6 +3096,7 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
     shared = shared_customer_spec(p, _shared_gold_schema())                        # MLC2: the accepted links' Customer
     parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=shared, **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
@@ -3110,6 +3117,7 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
         if gate:                                                   # n229
             out = {"gate": gate, **out}
         out["parts"] = parts
+        _confirm_writes.unshown("parts", parts)                    # FOLLOW1: every part, also those left out below
         text = json.dumps(out, indent=2)
         if len(text) > MAX_RESULT_CHARS:
             out["omitted"] = sorted(k for k in parts if k.startswith(("entities/", "tables/")))
@@ -4319,6 +4327,7 @@ def _create_status(tool: str, workspace: str, name: str, check: str, ctx) -> str
 
 
 def _finish_create(out: dict, result: dict, scope: str, where: str, tool: str | None = None, name: str | None = None) -> str:
+    _tool_result.create_step(_tool_result.ANSWERED)          # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     out["result"] = {k: v for k, v in result.items() if k != "body"}
     if result.get("status") != "Succeeded":
         consent = _consent(result, scope, where)
@@ -4583,7 +4592,7 @@ def _silver_there(workspace: str, source: str, summary: dict, ctx) -> bool | Non
         return None
 
 
-@mcp.tool(title="Create or update a Power BI semantic model (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update a Power BI semantic model (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("semantic_model")
 def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.ModelName, schema: _p.Schema = "dbo", keys: _p.Keys = None,
@@ -4710,6 +4719,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
             views, why = _dl_views(workspace, source, schema, source_info, info, ctx)
             out["direct_lake"] = _direct_lake.check(draft["parts"], views=views, rows=_direct_lake.rows_of(p), views_not_read=why)
         out["parts"] = draft["parts"]
+        _confirm_writes.unshown("parts", draft["parts"])           # FOLLOW1: every part, also those left out below
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)
         if len(text) > MAX_RESULT_CHARS:
@@ -4718,7 +4728,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
             text = json.dumps(out, indent=2)
         return text
     if refresh and replaces and replaces.get("id"):                # n229: the model exists: one refresh, nothing else is written
+        _tool_result.create_step(_tool_result.SENDING)             # FOLLOW1: the refresh goes to Fabric
         out["refresh"] = _refresh_once(_out_ws(info["workspace_id"]), replaces["id"], ctx)
+        _tool_result.create_step(_tool_result.ANSWERED)
         out["result"] = {"status": "Succeeded", "id": replaces["id"], "mode": "refreshed_only",
                          "said": "The model's definition was not sent again; only the refresh was asked for."}
         return json.dumps(out, indent=2, default=str)
@@ -4786,7 +4798,7 @@ def _fresh_model_definition(workspace_id: str, model_id: str, headers: dict, giv
         except RuntimeError as e:                     # a long-running getDefinition that ended Failed
             reason = _propose_error_text(e)            # SEC3: without values, hosts or logins
     raise _ModelNotReadable(len(pauses) + 1, reason)
-@mcp.tool(title="Create a Power BI report on a semantic model (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create a Power BI report on a semantic model (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("report")
 def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.ReportName, empty_page: _p.EmptyPage = False,
@@ -4855,6 +4867,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
                                            "creates the report with one blank page without reading the model."}, indent=2)
             raise
         drawn = _report.definition_parts(tmdl, model_item["id"], model_name=model_item["displayName"])
+        _tool_result.create_step(_tool_result.PLAN_READ)     # FOLLOW1: the model's definition is read
         if not drawn["visuals"]:
             drawn = {**drawn, "why_empty": "The model has no count, quantity or amount measure that can be drawn (see left_out), so "
                                            "the page is left blank."}
@@ -4874,6 +4887,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
         if drawn:
             report_out["why_empty"] = drawn["why_empty"]
         rest_body, spec = body, _report.SPEC
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if drawn and drawn["left_out"]:
         report_out["left_out"] = [{"measure": f"{m['table']}[{m['measure']}]", "why": m["why"]} for m in drawn["left_out"]]
     if drawn and drawn.get("not_drawn"):                               # n151: a visual or a card the page goes without, and why
@@ -4897,6 +4911,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
     taken = _taken("create")                                        # n220: again right before the create
     if taken:
         return taken
+    _tool_result.create_step(_tool_result.SENDING)                  # FOLLOW1
     with _answer_by(began + CREATE_ANSWER_SECONDS):                 # n227: the answer comes before the host stops waiting
         result = _report.create(body, workspace_id, token_provider=lambda: auth.fabric(ctx))
     if _report.name_in_use(result):                                 # taken between the check and the create
@@ -5006,7 +5021,7 @@ _DATA_AGENT_REUSE = ("Krusgraph checks the joins once, with evidence and your ap
                      "your approval to write them.")
 
 
-@mcp.tool(title="Create or update a Fabric data agent from the plan (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update a Fabric data agent from the plan (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("data_agent")
 def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.AgentName, schema: _p.Schema = "dbo", keys: _p.Keys = None,
@@ -5029,6 +5044,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     replaced; nothing is deleted. Errors: {error, kind, hint}."""
     from . import privacy as _privacy
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema                                   # n175: the name the metadata returns
     counted, counted_at = None, ""
     if validate:                                                       # n130: only joins counted here are called safe
@@ -5134,9 +5150,11 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
             out["test_questions"] = _agent_tests.questions(checked, _evidence.validate(checked, execute))
         finally:
             getattr(execute, "close", lambda: None)()
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if dry_run:
         return json.dumps(out, indent=2)
     headers = _headers(ctx)
+    _tool_result.create_step(_tool_result.SENDING)
     try:
         result = _data_agent.apply(spec, _out_ws(info["workspace_id"]), headers, publish=publish)   # n221: the build's workspace
     except _data_agent.RestError as e:
@@ -5535,7 +5553,7 @@ def silver_notebook_draft(workspace: _p.Workspace, source: _p.Source, schema: _p
     return json.dumps(_silver_answer(p, info, spec, f"silver_{_multi_schema.slug(schema)}"), indent=2)
 
 
-@mcp.tool(title="Create or update the silver-tables notebook in Fabric (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update the silver-tables notebook in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 def create_silver_notebook(workspace: _p.Workspace, source: _p.Source, name: _p.SilverName, schema: _p.Schema = "dbo", silver_schema: _p.SilverSchema = "silver",
                            order_by: _p.OrderBy = None, keys: _p.Keys = None,
@@ -5553,17 +5571,20 @@ def create_silver_notebook(workspace: _p.Workspace, source: _p.Source, name: _p.
                                      target_lakehouse)
     if refusal:
         return refusal
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     out = _silver_answer(p, info, spec, name, "create_silver_notebook")
     out["dry_run"] = dry_run
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
                    "spec": NOTEBOOK_SPEC}
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if dry_run:
         return json.dumps(out, indent=2)
     from . import silver as _silver_mod
     body = _notebook.envelope(name, _silver_mod.notebook_source(spec), f"Silver tables for {(info.get('read_from') or {}).get('item_name') or info['item_name']}.{schema}, generated by Krusgraph from the plan")
     out.get("notebook", {}).pop("content", None)                                  # sent to Fabric; the answer keeps the steps
+    _tool_result.create_step(_tool_result.SENDING)
     result = create_item_with_definition("notebooks", "Notebook", body, info["workspace_id"], token_provider=lambda: auth.fabric(ctx))
     return _finish_create(out, result, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
 
@@ -5761,7 +5782,7 @@ def gold_views_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Sche
     return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), MAX_RESULT_CHARS)
 
 
-@mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldName, schema: _p.Schema = "dbo", silver_schema: _p.SilverSchema = "silver", gold_schema: _p.GoldSchema = "gold",
                       keys: _p.Keys = None, confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None,
@@ -5778,6 +5799,7 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
                                    target_lakehouse, gold_lakehouse)
     if refusal:
         return refusal
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     out = _gold_answer(p, info, spec, name, "create_gold_views")
     out["dry_run"] = dry_run
     if spec.get("shared_customer"):                                # MLC2
@@ -5789,10 +5811,13 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
                    "spec": NOTEBOOK_SPEC}
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if dry_run:
+        _confirm_writes.unshown("gold", {"notebook": out.get("notebook"), "views": out.get("views")})   # FOLLOW1: before _bounded
         return _bounded(out, MAX_RESULT_CHARS)
     body = _notebook.envelope(name, _gold_mod.notebook_source(spec), gold_description(info, schema, spec["gold_schema"]))
     out.get("notebook", {}).pop("content", None)
+    _tool_result.create_step(_tool_result.SENDING)
     result = create_item_with_definition("notebooks", "Notebook", body, info["workspace_id"], token_provider=lambda: auth.fabric(ctx))
     return _finish_create(out, result, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
 
@@ -5919,7 +5944,7 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
     return _bounded(out, MAX_RESULT_CHARS)
 
 
-@mcp.tool(title="Create or update the nightly drift monitor in Fabric (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update the nightly drift monitor in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("drift_monitor")
 def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.MonitorName, schema: _p.Schema = "dbo", at: _p.At = "02:00",
@@ -5947,6 +5972,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     out = _monitor_answer(p, src, name, at, time_zone, library_ref, "create_drift_monitor", alert=alert)
     guard, refused = _alert_guard(alert, ctx)                        # SEC4c: KRUSGRAPH_ALERT_GUARD, off by default
     out["alert"].update(guard)
@@ -5961,7 +5987,9 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     out["spec"] = ("microsoft/fabric-rest-api-specs a96c37a: notebook/swagger.json Items_CreateNotebook; dataPipeline/swagger.json "
                    "Items_CreateDataPipeline, Items_UpdateDataPipelineDefinition, BackgroundJobs_ScheduleExecute (at most 20 schedules per "
                    "pipeline); common/job_scheduling.json DailyScheduleConfig; read 26 October 2026")
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if dry_run:
+        _confirm_writes.unshown("monitor", {"notebook": out.get("notebook"), "pipeline": out.get("pipeline")})   # FOLLOW1
         return _bounded(out, MAX_RESULT_CHARS)
     if refused:                                                      # SEC4c: an address outside the organisation
         return json.dumps(refused, indent=2)
@@ -5972,6 +6000,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     token = lambda: auth.fabric(ctx)  # noqa: E731
     out["notebook"].pop("content", None)
     out["result"] = {}
+    _tool_result.create_step(_tool_result.SENDING)           # FOLLOW1
     nb = create_item_with_definition("notebooks", "Notebook", _notebook.envelope(name, _notebook.fabric_source(
         _monitor.notebook_cells(src, library_ref), _notebook.notebook_metadata(ws, src["item_id"], src["item_name"])),
         described), ws, token_provider=token)
@@ -6020,6 +6049,7 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
             body = r.json() if getattr(r, "text", "") else {}
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "created", "id": (body or {}).get("id")}
     out["result"]["status"] = "Succeeded"
+    _tool_result.create_step(_tool_result.ANSWERED)          # FOLLOW1
     return json.dumps(out, indent=2, default=str)
 
 
@@ -6191,7 +6221,7 @@ def _pipeline_content(build: dict, ids: dict, workspace_id: str) -> dict:
     return _pipeline.pipeline_content(*build["names"], build["label"], ids=ids, workspace_id=workspace_id)
 
 
-@mcp.tool(title="Create or update the silver, gold and check pipeline in Fabric (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Create or update the silver, gold and check pipeline in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 @_lifecycle("pipeline")
 def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.PipelineName, schema: _p.Schema = "dbo",
@@ -6228,6 +6258,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
     refusal = refusal or _schemas_only(ginfo or info)
     if refusal:
         return refusal
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     check_tables(p.schema, tables)
     build = _pipeline_build(p, info, schema, silver_schema, gold_schema, tables, show_personal_data, name, silver_name, gold_name,
                             spec, gold_info=ginfo)
@@ -6292,6 +6323,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
         missing = _execute_missing(ctx, name, ws)
         if missing:
             out["jobs"]["permission"] = missing
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     # the Model editor (PIPELINE_JOBS set by workload_api) confirms in its own review: the ticked choices and Create
     if (run_once or spec) and not dry_run and PIPELINE_JOBS.get() is None and str(confirm_jobs or "").strip() != out["jobs"]["confirm"]:
         return json.dumps({"error": "Run once and Schedule start only after a dry run that shows them and the person's "
@@ -6306,6 +6338,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
                                                                                       "scheduling it (dry run first)."}]},
                           indent=2)
     if dry_run:
+        _confirm_writes.unshown("notebooks", {n["name"]: n.get("content") for n in out["notebooks"]})   # FOLLOW1: before omitted
         _keep_texts(out["notebooks"])                                  # LC1: only while the caretaker asks
         # n200: the largest notebook first (the check, with its health step), so the others still show when they fit
         for n in sorted(out["notebooks"], key=lambda n: -len(n.get("content", ""))):
@@ -6318,6 +6351,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
         n.pop("content", None)                                     # sent to Fabric; the answer keeps the names and steps
     out["result"] = {}
     ids = {}
+    _tool_result.create_step(_tool_result.SENDING)           # FOLLOW1
     for n in build["notebooks"]:
         r = create_item_with_definition("notebooks", "Notebook", _notebook.envelope(n["name"], n["content"], n["description"]), ws,
                                         token_provider=token)
@@ -6365,6 +6399,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
                         "hint": first["hint"], "admin": first["admin"], "next_steps": first["next_steps"]})
             if first.get("alternative"):
                 out["alternative"] = first["alternative"]
+    _tool_result.create_step(_tool_result.ANSWERED)          # FOLLOW1
     return json.dumps(out, indent=2, default=str)
 
 
@@ -7724,7 +7759,7 @@ def query_graphql(workspace: _p.Workspace, api: _p.Api, query: _p.Query = "", va
     return _bounded(body, MAX_RESULT_CHARS)
 
 
-@mcp.tool(title="Publish data products to the OneLake catalog (dry run by default)", annotations=WRITE)
+@mcp.tool(title="Publish data products to the OneLake catalog (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1
 @safe
 def publish_catalog(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", items: _p.CatalogItems = None,
                     owner: _p.CatalogOwner = None, check_rows: _p.CatalogCheckRows = True, dry_run: _p.DryRun = True,
@@ -7747,6 +7782,7 @@ def publish_catalog(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
             getattr(execute, "close", lambda: None)()
     else:
         p, _, _ = _plan(workspace, source, schema, None, None, ctx)
+    _tool_result.create_step(_tool_result.PLAN_READ)         # FOLLOW1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema
     headers = _headers(ctx)
     ws = _workspace_id(workspace, headers)
@@ -7762,13 +7798,18 @@ def publish_catalog(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
     out = _cp.prepare(p, schema, ws, chosen, source=item.get("displayName") or source, validation=validation,
                       checked_on=_date.today().isoformat() if validation else None, owners=owners,
                       tenant_tags=tenant, tags_readable=readable, workspace_tags=on_items)
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if dry_run:
         out = _cp.for_chat(out)
         out["note"] = ("A dry run: nothing was written. Check the diff; to write as you, call again with dry_run=false and "
                        "this confirm. The handover files are for the people named in them; domain_draft gives the contracts.")
         return _bounded(out, MAX_RESULT_CHARS)
     try:
+        if _tool_result.active():                            # FOLLOW1: "sending" only once the guard lets the writes go
+            _cw.check_write(ws, out["writes"], confirm)
+            _tool_result.create_step(_tool_result.SENDING)
         done = _cp.apply(out, ws, confirm, _io.sender(headers))
+        _tool_result.create_step(_tool_result.ANSWERED)
     except _cw.NotAllowed as e:
         return json.dumps({"error": str(e), "kind": "not_allowed", "hint": "Nothing was written. The dry run's diff and "
                            "handover files stay yours to use."}, indent=2)
