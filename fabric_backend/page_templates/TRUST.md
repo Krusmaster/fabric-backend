@@ -7,8 +7,9 @@ shows it.
 
 **{{PRODUCT}} holds no certification.** There is no ISO 27001 certificate, no SOC 2 report and no penetration test yet.
 Nothing on this page claims a certification, an audit or a partnership with Microsoft or anyone else. {{PRODUCT}} is
-published by Kruse Consulting AB, Sweden, run by one person, and open source under the MIT licence: everything below
-can be checked in the code.
+published by Kruse Consulting AB, Sweden, run by one person, and its code is public, source-available under the Business Source License 1.1
+(versions up to and including 24 December 2026 stay MIT; [in plain words]({{GITHUB}}/blob/main/docs/LICENSING.md)):
+everything below can be checked in the code.
 
 ## In short
 
