@@ -11,11 +11,7 @@ WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
 GITHUB_DEFAULT = 360   # minutes; a job without timeout-minutes runs this long before GitHub cancels it
 
 # "<workflow file>:<job id>" -> why the job has no timeout-minutes.
-EXEMPT: dict[str, str] = {
-    # tests/test_wp1_workload_package_ci.py::test_this_round_does_not_change_deploy fails a branch that changes both
-    # workload-package.yml and deploy.yml, and CITIME1 changes the former. This is the job that stood still for 224 minutes.
-    "deploy.yml:gate": "deploy.yml could not change in the same pull request as workload-package.yml; it needs its own",
-}
+EXEMPT: dict[str, str] = {}
 
 
 def _jobs():
