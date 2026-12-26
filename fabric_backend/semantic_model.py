@@ -43,6 +43,7 @@ import re
 import uuid
 
 from . import multi_schema as _multi
+from . import rule_ids as _rule_ids
 from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, _words
 
@@ -1224,7 +1225,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         readme.append(f"- `{t}` has a composite key ({'+'.join(plan.keys[t][0])}): no `isKey` column and nothing can relate to it one-to-many "
                       "until the lakehouse has a combined key column (a gold view); Direct Lake allows no calculated column for it.")
     readme += ["", "## Uncertain, written down rather than guessed", "",
-               "- Key uniqueness: `isKey` is set from the plan's inferred keys (rules K0–K5). Power BI refuses a one-side column with "
+               f"- Key uniqueness: `isKey` is set from the plan's inferred keys (rules {_rule_ids.span('K')}). Power BI refuses a one-side column with "
                "duplicates when the model is framed; `validate_plan` counts duplicates before that.",
                f"- `schemaName`: {'written for every partition' if with_schema else 'omitted because a lakehouse without schemas exposes dbo without one'} "
                "(docs: direct-lake-power-bi-desktop.md; the REST property `defaultSchema` tells the two kinds of lakehouse apart). "

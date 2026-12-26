@@ -368,7 +368,7 @@ description. That is useful and must not be mistaken for a counted fact, least o
 |---|---|
 | **In the answer** | Everything Krusgraph returns carries its rule and evidence state. The guidance asks the agent to mark its own additions in its reply: "Claude's reading, not checked by Krusgraph: …". Krusgraph cannot enforce an agent's prose; it can make its own part unmistakable (cards show only Krusgraph's content, under "From Krusgraph's rules and counts") |
 | **In the arguments** | Today `confirmed` and `keys` carry "a person confirmed this", and the instructions say `confirmed` "is not an approval flag". New: each entry takes `proposed_by`: `person` or `agent` (with the client's name). An agent that passes its own idea says `agent` |
-| **In the record** | `review.json` and the audit log keep three sources apart: `rule` (K0 to K5, R0 to R5, pack, O1…), `person`, `agent`. An agent-proposed item shows as "Proposed by Claude, not by a Krusgraph rule; counted: holds / fails / not counted" |
+| **In the record** | `review.json` and the audit log keep three sources apart: `rule` (K0 to K6, R0 to R6, pack, O1…), `person`, `agent`. An agent-proposed item shows as "Proposed by Claude, not by a Krusgraph rule; counted: holds / fails / not counted" |
 | **In the rule book** | A decision counts toward an organisation rule only when a signed-in person accepted it in the editor or confirmed it in the chat through the approval record (part 2). An agent's proposal alone never becomes a rule |
 | **In Krusgraph for Fabric** | There is no agent. The item shows the three sources when a review file made in the chat is opened in it |
 

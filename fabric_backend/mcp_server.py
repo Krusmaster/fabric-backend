@@ -61,6 +61,7 @@ from .platforms import local as _local, databricks as _databricks, snowflake as 
 from .dialects import TSQL as _TSQL, of as _dialect_of
 from . import evidence as _evidence, semantic_model as _semantic_model, paths as _paths, dictionary as _dictionary
 from . import dbt as _dbt, graphs as _graphs, views as _views, compact as _compact
+from . import rule_ids as _rule_ids                     # RULES2: rule ranges read from infer.RULES
 from . import switches as _switches                     # n123: both off unless the operator sets them
 
 try:
@@ -75,7 +76,7 @@ INSTRUCTIONS = (
     "Tables in one source behind this local server: a Fabric SQL analytics endpoint, warehouse or SQL database, or a SQL "
     "Server (FABRIC_ODBC), or Databricks Unity Catalog (KRUSGRAPH_PLATFORM=databricks, Draft only), or a Snowflake "
     "database (KRUSGRAPH_PLATFORM=snowflake, Draft only). plan_backend gives the "
-    "keys and relationships with the rule behind each (K0-K5, R0-R5); validate_plan checks them against the rows; "
+    "keys and relationships with the rule behind each (" + _rule_ids.every("-") + "); validate_plan checks them against the rows; "
     "review_plan keeps the plan, the decisions and the checks as a file to read back later. The "
     "databricks_* tools draft informational constraints, a Lakeflow pipeline, metric views and a bundle from the same "
     "plan; create_databricks_constraints and create_databricks_pipeline are dry runs by default. A tool that does not "

@@ -12,7 +12,7 @@
     "scope": {"enum": ["tenant", "shared"]},
     "case_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "The first 16 hex characters of the SHA-256 of the record without this field, as canonical JSON."},
     "kind": {"enum": ["key_not_unique", "orphans", "amount_repeated_on_lines", "ids_matched_through_mapping", "client_column_missing", "type_mismatch", "check_not_counted"]},
-    "rule_ids": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z]{1,2}[0-9]{1,2}$"}, "description": "The engine rules behind the key or link the case is about (K0 to K5, R0 to R5, O1, O2)."},
+    "rule_ids": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z]{1,2}[0-9]{1,2}$"}, "description": "The engine rules behind the key or link the case is about (K0 to K6, R0 to R6, O1, O2)."},
     "pack": {"type": ["string", "null"], "pattern": "^[a-z][a-z0-9_]{0,31}$", "description": "The id of a published pack the tables matched, or null. A pack id is a public name."},
     "tables": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/table"}},
     "columns": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"$ref": "#/$defs/column"}},

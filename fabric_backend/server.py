@@ -38,6 +38,7 @@ from .graphql import definition
 from .deploy import FABRIC, deploy, connection_card, find_item_by_name, source_for, SOURCE_ITEM_TYPES, ENDPOINT_ITEM_ROUTES
 from .rayfin import rayfin_files
 from . import ontology as _ontology
+from . import rule_ids as _rule_ids                               # RULES2: rule ranges read from infer.RULES
 from . import plain_states as _plain_states                       # WORD2: KRUSGRAPH_PLAIN_STATES, shown words only
 from .deploy import create_ontology as _create_ontology
 from .errors import HINTS, SchemaEmpty, TimeLimit, _fabric_body, capacity_answer, classify_http, safe
@@ -117,7 +118,7 @@ mcp = MCPServer("fabric-backend", version=_package_version(), extensions=_mcp_ap
     "The usual order of the tools: list_workspaces, list_sources (start reads the same names itself), plan_backend (proposes keys and relationships; nothing "
     "is deployed), validate_plan (counts keys and references against the rows; create_backend does not run it), then a "
     "creating tool. sample_rows shows a few rows when a column's meaning is unclear; describe_backend gives the exact "
-    "field names for query_graphql. Every inferred key or relationship carries the rule that produced it (K0-K5, R0-R5, "
+    "field names for query_graphql. Every inferred key or relationship carries the rule that produced it (" + _rule_ids.every("-") + ", "
     "or \"SAP pack\" for SAP tables such as VBAK/VBAP: the SAP pack is Krusgraph's list of known SAP keys and links; "
     "sap_pack_draft shows what it recognises and what is missing); ambiguous columns are reported, never guessed. "
     "Drafts from the same plan create nothing: semantic_model_draft (TMDL, Direct Lake), semantic_view_draft (YAML for a "
@@ -1864,7 +1865,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
                  refresh_metadata: _p.RefreshMetadata = False, repo_hints: _p.RepoHints = None, ctx: Context = None) -> str:
     """Infers primary and foreign keys for a lakehouse, warehouse or SQL database schema, SAP
     tables included. Requires workspace and source. Returns JSON: keys and relationships each with its
-    rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER
+    rule (K0–K6, R0–R6, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER
     diagram. R5 counts code and role columns on the rows (at most 20 read-only queries); candidates stay proposed.
     Changes nothing. Without schema, several schemas get {choose_schema, schemas}. Errors: {error, kind, hint}."""
     mark = _repo_hints_set(repo_hints)                                 # SCAN2: None with KRUSGRAPH_REPO_HINTS off

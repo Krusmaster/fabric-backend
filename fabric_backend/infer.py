@@ -113,7 +113,7 @@ class Relationship:
     source_cols: list[str]
     target: str                      # the table being pointed at (the "one" side)
     target_cols: list[str]
-    rule: str                        # R0..R5, "SAP pack", "confirmed", "CSN metadata" or "decided"
+    rule: str                        # R0..R6, "SAP pack", "confirmed", "CSN metadata" or "decided"
     field_name: str = ""             # GraphQL field on the source, e.g. "customer"
     reverse_name: str = ""           # GraphQL field on the target, e.g. "orders"
     note: str = ""                   # how the name was read when it was not literal: "through the synonym table: kund -> customer"
