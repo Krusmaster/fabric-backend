@@ -38,7 +38,8 @@ def section(client):
 
 def test_the_day_is_the_first_section_of_the_page():
     md = next(x for x in pages.docs_pages() if x["path"] == PATH)["md"]
-    assert re.findall(r"^#### (.+)$", md, flags=re.M)[:2] == [DAY, FIRST_WEEK]
+    # WEEK4: newer days stand above it (tests/test_week4_whatsnew.py); the day stays right above the first week
+    assert re.findall(r"^#### (.+)$", md, flags=re.M)[-2:] == [DAY, FIRST_WEEK]
 
 
 def test_its_groups_come_in_order_and_each_new_page_is_linked(client, section):
