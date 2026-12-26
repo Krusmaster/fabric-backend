@@ -24,6 +24,7 @@ concurrency: { group: capacity, cancel-in-progress: false }
 jobs:
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions: { contents: read }
     outputs:
       go: ${{ steps.decide.outputs.go }}
