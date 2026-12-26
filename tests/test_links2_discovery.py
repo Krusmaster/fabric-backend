@@ -11,6 +11,7 @@ EXCLUDED is the only way to leave a page out of a surface, one reason per entry.
 import re
 
 import pytest
+from conftest import OnceClient
 from starlette.testclient import TestClient
 
 from fabric_backend import server
@@ -40,7 +41,7 @@ def site(request, monkeypatch):
     monkeypatch.delenv("PARTNER_SIGNIN", raising=False)
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", request.param)
     with TestClient(server.build_app()) as c:
-        yield c
+        yield OnceClient(c)     # TESTSPEED1: the tests of one mode read the same surfaces and pages; each is fetched once
 
 
 def _own(url: str) -> str | None:

@@ -6,7 +6,7 @@ import pytest
 from conftest import docs_all
 
 from fabric_backend import mcp_server, tool_status as ts
-from tests.test_site import client  # noqa: F401  (the site's test client)
+from tests.test_site import client, once  # noqa: F401  (the site's test client, and the same with each GET made once)
 
 
 def test_local_tools_are_the_hosted_tools_the_local_server_has():
@@ -36,12 +36,12 @@ def test_every_tool_once_every_word_a_status_word_and_the_clients_of_the_brief()
 
 
 @pytest.mark.parametrize("registration", ["", "1"])
-def test_docs_docs_md_and_llms_full_carry_the_same_table(client, monkeypatch, registration):  # noqa: F811
+def test_docs_docs_md_and_llms_full_carry_the_same_table(client, monkeypatch, registration, once):  # noqa: F811
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     table = ts.overview_md(bool(registration))
     assert table in client.get("/docs.md").text
     assert table in client.get("/llms-full.txt").text
-    html = docs_all(client)
+    html = docs_all(once)
     assert "Overview: tools, functions and clients" in html and "plan_sql_server" in html and "Claude Code (client)" in html
     assert ("cannot sign in to this server" in table) != bool(registration)
 

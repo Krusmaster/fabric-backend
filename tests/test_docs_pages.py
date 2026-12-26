@@ -3,6 +3,7 @@ old /docs#anchors have a page to go to, the pages keep /docs's policy, and the M
 import re
 
 import pytest
+from conftest import OnceClient
 from starlette.testclient import TestClient
 
 from fabric_backend import pages, server
@@ -15,7 +16,7 @@ def client(monkeypatch):
     monkeypatch.setenv("CONTACT_EMAIL", "hello@krusgraph.test")
     monkeypatch.setenv("ENTRA_CLIENT_ID", "cid-123")
     with TestClient(server.build_app()) as c:
-        yield c
+        yield OnceClient(c)     # TESTSPEED1: five of these tests read all the docs pages; each is fetched once per settings
 
 
 def _blocks(md: str) -> list[str]:
