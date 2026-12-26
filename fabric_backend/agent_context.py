@@ -258,17 +258,34 @@ def _comment(answer: dict, safe: list[dict]) -> str:
     return "-- Safe many-to-one join(s): " + "; ".join(parts) + "."
 
 
+def _direct_paths(safe: list[dict]) -> list[list[str]]:
+    """COPY1: safe_paths without the detours. A chain is kept only when no shorter chain of safe joins (or one safe join)
+    connects the same two tables: "order items per customer" is order_items -> orders -> customers, not a walk through
+    addresses that the question does not need. answer_query_draft joins every table it is given, so a detour in the
+    chain became a join in the example."""
+    shortest: dict[tuple[str, str], int] = {}
+    for e in safe:
+        if e["source"] != e["target"]:
+            shortest[(e["source"], e["target"])] = 2
+    chains = safe_paths(safe)
+    for p in chains:
+        ends = (p[0], p[-1])
+        shortest[ends] = min(shortest.get(ends, len(p)), len(p))
+    return [p for p in chains if len(p) == shortest[(p[0], p[-1])]]
+
+
 def _candidates(plan: Plan, safe: list[dict], amounts_: list[dict]) -> list[tuple[str, str, list[str], dict]]:
     """(group, question, tables, expectation) in order of preference; answer_query_draft decides whether each holds."""
     from . import amounts
     out = []
-    for path in safe_paths(safe):
+    paths = _direct_paths(safe)
+    for path in paths:
         out.append(("path", f"How many {_phrase(path[0])} are there per {_singular(path[-1])}?", path,
                     {"counted": path[0], "group_table": path[-1]}))
     lines = amounts.line_amounts(plan)
     for la in lines:
         for col in la["amounts"] + la["quantities"]:
-            for path in [p for p in safe_paths(safe) if p[0] == la["line"]] + \
+            for path in [p for p in paths if p[0] == la["line"]] + \
                         [[e["source"], e["target"]] for e in safe if e["source"] == la["line"]]:
                 out.append(("line_amount", f"What is the total {' '.join(_words(col))} per {_singular(path[-1])}?", path,
                             {"measure": [la["line"], col], "group_table": path[-1]}))

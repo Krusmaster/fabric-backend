@@ -252,7 +252,7 @@ def test_one_schema_and_the_demo_are_unchanged(monkeypatch):
     wb15_fake.install(monkeypatch)
     chosen = json.loads(server.start())["chosen"]
     d = json.loads(server.start(**{k: chosen[k] for k in ("workspace", "source", "schema")}, step="dry_run"))
-    assert "combined" not in d and d["say"] == "One tap dry-runs everything. Nothing is created."
+    assert "combined" not in d and d["say"] == "Dry run: see every item before anything is written. Nothing is created."
     assert not multi_schema.is_multi(chosen["schema"]) and sf.MATCH == combine.PREFIX
 
 

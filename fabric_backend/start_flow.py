@@ -600,7 +600,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
             actions.append(_call("Record my decisions", "review_plan", args))
     elif now == "dry_run":
         names = build_names(c["source"], c["schema"], c.get("taken"), bool(c.get("flat")))
-        out["say"] = "One tap dry-runs everything. Nothing is created."
+        out["say"] = "Dry run: see every item before anything is written. Nothing is created."
         if c.get("flat"):                                  # LS1: one sentence on why gold is left out
             out["no_gold"] = NO_GOLD
         moved = renamed_lines(c["source"], c["schema"], c.get("taken"), flat=bool(c.get("flat")))
@@ -608,10 +608,10 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
             out["renamed"] = moved
         if c.get("targets"):                               # SM6: where the build writes, in one line
             out["layers_to"] = targets_line(c["targets"])
-            out["say"] = f"One tap dry-runs everything: {out['layers_to']}."
+            out["say"] = f"Dry run: see every item before anything is written: {out['layers_to']}."
         if isinstance(combine, dict) and combine.get("accepted"):      # SM7: the match the person accepted
             out["combined"] = combine["accepted"]["line"]
-            out["say"] = f"One tap dry-runs everything over both sources: {combine['accepted']['customers']} customers in one dim_customer."
+            out["say"] = f"Dry run over both sources, nothing written yet: {combine['accepted']['customers']} customers in one dim_customer."
         elif isinstance(combine, dict) and combine.get("proposed"):
             out["combined"] = "No match accepted: each source is built apart. Accept the match on Decide to combine them."
         out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c)]
@@ -1269,7 +1269,7 @@ def doubled_lines(findings: list[dict]) -> tuple[list[str], list[str]]:
 
 SAMPLE_SAY = {
     "decide": "Nothing needs your decision on the shop.",
-    "dry_run": "One tap dry-runs everything on the shop.",
+    "dry_run": "Dry run: see every item on the shop before anything is written.",
     "create": "This is the sample, so nothing is created. Try it on your own data.",
 }
 
