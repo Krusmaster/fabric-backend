@@ -4079,7 +4079,7 @@ Fabric only with `dry_run=false`, after your yes.
    started (kind `timeout`) was sent once: call the same tool with `check` to read how it went, instead of sending it
    again. After a create that succeeded, `next_steps` lists what the data product still lacks and `already_built` what
    exists.
-8. **Read it back: `verify_build` (experimental).** Reads each built item back and compares it with its dry run, by
+8. **Read it back: `verify_build` (tried live).** Reads each built item back and compares it with its dry run, by
    rules, not by AI; recounts a report's cards from the rows; flags doubled totals and what never refreshed or ran. It
    reads a semantic model, a report, an ontology, an API for GraphQL, a pipeline, a notebook and an app. It has no
    kind for the data agent or the drift monitor.
@@ -4180,7 +4180,7 @@ loop as a whole, from a pasted request to the read-back, is not yet tried live.
 - **Built:** naming what a request needs and what is missing, with `requirements_draft` (experimental). Matching on a
   lakehouse is not yet tried live. Also built: the plan, the count, the review file and the decisions in it; the dry runs and the builds of gold views, a semantic
   model, a report and a data agent (created live in Fabric on synthetic data; the data agent is experimental);
-  `verify_build` (experimental); `plan_drift` and the drift monitor (the monitor's schedule is off by default).
+  `verify_build` (tried live); `plan_drift` and the drift monitor (the monitor's schedule is off by default).
 - **Not built:** `semantic_model_draft` does not take a request's measures as input; `requirements_draft` gives them
   as a list to review.
 - **Planned, on the roadmap, no date:** Joule as the first step, and Krusgraph Connect, which would set up the route
