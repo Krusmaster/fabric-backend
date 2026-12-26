@@ -15,7 +15,16 @@ jobs:
     # the 4:5 film on phones here; 1.49.1 (Chromium 131) played the 16:9 one. The same build as the cloud sessions' browser.
     env: { PLAYWRIGHT_VERSION: "1.63.0" }
     steps:
+      # SPARSE1: the checkout leaves out social/**/*.mp4 (about 1.8 GB of film sources that no job reads), stops after
+      # 5 minutes, and gives up on a transfer that stands still for a minute (tests/test_sparse1_checkout.py)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       # pip's cache (downloaded wheels) is kept per Python version and the hash of the pins; pip still installs every run
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -69,6 +78,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -107,6 +123,13 @@ jobs:
           - { pyspark: "4.0.1", python: "3.12" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       # pyspark comes as a 434 MB source package that pip builds into a wheel each time; the cache keeps the built wheel,
       # keyed on this file, where the versions are pinned
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -125,6 +148,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -143,6 +173,13 @@ jobs:
     defaults: { run: { working-directory: workload/Workload } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       # n195: both packages build, and Krusgraph.Modeler's passes the publishing checks (attestation link, publisher,
       # en-US texts, https support links, icon and banner sizes; workload/scripts/build_package.py check_publishing).
       # The app id is the workload app's public client id (docs/WORKLOAD-PUBLISH.md); nothing is uploaded.
