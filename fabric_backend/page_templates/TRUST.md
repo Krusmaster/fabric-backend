@@ -151,7 +151,7 @@ writing.
 | 13 | Data deletion on request or at contract end? | Today, partly | You delete your items yourself; we remove your tenant id from our lists; logs age out at the retention setting. Deleting log lines earlier on request: Open |
 | 14 | Logging and monitoring? | Today, partly | Content-free usage and route logs and a health endpoint; alerting is written down but not yet switched on |
 | 15 | Log retention? | Open | A setting from 30 to 730 days; the live value is on [For your IT department](/it#stored) |
-| 16 | Backups? | Today, partly | Your state lives in your Fabric, not with us. The service is rebuilt from the public repository with one script |
+| 16 | Backups? | Planned | No backup of our own records (the MCP sign-in table) is taken today. A daily copy of the tables to a second region is built and can be switched on by the operator; it is not on today. Your state lives in your Fabric, not with us, and the service is rebuilt from the public repository with one script |
 | 17 | Business continuity and disaster recovery? | Today, partly | A written [plan]({{GITHUB}}/blob/main/docs/BCDR.md) with recovery time and recovery point objectives as targets; not rehearsed, and the targets are not measurements. A rehearsal in a second region is described and not yet run |
 | 18 | Incident response? | Today, partly | A reporting address, a [disclosure policy](/security), security.txt and a written [incident process]({{GITHUB}}/blob/main/docs/INCIDENT-RESPONSE.md); the time to notify customers is a proposal, not yet confirmed |
 | 19 | Breach notification to customers? | Open | To be set in the data processing agreement (channel and time limit) |
