@@ -4,11 +4,11 @@ by rules, which gold joins and which general rules it states; and the skill has 
 
 No network and no model: the client is the scripted replay, and the Anthropic SDK is never imported.
 """
+from tests.blob_id import blob_id, blob_id_in_history
 from tests.changelog_text import changelog_text
 import importlib.util
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -143,23 +143,58 @@ def test_coverage_the_map_states_the_joins_and_the_skill_states_the_rules(ctx):
     assert set(cov["S"]["kinds_covered"]) == kinds                 # every kind of trap in questions.json has a rule
 
 
-def test_every_rule_names_the_reference_file_that_states_it_and_a_missing_rule_is_seen(tmp_path):
+# Round SKIP1: the skill as commit 3ada8fea (round SK2) has it, kept in tests/fixtures/sk3_skill_v1, and the blob id
+# git gives each file there (`git ls-tree -r 3ada8fea <the skill's directory>`). The ids show the fixture is that tree.
+SK2_COMMIT = "3ada8feae1f65c979802958e7abaf17ce7873a82"
+SKILL_V1 = ROOT / "tests" / "fixtures" / "sk3_skill_v1"
+SKILL_V1_BLOBS = {
+    "NOTICE.md": "94dd400e437f3a4adc0768cb2976a616aae3f27c",
+    "SKILL.md": "f72fd833fc95e34523f0605bdd101406eb5ed5f8",
+    "reference/counting.md": "299dcaa3818f0519be4f8af583d3676a0ca4f9ce",
+    "reference/cross-system.md": "e979f46ccd191354efceeff0fe5ea500c411f9cd",
+    "reference/doubled-totals.md": "e88118891e4d1aae66915c7f398dc0763a81eb0d",
+    "reference/dynamics365-business-central.md": "1f6a1cc53151ef7d818e717dae50d97d9995d42c",
+    "reference/dynamics365-dataverse.md": "e3a34ea027ae4be86b9821224e52890be1f475ed",
+    "reference/grain-and-keys.md": "30409f87b3893e072e976a1384ac7b304481db86",
+    "reference/medallion.md": "1cb5f14304f6ac10d35abf6a1f167e70294bf5ec",
+    "reference/salesforce.md": "65170343b48c44554921ea0cdd10580ef6534b1b",
+    "reference/sap-business-partner.md": "fd322f9ccdbf745d4b990509edae5adddf643ef2",
+    "reference/sap-cds-views.md": "1e8641db8fd17b02a931e567ef19510eba547e5b",
+    "reference/sap-finance.md": "917864bf7b9ae716b586bfb36b0f4430a18b7082",
+    "reference/sap-order-to-cash.md": "3fd5b014c6dba25ffe284ba82340ccd7099e7c1f",
+    "reference/sap-procure-to-pay.md": "15059c7b5d04db19283562ad5b2a930ec366af3b",
+    "reference/semantic-models.md": "5cfc2b3e23dd55d3b8efb28523cc6ffc7a70111b",
+    "reference/star-schema.md": "f595eb38a9ad2316e74661bc18d34cdd8980a013",
+    "reference/younium.md": "4a6f8a3c34607ee6b4bac353c9d5e96ef0d94720",
+}
+
+
+def _skill_v1() -> Path:
+    """The fixture, after checking that it is file for file the skill of the SK2 commit."""
+    have = {p.relative_to(SKILL_V1).as_posix(): blob_id(p.read_bytes()) for p in SKILL_V1.rglob("*") if p.is_file()}
+    assert have == SKILL_V1_BLOBS
+    return SKILL_V1
+
+
+def test_the_v1_fixture_is_the_skill_of_the_sk2_commit_and_a_changed_file_is_seen():
+    _skill_v1()
+    assert blob_id(b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"          # git's id of the empty blob
+    assert blob_id(b"a\r\nb\n") == blob_id(b"a\nb\n") != blob_id(b"a\nb")
+    text = (SKILL_V1 / "SKILL.md").read_bytes()
+    assert blob_id(text + b"one more line\n") != SKILL_V1_BLOBS["SKILL.md"]
+    # where the clone holds the SK2 commit, the recorded ids are also checked against it (no fetch)
+    base = SKILL.relative_to(ROOT).as_posix()
+    for rel, recorded in SKILL_V1_BLOBS.items():
+        assert blob_id_in_history(ROOT, SK2_COMMIT, f"{base}/{rel}") in (None, recorded), rel
+
+
+def test_every_rule_names_the_reference_file_that_states_it_and_a_missing_rule_is_seen():
     sources = ab.rule_sources()
     for r in ab.RULES:
         assert [f for f in sources[r["id"]] if f.startswith("reference/")], r["id"]   # in a reference, not only SKILL.md
     # the same check on the skill as round SK2 shipped it (v1): seven rules were written nowhere
-    v1 = tmp_path / "v1"
-    (v1 / "reference").mkdir(parents=True)
-    listed = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "3ada8fea^{commit}"], capture_output=True)
-    if listed.returncode != 0:
-        pytest.skip("the SK2 commit is not in this clone (a shallow checkout)")
-    base = "3ada8fea:plugin/krusgraph-data-architecture/skills/krusgraph-data-architecture/"
-    names = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "-r", "--name-only", "3ada8fea", base.split(":")[1]],
-                           capture_output=True, text=True, check=True).stdout.split()
-    for n in names:
-        rel = n.split("krusgraph-data-architecture/skills/krusgraph-data-architecture/")[1]
-        (v1 / rel).write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", f"3ada8fea:{n}"], capture_output=True,
-                                              check=True).stdout)
+    # (round SKIP1: v1 is kept as tests/fixtures/sk3_skill_v1, so this half also runs where the clone has no history)
+    v1 = _skill_v1()
     old = ab.rule_sources(v1)
     missing = sorted(k for k, v in old.items() if not v)
     assert missing == ["average_grain", "chain_of_hops", "count_distinct", "derived_amount", "keyless_table", "same_name",
