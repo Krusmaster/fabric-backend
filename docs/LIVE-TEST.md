@@ -974,6 +974,8 @@ A11Y2 (25 December 2026, tested locally only): accessibility fixes in the site's
 
 GLOSS1 (25 December 2026, unit-tested only): the docs page `/docs/reference/glossary` has more terms, a rule table taken from `infer.RULES` and a table of operator switches; nothing is called in Fabric and no tool or answer changes. Not run in Fabric: nothing, since the page is text; not looked at on krusgraph.com after a deploy.
 
+GLOSS1, second pass (26 December 2026, unit-tested only): seven more glossary terms and one paragraph on `KRUSGRAPH_CONFIRM_WRITES` in "What it accesses"; no tool or answer changes. Not run in Fabric: nothing, since the page is text; confirmed writes themselves are not tried live (see CONFIRM1). Not looked at on krusgraph.com after a deploy.
+
 HEAD2 (25 December 2026, tested locally only): the heading of a film on a docs page is an `h2` directly under the page's `h1` and an `h3` inside a section (`fabric_backend/heading_order.py`); HTML and CSS only, and no tool or answer changed, so nothing new to run in Fabric. Not looked at on krusgraph.com after a deploy, and not read with a screen reader.
 
 EXAMPLES1 (25 December 2026, unit-tested only): the docs page `/docs/reference/example-calls` shows one call and part of its answer for 34 tools, made by `tools/tool_examples.py` on the synthetic shop sample offline (SQLite in place of the SQL endpoint, a stand-in for the Fabric REST API); 17 tools have no example, each with the reason on the page. No tool or answer changes. Not run in Fabric: every one of the 34 calls, so no excerpt shows what a live workspace answers; not looked at in a browser.

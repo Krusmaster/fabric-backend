@@ -6260,6 +6260,11 @@ The whole flow in one picture: [Architecture](/docs/hosting-and-permissions/arch
 Every creating tool is a dry run until you pass `dry_run=false`; then it creates or updates only the item named in the
 call, and never deletes.
 
+With the operator switch `KRUSGRAPH_CONFIRM_WRITES` set, `dry_run=false` also needs a yes tied to a dry run: a short
+form in a client that can show one, or else the `confirm_token` that the dry run carried. A token that is missing,
+expired or made for other arguments answers kind `confirm_needed`, and nothing is written. The switch is off by default
+and has not been tried in Fabric yet. More: [Confirmed writes in the repository]({{GITHUB}}/blob/main/docs/CONFIRM-WRITES.md).
+
 **The data path.** {{ACCESS_PLANNING}} `validate_plan` and `suggest_relationships` check keys and references against
 the rows in Fabric with counting queries and return only the counts. {{ACCESS_CHECKS}} `sample_rows` returns up to 20 example rows of one table, and `query_graphql` returns the results you ask
 for. `describe_backend`, `plan_drift`, `app_starter` and `lineage` read the definitions of items in the workspace.
@@ -6638,6 +6643,18 @@ The words these docs use, each in one or two plain sentences, with the page that
 - **Drift:** what happens when the source's tables or columns change after something was built from the plan, so the
   built item no longer fits. `plan_drift` compares today's plan with an existing API, and the drift monitor compares
   each night's plan with the last one. [Drift monitor](/docs/items/drift-monitor)
+- **Drift monitor:** a notebook and a pipeline that {{PRODUCT}} can build in your workspace. When you schedule it, it
+  compares each night's plan with the one saved last time and, when something changed, has your Fabric e-mail a short
+  summary. [Drift monitor](/docs/items/drift-monitor)
+- **Lineage (`lineage`):** what builds on a source's tables: APIs, semantic models and views, and data agents marked as
+  not certain. Run it before you change or remove a table. [Tools](/docs/reference/tools)
+- **Gate:** a note in a dry run that the build would be of little use as the plan stands, for example a model whose
+  links cannot be expressed. It says why and names the step that comes first; you can still create. [Choosing what to build](/docs/items)
+- **`confirm_token`:** with the switch `KRUSGRAPH_CONFIRM_WRITES` set, a code that a dry run carries. A call with
+  `dry_run=false` must send it back, so that what is written is the dry run the user said yes to. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+- **Kind:** the stable code in an answer that could not be completed, such as `not_found` or `consent`, next to `error`
+  (what happened, in plain words) and `hint` (what fixes it). How a client treats each kind is in
+  [Tool errors in the repository]({{GITHUB}}/blob/main/docs/TOOL-ERRORS.md). [When a call fails](/docs/reference/when-a-call-fails)
 - **Switch (operator setting):** a setting named `KRUSGRAPH_…` that the person who runs the server sets. Each one below
   changes nothing until it is set. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
 
@@ -6661,6 +6678,7 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
 | `KRUSGRAPH_MATCH_RECORDS` | registers the tool `match_records`, which reads and counts only | [Match records across systems](/docs/explore-and-check/match-records-across-systems) |
 | `KRUSGRAPH_JOIN_TREE` | `join_path` over three or more tables gives the smallest join tree | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_AUDIT` | turns on the data audit in the app | [What's new, week by week](/docs/whats-new) |
+| `KRUSGRAPH_CONFIRM_WRITES` | `dry_run=false` on a creating tool needs a yes tied to a dry run: a form, or the dry run's `confirm_token` | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | lists the workspaces where `publish_catalog` may write; empty means none | [Published catalog entry](/docs/items/published-catalog-entry) |
 
 #### What can be built from the plan
@@ -6670,6 +6688,9 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
   [Pipeline](/docs/items/pipeline)
 - **Silver and gold:** two layers of tables. Silver is the source cleaned up, with duplicates removed and broken links
   set aside; gold is tables shaped for reports. [Choosing what to build](/docs/items)
+- **Medallion (bronze, silver and gold):** three layers of tables, from bronze, the data as it arrived, through silver
+  to gold, which Microsoft Learn calls the [medallion architecture](https://learn.microsoft.com/fabric/onelake/onelake-medallion-lakehouse-architecture).
+  {{PRODUCT}} reads bronze as it is and can build silver and gold from the plan. [Choosing what to build](/docs/items)
 - **Semantic model:** the layer Power BI reports read: the tables, how they relate, and the measures such as "total
   sales". [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
 - **Direct Lake:** a way for a semantic model to read the tables in OneLake directly instead of keeping its own copy.
@@ -6691,6 +6712,9 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
   in public preview. [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 - **Consent:** an administrator's one-time yes in Microsoft Entra that lets an app act for the people who sign in to it.
   It can be taken back. [Stop using Krusgraph](/docs/hosting-and-permissions/stop-using-krusgraph)
+- **OBO sign-in (on-behalf-of):** {{PRODUCT}} exchanges your sign-in for Fabric and SQL tokens that are still yours,
+  with Microsoft Entra's [on-behalf-of flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-on-behalf-of-flow),
+  so each call reaches only what you can reach. The tokens are held in memory only. [Hosting and permissions](/docs/hosting-and-permissions)
 - **Delegated permissions:** permissions an app uses only on behalf of the signed-in person, so it can reach nothing
   that person cannot. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
 
