@@ -1212,21 +1212,27 @@ def databricks_lineage(schema: str = "default", table: str | None = None, days: 
 @safe
 def snowflake_semantic_view_draft(schema: str = "PUBLIC", target_schema: str = "krusgraph", name: str | None = None,
                                   keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
-                                  show_personal_data: bool = False) -> str:
+                                  show_personal_data: bool = False, validate: bool = False, max_items: int = 60) -> str:
     """The plan as one Snowflake semantic view in YAML for SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML: every table with its
     key, columns as dimensions (dates as time dimensions), the sums semantic_model_draft would suggest as facts and
-    metrics, a row count per fact table, and the relationships that point at a table's key, each with its rule.
-    Personal columns left out unless show_personal_data. Returns the YAML, verify_sql (checks it, creates nothing) and
-    create_sql; runs neither."""
+    metrics, a row count per fact table, and the relationships that point at a table's key, each with its rule. A
+    semantic view joins along every relationship it lists. validate=true runs validate_plan's counts first and writes
+    only the relationships whose count held (every row with a value found its row, the key it points at unique); the
+    others are listed in a comment at the end of the YAML with rule, count and reason. Without it every relationship is
+    written and marked "not counted". Personal columns left out unless show_personal_data. Returns the YAML,
+    verify_sql (checks it, creates nothing) and create_sql; runs neither."""
     refused = _snowflake_only("snowflake_semantic_view_draft")
     if refused:
         return refused
     from . import snowflake_drafts as _sd
-    p = _plan(schema, keys=keys, confirmed=confirmed)
-    out = _sd.semantic_view(p, _platform().database or "", target_schema, name, bool(show_personal_data))
+    with _connection(schema) as execute:
+        p = _plan_on(execute, schema, keys, confirmed)
+        checked = _validated(execute, p, max_items) if validate else None
+    out = _sd.semantic_view(p, _platform().database or "", target_schema, name, bool(show_personal_data), validation=checked)
     out["summary"] = p.summary()
-    out["note"] = ("Draft only: unit-tested with Snowflake mocked; never created in Snowflake. Run verify_sql first: it checks the "
-                   "YAML against Snowflake's semantic view specification and creates nothing (docs/SNOWFLAKE.md).")
+    out["note"] = ("Relationships: " + out["counts"] + ". Draft only: unit-tested with Snowflake mocked; never created in Snowflake. "
+                   "Run verify_sql first: it checks the YAML against Snowflake's semantic view specification and creates nothing "
+                   "(docs/SNOWFLAKE.md).")
     return _compact.bounded(out, MAX_RESULT_CHARS)
 
 

@@ -81,7 +81,7 @@ token in a repository. Tools take the schema without the database (`schema="shop
 | `analyze_schema` | Draft only | as on Fabric |
 | `suggest_relationships` | Draft only | inclusion counts in Snowflake SQL |
 | `create_views` | Draft only | `CREATE OR REPLACE VIEW ... COMMENT = '...'` in a schema of its own (`CREATE SCHEMA IF NOT EXISTS`); dry run by default; never drops |
-| `snowflake_semantic_view_draft` | Draft only | the plan as one semantic view in YAML, with `verify_sql` (checks it, creates nothing) and `create_sql`; runs neither |
+| `snowflake_semantic_view_draft` | Draft only | the plan as one semantic view in YAML, with `verify_sql` (checks it, creates nothing) and `create_sql`; runs neither. `validate=true` counts first and writes only the relationships whose count held; without it each relationship is marked "not counted" |
 | `create_backend` | Not on Snowflake | an API for GraphQL is a Fabric item; mirror the database into Fabric and use the hosted server |
 | `rayfin_connector`, `ontology_draft` | Not on Snowflake | they read Fabric items |
 | `semantic_model_draft` | Not on Snowflake | Direct Lake reads a Fabric SQL analytics endpoint; `snowflake_semantic_view_draft` is Snowflake's own semantic layer |
@@ -123,11 +123,49 @@ Nothing has run on Snowflake. The syntax rests on these pages of Snowflake's doc
   `primary_key` {columns}, `dimensions`, `time_dimensions`, `facts` with `data_type` and `metrics` with an aggregate
   over the table's facts, such as `SUM(order_items.quantity)`) and `relationships` (`left_table` holds the foreign key,
   `right_table` is referenced, `relationship_columns` with `left_column` and `right_column`). Facts and metrics are the
-  sums `semantic_model_draft` would suggest and a row count per fact table. A relationship is written only where the
-  right table has a key in the plan and the relationship points at exactly that key; the others are listed in
-  `relationships_left_out`. Personal columns are left out unless `show_personal_data=true`. `verify_sql` is
+  sums `semantic_model_draft` would suggest and a row count per fact table. A relationship is a candidate only where
+  the right table has a key in the plan and the relationship points at exactly that key; the others are listed in
+  `relationships_left_out`. Which candidates are written depends on the counts (next section). Personal columns are
+  left out unless `show_personal_data=true`. `verify_sql` is
   `CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('<database>.<schema>', $$<yaml>$$, TRUE)`, which checks the YAML and
   creates nothing; `create_sql` ends with `FALSE` and creates the view. Krusgraph runs neither.
+
+## Relationships in the semantic view: only what was counted (SNOWDRIFT1, 26 December 2026)
+
+Snowflake's page says "Relationships define how logical tables join together", and that the relationship type "is
+automatically inferred from the data and primary key definitions"
+(https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec, read again on 26 December 2026; the
+page shows no date). A relationship in the YAML is therefore a join every query over the semantic view can take. The
+plan's relationships come from names (R1–R4) or from a declared FOREIGN KEY (R0), and Snowflake does not enforce a
+declared one on a standard table ("Snowflake doesn't enforce PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints on
+standard tables", https://docs.snowflake.com/en/sql-reference/constraints-overview; hybrid tables enforce them), so
+neither says anything about the rows. Until this round the draft wrote all of them.
+
+`snowflake_semantic_view_draft` now takes `validate` and `max_items`, the same two arguments as
+`databricks_constraints_draft`, and `snowflake_drafts.semantic_view` takes `validation` (the answer of
+`validate_plan`), the same parameter as `databricks_drafts.constraints`.
+
+- **`validate=true`.** The counting queries of `validate_plan` run first (read-only, on `SNOWFLAKE_WAREHOUSE`). A
+  relationship goes under `relationships:` only when its count held: at least one row has a value, every row with a
+  value found its row in the right table, and the key it points at was counted unique in the same run (rows, no NULL,
+  as many distinct values as rows). A declared foreign key (R0) needs the same count. Each written relationship carries
+  its rule and the count in a comment, for example `# counted: holds for all 60 rows with a value`.
+- **Left out.** A relationship that was counted and failed, or was not counted (beyond `max_items`, the time budget, a
+  query that failed), is not written. It is listed in a comment block at the end of the YAML, one line each:
+  `#   orders.customer_id -> customers.customer_id | R1 | 35 of 60 | 25 of 60 rows with a value find no row in customers`.
+  The fields are the relationship, the rule, the count (rows with a value that found their row, or `not counted`) and
+  the reason. The same list is `relationships_held_back` in the answer.
+- **Without `validate`** (the default, as before). Every candidate is still written, so a caller that reads
+  `relationships:` gets the same entries as before. Each one now has the comment `# not counted`, a three-line
+  `# NOT COUNTED` comment stands above `relationships:`, and the answer's `note` starts with "Relationships: not
+  counted". The answer also has `validated` (false), `counts` (the same sentence) and `relationships_not_counted`.
+
+What changed in the output without `validate`: only YAML comments and the new answer fields; the parsed YAML is the
+same document as before. The YAML keys were compared with the specification page on 26 December 2026 and needed no
+change (`name`, `left_table`, `right_table`, `relationship_columns` with `left_column` and `right_column`; still no
+`join_type` or `relationship_type`). The page also has `unique_keys`, ASOF and range relationships; the draft writes
+none of them. Not run against an account: whether `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML` keeps or drops the comments
+is not stated on the page, and the counts are tested on the mocked SQL API only.
 
 ## Uncertainties
 
