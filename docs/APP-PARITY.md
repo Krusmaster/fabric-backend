@@ -101,6 +101,7 @@ confirm, with a receipt and Undo. The Krusgraph item has the same view as its Cl
 | After MLAPP1 (several schemas and lakehouses) | 33 | 1 | 0 | 2 |
 | After APLLM2 (the hand-over to your own assistant) | 33 | 2 | 0 | 1 |
 | After BLD1 (the build screen, behind a switch) | 33 | 2 | 0 | 1 |
+| After APPGAP1 PR 1 (the map on the sample shop, the stage marked Now) | 33 | 2 | 0 | 1 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
@@ -112,6 +113,10 @@ row, which was already has, so no count changes. APLLM2 moves "Free-form questio
 hands the path over to the person's own assistant and still answers no free-form question itself.
 BLD1 adds the build screen ("Build from this audit", behind `KRUSGRAPH_BUILD_ALL`, off by default) to rows that were
 already has (the dry run, the confirm dialog, the read-back), so no count changes; see [BUILD-ALL.md](BUILD-ALL.md).
+APPGAP1 PR 1 (27 December 2026) fixes the live view on the sample shop, which stayed on "Not started" through the
+sample's Check, Decide and dry run while the chat counted; with `KRUSGRAPH_STUDIO_VIEW` on it now says what the chat
+says, and the map marks the stage the chat has reached with "Now" and scrolls it into view. The live view's tabs row
+stays partly (no Dry run tab), so no count changes; see [STUDIO-VIEW.md](STUDIO-VIEW.md).
 
 ## Create: /app and the MCP creating tools
 

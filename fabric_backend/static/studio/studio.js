@@ -638,14 +638,44 @@
     return said.length ? 'Counted. ' + said.join(' ') : '';
   }
 
+  // APPGAP1: the stage the chat has reached is the furthest one that has started (fixed rule, the view counts nothing);
+  // it is marked "Now" and, when it changes, scrolled into view in the map's own column
+  var nowId = null;
+  function currentStage(st) {
+    var got = null;
+    (st.stages || []).forEach(function (s) { if (s.status !== 'not_started') got = s.id; });
+    return got;
+  }
+  function follow(li) {
+    if (!li || sec.hidden) return;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (splitNow()) {
+      var top = li.getBoundingClientRect().top - sec.getBoundingClientRect().top + sec.scrollTop - 8;
+      if (sec.scrollTo) sec.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' }); else sec.scrollTop = Math.max(0, top);
+    } else if (li.scrollIntoView) li.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  }
+
   function draw(st) {
     var before = state;
     state = st;
     list.textContent = '';
-    (st.stages || []).forEach(function (s) { list.appendChild(stage(st, s)); });
-    if (st.checks && st.checks.checked_at) timed(when, 'Keys and links counted ', st.checks.checked_at, '.');
+    var cur = currentStage(st), curLi = null;
+    (st.stages || []).forEach(function (s) {
+      var li = stage(st, s);
+      if (s.id === cur) {
+        li.classList.add('is-current');
+        li.setAttribute('aria-current', 'step');
+        var name = li.querySelector('.studio-name');
+        if (name) add(name, el('span', 'studio-now', 'Now'));
+        curLi = li;
+      }
+      list.appendChild(li);
+    });
+    if (st.sample) when.textContent = 'The sample shop: counted on its synthetic rows, not your Fabric.';
+    else if (st.checks && st.checks.checked_at) timed(when, 'Keys and links counted ', st.checks.checked_at, '.');
     else when.textContent = 'Nothing counted in this session yet.';
     var countedSaid = drawCounted(st, before);
+    if (cur !== nowId) { nowId = cur; follow(curLi); }                      // after every part is drawn: heights are final
     if (before && before.stages) {
       var said = [];
       st.stages.forEach(function (s, i) {
@@ -726,7 +756,10 @@
 
   bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); });
   if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
-  bMap.addEventListener('click', function () { view(true); read(); });
+  bMap.addEventListener('click', function () {                            // APPGAP1: opens on the stage the chat reached
+    view(true);
+    read().then(function () { follow(list.querySelector('.is-current')); });
+  });
   bAgain.addEventListener('click', function () { read(); });
   bList.addEventListener('click', function () {
     var on = bList.getAttribute('aria-pressed') !== 'true';
