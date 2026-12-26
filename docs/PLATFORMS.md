@@ -27,6 +27,9 @@ Two more ways reach Snowflake and Databricks data today, both on the Fabric side
 catalog **mirrored into Fabric** is read by the hosted server like any other Fabric item (Experimental until a live run),
 and `plan_migration` plans a move from **exported metadata files** without connecting to either platform
 ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md)).
+What a mirrored source brings along and what it leaves out (declared keys, Snowflake semantic views, Databricks views
+and metric views), with the Learn pages: https://krusgraph.com/docs/concepts/mirrored-snowflake-databricks (not yet
+tried live).
 
 ## Parity with Fabric's read → plan → validate → drafts
 

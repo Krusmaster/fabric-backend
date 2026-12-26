@@ -2851,12 +2851,104 @@ warehouse, ADLS or S3) are listed by its SQL analytics endpoint like its own tab
 Snowflake has no `KEY_COLUMN_USAGE` view, so keys there come from names (rule K2) and are shown as such. Unity Catalog's
 informational primary and foreign keys are read as declared keys (K0, R0). The item types, routes and `sqlEndpointProperties`
 follow Microsoft's published REST specification; these source types are experimental until a live run.
+What mirroring brings along from Snowflake or Azure Databricks, what it leaves out, and what that means for the
+plan: [Tables mirrored from Snowflake or Azure Databricks](/docs/concepts/mirrored-snowflake-databricks).
 
 Nordic ERP systems (Business Central, Dynamics 365 Finance and Supply Chain Management, Fortnox, Visma.net, Monitor): how
 each one lands in Fabric, what Krusgraph recognises in it, what is built and what is only designed, and the steps from
 landed tables to a dry run and create are in
 [the Nordic pack guide in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NORDIC-PACK.md).
 Of these, only Business Central has a pack today, and it has not been run against a real company's rows.
+
+### Tables mirrored from Snowflake or Azure Databricks
+
+{{PRODUCT}} reads Microsoft Fabric. A Snowflake database or an Azure Databricks Unity Catalog catalog that is mirrored
+into Fabric is a source like a lakehouse ([Sources](/docs/concepts/sources)): its tables are read through the item's
+SQL analytics endpoint. This page says what Microsoft documents that mirroring brings into Fabric, what its lists leave
+out, and what that means for a plan.
+
+**Not yet tried live.** {{PRODUCT}} has not been run against a mirrored Snowflake database or a mirrored Azure
+Databricks catalog; reading a mirrored item is unit-tested only. What this page says about mirroring was read on
+Microsoft Learn on 26 December 2026 and has not been counted by us on a mirrored item. {{PRODUCT}} is independent and
+not affiliated with Snowflake or Databricks.
+
+#### What comes along
+
+| Source | What Microsoft Learn lists | Page |
+| --- | --- | --- |
+| Snowflake | Managed tables, Iceberg tables (through a storage connection), views and materialized views. Mirroring manages "the replication of managed table and view data into OneLake and conversion to Parquet". External, transient, temporary and dynamic tables are listed as not supported | [Mirroring Snowflake](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake), [limitations](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake-limitations) |
+| Azure Databricks | "Only the Azure Databricks catalog structure is mirrored to Fabric and the underlying catalog data is accessed through shortcuts." The metadata that is kept in step: schemas, tables, materialized views and streaming tables | [Mirroring Azure Databricks Unity Catalog](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks) |
+
+Both give the mirrored item a SQL analytics endpoint in Fabric. That endpoint is what {{PRODUCT}} reads: the tables,
+their columns and types, and the rows.
+
+#### What does not
+
+- **Declared primary and foreign keys.** Both platforms let you declare them. On Snowflake's standard tables a primary
+  key and a foreign key are "Optional, not enforced"
+  ([Snowflake: constraints](https://docs.snowflake.com/en/sql-reference/constraints-overview)); on Databricks they "are
+  informational only and aren't enforced"
+  ([Databricks: constraints](https://docs.databricks.com/aws/en/tables/constraints)). None of the Learn pages above
+  names primary keys, foreign keys or constraints among what is mirrored, and the Azure Databricks tutorial has you
+  "configure the relationships between tables" by hand in the semantic model
+  ([tutorial](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-tutorial)). Our reading is that
+  declared keys do not come along. That is a reading of what the lists leave out, not a sentence on Learn, and it is
+  not yet tried live.
+- **Snowflake semantic views.** A semantic view is a schema-level object that holds business metrics, entities and
+  their relationships
+  ([Snowflake: semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/overview)). Learn's list of
+  Snowflake object types for mirroring does not have it.
+- **Databricks views and metric views.** Learn says of a mirrored catalog: "Views and metric views don't appear."
+  ([Mirroring Azure Databricks Unity Catalog](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks)).
+  Views are also in the list of table types that are not supported, with tables with RLS/CLM policies, Lakehouse
+  federated tables and Delta Sharing tables
+  ([limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-limitations)). A metric view is
+  where Unity Catalog keeps measure definitions
+  ([Databricks: metric views](https://docs.databricks.com/aws/en/metric-views/)).
+
+So the tables arrive, and the model somebody built on them in Snowflake or Databricks stays there.
+
+#### What that means for rules K0 and R0
+
+K0 is "declared primary key" and R0 is "declared foreign key"
+([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). With no declared keys on the Fabric
+side of a mirrored source, K0 and R0 find nothing there. The plan is made by the other rules:
+
+- a key comes from a name (K2, K4 or K5), or from a count in the rows where the row profile is on (K6);
+- a relationship comes from a name (R1, R2, R3 or R4), or from a count in the rows (R5 or R6);
+- a column that could point at two tables is reported as ambiguous, and a column no rule matches is left unlinked.
+
+Every line of the plan names its rule, so the plan never shows a key by name as a declared one. A key that was
+declared in Snowflake or in Unity Catalog is not marked as declared in a plan read from the mirrored copy: if its
+name follows a rule, the plan gives it that name rule.
+
+#### Confirm relationships with validate_plan
+
+A key or a relationship from a name is a candidate until it is counted. `validate_plan` counts each key of the plan
+(empty values and duplicates) and each relationship (references with no matching row) on the rows, through the
+mirrored item's SQL analytics endpoint in Fabric. {{PRODUCT}} sends no query to Snowflake or Databricks.
+
+An example on the synthetic shop sample, which is not a mirrored source. `orders.ship_to_id` is named after no table,
+so no name rule links it. A declared foreign key would have said where it points; without one, the rows are counted:
+
+| Candidate key | Values of `orders.ship_to_id` found |
+| --- | --- |
+| `addresses.address_id` | 60 of 60 |
+| `customers.customer_id` | 35 of 60 |
+
+Small whole numbers overlap, so more than half of the values are also customer numbers. Only `addresses` holds all
+60 of 60, and 35 of 60 is not a relationship. The count shows that every `ship_to_id` is an existing address; it does
+not show what the column means. A person accepts or rejects the link, and an accepted link is passed as `confirmed`
+and counted by `validate_plan` like any other
+([A worked example](/docs/concepts/worked-example#the-column-no-naming-rule-places)).
+
+#### What has been tried
+
+Listing a mirrored item, planning it and reading its endpoint are unit-tested on invented response shapes. A run
+against a mirrored Snowflake database or a mirrored Azure Databricks catalog in Fabric: not yet tried live. Reading
+Snowflake or Databricks where the data is, with the local server, is Draft only and described in the repository
+([Snowflake]({{GITHUB}}/blob/main/docs/SNOWFLAKE.md), [Databricks]({{GITHUB}}/blob/main/docs/DATABRICKS.md)); there a
+declared key is read as K0 or R0.
 
 ### In a move to Microsoft Fabric
 
