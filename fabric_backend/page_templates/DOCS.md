@@ -7623,6 +7623,50 @@ Each week lists what a reader or a user can see in the changes merged that week.
 about something that is off by default; an operator turns it on. Each line links the change on GitHub. What is live on
 {{DOMAIN}}, month by month, is on [What's new](/docs/reference/what-s-new).
 
+#### 26 December 2026
+
+Merged on 26 December, up to the early afternoon (UTC).
+
+**New docs pages**
+
+- [Frequently asked questions](/docs/faq): ten questions asked before a first try, each answered in a few sentences
+  with a link to the docs page that states the answer. Where the answer is "not yet", the page says so
+  ([#614](https://github.com/Krusmaster/fabric-backend/pull/614)).
+
+**Corrected texts**
+
+- The server's instructions, `plan_backend`'s description and the files made from a plan (the ontology, the silver
+  notebook, the semantic model's README) name the rule IDs as K0–K6 and R0–R6, the rules the engine has; they
+  left out K6 and R6. Only the wording changes, no answer. The
+  [Glossary](/docs/reference/glossary#the-rules-one-by-one) has each rule in one line
+  ([#617](https://github.com/Krusmaster/fabric-backend/pull/617)).
+- The security questionnaire on [/trust](/trust) says that no backup of {{PRODUCT}}'s own records is taken today. The
+  row's status is "Planned" in place of "Today, partly": a daily copy to a second region is built, and it starts only
+  when the operator sets it up. Two documents in the repository say the same
+  ([#618](https://github.com/Krusmaster/fabric-backend/pull/618)).
+
+**Repository maintenance**
+
+Nothing in this group changes a page, a tool or an answer.
+
+- A test holds every docs page to the three places a reader or an agent finds it: `/llms.txt`, the sitemap and the
+  docs menu, with client registration off and on. It found no page missing
+  ([#611](https://github.com/Krusmaster/fabric-backend/pull/611)).
+- Every job of the checks that run with a change has a limit on how long it may run, so a job on a runner that hangs
+  is cancelled at its own limit ([#613](https://github.com/Krusmaster/fabric-backend/pull/613),
+  [#615](https://github.com/Krusmaster/fabric-backend/pull/615)).
+- Those checks leave the film sources out of their copy of the repository; no job reads them. The films on the docs
+  pages are as before ([#616](https://github.com/Krusmaster/fabric-backend/pull/616)).
+- The site keeps the heading ids of a docs page for each text, in place of rendering the page again to read them.
+  Every address the site serves answers byte for byte as before
+  ([#619](https://github.com/Krusmaster/fabric-backend/pull/619)).
+- A test that is skipped needs a reason from a list kept with the tests, so a skip nobody listed fails. Two checks
+  of the repository itself that were skipped without git history now run without it
+  ([#620](https://github.com/Krusmaster/fabric-backend/pull/620)).
+- The tool that builds the workload package, run with `--previous-ref`, reads the manifest folder at that commit and
+  nothing outside it. The package it builds is the same
+  ([#621](https://github.com/Krusmaster/fabric-backend/pull/621)).
+
 #### 25 December 2026
 
 Merged on 25 December, after the week below was written.
