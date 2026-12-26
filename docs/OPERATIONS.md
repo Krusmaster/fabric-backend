@@ -1021,7 +1021,7 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_GUID2` | `0` | GUID2: a GUID column named after its table is a key candidate beside the K2 names; the one other tables point at is the key (step "K2 GUID tie-break"), the other an alternate key; GUID references are linked to it ([INFERENCE.md](INFERENCE.md), GUID keys) |
 | `KRUSGRAPH_DUP1` | `0` | DUP1: the engine refuses a Create step of an item while a step of an earlier Create of it still runs (started less than two hours ago), kind `earlier_create_running`, nothing sent to Fabric; one process only, per sign-in ([WORKLOAD-DEV.md](WORKLOAD-DEV.md) section 23) |
 | `KRUSGRAPH_CONFIRM_WRITES` | `0` | CONFIRM1, FOLLOW1: the creating tools (`create_backend`, `create_views`, `create_semantic_model`, `create_report`, `create_ontology`, `create_data_agent`, `create_silver_notebook`, `create_gold_views`, `create_pipeline`, `create_drift_monitor`, `publish_catalog`) with `dry_run=false` ask the user first through elicitation, or, for a client without it, need the `confirm_token` of a dry run (15 minutes, these arguments only); otherwise kind `not_confirmed` or `confirm_needed`, nothing written ([CONFIRM-WRITES.md](CONFIRM-WRITES.md)) |
-| `KRUSGRAPH_TOOL_IS_ERROR` | `0` | MCPERR1: a failed tool call (an answer with `error` and a kind in `tool_result.FAILURE_KINDS`, such as `not_found`, `no_access`, `timeout`) comes back with `isError: true` on `/mcp`, the read-only address and the local server, with the same `{error, kind, hint}` text; consent, paid-plan and trial answers, `would_remove`, schema choices, gates and dry runs are not marked. Read at every call (`fabric_backend/tool_result.py`; [LIVE-TEST.md](LIVE-TEST.md), MCPERR1) |
+| `KRUSGRAPH_TOOL_IS_ERROR` | `0` | MCPERR1: a failed tool call (an answer with `error` and a kind in `tool_result.FAILURE_KINDS`, such as `not_found`, `no_access`, `timeout`) comes back with `isError: true` on `/mcp`, the read-only address and the local server, with the same `{error, kind, hint}` text; consent, paid-plan and trial answers, `would_remove`, schema choices, gates and dry runs are not marked. Read at every call (`fabric_backend/tool_result.py`; the kinds and which are failures: [TOOL-ERRORS.md](TOOL-ERRORS.md); [LIVE-TEST.md](LIVE-TEST.md), MCPERR1) |
 | `KRUSGRAPH_PROGRESS` | `0` | MCPERR1, FOLLOW1: `notifications/progress` for a request with a `progressToken`: `validate_plan` per counted check, the creating tools at plan read, definition built, sending to Fabric and Fabric answered ([PROGRESS.md](PROGRESS.md)) |
 | `KRUSGRAPH_CONFIRM_KEY` | unset | CONFIRM1: the secret key of the `confirm_token` HMAC, a secret: set it as a secret app setting (a container-app secret or a Key Vault reference), never as a plain value or in a repository; unset, each process draws a random key, so a token does not hold after a restart or on another replica ([CONFIRM-WRITES.md](CONFIRM-WRITES.md#the-key)) |
 | `KRUSGRAPH_CARD_CONNECT_URL` | `0` | REG1: `/mcp/server-card` lists `/mcp/connect`, the address in `server.json`, instead of `/mcp`, while client registration is in effect ([MCP-REGISTRY.md](MCP-REGISTRY.md)) |
@@ -1051,4 +1051,120 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_TOKEN_SWEEP_TIMER` | `0` | SWEEP1: each replica also deletes the expired records of the registration table on a timer, every 10 to 12 minutes, in batches of 200 and at most 5 000 deletions a run (`fabric_backend/token_sweep.py`). Console lines: `krusgraph.client_registration.sweep` with counts per kind when records were deleted, `krusgraph.client_registration.sweep_failed` with the error's type and a count when a run failed (for `http_403`, check the role "Storage Table Data Contributor" of the app's identity on the table). Off, only a new sign-in record starts a sweep, as before ([SECURITY.md](SECURITY.md) item 9). Read once, when the server starts |
 | `KRUSGRAPH_REGISTRATION_KEY`, `KRUSGRAPH_REGISTRATION_KEY_KEYVAULT_URI` | unset | the layer's key (32 random bytes, base64), or where Key Vault has it |
 | `KRUSGRAPH_REGISTRATION_CLIENT_DOMAINS` | unset (any) | hosts allowed as CIMD client ids |
-| `KRUSGRAPH_REGISTRATION_RATE_IP`, `_RATE_CLIENT`, `_RATE_REGISTER` | `60/minute,600/hour`, `300/minute,6000/hour`, `10/hour` | the sign-in limits |
+| `KRUSGRAPH_REGISTRATION_RATE_IP`, `KRUSGRAPH_REGISTRATION_RATE_CLIENT`, `KRUSGRAPH_REGISTRATION_RATE_REGISTER` | `60/minute,600/hour`, `300/minute,6000/hour`, `10/hour` | the sign-in limits |
+
+The rows below were added by round ENVSORT1 (26 December 2026): every setting the server reads now has a row.
+`tests/test_envsort1_env_table.py` fails when the code reads a new `KRUSGRAPH_*` setting that has no row here; build
+arguments, local-server settings and test-only names are on that test's commented list instead. A switch named "off by
+default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
+
+### Tools and answers
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_READ_ONLY` | `0` | n123: no tool that creates or changes anything in Fabric is registered (`fabric_backend/switches.py`) |
+| `KRUSGRAPH_NO_ROW_VALUES` | `0` | n123: `sample_rows` is not registered and the other answers have their row values taken out, keeping names and counts (`fabric_backend/switches.py`) |
+| `KRUSGRAPH_ADVANCED_TOOLS` | `0` | SM4: `tools/list` holds every registered tool instead of the default listing of the guided path's tools (`fabric_backend/tool_listing.py`) |
+| `KRUSGRAPH_MCP_APPS` | `0` | n119: the MCP Apps cards (validate_plan's summary and the later cards) for hosts that render MCP Apps; only `1` turns it on, read at start (`fabric_backend/mcp_apps.py`) |
+| `KRUSGRAPH_CHANGES` | `0` | LFD5, LFD6: registers the change-by-chat tools `propose_change` and `apply_change` ([CHANGES.md](CHANGES.md)) |
+| `KRUSGRAPH_MATCH_RECORDS` | `0` | GR1, MR1: registers `match_records` (the same customer in two or three systems, matched on a key and counted on the rows) |
+| `KRUSGRAPH_INGEST_PLAN` | `0` | SRC2: registers `ingest_plan_draft`, a draft that reads nothing and creates nothing ([INGEST-PLAN.md](INGEST-PLAN.md)) |
+| `KRUSGRAPH_REPO_HINTS` | `0` | SCAN2: keys and links a team's dbt or TMDL files declare, as candidates: `repo_hints` on `plan_backend` and `validate_plan`, and `analyze_repo` on the local server ([REPO-HINTS.md](REPO-HINTS.md)) |
+| `KRUSGRAPH_SWEEP` | `0` | SW4, SWV1: registers `cost_sweep` (read-only) and shows the Clean up view in `/app` ([COST-SWEEP.md](COST-SWEEP.md)) |
+| `KRUSGRAPH_SWEEP_APPLY` | `0` | SW5: registers `sweep_apply`, which switches a schedule off after a dry run and a yes per item, and adds that step to the Clean up view; separate from `KRUSGRAPH_SWEEP` ([COST-SWEEP.md](COST-SWEEP.md)) |
+| `KRUSGRAPH_IGNITE` | `0` | IGF1: the semantic model as a data source of `create_data_agent`, and `surge_protection` in capacity answers ([IGNITE.md](IGNITE.md)) |
+| `KRUSGRAPH_JOIN_TREE` | `0` | GRAPH2a: `join_path` takes `tables=[...]` and answers the smallest join tree over three or more tables ([INFERENCE.md](INFERENCE.md)) |
+| `KRUSGRAPH_PATH_AGREEMENT` | `0` | GRAPH2b: `validate_plan` counts whether two paths between the same tables lead to the same row; only `1` or `true` turns it on |
+| `KRUSGRAPH_CRITICAL_TABLES` | `0` | GRAPH2d: `analyze_schema` and `lineage` add the bearing tables and links of the plan ([INFERENCE.md](INFERENCE.md)) |
+| `KRUSGRAPH_GUID1` | `0` | GUID1: the silver notebook and `create_views` keep a uniqueidentifier column as its 36-character text, so a model on silver or the views keeps it with its keys and links (`fabric_backend/guid_columns.py`) |
+| `KRUSGRAPH_BIN2` | `0` | BIN2: the gold notebook adds a `<column>_image` text column for a picture in a binary column, and the model marks it as an image URL ([DIRECT-LAKE.md](DIRECT-LAKE.md)) |
+| `KRUSGRAPH_DLK1` | `0` | DLK1: the `create_semantic_model` dry run and `verify_build` say whether the model runs in Direct Lake, and if not, why (`fabric_backend/direct_lake.py`) |
+| `KRUSGRAPH_BIND1` | `0` | BIND1: says, from the definitions alone, whether a semantic model reads the tables of the workspace it sits in and a report is bound to a model there (`fabric_backend/model_binding.py`) |
+| `KRUSGRAPH_SEE2` | `0` | SEE2: four more known reasons a table is missing from a SQL analytics endpoint, named instead of "sync, then read again" (`fabric_backend/endpoint_cases.py`) |
+| `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | `0` | ONTO2: what `verify_build` may say about an ontology's graph (section 3) |
+| `KRUSGRAPH_PLAIN_STATES` | `0` | WORD2: plain words for the three states of a read-back; shown words only (section 3) |
+| `KRUSGRAPH_DPO1` | `0` | DPO1: the editor offers "About this data product", and the data agent's instructions carry that section (`fabric_backend/product_about.py`) |
+| `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT` | `0` | WS2: the App (Rayfin) package's connector names `delegated` authentication when the caller chose none ([RAYFIN-APP.md](RAYFIN-APP.md)) |
+| `KRUSGRAPH_RAYFIN_STUDIO_PAGES` | `0` | RAYF2: the App (Rayfin) package also shows the data product itself, read-only: sources, relationship map and the rest of its pages ([RAYFIN-APP.md](RAYFIN-APP.md)) |
+| `KRUSGRAPH_LAKEHOUSE_CSN` | on | CSN2: plans of a lakehouse read SAP CSN files from `Files/krusgraph/csn/`; `0` turns that default folder off, a tool's `csn_path` still reads ([SAP-CSN.md](SAP-CSN.md)) |
+| `KRUSGRAPH_LAKEHOUSE_UNUSED` | on | MK2: the dry runs read lists of unused measures and columns from `Files/krusgraph/unused/`; `0` turns the read off ([MODEL-HYGIENE.md](MODEL-HYGIENE.md)) |
+| `KRUSGRAPH_PIPELINE_EXECUTE` | `0` | n220: tells the server its Entra app holds the opt-in `DataPipeline.Execute.All`, which running or scheduling a pipeline Krusgraph made needs ([SCOPES.md](SCOPES.md)) |
+| `KRUSGRAPH_TABLE_COMPARE` | `0` | PERM1: tells the server its Entra app holds the opt-in `Lakehouse.Read.All` and `OneLake.Read.All` for the table comparison ([SCOPES.md](SCOPES.md)) |
+| `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | unset (none) | CA1: the workspace ids, comma separated, where "Publish to OneLake catalog" may write after its dry run and confirm; empty, no workspace |
+| `KRUSGRAPH_CALL_SECONDS` | `45` | the time budget of one tool call in seconds (`fabric_backend/budget.py`) |
+| `KRUSGRAPH_PROFILE_QUERIES` | `60` | the most profile statements per call; `0` turns profiling off (`fabric_backend/propose.py`) |
+| `KRUSGRAPH_PRIVATE_EXT` | on | SEAM1: `off` ignores installed private packages, a check of the open-source path ([PRIVATE-MODULES.md](PRIVATE-MODULES.md)) |
+| `KRUSGRAPH_DEBUG_ERRORS` | unset | any value: a failed tool call's answer also carries `debug`, the exception's module and class name, never its text |
+
+### `/app`, the editor and the website
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_APP_ADMINS` | unset (404) | TENANT1: the people who may open `/app/admin/tenants`, as `<tenant id>:<object id>` pairs separated by commas |
+| `KRUSGRAPH_STUDIO_VIEW` | `0` | VL4: the studio view in `/app`, read-only ([STUDIO-VIEW.md](STUDIO-VIEW.md)) |
+| `KRUSGRAPH_STUDIO_SPLIT` | `0` | VL6: with `KRUSGRAPH_STUDIO_VIEW` on, chat on the left and the map on the right from 1100 px wide |
+| `KRUSGRAPH_AGENT_PANE` | `0` | VL6: the agent pane in `/app`, which asks a Fabric data agent of the chosen workspace with the person's own sign-in; it never creates anything |
+| `KRUSGRAPH_APP_HANDOFF` | `0` | APLLM2: the "Continue in your assistant" card after the check and the dry run, a prompt of names only |
+| `KRUSGRAPH_AUDIT` | `0` | AUD1: the data audit in `/app` ([DATA-AUDIT.md](DATA-AUDIT.md)) |
+| `KRUSGRAPH_BUILD_ALL` | `0` | BLD1: the build screen in `/app`, "Build from this audit" ([BUILD-ALL.md](BUILD-ALL.md)) |
+| `KRUSGRAPH_BUILD_PATH` | `0` | DBTC1: the optional step "How do you build today?" after the check in `/app`; it only routes ([CHOOSE-DBT-OR-NOTEBOOKS.md](CHOOSE-DBT-OR-NOTEBOOKS.md)) |
+| `KRUSGRAPH_CHECK_CHIPS` | `0` | CHK1: next-step chips and a link to `/app` in `/check`'s guided demo ([CHECK-CHIPS.md](CHECK-CHIPS.md)) |
+| `KRUSGRAPH_ARCHIVE` | `0` | ARCH1: the Archive and Restore steps on the editor's data product page (`fabric_backend/archive.py`) |
+| `KRUSGRAPH_PRESCAN` | `0` | PRESCAN1: suggested data products on open (section 3) |
+| `KRUSGRAPH_ONELAKE_SAVE` | `0` | WB14: "Save to lakehouse Files" in the editor ([ONELAKE-SAVE-SETUP.md](ONELAKE-SAVE-SETUP.md)) |
+| `KRUSGRAPH_PREVIEW` | `0` | only `1`: serves the noindex preview `/example/sales-planning` ([DEMO-SALES-PLANNING.md](DEMO-SALES-PLANNING.md)) |
+| `KRUSGRAPH_ONBOARDING_FUNNEL` | `0` | ONB1: per organisation, the day of its first sign-in, first tool call without an error and first `validate_plan` without an error, kept in the entitlements table and shown on `/app/admin/tenants`; days only |
+| `KRUSGRAPH_METRICS` | on | UM1: `off` counts nothing and writes nothing for the usage page; the page still shows what is stored |
+
+### Tenants, trials and Marketplace
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_BLOCKED_TENANTS` | unset | TENANT1: the emergency block, tenant ids separated by commas, refused by the workload, the MCP server and `/app`; read on every request |
+| `KRUSGRAPH_TENANT_ACCESS` | unset | TENANT1: `table` admits the workload's tenants from the table too (an active subscription or trial, unless revoked), not only from `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS` |
+| `KRUSGRAPH_TENANT_AUTO_TRIAL` | `0` | TENANT1: with `KRUSGRAPH_TENANT_ACCESS=table`, a tenant with no trial row gets one on its first opening of the workload |
+| `KRUSGRAPH_TENANT_TRIAL_DAYS` | `30` | TENANT1: the length of that trial and the admin page's default, 1 to 366 |
+| `KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE` | `0` | APBUY1: a trial for a whole organisation started from `/app`'s Create step, without Marketplace |
+| `KRUSGRAPH_APP_TRIAL_DAYS` | `30` | APBUY1: the length of that trial, 1 to 366 |
+| `KRUSGRAPH_ENTITLEMENTS_SOURCE` | `env` | where the paid-plan check reads entitlements: `env` (`KRUSGRAPH_ENTITLED_TENANTS`) or `table` (`KRUSGRAPH_ENTITLEMENTS_TABLE`) ([ENTITLEMENTS.md](ENTITLEMENTS.md)) |
+| `KRUSGRAPH_ENTITLED_TENANTS` | `{}` | JSON, tenant id to features (`["*"]` for all), for the `env` source |
+| `KRUSGRAPH_ENTITLEMENTS_TABLE` | unset | `https://<account>.table.core.windows.net/<table>`: the table of the `table` entitlements, and, unless `KRUSGRAPH_MARKETPLACE_TABLE` names another, of the trials, Marketplace rows, access rows and onboarding funnel; read with the managed identity |
+| `KRUSGRAPH_UPGRADE_URL` | `/pricing` on the site | where an upgrade answer links when no Marketplace offer URL applies |
+| `KRUSGRAPH_MARKETPLACE` | `0` | AU1: the Marketplace landing page, webhook and store, and subscriptions in the tenant checks ([MARKETPLACE-SETUP.md](MARKETPLACE-SETUP.md)) |
+| `KRUSGRAPH_MARKETPLACE_TENANT_ID`, `KRUSGRAPH_MARKETPLACE_CLIENT_ID` | unset | the publisher's Entra tenant id and the fulfilment app's id, both GUIDs |
+| `KRUSGRAPH_MARKETPLACE_CLIENT_SECRET` | unset | the fulfilment app's client secret, a secret: a secret app setting (a container-app secret or a Key Vault reference), never a plain value |
+| `KRUSGRAPH_MARKETPLACE_CLIENT_SECRET_KEYVAULT_URI` | unset | where Key Vault holds that secret, read with the managed identity; then the variable above is not used |
+| `KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID` | unset | n204: the landing page's own sign-in app; unset keeps the site's app |
+| `KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_SECRET` | unset | that app's client secret, a secret: a secret app setting, never a plain value |
+| `KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_SECRET_KEYVAULT_URI` | unset | where Key Vault holds that secret |
+| `KRUSGRAPH_MARKETPLACE_OFFER_URL` | unset (the listing) | the offer's Marketplace page, for the site's buy link and the upgrade answer; https only |
+| `KRUSGRAPH_MARKETPLACE_TABLE` | `KRUSGRAPH_ENTITLEMENTS_TABLE` | the Marketplace rows' table; the identity needs "Storage Table Data Contributor" on it |
+
+### The Fabric workload's engine and editor
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_WORKLOAD_CLIENT_ID`, `KRUSGRAPH_WORKLOAD_APP_ID_URI` | unset (routes off) | n166: the workload's own Entra app and its Application ID URI (a comma list while two workload names share the app); with the secret, all three or none |
+| `KRUSGRAPH_WORKLOAD_CLIENT_SECRET` | unset | that app's client secret, a secret: a secret app setting, never a plain value |
+| `KRUSGRAPH_WORKLOAD_SCOPE` | `user_impersonation` | the delegated scope the editor asks for |
+| `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS` | unset (any consenting tenant) | the tenant ids, comma separated, the workload answers |
+| `KRUSGRAPH_WORKLOAD_HOST` | unset | n168: the host name that serves only the hosted editor, `/close` and `/workload/v1` |
+
+### Demo capacity on demand
+
+All of these are off while `KRUSGRAPH_DEMO_CAPACITY_ID` is unset ([DEMO-CAPACITY-ON-DEMAND.md](DEMO-CAPACITY-ON-DEMAND.md)).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_DEMO_CAPACITY_ID` | unset | CA1: the demo capacity's ARM resource id |
+| `KRUSGRAPH_DEMO_CAPACITY_WORKSPACES` | unset | the demo workspaces on it, by id or name, comma separated; only a call on one of them wakes it |
+| `KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES` | `30` | minutes without use before the idle job suspends it, at least 10 |
+| `KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS` | `20` | how long a reading call waits for it to become Active after a wake, 0 to 30 |
+| `KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL` | unset | an ISO time before which it is never suspended |
+| `KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` | unset | AUTO3: the same capacity's Fabric id (a GUID) |
+
+### Keys
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_SERVER_KEY` | unset (a fixed built-in string) | the key of the hashes that name who owns an operation and of the signed download links, a secret: a secret app setting, never a plain value |

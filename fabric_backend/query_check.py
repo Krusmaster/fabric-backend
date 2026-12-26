@@ -30,13 +30,19 @@ AG2 (13 December 2026):
   not on its whole key, is "not judged", as before. Deterministic and pure: no AI, no query is run here; validate_plan counts with its own
 queries (the tables the query names, unless tables= is given) and then calls check() with its answer.
 
+QCHECK1 (26 December 2026): a price of the header (amounts.is_price: products.list_price) multiplied by a bare quantity
+column of the line table it is joined to (SUM(oi.quantity * p.list_price), also inside parentheses or under AVG) is a
+line amount, counted once per line row as it should be, so it is not a fan-out. Only when the line table is the end of
+the chain (no table under it repeats its rows) and the price is read directly, not through a CTE. SUM(p.list_price)
+over the same join, a price divided by the quantity, added to it or multiplied by anything else still warns.
+
 The idea (an agent's query checked against reviewed relationships, the fan-out warning, "not covered" rather than a
 guess) comes from gogoymh/auto-ontology-mcp (Apache-2.0); no code of it is used here.
 """
 from __future__ import annotations
 
 from . import sql_sums as _s
-from .amounts import LEVELS, _one_to_one, header_amounts
+from .amounts import LEVELS, _one_to_one, header_amounts, is_price, is_quantity_like
 from .infer import Plan
 
 AGGREGATES = ("SUM", "AVG")
@@ -454,13 +460,62 @@ def _down(b: _s.Block, src: _s.Source, col: str) -> list[tuple[_s.Block, _s.Sour
     return path
 
 
+def _split_top(toks: list[_s.Tok], ops: tuple[str, ...]) -> list[tuple[str | None, list[_s.Tok]]]:
+    """The parts of an expression between the operators `ops` outside parentheses, each with the operator before it."""
+    out: list[tuple[str | None, list[_s.Tok]]] = []
+    op, start = None, 0
+    for i, t in _s._top(toks):
+        if t.kind == "op" and t.text in ops:
+            out.append((op, toks[start:i]))
+            op, start = t.text, i + 1
+    out.append((op, toks[start:]))
+    return out
+
+
+def _column_type(plan: Plan, table: str, col: str) -> str:
+    return next((c.data_type for c in plan.schema[table].columns if c.name.lower() == col), "unknown")
+
+
+def _priced_per_line(ctx: _Ctx, b: _s.Block, arg: list[_s.Tok]) -> list[tuple[tuple, int]]:
+    """QCHECK1: the references of an aggregate's argument, each with the id of the source whose quantity it is
+    multiplied by (0 when none). A price of the header (products.list_price) in a product with a bare quantity column
+    of a line source (oi.quantity * p.list_price) is a line amount: it is counted at the line's grain, once per line
+    row, which is what the sum is meant to do. Only a price (amounts.is_price) and only a quantity (is_quantity_like)
+    joined by '*' in the same term of a sum or difference; a price divided, added or alone gets 0."""
+    out: list[tuple[tuple, int]] = []
+    for _, term in _split_top(arg, ("+", "-")):
+        factors = _split_top(term, ("*", "/"))
+        qty = 0
+        for op, fac in factors:
+            r = _s._ref(fac)
+            got = _s._resolve(b, r) if r is not None and op != "/" else None
+            if got and len(got) == 1 and got[0][0].table and got[0][0].grain == "rows":
+                src, col = got[0]
+                base = _base(src, col)
+                if base and is_quantity_like(_real(ctx.plan, src.table, base), _column_type(ctx.plan, src.table, base)):
+                    qty = id(src)
+                    break
+        for op, fac in factors:
+            for ref, _ in _s._refs(fac):
+                weighted = 0
+                if qty and op != "/":
+                    got = _s._resolve(b, ref)
+                    if got and len(got) == 1 and id(got[0][0]) != qty and got[0][0].table:
+                        base = _base(*got[0])
+                        if base and is_price(_real(ctx.plan, got[0][0].table, base),
+                                             _column_type(ctx.plan, got[0][0].table, base)):
+                            weighted = qty
+                out.append((ref, weighted))
+    return out
+
+
 def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, unread: list) -> list[dict]:
     out = []
     levels = {(f["header"].lower(), f["line"].lower()): f.get("rows_per_header")
               for f in ((counts or {}).get("amount_levels") or {}).get("findings") or []}
     for fn, toks, line, distinct, window, arg in _aggregates(b):
         text = _s._shown(toks)
-        for ref, _ in _s._refs(arg):
+        for ref, per_line in _priced_per_line(ctx, b, arg):
             got = _s._resolve(b, ref)
             if not got or len(got) != 1:
                 continue
@@ -494,6 +549,8 @@ def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, 
                     if not under:
                         continue                                        # joined on its whole key: one row
                     deepest = max(under, key=len)
+                    if per_line == id(o) and len(deepest) == 1 and not through:
+                        continue                                        # QCHECK1: quantity of o times the price
                     last = deepest[-1]["table"]
                     e = {"aggregate": text, "line": line, "amount": amount, "line_table": f["line"],
                          "relationship": chain[0]["relationship"], "rule": f["rule"],

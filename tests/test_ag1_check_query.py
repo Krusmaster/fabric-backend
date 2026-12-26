@@ -244,3 +244,43 @@ def test_a_column_named_like_a_spark_clause_is_still_read(shop):
     assert out["status"] == "read" and out["unknown_columns"][0]["column"] == "o.sort"
     bad = query_check.check(p, "SELECT o.order_id FROM shop.orders o SORT BY o.order_id", counts)
     assert bad["status"] == "could_not_read" and "SORT BY" in bad["reason"]
+
+
+# ------------------------------------------------------------------ QCHECK1: a price times a line quantity -----------
+
+_ITEMS_PRODUCTS = " FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id"
+
+
+def test_shop_revenue_as_quantity_times_list_price_is_not_a_fan_out_warning(shop):
+    p, counts = shop
+    out = query_check.check(p, "SELECT p.name, SUM(oi.quantity * p.list_price) AS revenue" + _ITEMS_PRODUCTS
+                            + " GROUP BY p.name", counts)
+    assert _one_join(out)["status"] == "matches"
+    assert out["fan_out"] == [] and out.get("not_judged") is None
+    three = query_check.check(p, """SELECT o.order_date, SUM(p.list_price * oi.quantity) AS revenue
+FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id
+JOIN shop.products p ON p.product_id = oi.product_id GROUP BY o.order_date""", counts)
+    assert three["status"] == "read" and three["fan_out"] == []
+
+
+def test_shop_the_bare_list_price_over_order_lines_still_warns_next_to_the_correct_revenue(shop):
+    p, counts = shop
+    out = query_check.check(p, "SELECT SUM(oi.quantity * p.list_price) AS revenue, SUM(p.list_price) AS wrong"
+                            + _ITEMS_PRODUCTS, counts)
+    [w] = out["fan_out"]
+    assert w["aggregate"] == "SUM(p.list_price)" and "too large" in w["warning"]
+
+
+@pytest.mark.parametrize("agg", ["AVG(oi.quantity * p.list_price)", "SUM(oi.quantity * (p.list_price * (1 - 0.25)))"])
+def test_shop_avg_and_a_nested_price_times_quantity_are_line_amounts(shop, agg):
+    p, counts = shop
+    assert query_check.check(p, f"SELECT {agg}" + _ITEMS_PRODUCTS, counts)["fan_out"] == []
+
+
+@pytest.mark.parametrize("agg", ["SUM(p.list_price / oi.quantity)", "SUM(oi.quantity + p.list_price)",
+                                 "SUM(p.list_price * oi.quantity - p.list_price)", "SUM(p.list_price * p.list_price)",
+                                 "AVG(p.list_price * 2)"])
+def test_shop_a_price_not_multiplied_by_a_line_quantity_still_warns(shop, agg):
+    p, counts = shop
+    [w] = query_check.check(p, f"SELECT {agg}" + _ITEMS_PRODUCTS, counts)["fan_out"]
+    assert w["amount"] == "products.list_price" and w["line_table"] == "order_items"
