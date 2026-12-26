@@ -559,9 +559,13 @@ Turtle file for the portal's *Import ontology* and a binding checklist. Creating
 Snowflake, a Mirrored Azure Databricks catalog or a Mirrored catalog for Unity Catalog) and the item is a source like any other: the remote tools list it,
 plan it and build the API for GraphQL item over its SQL analytics endpoint. (2) Plan directly: `plan_from(execute=...)`,
 the CLI and the local stdio server read `INFORMATION_SCHEMA` the same way on Snowflake and Databricks as on Fabric
-(Snowflake has no `KEY_COLUMN_USAGE`, so keys come from names there; Unity Catalog's informational constraints are
-read as K0/R0). That route gives the explainable graph, the Mermaid diagram and the Rayfin entities; the API for
-GraphQL item itself is a Fabric object, so route (2) ends at `dry_run`/`definition` unless the data is mirrored.
+(Snowflake has no `KEY_COLUMN_USAGE`, so `plan_from(execute=...)` finds no declared keys there and keys come from names;
+the local server's Snowflake adapter, `KRUSGRAPH_PLATFORM=snowflake`, reads them with `SHOW PRIMARY KEYS` and
+`SHOW IMPORTED KEYS` as K0/R0, Draft only, [docs/SNOWFLAKE.md](docs/SNOWFLAKE.md); Unity Catalog's informational
+constraints are read as K0/R0). That route gives the explainable graph, the Mermaid diagram and the Rayfin entities; the
+API for GraphQL item itself is a Fabric object, so route (2) ends at `dry_run`/`definition` unless the data is mirrored.
+A source mirrored into Fabric (route 1) brings no declared keys, so K0 and R0 find nothing there and keys and links
+come from names and counts.
 Since round n13 the local stdio server also has a Databricks adapter (`KRUSGRAPH_PLATFORM=databricks`; **Draft only**:
 unit-tested with Databricks mocked, not yet run against a workspace): it reads a Unity Catalog schema with its
 informational constraints and column tags, runs the checks on a SQL warehouse through the Statement Execution API, and

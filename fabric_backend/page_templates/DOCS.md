@@ -2844,13 +2844,30 @@ warehouse, ADLS or S3) are listed by its SQL analytics endpoint like its own tab
    specification documents it for each of these item types. Experimental: unit-tested, not yet run against a live item.
 2. **Plan it where it is.** The engine reads `INFORMATION_SCHEMA`, which Snowflake and Databricks (Unity Catalog)
    expose like the Fabric SQL endpoint does. The open-source library, the CLI and the local `fabric-backend-mcp` server
-   give you the graph, the rules, the diagram and the Rayfin entities straight from those systems (for Databricks with
-   its own adapter, [below](#databricks-draft-only)); the API for GraphQL item is a Fabric object, so that last step
-   needs route 1.
+   give you the graph, the rules, the diagram and the Rayfin entities straight from those systems (the local server
+   with an adapter for each, `KRUSGRAPH_PLATFORM=snowflake` or `KRUSGRAPH_PLATFORM=databricks`,
+   [below](#databricks-draft-only)); the API for GraphQL item is a Fabric object, so that last step needs route 1.
 
-Snowflake has no `KEY_COLUMN_USAGE` view, so keys there come from names (rule K2) and are shown as such. Unity Catalog's
-informational primary and foreign keys are read as declared keys (K0, R0). The item types, routes and `sqlEndpointProperties`
-follow Microsoft's published REST specification; these source types are experimental until a live run.
+Which key rules can apply depends on how the tables are read:
+
+- **Mirrored into Fabric (route 1).** No declared keys arrive with the mirrored tables, so rules K0 (declared primary
+  key) and R0 (declared foreign key) find nothing. Keys and relationships come from names and from counts in the rows
+  ([Tables mirrored from Snowflake or Azure Databricks](/docs/concepts/mirrored-snowflake-databricks)).
+- **Snowflake, the local server's adapter (route 2).** It connects to Snowflake itself and reads the declared primary
+  and foreign keys, which Snowflake records but does not enforce on standard tables. Snowflake's `INFORMATION_SCHEMA`
+  has no `KEY_COLUMN_USAGE` view, so the key columns come from `SHOW PRIMARY KEYS` and `SHOW IMPORTED KEYS`; a declared
+  key becomes K0 or R0, and `validate_plan` says whether it holds. When those commands are refused, keys and links come
+  from names. Draft only: unit-tested with Snowflake mocked, not yet run against a Snowflake account
+  ([Snowflake in the repository]({{GITHUB}}/blob/main/docs/SNOWFLAKE.md)).
+- **Snowflake, the library on a connection of your own (route 2).** `fabric_backend.plan_from(execute=...)` reads
+  `INFORMATION_SCHEMA` only. Without a `KEY_COLUMN_USAGE` view it finds no declared keys, so keys come from names (K2,
+  K4 or K5) and are shown as such. Unit-tested only.
+- **Databricks (route 2).** Unity Catalog's `information_schema` has the informational primary and foreign keys, read by
+  the library and by the local server's adapter as declared keys (K0, R0). Draft only: unit-tested with Databricks
+  mocked, not yet run against a Databricks workspace.
+
+The item types, routes and `sqlEndpointProperties` follow Microsoft's published REST specification; these source types
+are experimental until a live run.
 What mirroring brings along from Snowflake or Azure Databricks, what it leaves out, and what that means for the
 plan: [Tables mirrored from Snowflake or Azure Databricks](/docs/concepts/mirrored-snowflake-databricks).
 
@@ -4831,8 +4848,10 @@ experimental: unit-tested, and not yet run against a live item of those types.
 
 If your data and your tools stay in Snowflake or Databricks, the pattern above holds there as well: one checked layer,
 many readers. The items {{PRODUCT}} creates are Fabric items, so it does not build that layer in Snowflake or
-Databricks. The local server has a Databricks adapter that only drafts and has not run against a Databricks workspace
-([Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only)).
+Databricks. The local server has a Databricks adapter and a Snowflake adapter that only draft and have not run against a
+Databricks workspace or a Snowflake account
+([Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only),
+[Snowflake in the repository]({{GITHUB}}/blob/main/docs/SNOWFLAKE.md)).
 
 #### Why this matters for agents
 
