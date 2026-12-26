@@ -194,19 +194,22 @@ class Entry:
     pattern: str                    # a regular expression the whole reason must match
     why: str                        # why skipping for this reason is legitimate
     limit: int | None = None        # for the gap groups: the number of skips today; more of them fails
+    files: tuple[str, ...] = ()     # when given, the entry holds only in these files, and there it goes before the rest
 
 
-def lit(reason: str, why: str, limit: int | None = None) -> Entry:
-    return Entry(re.escape(reason), why, limit)
+def lit(reason: str, why: str, limit: int | None = None, files: tuple[str, ...] = ()) -> Entry:
+    return Entry(re.escape(reason), why, limit, files)
 
 
-def rx(pattern: str, why: str, limit: int | None = None) -> Entry:
-    return Entry(pattern, why, limit)
+def rx(pattern: str, why: str, limit: int | None = None, files: tuple[str, ...] = ()) -> Entry:
+    return Entry(pattern, why, limit, files)
 
 
 # CI's test job installs the extras `server` and `test` with deploy/constraints.txt, node, Playwright with Chromium
-# and the pinned axe-core. The groups say which skips that leaves, as far as the files show it; SKIP1 did not read a
-# CI log with `-rs`, so "not in CI" below is read from the install steps, not measured.
+# and the pinned axe-core. Its notebooks job runs NOTEBOOK_JOB_FILES with pyspark, pandas and openpyxl (and with
+# `-rs`). The groups say which skips that leaves, as far as the files show it; SKIP1 did not read a CI log of the
+# test job with `-rs`, so "not in CI" below is read from the install steps, not measured.
+NOTEBOOK_JOB_FILES = ("tests/test_spark_notebooks.py", "tests/test_b3_connect_files_spark.py")
 ALLOWED: dict[str, list[Entry]] = {
     # ------------------------------------------------------------------ run in CI ---------------------------------------
     "browser not installed (CI installs it)": [
@@ -231,6 +234,10 @@ ALLOWED: dict[str, list[Entry]] = {
            "`pip install -e .` has none of them"),
         rx(r"import (yaml|sqlglot)", "in the `test` extra; the library itself runs without them"),
         lit("import fixtures.multi_lakehouse", "a fixture module of this repository; importable whenever tests/ is"),
+    ],
+    "a Python package of CI's notebooks job": [
+        rx(r"import (pyspark|requests|pandas|openpyxl)", "the notebooks job (pyspark 3.5.3 and 4.0.1) installs these "
+           "and runs exactly these two files; the test job skips them", files=NOTEBOOK_JOB_FILES),
     ],
     "a command-line tool (on the CI runner)": [
         lit("bash is not installed", "the test runs a shell script; Windows without bash skips it"),
@@ -263,11 +270,12 @@ ALLOWED: dict[str, list[Entry]] = {
             "sets when it can"),
     ],
     # ------------------------------------------------------------------ not in CI: gaps ----------------------------------
-    "GAP: a Python package CI does not install": [
-        lit("import pyspark", "the generated notebooks are run in a local Spark session; pyspark (and Java) is in no "
-            "extra, so CI skips all of tests/test_spark_notebooks.py and tests/test_b3_connect_files_spark.py", 17),
-        rx(r"import (pandas|sklearn|openpyxl|pyarrow\.parquet)", "data libraries of Fabric's runtime, in no extra; the "
-           "tests that run generated notebook code against them are skipped in CI", 8),
+    "GAP: a Python package CI does not install where the test runs": [
+        lit("import pyspark", "tests/test_bl14_daily_rules.py runs one generated notebook in Spark, but the notebooks "
+            "job does not run that file and the test job has no pyspark", 1),
+        rx(r"import (pandas|sklearn|openpyxl|pyarrow\.parquet)", "in no extra and outside the notebooks job's files: "
+           "tests/test_aa1_advanced_stages.py (a whole file), one test of tests/test_check.py and one of "
+           "tests/test_tb2_sap_landing.py are skipped in CI", 4),
         lit("import PIL", "Pillow reads the pixel sizes of images; in no extra, so those size checks are skipped in CI", 3),
     ],
     "GAP: a tool CI's test job does not install": [
@@ -317,7 +325,11 @@ def classify(skips: list[Skip]) -> tuple[dict[tuple[str, str], list[Skip]], list
     used: dict[tuple[str, str], list[Skip]] = {(g, e.pattern): [] for g, e in _entries()}
     unknown, twice = [], []
     for s in skips:
-        hits = [(g, e.pattern) for g, e in _entries() if s.reason and re.fullmatch(e.pattern, s.reason, re.S)]
+        hits = [(g, e) for g, e in _entries() if s.reason and re.fullmatch(e.pattern, s.reason, re.S)
+                and (not e.files or s.file in e.files)]
+        if any(e.files for _, e in hits):                       # an entry for this file goes before the general ones
+            hits = [(g, e) for g, e in hits if e.files]
+        hits = [(g, e.pattern) for g, e in hits]
         if not hits:
             unknown.append(s)
         elif len(hits) > 1:
@@ -456,9 +468,15 @@ def test_an_unknown_reason_a_missing_reason_and_a_grown_gap_are_each_seen():
     assert [s.reason for s in bare] == [""] and classify(bare)[1] == bare
     known = scan_source('import pytest\npytest.importorskip("PIL")\n', "tests/test_new.py")
     used, unknown, _ = classify(known * 4)
-    group = "GAP: a Python package CI does not install"
+    group = "GAP: a Python package CI does not install where the test runs"
     entry = next(e for e in ALLOWED[group] if e.pattern == re.escape("import PIL"))
     assert not unknown and len(used[(group, entry.pattern)]) == 4 > entry.limit
+    # the same reason in a file of the notebooks job is that job's; in any other file it is the gap
+    spark = 'import pytest\npytest.importorskip("pyspark")\n'
+    for file, where in ((NOTEBOOK_JOB_FILES[0], "a Python package of CI's notebooks job"), ("tests/test_new.py", group)):
+        used, unknown, twice = classify(scan_source(spark, file))
+        assert [g for (g, _), hits in used.items() if hits] == [where] and not unknown and not twice
+    assert all((ROOT / f).is_file() for f in NOTEBOOK_JOB_FILES)
 
 
 def test_no_test_is_left_out_by_configuration():
