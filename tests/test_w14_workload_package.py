@@ -162,6 +162,43 @@ def test_previous_ref_builds_the_manifest_at_that_commit(tmp_path):
     assert "Version: HEAD -> 1.0.500" in out
 
 
+def test_previous_ref_reads_only_the_manifest_folder_in_a_partial_clone(tmp_path, monkeypatch):
+    """BLOBFIX1: in a clone without some files (CI's sparse, partial checkout), --previous-ref downloads none of them."""
+    def git(cwd, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "protocol.file.allow=always",
+                               *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    (origin / wp.MANIFEST_DIR).mkdir(parents=True)
+    (origin / wp.MANIFEST_DIR / "WorkloadManifest.xml").write_text("<a/>")
+    (origin / wp.MANIFEST_DIR / "assets").mkdir()
+    (origin / wp.MANIFEST_DIR / "assets" / "icon.txt").write_text("icon")
+    (origin / "social").mkdir()
+    (origin / "social" / "film.mp4").write_text("a large film source")
+    git(origin, "init", "-q", ".")
+    git(origin, "config", "uploadpack.allowFilter", "true")
+    git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "one")
+    film = git(origin, "rev-parse", "HEAD:social/film.mp4").strip()
+    git(tmp_path, "clone", "-q", "--filter=blob:none", "--no-checkout", "--depth=1", origin.as_uri(), "clone")
+    git(clone, "sparse-checkout", "set", "--no-cone", "/*", "!/social/**/*.mp4")
+    git(clone, "checkout", "-q")
+
+    def missing():
+        return git(clone, "rev-list", "--objects", "--missing=print", "HEAD").split()
+    assert f"?{film}" in missing() and not (clone / "social" / "film.mp4").exists()
+
+    class Build:
+        @staticmethod
+        def staged_files(vals, folder):
+            return {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+    monkeypatch.setattr(wp, "ROOT", clone)
+    assert wp.files_at_ref(Build, "HEAD", {}) == {"WorkloadManifest.xml": b"<a/>", "assets/icon.txt": b"icon"}
+    assert f"?{film}" in missing()                              # the film source was not downloaded
+    with pytest.raises(wp.StopError, match="git could not read"):
+        wp.files_at_ref(Build, "no-such-ref", {})
+
+
 # ------------------------------------------------------------------ the upload: never without a documented API
 
 def test_upload_without_a_documented_api_sends_nothing(tmp_path):
