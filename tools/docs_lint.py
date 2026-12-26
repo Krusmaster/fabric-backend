@@ -27,7 +27,10 @@ and docs/*.md (public in the repository). The checks:
 - banned: none of the words ROUND-RULES bans in public text is in the prose of a site page (link targets, code (inline,
   a fenced block, <code>, <pre>) and HTML attributes are not prose). LINT2: read twice, in the templates (file and line)
   and on every rendered page, so a sentence that Python writes (fabric_backend/*.py) is read as well; a rendered hit
-  that the template check already has is reported once, by the template check.
+  that the template check already has is reported once, by the template check. BANNED1: also in the captions of the
+  site's films (.vtt) and the words drawn in its diagrams (.svg) under fabric_backend/static, and on a rendered page in
+  what sits outside <main>'s prose but a reader or a search result still shows (the title, the description and social
+  meta tags, the JSON-LD's names and descriptions, alt, title and aria-label, the footer), and in /mcp/server-card.
 - alt: every <img> on a rendered site page has an alt attribute.
 
 - rules: a rule range ("K0–K5, R0–R4") is the name rules or every rule of infer.RULES, never a mix of the two.
@@ -154,6 +157,42 @@ ALLOW: list[tuple[str, str, str, str]] = [
     ("banned", "fabric_backend/page_templates/terms.html", r"used only to say what \{\{PRODUCT\}\} works with",
      "'works with' on a legal page, which a round may not change; the founder decides (found by LINT2, next to WORDS1's pages)."),
 
+    # --- BANNED1 (26 December 2026): the words the list gained, and the captions and diagrams it now reads ---------
+    ("banned", "fabric_backend/page_templates/DOCS.md", r"never sets an endorsement|endorsement: never set by",
+     "Fabric's own name for item endorsement (Promoted, Certified), in a denial: publish_catalog never sets one."),
+    ("banned", "fabric_backend/page_templates/TRUST.md", r"claims a certification, an audit or a partnership",
+     "A denial: the page claims no partnership with Microsoft or anyone else."),
+    # a denial, in a diagram or a caption
+    *[("banned", f"fabric_backend/static/{f}", r"\bnot (?:yet |been )?verified\b", "A denial: the diagram or film says what is not verified.")
+      for f in ("cj-route.svg", "cj-route-portrait.svg", "fabric-items.svg", "fabric-items-portrait.svg",
+                "media/krusgraph-cj-route.en.vtt")],
+    ("banned", "fabric_backend/static/media/krusgraph-measure-killer.en.vtt", r"with the maker of Measure Killer",
+     "A denial of affiliation that names the other product's maker; no claim about Krusgraph."),
+    # another party's word
+    ("banned", "fabric_backend/static/media/krusgraph-business-process-solutions-explained.en.vtt", r"open mirroring, where a partner",
+     "Microsoft's open mirroring partners (Learn's own word for the third-party tools); no partnership of Krusgraph."),
+    *[("banned", f"fabric_backend/static/{f}", r"\bcost (?:center|running away)\b",
+       "SAP's cost center, or the signal the monitor watches (the same use as DOCS.md's 'cost running away'); no cost claim.")
+      for f in ("media/krusgraph-business-process-solutions-explained.en.vtt", "heading-sketch-loop.svg",
+                "heading-sketch-loop-portrait.svg")],
+    # verify_build's state name "verified": a separate decision for the founder (WORD1, WORD2), not this round
+    *[("banned", f"fabric_backend/static/media/{f}", r"created live and verified|^verified, differs,|Never verified for",
+       "verify_build's state name 'verified' (and its rule for it) as the film says it; WORD1 and WORD2 decide the name.")
+      for f in ("krusgraph-docs-apis-through-mcp.en.vtt", "krusgraph-docs-why-a-graph.en.vtt",
+                "krusgraph-docs-verify-what-was-built.en.vtt")],
+    # true hits in a film's narration or a diagram, not changed here: the caption must say what the voice says, and the
+    # diagram what DOCS.md says, so the founder decides the film or the term
+    ("banned", "fabric_backend/static/media/krusgraph-cj-route.en.vtt", r"Joule works with",
+     "SAP's claim about Joule, said in the film's narration and denied in the next caption; re-cutting the film is the "
+     "founder's decision (found by BANNED1)."),
+    ("banned", "fabric_backend/static/media/krusgraph-vision-less-waste.en.vtt", r"Every one of them costs capacity",
+     "The vision film's narration on the cost of unused items; the founder decides the film (found by BANNED1)."),
+    ("banned", "fabric_backend/static/media/krusgraph-vision-purpose.en.vtt", r"not hallucinations",
+     "The vision film's narration; the founder decides the film (found by BANNED1)."),
+    *[("banned", f"fabric_backend/static/{f}", r"A validated decision is one you can trace",
+       "The same term as DOCS.md's /docs/why/business-first, drawn in its diagram; the founder decides (QA3's list, 4).")
+      for f in ("business-first-simple-trace.svg", "business-first-simple-trace-portrait.svg")],
+
     # --- tools: names that are not this server's tools, on purpose ------------------------------------------------
     ("tools", "fabric_backend/page_templates/DOCS.md", r"^\| `create_drift_monitor` \|.*`plan_id`",
      "An argument of create_drift_monitor in the tool table's Arguments column (DOCS3), not a tool name."),
@@ -220,6 +259,11 @@ RENDERED_ALLOW: list[tuple[str, str, str]] = [
     (r"^/sources\b", r"\ban official identifier\b", "A VAT or organisation number: an identifier an authority issued (rule M1)."),
     (r"^/choose(?:\.md)?$", r"your Azure costs are yours",
      "Says who pays for the reader's own Azure resources when they host the code; no saving claim and no amount."),
+    # --- BANNED1: the attributes and the head that the rendered check now reads ------------------------------------------
+    (r"^/sources/dynamics365$", r"CURRENTCOMPANY\$[^|]*",
+     "A Dynamics 365 Business Central table name (CURRENTCOMPANY$Cash Flow Forecast Entry$...) in a title attribute; no price."),
+    (r"^/(?:llms\.txt|docs\.md|docs/reference/tools(?:\.md)?)$", r"never endorses|deletes or endorses",
+     "A denial: publish_catalog never endorses an item (Fabric's item endorsement); tool_status.py and discovery.py write it."),
     # --- true hits in text that Python writes, not reworded in LINT2: who decides -----------------------------------------
     (r"^/docs/krusgraph-for-fabric/next-steps-with-other-workloads", r"fits what was proven",
      "'proven' as counted against the rows, in the page's lead (offering.py); with DOCS.md's four, the founder decides (DOCS4-08)."),
@@ -247,7 +291,14 @@ BANNED = [r"nothing leaves Fabric", r"never reads rows", r"hallucinat\w*", r"\bs
           r"\bone[- ]click\b", r"\bself-learning\b", r"\bstores nothing\b", r"\bverified\b", r"\bofficial(?:ly)?\b",
           # "GA" in capitals is the status word; in lower case it is no word of the site. The rule bans it for Krusgraph:
           # another party's status of its own feature is an ALLOW entry that says whose.
-          r"\b(?-i:GA)\b"]
+          r"\b(?-i:GA)\b",
+          # BANNED1 (26 December 2026): the forms of the words above that slipped past them ("partnership", "endorsement",
+          # "integrates with"), and the time and speed claims in hours, days or weeks. A bare "hours" is a unit (a refund
+          # within the first 72 hours, the hours a use case bills), so only the phrases that make it a claim are here.
+          r"\bpartnerships?\b", r"\bendorse(?:s|ments?)\b", r"\bintegrates with\b", r"\bspeeds? up\b",
+          r"\b(?:in|within) hours\b", r"\bhours of (?:manual |tedious )?work\b",
+          r"\b(?:hours|minutes),? not (?:days|weeks|months)\b", r"\bfrom (?:days|weeks|months) to (?:hours|minutes)\b",
+          r"\bsav(?:e|ed|ing) (?:you |your team |the team |us |them )?(?:hours|days|weeks)\b"]
 _BANNED_ANY = re.compile("|".join(f"(?:{b})" for b in BANNED), re.I)
 _BANNED_PHRASES = [b for b in BANNED if " " in b]              # the ones a line break can split
 # A bare "safer": the rule bans it without a comparison; the regex above flags every use, an ALLOW entry can keep one.
@@ -512,10 +563,33 @@ def prose_lines(p: Path) -> list[str]:
     return out + [""] * (len(ls) - len(out))
 
 
+def media_files() -> list[Path]:
+    """BANNED1: the public text the site serves outside the templates: the captions of its films (.vtt) and the words
+    drawn in its diagrams (.svg), under fabric_backend/static."""
+    static = ROOT / "fabric_backend" / "static"
+    return sorted(p for p in static.rglob("*") if p.suffix in {".vtt", ".svg"} and "fonts" not in p.parts
+                  and "katex" not in p.parts) if static.exists() else []
+
+
+_CUE = re.compile(r"^(?:WEBVTT\b.*|NOTE\b.*|STYLE|REGION|\d+|[\d:.]+ --> [\d:.]+.*)$")
+
+
+def media_prose_lines(p: Path) -> list[str]:
+    """The words a reader reads in a caption file (not its cue numbers, timings or notes) or a diagram (the text of
+    <text>, <tspan>, <title> and <desc>), line by line (the file's line numbers)."""
+    out = []
+    for ln in lines(p):
+        if p.suffix == ".vtt":
+            out.append("" if _CUE.match(ln.strip()) else _html.unescape(re.sub(r"<[^>]+>", " ", ln)))
+        else:
+            out.append(_html.unescape(" ".join(re.findall(r"<(?:text|tspan|title|desc)\b[^>]*>([^<]*)", ln))))
+    return out
+
+
 def check_banned() -> list[Finding]:
     out = []
-    for p in site_files():
-        raw, prose = lines(p), prose_lines(p)
+    for p in site_files() + media_files():
+        raw, prose = lines(p), (media_prose_lines(p) if p.suffix in {".vtt", ".svg"} else prose_lines(p))
         for i, text in enumerate(prose, 1):
             for b in BANNED:
                 for m in re.finditer(b, text, flags=re.I):
@@ -549,6 +623,54 @@ def rendered_prose(body: str, is_html: bool) -> str:
     s = re.sub(r"<!--.*?-->|<(script|style|pre|code|nav|template)\b[^>]*>.*?</\1\s*>", " ", m.group(0) if m else body,
                flags=re.S | re.I)
     return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", s)))
+
+
+_META_TEXT = re.compile(r'<meta\b[^>]*\b(?:name|property)="(?:description|og:title|og:description|twitter:title|'
+                        r'twitter:description)"[^>]*>', re.I)
+_LD_KEYS = {"name", "headline", "alternativeHeadline", "description", "abstract", "text", "about", "disambiguatingDescription"}
+
+
+def _ld_strings(node, key: str = "") -> list[str]:
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in _ld_strings(v, k)]
+    if isinstance(node, list):
+        return [s for v in node for s in _ld_strings(v, key)]
+    return [node] if isinstance(node, str) and key in _LD_KEYS else []
+
+
+def rendered_extra(body: str, is_html: bool) -> str:
+    """BANNED1: what a page says outside <main>'s prose that a reader or a search result still shows: the title, the
+    description and social-card meta tags, the JSON-LD's names and descriptions, the alt, title and aria-label of an
+    element, and the footer. Each piece is its own sentence (joined by ' | ')."""
+    if not is_html:
+        return ""
+    parts = re.findall(r"<title\b[^>]*>(.*?)</title>", body, flags=re.S | re.I)
+    for m in _META_TEXT.finditer(body):
+        c = re.search(r'\bcontent="([^"]*)"', m.group(0))
+        parts += [c.group(1)] if c else []
+    for m in re.finditer(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', body, flags=re.S | re.I):
+        try:
+            parts += _ld_strings(json.loads(m.group(1)))
+        except ValueError:
+            pass
+    text = re.sub(r"<head\b.*?</head>|<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>", " ", body, flags=re.S | re.I)
+    parts += re.findall(r'\b(?:alt|title|aria-label)="([^"]*)"', text)
+    for m in re.finditer(r"<footer\b.*?</footer>", text, flags=re.S | re.I):
+        parts.append(re.sub(r"<[^>]+>", " ", m.group(0)))
+    parts = [re.sub(r"\s+", " ", _html.unescape(x)).strip() for x in parts]
+    return " | ".join(x for x in parts if x)
+
+
+def json_prose(data) -> str:
+    """BANNED1: the sentences of a JSON answer the site serves (/mcp/server-card): every string with a space in it."""
+    if isinstance(data, dict):
+        return " | ".join(x for v in data.values() if (x := json_prose(v)))
+    if isinstance(data, list):
+        return " | ".join(x for v in data if (x := json_prose(v)))
+    return re.sub(r"\s+", " ", data).strip() if isinstance(data, str) and " " in data.strip() else ""
+
+
+JSON_PAGES = ("/mcp/server-card",)
 
 
 Claim = tuple[str, str, int]                 # the banned word, the words around it, where the word starts in them
@@ -843,7 +965,9 @@ def check_site(client) -> list[Finding]:
                 no_alt.setdefault(m.group(0)[:120], set()).add(page)
         is_html = "<html" in body[:500].lower() or "<!doctype" in body[:200].lower()
         if is_html or final.endswith((".md", ".txt")):               # LINT2: the banned words, as the reader gets the page
-            for claim in page_claims(page, rendered_prose(body, is_html)):
+            prose = rendered_prose(body, is_html)
+            extra = rendered_extra(body, is_html)                       # BANNED1: head, JSON-LD, attributes, footer
+            for claim in page_claims(page, prose + (" | " + extra if extra else "")):
                 claims.setdefault(claim, set()).add(page)
         for m in re.finditer(r'\b(?:href|src)="([^"]+)"' if is_html else r"\]\((/[^)\s]*)\)", body):
             href = _html.unescape(m.group(1))
@@ -863,6 +987,13 @@ def check_site(client) -> list[Finding]:
             if target not in seen and not re.search(r"\.(png|jpe?g|webp|svg|mp4|webm|vtt|zip|js|css|json|ico|woff2?|pdf|xml|txt)$", target) \
                     and (target.startswith("/docs") or target.count("/") <= 3):
                 todo.append(target)
+    for page in JSON_PAGES:                                       # BANNED1: the JSON the site serves to clients
+        r = client.get(page)
+        _PAGE_CACHE[page] = (r.status_code, page, "")                # so CRAWLED lists it
+        if r.status_code == 200:
+            seen.add(page)
+            for claim in page_claims(page, json_prose(r.json())):
+                claims.setdefault(claim, set()).add(page)
     out = []
     srcs = site_files() + sorted((ROOT / "fabric_backend").glob("*.py"))
     for href, on in sorted(links.items()):

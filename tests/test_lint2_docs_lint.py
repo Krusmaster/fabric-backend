@@ -51,6 +51,16 @@ CLAIMS = [
     ("The service stores nothing.", "stores nothing"),
     ("Every link is verified.", "verified"),
     ("The official connector.", "official"),
+    # BANNED1: the forms that slipped past the words above, and the claims in hours, days or weeks
+    ("We are in a partnership with them.", "partnership"),
+    ("It has their endorsement.", "endorsement"),
+    ("It integrates with every catalog.", "integrates with"),
+    ("It speeds up the work.", "speeds up"),
+    ("A model in hours.", "in hours"),
+    ("No more hours of manual work.", "hours of manual work"),
+    ("Hours, not weeks.", "Hours, not weeks"),
+    ("From weeks to minutes.", "From weeks to minutes"),
+    ("We save you hours on each model.", "save you hours"),
 ]
 
 
@@ -122,7 +132,9 @@ def test_a_bare_time_word_a_save_button_and_a_lower_case_ga_are_no_claim(monkeyp
                                           "`rate_limited` gives `retry_after` in seconds. The token lives for 60 minutes.\n"
                                           "Save the file, then compare it with the one saved last time.\n"
                                           "It was built one afternoon in May; the ga4 export is a source.\n"
-                                          "Krusgraph is MIT licensed, open source under the MIT licence.\n")
+                                          "Krusgraph is MIT licensed, open source under the MIT licence.\n"
+                                          "Within the first 72 hours it can be cancelled; the hours with no invoice are counted.\n"
+                                          "The chat keeps its decisions for 4 hours; a changed list takes 12–24 hours to show.\n")
     assert lint.check_banned() == []
 
 
@@ -231,3 +243,63 @@ def test_no_allowlist_entry_of_the_real_site_is_for_nothing(real_run):
     waits = [u for u in unused if "Remove this entry when" in u[3]]
     assert [u for u in unused if u not in waits] == [], unused
     assert used                                                  # the rendered pages needed their own entries
+
+
+# ------------------------------------------------------------------ BANNED1: captions, diagrams, head, footer, JSON -----
+
+def _plant_media(monkeypatch, tmp_path, name, text):
+    static = tmp_path / "fabric_backend" / "static" / "media"
+    static.mkdir(parents=True, exist_ok=True)
+    p = static / name
+    p.write_text(text, encoding="utf-8")
+    _plant(monkeypatch, tmp_path, "X.md", "# Nothing here\n")
+    return p
+
+
+def test_a_claim_in_a_films_captions_is_found_with_its_line_and_the_timings_are_not_read(monkeypatch, tmp_path):
+    p = _plant_media(monkeypatch, tmp_path, "film.en.vtt",
+                     "WEBVTT\n\n1\n00:00:00.000 --> 00:00:02.500\nKrusgraph reads the tables.\n\n"
+                     "2\n00:00:02.500 --> 00:00:05.000\nIt is seamless, and it works\nwith every client.\n")
+    out = [f for f in lint.check_banned() if f.file == lint.rel(p)]
+    assert [(f.line, w) for f, w in zip(out, _words(out))] == [(9, "seamless"), (9, "works with")]
+
+
+def test_a_claim_drawn_in_a_diagram_is_found_but_not_its_attributes(monkeypatch, tmp_path):
+    p = _plant_media(monkeypatch, tmp_path, "flow.svg",
+                     '<svg xmlns="http://www.w3.org/2000/svg"><title>A flow</title>\n'
+                     '<g id="seamless-route" class="verified"><text x="1" y="2">A one-click build</text></g>\n'
+                     '<text><tspan>Not verified against data</tspan></text>\n</svg>\n')
+    out = [f for f in lint.check_banned() if f.file == lint.rel(p)]
+    assert [(f.line, w) for f, w in zip(out, _words(out))] == [(2, "one-click"), (3, "verified")]
+
+
+def test_the_head_json_ld_attributes_and_footer_of_a_rendered_page_are_read():
+    page = ('<html><head><title>A seamless start</title><meta name="description" content="The official guide.">'
+            '<meta property="og:url" content="https://krusgraph.test/partners">'
+            '<script type="application/ld+json">{"@type": "Article", "headline": "Proven keys", "url": "/the-only"}</script>'
+            '</head><body><main><p>Plain words.</p><img src="/x.png" alt="A certified badge">'
+            '<a href="/x" title="Integrated with the catalog">x</a><span data-x="validated">y</span></main>'
+            '<footer>Official site</footer><script>var s = "one-click";</script></body></html>')
+    extra = lint.rendered_extra(page, True)
+    assert extra.split(" | ") == ["A seamless start", "The official guide.", "Proven keys", "A certified badge",
+                                  "Integrated with the catalog", "Official site"]
+    assert [c[0] for c, _span in lint.rendered_claims(extra)] == ["seamless", "official", "Proven", "certified",
+                                                                  "Integrated with", "Official"]
+    assert lint.rendered_extra("A seamless page in Markdown.", False) == ""
+
+
+def test_the_server_cards_sentences_are_read_and_its_names_and_addresses_are_not():
+    card = {"name": "com.example/seamless", "description": "A proven server.", "remotes": [{"url": "https://x.test/the-only"}],
+            "tools": [{"name": "verify_build", "description": "Reads back what was built."}]}
+    prose = lint.json_prose(card)
+    assert prose == "A proven server. | Reads back what was built."
+    assert [c[0] for c, _span in lint.rendered_claims(prose)] == ["proven"]
+    assert "/mcp/server-card" in lint.JSON_PAGES
+
+
+def test_the_real_captions_and_diagrams_are_read(real_run):
+    files = {lint.rel(p) for p in lint.media_files()}
+    assert "fabric_backend/static/media/krusgraph-cj-route.en.vtt" in files and "fabric_backend/static/cj-route.svg" in files
+    assert not [f for f in files if "/fonts/" in f or "/katex/" in f]
+    findings, _unused, crawled, _used = real_run
+    assert not findings and all("/mcp/server-card" in pages for pages in crawled.values())
