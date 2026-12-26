@@ -1609,6 +1609,97 @@ A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube
 3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
 4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
 
+### Frequently asked questions
+
+Questions a data engineer or a Fabric administrator asks before trying Krusgraph. Each answer is a few sentences taken
+from the page it links to, and where the answer is "not yet", it says so. Questions about a table or a total that
+looks wrong are under [Answers](/docs/answers).
+
+#### We already have Copilot and Fabric IQ. What does Krusgraph add?
+
+Krusgraph does the step before them: it proposes keys and relationships by named rules, counts them on your rows, and
+builds Fabric items from the plan you reviewed, among them an ontology for Fabric IQ and a data agent
+([Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)). The
+ontology is a Fabric preview and the data agent is experimental
+([Known limitations](/docs/reference/known-limitations)). Asking through Microsoft 365 Copilot or Teams on top of what
+Krusgraph built has not yet been tried ([Business value](/docs/why/business-value)). If you already have a semantic
+model whose relationships somebody has gone through, Krusgraph adds little
+([When you do not need Krusgraph](/docs/concepts/when-you-do-not-need-krusgraph)).
+
+#### What happens when a proposed key or relationship is wrong?
+
+Every key and relationship names the rule that produced it, and a column that could point at two tables is reported,
+never guessed ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). Before anything is
+built, `validate_plan` counts the proposals on your rows: empty values and duplicates in a key, references with no
+matching row, and a total that would double in a join
+([Two ways in, one plan](/docs/get-started/two-ways-in-one-plan)). After a build, `verify_build` reads each item back
+and compares it with its dry run, and what it could not read it marks as `not checked`
+([From question to decision](/docs/get-started/from-question-to-decision)). Krusgraph does not read the DAX of your
+measures and does not look at a report, so it cannot say why a total in a report is off
+([Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows)).
+
+#### Our tables in Fabric come from SAP. Does Krusgraph know VBAK, VBAP and the tables around them?
+
+For SAP tables Krusgraph uses its SAP pack: the keys and relationships of order-to-cash, procure-to-pay, finance and
+pricing conditions, each citing a public SAP page, written for raw ECC and S/4HANA table names such as `VBAK`, `vbak` or `sap_vbak` ([SAP on Fabric](/docs/concepts/sap-on-fabric)). It has not yet been run on
+an SAP extract or against an SAP system, and other naming is not recognised yet. A pack is a sourced suggestion, not
+proof, so `validate_plan` counts its relationships on your rows like any other.
+
+#### Which sources in Fabric does it read: a lakehouse, a warehouse, a SQL database?
+
+Lakehouses are the tested source, read through the SQL analytics endpoint. Warehouses and Fabric SQL databases are
+read the same way and are experimental, and so are mirrored databases: unit-tested, not yet run against a live item
+([Sources](/docs/concepts/sources)). Krusgraph for Fabric needs a workspace on a Fabric capacity and does not run on
+Power BI Pro alone ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+#### Do I need an AI assistant to use Krusgraph?
+
+No. Krusgraph for Fabric is an item in your workspace where you click through the steps in Fabric's own editor; it is
+in public preview and is published to an organisation's tenant on request
+([Two ways in, one plan](/docs/get-started/two-ways-in-one-plan)). The MCP server gives an AI assistant the same
+rules, the same plan and the same checks in a chat ([Connect](/docs/get-started/connect)). With nothing connected,
+[/check](/check) reads a list of columns or CSV or Excel exports in your browser, with no account
+([Overview](/docs)).
+
+#### What does our Entra administrator approve, and which workspace role do I need?
+
+An administrator consents to the Entra app for the tenant. The app asks for delegated permissions only, so every call
+runs as the signed-in person and Krusgraph can read and create only what that person can
+([What it accesses](/docs/hosting-and-permissions/what-it-accesses)). On the workspace, Viewer is enough to read and
+plan, and Contributor is needed to create ([First-time errors](/docs/get-started/first-time-errors)). Nothing is run
+or scheduled unless you ask: notebooks and pipelines are created, not started
+([Known limitations](/docs/reference/known-limitations)).
+
+#### Does it change anything in my workspace, and can it delete items?
+
+Every creating tool is a dry run until you pass `dry_run=false`; then it creates or updates only the item named in the
+call, and never deletes ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)). In Krusgraph for Fabric,
+only **Delete from Fabric** on the data product page removes items: only items that item built, after a dry run and
+the data product's name typed by you ([Known limitations](/docs/reference/known-limitations)).
+
+#### How do we take the access away again?
+
+Your Entra administrator revokes the admin consent or deletes the enterprise application. After either step no new
+tokens are issued for the app, and a token already issued runs out within 60 to 90 minutes
+([Stop using Krusgraph](/docs/hosting-and-permissions/stop-using-krusgraph)). Each person can also disconnect the
+connector in their own AI client. The items Krusgraph built are ordinary Fabric items in your workspace and stay until
+you delete them.
+
+#### Does Krusgraph have an ISO 27001 certificate, a SOC 2 report or a penetration test?
+
+No. The hosted service has no service level agreement and no certification
+([Known limitations](/docs/reference/known-limitations)). [Security and data](/trust#what-is-and-is-not-in-place) lists
+each one: ISO/IEC 27001 is not held, and the self-assessment that exists is not a certification; SOC 2 is not held;
+a penetration test has not been done.
+
+#### How does it treat columns that hold personal data?
+
+A column whose name looks like personal data (a person's name, e-mail, telephone, national identity number, address or
+birth date) is flagged from the name alone, never from the values. By default `sample_rows` returns those values as
+`***`, `answer_query_draft` and `gold_views_draft` leave the columns out, and `show_personal_data=true` shows them
+([What it accesses](/docs/hosting-and-permissions/what-it-accesses)). Because only the name is read, a column with an
+unusual name is not masked ([Known limitations](/docs/reference/known-limitations)).
+
 ## Connect an AI tool
 
 {{PRODUCT}} is a remote MCP server. An AI tool that can add a remote MCP server over HTTPS and sign in with OAuth can
@@ -7551,6 +7642,11 @@ Merged on 25 December, after the week below was written.
   and drift. It has [each rule K0–K6 and R0–R6 in one line](/docs/reference/glossary#the-rules-one-by-one), taken from
   the code, and [the operator switches by name](/docs/reference/glossary#the-switches-by-name)
   ([#606](https://github.com/Krusmaster/fabric-backend/pull/606)).
+- [SAP on Fabric](/docs/concepts/sap-on-fabric#what-the-sap-pack-recognises) lists what the SAP pack recognises: each
+  of its 79 tables with its plain name, key columns and variant (ECC, S/4HANA or both), and each of its 189 links, 173
+  applied to a plan and 16 listed only. Under the list the page says what the pack does not cover. The list is made
+  from the pack's files, and a test fails when the two differ
+  ([#610](https://github.com/Krusmaster/fabric-backend/pull/610)).
 
 **Wording that says what has been tested**
 
@@ -7571,6 +7667,38 @@ Merged on 25 December, after the week below was written.
   ([#604](https://github.com/Krusmaster/fabric-backend/pull/604)).
 - A film's heading on a docs page has the level its place on the page gives it, so the headings of a page come in
   order ([#607](https://github.com/Krusmaster/fabric-backend/pull/607)).
+
+**The tools and the hosted service**
+
+- [Shared ontology](/docs/build-from-a-plan/shared-ontology) says that an ontology's graph is optional, as
+  [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-graph) does.
+  `verify_build` says the same behind `KRUSGRAPH_ONTOLOGY_HONEST_CHECK`: off by default; an operator turns it on. With
+  it on, an ontology with no graph item is `not checked` in place of `differs`, and a graph item matched on its name
+  alone is `not checked` in place of `verified` ([#589](https://github.com/Krusmaster/fabric-backend/pull/589)).
+- With `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` on, `verify_build` also takes a graph item for an ontology's own only by its
+  whole name: the ontology's name, or that name followed by `graph` or `graphmodel`. So `shop_ontology` does not take
+  the graph of `shop_ontology_2`. Off by default; with it off the answers are as before. How Fabric names the graph
+  item has not been read in a live workspace ([#597](https://github.com/Krusmaster/fabric-backend/pull/597)).
+- A sweep on a timer for expired sign-in records, behind `KRUSGRAPH_TOKEN_SWEEP_TIMER`: off by default; an operator
+  turns it on. With it off, expired records are deleted when a new sign-in record is written, as before.
+{{#IF CLIENT_REGISTRATION}}  The records belong to clients that sign in at `/mcp/connect` (client registration, itself off by default).
+{{/IF}}  The timer has not been run against Azure Table Storage ([#598](https://github.com/Krusmaster/fabric-backend/pull/598)).
+- `review_plan` reads the moment it stamps on its checks from one clock, once for each answer, so every check of one
+  review carries the same stamp. No answer changes ([#583](https://github.com/Krusmaster/fabric-backend/pull/583)).
+
+**The site**
+
+- Five sketches on the docs pages: three on [A worked example](/docs/concepts/worked-example) (the seven tables, names
+  first and rows second, the total that would double), one on
+  [What is an MCP server for Microsoft Fabric?](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric) and one in a
+  new section, [How it runs](/docs/hosting-and-permissions/architecture#how-it-runs), on Architecture. Each has a
+  version for a narrow screen and a description in words
+  ([#585](https://github.com/Krusmaster/fabric-backend/pull/585)).
+- Each docs page has a description of its own for search results and link previews: at most 160 characters, taken
+  from the page's first paragraph. `/llms.txt` links eleven public pages it had left out
+  ([#590](https://github.com/Krusmaster/fabric-backend/pull/590)).
+- A quotation mark in a docs page's first paragraph no longer cuts that description short
+  ([#593](https://github.com/Krusmaster/fabric-backend/pull/593)).
 
 #### 18–25 December 2026
 
