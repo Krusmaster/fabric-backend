@@ -181,6 +181,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Ontologies", "Data products", "How they connect", "Where it runs",
                                          "Krusgraph as a tree",                        # SR1
                                          "Sources",
+                                         "Tables mirrored from Snowflake or Azure Databricks",   # MIRRORDOC1
                                          "In a move to Microsoft Fabric",              # DX1
                                          "Krusgraph for migration",                    # MIGDOCS1
                                          "SAP on Fabric",
