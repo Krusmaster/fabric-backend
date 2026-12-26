@@ -57,7 +57,7 @@ def test_what_followed_the_counts_is_kept():
 
 
 def test_the_hosted_answer_on_several_lakehouses_says_the_one_count(monkeypatch):
-    mlh = pytest.importorskip("fixtures.multi_lakehouse")
+    from fixtures import multi_lakehouse as mlh              # a module of this repository: a failed import fails the test
     e = mlh.EXPECTED["c"]
     mlh.install(monkeypatch, "c")
     v = json.loads(server.validate_plan(workspace=mlh.WORKSPACE, source="sales_product_lh", schema=e["schema"],

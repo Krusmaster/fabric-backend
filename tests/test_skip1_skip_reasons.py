@@ -233,7 +233,6 @@ ALLOWED: dict[str, list[Entry]] = {
            "in the `server` extra or one of its dependencies (deploy/constraints.txt pins them); a plain "
            "`pip install -e .` has none of them"),
         rx(r"import (yaml|sqlglot)", "in the `test` extra; the library itself runs without them"),
-        lit("import fixtures.multi_lakehouse", "a fixture module of this repository; importable whenever tests/ is"),
     ],
     "a Python package of CI's notebooks job": [
         rx(r"import (pyspark|requests|pandas|openpyxl)", "the notebooks job (pyspark 3.5.3 and 4.0.1) installs these "
@@ -249,14 +248,8 @@ ALLOWED: dict[str, list[Entry]] = {
         lit("this run uses the mouse", "the keyboard assertions apply to the keyboard runs of the parametrised test"),
         lit("wider than 720 px the page has room beside its column; n154's rule applies (test_n154_replay_and_widget)",
             "the narrow-page rule is checked at narrow widths; the wide ones are another test's"),
-        lit("this request shape needs more fields", "the parametrised request shapes that need more fields are built "
-            "in a test of their own"),
-        lit("the rules found a fact table in this shape", "the test is about shapes without a fact table"),
         lit("{name}: no source table with two relationships", "the fixture has no such table, so there is nothing to "
             "combine"),
-        lit("{path} is not served", "the page list holds addresses a deployment may leave out"),
-        lit("the plan did not count countries.code here: {p.keys.get('countries')}", "the assertion is about a key "
-            "the plan counted"),
         lit("this file system does not tell the two names apart", "a case-insensitive file system cannot hold the two "
             "file names the test needs"),
     ],
@@ -306,10 +299,6 @@ ALLOWED: dict[str, list[Entry]] = {
     "GAP: waits for something that is not in the repository": [
         lit("no screenshots yet (taken after n227 releases the chat cards)", "docs/directory/screenshots does not "
             "exist, so this test runs nowhere", 1),
-        lit("{sp.M3_DESIGN} is not in this checkout yet (round XSYS1, pull request #474)", "the file is in the "
-            "repository since that round, so this branch is not taken any more; it could be an assertion", 1),
-        lit("no llms_txt function", "discovery.llms_txt exists, so this branch is not taken any more; it could be "
-            "an assertion", 1),
         lit("<dynamic: pending[n]>", "strict xfail for the pages listed in PENDING of tests/test_n146_one_source.py; "
             "each has its reason there, and a page that starts passing fails the run", 1),
     ],

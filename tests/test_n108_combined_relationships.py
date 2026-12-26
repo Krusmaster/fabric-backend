@@ -216,6 +216,18 @@ def test_every_schema_fixture_with_rows_from_a_seed(name, seed_):
     _same_counts(p, lambda log, refuse: _execute(con, log, refuse), name)
 
 
+# DEADSKIP1: the skip above is for a later fixture without such a table. These fixtures have one today, so the seeded
+# comparison runs for each of them; if one stops having it, that is a change in the rules, not a case that does not apply.
+COMBINED_IN = ("adventureworks", "app_names", "chinook", "dw_names", "nordic_de", "nordic_sv", "northwind", "sakila",
+               "tpch", "wideworldimporters", "wideworldimportersdw")
+
+
+def test_the_fixtures_that_have_a_table_to_combine_still_have_it():
+    assert set(COMBINED_IN) <= set(BENCHMARKS), sorted(set(COMBINED_IN) - set(BENCHMARKS))
+    without = [n for n in COMBINED_IN if not any(k > 1 for k in _sources_with_several(_benchmark_plan(n)).values())]
+    assert not without, f"no source table with two relationships any more, so the seeded comparison is skipped: {without}"
+
+
 def _sources_with_several(p):
     out: dict[str, int] = {}
     for r in p.relationships:
