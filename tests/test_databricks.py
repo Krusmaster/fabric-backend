@@ -392,8 +392,72 @@ def test_metric_views_carry_the_suggested_measures_and_parse_as_yaml(workspace):
     assert spec["version"] == 1.1 and spec["source"] == "workspace.shop.order_items"
     assert {m["expr"] for m in spec["measures"]} >= {"COUNT(1)", "SUM(`quantity`)"}
     assert {j["name"] for j in spec["joins"]} == {"orders", "products"} and spec["joins"][0]["on"].startswith("source.`")
-    assert all("customers" not in d["expr"] for d in spec["dimensions"])          # one step from the fact, no further
+    assert all("customers" not in d["expr"] for d in spec["fields"])              # one step from the fact, no further
     assert call("databricks_metric_view_draft", schema="shop", metrics_schema="shop")["kind"] == "bad_input"
+
+
+def test_metric_views_write_the_current_fields_key(workspace):
+    """DBXDRIFT1: the YAML reference names the key `fields`; `dimensions` is accepted only as a synonym."""
+    yaml = pytest.importorskip("yaml")
+    out = call("databricks_metric_view_draft", schema="shop")
+    for mv in out["views"]:
+        spec = yaml.safe_load(mv["yaml"])
+        assert "dimensions" not in spec and spec["fields"] and mv["fields"] == [f["name"] for f in spec["fields"]]
+        assert not re.search(r"(?m)^dimensions:", mv["yaml"]) and re.search(r"(?m)^fields:", mv["yaml"])
+    assert out["query"].startswith("SELECT `<field>`, MEASURE(`<measure>`)")
+
+
+def _joins(view, yaml):
+    return {j["name"]: j for j in yaml.safe_load(view["yaml"])["joins"]}
+
+
+def test_metric_view_joins_rely_only_where_the_counts_hold(workspace):
+    """DBXDRIFT1: rely.at_most_one_match is a promise Databricks does not check, so it is written only on a join whose
+    references all find a row in a key counted unique; without counts, or where they fail, the join gets a comment."""
+    yaml = pytest.importorskip("yaml")
+    plain = call("databricks_metric_view_draft", schema="shop")
+    mv = {v["fact"]: v for v in plain["views"]}["order_items"]
+    assert plain["validated"] is False and mv["rely"] == [] and "rely" not in json.dumps(list(_joins(mv, yaml).values()))
+    assert {x["why"] for x in mv["no_rely"]} == {"not checked against the data"}
+    assert mv["yaml"].count("# no rely.at_most_one_match: not checked against the data") == 2
+    held = call("databricks_metric_view_draft", schema="shop", validate=True)
+    mv = {v["fact"]: v for v in held["views"]}["order_items"]
+    joins = _joins(mv, yaml)
+    assert held["validated"] is True and sorted(mv["rely"]) == ["orders", "products"] and mv["no_rely"] == []
+    assert all(j["rely"] == {"at_most_one_match": True} for j in joins.values())
+    assert "    rely:\n      at_most_one_match: true\n" in mv["yaml"] and "# rely.at_most_one_match because validate_plan: holds" in mv["yaml"]
+    # an order line that points at no product: that join's counts fail, so it gets no rely; the other one keeps it
+    workspace.db.execute("INSERT INTO shop.`order_items` VALUES (100, 99, 999, 1)")
+    orphan = {v["fact"]: v for v in call("databricks_metric_view_draft", schema="shop", validate=True)["views"]}["order_items"]
+    joins = _joins(orphan, yaml)
+    assert orphan["rely"] == ["orders"] and "rely" not in joins["products"] and joins["orders"]["rely"] == {"at_most_one_match": True}
+    assert [x["join"] for x in orphan["no_rely"]] == ["products"] and orphan["no_rely"][0]["why"] == "1 of 135 rows (0.7%) point at nothing"
+    assert "# no rely.at_most_one_match: " in orphan["yaml"] and "Databricks does not check it" in orphan["yaml"]
+
+
+def test_a_joined_key_that_is_not_unique_gets_no_rely(workspace):
+    yaml = pytest.importorskip("yaml")
+    workspace.db.execute("INSERT INTO shop.`products` VALUES (1, 'Again', 1, 5)")
+    mv = {v["fact"]: v for v in call("databricks_metric_view_draft", schema="shop", validate=True)["views"]}["order_items"]
+    assert "products" not in mv["rely"] and "rely" not in _joins(mv, yaml)["products"]
+    why = {x["join"]: x["why"] for x in mv["no_rely"]}["products"]
+    assert why.startswith("the key of products is not unique"), why
+
+
+def test_the_bundle_carries_rely_on_the_metric_views_only_with_counts(workspace):
+    assert "at_most_one_match: true" not in call("export_databricks_bundle", schema="shop", name="shop")["files"]["src/metric_views.sql"]
+    assert "at_most_one_match: true" in call("export_databricks_bundle", schema="shop", name="shop", validate=True)["files"]["src/metric_views.sql"]
+
+
+def test_genie_is_named_genie_agent_and_the_former_name_appears_once():
+    """DBXDRIFT1: Genie Agents were formerly known as Genie spaces (docs.databricks.com genie-agents/concepts)."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    md = (root / "docs" / "DATABRICKS.md").read_text(encoding="utf-8")
+    assert "Genie Agent" in md and len(re.findall(r"(?i)genie space", md)) == 1 and "formerly known as Genie spaces" in md
+    texts = [f for d in ("docs", "fabric_backend") for f in (root / d).rglob("*") if f.suffix in (".md", ".py", ".html", ".json")]
+    hits = [str(f.relative_to(root)) for f in texts if re.search(r"(?i)genie space", f.read_text(encoding="utf-8", errors="replace"))]
+    assert hits == ["docs/DATABRICKS.md"], hits
 
 
 def test_bundle_export_has_the_pipeline_jobs_and_sql_files(workspace):
@@ -459,3 +523,14 @@ def test_docs_give_every_local_tool_its_databricks_line_with_the_code_status():
         assert rows.get(tool) in ("Not on Databricks", "Planned"), tool
     assert "Draft only: unit-tested with Databricks mocked" in md and "never run against a Databricks workspace" in md
     assert "not affiliated with Databricks" in md and "partner" not in md.lower()
+
+
+def test_a_foreign_key_into_a_declared_key_the_counts_contradict_gets_norely(workspace):
+    """DBXDRIFT1: one rule for RELY and rely.at_most_one_match; a declared key (K0) counted not unique is never relied on."""
+    _not_null_columns(workspace)
+    workspace.constraints = dx.pk("customers", ["customer_id"])
+    workspace.db.execute("INSERT INTO shop.`customers` VALUES (3, 'Again', 'SE')")
+    out = call("databricks_constraints_draft", schema="shop", validate=True)
+    into = [s for s in out["statements"] if s["kind"] == "foreign_key" and s["references"] == "customers"]
+    assert into and not any(s["rely"] for s in into) and all("NORELY: the key of customers is not unique" in s["why"] for s in into)
+    assert not any(s["sql"].endswith(" RELY") for s in into)

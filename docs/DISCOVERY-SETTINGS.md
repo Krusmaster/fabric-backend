@@ -135,3 +135,40 @@ keywords:
 Weaker matches, where the expected tool shares terms but other tools share more: "We need an API so our web app can
 read customers and orders" ranks `create_backend` tenth (many descriptions mention an API), and "How are the tables in
 our lakehouse connected" ranks `plan_backend` third (its description says relationships, not "connect").
+
+## 7. The tool-choice eval (BM25, offline)
+
+`tests/data/tool_choice_eval.json` holds 40 questions (20 English, 20 Swedish) on the synthetic shop sample: the guided
+start, the plan, the check, the drafts, `join_path`, `sample_rows`, the GraphQL readers, the creating tools with their dry
+run, `verify_build` and `lineage`. Each has the tool an agent should call first, sometimes acceptable alternatives, and a
+short reason. Unlike the set of section 6 it ranks every registered tool, so it shows which descriptions compete for the
+same question.
+
+Run it:
+
+```
+python tools/eval_tool_choice.py            # per question: hit or MISS, the expected tool's rank, the first three
+python tools/eval_tool_choice.py --json     # the same as JSON
+python -m pytest -q -p no:cacheprovider tests/test_eval1_tool_choice.py
+```
+
+How it scores: each tool is one document, its name and its description as `tools/list` gives them with all tools
+listed (`KRUSGRAPH_ADVANCED_TOOLS=1`); each question is ranked against them with Okapi BM25 (k1 1.2, b 0.75, no stemming).
+A question is a hit at k when its expected tool or an acceptable one is among the first k. The test holds floors at what
+the descriptions reached on 26 December 2026: top-3 29 of 40 (72.5 %), top-1 25 of 40 (62.5 %); English 18 of 20 in the
+top 3, Swedish 11 of 20. It also fails when an expected tool is no longer registered, so a rename shows up by name.
+
+How to read the misses: the script lists them worst first. "Shares no word with the question" means BM25 had nothing to
+go on, so the rank is only the alphabetical order of the tools that score zero. On 26 December 2026 seven of the eleven
+misses are Swedish questions of that kind (the descriptions are English only). The others are near misses where other
+descriptions use the question's words more: "do they match what the dry run said" puts `create_report`,
+`create_pipeline` and `create_semantic_model` above `verify_build`, and "is order_id unique, are there order lines whose
+order is missing" puts `analysis_plan` and `sap_pack_draft` above `validate_plan`. A miss is a question about the
+wording, to be weighed by a person; it is not fixed by adding keywords to a description, and a floor is raised only
+when a description changed for its own sake.
+
+What the scores do not say: anything about how a real model chooses. A model reads the whole listing and understands
+Swedish, synonyms and context that BM25 does not. `python tools/eval_tool_choice.py --model <model id> [--out FILE]` asks a
+Claude model through the Anthropic Messages API, one request per question, and records the first tool it calls (nothing
+is executed). It is manual only: it costs money, needs the `anthropic` package, a key (`ant auth login`, or
+`ANTHROPIC_API_KEY`) and network, and is not run in CI or by the tests. One run is one sample; it has not been run.

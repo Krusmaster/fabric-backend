@@ -2694,6 +2694,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "when-does-a-many-to-many-relationship-need-a-bridge-table": "/docs/answers/bridge-table-many-to-many",
                    "why-does-a-merge-give-duplicate-rows": "/docs/answers/merge-gives-duplicates",
                    "why-is-the-total-not-the-sum-of-the-rows": "/docs/answers/total-is-not-the-sum-of-the-rows",
+                   # MIRRORDOC1: a short address that stays when the title is reworded
+                   "tables-mirrored-from-snowflake-or-azure-databricks": "/docs/concepts/mirrored-snowflake-databricks",
                    # FAQ2: the questions asked before a first try, a short address
                    "frequently-asked-questions": "/docs/faq",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded

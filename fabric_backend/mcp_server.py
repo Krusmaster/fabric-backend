@@ -1140,17 +1140,21 @@ def create_databricks_pipeline(name: str, schema: str = "default", silver_schema
 @_tool("Databricks: draft metric views (nothing created)", RO)
 @safe
 def databricks_metric_view_draft(schema: str = "default", metrics_schema: str = "krusgraph", keys: dict[str, list[str]] | None = None,
-                                 confirmed: list[dict] | None = None, show_personal_data: bool = False) -> str:
+                                 confirmed: list[dict] | None = None, show_personal_data: bool = False, validate: bool = False) -> str:
     """One Unity Catalog metric view per fact table (CREATE OR REPLACE VIEW ... WITH METRICS LANGUAGE YAML): the row
     count and the sums semantic_model_draft would suggest as measures, the fact's columns and those of the tables one
-    many-to-one step away as dimensions, those tables as joins. Personal columns left out unless show_personal_data.
-    Returns the YAML and the SQL; creates nothing."""
+    many-to-one step away as fields (YAML key `fields`, formerly `dimensions`), those tables as joins. validate=true runs
+    validate_plan's counts first: a join gets `rely: {at_most_one_match: true}` only where every reference finds a row
+    and the referenced key is unique; every other join gets a comment with the reason (Databricks does not check that
+    promise). Personal columns left out unless show_personal_data. Returns the YAML and the SQL; creates nothing."""
     refused = _databricks_only("databricks_metric_view_draft")
     if refused:
         return refused
     from . import databricks_drafts as _dd
-    p = _plan(schema, keys=keys, confirmed=confirmed)
-    out = _dd.metric_views(p, _platform().catalog, metrics_schema, bool(show_personal_data))
+    with _connection(schema) as execute:
+        p = _plan_on(execute, schema, keys, confirmed)
+        checked = _validated(execute, p) if validate else None
+    out = _dd.metric_views(p, _platform().catalog, metrics_schema, bool(show_personal_data), checked)
     out["note"] = "Draft only: unit-tested; not yet created in Databricks. Query with MEASURE(`<measure>`)."
     return _compact.bounded(out, MAX_RESULT_CHARS)
 
@@ -1163,7 +1167,7 @@ def export_databricks_bundle(schema: str = "default", name: str = "krusgraph", s
     """What the Databricks drafts would create, as a Declarative Automation Bundle (formerly Databricks Asset Bundle)
     folder for your own repository: databricks.yml, the pipeline and two jobs as resources, the pipeline notebooks, and
     the constraints, views and metric views as SQL files. validate=true runs the counts first, for RELY in the
-    constraints. Returns {path: content}; deploy it yourself with `databricks bundle deploy`."""
+    constraints and rely.at_most_one_match on the metric views' joins. Returns {path: content}; deploy it yourself with `databricks bundle deploy`."""
     refused = _databricks_only("export_databricks_bundle")
     if refused:
         return refused
@@ -1179,7 +1183,7 @@ def export_databricks_bundle(schema: str = "default", name: str = "krusgraph", s
         raise PlanInputError(f"views_schema {views_schema!r} is the source schema; the views need a schema of their own")
     v = _views.statements(p, views_schema, _dialect())
     views_sql = "\n\n".join([v["schema_sql"] + ";"] + [f"-- {x['why']}\n{x['sql']};" for x in v["views"]]) + "\n"
-    files = _dd.bundle(name, plat.catalog, pipe, cons, views_sql, _dd.metric_views(p, plat.catalog, metrics_schema, bool(show_personal_data)),
+    files = _dd.bundle(name, plat.catalog, pipe, cons, views_sql, _dd.metric_views(p, plat.catalog, metrics_schema, bool(show_personal_data), checked),
                        plat.host or "")
     return _compact.bounded({"files": files, "summary": p.summary().splitlines()[0] + f"; {len(files)} files",
                              "note": "Draft only: unit-tested; not yet deployed. `databricks bundle validate` checks it against your workspace."},
