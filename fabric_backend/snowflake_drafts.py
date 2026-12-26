@@ -17,6 +17,14 @@ Not confirmed: how the YAML resolves a lower-case quoted column name; run the dr
 
 A relationship is written only where the right table has a key in the plan and the relationship points at exactly that
 key, because a semantic view joins to a table's primary or unique key. Personal columns (privacy.py) are left out.
+
+SNOWDRIFT1 (26 December 2026): a semantic view joins along every relationship it lists, and the plan's relationships
+come from names (R1-R4) or from declared constraints Snowflake does not enforce (R0). With `validation`
+(evidence.validate's answer, the parameter databricks_drafts.constraints takes) only a relationship whose count held goes
+under `relationships:`: every row with a value found its row, and the key it points at was counted unique. The others
+(counted and failed, or not counted) are listed in a comment block at the end of the YAML with the rule, the count and
+the reason. Without `validation` the relationships are written as before, each marked "not counted" in a comment. The
+YAML keys were read again on 26 December 2026 on the specification page above and are unchanged.
 """
 from __future__ import annotations
 
@@ -65,11 +73,47 @@ def _rule_text(rule: str | None) -> str:
     return RULES.get(rule or "", rule or "")
 
 
+NOT_COUNTED = "not counted"
+
+
+def _comment(text) -> str:
+    """Text for one YAML comment line inside the dollar-quoted CALL: one line, and no `$$` that would end the string."""
+    return " ".join(str(text).split()).replace("$$", "$ $")
+
+
+def _counted(r, validation: dict) -> tuple[bool, str, str]:
+    """(held, count, reason) of one relationship in a validate run. Held only when it was counted, at least one row has
+    a value, each of them found its row, nothing was added to the verdict (a target key that is not unique, a row in
+    several periods) and the key it points at was counted unique in the same run."""
+    from .evidence import target_key_unique
+    v = next((x for x in validation.get("relationships", [])
+              if x.get("source") == r.source and x.get("target") == r.target
+              and [str(c).lower() for c in x.get("columns", [])] == [c.lower() for c in r.source_cols]), None)
+    if v is None or not isinstance(v.get("rows_with_value"), int) or not isinstance(v.get("orphans"), int):
+        return False, NOT_COUNTED, "validate_plan did not count this relationship (max_items, the time budget, or a query that failed)"
+    with_value, orphans = v["rows_with_value"], v["orphans"]
+    count = f"{with_value - orphans} of {with_value}"
+    if with_value == 0:
+        return False, count, "no row has a value in the referencing column, so there was nothing to count"
+    if orphans:
+        return False, count, f"{orphans} of {with_value} rows with a value find no row in {r.target}"
+    key = next((k for k in validation.get("keys", []) if k.get("table") == r.target), None)
+    if not target_key_unique(validation.get("keys", []), r.target, r.target_cols):
+        return False, count, (f"every row finds a row, but the key of {r.target} was not counted unique"
+                              + (f" ({key['verdict']})" if key and key.get("verdict") else " (not counted)"))
+    verdict = str(v.get("verdict", ""))
+    if not verdict.startswith("holds") or "; but" in verdict or v.get("several"):
+        return False, count, verdict or "the count did not hold"
+    return True, count, verdict
+
+
 def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", name: str | None = None,
-                  show_personal_data: bool = False) -> dict:
+                  show_personal_data: bool = False, validation: dict | None = None) -> dict:
     """The plan as one semantic view: every table with its key, its columns as dimensions (dates as time dimensions),
     the numbers summarizeBy sums in fact tables as facts with a SUM metric, a row count metric per fact table, and the
-    many-to-one relationships that point at a table's key."""
+    many-to-one relationships that point at a table's key. With `validation` (evidence.validate's answer) only the
+    relationships whose count held are written, and the rest are listed in a comment block at the end; without it every
+    relationship is written and marked "not counted"."""
     from . import graphs, semantic_model
     schema = plan.schema.schema
     for label, value in (("target_schema", target_schema), ("database", database)):
@@ -114,32 +158,60 @@ def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", n
             for n, e, why in table_metrics:
                 lines += [f"      - name: {n}", f"        expr: {_y(e)}", f"        description: {_y(why)}"]
             metrics += [n for n, _, _ in table_metrics]
-    rels, skipped = [], []
+    rels, skipped, held_back = [], [], []
     for r in plan.relationships:
+        label = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}"
         if r.target not in keyed or [c.lower() for c in r.target_cols] != keyed[r.target] or r.source == r.target:
-            skipped.append({"relationship": f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}",
+            skipped.append({"relationship": label,
                             "why": "the right table has no key in the plan, or the relationship does not point at that key"})
             continue
-        rels.append(r)
+        if validation is None:
+            rels.append((r, NOT_COUNTED))
+            continue
+        held, count, why = _counted(r, validation)
+        if held:
+            rels.append((r, f"counted: {why}"))
+        else:
+            held_back.append({"relationship": label, "rule": r.rule, "count": count, "why": why})
     if rels:
+        if validation is None:
+            lines += ["# NOT COUNTED: no relationship below was counted against the rows. Each comes from the plan's rules alone",
+                      "# (names, or a declared constraint that Snowflake does not enforce). A semantic view joins along every",
+                      "# relationship it lists; validate=true counts them first and writes only those whose count held."]
         lines.append("relationships:")
         used: set[str] = set()
-        for r in rels:
+        for r, state in rels:
             rn = logical(f"{r.source}_{'_'.join(r.source_cols)}_{r.target}")
             while rn in used:
                 rn += "_2"
             used.add(rn)
-            lines += [f"  - name: {rn}", f"    # {r.rule}: {_rule_text(r.rule)}", f"    left_table: {logical(r.source)}",
-                      f"    right_table: {logical(r.target)}", "    relationship_columns:"]
+            lines += [f"  - name: {rn}", f"    # {r.rule}: {_rule_text(r.rule)}", f"    # {_comment(state)}",
+                      f"    left_table: {logical(r.source)}", f"    right_table: {logical(r.target)}", "    relationship_columns:"]
             for a, b in zip(r.source_cols, r.target_cols):
                 lines += [f"      - left_column: {_y(a)}", f"        right_column: {_y(b)}"]
+    if held_back:
+        lines += ["# Left out of relationships (Krusgraph): the count did not hold, or there was no count. A semantic view joins",
+                  "# along every relationship it lists, so these are not written. Relationship | rule | count (rows with a value",
+                  "# that found their row) | reason"]
+        lines += [f"#   {_comment(h['relationship'])} | {h['rule']} | {h['count']} | {_comment(h['why'])}" for h in held_back]
+    not_counted = len(rels) if validation is None else sum(1 for h in held_back if h["count"] == NOT_COUNTED)
+    if validation is None:
+        counts = (f"{NOT_COUNTED}: {len(rels)} relationship(s) are written from the plan's rules alone and none was counted against the "
+                  "rows; validate=true counts them and writes only those whose count held" if rels
+                  else f"{NOT_COUNTED}: no relationship is written")
+    else:
+        counts = (f"{len(rels)} relationship(s) written, each counted (every row with a value found its row, and the key it points at "
+                  f"is unique); {len(held_back)} left out and listed in a comment at the end of the YAML"
+                  f" ({len(held_back) - not_counted} counted and failed, {not_counted} {NOT_COUNTED})")
     yaml = "\n".join(lines) + "\n"
     where = f"{database}.{target_schema}"
     call = "CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML({where}, $$\n{yaml}$$, {verify})"
     return {"name": view, "database": database, "schema": schema, "target": where, "yaml": yaml,
             "verify_sql": call.format(where=_sql_literal(where), yaml=yaml, verify="TRUE"),
             "create_sql": call.format(where=_sql_literal(where), yaml=yaml, verify="FALSE"),
-            "tables": len(plan.schema), "relationships": len(rels), "relationships_left_out": skipped, "metrics": metrics,
+            "tables": len(plan.schema), "relationships": len(rels), "relationships_left_out": skipped,
+            "validated": validation is not None, "counts": counts, "relationships_not_counted": not_counted,
+            "relationships_held_back": held_back, "metrics": metrics,
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted}}
 
 
