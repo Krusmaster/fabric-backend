@@ -289,8 +289,7 @@ def test_the_m3_proposed_part_is_labelled_and_matches_the_design():
     assert html_.startswith('<div class="src-proposed-box"><p><span class="pill src-proposed">Proposed, not built</span>')
     assert "from general knowledge, unverified" in html_
     assert all(f"<code>{t}</code>" in html_ for t in names)
-    if not design.exists():
-        pytest.skip(f"{sp.M3_DESIGN} is not in this checkout yet (round XSYS1, pull request #474)")
+    assert design.is_file(), f"{sp.M3_DESIGN} is missing; the proposed part of the M3 page is compared with it"
     text = design.read_text(encoding="utf-8")
     for t in names | {"OKCUNO", "OACUNO", "column_prefix", "CONO", "DIVI", "OSBSTD"}:
         assert f"`{t}`" in text, t

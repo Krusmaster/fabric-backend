@@ -35,8 +35,7 @@ OLD = ("really connect", "proof behind every link", "with its public source", "c
                                   "/llms-full.txt", "/docs.md", "/choose.md", "/use-cases.md"])
 def test_the_overreaching_sentences_are_gone(client, path):
     r = client.get(path)
-    if r.status_code == 404:
-        pytest.skip(f"{path} is not served")
+    assert r.status_code == 200, f"{path} is not served ({r.status_code}), so its sentences were not read"
     for s in OLD:
         assert s not in r.text, (path, s)
 

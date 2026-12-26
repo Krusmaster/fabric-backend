@@ -120,8 +120,8 @@ def test_a_key_counted_in_the_rows_when_planned_still_removes_a_duplicate():
         cur = con.execute(sqlite_sql(sql))
         return [dict(zip([d[0] for d in cur.description], r)) for r in cur.fetchall()]
     p = plan(schema(tables), execute=execute)
-    if p.keys.get("countries", ([], None))[1] != "R5":
-        pytest.skip(f"the plan did not count countries.code here: {p.keys.get('countries')}")
+    assert p.keys.get("countries", ([], None))[1] == "R5", (
+        f"the plan did not count countries.code in the rows (rule R5), which this test is about: {p.keys.get('countries')}")
     s = silver.spec(p, INFO)
     later = [{"code": "SE", "name": "Sweden"}, {"code": "NO", "name": "Norway"}, {"code": "SE", "name": "Sweden"}]
     out = silver.simulate(s, {"countries": later, "customers": [{"customer_id": 1, "country_code": "SE"}]})

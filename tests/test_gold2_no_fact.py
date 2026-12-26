@@ -110,8 +110,8 @@ def test_links_but_no_fact_gives_the_roles_reasons():
     p = plan(sch)
     assert p.relationships
     s = gold.spec(p, INFO)
-    if s["views"]:
-        pytest.skip("the rules found a fact table in this shape")
+    assert not s["views"], ("the rules found a fact table in customers + addresses, so this test has no plan without "
+                            f"one to read: {s['views']}")
     nf = s["no_fact"]
     assert nf["words"].startswith("No table in this plan was found to be a fact table")
     assert any(w.startswith("customers: ") for w in nf["why"]) and nf["links"] >= 1
