@@ -6787,6 +6787,9 @@ do in the Krusgraph item in Fabric is on [Troubleshooting](/docs/troubleshooting
 names (`Sales`, `shop`, `orders`) and ids; the `hint` texts are the ones the code answers with. An example may leave out
 the added fields its section names.
 
+With `KRUSGRAPH_TOOL_IS_ERROR=1` on the server, a failure also comes back with `isError: true`. Which kinds count as
+failures, and what a client does with each: [Tool errors in the repository]({{GITHUB}}/blob/main/docs/TOOL-ERRORS.md).
+
 - **Sign-in and access:** [`sign_in`](#sign-in), [`mfa`](#mfa), [`consent`](#consent), [`no_access`](#no-access),
   [`sql_sign_in`](#sql-sign-in), [`tenant_not_allowed`](#tenant-not-allowed), [`upgrade`](#upgrade)
 - **The workspace and its capacity:** [`capacity`](#capacity), [`capacity_starting`](#capacity-starting),
