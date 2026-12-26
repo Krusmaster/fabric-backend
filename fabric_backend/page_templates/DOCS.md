@@ -4041,6 +4041,169 @@ partner, and Krusgraph takes over from there.
 - Copilot as an MCP client: GitHub Copilot in VS Code, in agent mode, has been tried with Krusgraph (8 December 2026);
   Microsoft 365 Copilot, Copilot in Teams and Copilot Studio have not yet been tried.
 
+#### How to work with it in data
+
+The sketch above is the idea. This part is the work: what each step is in {{PRODUCT}}'s tools, who does it, and one
+request followed through on the synthetic shop sample. Each step names the tool and what its answer holds, so you can
+check it against the tool's own answer. Each tool that creates something answers with a dry run first and changes
+Fabric only with `dry_run=false`, after your yes.
+
+**The working loop**
+
+1. **The question, in plain words.** One line per KPI: what it counts or adds up, by what, and per which period, such
+   as "Order value per customer and month". Where a word can mean two things, write which: revenue as invoiced or as
+   ordered, a list price or the price paid.
+2. **Match it to the data: `requirements_draft` (experimental).** Paste the list. Each line gets an id (R1, R2 ... in
+   the order given) and one of four states, by fixed word lists and the plan's names, with no AI: answerable; trap
+   (answerable if the rule the answer states is followed); missing (the table or field is named); unclear (one
+   question to answer first). The SAP word lists cover order-to-cash; on other tables, general rules read a count
+   (RQ-G1), a sum or a value (RQ-G2) and an average (RQ-G3). With `source_plan=true` and no source, it lists what the
+   requests need before anything has landed. Its answer also says what to feed the next steps (`feeds`): the tables
+   for the gold views and the semantic model, and one example query per answerable request for the data agent.
+3. **The plan: `plan_backend`.** Keys and relationships, each with the rule that produced it (such as K2 for a column
+   named after its table, R1 for a column named after the table it points at). Nothing is deployed. A column the rules
+   cannot place is listed as ambiguous or unlinked, not guessed.
+4. **The count: `validate_plan`.** Counts each key on the rows (rows, nulls, distinct) and each relationship (rows with
+   a value, orphans), and lists the header amounts a join would repeat (`amount_levels`). The creating tools do not run
+   it, so run it before you build. `requirements_draft` reads the same counts: a join that did not hold makes the
+   request a trap, with the orphans named.
+5. **The decisions.** What the rules and the counts leave open is for a person to decide: a link that only
+   `suggest_relationships` proposes, a key, a definition. A link you accept goes into every later call as
+   `confirmed=[...]`; `review_plan` writes each decision with its reason (`decisions=[...]`) into a file for your own
+   repository. In `start`, this is the step decide.
+6. **The dry run.** Each creating tool (`create_gold_views`, `create_semantic_model`, `create_report`,
+   `create_data_agent` and the others) answers with what it would create, by name. A dry run with a gate says why the
+   build would be of little use and which step comes first. A tool that needs a permission the operator has not
+   granted answers kind `consent`, naming the scope; the dry run still works.
+7. **The build.** The same call with `dry_run=false`, after your yes to exactly those names. A create that answered
+   started (kind `timeout`) was sent once: call the same tool with `check` to read how it went, instead of sending it
+   again. After a create that succeeded, `next_steps` lists what the data product still lacks and `already_built` what
+   exists.
+8. **Read it back: `verify_build` (experimental).** Reads each built item back and compares it with its dry run, by
+   rules, not by AI; recounts a report's cards from the rows; flags doubled totals and what never refreshed or ran. It
+   reads a semantic model, a report, an ontology, an API for GraphQL, a pipeline, a notebook and an app. It has no
+   kind for the data agent or the drift monitor.
+9. **Follow up: `plan_drift` and the drift monitor.** `plan_drift` compares today's plan with an existing API for
+   GraphQL and says what `create_backend` with that name would change; it changes nothing. `create_drift_monitor`
+   builds a notebook and a pipeline that, once scheduled, compare the plan each night with the last one saved in
+   `krusgraph.plans` and have your Fabric e-mail what changed and what it reaches. It watches structure (tables,
+   columns, types, keys, relationships), not values or freshness. When a change reaches a request, paste the same list
+   again: the same list gives the same ids, so the request and what was built for it stay paired.
+
+**Who does what**
+
+| Role | Writes or decides | Tools |
+| --- | --- | --- |
+| Business owner | The question and its definition (what revenue means here); the answer to an unclear request; the yes to the names before a build. | Reads the states and the dry runs; says yes or no. |
+| Analyst | The list as pasted, one request per line; the rule a trap states, carried into the report; whether the built report answers the question as defined. | `requirements_draft`, `answer_query_draft`, `verify_build` for the report's cards |
+| Data engineer | Keys and links, from the rules and the counts; the decisions with their reasons; landing what is missing with Fabric's own tools; the dry runs and the builds. | `plan_backend`, `validate_plan`, `suggest_relationships`, `review_plan`, the creating tools, `verify_build`, `plan_drift`, `create_drift_monitor` |
+| Platform admin | The permissions the creating tools need (kind `consent` names the scope); whether the drift monitor's schedule may run (the opt-in `DataPipeline.Execute.All`); the capacity the items run on. | The operator's settings; no tool of its own |
+
+Where decisions are kept as rules (the local MCP server, [Decision rules](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DECISION-RULES.md)),
+each records the role that decided, never a person's name. The hosted service does not store decisions; the review
+file in your repository is the record.
+
+**A worked example: revenue per customer and month, on the shop sample**
+
+The shop sample is seven synthetic tables: customers, categories, products, addresses, orders, order_items and
+audit_log. `start` with `sample=true` walks it without Fabric. The counts below are what the tools answer on its rows.
+
+*The question and its definition.* The business owner writes "Revenue per customer and month". The shop has no invoice
+table and no amount column: what it can answer is quantity × list price on the order lines. So the definition is
+written down with the request: revenue here is quantity × list price, the value as ordered at today's list price, not
+the price paid.
+
+*Matching it.* On the shop's plan and counts, the general rules give:
+
+| Request as written | State | Why |
+| --- | --- | --- |
+| Revenue per customer and month | Missing (RQ-G0) | Revenue reads as the catalog's customer invoice (billing), and no table of the shop reads as one. That is right: the shop holds orders, not invoices. |
+| Order value per customer and month | Trap (RQ-G2) | The sum of quantity × `products.list_price` by customer per month, over three joins counted on the rows. The trap it states: no column holds an amount, so the value is computed; a list price is not the price paid, and a later change of the price changes the history. Per month is `orders.order_date`, the first date column the rules found. |
+| Sales per customer and month | Unclear (RQ-G4) | "Sales" is a word these rules do not read; the answer asks for the line to be written another way. |
+
+The second line is the definition written in words the rules read, so that is the line that goes on. Its `feeds` name
+the tables customers, order_items, orders and products for the gold views and the semantic model, and one example
+query for the data agent that starts with `-- R1: Order value per customer and month`. `requirements_draft` with
+`sample=true` reads the synthetic SAP demo, not the shop; on the shop it needs the tables in a lakehouse. The answers
+above come from the same rules run on the shop's plan and counts; on a lakehouse this is not yet tried live.
+
+*The plan.* `plan_backend` on the shop:
+
+| Table | Key | Rule | Rows |
+| --- | --- | --- | --- |
+| customers | customer_id | K2 | 10 |
+| categories | id | K2 | 3 |
+| products | product_id | K2 | 8 |
+| addresses | address_id | K2 | 17 |
+| orders | order_id | K2 | 60 |
+| order_items | order_id + line_no | K5 (a line: the reference to its header plus a line number) | 134 |
+| audit_log | none | K3 (queried, never pointed at) | 40 |
+
+| Relationship | Rule | Used by the request |
+| --- | --- | --- |
+| order_items.order_id → orders.order_id | R1 | yes |
+| orders.customer_id → customers.customer_id | R1 | yes |
+| order_items.product_id → products.product_id | R1 | yes |
+| products.category_id → categories.id | R1 | no |
+| addresses.customer_id → customers.customer_id | R1 | no |
+| audit_log.customer_id → customers.customer_id | R1 | no |
+
+`orders.ship_to_id` is a column no naming rule places on the sample. `suggest_relationships` proposes
+`addresses.address_id`: all 60 values are there, 15 different ones. On the same tables in a lakehouse, rule R5 counts
+the rows and plans it. The request does not use it, so it can wait for its own decision.
+
+*The count.* `validate_plan` on the sample: 6 of 6 keys unique and 6 of 6 relationships hold without orphans, over
+232 rows of the keyed tables. The three joins the request uses: order_items → orders, 134 rows with a value and 0
+orphans; orders → customers, 60 and 0; order_items → products, 134 and 0. Under `amount_levels` it names the trap in
+numbers: `products.list_price` summed over the joined order lines gives 22 610.90; once per product it is 1 666.60
+(about 13.6x). The price is multiplied by the quantity on each line, never summed over the lines.
+
+*The decisions.* Two, both written into the review file with their reasons: the definition (list price, not price
+paid; the business owner's) and that `orders.ship_to_id` stays open (the data engineer's; this request does not need
+it).
+
+*The dry run and the build.* `create_gold_views` and `create_semantic_model` with `tables=["customers", "order_items",
+"orders", "products"]`, then `create_data_agent` with the request. The semantic model's measure for the definition is
+**Order amount**: `SUMX('order_items', 'order_items'[quantity] * RELATED('products'[list_price]))`, at line level, with
+the note that the price is the list price as it stands at query time. {{PRODUCT}} does not create a measure named
+Revenue. If the report should say Revenue, that is a change to the report or the model by a person; the dry run of a
+later update in place of that model lists a measure added by hand as in the live model and not in the plan, which the
+update would remove, so build under another name or keep the label in the report.
+
+*Read back and follow up.* `verify_build` with the names that were built, such as
+`{"semantic_model": "shop_model", "report": "shop_report"}`; then `plan_drift` before the next change to the API, or
+a drift monitor on the lakehouse. On 29 November 2026 `verify_build` was tried live on the shop's data product. The
+loop as a whole, from a pasted request to the read-back, is not yet tried live.
+
+**Built and planned**
+
+- **Built:** naming what a request needs and what is missing, with `requirements_draft` (experimental). Matching on a
+  lakehouse is not yet tried live. Also built: the plan, the count, the review file and the decisions in it; the dry runs and the builds of gold views, a semantic
+  model, a report and a data agent (created live in Fabric on synthetic data; the data agent is experimental);
+  `verify_build` (experimental); `plan_drift` and the drift monitor (the monitor's schedule is off by default).
+- **Not built:** `semantic_model_draft` does not take a request's measures as input; `requirements_draft` gives them
+  as a list to review.
+- **Planned, on the roadmap, no date:** Joule as the first step, and Krusgraph Connect, which would set up the route
+  for what is missing (mirroring, a Copy job through a gateway, a notebook for a REST API, file loads)
+  ([On the roadmap](#on-the-roadmap)). Until then, the data engineer lands the missing tables with Fabric's own tools,
+  and the loop goes on from step 3.
+
+**Common mistakes**
+
+- **Starting from the tables.** A model of every table answers no one's question in particular, and the question it
+  misses is found by the first person who reads the report. Start from the list; let `requirements_draft`'s `feeds`
+  name the tables.
+- **Guessing joins.** A column that looks like it points somewhere is not a link. On the shop, `orders.ship_to_id`
+  matched against `customers.customer_id` finds 35 of the 60 values; against `addresses.address_id` it finds all 60.
+  Use the links the rules planned and the counts held, and decide the rest with the counts in front of you.
+- **Building before counting.** The creating tools do not run `validate_plan`. A key with duplicates or a link with
+  orphans builds without complaint and gives wrong totals later; a header amount summed over its lines gives 22 610.90
+  where 1 666.60 is right.
+- **Leaving the definition unwritten.** "Revenue" can be invoiced, ordered or paid. On the shop, the request stayed
+  missing until the definition said what it is, and the measure that answers it is named after what it adds up.
+- **Treating the dry run as the check.** A dry run says what would be created, not whether the numbers are right.
+  Count first, read back with `verify_build` after.
+
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
 Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
 trademark of SAP SE in Germany and other countries.*
