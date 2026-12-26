@@ -411,7 +411,7 @@ def card_html() -> str:
     """One self-contained HTML5 document: no src, href, url(), @import, fetch or other load; the data arrives only from
     the host."""
     allowed = json.dumps([TOOL, APPLY])
-    return (_HTML.replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.CALL_JS).replace("__SIZE_JS__", SIZE_JS)
+    return (_HTML.replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.call_js()).replace("__SIZE_JS__", SIZE_JS)
             .replace("__ALLOWED__", allowed).replace("__PROTOCOL__", mcp_apps.PROTOCOL_VERSION)
             .replace("__NOT_COUNTED__", json.dumps(NOT_COUNTED)))
 

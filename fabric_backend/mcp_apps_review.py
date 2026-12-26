@@ -78,7 +78,7 @@ def card_html() -> str:
             .replace("__UNDECIDED__", json.dumps(list(UNDECIDED)))
             .replace("__MASCOT_CSS__", mascots.CSS).replace("__RESULT_CSS__", mcp_apps.RESULT_CSS).replace("__MASCOT_TOGGLE__", mascots.TOGGLE)
             .replace("__MASCOTS__", mascots.section()).replace("__MASCOT_JS__", mascots.JS)
-            .replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.CALL_JS + mcp_apps.RESULT_JS + nxt.js(links=False) + pic["js"]).replace("__LAYOUT_JS__", LAYOUT_JS)
+            .replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.call_js() + mcp_apps.RESULT_JS + nxt.js(links=False) + pic["js"]).replace("__LAYOUT_JS__", LAYOUT_JS)
             .replace("__PICTURE_CSS__", pic["css"] + nxt.NEXT_CSS))
 
 
