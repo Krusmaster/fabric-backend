@@ -101,22 +101,45 @@ the plan column.
 
 | Tool | Form and `would_create` | Plan hash |
 |---|---|---|
-| `create_backend` | the API's name; create or update; tables, relationships | the API definition, the REST call, what changes |
+| `create_backend` | the API's name; create or update; tables, relationships | the request body `deploy()` sends (every definition part as sent, also when the answer leaves the definition out), the REST call, what changes |
 | `create_views` | the views' names and schema; views | the schema and each view's SQL |
-| `create_semantic_model` | the model's name; create, update or refresh; tables, relationships, measures | the REST call, every definition part, the refresh and what an update replaces |
+| `create_semantic_model` | the model's name; create, update or refresh; tables, relationships, measures | the REST call, every definition part, the request body with its description, the refresh and what an update replaces |
 | `create_report` | the report's name and its semantic model; pages, visuals | the visuals, the REST call and the PBIR parts |
-| `create_ontology` | the ontology's name; entity types, relationship types | the summary, the REST call and every definition part |
-| `create_data_agent` | the agent's name; tables, relationships, example queries | the agent's instructions, data source, tables, examples, topics and templates, the REST calls, the ontology or semantic model it adds |
-| `create_silver_notebook` | the notebook's name; silver tables | the notebook, the REST call and the steps |
-| `create_gold_views` | the notebook's name; gold views | the notebook, the REST call and each view's SQL |
-| `create_pipeline` | the notebooks' and the pipeline's names; notebooks, data pipelines, runs and schedules when asked | every notebook's text, the pipeline definition, the REST calls and the jobs with their `confirm` |
-| `create_drift_monitor` | the notebook's and the pipeline's names; notebooks, data pipelines, schedules when asked | the notebook, the pipeline, the schedule when asked, the alert and the REST calls; with `health_model=true` the whole dry run but its note |
-| `publish_catalog` | the data products' names; data products, writes | its own `confirm`, the writes and the diff |
+| `create_ontology` | the ontology's name; entity types, relationship types | the summary, the REST call and every definition part, also on the shared ontology's path |
+| `create_data_agent` | the agent's name; tables, relationships, example queries | the agent's instructions, data source, tables, examples, topics and templates, the REST calls, the ontology or semantic model it adds, and every field of the spec that `data_agent.apply` sends (the silver and gold layers' own texts, the published description) |
+| `create_silver_notebook` | the notebook's name; silver tables | the request body (the whole notebook and its description), the REST call and the steps |
+| `create_gold_views` | the notebook's name; gold views | the request body (the whole notebook and its description), the REST call and each view's SQL |
+| `create_pipeline` | the notebooks' and the pipeline's names; notebooks, data pipelines, runs and schedules when asked | every notebook's text (also on the shared gold path), the pipeline definition, the REST calls and the jobs with their `confirm` |
+| `create_drift_monitor` | the notebook's and the pipeline's names; notebooks, data pipelines, schedules when asked | the notebook, the pipeline, the description with the plan marker, the schedule when asked, the alert and the REST calls; with `health_model=true` the whole dry run but its note, and both items' parts and the model's description |
+| `publish_catalog` | the data products' names; data products, writes | its own `confirm`, every write (also those `_bounded` would cut) and the diff |
 
 What a dry run leaves out to fit one answer (a semantic model's or an ontology's table parts, a pipeline's notebooks
 past the answer's size, a gold or drift monitor notebook that `_bounded` would shorten) the tool hands to
 `confirm_writes.unshown` during the dry run, so the hash covers what the write would send, not only what the answer
 shows. `create_report`'s `name_check.checked_at` (the time of the check) is not in the hash.
+
+Round HASHGAP1 (26 December 2026) checked each tool's dry run against what its write sends and closed these gaps:
+
+- `create_backend`: the API definition was in the hash only as the answer showed it, so a definition the answer left
+  out (too long for one answer) was not covered, and the answer shows `graphql-definition.json` parsed, not the bytes
+  sent. The dry run now hands `deploy.request_body(env)`, the body `deploy()` sends, to `unshown`.
+- `create_silver_notebook` and `create_gold_views`: a long notebook's content is left out of the answer before the
+  hash was taken. The request body (the whole notebook and its description) is now in the hash.
+- `create_data_agent`: with `layer` silver or gold, `data_agent.apply` sends that layer's instructions, examples,
+  topics and templates, which the answer's `agent` does not show; also the published description. The spec's fields
+  that `apply` reads are now in the hash.
+- `create_semantic_model` and `create_drift_monitor`: the description sent carries Krusgraph's plan marker, which the
+  answer does not show. It is now in the hash; for the health model also both items' parts, which `_bounded` may cut.
+- The shared ontology (ON1) and the shared gold pipeline (ON2): their dry runs leave parts and the notebook out to fit,
+  and now hand them to `unshown` as the main paths do.
+- `publish_catalog`: its `confirm` already covers the writes; every write is now also in the token's hash directly.
+
+Checked and left as they were: `create_views` (the answer holds every statement it runs), `create_report` (the
+answer holds the parts and the body's name and description), `create_ontology` on its main path and `create_pipeline`
+on its main path (FOLLOW1's `unshown` covers what they leave out). Two things a dry run cannot hold are not in the
+hash: the ids Fabric gives a notebook or a model when it is created, which the pipeline and the health model's report
+take in place of a placeholder, and anything that changes in Fabric between the dry run the wrapper makes to check
+the token and the write right after it.
 
 Two tools have a confirm code of their own: `publish_catalog`'s `confirm` (over its writes) and `create_pipeline`'s
 `confirm_jobs` (over what runs and when). Each is empty in the dry run and set in the write, so it is not one of the
@@ -127,7 +150,7 @@ it: `publish_catalog` still needs its `confirm` and a workspace on its allow lis
 ## Not tried live
 
 Unit-tested only, with the python-sdk's in-process client in both protocol forms and the recorded Fabric doubles of
-`tests/golden_support.py` (`tests/test_confirm1_confirm_writes.py`, and for the nine tools of FOLLOW1
-`tests/test_follow1_confirm_progress.py`). The recorded shop has no catalog writes, so `publish_catalog` is tested up to
+`tests/golden_support.py` (`tests/test_confirm1_confirm_writes.py`, for the nine tools of FOLLOW1
+`tests/test_follow1_confirm_progress.py`, and for the plan hash of HASHGAP1 `tests/test_hashgap1_plan_hash.py`). The recorded shop has no catalog writes, so `publish_catalog` is tested up to
 its own guard. Not run against Fabric, and not tried from an MCP client that shows elicitation
 forms ([LIVE-TEST.md](LIVE-TEST.md)).

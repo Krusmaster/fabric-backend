@@ -396,11 +396,17 @@ def write_and_wait(url: str, body: dict, headers: dict, *, mode: str, item_id: s
     return {"status": "Succeeded", "mode": mode, "id": item_id}
 
 
+def request_body(env: dict) -> dict:
+    """What deploy() sends to create the API (an update sends its `definition`): the envelope without Krusgraph's own
+    notes. HASHGAP1: create_backend's dry run hands the same dict to the confirm token's plan hash."""
+    return {k: v for k, v in env.items() if k not in ("skipped_relationships", "type")}
+
+
 def deploy(env: dict, workspace: str, token_provider=None, poll_seconds: int = 3, max_polls: int = 60,
            update_existing: bool = True, max_wait_seconds: float | None = None) -> dict:
     """POST /graphQLApis, or updateDefinition if an item with this name exists. Returns status + id + mode."""
     headers = _headers(token_provider)
-    body = {k: v for k, v in env.items() if k not in ("skipped_relationships", "type")}
+    body = request_body(env)
     existing = find_item(workspace, env["displayName"], headers) if update_existing else None
     if existing:
         url, body, mode = f"{FABRIC}/v1/workspaces/{workspace}/items/{existing}/updateDefinition", {"definition": env["definition"]}, "updated"
