@@ -300,9 +300,9 @@ def test_without_client_registration_claude_keeps_mcp(monkeypatch):
 
 def test_llms_txt_gives_claude_the_connect_address(site):
     from fabric_backend import discovery
-    text = discovery.llms_txt() if hasattr(discovery, "llms_txt") else ""
-    if not text:
-        pytest.skip("no llms_txt function")
+    assert hasattr(discovery, "llms_txt"), "discovery.llms_txt is gone; llms.txt is where Claude reads the connect address"
+    text = discovery.llms_txt()
+    assert text, "discovery.llms_txt() gave no text"
     assert "Add custom connector → URL `https://krusgraph.com/mcp/connect` → keep “Register automatically”" in text
 
 
