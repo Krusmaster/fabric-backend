@@ -70,7 +70,8 @@ chat stays the default view; the map is a second view of the same session, besid
   is laid out as a map; **As list** keeps the list on a wide screen (remembered in this browser only).
 - **Read-only.** Every button on the map reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. A
   stage's next step is shown as words ("Next step, in the chat: Count again"); the steps themselves stay in the chat.
-  The map has no buttons that write and no drawn graph of tables.
+  The map has no buttons that write. (Since round APPGAP1 a drawing of the tables and links sits above the counts; see
+  "The drawn map" below.)
 - **Accessible.** Each stage is announced with its number, name, state in words and counts; the marks are hidden from
   screen readers; Enter or Space opens a stage, Escape closes it and returns focus; one polite live region says what
   changed after Read again, and nothing when nothing changed. Targets are at least 44 px high; nothing scrolls sideways
@@ -100,6 +101,19 @@ Round APPGAP1, 27 December 2026. Both come only while `KRUSGRAPH_STUDIO_VIEW` is
   nothing). It carries a "Now" tag after its name, `aria-current="step"` and a ring in the stage's own ink, and is
   scrolled into view in the map's column when it changes (without smooth scrolling under reduced motion). Below
   1100 px pressing Map opens on it.
+
+## The drawn map (built, experimental, off by default)
+
+Round APPGAP1 PR 2, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on. Above "What was counted", a drawing
+with one box per table and one line per link, from the studio state's own graph: the view draws, it counts nothing and
+adds no link. A table that points at others stands to the left of the tables it points at (its column is how many links
+deep the chain beyond it goes; a cycle stops the count). A line's look says its check, never by colour alone: solid
+green holds, red fails, dashed amber waits for you (thicker while Decide asks about it), dotted grey not counted; a
+rejected link is not drawn; a table without a key has a dashed box. Each box and line has its full name, rule and
+check as a tooltip. A caption and the image's label say the counts in words ("7 tables, 6 links that hold, 1 that
+waits for you."), and a legend names only the looks drawn. Above 24 tables nothing is drawn and the caption says the
+Plan stage lists every key and link. Wider than its column, the drawing scrolls sideways on its own (a focusable
+region), never the page. At the Plan and Decide stages the drawing is what comes into view. Names are drawn as text.
 
 ## Preview answers and lineage in the view (built, experimental, off by default)
 

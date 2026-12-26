@@ -118,7 +118,9 @@
   list.setAttribute('aria-label', 'The stages of this data product');
   var countBox = SPLIT ? el('section', 'studio-counted') : null;            // VL6: what was counted, as it arrives
   if (countBox) countBox.setAttribute('aria-labelledby', 'studio-counted-h');
-  add(sec, head, live, note, countBox, list);
+  var graphBox = el('figure', 'studio-graph');                              // APPGAP1: the drawn map of tables and links
+  graphBox.hidden = true;
+  add(sec, head, live, note, graphBox, countBox, list);
   root.appendChild(sec);
 
   function view(map) {
@@ -638,6 +640,121 @@
     return said.length ? 'Counted. ' + said.join(' ') : '';
   }
 
+  // ---- APPGAP1: the drawn map. One box per table and one line per link, from the state's own graph (the view counts
+  // nothing and guesses no link). A table that points at others stands left of the tables it points at (a fixed rule:
+  // its column is how many links deep the chain beyond it goes). A line's look says its check: solid green holds, red
+  // fails, dashed amber waits for you (thicker while Decide asks), dotted grey not counted. Names are text, never markup.
+  var SVG = 'http://www.w3.org/2000/svg';
+  var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 40, RG = 14, PAD = 8;
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function edgeLook(e) {
+    if (e.check === 'failed') return 'fail';
+    if (e.open) return 'open';
+    if (e.check === 'passed') return 'pass';
+    return 'not';
+  }
+  function drawGraph(st, cur) {
+    graphBox.textContent = '';
+    var tables = ((st.graph || {}).nodes || []).filter(function (n) { return n.type === 'table'; });
+    var edges = ((st.graph || {}).edges || []).filter(function (e) { return e.type === 'relationship' && e.review !== 'rejected'; });
+    graphBox.hidden = !tables.length;
+    if (!tables.length) return;
+    var cap = el('figcaption', 'studio-graph-cap');
+    var looks = { pass: 0, fail: 0, open: 0, not: 0 };
+    edges.forEach(function (e) { looks[edgeLook(e)] += 1; });
+    var said = [plural(tables.length, 'table')];
+    function verb(n, one, many) { return n === 1 ? one : many; }
+    if (looks.pass) said.push(plural(looks.pass, 'link') + ' that ' + verb(looks.pass, 'holds', 'hold'));
+    if (looks.fail) said.push(looks.fail + ' that ' + verb(looks.fail, 'fails', 'fail'));
+    if (looks.open) said.push(looks.open + ' that ' + verb(looks.open, 'waits', 'wait') + ' for you');
+    if (looks.not) said.push(looks.not + ' not counted');
+    add(cap, el('span', 'studio-graph-h', 'Tables and links'), el('span', 'studio-graph-sum', said.join(', ') + '.'));
+    if (tables.length > GRAPH_MAX) {
+      add(graphBox, cap, el('p', 'muted tiny', 'Too many tables to draw here; the Plan stage lists every key and link.'));
+      return;
+    }
+    var name = {}, out = {};
+    tables.forEach(function (n) { name[n.id] = n.name; out[n.id] = []; });
+    edges.forEach(function (e) { if (out[e.from] && name[e.to] !== undefined && e.from !== e.to) out[e.from].push(e.to); });
+    var depth = {};
+    function deep(id, seen) {                                  // how many links deep the chain beyond this table goes
+      if (depth[id] !== undefined) return depth[id];
+      if (seen[id]) return 0;                                  // a cycle: stop here
+      seen[id] = true;
+      var d = 0;
+      out[id].forEach(function (t) { d = Math.max(d, 1 + deep(t, seen)); });
+      seen[id] = false;
+      depth[id] = d;
+      return d;
+    }
+    var maxD = 0;
+    tables.forEach(function (n) { maxD = Math.max(maxD, deep(n.id, {})); });
+    var cols = [];
+    tables.forEach(function (n) { var c = maxD - depth[n.id]; (cols[c] = cols[c] || []).push(n); });
+    var at = {}, rows = 0;
+    cols.forEach(function (col, c) {
+      col.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+      col.forEach(function (n, r) { at[n.id] = { x: PAD + c * (BW + CG), y: PAD + r * (BH + RG) }; });
+      rows = Math.max(rows, col.length);
+    });
+    var W = PAD * 2 + cols.length * BW + (cols.length - 1) * CG, H = PAD * 2 + rows * BH + (rows - 1) * RG;
+    var pic = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'studio-graph-svg', role: 'img',
+                           'aria-label': 'Drawn map: ' + said.join(', ') + '.', focusable: 'false' });
+    pic.style.width = W + 'px';
+    var lines = svg('g', { 'class': 'g-lines' });
+    edges.forEach(function (e) {
+      var a = at[e.from], b = at[e.to];
+      if (!a || !b || e.from === e.to) return;
+      var look = edgeLook(e), d;
+      var y1 = a.y + BH / 2, y2 = b.y + BH / 2;
+      if (b.x > a.x) {
+        var x1 = a.x + BW, x2 = b.x, mx = (x1 + x2) / 2;
+        d = 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2;
+      } else {                                                 // the same column or to the left: round the right side
+        var xr = Math.max(a.x, b.x) + BW, bend = xr + CG / 2;
+        d = 'M' + (a.x + BW) + ' ' + y1 + ' C' + bend + ' ' + y1 + ' ' + bend + ' ' + y2 + ' ' + (b.x + BW) + ' ' + y2;
+      }
+      var p = svg('path', { d: d, 'class': 'g-edge g-' + look + (look === 'open' && cur === 'decisions' ? ' is-asked' : '') });
+      var t = svg('title');
+      t.textContent = name[e.from] + '.' + (e.columns || []).join('+') + ' to ' + name[e.to] + ' (' + e.rule + ', ' +
+        (look === 'open' ? 'waits for you' : CHECK_WORDS[e.check] || e.check) + ')';
+      p.appendChild(t);
+      lines.appendChild(p);
+      lines.appendChild(svg('circle', { cx: b.x > a.x ? b.x : b.x + BW, cy: y2, r: 3, 'class': 'g-end g-' + look }));
+    });
+    pic.appendChild(lines);
+    tables.forEach(function (n) {
+      var p = at[n.id];
+      var g = svg('g', { 'class': 'g-table' + (n.key ? '' : ' g-keyless') });
+      g.appendChild(svg('rect', { x: p.x, y: p.y, width: BW, height: BH, rx: 6 }));
+      var label = String(n.name);
+      var tx = svg('text', { x: p.x + 10, y: p.y + BH / 2 + 4 });
+      tx.textContent = label.length > 15 ? label.slice(0, 14) + '\u2026' : label;
+      var tt = svg('title');
+      tt.textContent = label + (n.key ? ' (key: ' + n.key.columns.join(', ') + ')' : ' (no key)');
+      add(g, tt, tx);
+      pic.appendChild(g);
+    });
+    var legend = el('ul', 'studio-graph-legend');
+    legend.setAttribute('aria-label', 'What the lines mean');
+    [['pass', 'holds'], ['fail', 'fails'], ['open', 'waits for you'], ['not', 'not counted']].forEach(function (x) {
+      if (!looks[x[0]]) return;
+      var li = el('li', 'studio-graph-key g-' + x[0]);
+      var sw = el('span', 'g-swatch');
+      sw.setAttribute('aria-hidden', 'true');
+      add(legend, add(li, sw, el('span', null, x[1])));
+    });
+    var scroll = el('div', 'studio-graph-scroll');            // wider than the column: it scrolls on its own, not the page
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'group');
+    scroll.setAttribute('aria-label', 'Drawn map of tables and links');
+    add(graphBox, cap, add(scroll, pic), legend, el('p', 'muted tiny studio-graph-hint', 'On a narrow screen the drawing scrolls sideways; the Plan stage lists every table and link.'));
+  }
+
   // APPGAP1: the stage the chat has reached is the furthest one that has started (fixed rule, the view counts nothing);
   // it is marked "Now" and, when it changes, scrolled into view in the map's own column
   var nowId = null;
@@ -674,8 +791,10 @@
     if (st.sample) when.textContent = 'The sample shop: counted on its synthetic rows, not your Fabric.';
     else if (st.checks && st.checks.checked_at) timed(when, 'Keys and links counted ', st.checks.checked_at, '.');
     else when.textContent = 'Nothing counted in this session yet.';
+    drawGraph(st, cur);
     var countedSaid = drawCounted(st, before);
-    if (cur !== nowId) { nowId = cur; follow(curLi); }                      // after every part is drawn: heights are final
+    // at the Plan and Decide stages the drawing is the evidence (the asked link is drawn thicker): it is what comes into view
+    if (cur !== nowId) { nowId = cur; follow((cur === 'plan' || cur === 'decisions') && !graphBox.hidden ? graphBox : curLi); }                      // after every part is drawn: heights are final
     if (before && before.stages) {
       var said = [];
       st.stages.forEach(function (s, i) {
@@ -758,7 +877,11 @@
   if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
   bMap.addEventListener('click', function () {                            // APPGAP1: opens on the stage the chat reached
     view(true);
-    read().then(function () { follow(list.querySelector('.is-current')); });
+    read().then(function () {
+      var cur = list.querySelector('.is-current');
+      var id = cur && cur.getAttribute('data-stage');
+      follow((id === 'plan' || id === 'decisions') && !graphBox.hidden ? graphBox : cur);
+    });
   });
   bAgain.addEventListener('click', function () { read(); });
   bList.addEventListener('click', function () {

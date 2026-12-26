@@ -52,9 +52,26 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
         const top = Math.max(b.top, 0), bottom = Math.min(b.bottom, window.innerHeight);
         visible = a.top >= top - 1 && a.top < bottom - 40;
       }
-      return { stages, now: now ? now.getAttribute('data-stage') : null, nowCurrent: now ? now.getAttribute('aria-current') : null,
+      const f = document.querySelector('#studio figure.studio-graph');
+      let graphVisible = false;
+      if (f && !f.hidden) {
+        const a = f.getBoundingClientRect(), b = sec.getBoundingClientRect();
+        graphVisible = a.top >= Math.max(b.top, 0) - 1 && a.top < Math.min(b.bottom, window.innerHeight) - 80;
+      }
+      return { graphVisible, stages, now: now ? now.getAttribute('data-stage') : null, nowCurrent: now ? now.getAttribute('aria-current') : null,
                nowTag: now ? (now.querySelector('.studio-now') || {}).textContent || '' : '', nowVisible: visible,
-               when: (document.querySelector('#studio .studio-when') || {}).textContent || '' };
+               when: (document.querySelector('#studio .studio-when') || {}).textContent || '',
+               graph: (() => {                                   // APPGAP1 PR 2: the drawn map
+                 const f = document.querySelector('#studio figure.studio-graph');
+                 if (!f || f.hidden) return null;
+                 const svg = f.querySelector('svg');
+                 const sc = f.querySelector('.studio-graph-scroll');
+                 return { boxes: f.querySelectorAll('.g-table').length, names: [...f.querySelectorAll('.g-table text')].map((t) => t.textContent),
+                          edges: [...f.querySelectorAll('path.g-edge')].map((p) => p.getAttribute('class')),
+                          caption: (f.querySelector('figcaption') || {}).textContent || '', label: svg ? svg.getAttribute('aria-label') : '',
+                          legend: [...f.querySelectorAll('.studio-graph-legend li')].map((l) => l.textContent),
+                          scrolls: sc ? sc.scrollWidth > sc.clientWidth + 1 : false, html: f.innerHTML.indexOf('<script') };
+               })() };
     });
   };
   const axe = async (where) => {
