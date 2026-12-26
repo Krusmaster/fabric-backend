@@ -100,6 +100,7 @@ from . import mcp_apps_next as _mcp_apps_next  # noqa: E402  (n218: next steps a
 from . import start_flow as _start_flow  # noqa: E402  (n219: Start Krusgraph)
 from . import after_create as _after_create, verify_build as _verify  # noqa: E402  (n229: next steps, the gate, the verifier)
 from . import model_binding as _model_binding  # noqa: E402  (BIND1: does the model point where you think; KRUSGRAPH_BIND1)
+from . import confirm_writes as _confirm_writes  # noqa: E402  (CONFIRM1: a yes before a write; KRUSGRAPH_CONFIRM_WRITES)
 from . import directory as _directory  # noqa: E402  (DIR1: answers describe options, and are bounded in size)
 from . import tool_listing as _tool_listing  # noqa: E402  (SM4: about 15 tools listed by default)
 
@@ -657,6 +658,8 @@ def _instrumented(fn, name: str):
             refusal, notice = create_gate(name, dry_run, who, product="mcp")
         text = (json.dumps(refusal, indent=2) if refusal is not None
                 else _billing.with_notice(_demo_capacity_call(fn, name, sig, args, kwargs, dry_run), notice))
+        if dry_run is False and _confirm_writes.held(text):   # CONFIRM1: not confirmed, nothing written: counted as a dry run
+            dry_run = True
         if refusal is None:
             text = _card_events(name, sig, args, kwargs, text)     # SC2: what a card's buttons did, said once to Claude
         try:
@@ -2764,8 +2767,6 @@ def _verify_which(out: dict, items: dict, listing, source: str, schema: str, inf
                                 f"to check that one instead." for k, v in other.items())
 
 
-@mcp.tool(title="Create or update the GraphQL API (dry run by default)",
-          annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=True))
 @safe
 @_lifecycle("api")
 def create_backend(workspace: _p.Workspace, source: _p.Source, name: _p.BackendName, schema: _p.Schema = "dbo", writable: _p.Writable = False,
@@ -2791,6 +2792,13 @@ def create_backend(workspace: _p.Workspace, source: _p.Source, name: _p.BackendN
     with _answer_by(began + CREATE_ANSWER_SECONDS):          # n227: the answer reaches the chat before the host stops waiting
         return _create_backend_from_plan(p, item, headers, workspace, name, writable, tables, confirmed, allow_removals, dry_run,
                                          token_provider=lambda: auth.fabric(ctx))
+
+
+# CONFIRM1 (confirm_writes.py): with KRUSGRAPH_CONFIRM_WRITES=1 dry_run=false asks the user first (elicitation) or needs the
+# dry run's confirm_token. Off, opt_in gives the function back unchanged, registered in the same place as before.
+create_backend = mcp.tool(title="Create or update the GraphQL API (dry run by default)",
+                          annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True,
+                                                      open_world_hint=True))(_confirm_writes.opt_in("create_backend", create_backend))
 
 
 def _create_backend_from_plan(p, item, headers, workspace, name, writable, tables, confirmed, allow_removals, dry_run,
@@ -4887,7 +4895,6 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
                           "create_report", name)
 
 
-@mcp.tool(title="Create or alter T-SQL views in a schema of their own (dry run by default)", annotations=WRITE)
 @safe
 def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", views_schema: _p.ViewsSchema = "krusgraph",
                  keys: _p.Keys = None, confirmed: _p.Confirmed = None, dry_run: _p.DryRun = True,
@@ -4926,6 +4933,10 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
         return json.dumps(out, indent=2, default=str)
     finally:
         getattr(execute, "close", lambda: None)()
+
+
+create_views = mcp.tool(title="Create or alter T-SQL views in a schema of their own (dry run by default)",
+                        annotations=WRITE)(_confirm_writes.opt_in("create_views", create_views))   # CONFIRM1, as above
 
 
 def _left_out_proposed(p, model_summary: dict | None = None) -> dict:
