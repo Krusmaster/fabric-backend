@@ -114,7 +114,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
       return { inLog: r.top >= top - 1 && r.bottom <= bottom + 1, aboveInput: r.bottom <= input.top + 1 || input.top >= window.innerHeight };
     });
     if (!(await split())) {                            // PR 3: scrolled down a long chat, the tabs stay in view above the chat's head
-      await page.evaluate(() => { const c = document.querySelector('.app-chat').getBoundingClientRect(); window.scrollTo(0, c.bottom + window.scrollY - window.innerHeight); });
+      await page.evaluate(() => { const c = document.querySelector('.app-chat').getBoundingClientRect(); window.scrollTo({ top: c.bottom + window.scrollY - window.innerHeight, behavior: 'instant' }); });
       await page.waitForTimeout(400);
       out.sticky = await page.evaluate(() => {
         const bar = document.querySelector('.studio-bar').getBoundingClientRect();
