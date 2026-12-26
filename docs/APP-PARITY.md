@@ -116,7 +116,7 @@ already has (the dry run, the confirm dialog, the read-back), so no count change
 APPGAP1 PR 1 (27 December 2026) fixes the live view on the sample shop, which stayed on "Not started" through the
 sample's Check, Decide and dry run while the chat counted; with `KRUSGRAPH_STUDIO_VIEW` on it now says what the chat
 says, and the map marks the stage the chat has reached with "Now" and scrolls it into view. The live view's tabs row
-stays partly (no Dry run tab), so no count changes; see [STUDIO-VIEW.md](STUDIO-VIEW.md).
+stays partly (the live view has no tab of its own for the dry run), so no count changes; see [STUDIO-VIEW.md](STUDIO-VIEW.md).
 
 ## Create: /app and the MCP creating tools
 
