@@ -1,0 +1,347 @@
+{
+ "about": "Round EVAL1 (26 December 2026): questions a user might ask and the tool an agent should call first. Invented data only (the synthetic shop sample: demo_lh, schema shop, shop_api). Scored offline by tools/eval_tool_choice.py (BM25 over each tool's name and description); see docs/DISCOVERY-SETTINGS.md, section 7.",
+ "questions": [
+  {
+   "id": "en-01",
+   "lang": "en",
+   "question": "I'm new to Krusgraph. Where do I begin?",
+   "expected": "start",
+   "reason": "A first, vague message: the guided path takes it step by step."
+  },
+  {
+   "id": "en-02",
+   "lang": "en",
+   "question": "I have no Fabric data of my own yet. Can you walk me through the whole path on example data?",
+   "expected": "start",
+   "reason": "start with sample=true runs the guided path on the synthetic shop sample."
+  },
+  {
+   "id": "en-03",
+   "lang": "en",
+   "question": "Which Fabric workspaces can I see?",
+   "expected": "list_workspaces",
+   "acceptable": [
+    "start"
+   ],
+   "reason": "Listing workspaces is the first step; start reads the same names."
+  },
+  {
+   "id": "en-04",
+   "lang": "en",
+   "question": "Infer the primary and foreign keys for the shop schema in demo_lh.",
+   "expected": "plan_backend",
+   "reason": "Inferring keys and relationships is the plan."
+  },
+  {
+   "id": "en-05",
+   "lang": "en",
+   "question": "Draw me an ER diagram of how the tables in my lakehouse relate to each other.",
+   "expected": "plan_backend",
+   "acceptable": [
+    "analyze_schema"
+   ],
+   "reason": "The plan carries a Mermaid ER diagram; analyze_schema reads the same plan as a graph."
+  },
+  {
+   "id": "en-06",
+   "lang": "en",
+   "question": "Is order_id really unique, and are there order lines whose order is missing?",
+   "expected": "validate_plan",
+   "reason": "Uniqueness and orphans are counted against the rows by the check."
+  },
+  {
+   "id": "en-07",
+   "lang": "en",
+   "question": "Will joining orders to order_items repeat the header amounts and double my totals?",
+   "expected": "validate_plan",
+   "acceptable": [
+    "semantic_model_draft"
+   ],
+   "reason": "Doubled totals are one of the check's counts; the model draft can count them with validate=true."
+  },
+  {
+   "id": "en-08",
+   "lang": "en",
+   "question": "Show me the TMDL of a Direct Lake semantic model for shop, but don't create anything yet.",
+   "expected": "semantic_model_draft",
+   "acceptable": [
+    "create_semantic_model"
+   ],
+   "reason": "A draft creates nothing; the creating tool's dry run shows the same parts."
+  },
+  {
+   "id": "en-09",
+   "lang": "en",
+   "question": "Draft materialized lake views for a gold layer on top of the silver tables.",
+   "expected": "gold_views_draft",
+   "acceptable": [
+    "create_gold_views",
+    "create_pipeline"
+   ],
+   "reason": "Drafting gold views; the creating tools take the same draft."
+  },
+  {
+   "id": "en-10",
+   "lang": "en",
+   "question": "Write hand-over documentation of the tables, columns and keys in Markdown.",
+   "expected": "data_dictionary",
+   "acceptable": [
+    "review_plan"
+   ],
+   "reason": "The data dictionary is the hand-over document."
+  },
+  {
+   "id": "en-11",
+   "lang": "en",
+   "question": "Give me a dbt sources file with unique and not_null tests on the keys.",
+   "expected": "dbt_schema",
+   "reason": "dbt schema.yml with source tests."
+  },
+  {
+   "id": "en-12",
+   "lang": "en",
+   "question": "What is the shortest way to join customers to products, with the SQL?",
+   "expected": "join_path",
+   "acceptable": [
+    "answer_query_draft"
+   ],
+   "reason": "Two tables and the chain between them."
+  },
+  {
+   "id": "en-13",
+   "lang": "en",
+   "question": "Show me a few rows of audit_log so I can see what the event column holds.",
+   "expected": "sample_rows",
+   "reason": "A column's meaning is checked on a few rows."
+  },
+  {
+   "id": "en-14",
+   "lang": "en",
+   "question": "Which types and query fields does the shop_api GraphQL API expose?",
+   "expected": "describe_backend",
+   "reason": "The API's names as a query uses them."
+  },
+  {
+   "id": "en-15",
+   "lang": "en",
+   "question": "Run a GraphQL query against shop_api that lists the orders of customer 3.",
+   "expected": "query_graphql",
+   "acceptable": [
+    "answer_query_draft"
+   ],
+   "reason": "Running a read-only GraphQL query."
+  },
+  {
+   "id": "en-16",
+   "lang": "en",
+   "question": "Create a GraphQL API named shop_api over the shop schema; show me the dry run first.",
+   "expected": "create_backend",
+   "reason": "Creating the API; the dry run is the default."
+  },
+  {
+   "id": "en-17",
+   "lang": "en",
+   "question": "Build a Power BI report on the shop semantic model, as a dry run first.",
+   "expected": "create_report",
+   "reason": "A report on an existing semantic model."
+  },
+  {
+   "id": "en-18",
+   "lang": "en",
+   "question": "Set up a Fabric data agent that answers questions over the shop tables. Dry run please.",
+   "expected": "create_data_agent",
+   "reason": "Creating a data agent from the plan."
+  },
+  {
+   "id": "en-19",
+   "lang": "en",
+   "question": "We just created the semantic model and the report. Do they match what the dry run said?",
+   "expected": "verify_build",
+   "reason": "Reading back what was built against its dry run."
+  },
+  {
+   "id": "en-20",
+   "lang": "en",
+   "question": "If I drop the city column from addresses, which models and APIs are affected?",
+   "expected": "lineage",
+   "acceptable": [
+    "plan_drift"
+   ],
+   "reason": "What builds on a table, and what a change to it reaches."
+  },
+  {
+   "id": "sv-01",
+   "lang": "sv",
+   "question": "Jag är ny här. Var börjar jag?",
+   "expected": "start",
+   "reason": "Ett första, vagt meddelande: den guidade vägen."
+  },
+  {
+   "id": "sv-02",
+   "lang": "sv",
+   "question": "Jag har ingen egen data än. Kan du visa hur det fungerar på exempeldata?",
+   "expected": "start",
+   "reason": "start med sample=true visar vägen på det syntetiska shop-exemplet."
+  },
+  {
+   "id": "sv-03",
+   "lang": "sv",
+   "question": "Vilka lakehouses och warehouses finns i arbetsytan demo?",
+   "expected": "list_sources",
+   "acceptable": [
+    "start"
+   ],
+   "reason": "Källorna i en arbetsyta."
+  },
+  {
+   "id": "sv-04",
+   "lang": "sv",
+   "question": "Vilka primärnycklar och främmande nycklar finns i schemat shop?",
+   "expected": "plan_backend",
+   "reason": "Nycklar och relationer är planen."
+  },
+  {
+   "id": "sv-05",
+   "lang": "sv",
+   "question": "Kör en kontroll av shop: finns det dubbletter i nycklarna eller order utan kund?",
+   "expected": "validate_plan",
+   "reason": "Kontrollen räknar unika nycklar och föräldralösa rader."
+  },
+  {
+   "id": "sv-06",
+   "lang": "sv",
+   "question": "Blir totalsumman dubbel om jag joinar orders mot order_items?",
+   "expected": "validate_plan",
+   "acceptable": [
+    "semantic_model_draft"
+   ],
+   "reason": "Dubbla summor är en av kontrollens räkningar."
+  },
+  {
+   "id": "sv-07",
+   "lang": "sv",
+   "question": "Gör ett utkast till en ontologi i Fabric IQ från planen, men skapa ingenting.",
+   "expected": "ontology_draft",
+   "acceptable": [
+    "create_ontology"
+   ],
+   "reason": "Ett utkast skapar inget; det skapande verktygets torrkörning visar samma delar."
+  },
+  {
+   "id": "sv-08",
+   "lang": "sv",
+   "question": "Skriv en PySpark-notebook som bygger silvertabeller med en rad per nyckel.",
+   "expected": "silver_notebook_draft",
+   "acceptable": [
+    "create_silver_notebook",
+    "create_pipeline"
+   ],
+   "reason": "Utkastet till silver-notebooken."
+  },
+  {
+   "id": "sv-09",
+   "lang": "sv",
+   "question": "Jag vill få ett mejl varje natt om schemat i lakehouset ändras. Visa ett utkast.",
+   "expected": "drift_monitor_draft",
+   "acceptable": [
+    "create_drift_monitor"
+   ],
+   "reason": "Utkast till nattlig driftövervakning."
+  },
+  {
+   "id": "sv-10",
+   "lang": "sv",
+   "question": "Ta fram dokumentation i Markdown över tabeller, kolumner och nycklar till överlämningen.",
+   "expected": "data_dictionary",
+   "acceptable": [
+    "review_plan"
+   ],
+   "reason": "Dataordboken är överlämningsdokumentet."
+  },
+  {
+   "id": "sv-11",
+   "lang": "sv",
+   "question": "Hur kopplar jag ihop customers med products? Ge mig SQL:en.",
+   "expected": "join_path",
+   "acceptable": [
+    "answer_query_draft"
+   ],
+   "reason": "Två tabeller och kedjan mellan dem."
+  },
+  {
+   "id": "sv-12",
+   "lang": "sv",
+   "question": "Visa några rader ur tabellen orders så att jag förstår vad ship_to_id betyder.",
+   "expected": "sample_rows",
+   "reason": "En kolumns betydelse kontrolleras på några rader."
+  },
+  {
+   "id": "sv-13",
+   "lang": "sv",
+   "question": "Vilka fält och relationer har GraphQL-API:t shop_api?",
+   "expected": "describe_backend",
+   "reason": "API:ts namn som en fråga använder dem."
+  },
+  {
+   "id": "sv-14",
+   "lang": "sv",
+   "question": "Kör en GraphQL-fråga mot shop_api som hämtar alla kunder i Sverige.",
+   "expected": "query_graphql",
+   "acceptable": [
+    "answer_query_draft"
+   ],
+   "reason": "Kör en GraphQL-fråga som bara läser."
+  },
+  {
+   "id": "sv-15",
+   "lang": "sv",
+   "question": "Skapa en semantisk modell i Power BI för shop, med en torrkörning först.",
+   "expected": "create_semantic_model",
+   "acceptable": [
+    "semantic_model_draft"
+   ],
+   "reason": "Skapar modellen; torrkörning är standard."
+  },
+  {
+   "id": "sv-16",
+   "lang": "sv",
+   "question": "Skapa breda T-SQL-vyer över faktatabellerna i ett eget schema, och visa först vad som skulle köras.",
+   "expected": "create_views",
+   "reason": "Skapar vyer; torrkörning är standard."
+  },
+  {
+   "id": "sv-17",
+   "lang": "sv",
+   "question": "Bygg en pipeline som kör silver, gold och kontrollen i tur och ordning, som torrkörning.",
+   "expected": "create_pipeline",
+   "acceptable": [
+    "export_item_definitions"
+   ],
+   "reason": "Pipelinen med silver, gold och kontroll."
+  },
+  {
+   "id": "sv-18",
+   "lang": "sv",
+   "question": "Skapa ontologin shop_onto i Fabric, torrkörning först.",
+   "expected": "create_ontology",
+   "acceptable": [
+    "ontology_draft"
+   ],
+   "reason": "Skapar ontologin; torrkörning är standard."
+  },
+  {
+   "id": "sv-19",
+   "lang": "sv",
+   "question": "Stämmer det som byggdes med torrkörningen? Kontrollera modellen och rapporten.",
+   "expected": "verify_build",
+   "reason": "Läser tillbaka det byggda mot torrkörningen."
+  },
+  {
+   "id": "sv-20",
+   "lang": "sv",
+   "question": "Vilka semantiska modeller och API:er bygger på tabellen orders?",
+   "expected": "lineage",
+   "reason": "Vad som bygger på en källas tabeller."
+  }
+ ]
+}
