@@ -11,9 +11,11 @@ from fabric_backend import pages, server
 PATH = "/docs/whats-new"
 DAY = "25 December 2026"
 FIRST_WEEK = "18–25 December 2026"
-GROUPS = ["New docs pages", "Wording that says what has been tested", "Accessibility"]
+GROUPS = ["New docs pages", "Wording that says what has been tested", "Accessibility",
+          "The tools and the hosted service", "The site"]              # WEEK3: the last two
 NEW_PAGES = ["/docs/reference/when-a-call-fails", "/docs/reference/example-calls", "/docs/reference/glossary"]
-CHANGES = [600, 601, 602, 603, 604, 605, 606, 607, 608]
+WEEK3 = [583, 585, 589, 590, 593, 597, 598, 610]                   # added by WEEK3; tests/test_week3_whatsnew.py
+CHANGES = sorted([600, 601, 602, 603, 604, 605, 606, 607, 608] + WEEK3)
 
 
 @pytest.fixture(scope="module")
