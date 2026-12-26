@@ -66,7 +66,7 @@ def test_the_glossary_explains_each_term_with_a_link(client):
     art = _article(client.get("/docs/reference/glossary").text)
     items = re.findall(r"<li><strong>(.*?)</strong>(.*?)</li>", art, re.S)
     terms = [_plain(t).rstrip(":") for t, _ in items]
-    assert 35 <= len(terms) <= 45, terms                            # GLOSS1 added Krusgraph's own words (30 terms before, 39 after)
+    assert 35 <= len(terms) <= 55, terms                            # GLOSS1 added Krusgraph's own words (30 terms before, 39 after, 47 after its second pass)
     for want in ("OneLake", "Lakehouse", "Warehouse", "SQL analytics endpoint", "Key (primary key)", "Join", "Doubled total",
                  "Semantic model", "Direct Lake", "Ontology (Fabric IQ)", "Data agent", "API for GraphQL", "Notebook", "Pipeline",
                  "Silver and gold", "Dry run", "Plan", "Review file", "MCP (Model Context Protocol)", "MCP client", "Workload",
