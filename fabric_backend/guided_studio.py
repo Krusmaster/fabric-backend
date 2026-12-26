@@ -172,6 +172,9 @@ def state(sid: str, who: str, product: str | None = None) -> dict:
     """The studio state of what this session holds (studio_state version 2). Pure assembly, no read."""
     from . import studio_state as ss
     from .mcp_apps_build import item_url
+    from . import studio_sample
+    if product is None and (kept := studio_sample.held(sid)) is not None:
+        return studio_sample.state(kept)                  # APPGAP1: the sample shop, kept by its steps
     h = held(sid, who, product)
     if h.get("error"):
         return h

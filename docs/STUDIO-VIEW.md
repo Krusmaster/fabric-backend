@@ -83,6 +83,24 @@ chat stays the default view; the map is a second view of the same session, besid
 
 Not in the view: the next-step buttons (round VL4d, planned, no date).
 
+## The sample shop and the stage marked Now (built, experimental, off by default)
+
+Round APPGAP1, 27 December 2026. Both come only while `KRUSGRAPH_STUDIO_VIEW` is on.
+
+- **The sample shop.** The sample's steps ("Try the sample") used to run outside the studio state, so the map stayed on
+  "Not started" while the chat said "7 tables, 6 links, 1 needs you". Now each sample step keeps the decisions made on
+  the sample and, after its dry run, the names of the items it names (`fabric_backend/studio_sample.py`), and the state
+  is made from the shop's review file as the sample's Check counted it on seed.py's rows: 6 of 6 keys, 6 of 7 links hold
+  and 1 not counted (the proposed link, which waits for a decision), then 3 items in the dry run. The state carries
+  `sample: true`; the Built stage says the sample builds nothing in place of offering Create, the Lineage stage says
+  there is no workspace to read, and the head says "counted on its synthetic rows, not your Fabric". The plan's
+  question about audit_log's key is left out, as the chat's sample does not ask it. No Fabric is read and nothing is
+  written; the first step on your own data drops the shop from the map.
+- **Now.** The stage the chat has reached is the furthest stage that has started (a fixed rule; the view counts
+  nothing). It carries a "Now" tag after its name, `aria-current="step"` and a ring in the stage's own ink, and is
+  scrolled into view in the map's column when it changes (without smooth scrolling under reduced motion). Below
+  1100 px pressing Map opens on it.
+
 ## Preview answers and lineage in the view (built, experimental, off by default)
 
 Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_STUDIO_VIEW` is on.

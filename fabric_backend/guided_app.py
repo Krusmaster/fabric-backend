@@ -1351,6 +1351,8 @@ class App:
             return answer(*self._sample_step(s, sid, data, step))
         if step and isinstance(LAST.get(sid), dict) and LAST.get(sid).get("sample"):
             LAST.drop(sid)                                    # left the sample: a reload no longer offers to go back to it
+        from .studio_sample import drop as studio_sample_drop
+        studio_sample_drop(sid)                               # APPGAP1: the map no longer shows the shop
         from . import build_path
         if step == build_path.STEP and build_path.on():       # DBTC1: routes to a draft; reads and creates nothing
             log("build_path", path=data.get("path") if data.get("path") in build_path.PATHS else None)
@@ -1446,6 +1448,8 @@ class App:
         v = view(out)
         if v.get("error"):
             return v, 200
+        from .studio_sample import saw as studio_saw
+        studio_saw(sid, step, kept.get("plan"), out)          # APPGAP1: the map follows the shop, only while the view is on
         keep_place(sid, v)
         if v.get("stage") == "check":
             v["closing"] = SAMPLE_LINE

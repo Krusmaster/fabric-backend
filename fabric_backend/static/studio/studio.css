@@ -146,6 +146,12 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
    mascot's fill; the stage's name says the same, so nothing depends on the colour. */
 .studio-stage { --studio-stage: var(--studio-onto); --studio-stage-ink: var(--studio-onto-ink); border-top: 4px solid var(--studio-stage-ink) }
 .studio-stage[data-stage="decisions"], .studio-stage[data-stage="dry_runs"] { --studio-stage: var(--studio-thinker); --studio-stage-ink: var(--studio-thinker-ink) }
+/* APPGAP1: the stage the chat has reached: a thicker ring in the stage's own ink and a "Now" tag after its name */
+.studio-stage.is-current { box-shadow: 0 0 0 3px var(--studio-stage-ink) }
+.studio-now {
+  display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: var(--studio-chip-radius); font-size: 12px;
+  font-weight: 800; line-height: 20px; vertical-align: 2px; background: var(--studio-stage-ink); color: var(--studio-bg)
+}
 .studio-stage[data-stage="built"], .studio-stage[data-stage="read_back"] { --studio-stage: var(--studio-builder); --studio-stage-ink: var(--studio-builder-ink) }
 .studio-stage .studio-n {
   display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 6px; text-align: center; border-radius: var(--studio-chip-radius);
@@ -175,6 +181,8 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
   .studio-tab[aria-pressed="true"] { border: 2px solid Highlight }
   .studio-stage .studio-n, .studio-state { border: 1px solid CanvasText }
   .studio .btn.studio-read { border: 2px solid ButtonText }
+  .studio-now { background: Canvas; color: CanvasText; border: 1px solid CanvasText }     /* APPGAP1 */
+  .studio-stage.is-current { outline: 3px solid CanvasText }
   .studio .btn:focus-visible, .studio-tab:focus-visible, .studio-rules summary:focus-visible, .studio-ev a:focus-visible { outline: 3px solid Highlight }
 }
 /* VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on, from 1100 px (studio.js adds .kg-split to the
