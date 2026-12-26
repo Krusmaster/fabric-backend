@@ -185,3 +185,18 @@ def test_the_dry_run_shows_context_sizes_and_limits_and_validate_counts(shop, mo
     out = json.loads(server.create_data_agent(*shop, name="shop_agent", schema="shop", validate=True))
     assert seen == [200] and out["context"]["validated"] is True and out["dry_run"] is True
     assert any("JOIN" in f["query"] for f in out["agent"]["fewshots"])
+
+
+# ------------------------------------------------------------------ COPY1: no detour in an example -
+
+def test_copy1_order_items_per_customer_does_not_join_addresses():
+    """The shop with ship_to_id confirmed (as the demo has it): order_items -> orders -> addresses -> customers is a
+    chain of safe joins, but the question needs only orders -> customers. The example joins only what it needs."""
+    p = plan(seed.schema("shop"), confirmed=SHIP_TO)
+    out = agent_context.build(p, "shop_lh", "shop", validation=evidence.validate(p, shop_rows(), max_items=200))
+    [per_customer] = [f for f in out["fewshots"] if f["question"] == "How many order items are there per customer?"]
+    assert joins_in(per_customer["query"]) == {("order_items", "orders"), ("orders", "customers")}
+    assert "addresses" not in per_customer["query"]
+    for f in out["fewshots"]:                                  # an example joins addresses only when it groups by address
+        assert ("addresses" in f["query"]) == f["question"].endswith("per address?"), f
+    assert ["order_items", "orders", "addresses", "customers"] in out["context"]["safe_paths"]   # the listing is as before
