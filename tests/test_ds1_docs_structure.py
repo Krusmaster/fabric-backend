@@ -173,7 +173,8 @@ def test_the_groups_hold_the_pages_asked_for():
                                                            "Copilot Studio, Joule and Krusgraph",
                                                            "Ask from Copilot",                      # OC10
                                                            "What you can ask", "From question to decision",   # DOCS2
-                                                           "First-time errors", "Videos"]
+                                                           "First-time errors", "Videos",
+                                                           "Frequently asked questions"]            # FAQ2
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
     assert by("How it works")[3:] == ["The mathematics behind the rules and checks",   # MATH1
                                          "A worked example: from seven tables to a checked plan",   # CASE1
