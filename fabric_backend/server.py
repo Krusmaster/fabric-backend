@@ -40,6 +40,7 @@ from .rayfin import rayfin_files
 from . import ontology as _ontology
 from . import rule_ids as _rule_ids                               # RULES2: rule ranges read from infer.RULES
 from . import plain_states as _plain_states                       # WORD2: KRUSGRAPH_PLAIN_STATES, shown words only
+from . import tool_result as _tool_result                         # MCPERR1: isError and progress, both off by default
 from .deploy import create_ontology as _create_ontology
 from .errors import HINTS, SchemaEmpty, TimeLimit, _fabric_body, capacity_answer, classify_http, safe
 from .errors import note_schema as _note_schema
@@ -850,7 +851,9 @@ def _titled_tool(register):
     title into the annotations of every tool, so each listing shows a human-readable name. Every tool is registered
     through _instrumented (limits, entitlements, usage). n123: a tool the server-wide switches remove (switches.py,
     KRUSGRAPH_READ_ONLY and KRUSGRAPH_NO_ROW_VALUES) is not registered; with both off nothing changes. n205: the title
-    ends in "(experimental)" when tool_status.experimental() says so (tool_status.titled); the name never changes."""
+    ends in "(experimental)" when tool_status.experimental() says so (tool_status.titled); the name never changes.
+    MCPERR1: the registered form goes through tool_result.registered (progress with KRUSGRAPH_PROGRESS=1 and a
+    progressToken); isError is set on the finished result (tool_result.serve, below)."""
     def tool(*args, title: str | None = None, annotations: ToolAnnotations | None = None, **kwargs):
         def wrap(fn):
             nonlocal title, annotations
@@ -867,15 +870,16 @@ def _titled_tool(register):
                 if name in _mcp_apps_build.ACTION_TOOLS:        # n169: the Builder's and the Thinker's buttons
                     shown = _mcp_apps_build.with_actions(name, guarded, _item_names, _workspace_id_ctx)
                 kw = {**kwargs, **extra}
-                register(*args, title=title, annotations=annotations, **kw)(_mcp_apps.structured(shown, name))
+                register(*args, title=title, annotations=annotations, **kw)(_tool_result.registered(_mcp_apps.structured(shown, name)))
                 return guarded                                  # the module's function still answers text
-            register(*args, title=title, annotations=annotations, **kwargs)(_directory_bounded(guarded))
+            register(*args, title=title, annotations=annotations, **kwargs)(_tool_result.registered(_directory_bounded(guarded)))
             return guarded
         return wrap
     return tool
 
 
 mcp.tool = _titled_tool(mcp.tool)
+_tool_result.serve(mcp)                                  # MCPERR1: isError on a failure, KRUSGRAPH_TOOL_IS_ERROR=1 only
 
 # SM4 (fewer doors, docs/SMOOTH/PLAN.md row 3): tools/list holds tool_listing.DEFAULT unless KRUSGRAPH_ADVANCED_TOOLS=1.
 # Every tool stays registered, so a tools/call by name (a card's button, an old prompt) still answers. The setting is
@@ -2255,9 +2259,11 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
             from . import query_check as _query_check
             tables = _query_check.tables_named(p, query) or None
         keep = _compact.match_tables(p.schema, tables)                  # n226: tables= scopes the check
+        stepped = _tool_result.counted("keys and relationships counted")   # MCPERR1: None unless KRUSGRAPH_PROGRESS and a token
         out, prof = _profile.validate_with_profile(p, execute, max(1, min(int(max_items), 200)), profile,   # n132
                                                    tables=sorted(keep) if keep is not None else None,
-                                                   resume_from=max(0, int(resume_from or 0)))
+                                                   resume_from=max(0, int(resume_from or 0)),
+                                                   **({"on_step": stepped} if stepped else {}))
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
@@ -2786,6 +2792,7 @@ def create_backend(workspace: _p.Workspace, source: _p.Source, name: _p.BackendN
     began = time.monotonic()
     workspace = _workspace_id(workspace, _headers(ctx))      # a display name becomes the id every call below needs
     p, item, headers = _plan(workspace, source, schema, keys, confirmed, ctx)
+    _tool_result.create_step(_tool_result.PLAN_READ)         # MCPERR1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
     with _answer_by(began + CREATE_ANSWER_SECONDS):          # n227: the answer reaches the chat before the host stops waiting
@@ -2813,6 +2820,7 @@ def _create_backend_from_plan(p, item, headers, workspace, name, writable, table
                 "hint": "They are kept when create_backend runs again with confirmed=keep_with_confirmed (added to any confirmed "
                         "you already pass). To drop them on purpose, call it with allow_removals=true."}, indent=2)
     env = definition(p, name, workspace, source_id, source_type, writable=writable, tables=tables)
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)
     if dry_run:
         return _backend_dry_run(p, env, workspace, source_id, source_type, found, kept, writable, tables, confirmed, headers, out_ws)
     again = _still_running("create_backend", out_ws, name, env.get("definition"))       # n227: never a second create
@@ -4245,6 +4253,7 @@ def _still_running(tool: str, workspace_id: str, name: str, body) -> dict | None
     """The `started` answer of an earlier create of exactly this definition whose outcome is not known yet, or None."""
     seen = _RECENT.get((tool, workspace_id, name.lower()))
     if not seen or time.monotonic() - seen["at"] > RECENT_SECONDS or seen["hash"] != _body_hash(body):
+        _tool_result.create_step(_tool_result.SENDING)       # MCPERR1: the definition goes to Fabric next
         return None
     out = _started(tool, name, seen.get("operation"))
     out["not_sent_again"] = "The same definition was sent a moment ago and Fabric has not answered yet, so nothing was sent again."
@@ -4252,6 +4261,7 @@ def _still_running(tool: str, workspace_id: str, name: str, body) -> dict | None
 
 
 def _remember(tool: str, workspace_id: str, name: str, body, result: dict) -> None:
+    _tool_result.create_step(_tool_result.ANSWERED)          # MCPERR1: Fabric answered the create
     key = (tool, workspace_id, name.lower())
     if result.get("status") == "Timeout":
         _RECENT[key] = {"hash": _body_hash(body), "at": time.monotonic(), "operation": result.get("operation")}
@@ -4587,6 +4597,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
         return combined
     began = time.monotonic()
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
+    _tool_result.create_step(_tool_result.PLAN_READ)         # MCPERR1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
     source_info = info                                         # VL3: the preview counts on the source tables
@@ -4620,6 +4631,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                                       roles=accepted or None, on_silver=on_silver)
     _model_layers(draft, lay)
     body = _semantic_model.envelope(draft["parts"], name, description=_marked(f"Created by Krusgraph from {source} ({schema})", p, schema))
+    _tool_result.create_step(_tool_result.DEFINITION_BUILT)
     live = _live_model(_out_ws(info["workspace_id"]), name, _headers(ctx))      # SD1: read once, for replaces and diff
     replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx), live=live)   # n221: where it is built
     out = {"replaces": replaces} if replaces else {}

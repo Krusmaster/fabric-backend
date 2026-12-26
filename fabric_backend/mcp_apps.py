@@ -298,7 +298,7 @@ def card_html() -> str:
     from . import plain_states                           # WORD2: the card's label for the state, read at start
     return plain_states.card(_HTML.replace("__SIZE_JS__", SIZE_JS).replace("__ALLOWED__", allowed).replace("__PROTOCOL__", PROTOCOL_VERSION)
             .replace("__STEP_LABEL__", json.dumps({t: STEP_LABEL[t] for t in NEXT_STEP_TOOLS}, separators=(",", ":"))).replace("__PICTURES__", pic["section"])
-            .replace("__READ_JS__", READ_JS + CALL_JS + RESULT_JS + nxt.js() + mcp_apps_build.actions_js() + pic["js"])
+            .replace("__READ_JS__", READ_JS + call_js() + RESULT_JS + nxt.js() + mcp_apps_build.actions_js() + pic["js"])
             .replace("__MASCOT_CSS__", mascots.CSS).replace("__RESULT_CSS__", RESULT_CSS + nxt.NEXT_CSS + mcp_apps_build.ACTIONS_CSS + pic["css"]).replace("__MASCOT_TOGGLE__", mascots.TOGGLE)
             .replace("__MASCOTS__", mascots.section()).replace("__MASCOT_JS__", mascots.JS))
 
@@ -385,6 +385,16 @@ CALL_JS = r"""
   }
   function hostStarted(r) { hostCaps = isObj(r) && isObj(r.hostCapabilities) ? r.hostCapabilities : {}; }
 """
+
+
+def call_js() -> str:
+    """CALL_JS as the cards get it. MCPERR1: with KRUSGRAPH_TOOL_IS_ERROR=1 a button's failed call answers isError, and the
+    card's sentence is the answer's own `error` (tool_result.CARD_ERROR_JS); off, CALL_JS byte for byte."""
+    from . import tool_result
+    if not tool_result.is_error_on():
+        return CALL_JS
+    return CALL_JS.replace('throw { kind: "tool", text: resultText(r) }', 'throw { kind: "tool", text: toolErrorText(r) }') \
+        + tool_result.CARD_ERROR_JS
 
 
 # n138 (the founder, live in the Claude desktop app): a button's tool answer was shown as one large JSON block. RESULT_JS

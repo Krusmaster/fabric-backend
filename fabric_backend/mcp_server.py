@@ -63,6 +63,7 @@ from . import evidence as _evidence, semantic_model as _semantic_model, paths as
 from . import dbt as _dbt, graphs as _graphs, views as _views, compact as _compact
 from . import rule_ids as _rule_ids                     # RULES2: rule ranges read from infer.RULES
 from . import switches as _switches                     # n123: both off unless the operator sets them
+from . import tool_result as _tool_result               # MCPERR1: KRUSGRAPH_TOOL_IS_ERROR, KRUSGRAPH_PROGRESS
 
 try:
     from mcp.server.mcpserver import MCPServer as _Server          # mcp >= 2
@@ -103,6 +104,7 @@ async def _list_tools_scan2():
 
 
 mcp.list_tools = _list_tools_scan2
+_tool_result.serve(mcp)                                # MCPERR1: isError on a failure, KRUSGRAPH_TOOL_IS_ERROR=1 only
 
 
 @contextmanager
@@ -129,15 +131,19 @@ except ImportError:  # pragma: no cover — an SDK without annotations: tools re
 
 def _tool(title: str, annotations):
     """Register with a title and hints when the SDK takes them (clients show read-only tools without a confirmation).
-    n123: a tool the server-wide switches remove (switches.py) is not registered; with both off nothing changes."""
+    n123: a tool the server-wide switches remove (switches.py) is not registered; with both off nothing changes.
+    MCPERR1: the registered form goes through tool_result.registered (progress); the module's function stays the
+    tool's own. isError is set on the finished result (tool_result.serve)."""
     def wrap(fn):
         fn = _switches.guard(fn, fn.__name__, annotations)
         if not _switches.register(fn.__name__, annotations):
             return fn
+        shown = _tool_result.registered(fn)                # MCPERR1: progress, off by default
         try:
-            return mcp.tool(title=title, annotations=annotations)(fn) if annotations is not None else mcp.tool(title=title)(fn)
+            (mcp.tool(title=title, annotations=annotations)(shown) if annotations is not None else mcp.tool(title=title)(shown))
         except TypeError:
-            return mcp.tool()(fn)
+            mcp.tool()(shown)
+        return fn
     return wrap
 
 

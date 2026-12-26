@@ -281,7 +281,9 @@ def make(main):
         hidden = _hidden_params(name)                     # what the listing leaves out is never passed on
         arguments = {k: v for k, v in (arguments or {}).items() if k not in hidden}
         result = await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
-        return _filtered(result, (lambda t: start_answer(t, arguments)) if name == START else None)
+        result = _filtered(result, (lambda t: start_answer(t, arguments)) if name == START else None)
+        from . import tool_result                         # MCPERR1: isError as on /mcp, KRUSGRAPH_TOOL_IS_ERROR=1 only
+        return tool_result.mark(result) if tool_result.is_error_on() else result
 
     read.list_tools = list_tools
     read.call_tool = call_tool
