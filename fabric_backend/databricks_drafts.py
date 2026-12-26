@@ -25,10 +25,18 @@ paraphrases; databricks/cli, databricks/bundle-examples and databricks/dbt-datab
   view is not published to the catalog. A pipeline reads other schemas and catalogs by full name and, in the default
   publishing mode, writes to several schemas. SQL notebooks use the Databricks source format (`-- Databricks notebook
   source`, cells split by `-- COMMAND ----------`).
-- Metric views (metric-views/create/sql, business-semantics/metric-views/yaml-reference; GA per Databricks' blog of
-  October 2026, some sub-features still labelled preview): `CREATE OR REPLACE VIEW name WITH METRICS LANGUAGE YAML AS $$
-  ... $$`, YAML version 1.1 (Databricks Runtime 17.2 or a current SQL warehouse) with source, joins (name, source, on),
-  dimensions and measures (name, expr), queried with MEASURE().
+- Metric views (uc-semantics/metric-views/yaml-reference, uc-semantics/metric-views/joins and
+  uc-semantics/metric-views/feature-availability, each read directly on 26 December 2026 and dated 23 December 2026;
+  round DBXDRIFT1): `CREATE OR REPLACE VIEW name WITH METRICS LANGUAGE YAML AS $$ ... $$`, YAML version 1.1 with source,
+  joins (name, source, on, rely), fields and measures (name, expr), queried with MEASURE(). The key is `fields`: "The
+  `dimensions` keyword is accepted as a synonym for backward compatibility", so the draft writes `fields`. A join is
+  many-to-one by default, and `rely: {at_most_one_match: true}` "declares that at most one row in the joined table
+  matches each row in the source"; "This relationship is not validated at runtime. If multiple rows in the joined table
+  match a single source row, measures (such as SUM and COUNT) return incorrect results." So it is written only for a
+  join validate_plan counted (_counted below, the rule the FOREIGN KEY ... RELY draft uses), and every other join gets
+  a comment with the reason. The joins page words the same warning as "This property is not validated at runtime".
+  The feature table lists `rely.at_most_one_match` under Databricks Runtime 18.1. UNIQUE constraints (Public Preview,
+  Runtime 18.2) are not read as keys yet: the plan has one declared key per table, its primary key (K0).
 - Bundles (Declarative Automation Bundles, the name of Databricks Asset Bundles since March 2026; databricks/cli
   bundle/schema/jsonschema.json and databricks/bundle-examples lakeflow_pipelines_sql, default_sql): databricks.yml
   with bundle.name, include, variables and targets (mode: development / production); resources.pipelines with catalog,
@@ -83,6 +91,29 @@ def _never_a_source(plan: Plan, catalog: str, targets: list[tuple[str, str]]) ->
 
 # ------------------------------------------------------------------ informational constraints --------------------
 
+def _counted(plan: Plan, r, checked_keys: dict, checked_rels: dict, declared_is_enough: bool = False) -> tuple[dict | None, bool, str]:
+    """(the relationship's entry in validate_plan's answer or None, whether the counts hold, the reason in words). The
+    counts hold when every referencing value finds a row and the referenced key was counted unique. One rule for both
+    promises Databricks does not check itself: RELY on a FOREIGN KEY and rely.at_most_one_match on a metric view join.
+    declared_is_enough: a declared key (K0) that this run did not count is taken as unique (the FOREIGN KEY draft, where
+    the PRIMARY KEY it points at is declared already); a key that was counted and is not unique never is."""
+    v = checked_rels.get((r.source, tuple(c.lower() for c in r.source_cols), r.target))
+    if v is None:
+        return None, False, "not checked against the data"
+    if not v["verdict"].startswith("holds"):
+        return v, False, v["verdict"]
+    k = checked_keys.get(r.target)
+    if k is None:
+        if declared_is_enough and plan.keys[r.target][1] == "K0":
+            return v, True, v["verdict"]
+        return v, False, f"the key of {r.target} was not counted"
+    if not k["verdict"].startswith("unique"):
+        return v, False, f"the key of {r.target} is {k['verdict']}"
+    if sorted(c.lower() for c in k["columns"]) != sorted(c.lower() for c in r.target_cols):
+        return v, False, f"{r.target}.{'+'.join(r.target_cols)} is not the key that was counted ({'+'.join(k['columns'])})"
+    return v, True, f"{v['verdict']}; {r.target}.{'+'.join(r.target_cols)} {k['verdict']}"
+
+
 def constraints(plan: Plan, catalog: str, validation: dict | None = None, set_not_null: bool = False) -> dict:
     """ALTER TABLE statements for the plan's keys (PRIMARY KEY) and relationships (FOREIGN KEY) that Unity Catalog does
     not declare yet, each with the rule behind it. With `validation` (evidence.validate's answer) RELY is added where the
@@ -134,16 +165,13 @@ def constraints(plan: Plan, catalog: str, validation: dict | None = None, set_no
             skipped.append({"table": r.source, "constraint": "FOREIGN KEY", "columns": r.source_cols, "references": r.target, "rule": r.rule,
                             "why": f"a FOREIGN KEY needs a PRIMARY KEY on {r.target}, and that one is left out above"})
             continue
-        v = checked_rels.get((r.source, tuple(c.lower() for c in r.source_cols), r.target))
-        target_unique = checked_keys.get(r.target, {}).get("verdict", "").startswith("unique") or plan.keys[r.target][1] == "K0"
-        rely = v is not None and v["verdict"].startswith("holds") and target_unique
+        v, rely, why = _counted(plan, r, checked_keys, checked_rels, declared_is_enough=True)
         name = _name(r.source, *r.source_cols, "fk", r.target)
         statements.append({"kind": "foreign_key", "table": r.source, "columns": list(r.source_cols), "references": r.target,
                            "target_columns": list(r.target_cols), "rule": r.rule, "name": name, "rely": rely,
                            "why": f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} by rule {r.rule} "
                                   f"({_rule_text(r.rule)}{'; ' + r.note if r.note else ''})"
-                                  + (f"; RELY because validate_plan: {v['verdict']}" if rely else
-                                     f"; NORELY: {v['verdict']}" if v is not None else "; NORELY: not checked against the data"),
+                                  + (f"; RELY because validate_plan: {v['verdict']}" if rely else f"; NORELY: {why}"),
                            "sql": f"ALTER TABLE {_full(catalog, schema, r.source)} ADD CONSTRAINT {Q(name)} FOREIGN KEY "
                                   f"({', '.join(Q(c) for c in r.source_cols)}) REFERENCES {_full(catalog, schema, r.target)} "
                                   f"({', '.join(Q(c) for c in r.target_cols)})" + (" RELY" if rely else "")})
@@ -340,10 +368,14 @@ def _ref(name: str) -> str:
     return name if _PLAIN.match(name) else Q(name)
 
 
-def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", show_personal_data: bool = False) -> dict:
+def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", show_personal_data: bool = False,
+                 validation: dict | None = None) -> dict:
     """One metric view per fact table over its source table: the measures semantic_model_draft suggests (the row count,
     and sums only where summarizeBy sums) as SQL, the fact's own columns and those of the tables one many-to-one step
-    away as dimensions (personal columns left out unless show_personal_data), those tables as star joins."""
+    away as fields (the YAML key `fields`; `dimensions` is its earlier name; personal columns left out unless
+    show_personal_data), those tables as star joins. With `validation` (evidence.validate's answer) a join whose counts
+    hold gets `rely: {at_most_one_match: true}`; every other join gets a comment with the reason, and without
+    `validation` no join gets it."""
     from . import graphs, semantic_model
     schema = plan.schema.schema
     metrics_schema = _check_schema("metrics_schema", metrics_schema)
@@ -355,20 +387,30 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
     ref_cols = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
     flagged = {} if show_personal_data else _privacy.personal_columns(plan.schema)
     views, omitted = [], []
+    checked_keys = {k["table"]: k for k in (validation or {}).get("keys", [])}
+    checked_rels = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r for r in (validation or {}).get("relationships", [])}
     _never_a_source(plan, catalog, [(metrics_schema, f"{f}_metrics") for f in facts])
     for fact in facts:
         t = plan.schema[fact]
         measures = semantic_model.suggested_measures(plan, [t], role_of, ref_cols)
         joins = [r for r in plan.relationships if r.source == fact and r.target in plan.keys and r.target != fact]
         seen: set[str] = set()
-        join_lines, dims = [], []
+        join_lines, dims, relied, not_relied = [], [], [], []
         for r in sorted(joins, key=lambda x: (x.target, x.source_cols)):
             if r.target in seen:
                 continue                                              # one join per table; a second role needs its own name, by hand
             seen.add(r.target)
             on = " AND ".join(f"source.{Q(a)} = {_ref(r.target)}.{Q(b)}" for a, b in zip(r.source_cols, r.target_cols))
-            join_lines += [f"  - name: {_yaml_name(r.target)}", f"    source: {_yaml_name(catalog, schema, r.target)}", f"    'on': {_yaml_str(on)}",
-                           _one_line(f"    # {r.rule}: {fact}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} ({_rule_text(r.rule)})")]
+            _v, rely, why = _counted(plan, r, checked_keys, checked_rels)
+            join_lines += [f"  - name: {_yaml_name(r.target)}", f"    source: {_yaml_name(catalog, schema, r.target)}", f"    'on': {_yaml_str(on)}"]
+            if rely:
+                relied.append(r.target)
+                join_lines += ["    rely:", "      at_most_one_match: true"]
+            else:
+                not_relied.append({"join": r.target, "why": why})
+            join_lines += [_one_line(f"    # {r.rule}: {fact}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} ({_rule_text(r.rule)})"),
+                           _one_line(f"    # rely.at_most_one_match because validate_plan: {why}" if rely else
+                                     f"    # no rely.at_most_one_match: {why}; Databricks does not check it when the view is queried")]
         key = {c.lower() for c in plan.keys.get(fact, ([], ""))[0]}
         for c in t.column_names:
             if (fact, c) in flagged:
@@ -390,7 +432,7 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
         if join_lines:
             yaml += ["joins:"] + join_lines
         if dims:
-            yaml += ["dimensions:"] + [line for n, e in dims for line in (f"  - name: {_yaml_str(n)}", f"    expr: {_yaml_str(e)}")]
+            yaml += ["fields:"] + [line for n, e in dims for line in (f"  - name: {_yaml_str(n)}", f"    expr: {_yaml_str(e)}")]
         yaml += ["measures:"]
         for m in measures:
             expr = "COUNT(1)" if m["column"] is None else f"SUM({Q(m['column'])})"
@@ -399,11 +441,12 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
         target = _full(catalog, metrics_schema, f"{fact}_metrics")
         views.append({"fact": fact, "name": f"{catalog}.{metrics_schema}.{fact}_metrics", "yaml": body,
                       "sql": f"CREATE OR REPLACE VIEW {target}\nWITH METRICS\nLANGUAGE YAML\nAS $$\n{body}\n$$",
-                      "measures": [m["name"] for m in measures], "dimensions": [n for n, _ in dims], "joins": sorted(seen)})
+                      "measures": [m["name"] for m in measures], "fields": [n for n, _ in dims], "dimensions": [n for n, _ in dims],
+                      "joins": sorted(seen), "rely": relied, "no_rely": not_relied})
     script = "\n\n".join([f"CREATE SCHEMA IF NOT EXISTS {Q(catalog)}.{Q(metrics_schema)};"] + [v["sql"] + ";" for v in views]) + "\n"
     return {"catalog": catalog, "schema": schema, "metrics_schema": metrics_schema, "views": views, "sql": script,
-            "personal_data": {"shown": bool(show_personal_data), "omitted": omitted},
-            "query": ("SELECT `<dimension>`, MEASURE(`<measure>`) FROM <metric view> GROUP BY ALL" if views else "")}
+            "validated": validation is not None, "personal_data": {"shown": bool(show_personal_data), "omitted": omitted},
+            "query": ("SELECT `<field>`, MEASURE(`<measure>`) FROM <metric view> GROUP BY ALL" if views else "")}
 
 
 # ------------------------------------------------------------------ the bundle ------------------------------------

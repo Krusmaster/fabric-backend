@@ -67,7 +67,7 @@ OAuth token; nothing is stored by Krusgraph. Tools take the schema without the c
 | `create_databricks_constraints` | Draft only | applies the draft after the counts; dry run by default; only `ADD`, never `DROP` |
 | `databricks_pipeline_draft` | Draft only | a Lakeflow pipeline in SQL: silver and gold with expectations, and the quarantine |
 | `create_databricks_pipeline` | Draft only | writes the two notebooks and creates or updates the pipeline; dry run by default; starts no run |
-| `databricks_metric_view_draft` | Draft only | one metric view per fact table |
+| `databricks_metric_view_draft` | Draft only | one metric view per fact table; `rely.at_most_one_match` only on joins whose counts hold |
 | `export_databricks_bundle` | Draft only | a bundle folder: `databricks.yml`, the pipeline, two jobs, the SQL files |
 | `databricks_lineage` | Draft only | `system.access.table_lineage` for the schema's tables |
 | `qlik_plan` | Draft only | reads a Qlik load script given as text; with `count=true` the keys and links are counted in Databricks SQL (see [QLIK-MIGRATION-PRODUCT.md](QLIK-MIGRATION-PRODUCT.md)) |
@@ -117,12 +117,19 @@ is cited again in `fabric_backend/databricks_drafts.py`.
   notebook on the same dirty seed.
 - **Views** ([CREATE VIEW](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-view)): the
   same wide views as on Fabric, `CREATE OR REPLACE VIEW … COMMENT '…'`. Rights: `CREATE TABLE` on the views' schema.
-- **Metric views** ([metric views](https://docs.databricks.com/aws/en/metric-views/create/sql),
-  [YAML reference](https://docs.databricks.com/aws/en/business-semantics/metric-views/yaml-reference); generally available
-  as part of Unity Catalog Business Semantics per Databricks' announcement of October 2026, some sub-features still in
-  preview): `CREATE OR REPLACE VIEW … WITH METRICS LANGUAGE YAML AS $$ … $$`, YAML version 1.1 (Databricks Runtime 17.2,
-  current SQL warehouses): the fact table as source, the tables one many-to-one step away as joins, the row count and the
-  sums `semantic_model_draft` would suggest as measures. Queried with `MEASURE()`.
+- **Metric views** ([create](https://docs.databricks.com/aws/en/uc-semantics/metric-views/create),
+  [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference),
+  [joins](https://docs.databricks.com/aws/en/uc-semantics/metric-views/joins) and
+  [feature availability](https://docs.databricks.com/aws/en/uc-semantics/metric-views/feature-availability), each last
+  updated 23 December 2026): `CREATE OR REPLACE VIEW … WITH METRICS LANGUAGE YAML AS $$ … $$`, YAML version 1.1: the
+  fact table as source, the tables one many-to-one step away as joins, their columns under `fields` (the YAML reference:
+  "The `dimensions` keyword is accepted as a synonym for backward compatibility"), and the row count and the sums
+  `semantic_model_draft` would suggest as measures. Queried with `MEASURE()`. With `validate=true` a join gets
+  `rely: {at_most_one_match: true}` only where `validate_plan`'s counts hold: every referencing value finds a row and
+  the joined table's key was counted unique. The YAML reference says of that promise: "This relationship is not
+  validated at runtime. If multiple rows in the joined table match a single source row, measures (such as SUM and COUNT)
+  return incorrect results." Every other join gets a YAML comment with the reason. `rely.at_most_one_match` needs
+  Databricks Runtime 18.1 or a current SQL warehouse.
 - **Bundle** (Declarative Automation Bundles, the name of Databricks Asset Bundles since March 2026;
   [bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/), the bundle schema in
   [databricks/cli](https://github.com/databricks/cli)): `databricks.yml` with `dev` (`mode: development`) and `prod`
@@ -134,14 +141,14 @@ is cited again in `fabric_backend/databricks_drafts.py`.
 
 ## Beside Databricks' own MCP servers
 
-Databricks runs [managed MCP servers](https://docs.databricks.com/aws/en/generative-ai/mcp/managed-mcp) in the
-workspace (Public Preview): Unity Catalog functions (`/api/2.0/mcp/functions/{catalog}/{schema}`), Genie spaces
-(`/api/2.0/mcp/genie/{space_id}`), Vector Search (`/api/2.0/mcp/vector-search/{catalog}/{schema}`) and Databricks SQL
-(`/api/2.0/mcp/sql`); custom MCP servers run on Databricks Apps. They answer questions, run SQL and call functions.
-Krusgraph does a different part: it works out how the tables relate, with the rule behind every key and relationship,
-checks that against the rows, and drafts the constraints, pipeline, views, metric views and bundle from that plan. A
-typical pairing: Krusgraph plans a schema and drafts its metric views; once they are created, a Genie space or the
-Databricks SQL MCP server answers questions on them. Both can be added to the same MCP client.
+Databricks runs [built-in MCP servers](https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services)
+(last updated 23 December 2026), among them Genie One, a Genie Agent (`/api/2.0/mcp/genie/{genie_agent_id}`; Genie
+Agents were formerly known as Genie spaces), AI Search, Unity Catalog functions and Databricks SQL (`/api/2.0/mcp/sql`);
+the workspace endpoints are in Public Preview, and custom MCP servers run on Databricks Apps. They answer questions, run
+SQL and call functions. Krusgraph does a different part: it works out how the tables relate, with the rule behind
+every key and relationship, checks that against the rows, and drafts the constraints, pipeline, views, metric views and
+bundle from that plan. A typical pairing: Krusgraph plans a schema and drafts its metric views; once they are created,
+a Genie Agent or the Databricks SQL MCP server answers questions on them. Both can be added to the same MCP client.
 
 ## A hosted Databricks sign-in (proposal, not built)
 

@@ -725,6 +725,7 @@ catalog and ownership of the `shop` tables (you created them) for rows D9–D12.
 | D14 | `export_databricks_bundle` | *"Export a bundle for schema shop."* | 9 files; in a folder with them, `databricks bundle validate -t dev` passes (set the host first) | | |
 | D15 | `databricks_lineage` | first in SQL: `DESCRIBE system.access.table_lineage`; then *"What reads from schema shop?"* | the columns used (`source_table_full_name`, `target_table_full_name`, `entity_type`, `entity_id`, `event_time`, `event_date`) exist; after D12 the pipeline's reads and writes | | |
 | D16 | a Fabric-only tool | *"Draft a Power BI semantic model for schema shop."* | `kind: unsupported`, pointing to `databricks_metric_view_draft` | | |
+| D17 | `databricks_metric_view_draft` with `validate=true` | *"Draft metric views for schema shop, checked against the data."* | `fields:` (not `dimensions:`); `rely: {at_most_one_match: true}` on the `orders` and `products` joins of `order_items_metrics` and on no join whose counts fail; the view is created on Databricks Runtime 18.1 or a current SQL warehouse (DBXDRIFT1, 26 December 2026; unit-tested only, not run in a Databricks workspace) | | |
 
 A row that passes moves that tool's status in [DATABRICKS.md](DATABRICKS.md) from Draft only to Experimental (the
 local server against a real workspace); nothing on the site changes before that.
