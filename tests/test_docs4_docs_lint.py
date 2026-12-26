@@ -15,14 +15,21 @@ _spec.loader.exec_module(lint)
 
 @pytest.fixture(scope="module")
 def client():
-    mp = pytest.MonkeyPatch()
-    mp.setenv("PRODUCT_NAME", "Krusgraph")
-    mp.setenv("MCP_PUBLIC_URL", "https://krusgraph.com/mcp")
+    # LINTPAR1: the server is imported before the site's settings, as docs_lint.site_client does. Its import builds the
+    # sign-in from the environment, and MCP_PUBLIC_URL without ENTRA_CLIENT_ID refuses to start; a module fixture is set
+    # up before conftest's autouse fixtures, so on an xdist worker whose first test used this fixture the import failed
+    # here. The settings are undone also when the setup fails: left set, they failed the server import of every later
+    # test on the worker (the lint2 setup errors under -n 2).
     from starlette.testclient import TestClient
     from fabric_backend import server
-    with TestClient(server.build_app()) as c:
-        yield c
-    mp.undo()
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setenv("PRODUCT_NAME", "Krusgraph")
+        mp.setenv("MCP_PUBLIC_URL", "https://krusgraph.com/mcp")
+        with TestClient(server.build_app()) as c:
+            yield c
+    finally:
+        mp.undo()
 
 
 def test_the_public_docs_pass_the_lint():
