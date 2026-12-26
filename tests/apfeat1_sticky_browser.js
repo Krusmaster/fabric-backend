@@ -65,6 +65,12 @@ async function axe(page) {
     await page.waitForTimeout(300);
     out.scrolled = await page.evaluate(() => Math.round(window.scrollY));
     out.siteHeader = await rect('.site-header');
+    out.studioBar = await page.evaluate(() => {               // APPGAP1 PR 3: the view's tabs, sticky above the head
+      const b = document.querySelector('.studio-bar');
+      if (!b || b.hidden) return null;
+      const r = b.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) };
+    });
     out.head = await rect('.app-head');
     out.phase = await rect('#app-phase');                     // APPAR1's status pill, when that round is in
     out.signOut = await rect('.app-out button');

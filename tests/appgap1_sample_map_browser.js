@@ -103,6 +103,26 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
     await chip('Next: Decide').click();
     await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(900);                    // PR 3: the smooth scroll to the waiting card's answers ends
+    out.decideOpts = await page.evaluate(() => {
+      const b = document.querySelector('#app-log li:last-child .app-dec:not(.folded) .app-dec-opts .app-chip');
+      const log = document.getElementById('app-log');
+      if (!b) return null;
+      const r = b.getBoundingClientRect(), l = log.getBoundingClientRect();
+      const top = Math.max(l.top, 0), bottom = Math.min(l.bottom, window.innerHeight);
+      const input = document.getElementById('app-input').getBoundingClientRect();
+      return { inLog: r.top >= top - 1 && r.bottom <= bottom + 1, aboveInput: r.bottom <= input.top + 1 || input.top >= window.innerHeight };
+    });
+    if (!(await split())) {                            // PR 3: scrolled down a long chat, the tabs stay in view above the chat's head
+      await page.evaluate(() => { const c = document.querySelector('.app-chat').getBoundingClientRect(); window.scrollTo(0, c.bottom + window.scrollY - window.innerHeight); });
+      await page.waitForTimeout(400);
+      out.sticky = await page.evaluate(() => {
+        const bar = document.querySelector('.studio-bar').getBoundingClientRect();
+        const head = document.querySelector('.app-chat > .app-head').getBoundingClientRect();
+        return { barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), headTop: Math.round(head.top), scrolled: window.scrollY };
+      });
+      await snap('decide-scrolled');
+    }
     await page.locator('.app-dec-opts .app-chip', { hasText: /^Accept/ }).last().click();
     await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
     await openMap();

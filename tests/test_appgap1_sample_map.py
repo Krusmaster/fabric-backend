@@ -220,7 +220,7 @@ def served():
         guided_app.SESSIONS.clear()
 
 
-RUNS = [("1280", 1280, 900, "light"), ("390", 390, 844, "dark")]
+RUNS = [("1280", 1280, 900, "light"), ("1440", 1440, 900, "dark"), ("390", 390, 844, "dark")]
 
 
 @pytest.fixture(scope="module", params=RUNS, ids=[f"{r[0]}-{r[3]}" for r in RUNS])
@@ -287,3 +287,26 @@ def test_browser_the_drawn_map_has_a_box_per_table_and_a_line_per_link(run):
     assert run["stops"]["mine"]["graph"] is None                    # nothing read on your own data yet: no drawing
     if run["width"] >= 1100:
         assert check["scrolls"] is False                            # the shop fits beside the chat
+
+
+def test_browser_decides_answers_are_in_view_and_the_phone_keeps_its_tabs(run):
+    """APPGAP1 PR 3: the waiting card's Accept is inside the chat log's visible part (it was cut off at 1440x900); below
+    1100 px, scrolled down a long chat, the view's tabs stay under the site's header and the chat's head stays under
+    them, not over them."""
+    assert run["decideOpts"] == {"inLog": True, "aboveInput": True}
+    if run["width"] < 1100:
+        st = run["sticky"]
+        assert st["scrolled"] > 200
+        assert st["barTop"] == 80                                        # under the site's sticky header (site.css)
+        assert abs(st["headTop"] - st["barBottom"]) <= 1                 # the chat's head right under the tabs
+
+
+def test_the_tabs_are_sticky_only_below_the_split_and_measured():
+    css = STUDIO_CSS.read_text(encoding="utf-8")
+    part = css[css.index("/* APPGAP1 PR 3"):css.index(".app-chat[hidden], .studio[hidden]")]
+    assert "@media (max-width: 1099px)" in part and ".studio-bar:not([hidden]) { position: sticky; top: 0;" in part
+    assert ".app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }" in part
+    js = STUDIO_JS.read_text(encoding="utf-8")
+    assert "setProperty('--studio-bar-h', b + 'px')" in js and "'--studio-pad-h'" in js
+    app = (ROOT / "fabric_backend" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "var opts = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');\n    if (opts) scrollDown(opts);" in app

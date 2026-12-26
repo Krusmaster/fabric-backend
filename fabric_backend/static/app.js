@@ -804,6 +804,10 @@
     if (!(v.decisions || []).length || !v.open) return;
     var first = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts button:not([disabled])');   // APPOL4: a card that still waits
     if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
+    // APPGAP1 PR 3: a card taller than the chat column showed its question and evidence with Accept and Reject cut off
+    // below; the waiting card's answers are brought into view (the evidence stays above them, one scroll away)
+    var opts = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');
+    if (opts) scrollDown(opts);
   }
 
   // ---------------------------------------------------------------- AP2: the build API -----------------------------

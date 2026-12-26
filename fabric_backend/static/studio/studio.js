@@ -836,6 +836,12 @@
     var top = wrap.getBoundingClientRect().top + (window.scrollY || 0);
     wrap.style.setProperty('--kg-split-h', Math.max(560, Math.round(window.innerHeight - top - 12)) + 'px');
   }
+  function barHeight() {                                     // APPGAP1 PR 3: the sticky bar's height, for the chat head under it
+    var b = bar.hidden ? 0 : bar.offsetHeight;
+    var head = chat.querySelector('.app-head');
+    document.documentElement.style.setProperty('--studio-bar-h', b + 'px');
+    document.documentElement.style.setProperty('--studio-pad-h', (b + (head ? head.offsetHeight : 0)) + 'px');
+  }
   function layout() {
     var on = splitNow();
     wrap.classList.toggle('kg-split', on);
@@ -849,6 +855,7 @@
       wrap.style.removeProperty('--kg-split-h');
       view(bMap.getAttribute('aria-pressed') === 'true');
     }
+    barHeight();
   }
   var pending = null, reading = false, again = false;
   function afterStep() {
@@ -873,6 +880,9 @@
     layout();
   }
 
+  barHeight();
+  window.addEventListener('resize', barHeight);
+  if (window.ResizeObserver && chat.querySelector('.app-head')) new ResizeObserver(barHeight).observe(chat.querySelector('.app-head'));
   bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); });
   if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
   bMap.addEventListener('click', function () {                            // APPGAP1: opens on the stage the chat reached

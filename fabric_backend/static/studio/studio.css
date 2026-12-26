@@ -312,4 +312,19 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
   .studio-graph-legend .g-swatch { border-top-color: CanvasText !important }
 }
 
+/* APPGAP1 PR 3: below the split width the view's tabs (Chat | Map, or the three with the agent pane) stay in view while
+   a long chat scrolls: sticky at the top, on a phone under the site's sticky header (80 px), and the chat's own sticky
+   head moves down by the bar's height (--studio-bar-h, measured by studio.js; 0 while the bar is hidden); the page's
+   scroll padding is the bar and the head together (--studio-pad-h), so a focused button never lands under either */
+@media (max-width: 1099px) {
+  .studio-bar:not([hidden]) { position: sticky; top: 0; z-index: 4; background: var(--studio-bg); padding: 6px 0 }
+  .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: var(--studio-bar-h, 0px) }
+  html:has(.studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
+}
+@media (max-width: 760px) {
+  .studio-bar:not([hidden]) { top: 80px }
+  .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }
+  html:has(.studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
+}
+
 .app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden] { display: none }
