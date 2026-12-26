@@ -37,6 +37,7 @@ jobs:
   no-variable:
     if: vars.KRUSGRAPH_WORKLOAD_APP_ID == ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions: {}
     steps:
       - run: |
@@ -46,6 +47,7 @@ jobs:
   package:
     if: vars.KRUSGRAPH_WORKLOAD_APP_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # contents: write only to push the workload-pkg/<version> tag; issues: write for the one package issue
     permissions: { contents: write, issues: write }
     env:
