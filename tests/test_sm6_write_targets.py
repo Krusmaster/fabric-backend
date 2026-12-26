@@ -158,6 +158,6 @@ def test_the_one_lakehouse_demo_passes_no_targets(monkeypatch):
     wb15_fake.install(monkeypatch)
     chosen = json.loads(server.start())["chosen"]
     d = json.loads(server.start(**{k: chosen[k] for k in ("workspace", "source", "schema")}, step="dry_run"))
-    assert "layers_to" not in d and d["say"] == "One tap dry-runs everything. Nothing is created."
+    assert "layers_to" not in d and d["say"] == "Dry run: see every item before anything is written. Nothing is created."
     runs = next(a for a in d["actions"] if a["kind"] == "dry_run_all")["runs"]
     assert not any(k in r["arguments"] for r in runs for k in TARGETS)
