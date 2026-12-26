@@ -189,7 +189,11 @@ def files_at_ref(build, ref: str, vals: dict) -> dict[str, bytes]:
     """The package's files as the manifest at a git ref would build them, with this build's values (name, app id, URL)."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            archive = subprocess.run(["git", "archive", ref, MANIFEST_DIR], cwd=ROOT, capture_output=True, check=True).stdout
+            # BLOBFIX1: the folder's own tree (<ref>:<folder>), not the commit with a path. For a commit, git archive first
+            # reads every file of the commit into an index, and a partial clone then downloads each file it lacks (CI's
+            # sparse checkout leaves out the film sources). The tar holds the same files under the same paths.
+            archive = subprocess.run(["git", "archive", f"--prefix={MANIFEST_DIR}/", f"{ref}:{MANIFEST_DIR}"], cwd=ROOT,
+                                     capture_output=True, check=True).stdout
         except (OSError, subprocess.CalledProcessError) as e:
             raise StopError(f"--previous-ref {ref}: git could not read {MANIFEST_DIR} there ({e})") from None
         tar = Path(tmp) / "m.tar"
