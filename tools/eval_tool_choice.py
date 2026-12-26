@@ -1,6 +1,7 @@
-"""Round EVAL1 (26 December 2026): which tool a question leads to, measured on tests/data/tool_choice_eval.json.
+"""Rounds EVAL1 and EVALMERGE1 (26 December 2026): which tool a question leads to, measured on both tool-choice sets.
 
     python tools/eval_tool_choice.py                 # offline: BM25 rank of every question, the misses, the totals
+    python tools/eval_tool_choice.py --set eval1     # one set only (eval1, agt2 or all; all is the default)
     python tools/eval_tool_choice.py --json          # the same as JSON
     python tools/eval_tool_choice.py --model MODEL   # manual only: ask a real model (needs `anthropic` and a key)
 
@@ -8,6 +9,12 @@ Offline mode is deterministic: no network, no AI model. Each tool is one documen
 and its description, read from the server's own registry with all tools listed (KRUSGRAPH_ADVANCED_TOOLS=1); each
 question is a query, and the tools are ranked by Okapi BM25. A question is a hit at k when its expected tool, or one of
 its acceptable alternatives, is among the first k. tests/test_eval1_tool_choice.py holds the floors.
+
+The two sets keep their own files and formats. "eval1" is tests/data/tool_choice_eval.json (round EVAL1: id, lang,
+question, expected, acceptable, reason). "agt2" is tests/data/tool_selection_eval.jsonl (round AGT2: id, lang, register,
+prompt, expected_tool, listing), which tests/test_agt2_machine_discovery.py also reads for its own term check; it is
+read here as it is and mapped to the same fields. Totals are given per set and for both together; a question that is
+an exact duplicate of an earlier one (same words, same expected tool) is counted once.
 
 What the numbers say: whether a question shares rare words with the right description, which is a rough stand-in for
 how a lexical tool search sees the listing. They say nothing about how a real model picks a tool; a model reads the
@@ -35,12 +42,36 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 EVAL = ROOT / "tests" / "data" / "tool_choice_eval.json"
+AGT2 = ROOT / "tests" / "data" / "tool_selection_eval.jsonl"
+SETS = ("eval1", "agt2")
 K1, B = 1.2, 0.75                     # the usual Okapi BM25 constants, not tuned on this set
 _WORD = re.compile(r"[a-z0-9åäöéü]+")
 
 
 def questions(path: Path = EVAL) -> list[dict]:
+    """Round EVAL1's set, as the file holds it."""
     return json.loads(path.read_text(encoding="utf-8"))["questions"]
+
+
+def agt2_questions(path: Path = AGT2) -> list[dict]:
+    """Round AGT2's set (one JSON object per line), mapped to EVAL1's field names; register and listing are kept."""
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [{"id": r["id"], "lang": r["lang"], "question": r["prompt"], "expected": r["expected_tool"],
+             "register": r["register"], "listing": r["listing"]} for r in rows]
+
+
+def all_questions() -> tuple[list[dict], int]:
+    """Both sets, each question tagged with its set, exact duplicates dropped; and how many were dropped."""
+    seen, out, dropped = set(), [], 0
+    for name, qs in (("eval1", questions()), ("agt2", agt2_questions())):
+        for q in qs:
+            key = (q["question"], q["expected"])
+            if key in seen:
+                dropped += 1
+                continue
+            seen.add(key)
+            out.append({**q, "set": name})
+    return out, dropped
 
 
 def registry() -> list[dict]:
@@ -96,31 +127,46 @@ def evaluate(qs: list[dict] | None = None, tools: list[dict] | None = None) -> d
         order = [n for n, _ in ranked]
         ok = [q["expected"], *q.get("acceptable", [])]
         best = min(order.index(n) + 1 for n in ok)
-        rows.append({"id": q["id"], "lang": q["lang"], "expected": q["expected"],
+        rows.append({"id": q["id"], "set": q.get("set", "eval1"), "lang": q["lang"], "expected": q["expected"],
                      "rank": order.index(q["expected"]) + 1, "best": best, "top3": order[:3],
                      "score": round(dict(ranked)[q["expected"]], 3)})
 
+    return {"rows": rows, "totals": totals(rows)}
+
+
+def totals(rows: list[dict]) -> dict:
+    """Share of questions with an accepted tool in the top 1 and top 3: all, then English and Swedish."""
     def share(rs, k):
         return round(sum(r["best"] <= k for r in rs) / len(rs), 3) if rs else 0.0
 
-    totals = {lang: {"n": len(rs), "top1": share(rs, 1), "top3": share(rs, 3)}
-              for lang, rs in (("all", rows), *((lg, [r for r in rows if r["lang"] == lg]) for lg in ("en", "sv")))}
-    return {"rows": rows, "totals": totals}
+    return {lang: {"n": len(rs), "top1": share(rs, 1), "top3": share(rs, 3)}
+            for lang, rs in (("all", rows), *((lg, [r for r in rows if r["lang"] == lg]) for lg in ("en", "sv")))}
+
+
+def evaluate_all(tools: list[dict] | None = None) -> dict:
+    """Both sets in one ranking: the rows, the totals per set and combined, and the exact duplicates dropped."""
+    qs, dropped = all_questions()
+    result = evaluate(qs, tools)
+    per = {name: totals([r for r in result["rows"] if r["set"] == name]) for name in SETS}
+    return {"rows": result["rows"], "sets": {**per, "combined": result["totals"]}, "duplicates_dropped": dropped}
 
 
 def _print(result: dict) -> None:
     for r in result["rows"]:
         mark = "hit " if r["best"] <= 3 else "MISS"
-        print(f"{mark} {r['id']:6} expected {r['expected']:22} rank {r['rank']:2} best {r['best']:2}  top3 {', '.join(r['top3'])}")
+        print(f"{mark} {r['set']:5} {r['id']:6} expected {r['expected']:22} rank {r['rank']:2} best {r['best']:2}  "
+              f"top3 {', '.join(r['top3'])}")
     print()
-    for lang, t in result["totals"].items():
-        print(f"{lang:3}  n={t['n']:2}  top-1 {t['top1']:.1%}  top-3 {t['top3']:.1%}")
+    for name, tot in result["sets"].items():
+        for lang, t in tot.items():
+            print(f"{name:8} {lang:3}  n={t['n']:2}  top-1 {t['top1']:.1%}  top-3 {t['top3']:.1%}")
+    print(f"exact duplicates dropped: {result['duplicates_dropped']}")
     misses = sorted((r for r in result["rows"] if r["best"] > 3), key=lambda r: -r["best"])
     if misses:
         print("\nMisses, worst first (the expected tool's rank among all tools):")
         for r in misses:
             why = "shares no word with the question" if r["score"] == 0 else f"score {r['score']}"
-            print(f"  {r['id']:6} {r['expected']:22} rank {r['rank']:2} ({why}); first three: {', '.join(r['top3'])}")
+            print(f"  {r['set']:5} {r['id']:6} {r['expected']:22} rank {r['rank']:2} ({why}); first three: {', '.join(r['top3'])}")
 
 
 def ask_model(model: str, qs: list[dict], tools: list[dict]) -> list[dict]:
@@ -148,15 +194,21 @@ def ask_model(model: str, qs: list[dict], tools: list[dict]) -> list[dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true", help="print the offline result as JSON")
+    ap.add_argument("--set", choices=(*SETS, "all"), default="all", help="which set to score (default: both)")
     ap.add_argument("--model", help="manual only: a Claude model ID to ask (costs money, needs a key and network)")
     ap.add_argument("--out", help="with --model: write the per-question answers to this JSON file")
     args = ap.parse_args(argv)
+    qs = all_questions()[0] if args.set == "all" else [q for q in all_questions()[0] if q["set"] == args.set]
     if args.model:
-        res = ask_model(args.model, questions(), registry())
+        res = ask_model(args.model, qs, registry())
         if args.out:
             Path(args.out).write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         return 0
-    result = evaluate()
+    result = evaluate_all()
+    if args.set != "all":
+        rows = [r for r in result["rows"] if r["set"] == args.set]
+        result = {"rows": rows, "sets": {args.set: result["sets"][args.set]},
+                  "duplicates_dropped": result["duplicates_dropped"]}
     if args.json:
         print(json.dumps(result, indent=1, ensure_ascii=False))
     else:

@@ -147,16 +147,30 @@ same question.
 Run it:
 
 ```
-python tools/eval_tool_choice.py            # per question: hit or MISS, the expected tool's rank, the first three
-python tools/eval_tool_choice.py --json     # the same as JSON
-python -m pytest -q -p no:cacheprovider tests/test_eval1_tool_choice.py
+python tools/eval_tool_choice.py               # both sets: hit or MISS, the expected tool's rank, the first three
+python tools/eval_tool_choice.py --set eval1   # one set only: eval1, agt2 (or all, the default)
+python tools/eval_tool_choice.py --json        # the same as JSON
+python -m pytest -q -p no:cacheprovider tests/test_eval1_tool_choice.py tests/test_evalmerge1_tool_choice.py
 ```
+
+Since round EVALMERGE1 the same scorer also reads the set of section 6, `tests/data/tool_selection_eval.jsonl` (57
+prompts), as "agt2"; the set above is "eval1". Both files keep their place and format (the term check of section 6 still
+reads the JSONL file), and the scorer maps the AGT2 fields `prompt` and `expected_tool` to `question` and `expected`.
+A question that is an exact duplicate of an earlier one (same words, same expected tool) is counted once; there are
+none today, and no two questions differ only in case or punctuation either. The two sets do not share an id.
 
 How it scores: each tool is one document, its name and its description as `tools/list` gives them with all tools
 listed (`KRUSGRAPH_ADVANCED_TOOLS=1`); each question is ranked against them with Okapi BM25 (k1 1.2, b 0.75, no stemming).
-A question is a hit at k when its expected tool or an acceptable one is among the first k. The test holds floors at what
-the descriptions reached on 26 December 2026: top-3 29 of 40 (72.5 %), top-1 25 of 40 (62.5 %); English 18 of 20 in the
-top 3, Swedish 11 of 20. It also fails when an expected tool is no longer registered, so a rename shows up by name.
+A question is a hit at k when its expected tool or an acceptable one is among the first k (the AGT2 set has no acceptable
+alternatives). The tests hold floors at what the descriptions reached on 26 December 2026, over 50 registered tools:
+
+| Set | Questions | Top-1 | Top-3 | English top-1 / top-3 | Swedish top-1 / top-3 |
+|---|---|---|---|---|---|
+| eval1 | 40 (20 en, 20 sv) | 25 (62.5 %) | 29 (72.5 %) | 17 / 18 of 20 | 8 / 11 of 20 |
+| agt2 | 57 (39 en, 18 sv) | 28 (49.1 %) | 41 (71.9 %) | 25 / 33 of 39 | 3 / 8 of 18 |
+| combined | 97 (59 en, 38 sv) | 53 (54.6 %) | 70 (72.2 %) | 42 / 51 of 59 | 11 / 19 of 38 |
+
+They also fail when an expected tool of either set is no longer registered, so a rename shows up by name.
 
 How to read the misses: the script lists them worst first. "Shares no word with the question" means BM25 had nothing to
 go on, so the rank is only the alphabetical order of the tools that score zero. On 26 December 2026 seven of the eleven
@@ -166,6 +180,22 @@ descriptions use the question's words more: "do they match what the dry run said
 order is missing" puts `analysis_plan` and `sap_pack_draft` above `validate_plan`. A miss is a question about the
 wording, to be weighed by a person; it is not fixed by adding keywords to a description, and a floor is raised only
 when a description changed for its own sake.
+
+Both sets together, 26 December 2026: 27 of 97 questions miss the top 3, 19 of them Swedish. Thirteen share no word
+with their expected tool at all, all Swedish, and they are the worst: `verify_build` for "Stämmer det som byggdes med
+torrkörningen?" and "Kolla att rapporten du byggde blev rätt" (rank 50 of 50, once in each set), `validate_plan` for
+"Varför blir omsättningen dubbelt så stor ..." (49) and "Blir totalsumman dubbel ..." (50), `start` for "Jag är ny här"
+(47), `sample_rows` for "Visa några rader ..." (46 and 43), `plan_backend` for "Vilka primärnycklar och främmande
+nycklar ..." (33), `lineage` for "Vilka semantiska modeller och API:er bygger på ..." (31) and "Vad påverkas om vi tar
+bort kolumnen ..." (27), `list_workspaces` for "Vilka arbetsytor ..." (30), `drift_monitor_draft` (23) and
+`data_dictionary` for "dokumentation ... till överlämningen" (18). The worst English misses are near misses in AGT2's
+set, where many descriptions share the question's words: `plan_backend` (rank 12) for "How are the tables in our
+lakehouse connected", `create_data_agent` (12) for "a chat assistant in Fabric that answers questions" and
+`create_backend` (10) for "an API so our web app can read customers and orders". Next steps, for a later round and a
+person to weigh: a short accurate Swedish phrase in the descriptions of the tools that miss most (`verify_build`,
+`validate_plan`, `sample_rows`, `lineage`, `start`, `list_workspaces`), then a measurement of whether a real model's
+choices differ from BM25's with the manual mode below.
+BM25's with the manual mode below.
 
 What the scores do not say: anything about how a real model chooses. A model reads the whole listing and understands
 Swedish, synonyms and context that BM25 does not. `python tools/eval_tool_choice.py --model <model id> [--out FILE]` asks a
