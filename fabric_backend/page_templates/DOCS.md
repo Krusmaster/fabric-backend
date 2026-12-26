@@ -2857,8 +2857,7 @@ Which key rules can apply depends on how the tables are read:
   and foreign keys, which Snowflake records but does not enforce on standard tables. Snowflake's `INFORMATION_SCHEMA`
   has no `KEY_COLUMN_USAGE` view, so the key columns come from `SHOW PRIMARY KEYS` and `SHOW IMPORTED KEYS`; a declared
   key becomes K0 or R0, and `validate_plan` says whether it holds. When those commands are refused, keys and links come
-  from names. Draft only: unit-tested with Snowflake mocked, not yet run against a Snowflake account
-  ([Snowflake in the repository]({{GITHUB}}/blob/main/docs/SNOWFLAKE.md)).
+  from names. Draft only: unit-tested with Snowflake mocked, not yet run against a Snowflake account.
 - **Snowflake, the library on a connection of your own (route 2).** `fabric_backend.plan_from(execute=...)` reads
   `INFORMATION_SCHEMA` only. Without a `KEY_COLUMN_USAGE` view it finds no declared keys, so keys come from names (K2,
   K4 or K5) and are shown as such. Unit-tested only.
@@ -4850,8 +4849,7 @@ If your data and your tools stay in Snowflake or Databricks, the pattern above h
 many readers. The items {{PRODUCT}} creates are Fabric items, so it does not build that layer in Snowflake or
 Databricks. The local server has a Databricks adapter and a Snowflake adapter that only draft and have not run against a
 Databricks workspace or a Snowflake account
-([Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only),
-[Snowflake in the repository]({{GITHUB}}/blob/main/docs/SNOWFLAKE.md)).
+([Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only)).
 
 #### Why this matters for agents
 
