@@ -51,8 +51,6 @@ DOCUMENTS = sorted({"README.md", "INSTALL.md", "AGENTS.md",
                     *(str(p.relative_to(ROOT)) for p in (ROOT / "changelog.d").glob("*.md")),
                     *(str(p.relative_to(ROOT)) for p in (ROOT / "fabric_backend" / "page_templates").glob("*.md")),
                     *(str(p.relative_to(ROOT)) for p in (ROOT / "fabric_backend" / "page_templates").glob("*.html"))})
-# What other tools do (docs/LANDSCAPE.md) and the audit of old wording are not statements about Krusgraph's service.
-NOT_ABOUT_THE_SERVICE = {"docs/LANDSCAPE.md"}
 
 
 def _text(body: str) -> str:
@@ -143,8 +141,6 @@ def test_the_switch_changes_no_page(site, request):
 
 @pytest.mark.parametrize("path", DOCUMENTS)
 def test_no_public_document_says_backups_are_taken(path):
-    if path in NOT_ABOUT_THE_SERVICE:
-        pytest.skip("describes other tools, not Krusgraph's service")
     assert not claims((ROOT / path).read_text(encoding="utf-8")), path
 
 
