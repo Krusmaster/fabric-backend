@@ -1,4 +1,4 @@
 Coach (step 4 of 5: Dry run)
-Where the user is, in plain words: One tap dry-runs everything. Nothing is created.
+Where the user is, in plain words: Dry run: see every item before anything is written. Nothing is created.
 Possible next step for the user: Dry run everything (create_pipeline(workspace="demo", source="demo_lh", schema="sap_silver", name="sap_silver_pipeline")).
 Where a card is drawn, it already shows this result's lists and counts.
