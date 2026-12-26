@@ -133,7 +133,7 @@ A case is a schema-level pattern with its outcome. Five examples, each a kind in
 | Field | Holds | Never holds |
 |---|---|---|
 | `kind`, `fix`, `outcome` | One value each from a closed list | Free text |
-| `rule_ids`, `pack` | The engine's rule ids (K0 to K5, R0 to R5, O1, O2) and a published pack's id | |
+| `rule_ids`, `pack` | The engine's rule ids (K0 to K6, R0 to R6, O1, O2) and a published pack's id | |
 | `tables`, `columns` | References (`t1`, `c1`), a role (header, line, master, mapping; key, reference, amount, client), a generic entity from a closed list, the type, the length, the character class, whether values have leading zeros or padding | A table or column name; a value |
 | `before`, `after` | Counts (rows, distinct, nulls, duplicates, orphans, matched) and one ratio of two totals | A total, a minimum, a maximum, a sample, a value |
 | `decision` | What a person decided (accepted, rejected, open) and their role | Who. The person stays in the tenant's review file |

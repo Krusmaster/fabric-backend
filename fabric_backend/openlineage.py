@@ -20,7 +20,7 @@ data agent, whether Krusgraph created it ("Created by Krusgraph" in the item's d
   job       namespace fabric://{workspace id}, name {kind}.{object name}; facets jobType (integration KRUSGRAPH),
             documentation, and the custom facet `krusgraph`: whether Krusgraph created the item, the edges as read
             (via, certain), and for each relationship between two of the job's input tables that validate_plan's
-            counts checked, its rule (R0..R5, pack, confirmed) and counts (rows with a value, orphans, verdict).
+            counts checked, its rule (R0..R6, pack, confirmed) and counts (rows with a value, orphans, verdict).
 
 No row value appears anywhere: names, types, rules and counts. The run id is a UUID derived from the job and its
 inputs (uuid5), so the same graph gives the same JSON; only eventTime, which the caller passes, changes between calls.

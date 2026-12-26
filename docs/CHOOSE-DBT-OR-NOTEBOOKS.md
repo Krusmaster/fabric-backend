@@ -20,10 +20,10 @@ In short:
 
 Whichever path the team takes, it starts from the same plan:
 
-- **Keys.** Every key carries the rule that found it (K0 to K5, or a pack's rule). The silver notebook removes
+- **Keys.** Every key carries the rule that found it (K0 to K6, or a pack's rule). The silver notebook removes
   duplicates only on a key that was declared, given by a person or counted unique in the rows ([NOTEBOOKS.md](NOTEBOOKS.md));
   the dbt staging models keep one row per key and the dbt project tests the key ([DBT.md](DBT.md)).
-- **Relationships.** Every link carries its rule (R0 to R5) and, after `validate_plan`, its counts: orphans and
+- **Relationships.** Every link carries its rule (R0 to R6) and, after `validate_plan`, its counts: orphans and
   whether the target key is unique. The dbt marts and the gold views join only over links counted many-to-one; the
   T-SQL views join a fact table to its dimensions through the plan's links.
 - **Traps such as header amounts.** An amount of a whole order (a header) repeats on every order line in a join, so a

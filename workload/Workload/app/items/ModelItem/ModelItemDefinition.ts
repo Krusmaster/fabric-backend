@@ -722,7 +722,7 @@ export function sortForReview(items: ReviewItem[]): ReviewItem[] {
   );
 }
 
-/** The rule pill: K for a key rule (K0-K5), R for a relationship rule (R0-R5, confirmed). */
+/** The rule pill: K for a key rule (K0-K6), R for a relationship rule (R0-R6, confirmed). */
 export function rulePill(item: ReviewItem): "K" | "R" {
   return item.type === "key" ? "K" : "R";
 }

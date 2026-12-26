@@ -4,11 +4,11 @@ copies in a schema of their own, with every step commented with the rule that mo
 Per table, in the order of the relationships (a parent before the tables that point at it):
   1. read the source table (never written: the targets are in another schema, or carry a prefix on a lakehouse
      without schemas, and a guard in the notebook refuses to start if a target would be a source table);
-  2. rows whose key is NULL go to quarantine (the key's rule, K0-K5);
+  2. rows whose key is NULL go to quarantine (the key's rule, K0-K6);
   3. rows that share a key: the latest by the ordering column wins (`order_by`, else a column named like updated_at /
      modified / ingested_at / __timestamp); without one, one row per key by a content hash, so a re-run keeps the same
      row; the others go to quarantine;
-  4. per relationship (R0-R5 or confirmed): rows whose reference has no row in the parent's silver table go to
+  4. per relationship (R0-R6 or confirmed): rows whose reference has no row in the parent's silver table go to
      quarantine with the reason; a NULL reference stays (it says "unknown", not "wrong");
   5. the result is written as a Delta table, overwritten on every run (idempotent), and marked with the table
      property krusgraph.silver = <lakehouse id>/<schema>; a target without that mark (or with another source's) is never
@@ -47,6 +47,7 @@ import json
 import re
 
 from . import notebook as _nb
+from . import rule_ids as _rule_ids
 from .codegen import comment as _comment, py_literal as _py_literal
 from .infer import CROSS_RULES, Plan, PlanInputError, RULES, _norm
 
@@ -1058,7 +1059,7 @@ def cells(s: dict) -> list[tuple[str, str]]:
              + ", de-duplicated on each key that was declared, given by a person or counted in the rows (a key guessed from "
              "names removes no rows) and with every reference checked; rows that fail a check are kept in "
              f"`{QUARANTINE}` with the reason. The source tables are only read. Run it again at any time: every silver table "
-             "is rewritten from the source. Each step below names the rule (K0–K5, R0–R5) that motivates it.")
+             f"is rewritten from the source. Each step below names the rule ({_rule_ids.every()}) that motivates it.")
     params = (f"SILVER_SCHEMA = {_py(s['silver_schema'])}   # where the silver tables go; never the source schema\n"
               'TABLE_FORMAT = "delta"     # lakehouse tables are Delta; leave as it is\n'
               f"MASK_PERSONAL_DATA = {s.get('mask_personal_data', True)}   # quarantined rows keep personal-data columns as *** (see PERSONAL_COLUMNS)")
