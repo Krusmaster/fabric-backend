@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from conftest import docs_all
+from conftest import OnceClient, docs_all
 from fabric_backend import pages, registration as reg, server, ways_in
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +31,13 @@ def client(monkeypatch):
     monkeypatch.setenv("ENTRA_CLIENT_ID", "cid-123")
     with TestClient(server.build_app()) as c:
         yield c
+
+
+@pytest.fixture
+def once(client):
+    """TESTSPEED1: the same client with each GET made once per settings (conftest.OnceClient), for the tests that read
+    every docs page and change nothing but environment variables before they do."""
+    return OnceClient(client)
 
 
 def _plain(s: str) -> str:
@@ -52,10 +59,10 @@ def test_the_stated_storage_matches_the_code():
 
 
 @pytest.mark.parametrize("registration", ["", "1"])
-def test_no_page_says_claudes_sign_in_keeps_nothing(client, monkeypatch, registration):
+def test_no_page_says_claudes_sign_in_keeps_nothing(client, monkeypatch, registration, once):
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     texts = {p: _plain(client.get(p).text) for p in ("/it", "/trust", "/llms.txt")}
-    texts["/docs"] = _plain(docs_all(client))
+    texts["/docs"] = _plain(docs_all(once))
     texts["README.md"] = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     for name in ("docs/TRUST.md", "docs/TRUST-PACK.md"):
         texts[name] = " ".join((ROOT / name).read_text(encoding="utf-8").split())
@@ -67,10 +74,10 @@ def test_no_page_says_claudes_sign_in_keeps_nothing(client, monkeypatch, registr
             assert wrong not in t, (where, wrong)
 
 
-def test_with_registration_on_every_page_names_the_connect_address_the_days_and_the_cipher(client, monkeypatch):
+def test_with_registration_on_every_page_names_the_connect_address_the_days_and_the_cipher(client, monkeypatch, once):
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     it, trust, llms = (_plain(client.get(p).text) for p in ("/it", "/trust", "/llms.txt"))
-    docs = _plain(docs_all(client))
+    docs = _plain(docs_all(once))
     for where, t in (("/it", it), ("/docs", docs), ("/trust", trust), ("/llms.txt", llms)):
         assert "/mcp/connect" in t and f"at most {DAYS} days from the first sign-in" in t, where
     for where, t in (("/it", it), ("/docs", docs), ("/trust", trust)):
@@ -85,9 +92,9 @@ def test_with_registration_on_every_page_names_the_connect_address_the_days_and_
             "sweep after that") in readme
 
 
-def test_with_registration_off_no_refresh_token_is_said_to_be_kept(client, monkeypatch):
+def test_with_registration_off_no_refresh_token_is_said_to_be_kept(client, monkeypatch, once):
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "")
-    it, docs = _plain(client.get("/it").text), _plain(docs_all(client))
+    it, docs = _plain(client.get("/it").text), _plain(docs_all(once))
     assert "Claude renews its sign-in with Microsoft itself, so the service holds no refresh token." in it
     assert "Claude renews its sign-in with Microsoft itself, so the service holds no refresh token." in docs
     assert "Revoke sessions" not in it and "Disconnecting the connector alone" not in it
@@ -95,8 +102,8 @@ def test_with_registration_off_no_refresh_token_is_said_to_be_kept(client, monke
 
 # ------------------------------------------------------------------ free, and what needs a plan -----------------------
 
-def test_the_workload_cost_says_what_pricing_says(client):
-    docs = _plain(docs_all(client))
+def test_the_workload_cost_says_what_pricing_says(client, once):
+    docs = _plain(docs_all(once))
     pricing = _plain(client.get("/pricing").text)
     assert "not on Pricing yet" not in docs and "Cost: not on" not in docs
     assert ("Plan: reading, the check, drafts and dry runs in the item are free. Create needs a Team or Business plan, the "

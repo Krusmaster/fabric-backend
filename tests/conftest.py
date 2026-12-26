@@ -174,6 +174,40 @@ def docs_all(client) -> str:
     return "".join(client.get(x["path"]).text for x in docs_pages())
 
 
+# TESTSPEED1: many tests read every docs page (about 120 requests) to look for one sentence, each with the same settings.
+# OnceClient answers a GET it has answered before, for the same address, the same arguments and the same environment
+# variables (those the app was built with and those of the request), with the answer it got then. It is only for tests
+# that change nothing but environment variables before they read: a test that swaps a function or a module's value
+# (monkeypatch.setattr) keeps the plain client, and so does a test of anything a request changes. The answers are read,
+# never changed.
+_ONCE: dict[tuple, object] = {}
+_ONCE_MOST = 6000                       # answers kept in one test process; past it the store starts again
+
+
+def _settings() -> tuple:
+    """Every environment variable as it is now, but pytest's own note of which test is running."""
+    return tuple(sorted((k, v) for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"))
+
+
+class OnceClient:
+    """A test client whose GETs are made once per address, arguments and settings (see above); make it right after the
+    app is built, with the settings the app was built with still in place. Everything else goes to the client itself."""
+
+    def __init__(self, client):
+        self.client, self._built = client, _settings()
+
+    def get(self, path, **kw):
+        key = (self._built, _settings(), path, repr(sorted(kw.items())))
+        if key not in _ONCE:
+            if len(_ONCE) >= _ONCE_MOST:
+                _ONCE.clear()
+            _ONCE[key] = self.client.get(path, **kw)
+        return _ONCE[key]
+
+    def __getattr__(self, name):
+        return getattr(self.client, name)
+
+
 @pytest.fixture(autouse=True)
 def _no_onelake(monkeypatch):
     """CSN2: the hosted plan looks for CSN files in the lakehouse's Files (csn_onelake.py). No test reaches OneLake:

@@ -27,6 +27,7 @@ import html
 import json
 import os
 import re
+from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
@@ -2732,6 +2733,15 @@ def _md_plain(s: str) -> str:
     return re.sub(r"[`*]", "", s).strip()
 
 
+@lru_cache(maxsize=1024)
+def _heading_ids(md: str) -> tuple[str, ...]:
+    """The ids of the h2 and h3 headings of one docs page, in order. TESTSPEED1: docs_pages() is called for every docs
+    request (twice for a page) and rendered each of its pages to HTML only to read these ids, which made up most of a
+    request. An id is _slug() of the heading's own line, so it depends on the page's Markdown alone; the answer is kept
+    per text (about 120 pages for each set of settings) and docs_pages() returns the same lists as before."""
+    return tuple(re.findall(r'<h[23] id="([^"]+)">', _md_to_html(md)))
+
+
 def docs_pages() -> list[dict]:
     """The docs as pages in reading order: path, title, group, group path, depth (0 overview, 1 group, 2 page), md."""
     md = docs_md()
@@ -2770,7 +2780,7 @@ def docs_pages() -> list[dict]:
     if len(paths) != len(set(paths)):
         raise ValueError("two docs pages with the same address")
     for x in pages:
-        x["ids"] = re.findall(r'<h[23] id="([^"]+)">', _md_to_html(x["md"]))
+        x["ids"] = list(_heading_ids(x["md"]))
     return pages
 
 

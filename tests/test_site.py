@@ -8,7 +8,7 @@ import sys
 import subprocess
 
 import pytest
-from conftest import docs_all
+from conftest import OnceClient, docs_all
 from fabric_backend.pages import docs_pages
 from fabric_backend import pages   # BLOG1: the blog posts in PUBLIC
 
@@ -31,6 +31,13 @@ def client(monkeypatch):
     monkeypatch.delenv("PARTNER_SIGNIN", raising=False)
     with TestClient(server.build_app()) as c:
         yield c
+
+
+@pytest.fixture
+def once(client):
+    """TESTSPEED1: the same client with each GET made once per settings (conftest.OnceClient), for the tests that read
+    every docs page and change nothing but environment variables before they do."""
+    return OnceClient(client)
 
 
 ALL_PAGES = sorted(set(PAGES) | {"/docs", "/privacy", "/lovable", "/local"})
@@ -66,7 +73,7 @@ def test_nav_and_pages_are_linked(client):
     assert 'href="/mascots"' not in html                                                 # review page is unlinked
 
 
-def test_home_says_what_it_helps_with_before_how_it_connects(client):
+def test_home_says_what_it_helps_with_before_how_it_connects(client, once):
     """The website brief of 26 October 2026: the hero says what a reader can understand about their Fabric tables
     without needing to know MCP or GraphQL; the API step carries its experimental status where the expectation is made."""
     html = client.get("/").text
@@ -90,7 +97,7 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
     # n196: and that line is now in every page's footer
     status = re.search(r'<p class="muted tiny footer-status">(.*?)</p>', html, re.S).group(1)
     assert status.startswith('Krusgraph is a preview service. <a href="/docs#tool-reference">The tools</a>')   # n234
-    assert "a tool that has not run against a live Fabric workspace is marked experimental" in docs_all(client)
+    assert "a tool that has not run against a live Fabric workspace is marked experimental" in docs_all(once)
     # n206: the three steps no longer quote the replay's questions (the replay above them asks them)
     assert "“Plan a backend over the shop lakehouse.”" not in html and "“Create it as shop_api.”" not in html
 
@@ -129,8 +136,8 @@ def test_start_page_has_real_instructions_and_no_fake_sign_in(client):
     assert "Design preview" not in html and 'type="password"' not in html                                       # no fake sign-in
 
 
-def test_docs_have_the_first_questions_and_the_first_time_errors(client):
-    docs = docs_all(client)
+def test_docs_have_the_first_questions_and_the_first_time_errors(client, once):
+    docs = docs_all(once)
     assert "Five first questions on a lakehouse nobody has documented" in docs
     for tool in ("analyze_schema", "plan_backend", "validate_plan", "suggest_relationships", "data_dictionary"):
         assert f"({'<code>' + tool + '</code>'}" in docs or f"<code>{tool}</code>" in docs
@@ -209,8 +216,8 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
     assert "Kruse Consulting AB · Org. no. 123456-7890 · Uppsala and Bern" in footer
 
 
-def test_docs_describe_the_data_path(client):
-    html = docs_all(client)
+def test_docs_describe_the_data_path(client, once):
+    html = docs_all(once)
     assert 'id="what-it-accesses"' in html and "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf" in html and "held in memory only" in html and "no database" in html
     assert "https://krusgraph.test/mcp" in html and "client_id=cid-123" in html
     assert "<td><code>create_backend</code></td>" in html
@@ -398,14 +405,14 @@ def test_start_md_keeps_the_permissions_table(client):
 
 
 @pytest.mark.parametrize("registration", ["", "1"])
-def test_lovable_page_follows_the_path_of_30_october(client, monkeypatch, registration):
+def test_lovable_page_follows_the_path_of_30_october(client, monkeypatch, registration, once):
     """n73: /lovable is the way that worked on 30 October 2026 (docs/LOVABLE-END-TO-END.md): Krusgraph as a custom MCP
     connector in Lovable at /mcp/connect (plan, check, create), the three portal steps (app registration, Contributor on
     the workspace, introspection: the one with no API), then Lovable's Fabric connector. Status words from tool_status's
     two Lovable rows; no screenshots; the /mcp/connect address only when client registration is on."""
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     assert 'href="/lovable"' in client.get("/").text                                      # footer
-    assert 'href="/lovable"' in docs_all(client)
+    assert 'href="/lovable"' in docs_all(once)
     html = client.get("/lovable").text
     assert "https://docs.lovable.dev/integrations/microsoft-fabric" in html and "https://docs.lovable.dev/integrations/custom-mcp" in html
     for step in ("Plan, check and create the API from Lovable", "The three portal steps", "Connect Lovable", "Contributor", "Introspection", "has no API"):
@@ -499,16 +506,16 @@ def test_pages_point_agents_at_their_markdown_twin_and_home_declares_the_website
     assert 'content="index,follow' not in client.get("/mascots").text                     # noindex pages get no index directive
 
 
-def test_fabric_iq_is_described_on_home_docs_and_llms(client):
+def test_fabric_iq_is_described_on_home_docs_and_llms(client, once):
     # n183: the "Build on the relationships you've reviewed" list moved from the home page to the docs' How it works
-    docs = docs_all(client)
+    docs = docs_all(once)
     assert "Build on the relationships you've reviewed." in docs and "Fabric IQ ontology draft (preview)" in docs
     assert '<h1 id="fabric-iq-the-same-graph-as-an-ontology">' in docs and "ontology_draft" in docs and "Item.ReadWrite.All" in docs
     assert "ontology_draft" in client.get("/docs.md").text and "`ontology_draft`" in client.get("/llms.txt").text
     assert "Fabric IQ" in client.get("/llms-full.txt").text
 
 
-def test_docs_list_every_tool_the_server_defines_and_home_states_the_verification(client):
+def test_docs_list_every_tool_the_server_defines_and_home_states_the_verification(client, once):
     import re
     from fabric_backend import server
     defined = {m.group(1) for m in re.finditer(r"^def (\w+)\(", open(server.__file__).read(), re.M)}
@@ -519,7 +526,7 @@ def test_docs_list_every_tool_the_server_defines_and_home_states_the_verificatio
              "silver_notebook_draft", "create_silver_notebook", "drift_monitor_draft", "create_drift_monitor", "answer_query_draft",
              "compare_semantic_model", "gold_views_draft", "create_gold_views", "export_item_definitions"}
     assert tools <= defined
-    docs = docs_all(client)
+    docs = docs_all(once)
     for t in tools:
         assert f"<code>{t}</code>" in docs, t
     assert "Cold start" in docs and "min_replicas" in docs and "26 October 2026" in docs
@@ -545,16 +552,16 @@ def test_the_site_icon_is_served_at_the_root_where_directories_look():
     assert c.get("/static/icon-512.png").status_code == 200
 
 
-def test_local_page_registry_line_and_plugin_coming_soon(client):
+def test_local_page_registry_line_and_plugin_coming_soon(client, once):
     html = client.get("/local").text
     assert "Trusted_Connection=yes;TrustServerCertificate=yes" in html and "db_datareader" in html and "FABRIC_SOURCE_KIND" in html
     assert "Experimental: tried on SQL Server 2022" in html and "not yet with Windows sign-in" in html and 'href="/docs"' in html
     assert "28 October 2026" not in html and "docs/LOCAL.md" not in html and "docs/DEMO-20-MIN.md" not in html   # n234
-    assert 'href="/local"' in docs_all(client) and "/local" in client.get("/sitemap.xml").text
+    assert 'href="/local"' in docs_all(once) and "/local" in client.get("/sitemap.xml").text
     assert "https://krusgraph.test/local.md" in client.get("/llms.txt").text and "/local.md -->" in client.get("/llms-full.txt").text
-    t = docs_all(client)                                       # n183: the registry line moved from the home page to the docs
+    t = docs_all(once)                                       # n183: the registry line moved from the home page to the docs
     assert "registry.modelcontextprotocol.io" in t and "com.krusgraph/krusgraph" in t
-    docs = docs_all(client)
+    docs = docs_all(once)
     assert "coming soon" not in docs and "plugin/krusgraph" in docs and "planned and not published yet" in docs   # QA3: no undated promise
     for t in (docs, client.get("/").text, client.get("/llms.txt").text):
         assert "Claude directory" not in t and "connector directory" not in t and "Verified connector" not in t
@@ -676,11 +683,11 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
 
 
 
-def test_docs_and_llms_place_krusgraph_beside_microsofts_fabric_mcp_servers_without_claiming_ties(client):
+def test_docs_and_llms_place_krusgraph_beside_microsofts_fabric_mcp_servers_without_claiming_ties(client, once):
     """Round n12: one section in /docs and one line in llms.txt and the server instructions on working with Microsoft's
     official Fabric MCP servers, with Microsoft's own pages linked; no partnership, endorsement or certification."""
     from fabric_backend import server
-    docs = docs_all(client)
+    docs = docs_all(once)
     assert "With Microsoft’s Fabric MCP servers" in docs or "With Microsoft's Fabric MCP servers" in docs
     for link in ("https://github.com/microsoft/mcp/blob/main/servers/Fabric.Mcp.Server/README.md",
                  "https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp", "https://github.com/microsoft/powerbi-modeling-mcp"):
@@ -695,11 +702,11 @@ def test_docs_and_llms_place_krusgraph_beside_microsofts_fabric_mcp_servers_with
             assert banned not in low, banned
 
 
-def test_privacy_and_docs_say_exactly_what_is_read_about_personal_data_and_labels(client):
+def test_privacy_and_docs_say_exactly_what_is_read_about_personal_data_and_labels(client, once):
     html = client.get("/privacy").text
     assert "show_personal_data=true" in html and "judged by the column" in html and "label’s id only" in html or "label's id only" in html
     assert "no call goes to GitHub, Azure" in html and "compare_semantic_model" in html
-    docs = docs_all(client)
+    docs = docs_all(once)
     assert "Personal data and sensitivity labels." in docs and "never from the values" in docs
 
 
@@ -755,10 +762,10 @@ def test_creating_the_api_or_the_views_is_never_called_tested_end_to_end(client)
     assert status["SQL views"] == "experimental"
 
 
-def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
+def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client, once):
     """The website brief of 26 October 2026 groups /docs into five parts; links into the old sections (from the home
     page, /start, the README and other sites) must keep landing on the same section."""
-    docs = docs_all(client)
+    docs = docs_all(once)
     groups = re.findall(r'<h[12] id="([^"]+)">', "".join(client.get(x["path"]).text for x in __import__("fabric_backend.pages").pages.docs_pages() if x["depth"] < 2))
     assert groups[0].startswith("why-")                    # n23: "Why <product>" ahead of the five parts
     # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
@@ -805,7 +812,7 @@ def test_sweden_stays_a_privacy_fact_not_a_selling_point(client):
         assert not re.search(r"\b(?:Sweden|Swedish (?:company|team|developer|consultan\w*)|Stockholm|svensk\w*)\b", text), path
 
 
-def test_experimental_status_sits_next_to_the_creating_step(client):
+def test_experimental_status_sits_next_to_the_creating_step(client, once):
     """Wherever a page offers creating the API as a step, the step itself says it is experimental and links the test
     status, so the claim and its status cannot drift apart on different parts of the page."""
     # n149 (the UX review of 7 November 2026): on the home page the status is said once, in the tools list's section,
@@ -814,7 +821,7 @@ def test_experimental_status_sits_next_to_the_creating_step(client):
     home = client.get("/").text
     pitch = home[:home.index('id="offering"')]                 # the hub further down keeps its own sources' status
     assert "xperimental" not in pitch and "Tested end to end on" not in home and 'href="/docs#tool-reference">The tools' in home
-    assert "xperimental" in docs_all(client)
+    assert "xperimental" in docs_all(once)
     start = client.get("/start").text
     assert "Creating a new API is experimental" in start              # n234: the plain qualifier beside the step
     lovable = client.get("/lovable").text
@@ -1013,13 +1020,13 @@ def test_home_hub_follows_tool_status_when_another_part_is_tested(client, monkey
     assert "permission" not in note
 
 
-def test_start_docs_and_llms_send_other_clients_to_mcp_connect_only_when_registration_is_on(client, monkeypatch):
-    start, docs, llms = client.get("/start").text, docs_all(client), client.get("/llms.txt").text
+def test_start_docs_and_llms_send_other_clients_to_mcp_connect_only_when_registration_is_on(client, monkeypatch, once):
+    start, docs, llms = client.get("/start").text, docs_all(once), client.get("/llms.txt").text
     for text in (start, docs, llms):
         assert "/mcp/connect" not in text
     assert "that is the client it has been tested with" in start
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
-    start, docs, llms = client.get("/start").text, docs_all(client), client.get("/llms.txt").text
+    start, docs, llms = client.get("/start").text, docs_all(once), client.get("/llms.txt").text
     assert "<code>https://krusgraph.test/mcp/connect</code>" in start and 'href="/docs#other-mcp-clients"' in start
     assert "Claude Code and Glama are experimental" in start and "27 October 2026" not in start     # n234: no test record
     assert 'id="other-mcp-clients"' in docs and "https://krusgraph.test/mcp/connect" in docs
@@ -1032,7 +1039,7 @@ def test_start_docs_and_llms_send_other_clients_to_mcp_connect_only_when_registr
     assert "Krusgraph connects Claude, VS Code and Cursor to Microsoft Fabric through MCP" in docs_start      # n82: no Experimental
 
 
-def test_why_section_is_one_text_on_docs_docs_md_and_llms_full(client):
+def test_why_section_is_one_text_on_docs_docs_md_and_llms_full(client, once):
     """'Why Krusgraph' comes from DOCS.md alone, so the three pages cannot say different things (n23)."""
     import re
     from fabric_backend.pages import docs_md
@@ -1043,7 +1050,7 @@ def test_why_section_is_one_text_on_docs_docs_md_and_llms_full(client):
         assert word.lower() not in why.lower(), word
     assert client.get("/docs.md").text.count(why) == 1
     assert why.strip() in client.get("/llms-full.txt").text
-    html = docs_all(client)
+    html = docs_all(once)
     assert re.search(r'<h2 id="why-[^"]+">Why ', html) and '<h1 id="app-access">App access</h1>' in html
     assert "can see data they have no permission to read" in md
 
@@ -1115,14 +1122,14 @@ def test_the_mascot_toggle_is_only_on_pages_with_mascots(client, path):
     assert ("data-mascot-toggle" in text) == expected, path
 
 
-def test_the_home_page_shows_the_total_that_doubles_first_and_the_map_later(client):
+def test_the_home_page_shows_the_total_that_doubles_first_and_the_map_later(client, once):
     from fabric_backend.seed import AMOUNT_DEMO
     text = client.get("/").text
     amount = AMOUNT_DEMO["orders"][1][0][2]
     assert text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
     # HOME2: the before and after card left the home page
     assert 'id="example"' not in text and "The order total, doubled" not in text and f"{amount * 2:,.0f}".replace(",", " ") not in text
-    docs = docs_all(client)                                   # n183: the status sentence moved to the docs' test status
+    docs = docs_all(once)                                   # n183: the status sentence moved to the docs' test status
     words = re.sub(r"\?v=[0-9a-f]+", "", text)              # SRC2: the asset hash (06dc67403b) is not a status
     assert "403" not in words and "cause unknown" not in text and "not yet reviewed" not in text
 
@@ -1175,7 +1182,7 @@ def test_the_played_session_pauses_only_by_its_button_and_says_it_is_a_replay(cl
     assert "<input" not in box and "8 November 2026" in box
 
 
-def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_status(client):
+def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_status(client, once):
     """n49: the questions a non-technical user would ask, each answered by a real run; the creating turns carry the
     status from tool_status, never a hand-written one, and no turn claims a report."""
     from fabric_backend import tool_status as ts
@@ -1189,7 +1196,7 @@ def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_sta
     assert "7 entity types (5 with a key) and 7 relationship types, 0 skipped" in box and "shop_ontology" in box
     assert "shop_model_live" in box and "6 active relationships and 1 inactive" in box and "4 measures" in box
     # n149: the creating tools' status is said once, by the tools list, from tool_status
-    docs = docs_all(client)                                   # n183: said in the docs' test status, not on the home page
+    docs = docs_all(once)                                   # n183: said in the docs' test status, not on the home page
     assert ts.short("create_ontology") in docs and ts.short("create_semantic_model") in docs
     assert "report" not in box.lower() and "visual" not in box.lower()
     cap = re.search(r"<figcaption.*?</figcaption>", box, re.S).group(0)
@@ -1503,12 +1510,12 @@ def test_the_home_page_offers_two_paths_after_the_demo(client):
         assert word not in paths.lower(), word
 
 
-def test_the_docs_say_how_much_the_hosted_tools_count_from_the_code(client):
+def test_the_docs_say_how_much_the_hosted_tools_count_from_the_code(client, once):
     """n75: the coverage sentences on /docs carry plan_backend's R5 sample and query budget and validate_plan's
     default max_items as server.py has them, never a typed number."""
     import inspect
     from fabric_backend import server
-    docs = docs_all(client)
+    docs = docs_all(once)
     default = inspect.signature(server.validate_plan).parameters["max_items"].default
     assert f"its rule R5 reads the first {server.R5_SAMPLE} distinct values of a code or role column" in docs
     assert f"with at most {server.R5_MAX_QUERIES} counting queries per call" in docs
@@ -1558,11 +1565,11 @@ def test_the_dry_run_claim_matches_the_tool_signatures(client):
 
 
 @pytest.mark.parametrize("registration", ["", "1"])
-def test_it_and_docs_say_where_tokens_are_kept_as_exactly_as_privacy(client, monkeypatch, registration):
+def test_it_and_docs_say_where_tokens_are_kept_as_exactly_as_privacy(client, monkeypatch, registration, once):
     """Claude's tokens stay in memory; sign-ins from other MCP clients (client registration on) keep encrypted records
     for the times /privacy gives, and /it and /docs say so in the same words and link there."""
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
-    it, docs, privacy = client.get("/it").text, docs_all(client), client.get("/privacy").text
+    it, docs, privacy = client.get("/it").text, docs_all(once), client.get("/privacy").text
     assert ("Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are "
             "held in memory only, never written to disk or logs.") in it
     assert "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only," in docs

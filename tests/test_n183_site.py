@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import OnceClient
 from starlette.testclient import TestClient
 
 from fabric_backend import offering, server
@@ -26,6 +27,13 @@ def client(monkeypatch):
     monkeypatch.setenv("ENTRA_CLIENT_ID", "cid-123")
     with TestClient(server.build_app()) as c:
         yield c
+
+
+@pytest.fixture
+def once(client):
+    """TESTSPEED1: the same client with each GET made once per settings (conftest.OnceClient), for the tests that read
+    every docs page and change nothing but environment variables before they do."""
+    return OnceClient(client)
 
 
 def _box(html: str) -> str:
@@ -111,9 +119,9 @@ def test_the_vs_code_row_never_claims_more_than_the_hosted_service_signs_in(monk
     assert offering.decide_suffix("I already use Claude") == ""
 
 
-def test_the_moved_blocks_are_in_the_docs(client):
+def test_the_moved_blocks_are_in_the_docs(client, once):
     from conftest import docs_all
-    docs = docs_all(client)
+    docs = docs_all(once)
     assert "Build on the relationships you've reviewed." in docs or "Build on the relationships you’ve reviewed." in docs
     assert "a tool that has not run against a live Fabric workspace is marked experimental" in docs
     assert "registry.modelcontextprotocol.io" in docs and "com.krusgraph/krusgraph" in docs
