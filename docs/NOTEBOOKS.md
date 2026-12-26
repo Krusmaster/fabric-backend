@@ -26,11 +26,11 @@ table, in the order of the relationships (parents first):
    On a lakehouse without schemas the `silver_*` tables and the quarantine table sit beside the sources, so a plan made
    after the first run lists them; they are treated as the notebook's own outputs, not as sources, and the run-time mark
    (step 4) keeps the notebook off any such table it did not write.
-2. **Key** (rule K0–K5): rows whose key is NULL go to quarantine; of rows that share a key, the latest by the ordering
+2. **Key** (rule K0–K6): rows whose key is NULL go to quarantine; of rows that share a key, the latest by the ordering
    column wins and the others go to quarantine. The ordering column is `order_by` (`{"orders": "updated_at"}`), else
    a column named like `updated_at`, `modified`, `ingested_at`, `loaded_at` or `created_at`; without one the kept row
    is chosen by a content hash, so a re-run keeps the same row. Keyless tables (K3) are copied as they are.
-3. **References** (rule R0–R4 or `confirmed`): rows whose reference has no row in the parent's silver table go to
+3. **References** (rule R0–R6 or `confirmed`): rows whose reference has no row in the parent's silver table go to
    quarantine with the reason (`customer_id has no row in customers (orders.customer_id = customers.customer_id)`);
    a NULL reference stays. Because parents are written first, an order whose customer was quarantined takes its order
    lines with it. A table that points at itself (`employees.manager_id`) is checked against its own rows again until no

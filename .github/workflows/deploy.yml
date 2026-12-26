@@ -30,8 +30,17 @@ jobs:
       tenant_id: ${{ steps.switch.outputs.tenant_id }}
       subscription_id: ${{ steps.switch.outputs.subscription_id }}
     steps:
+      # SPARSE1: only deploy/, which holds auto_deploy.py and the one module it imports; so social/**/*.mp4 (about 1.8 GB
+      # of film sources that no job reads) is not fetched. The step stops after 5 minutes and gives up on a transfer that
+      # stands still for a minute (tests/test_sparse1_checkout.py)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        timeout-minutes: 5
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /deploy/
       - id: switch
         env:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
@@ -86,8 +95,20 @@ jobs:
       SITE: https://krusgraph.com
     steps:
       # SE1: the full history, so tools/sitemap_dates.py can date each page by the last commit that changed it
+      # SPARSE1: without social/**/*.mp4, and the history without files of 2 MB and more (sitemap_dates.py reads old versions
+      # of DOCS.md only; the image is built from fabric_backend/, workload/ and deploy/constraints.txt, .dockerignore)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: "${{ needs.gate.outputs.sha }}", persist-credentials: false, fetch-depth: 0 }
+        timeout-minutes: 10
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          ref: "${{ needs.gate.outputs.sha }}"
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:limit=2m   # the history without the large files; the checkout fetches the ones it writes
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0

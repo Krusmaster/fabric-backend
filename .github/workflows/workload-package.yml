@@ -37,6 +37,7 @@ jobs:
   no-variable:
     if: vars.KRUSGRAPH_WORKLOAD_APP_ID == ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions: {}
     steps:
       - run: |
@@ -46,6 +47,7 @@ jobs:
   package:
     if: vars.KRUSGRAPH_WORKLOAD_APP_ID != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # contents: write only to push the workload-pkg/<version> tag; issues: write for the one package issue
     permissions: { contents: write, issues: write }
     env:
@@ -56,8 +58,19 @@ jobs:
       OFFER_UNCHANGED: ${{ inputs.offer_unchanged || false }}
     steps:
       # the whole history and the tags: the version is at least 1.0.<commits> and one above the last workload-pkg/ tag
+      # SPARSE1: the checkout leaves out social/**/*.mp4 (about 1.8 GB of film sources that no job reads), stops after
+      # 10 minutes, and gives up on a transfer that stands still for a minute (tests/test_sparse1_checkout.py)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, fetch-tags: true }
+        timeout-minutes: 10
+        env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" }
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          filter: blob:limit=2m   # the history without the large files; the checkout fetches the ones it writes
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/social/**/*.mp4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
