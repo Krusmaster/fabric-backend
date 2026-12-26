@@ -317,3 +317,21 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
             assert "not Krusgraph" in r.text and "Not built and not tried" in r.text
         elif "intent-driven" in path:
             assert 'id="on-the-roadmap"' in r.text and "Joule as the first step: planned." in r.text
+            # INTENT2 (26 December 2026): the part on how to work with it in data stays, after the old headings
+            md = c.get(path + ".md").text
+            for h in ("#### Architecture", "#### Dataflow, with an example", "#### Components", "#### On the roadmap",
+                      "#### Considerations", "#### Status", "#### How to work with it in data"):
+                assert h in md, h
+            assert md.index("#### Status") < md.index("#### How to work with it in data")
+            assert 'id="how-to-work-with-it-in-data"' in r.text
+            part = md[md.index("#### How to work with it in data"):]
+            for phrase in ("**The working loop**", "**Who does what**", "**Built and planned**", "**Common mistakes**",
+                           "Business owner", "Analyst", "Data engineer", "Platform admin",
+                           "Revenue per customer and month", "quantity × list price", "**Order amount**",
+                           "does not create a measure named\nRevenue", "6 of 6 keys unique and 6 of 6 relationships hold",
+                           "22 610.90", "1 666.60", "order_items | order_id + line_no | K5", "(#on-the-roadmap)",
+                           "not yet tried live", "Starting from the tables", "Guessing joins", "Building before counting"):
+                assert phrase in part, phrase
+            for tool in ("requirements_draft", "plan_backend", "validate_plan", "verify_build", "plan_drift",
+                         "create_drift_monitor"):
+                assert f"`{tool}`" in part, tool
