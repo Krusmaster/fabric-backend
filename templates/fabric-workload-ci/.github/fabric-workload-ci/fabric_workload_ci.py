@@ -326,7 +326,12 @@ def files_at_ref(ref: str, manifest: Path, vals: dict[str, str], repo: Path) -> 
     rel = manifest.resolve().relative_to(repo.resolve()).as_posix()
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            archive = subprocess.run(["git", "archive", ref, rel], cwd=repo, capture_output=True, check=True).stdout
+            # The folder's own tree (<ref>:<folder>), not the commit with a path. For a commit with a path, git archive
+            # first reads every file of the commit into an index, and a partial clone (--filter=blob:none) then downloads
+            # each file it lacks, however large. The tar holds the same files under the same paths. A manifest folder
+            # that is the repository itself has no <ref>:<folder> form, and every file is read either way.
+            cmd = ["git", "archive", ref, rel] if rel == "." else ["git", "archive", f"--prefix={rel}/", f"{ref}:{rel}"]
+            archive = subprocess.run(cmd, cwd=repo, capture_output=True, check=True).stdout
         except (OSError, subprocess.CalledProcessError) as e:
             raise StopError(f"--previous-ref {ref}: git could not read {rel} there ({e})") from None
         tar = Path(tmp) / "m.tar"

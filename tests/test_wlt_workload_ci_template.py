@@ -14,10 +14,12 @@ from __future__ import annotations
 import codecs as _codecs
 
 import importlib.util
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -262,6 +264,120 @@ def test_unchanged_manifest_offers_nothing(repo, tmp_path):
     summary = json.loads((out / "summary.json").read_text())
     assert summary["changed"] is False
     assert _run("outputs", "--summary", str(out / "summary.json")).stdout.splitlines()[-1] == "changed=false"
+
+
+# TPLARCH1 (26 December 2026): --previous-ref archives the manifest folder's own tree, not the commit with a path.
+
+VALS = {"WORKLOAD_NAME": "Org.Contoso", "WORKLOAD_VERSION": "1.0.0", "FRONTEND_APPID": APP,
+        "FRONTEND_URL": "https://app.example.com"}
+
+
+def _tar_members(data: bytes) -> dict[str, tuple]:
+    """{path: (type, mode, bytes)} of every file and link in a tar; folders are left out (extraction makes them)."""
+    with tarfile.open(fileobj=io.BytesIO(data)) as t:
+        return {m.name: (m.type, m.mode, m.linkname, t.extractfile(m).read() if m.isfile() else b"")
+                for m in t.getmembers() if not m.isdir() and m.type != tarfile.XGLTYPE}
+
+
+def test_previous_ref_archive_holds_the_same_files_modes_and_contents_as_before(repo, monkeypatch):
+    m = repo / "Workload" / "Manifest"
+    (m / "assets" / "run.sh").write_text("#!/bin/sh\n")
+    (m / "assets" / "run.sh").chmod(0o755)
+    (m / "assets" / "link.png").symlink_to("images/icon.png")
+    (repo / "README.md").write_text("outside the manifest folder")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "second")
+    _manifest(repo, display="Contoso Sample 3")
+    (m / "assets" / "images" / "icon.png").unlink()
+    (m / "assets" / "link.png").unlink()
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "third")
+    seen = []
+    real = subprocess.run
+
+    def run(cmd, **kw):
+        seen.append(list(cmd))
+        return real(cmd, **kw)
+    for ref in ("HEAD~2", "HEAD~1", "HEAD"):
+        before = real(["git", "archive", ref, "Workload/Manifest"], cwd=repo, capture_output=True, check=True).stdout
+        monkeypatch.setattr(fwci.subprocess, "run", run)
+        files = fwci.files_at_ref(ref, m, VALS, repo)
+        monkeypatch.undo()
+        cmd = seen.pop()
+        assert cmd == ["git", "archive", "--prefix=Workload/Manifest/", f"{ref}:Workload/Manifest"] and not seen
+        now = real(cmd, cwd=repo, capture_output=True, check=True).stdout
+        members = _tar_members(now)
+        assert members == _tar_members(before) and "Workload/Manifest/WorkloadManifest.xml" in members, ref
+        assert all(name.startswith("Workload/Manifest/") for name in members)
+        _git(repo, "checkout", "-q", "--detach", ref)
+        assert files == fwci.staged_files(VALS, m), ref                 # what the files on disk at that commit give
+        _git(repo, "checkout", "-q", "-")
+    assert _tar_members(real(["git", "archive", "HEAD~1", "Workload/Manifest"], cwd=repo, capture_output=True,
+                             check=True).stdout)["Workload/Manifest/assets/run.sh"][1] & 0o111      # the test has a mode
+
+
+def test_previous_ref_reads_only_the_manifest_folder_in_a_partial_clone(tmp_path):
+    """In a clone without some files (--filter=blob:none with a sparse checkout), --previous-ref downloads none of them."""
+    def git(cwd, *args):
+        return _git(cwd, "-c", "protocol.file.allow=always", *args)
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    _manifest(origin)
+    (origin / "media").mkdir()
+    (origin / "media" / "film.mp4").write_text("a large file outside the manifest folder")
+    git(origin, "init", "-q", ".")
+    git(origin, "config", "uploadpack.allowFilter", "true")
+    git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "one")
+    film = git(origin, "rev-parse", "HEAD:media/film.mp4").strip()
+    git(tmp_path, "clone", "-q", "--filter=blob:none", "--no-checkout", "--depth=1", origin.as_uri(), "clone")
+    git(clone, "sparse-checkout", "set", "--no-cone", "/*", "!/media/**/*.mp4")
+    git(clone, "checkout", "-q")
+
+    def missing():
+        return git(clone, "rev-list", "--objects", "--missing=print", "HEAD").split()
+    assert f"?{film}" in missing() and not (clone / "media" / "film.mp4").exists()
+
+    files = fwci.files_at_ref("HEAD", clone / "Workload" / "Manifest", VALS, clone)
+    assert files == fwci.staged_files(VALS, origin / "Workload" / "Manifest") and "FE/assets/images/icon.png" in files
+    assert f"?{film}" in missing()                              # the file outside the folder was not downloaded
+    # the whole command, as the workflow calls it
+    out = tmp_path / "out"
+    r = _package(clone, out, "--previous-ref", "HEAD")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((out / "summary.json").read_text())["changed"] is False
+    assert f"?{film}" in missing()
+    with pytest.raises(fwci.StopError, match="git could not read Workload/Manifest there"):
+        fwci.files_at_ref("no-such-ref", clone / "Workload" / "Manifest", VALS, clone)
+
+
+def test_previous_ref_when_the_manifest_folder_is_the_repository(tmp_path):
+    r = tmp_path / "flat"
+    r.mkdir()
+    for p in sorted(_manifest(tmp_path / "src").rglob("*")):
+        if p.is_file():
+            target = r / p.relative_to(tmp_path / "src" / "Workload" / "Manifest")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(p.read_bytes())
+    _git(r, "init", "-q")
+    _git(r, "add", "-A")
+    _git(r, "commit", "-qm", "first")
+    assert fwci.files_at_ref("HEAD", r, VALS, r) == fwci.staged_files(VALS, r)
+
+
+def test_previous_ref_and_export_attributes(repo, tmp_path):
+    """README, "Git attributes": export-ignore applies from a .gitattributes inside the manifest folder, not outside it."""
+    m = repo / "Workload" / "Manifest"
+    (m / "assets" / "notes.txt").write_text("kept out of archives")
+    (m / "assets" / "draft.txt").write_text("in the repository")
+    (m / ".gitattributes").write_text("assets/notes.txt export-ignore\n")
+    (repo / ".gitattributes").write_text("Workload/Manifest/assets/draft.txt export-ignore\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "attributes")
+    files = fwci.files_at_ref("HEAD", m, VALS, repo)
+    assert "FE/assets/notes.txt" not in files and "FE/assets/draft.txt" in files
+    assert "FE/assets/images/icon.png" in files
 
 
 def test_the_checks_stop_on_a_bad_manifest(repo, tmp_path):

@@ -113,6 +113,21 @@ only, never on pull requests. Actions are pinned to commit SHAs; update them wit
 
 To switch it off: delete one of the required variables, or disable the workflow in the Actions tab.
 
+## How the earlier manifest is read
+
+The diff compares the manifest folder as it is now with the same folder at the starting point (`--previous-ref`: the
+last `workload-pkg/<version>` tag, or the baseline kept in the open issue). The script reads that folder with
+`git archive --prefix=<folder>/ <ref>:<folder>`, which reads the folder's own files and nothing else in the commit.
+
+- **Partial clones.** The workflow as shipped makes a full clone (`fetch-depth: 0`). If you change the checkout to a
+  partial clone (`filter: blob:none`), for example because the repository holds large files, the comparison downloads
+  only the manifest folder's files at the starting point, not the rest of the commit.
+- **Git attributes.** `export-ignore` and `export-subst` apply to the comparison only when they are set in a
+  `.gitattributes` inside the manifest folder (with paths relative to that file). Set in a `.gitattributes` outside
+  the folder, they do not apply: the comparison then reads those files as they are committed, which is also how the
+  package itself is built, from the files in the checkout.
+- A manifest folder that is the repository's top folder is read with `git archive <ref> .`, as before.
+
 ## Files
 
 | File | What it is |
