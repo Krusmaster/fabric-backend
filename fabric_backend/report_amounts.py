@@ -152,7 +152,7 @@ def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) 
 
 
 def _dim_label(model: dict, table: str) -> tuple[str, bool] | None:
-    """(column, is_a_name): what a dimension is shown by: a name, else its own key (a customer number). Never an official
+    """(column, is_a_name): what a dimension is shown by: a name, else its own key (a customer number). Never a public
     identifier, a check, a code of another kind or personal data; None when nothing is left."""
     from . import privacy
     from .cross_match import identifier_of

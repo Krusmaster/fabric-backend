@@ -92,7 +92,7 @@ GLEIF's and Brønnøysund's files are about legal entities. Enhetsregisteret als
 (enkeltpersonforetak), whose name can be a person's name: the card says to treat the name column as personal data.
 The reference and the group tree answer with counts, never a name or an organisation number. The one exception is the key
 of a row that the register marks (the customer number). It is shown as `***` when it can be personal data itself: the key
-column is personal data by name or holds an official identifier, the key is the number that was looked up, or the key has
+column is personal data by name or holds a public identifier (an organisation number, an LEI), the key is the number that was looked up, or the key has
 the shape of a personal number (a sole trader's organisation number in Sweden is the person's own). The keys are in the
 answer of the Check step only; the review file keeps the counts.
 

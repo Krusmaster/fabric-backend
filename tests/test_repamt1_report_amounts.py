@@ -259,3 +259,19 @@ def test_a_measure_someone_wrote_is_not_guessed_at():
         assert RA.parse(e) is None
     assert RA.parse("IF(HASONEVALUE('a b'[c]) && HASONEVALUE('d'[e]]f]), SUM('it''s'[x]))") == {
         "form": "sum", "table": "it's", "column": "x", "guards": [("a b", "c"), ("d", "e]f")]}
+
+
+def test_the_build_drafts_the_same_page_and_the_read_back_agrees_with_it(monkeypatch):
+    """workload_api._report_on_draft (a report on the model of the same build), and verify_build's comparison of two pages."""
+    from fabric_backend import verify_build, workload_api
+    s, ex = _demo("shop")
+    p = infer.plan(s, execute=ex, profile=True)
+    answer = semantic_model.draft(p, dict(workspace_id="w", item_id="l", item_name="lh", item_kind="Lakehouse", schema="shop", schemas_enabled=True), "m")
+    monkeypatch.delenv(RA.SWITCH, raising=False)
+    off = workload_api._report_on_draft(answer, "m", "r")["report"]
+    monkeypatch.setenv(RA.SWITCH, "1")
+    on = workload_api._report_on_draft(answer, "m", "r")["report"]
+    assert off["pages"] == 1 and "amounts" not in off and on["pages"] == 2 and on["amounts"]["drawn"] == 4
+    assert on["visuals"][:len(off["visuals"])] == off["visuals"] and all(v["page"] == RA.PAGE for v in on["visuals"][len(off["visuals"]):])
+    parts = report.definition_parts(model_compare.from_tmdl(answer["parts"]), "id")["parts"]
+    assert verify_build.compare_report(parts, parts)["differences"] == []

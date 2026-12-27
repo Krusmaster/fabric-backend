@@ -217,7 +217,7 @@ def _person_number(text: str) -> bool:
 
 def _row_key(side: dict, row: dict, personal: set[str]) -> str:
     """'NO 10010': the row's own key, never the number that was looked up. A key part is *** when its column is personal
-    data by name (privacy.py) or an official identifier, or when its value is the number itself or has a personal
+    data by name (privacy.py) or a public identifier, or when its value is the number itself or has a personal
     number's shape."""
     from .cross_match import identifier_of
     from .privacy import MASK
