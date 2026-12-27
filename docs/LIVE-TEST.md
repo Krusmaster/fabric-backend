@@ -1049,3 +1049,5 @@ COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabr
 LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads more kinds of internal links on the site as the test client renders it and in docs/. Nothing calls Fabric, so nothing is to be run there. Not checked: links in blocks shown only with an operator switch other than `KRUSGRAPH_CLIENT_REGISTRATION` (for example the link to /welcome on /start), and the pages behind the sign-in (/app).
 
 A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): axe-core over every served page in Chromium against a local server (`tests/test_a11y2_axe.py`). Nothing is called in Fabric. Not run against krusgraph.com itself, and not with a screen reader.
+
+LINKCHK2 (27 December 2026, tests and lint only): `tools/docs_lint.py` also renders the site with the switches that add links to public pages on, and the static links of /app's page are checked for a test user signed in through the test doubles. Nothing calls Fabric or Microsoft, so nothing is to be run there. Not checked: links built in JavaScript, and the pages Microsoft's sign-in leads to.
