@@ -142,6 +142,10 @@ These were drafted from the same plan and read, not opened in Fabric or Power BI
 a Peppol file, so the model's sums multiply them by -1: the six Peppol documents add up to 8,925.00. With 37 tables the
 drafts are longer than one answer, so name the tables you want.
 
+The report draft is only a start. For Business Central, Fortnox, Peppol and SIE it draws row counts, units and one table;
+it draws no month chart, because no model here has a date table. For the bank files and Salesforce it draws nothing. The
+model has the sums, so add them to the page yourself.
+
 ## What the example does not show
 
 - It is one small company with tidy data. Real data has more spellings, missing numbers and old rows.
