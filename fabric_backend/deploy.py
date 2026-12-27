@@ -399,7 +399,7 @@ def write_and_wait(url: str, body: dict, headers: dict, *, mode: str, item_id: s
 def request_body(env: dict) -> dict:
     """What deploy() sends to create the API (an update sends its `definition`): the envelope without Krusgraph's own
     notes. HASHGAP1: create_backend's dry run hands the same dict to the confirm token's plan hash."""
-    return {k: v for k, v in env.items() if k not in ("skipped_relationships", "type")}
+    return {k: v for k, v in env.items() if k not in ("skipped_relationships", "renamed_fields", "type")}
 
 
 def deploy(env: dict, workspace: str, token_provider=None, poll_seconds: int = 3, max_polls: int = 60,
