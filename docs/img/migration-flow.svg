@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Migration from Snowflake or Azure Databricks to Microsoft Fabric with Krusgraph, left to right. 1: the sources: the primary source systems, such as SAP, Business Central or Salesforce, and Snowflake (semantic views, declared keys) or Azure Databricks (Unity Catalog, metric views). 2: Microsoft's own routes into OneLake, set up by a person: mirroring Snowflake, mirroring Azure Databricks Unity Catalog, OneLake shortcuts, Copy job. 3: Krusgraph reads the customer's metadata export and the landed rows, counts the declared keys and relationships (holds, duplicates, orphans), compares before and after and writes the migration report. 4: what Krusgraph can build in Fabric after the user confirms, with the user's own sign-in: an API for GraphQL, a semantic model (Direct Lake), a report, a Fabric IQ ontology, views, silver and gold notebooks with a pipeline, a data agent, and new data products such as Customer 360 and quote to cash. Behind operator switches, off by default; not tried live.">
+<title>From Snowflake or Azure Databricks to Fabric, through Krusgraph</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="1040" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">From Snowflake or Azure Databricks to Fabric, through Krusgraph</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft, Snowflake or Databricks</text>
+<rect x="48" y="150" width="320" height="250" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="150" width="8" height="250" rx="3" fill="#616161"/>
+<circle cx="86" cy="186" r="14" fill="#616161"/>
+<text x="86" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="112" y="192" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Primary source systems</text>
+<text x="72" y="236" font-size="16" font-weight="400" fill="#424242" text-anchor="start">ERP and CRM, for example</text>
+<text x="72" y="260" font-size="16" font-weight="400" fill="#424242" text-anchor="start">SAP, Business Central or</text>
+<text x="72" y="284" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Salesforce: where the rows</text>
+<text x="72" y="308" font-size="16" font-weight="400" fill="#424242" text-anchor="start">are made</text>
+<text x="72" y="350" font-size="15" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">Its own route into Fabric,</text>
+<text x="72" y="372" font-size="15" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">for example a Copy job</text>
+<rect x="48" y="440" width="320" height="330" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="440" width="8" height="330" rx="3" fill="#616161"/>
+<circle cx="86" cy="476" r="14" fill="#616161"/>
+<text x="86" y="482" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="112" y="482" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Snowflake or</text>
+<text x="112" y="508" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Azure Databricks</text>
+<text x="72" y="552" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Snowflake: tables, views,</text>
+<text x="72" y="576" font-size="16" font-weight="400" fill="#424242" text-anchor="start">semantic views, declared</text>
+<text x="72" y="600" font-size="16" font-weight="400" fill="#424242" text-anchor="start">keys (not enforced)</text>
+<text x="72" y="648" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Azure Databricks: Unity</text>
+<text x="72" y="672" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Catalog tables, metric views,</text>
+<text x="72" y="696" font-size="16" font-weight="400" fill="#424242" text-anchor="start">declared keys (informational)</text>
+<text x="72" y="746" font-size="15" font-weight="700" fill="#616161" text-anchor="start">+ a metadata export, run by you</text>
+<rect x="440" y="150" width="330" height="620" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="440" y="150" width="8" height="620" rx="3" fill="#424242"/>
+<circle cx="478" cy="186" r="14" fill="#424242"/>
+<text x="478" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="504" y="192" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Into OneLake</text>
+<text x="464" y="226" font-size="16" font-weight="400" fill="#616161" text-anchor="start">with Microsoft's own tools,</text>
+<text x="464" y="248" font-size="16" font-weight="400" fill="#616161" text-anchor="start">set up by a person</text>
+<text x="464" y="304" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Mirroring Snowflake</text>
+<text x="464" y="328" font-size="15" font-weight="400" fill="#424242" text-anchor="start">tables, and views on a 12-hour sync</text>
+<rect x="464" y="342" width="282" height="2" fill="#EBEBEB"/>
+<text x="464" y="368" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Mirroring Azure Databricks</text>
+<text x="464" y="392" font-size="15" font-weight="400" fill="#424242" text-anchor="start">Unity Catalog: data read through</text>
+<text x="464" y="414" font-size="15" font-weight="400" fill="#424242" text-anchor="start">shortcuts; views and metric views</text>
+<text x="464" y="436" font-size="15" font-weight="400" fill="#424242" text-anchor="start">don't appear</text>
+<rect x="464" y="450" width="282" height="2" fill="#EBEBEB"/>
+<text x="464" y="476" font-size="17" font-weight="700" fill="#242424" text-anchor="start">OneLake shortcuts</text>
+<text x="464" y="500" font-size="15" font-weight="400" fill="#424242" text-anchor="start">for example to an Iceberg folder</text>
+<rect x="464" y="514" width="282" height="2" fill="#EBEBEB"/>
+<text x="464" y="540" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Copy job</text>
+<text x="464" y="564" font-size="15" font-weight="400" fill="#424242" text-anchor="start">full or incremental load</text>
+<text x="464" y="736" font-size="15" font-weight="700" fill="#616161" text-anchor="start">Krusgraph creates none of these</text>
+<rect x="840" y="150" width="330" height="620" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="840" y="150" width="8" height="620" rx="3" fill="#117865"/>
+<circle cx="878" cy="186" r="14" fill="#117865"/>
+<text x="878" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="904" y="192" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="864" y="226" font-size="16" font-weight="400" fill="#117865" text-anchor="start">plans and checks, by rule</text>
+<text x="864" y="280" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Reads</text>
+<text x="864" y="306" font-size="15" font-weight="400" fill="#424242" text-anchor="start">the export and the landed rows</text>
+<text x="864" y="342" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Counts the declared</text>
+<text x="864" y="368" font-size="15" font-weight="400" fill="#424242" text-anchor="start">keys and relationships:</text>
+<text x="864" y="390" font-size="15" font-weight="400" fill="#424242" text-anchor="start">holds / duplicates / orphans</text>
+<text x="864" y="426" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Compares</text>
+<text x="864" y="452" font-size="15" font-weight="400" fill="#424242" text-anchor="start">before and after: rows, totals,</text>
+<text x="864" y="474" font-size="15" font-weight="400" fill="#424242" text-anchor="start">orphans per link</text>
+<text x="864" y="510" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Writes</text>
+<text x="864" y="536" font-size="15" font-weight="400" fill="#424242" text-anchor="start">the migration report</text>
+<text x="864" y="572" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Drafts</text>
+<text x="864" y="598" font-size="15" font-weight="400" fill="#424242" text-anchor="start">what to build, as a dry run</text>
+<rect x="860" y="666" width="290" height="84" rx="6" fill="#FFFFFF" stroke="#117865" stroke-width="1.2"/>
+<text x="876" y="694" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Creates nothing until you confirm.</text>
+<text x="876" y="718" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Runs with your own Microsoft</text>
+<text x="876" y="740" font-size="15" font-weight="400" fill="#242424" text-anchor="start">sign-in and permissions.</text>
+<rect x="1240" y="150" width="312" height="620" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="1240" y="150" width="8" height="620" rx="3" fill="#117865"/>
+<circle cx="1278" cy="186" r="14" fill="#117865"/>
+<text x="1278" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1304" y="192" font-size="20" font-weight="700" fill="#242424" text-anchor="start">In Fabric, after your yes</text>
+<circle cx="1268" cy="235" r="4" fill="#117865"/>
+<text x="1280" y="240" font-size="16" font-weight="400" fill="#242424" text-anchor="start">API for GraphQL</text>
+<circle cx="1268" cy="269" r="4" fill="#117865"/>
+<text x="1280" y="274" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Semantic model (Direct Lake)</text>
+<circle cx="1268" cy="303" r="4" fill="#117865"/>
+<text x="1280" y="308" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Report</text>
+<circle cx="1268" cy="337" r="4" fill="#117865"/>
+<text x="1280" y="342" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Fabric IQ ontology</text>
+<circle cx="1268" cy="371" r="4" fill="#117865"/>
+<text x="1280" y="376" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Views</text>
+<circle cx="1268" cy="405" r="4" fill="#117865"/>
+<text x="1280" y="410" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Silver and gold notebooks,</text>
+<text x="1280" y="436" font-size="16" font-weight="400" fill="#424242" text-anchor="start">with a pipeline</text>
+<circle cx="1268" cy="465" r="4" fill="#117865"/>
+<text x="1280" y="470" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Data agent</text>
+<rect x="1260" y="496" width="272" height="116" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="1276" y="524" font-size="16" font-weight="700" fill="#117865" text-anchor="start">New data products</text>
+<text x="1276" y="550" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Customer 360</text>
+<text x="1276" y="574" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Quote to cash</text>
+<text x="1276" y="598" font-size="15" font-weight="400" fill="#616161" text-anchor="start">(across the systems)</text>
+<path d="M368 275 C404.0 275 404.0 300 440 300" fill="none" stroke="#616161" stroke-width="2.5" marker-end="url(#m-src)"/>
+<path d="M368 560 C404.0 560 404.0 440 440 440" fill="none" stroke="#616161" stroke-width="2.5" marker-end="url(#m-src)"/>
+<path d="M368 740 L404 740 L404 814 L1005 814 L1005 778" fill="none" stroke="#616161" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#m-src)"/>
+<text x="430" y="838" font-size="14" font-weight="400" fill="#616161" text-anchor="start">metadata export and before-counts: files you save, no source credentials reach Krusgraph</text>
+<path d="M770 420 C805.0 420 805.0 420 840 420" fill="none" stroke="#616161" stroke-width="2.5" marker-end="url(#m-src)"/>
+<text x="805" y="404" font-size="14" font-weight="700" fill="#616161" text-anchor="middle">rows</text>
+<path d="M1170 420 C1205.0 420 1205.0 420 1240 420" fill="none" stroke="#117865" stroke-width="3.5" marker-end="url(#m-kg)"/>
+<rect x="48" y="860" width="1504" height="140" rx="8" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2"/>
+<text x="72" y="894" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="start">Behind operator switches, off by default</text>
+<text x="72" y="922" font-size="15" font-weight="400" fill="#242424" text-anchor="start">KRUSGRAPH_MIGRATION_TOOLS (migration_plan, migration_compare, the report)  ·  KRUSGRAPH_MIGRATION_KEYS (declared, then counted)</text>
+<text x="72" y="946" font-size="15" font-weight="400" fill="#242424" text-anchor="start">KRUSGRAPH_MIGRATION_SEMANTIC (semantic views and metric views)  ·  KRUSGRAPH_CROSS_PRODUCTS (Customer 360, quote to cash)</text>
+<text x="72" y="978" font-size="15" font-weight="700" fill="#8A6A00" text-anchor="start">Not tried live: tested on synthetic exports with Fabric mocked. The move itself is done with Microsoft's tools, not by Krusgraph.</text>
+</svg>
