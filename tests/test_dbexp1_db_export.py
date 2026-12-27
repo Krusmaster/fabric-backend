@@ -186,7 +186,7 @@ def test_the_doc_shows_each_script_as_it_is():
     assert "KRUSGRAPH_DB_EXPORT" in doc and "Not yet tried live" in (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
 
 
-RUN_ON_2022 = "022743214de3b182476d1ed587dd650611ca95ecd14ebf721c258e498d119564"
+RUN_ON_2022 = "a5073da740f2ff6de94ccedd13f5d0a0a263a25e6d7a098b48121df35ae2f146"
 RUN_ON_16 = "44fd93dc1d25f4e13953c41937fefb143b1e8d7d6211462326ccc641d1ed738d"
 
 
