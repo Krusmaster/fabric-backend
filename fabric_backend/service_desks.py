@@ -51,7 +51,7 @@ SCHEMA_WORDS = ("zendesk",)
 # The customer master (cross_match.MASTERS' form). `id` is Zendesk's own row id, which no other system holds
 # (number_is_row_id, as HubSpot's hs_object_id); `declared` is the key the customer fills in for another system's record.
 MASTER = {"system": SYSTEM, "name": SYSTEM, "words": ("zendesk",), "table": "organizations", "key": ("id",),
-          "number": "id", "name_column": "name", "domain": (), "facts": (), "lines": (), "require": ("id", "name"),
+          "number": "id", "name_column": "name", "domain": (), "facts": (), "lines": (), "require": ("id", "name", "external_id"),
           "number_is_row_id": True, "declared": ("external_id",)}
 
 # XDP1's facts and their meaning for Zendesk; read by cross_products only with both switches on.

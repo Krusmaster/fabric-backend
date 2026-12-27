@@ -136,3 +136,14 @@ def test_a_test_about_the_default_runs_without_the_switches_and_can_still_fail()
         path.unlink()
     assert "1 failed, 2 passed" in on.stdout and "test_marked_that_fails_still_fails" in on.stdout, on.stdout[-3000:]
     assert "2 failed, 1 passed" in off.stdout and "test_unmarked_sees_the_switch" in off.stdout, off.stdout[-3000:]
+
+
+# ------------------------------------------------------------------ a table with an ordinary name --------------------
+def test_a_table_named_organizations_is_zendesks_only_with_its_own_column(monkeypatch):
+    """`organizations` with an id and a name can be any system's; Zendesk's has external_id, which rule M0 reads."""
+    from fabric_backend import cross_match
+    for name in ("KRUSGRAPH_SERVICE_DESKS", "KRUSGRAPH_CARD_MASTERS", "KRUSGRAPH_SOURCE_CARDS2"):
+        monkeypatch.setenv(name, "1")
+    s = _schema("x+y", ("x.", {"organizations": ["id", "name"]}), ("y.", {"organizations": ["id", "name", "external_id"]}))
+    sides = cross_match.sides(s)
+    assert "x" not in sides and sides["y"]["system"] == "Zendesk"
