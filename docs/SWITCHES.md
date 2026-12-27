@@ -119,7 +119,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_AUDIT` | The data audit in `/app` | Nothing | `/app` then opens on the audit; the chat and the map are behind "Step by step" | `aud1_audit`, `aud1_audit_browser` | All of it |
 | `KRUSGRAPH_BUILD_ALL` | Build several items from one screen | A check in the same session | Creates items after a dry run and a confirm | `bld1_build_all` | No item has been created from this screen |
 | `KRUSGRAPH_BUILD_PATH` | The question "How do you build today?" | Nothing | None found | `dbtc1_build_path` | All of it |
-| `KRUSGRAPH_CHECK_CHIPS` | Next steps after `/check`'s demo | Nothing | None found | `chk1_check_chips` | Nothing in it reads Fabric |
+| `KRUSGRAPH_CHECK_CHIPS` | Next steps after `/check`'s demo | `/app` open (`KRUSGRAPH_APP_OPEN`, on by default) | Adds nothing while `/app` is closed | `chk1_check_chips` | Nothing in it reads Fabric |
 
 ## The Fabric item's engine and editor
 

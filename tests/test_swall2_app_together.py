@@ -50,3 +50,12 @@ def test_the_split_view_keeps_its_two_columns_beside_the_audit_and_the_clean_up_
     assert split["cleanup"]["top"] >= split["chat"]["bottom"]
     # on a phone the audit's card is scrolled to just under the site's header (80 px); the chat's also under the map's bar
     assert out["phoneAudit"] == 80 < out["phoneChat"]
+
+
+def test_check_links_to_the_app_only_while_it_is_open(monkeypatch):
+    from fabric_backend import check_chips
+    monkeypatch.setenv(check_chips.ENV, "1")
+    monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
+    assert 'href="/app"' in check_chips.page_parts()["card"]
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
+    assert check_chips.page_parts() is None

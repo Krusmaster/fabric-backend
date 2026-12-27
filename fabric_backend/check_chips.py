@@ -71,8 +71,10 @@ def card_html() -> str:
 
 
 def page_parts() -> dict | None:
-    """What /check gains while the switch is on; None while it is off, so the page is byte for byte as before."""
-    if not on():
+    """What /check gains while the switch is on; None while it is off, so the page is byte for byte as before. None also
+    while /app is closed (KRUSGRAPH_APP_OPEN=off; SWALL2): the card's one button would lead most people to a 404."""
+    from .guided_app import open_to_all
+    if not (on() and open_to_all()):
         return None
     v = chips_version()
     return {"head": f'<link rel="stylesheet" href="/static/{STATIC_SUB}/chips.css?v={v}">',

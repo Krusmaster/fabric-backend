@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from fabric_backend import pack_manifest as pm, sap_pack
+from fabric_backend import pack_manifest as pm, packs_together, sap_pack
 from fabric_backend.infer import plan
 from tests import sap_support
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = sap_pack.available()
+PACKS = packs_together.ungated_packs()        # the packs read with every switch off: those behind a switch have no manifest
 
 
 def _manifest(pack: str) -> dict:

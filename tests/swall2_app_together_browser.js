@@ -40,10 +40,13 @@ function boxes() {
   out.split = await page.evaluate(boxes);
   await page.setViewportSize({ width: 390, height: 800 });              // a phone: where the page scrolls a card to
   const clear = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) > 80, null,
+    { timeout: 10000 }).catch(() => {});
   out.phoneChat = await clear();
   await page.locator('.audit-modes button').first().click();
-  await page.locator('.audit-root h1').waitFor({ timeout: 30000 });
+  await page.locator('.app-wrap.audit-mode .audit-root h1').waitFor({ timeout: 30000 });
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) === 80, null,
+    { timeout: 10000 }).catch(() => {});                                // the test says what it was instead
   out.phoneAudit = await clear();
   await browser.close();
   process.stdout.write(JSON.stringify(out));
