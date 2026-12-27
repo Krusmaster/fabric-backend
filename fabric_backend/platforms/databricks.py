@@ -101,7 +101,8 @@ def sdk_auth(host: str | None = None, profile: str | None = None):
         from databricks.sdk.core import Config
     except ImportError as e:
         raise PlatformError("server_config", "The Databricks adapter signs in with Databricks' own client (databricks-sdk), which is "
-                            "not installed.", 'pip install "fabric-backend[databricks]", then sign in with `databricks auth login '
+                            "not installed.", 'pip install "fabric-backend[databricks] @ git+https://github.com/Krusmaster/fabric-backend", '
+                            'then sign in with `databricks auth login '
                             '--host <workspace URL>` or a profile in ~/.databrickscfg.') from e
     try:
         cfg = Config(host=host or None, profile=profile or None)

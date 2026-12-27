@@ -76,7 +76,7 @@ try:
     from mcp.server.mcpserver import MCPServer, Context
     from mcp.types import ToolAnnotations
 except ImportError as e:  # pragma: no cover
-    raise SystemExit("pip install 'fabric-backend[server]'") from e
+    raise SystemExit("pip install 'fabric-backend[server] @ git+https://github.com/Krusmaster/fabric-backend'") from e
 
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 SQL_SCOPE = "https://database.windows.net/.default"

@@ -28,7 +28,7 @@ from that plan the Databricks objects:
 ## Set-up (local stdio server)
 
 ```
-pip install "fabric-backend[mcp,databricks]"
+pip install "fabric-backend[mcp,databricks] @ git+https://github.com/Krusmaster/fabric-backend"
 databricks auth login --host https://<your-workspace>.cloud.databricks.com      # or a profile in ~/.databrickscfg
 ```
 
