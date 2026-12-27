@@ -61,15 +61,16 @@ _LEADING = ("sap", "raw", "stg", "src", "bronze", "landing", "mirror", "mirrored
 def available() -> list[str]:
     """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
     (private_ext.py; without one, exactly the ones in packs/)."""
-    from . import private_ext
-    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs()))
+    from . import private_ext, service_desks
+    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs())
+                  | set(service_desks.packs()))           # SVC1: the Zendesk pack, only with KRUSGRAPH_SERVICE_DESKS
 
 
 def pack_dir(pack: str) -> Path:
     """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
     installed (it wins over the public one, private_ext.py), else packs/<pack>."""
-    from . import private_ext
-    return private_ext.plugin_packs().get(pack) or PACKS / pack
+    from . import private_ext, service_desks
+    return private_ext.plugin_packs().get(pack) or service_desks.packs().get(pack) or PACKS / pack
 
 
 def module_path(file: str) -> Path:
@@ -678,6 +679,7 @@ def match_any(schema, variant: str | None = None) -> Match | None:
     names: it has to recognise more tables than that pack, and a tie goes to the other pack. The match says why in
     Match.lit_by. The landing's item name (the lakehouse Link to Fabric creates) is never read: Microsoft says not to
     depend on it."""
+    from . import service_desks
     best, rank = None, None
     for name in available():
         m = match(schema, name, variant if name == "sap" else None)
@@ -687,6 +689,8 @@ def match_any(schema, variant: str | None = None) -> Match | None:
             this = (len(m.tables), 1)
         else:
             evidence = landing_evidence(schema, m)
+            if evidence is None and m.pack in service_desks.packs():    # SVC1: a schema named for Zendesk
+                evidence = service_desks.schema_evidence(schema, m)
             if evidence is None:
                 continue
             m.lit_by = evidence

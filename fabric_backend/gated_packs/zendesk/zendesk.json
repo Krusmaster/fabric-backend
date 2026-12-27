@@ -1,0 +1,32 @@
+{
+  "pack": "zendesk",
+  "module": "zendesk",
+  "format_version": 1,
+  "title": "Zendesk Support (API objects): tickets, organizations and users, with the ticket's organization and requester and the user's default organization",
+  "rule": "Zendesk pack",
+  "status": "documented",
+  "status_note": "Written on 27 December 2026 (round SVC1) in our own words, behind the operator switch KRUSGRAPH_SERVICE_DESKS. developer.zendesk.com could not be opened from the session that wrote the pack; the object and field names come from search-engine summaries of Zendesk's Support API reference, so every claim here is unverified until someone opens the pages. The table names are the API objects in lower case (tickets, organizations, users); how a dataflow names them in Fabric is the customer's choice. Nothing comes from a Zendesk account or a customer; validate_plan checks the pack against your rows.",
+  "variants": {"support_api": "Zendesk Support API objects, landed one table per object with the objects' own field names. Not checked against any account."},
+  "sources": {
+    "zd_tickets": {"title": "Zendesk developer documentation: Tickets (id, organization_id, requester_id, status, external_id)", "url": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/", "publisher": "Zendesk", "fetched": false, "note": "Unverified: the page could not be opened from the session (27 December 2026; the host is outside its allowed network). A web search summary of the same day said: organization_id is the requester's organization and can only be one the requester belongs to; requester_id is the requester; a ticket's own external_id links it to a local record, not to an organization."},
+    "zd_organizations": {"title": "Zendesk developer documentation: Organizations (id, name, external_id, domain_names)", "url": "https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/", "publisher": "Zendesk", "fetched": false, "note": "Unverified: not opened (27 December 2026). A web search summary of the same day said: external_id is a unique external id to associate organizations to an external record, and it is case-insensitive."},
+    "zd_users": {"title": "Zendesk developer documentation: Users (id, name, email, organization_id, role, external_id)", "url": "https://developer.zendesk.com/api-reference/ticketing/users/users/", "publisher": "Zendesk", "fetched": false, "note": "Unverified: not opened (27 December 2026). A web search summary of the same day said: organization_id is the user's default organization; Zendesk recommends the Organization Memberships API for a user's other organizations."}
+  },
+  "tables": [
+    {"name": "TICKETS", "common_name": true, "level": "header", "area": "service", "en": "Zendesk tickets (the cases)", "sv": "Zendesk-ärenden", "key": ["ID"], "note": "ID is Zendesk's ticket number. ORGANIZATION_ID is the requester's organization and is empty for a ticket without one; REQUESTER_ID the requester. STATUS holds the ticket's state; its values were not read from the page, so open tickets are not counted.", "sources": ["zd_tickets"]},
+    {"name": "ORGANIZATIONS", "common_name": true, "level": "master", "area": "customers", "en": "Zendesk organizations (the customer companies)", "sv": "Zendesk-organisationer (kundföretagen)", "key": ["ID"], "note": "ID is Zendesk's own id. EXTERNAL_ID is the id the customer has filled in for the same organization in another system (an ERP or CRM customer number), unique and case-insensitive; empty where nobody filled it in. NAME is not a key: two companies can carry one name.", "sources": ["zd_organizations"]},
+    {"name": "USERS", "common_name": true, "level": "master", "area": "people", "en": "Zendesk users (requesters and agents): people", "sv": "Zendesk-användare (beställare och handläggare): personer", "key": ["ID"], "note": "ORGANIZATION_ID is the user's default organization only. NAME and EMAIL are personal data.", "personal": [{"column": "NAME", "rule": "P1"}, {"column": "EMAIL", "rule": "P2"}], "sources": ["zd_users"]},
+    {"name": "ORGANIZATION_MEMBERSHIPS", "level": "partner", "area": "people", "en": "Zendesk organization memberships (every organization a user belongs to)", "sv": "Zendesk-medlemskap (alla organisationer en användare hör till)", "key": ["ID"], "note": "Named after the Organization Memberships API the users summary points at; its fields were not read beyond USER_ID and ORGANIZATION_ID.", "sources": ["zd_users"]}
+  ],
+  "relationships": [
+    {"source": "TICKETS", "source_cols": ["ORGANIZATION_ID"], "target": "ORGANIZATIONS", "target_cols": ["ID"], "cardinality": "many-to-one", "role": "organization", "condition": "Empty for a ticket without an organization (NULL, not an orphan).", "sources": ["zd_tickets"]},
+    {"source": "TICKETS", "source_cols": ["REQUESTER_ID"], "target": "USERS", "target_cols": ["ID"], "cardinality": "many-to-one", "role": "requester", "sources": ["zd_tickets"]},
+    {"source": "USERS", "source_cols": ["ORGANIZATION_ID"], "target": "ORGANIZATIONS", "target_cols": ["ID"], "cardinality": "many-to-one", "role": "default_organization", "condition": "The default organization only; a user's other organizations are rows of ORGANIZATION_MEMBERSHIPS.", "sources": ["zd_users"]},
+    {"source": "ORGANIZATION_MEMBERSHIPS", "source_cols": ["USER_ID"], "target": "USERS", "target_cols": ["ID"], "cardinality": "many-to-one", "role": "user", "sources": ["zd_users"]},
+    {"source": "ORGANIZATION_MEMBERSHIPS", "source_cols": ["ORGANIZATION_ID"], "target": "ORGANIZATIONS", "target_cols": ["ID"], "cardinality": "many-to-one", "role": "organization", "sources": ["zd_users"]}
+  ],
+  "traps": [
+    {"id": "external_id_half", "title": "external_id is the customer's own key, where it is filled in", "text": "ORGANIZATIONS.EXTERNAL_ID is the explicit link to the ERP or CRM customer (cross_match M0) only for the organizations someone filled it in for. The others stay apart; a same name is never a link.", "sources": ["zd_organizations"]},
+    {"id": "ticket_without_organization", "title": "A ticket without an organization", "text": "TICKETS.ORGANIZATION_ID is empty when the requester has no organization: such a ticket is under no customer and is counted apart.", "sources": ["zd_tickets"]}
+  ]
+}
