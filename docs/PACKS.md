@@ -19,7 +19,8 @@ Three more packs are read only with their operator switch, from folders of their
 
 Designed, not built (round XSYS1, 21 December 2026): a pack for Infor M3's tables ([M3-PACK-DESIGN.md](M3-PACK-DESIGN.md))
 and a second Salesforce module for stage history and forecasts. The M3 names there are from general knowledge and not yet
-read on a source. The links between the tables of different systems, designed in the same round, are built since:
+read on a source. The links between the tables of different systems, designed in the same round
+([XSYS1-DESIGN.md](XSYS1-DESIGN.md)), are built since:
 customers, products and suppliers by the rules M0 to M6 ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)), documents by D0
 and D1 ([MULTI-SOURCE.md](MULTI-SOURCE.md)). Every rule name: [RULE-NAMES.md](RULE-NAMES.md).
 

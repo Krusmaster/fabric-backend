@@ -4,7 +4,7 @@ Round DOCTRUE1, 27 December 2026. For anyone who opens this folder and wants the
 product is on the site, https://krusgraph.com/docs; the pages here go deeper, and many of them are records of how a
 part was built.
 
-**How to read a page's date.** The pages listed below are kept up to date with the code. Every other page here is a
+**How to read a page's date.** The pages listed below are meant to follow the code; tell us where one does not. Every other page here is a
 design, a test record or a round's note: it says what was true on the date near its top, and later rounds may have
 changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-TEST.md); what changed is in the
 [changelog](../CHANGELOG.md).

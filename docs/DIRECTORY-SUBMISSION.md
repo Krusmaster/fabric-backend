@@ -310,7 +310,8 @@ published with 0.8.0 on 28 October 2026, "Turn Microsoft Fabric tables into an e
 (read 16 Nov 2026). A published version cannot be changed, so the new text goes out with the next version.
 
 The publish step, prepared and not run: the commands in [INDEXING.md](INDEXING.md), "The founder's steps", on the
-private laptop. The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
+private laptop: the tag, `mcp-publisher login dns --domain krusgraph.com`, `mcp-publisher validate` and
+`mcp-publisher publish`. The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
 SE1 (29 November 2026): `server.json` names `https://krusgraph.com/mcp/connect`, the address VS Code and other
 self-registering clients sign in to ([INDEXING.md](INDEXING.md)). The version is already raised to 0.8.1 in
 `pyproject.toml`, `fabric_backend/__init__.py` and `server.json`. Read on 4 December 2026 (DISC): the registry lists
