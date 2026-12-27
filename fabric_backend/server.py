@@ -2034,6 +2034,7 @@ def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
 
 
 from . import plan_matches as _plan_matches  # noqa: E402  (E2E1)
+from . import sie_ledger as _sie_ledger  # noqa: E402  (REPAMT1)
 
 
 def _document_links(p, execute=None) -> dict | None:
@@ -2296,6 +2297,7 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         same = _plan_matches.section(p, execute) if not resume_from else None   # E2E1: only with KRUSGRAPH_PLAN_MATCHES
+        books = _sie_ledger.section(p, execute) if not resume_from else None    # REPAMT1: L7, only with KRUSGRAPH_SIE4
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
@@ -2316,7 +2318,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
     flagged = [f for f in _privacy.findings(_privacy.personal_columns(p.schema)) if (f["table"], f["column"].lower()) in checked]
     if flagged or label:
         out["personal_data"] = {"columns": flagged, "sensitivity_label": label,
-                                "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."}
+                                "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."
+                                        + (" The exception is sie_and_ledger: account sums and voucher numbers." if books else "")}
     out["summary"] = _one_count_summary(p, out, keep)                  # BL39: the numbers are counts.summary's
     full_checks = out
     if query:                                                           # AG1: the query against the plan and these counts
@@ -2335,6 +2338,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["document_links"] = docs
     if same:
         out["same_across_systems"] = same
+    if books:
+        out["sie_and_ledger"] = books
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
