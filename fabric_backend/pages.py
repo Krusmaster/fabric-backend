@@ -1621,6 +1621,10 @@ def static_file(path: str) -> Path | None:
         from .guided_audit import on as audit_on
         if not audit_on():
             return None
+    if path.split("/")[0] == "outside":                    # DBSTART1: that path's files, only while KRUSGRAPH_OUTSIDE_FABRIC is on
+        from .outside_fabric import on as outside_on
+        if not outside_on():
+            return None
     try:
         p = (STATIC_DIR / path).resolve()
         p.relative_to(STATIC_DIR.resolve())
