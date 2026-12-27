@@ -56,7 +56,7 @@ EXAMPLES = 3
 MAX_CANDIDATES = 20
 BUCKETS = ("matched", "only_in_a", "only_in_b", "duplicated", "conflicts")
 NEXT_STEP = "Decide per field which source wins; a golden record view comes next"
-_FIELD = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}$")
+_FIELD = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}\Z")
 
 
 FLAG = "KRUSGRAPH_MATCH_RECORDS"          # the tool is registered only when the operator sets it (off by default)

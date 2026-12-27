@@ -106,6 +106,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from .name_index import NameIndex
+from .refused_names import one_line, refused, shown
 from .schema import Schema, Table
 
 
@@ -257,6 +258,9 @@ class Plan:
         if self.name_prefix:                                           # NAMES1
             lines.append(f"the table names share the leading word {self.name_prefix['prefix']}; the name rules read each table "
                          "without it — see plan.name_prefix")
+        if self.schema.left_out:                                       # HARDEN1
+            from .refused_names import summary_line as _left_out_line
+            lines.append(_left_out_line(self.schema.left_out))
         if self.keyless:
             lines.append("no key (query only; can reference others, cannot be referenced): " + ", ".join(self.keyless))
         if self.ambiguous:
@@ -327,7 +331,7 @@ class Plan:
                 out.append(f"    {_m(in_schema(self.schema, t.name, c))} {_m(_type_word(t, c))}{mark}")
             out.append("  }")
         for r in self.relationships:
-            cols = "+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)
+            cols = one_line("+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)).replace('"', "#quot;")   # HARDEN1
             out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{cols} {self.label(r.rule)}"')
         return "\n".join(out)
 
@@ -1287,6 +1291,8 @@ def check_input(schema: Schema, keys: dict[str, list[str]] | None, confirmed: li
         if not isinstance(c, dict) or not c.get("source") or not c.get("target") or not c.get("source_cols"):
             problems.append(f"confirmed[{i}]: each entry needs source, source_cols and target")
             continue
+        problems += [f"confirmed[{i}]: {k} {shown(c[k])!r} holds a control character" for k in ("field_name", "reverse_name")   # HARDEN1
+                     if refused(c.get(k) or "")]
         for side, cols in (("source", c["source_cols"]), ("target", c.get("target_cols") or c["source_cols"])):
             t = tables.get(str(c[side]).lower())
             if t is None:

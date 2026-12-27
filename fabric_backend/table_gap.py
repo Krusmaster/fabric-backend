@@ -42,6 +42,7 @@ us: unit-tested with Fabric's answers faked (tests/test_tbl1_table_gap.py).
 """
 from __future__ import annotations
 
+from .refused_names import refused
 from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
 
 READ_ON = "22 December 2026"
@@ -210,7 +211,7 @@ def compare(item: dict, visible, requests=None, headers: dict | None = None, wor
                 not_tables.append({"name": t["name"], "why": f"format {t['format'] or 'unknown'}, not Delta", "cause": "file_not_delta"})
                 continue
             delta += 1
-            if t["name"].lower() not in seen:
+            if t["name"].lower() not in seen and not refused(t["name"]):   # HARDEN1: left out, said in names_left_out
                 missing.append(t["name"])
         for e in lake_list.get("entries") or []:            # a folder or file Fabric did not register as a table
             n = e["name"].lower()
@@ -229,7 +230,7 @@ def compare(item: dict, visible, requests=None, headers: dict | None = None, wor
             if not e["is_dir"]:
                 not_tables.append({"name": e["name"], "why": "a file, not a table", "cause": "file_not_delta"})
                 continue
-            if n in seen:
+            if n in seen or refused(n):
                 delta += 1
                 continue
             if looked >= MAX_FOLDERS:
@@ -249,7 +250,7 @@ def compare(item: dict, visible, requests=None, headers: dict | None = None, wor
         known, read_from, docs = set(), "shortcuts", [SHORTCUTS_DOC, SYNC_DOC]
     for c in cuts or []:                                     # a shortcut under Tables/ the endpoint does not show
         n = c["name"].lower()
-        if n in seen or c["name"] in missing:
+        if n in seen or c["name"] in missing or refused(n):
             continue
         if n in known:
             continue                                         # Fabric lists it: said above (not synced, or not Delta)

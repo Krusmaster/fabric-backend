@@ -46,6 +46,7 @@ from . import multi_schema as _multi
 from . import rule_ids as _rule_ids
 from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, _words
+from .refused_names import one_line, usable
 
 COMPATIBILITY_LEVEL = 1604          # Direct Lake needs 1604 or higher (direct-lake-develop.md)
 EXPRESSION = "DatabaseQuery"        # the shared expression every partition points at
@@ -60,7 +61,7 @@ _TYPES = [
     (re.compile(r"^(binary|varbinary|image)"), "binary"),
 ]
 
-_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 _OBJECT = re.compile(r"^(database|model|table|expression|relationship|role|perspective|culture|function|namespace|entity)\b")
 
 
@@ -274,6 +275,7 @@ def _m_text(value) -> str:
 
 def tmdl_name(name: str) -> str:
     """Object names in TMDL: bare when they are identifier-like, otherwise in single quotes."""
+    name = usable(name)
     return name if _PLAIN.match(name) else "'" + name.replace("'", "''") + "'"
 
 
@@ -1079,7 +1081,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         lines = [f"table {tmdl_name(t.name)}", f"\tlineageTag: {_tag(name, 'table', t.name)}",
                  f"\tsourceLineageTag: {_multi.qt(schema, t.name) if _multi.is_multi(schema) else f'[{schema}].[{prefix}{t.name}]'}", ""]
         for m in by_table.get(t.name, []):
-            lines += [f"\t/// {m['said']}." if m.get("said") else f"\t/// Suggested by Krusgraph: {m['why']}.",
+            lines += [f"\t/// {one_line(m['said'])}." if m.get("said") else f"\t/// Suggested by Krusgraph: {one_line(m['why'])}.",
                       f"\tmeasure {tmdl_name(m['name'])} = {m['expression']}",
                       f"\t\tformatString: {m['format']}"]
             if on_gold and t.name in on_gold["product_of"]:      # DPM1: the measure sits with its data product
@@ -1106,7 +1108,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 lines.append(f"\t/// An amount at the level of {t.name}; {', '.join(header_level[(t.name, c.name)])} has several rows per "
                              f"{t.name} row. Not summed by default: use the measure, never a sum over the line rows.")
             elif (said := _sap_terms.describe(plan, t.name, c.name)):   # SR4/SR5: declared, D4/C1/C2/D5 and a rules file
-                lines.append(f"\t/// {said}.")
+                lines.append(f"\t/// {one_line(said)}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")
             if c.name in images.get(t.name, {}):                         # BIN2: shown as a picture in tables, matrices and cards

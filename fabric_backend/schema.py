@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .refused_names import leave_out
+
 # change columns a landing adds: open mirroring's __rowMarker__; a Datasphere replication flow's __operation_type,
 # __sequence_number and __timestamp (docs/SAP-CDS.md; CDS2 added __OPERATION_TYPE)
 TECH_COLS = {"__SEQUENCE_NUMBER", "__TIMESTAMP", "__ROWMARKER__", "__OPERATION_TYPE"}
@@ -112,6 +114,7 @@ class Schema:
     tables: dict[str, Table] = field(default_factory=dict)
     schema: str = "dbo"
     asked: str | None = None           # n175: the name the caller typed, when it differs from the metadata's (schema)
+    left_out: list[dict] | None = None  # HARDEN1: tables and columns whose names hold a control character (refused_names.py)
 
     def __iter__(self):
         return iter(self.tables.values())
@@ -154,7 +157,7 @@ class Schema:
                 fk[2].append(r["ref_column"])
         for (tname, _), fk in fks.items():
             s.tables[tname].foreign_keys.append(fk)
-        return s
+        return leave_out(s)
 
     @classmethod
     def from_sql(cls, execute, schema: str = "dbo", with_keys: bool = True) -> "Schema":
@@ -182,7 +185,7 @@ class Schema:
             except Exception:  # noqa: BLE001 — an older Spark or catalog that does not parse the quoted name
                 cols = spark.catalog.listColumns(t.name, db)
             s.tables[t.name] = Table(t.name, [Column(c.name, c.dataType) for c in cols], schema=lakehouse_schema)
-        return s
+        return leave_out(s)
 
     @classmethod
     def from_rayfin_metadata(cls, path, schema: str | None = None) -> "Schema":
@@ -198,7 +201,7 @@ class Schema:
         for t in chosen.get("tables", []):
             s.tables[t["tableName"]] = Table(t["tableName"], [Column(c["columnName"], str(c.get("dataType", "string")).lower())
                                                               for c in t.get("columns", [])], schema=s.schema)
-        return s
+        return leave_out(s)
 
     def to_rows(self) -> list[dict]:
         return [{"table_schema": self.schema, "table_name": t.name, "column_name": c.name, "data_type": c.data_type,

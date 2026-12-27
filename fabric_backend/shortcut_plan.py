@@ -35,8 +35,8 @@ MAX_SHORTCUTS = 10                                  # Learn: "A single OneLake p
 SCOPE = "OneLake.ReadWrite.All"                     # Learn, OneLake Shortcuts - Create Shortcut: the delegated scope
 CONFLICT_POLICY = "Abort"                           # never CreateOrOverwrite, OverwriteOnly or GenerateUniqueName
 PATH = "Tables"
-NAME = re.compile(r"^[A-Za-z0-9_]{1,128}$")         # a lakehouse schema name (Learn); so never "+" or "%"
-_LAKEHOUSE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,122}$")
+NAME = re.compile(r"^[A-Za-z0-9_]{1,128}\Z")         # a lakehouse schema name (Learn); so never "+" or "%"
+_LAKEHOUSE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,122}\Z")
 
 # The editor shows these lines as they are; each at most 25 words (PRINCIPLES.md).
 LINES = {
