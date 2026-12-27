@@ -83,9 +83,9 @@ None. All paths are relative to the root (`Invoice` or `CreditNote`), with UBL's
 The invoice number is unique only within the seller, so the seller's electronic address is part of the key. An
 invoice and a credit note of one seller with the same number, or a file read twice, are a repeated key (rule EI4).
 
-**Safe XML.** A file with a DOCTYPE or an ENTITY declaration anywhere is refused before it is parsed (UTF-16 and UTF-32
-files are decoded first), so no DTD and no entity is ever read; a file over 20 MB is refused; nothing opens the
-network. The standard library only. Round BANK1 (`bank_parse.py`, not merged when this was written) refuses the same.
+**Safe XML.** The file is read by round BANK1's `bank_parse.safe_root`, which decodes UTF-8, UTF-16 or UTF-32 before it
+refuses a DOCTYPE or ENTITY declaration anywhere, so no DTD and no entity is ever read; a Peppol file over 20 MB is
+refused; nothing opens the network. The standard library only.
 
 ## 4. The pack (fabric_backend/gated_packs/peppol_bis3)
 

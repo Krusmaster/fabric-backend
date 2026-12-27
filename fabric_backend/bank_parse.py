@@ -57,6 +57,11 @@ _ROOTS = {"BkToCstmrStmt": ("camt.053", "Stmt"), "BkToCstmrDbtCdtNtfctn": ("camt
           "CstmrCdtTrfInitn": ("pain.001", None)}
 _NS = re.compile(r"urn:iso:std:iso:20022:tech:xsd:(camt\.05[34]|pain\.001)\.(\d{3}\.\d{2,3})$")
 _REFUSE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
+_REFUSE_TEXT = re.compile(r"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
+_BOMS = ((b"\x00\x00\xfe\xff", "utf-32-be"), (b"\xff\xfe\x00\x00", "utf-32-le"), (b"\xfe\xff", "utf-16-be"),
+         (b"\xff\xfe", "utf-16-le"))
+_NO_BOM = ((b"\x00\x00\x00<", "utf-32-be"), (b"<\x00\x00\x00", "utf-32-le"), (b"\x00<\x00?", "utf-16-be"),
+           (b"<\x00?\x00", "utf-16-le"))
 
 try:                                    # the check digit is round IDCHK1's (fabric_backend/id_checks.py)
     from fabric_backend.id_checks import luhn_valid as _luhn
@@ -140,13 +145,24 @@ def _attr(el, path: str, attr: str) -> str | None:
     return None if e is None else (e.get(attr) or None)
 
 
+def _decoded(data: bytes) -> str:
+    """The file as text, to look for a DOCTYPE or ENTITY: UTF-32 or UTF-16 by its byte order mark or by how its first
+    character `<` is laid out, else UTF-8 (errors replaced; ElementTree reads the declared encoding itself)."""
+    for marks in (_BOMS, _NO_BOM):
+        for mark, enc in marks:
+            if data.startswith(mark):
+                return data.decode(enc, errors="replace")
+    return data.decode("utf-8", errors="replace")
+
+
 def safe_root(data: bytes):
-    """The root element of an XML file, refusing a DOCTYPE or ENTITY declaration and a file over MAX_BYTES."""
+    """The root element of an XML file, refusing a file over MAX_BYTES and a DOCTYPE or ENTITY declaration. The file is
+    decoded as UTF-8, UTF-16 or UTF-32 before it is searched for the declarations."""
     if isinstance(data, str):
         data = data.encode("utf-8")
     if len(data) > MAX_BYTES:
         raise Refused(f"the file is larger than {MAX_BYTES} bytes")
-    if _REFUSE.search(data):
+    if _REFUSE.search(data) or _REFUSE_TEXT.search(_decoded(data)):
         raise Refused("the file declares a DOCTYPE or an ENTITY; bank files need neither, so it is not read")
     parser = ET.XMLParser()
     try:

@@ -22,10 +22,9 @@ Only the paths of the BIS syntax that docs/PEPPOL.md lists (each with its busine
 repository at a commit) are read; anything else in a file is left alone. Nothing is guessed: an element that is not
 there is None.
 
-XML is read by round BANK1's safe reading (bank_parse.safe_root: the standard library's ElementTree after a check that
-refuses a document type declaration or an entity declaration anywhere in the file, so no DTD and no external or
-internal entity is read). Before it, this file decodes a UTF-16 or UTF-32 file and looks for the same declarations in
-the text, which a check on the bytes alone does not see. No network is opened.
+XML is read by round BANK1's safe reading (bank_parse.safe_root: the standard library's ElementTree after the file is
+decoded as UTF-8, UTF-16 or UTF-32 and a document type or entity declaration anywhere in it is refused, so no DTD and no
+external or internal entity is read). No network is opened.
 """
 from __future__ import annotations
 
@@ -74,7 +73,6 @@ TABLES = {
 INTEGER_COLUMNS = frozenset({"SIGN", "PRECEDING_INVOICE_COUNT", "PAYMENT_MEANS_COUNT", "VAT_NO"})
 DECIMAL_COLUMNS = frozenset({"QUANTITY", "LINE_EXTENSION_AMOUNT", "TAX_EXCLUSIVE_AMOUNT", "TAX_AMOUNT",
                              "TAX_INCLUSIVE_AMOUNT", "PAYABLE_AMOUNT", "TAXABLE_AMOUNT", "VAT_RATE"})
-_REFUSE_TEXT = re.compile(r"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 try:                                    # the check digits are IDCHK1's and XL1's (fabric_backend/id_checks.py)
     from fabric_backend.id_checks import gln_valid as _gln, no_orgnr_valid as _no, se_orgnr_valid as _se
@@ -126,32 +124,19 @@ def endpoint_check(scheme, value) -> tuple[str, str | None]:
 
 
 # ------------------------------------------------------------------ XML --------------------------------------------
-def _decode_for_check(data: bytes) -> str:
-    """The file as text, only to look for a DOCTYPE or ENTITY: UTF-32 and UTF-16 by their byte order mark, else UTF-8
-    with errors replaced (ElementTree reads the declared encoding itself)."""
-    for bom, enc in ((b"\x00\x00\xfe\xff", "utf-32-be"), (b"\xff\xfe\x00\x00", "utf-32-le"),
-                     (b"\xfe\xff", "utf-16-be"), (b"\xff\xfe", "utf-16-le")):
-        if data.startswith(bom):
-            return data.decode(enc, errors="replace")
-    if data[:4] in (b"\x00<\x00?", b"<\x00?\x00"):          # UTF-16 without a byte order mark
-        return data.decode("utf-16-be" if data[0] == 0 else "utf-16-le", errors="replace")
-    return data.decode("utf-8", errors="replace")
-
-
 def safe_root(data: bytes):
-    """The root element of an XML file, or Refused: a DOCTYPE or ENTITY declaration anywhere (in UTF-8, UTF-16 or
-    UTF-32), more than MAX_BYTES, or not well formed. The parsing itself is bank_parse.safe_root (round BANK1)."""
+    """The root element of an XML file, or Refused: more than MAX_BYTES, a DOCTYPE or ENTITY declaration anywhere (the
+    file decoded as UTF-8, UTF-16 or UTF-32 first), or not well formed. The reading is bank_parse.safe_root (round BANK1)."""
     if not isinstance(data, (bytes, bytearray)):
         raise Refused("not bytes")
     if len(data) > MAX_BYTES:
         raise Refused(f"larger than {MAX_BYTES} bytes")
-    if _REFUSE_TEXT.search(_decode_for_check(bytes(data))):
-        raise Refused("a DOCTYPE or ENTITY declaration: refused (no DTD and no entities are read)")
-    if _bank is None:
-        return globals()["bank_safe_root"](bytes(data))
+    reader, refused = (_bank.safe_root, _bank.Refused) if _bank is not None else (globals()["bank_safe_root"], Refused)
     try:
-        return _bank.safe_root(bytes(data))
-    except _bank.Refused as e:
+        return reader(bytes(data))
+    except refused as e:
+        if "DOCTYPE" in str(e):
+            raise Refused("a DOCTYPE or ENTITY declaration: refused (no DTD and no entities are read)") from None
         raise Refused(str(e)) from None
 
 

@@ -209,10 +209,14 @@ def _check_source() -> str:
                                              id_checks.no_orgnr_check_digit, id_checks.no_orgnr_valid,
                                              concept_masters.gtin_check_digit)]
     from . import bank_parse
-    bank = inspect.getsource(bank_parse.safe_root).replace("def safe_root(", "def bank_safe_root(")
+    bank = inspect.getsource(bank_parse._decoded) + "\n\n" + inspect.getsource(bank_parse.safe_root)
+    bank = bank.replace("def safe_root(", "def bank_safe_root(").replace("_decoded(", "_bank_decoded(")
     bank = bank.replace("_REFUSE", "_BANK_REFUSE").replace("MAX_BYTES", "_BANK_MAX_BYTES")
+    bank = bank.replace("_BOMS", "_BANK_BOMS").replace("_NO_BOM", "_BANK_NO_BOM")
     bank = (f"import re\nfrom xml.etree import ElementTree as ET\n\n_BANK_MAX_BYTES = {bank_parse.MAX_BYTES!r}\n"
-            f"_BANK_REFUSE = re.compile({bank_parse._REFUSE.pattern!r}, re.IGNORECASE)\n\n\n{bank}")
+            f"_BANK_REFUSE = re.compile({bank_parse._REFUSE.pattern!r}, re.IGNORECASE)\n"
+            f"_BANK_REFUSE_TEXT = re.compile({bank_parse._REFUSE_TEXT.pattern!r}, re.IGNORECASE)\n"
+            f"_BANK_BOMS = {bank_parse._BOMS!r}\n_BANK_NO_BOM = {bank_parse._NO_BOM!r}\n\n\n{bank}")
     return "\n\n".join(parts + [gln, bank])
 
 

@@ -146,6 +146,30 @@ def test_the_xml_is_read_by_bank1s_safe_reading(monkeypatch):
     assert seen and PP._bank is bank_parse
 
 
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be"])
+@pytest.mark.parametrize("head", ['<!DOCTYPE Document [<!ENTITY a "aaaa">]>', '<!ENTITY x SYSTEM "http://example.invalid/x">'])
+def test_bank_safe_root_decodes_utf16_and_utf32_before_it_refuses(encoding, head):
+    """bank_parse.safe_root (round BANK1) refuses a DOCTYPE or ENTITY in a UTF-16 or UTF-32 camt file, and the Peppol
+    parser through it; the same file without the declaration is read as before (UTF-16), or not read as before (UTF-32,
+    which ElementTree does not read)."""
+    from fabric_backend import bank_files, bank_parse
+    camt = ('<?xml version="1.0" encoding="{enc}"?>{head}<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">'
+            '<BkToCstmrStmt/></Document>')
+    bad = camt.format(enc=encoding.split("-")[0].upper() + "-" + encoding.split("-")[1][:2], head=head).encode(encoding)
+    with pytest.raises(bank_parse.Refused, match="DOCTYPE or an ENTITY"):
+        bank_parse.safe_root(bad)
+    assert bank_files.flatten({"evil.xml": bad})["refused"][0]["file"] == "evil.xml"
+    good = camt.format(enc=encoding.split("-")[0].upper() + "-" + encoding.split("-")[1][:2], head="").encode(encoding)
+    if encoding.startswith("utf-16"):
+        assert bank_parse.safe_root(good).tag.endswith("Document")
+    else:                                      # ElementTree reads no UTF-32, with or without this check
+        with pytest.raises(bank_parse.Refused, match="well-formed"):
+            bank_parse.safe_root(good)
+    inv = '<?xml version="1.0" encoding="UTF-16"?>' + head + '<Invoice/>'
+    with pytest.raises(PP.Refused, match="DOCTYPE or ENTITY"):
+        PP.parse(inv.encode(encoding))
+
+
 def test_a_file_too_large_is_refused(monkeypatch):
     monkeypatch.setattr(PP, "MAX_BYTES", 10)
     with pytest.raises(PP.Refused, match="larger"):
