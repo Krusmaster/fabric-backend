@@ -18,7 +18,8 @@ __version__ = "0.8.1"
 
 def plan_from(spark=None, execute=None, schema: str = "dbo", database: str | None = None,
               keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, rules_file=None) -> Plan:
-    """Read the tables (Spark catalog, or any execute(sql) callable) and infer keys + relationships. `rules_file` (round
+    """Read the tables (Spark catalog, or any execute(sql) callable) and infer keys + relationships. With
+    `spark`, `schema` is the lakehouse schema that is read; `database` names it otherwise (`other_lakehouse.shop`). `rules_file` (round
     SR5): a declared rules file (declared_rules.py; a path, JSON text or a dict), counted over `execute`."""
     if spark is None and execute is None:
         raise ValueError("give spark= (lakehouse notebook) or execute= (SQL endpoint / warehouse / SQL database)")

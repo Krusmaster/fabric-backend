@@ -171,16 +171,23 @@ class Schema:
 
     @classmethod
     def from_spark(cls, spark, lakehouse_schema: str = "dbo", database: str | None = None) -> "Schema":
-        """Lakehouse tables via the Spark catalog. `database` is the lakehouse name (default: current)."""
+        """Lakehouse tables via the Spark catalog. `database` is what Spark lists: a schema of the attached lakehouse, or
+        `lakehouse.schema` for another one. Without it: the schema asked for, or Spark's current one when that is dbo (a
+        lakehouse without schemas has its tables there). NBDOC1: before, a schema given alone was only a label and the
+        current schema was read, so the plan came out empty, or with another schema's tables under this name."""
         s = cls(schema=lakehouse_schema)
-        db = database or spark.catalog.currentDatabase()
+        db = database or (spark.catalog.currentDatabase() if lakehouse_schema.lower() == "dbo" else lakehouse_schema)
         for t in spark.catalog.listTables(db):
             if t.tableType and t.tableType.upper() == "TEMPORARY":
                 continue
+            name = "`" + str(t.name).replace("`", "``") + "`"
             try:                                   # listColumns(name, dbName) is deprecated since Spark 3.4: one quoted name
-                cols = spark.catalog.listColumns(".".join("`" + str(x).replace("`", "``") + "`" for x in (db, t.name)))
-            except Exception:  # noqa: BLE001 — an older Spark or catalog that does not parse the quoted name
-                cols = spark.catalog.listColumns(t.name, db)
+                cols = spark.catalog.listColumns("`" + str(db).replace("`", "``") + "`." + name)
+            except Exception:  # noqa: BLE001 — `db` has several parts, or an older Spark that does not parse the quoted name
+                try:
+                    cols = spark.catalog.listColumns(f"{db}.{name}")
+                except Exception:  # noqa: BLE001
+                    cols = spark.catalog.listColumns(t.name, db)
             s.tables[t.name] = Table(t.name, [Column(c.name, c.dataType) for c in cols], schema=lakehouse_schema)
         return s
 
