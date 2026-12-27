@@ -29,11 +29,12 @@ The list has only what is on `main` today. A pack or card is not a connector, an
 | Oracle E-Business Suite | ERP | Oracle mirroring; Copy job; Dataflow Gen2 (Oracle database) | `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID`, number `ACCOUNT_NUMBER` | Shared customer; Customer 360 and Quote to cash (orders) | – | [Oracle E-Business Suite](systems/ORACLE-EBS.md) |
 | SQL Server (a line-of-business database) | database | Mirroring (I4); Copy job (I5); Dataflow Gen2 | Declared keys, else from the names and the rows | By the tables that land | – | [SQL Server](systems/SQL-SERVER.md) |
 | Files (Excel or CSV exports) | file format | Shortcut to SharePoint or OneDrive (I2); upload (I8); Dataflow Gen2 | From the names and the rows | By the files that land | – | [Files](systems/FILES.md) |
+| Bank files (camt.053, camt.054, pain.001, BgMax) | file format | Shortcut to the file folder (I2); Dataflow Gen2 for XML (I6); upload (I8) | `BANK_ENTRY`: `STATEMENT_ID` + `ENTRY_NO`; the entry's place in its statement | None across systems yet | `KRUSGRAPH_BANK_FILES` | [Bank files](systems/BANK-FILES.md) |
 | Snowflake, Azure Databricks | data platform | Mirroring (Snowflake; Azure Databricks catalog); Copy job | Declared keys where the platform has them; mirroring brings none | Migration plan, report and counts (switch) | `KRUSGRAPH_MIGRATION_TOOLS` (hosted migration tools) | [Snowflake, Azure Databricks](systems/SNOWFLAKE-DATABRICKS.md) |
 | Zendesk | service desk | Dataflow Gen2 with the Zendesk Data connector (I6); not in Copy job; not on the mirroring list | `organizations`: `id` (Zendesk's row id); `external_id` for the match | Shared customer (M0 on external_id); Customer 360 cases (switches) | `KRUSGRAPH_SERVICE_DESKS` | [Zendesk](systems/ZENDESK.md) |
 | ServiceNow | service desk | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | Not read | None across systems yet | `KRUSGRAPH_SERVICE_DESKS` | [ServiceNow](systems/SERVICENOW.md) |
 | CAS genesisWorld | CRM | No connector (L); SQL Server mirroring or Copy job only if the database is SQL Server (not read); file export (I8) | None read | None across systems yet | `KRUSGRAPH_CAS_GENESISWORLD` | [CAS genesisWorld](systems/CAS-GENESISWORLD.md) |
-| Identifiers (organisation numbers, VAT ids, LEI, IBAN, GLN) | identifier format | – | – | Check digits before a match on an identifier | `KRUSGRAPH_ID_CHECKS` | [ID-CHECKS.md](ID-CHECKS.md) |
+| Identifiers (organisation numbers, VAT ids, LEI, IBAN, GLN, ISIN, BIC, bankgiro, plusgiro) | identifier format | – | – | Check digits before a match on an identifier | `KRUSGRAPH_ID_CHECKS` | [ID-CHECKS.md](ID-CHECKS.md) |
 
 ## Described, with no card or pack
 
@@ -49,5 +50,5 @@ Other systems and formats are being looked at. None is in this list until it is 
 
 ## Sources
 
-- The table is read from the repository on 27 December 2026: `fabric_backend/sources/*.json`, `fabric_backend/packs/`, `cross_match.MASTERS`, `card_masters.py`, `concept_masters.py`, `cross_products.py`, `id_checks.py`.
+- The table is read from the repository on 27 December 2026: `fabric_backend/sources/*.json`, `fabric_backend/packs/`, `fabric_backend/sources/service/`, `fabric_backend/bank_data/`, `cross_match.MASTERS`, `card_masters.py`, `concept_masters.py`, `cross_products.py`, `id_checks.py`.
 - Microsoft Learn, read 27 December 2026: the connector overview (updated 25 November 2026), the mirroring overview (updated 2 December 2026) and mirroring from SQL Server (updated 6 July 2026). The cards' own Learn facts were read on 22 December 2026 (round SRC2); Infor M3's on 21 December 2026 (round XSYS1).

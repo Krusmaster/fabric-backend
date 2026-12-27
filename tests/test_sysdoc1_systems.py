@@ -66,6 +66,7 @@ def test_only_listed_switches_are_honoured():
 def test_the_systems_part_lists_every_card_and_links_cas(monkeypatch):
     monkeypatch.setenv(FLAG, "1")
     monkeypatch.setenv("KRUSGRAPH_SERVICE_DESKS", "1")             # SVC1's cards are listed too
+    monkeypatch.setenv("KRUSGRAPH_BANK_FILES", "1")                # and BANK1's
     ps = pages.docs_pages()
     assert pages.DOCS_GROUPS.index("Systems") == pages.DOCS_GROUPS.index("Choose what to build") + 1
     part = {x["path"]: x for x in ps if x["group"] == "Systems"}
@@ -73,9 +74,9 @@ def test_the_systems_part_lists_every_card_and_links_cas(monkeypatch):
     table = part["/docs/systems"]["md"]
     repo = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
     for c in ip.cards().values():
-        name = c["system"].split(" (")[0]
-        assert name in table or name.replace("Dynamics 365 ", "") in table, name
-        assert name in repo or name.replace("Dynamics 365 ", "") in repo, name
+        names = [c["system"].split(" (")[0], c["system"].split(" (")[0].replace("Dynamics 365 ", "")] + c["aliases"]
+        assert any(n.lower() in table.lower() for n in names), names
+        assert any(n.lower() in repo.lower() for n in names), names
     assert "/docs/systems/cas-genesisworld" in table and "KRUSGRAPH_CAS_GENESISWORLD" in table
 
 
@@ -91,7 +92,7 @@ def test_no_banned_claim_in_the_new_text():
 def test_every_system_page_has_the_same_four_parts_and_flow():
     files = sorted((ROOT / "docs" / "systems").glob("*.md"))
     overview = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
-    assert len(files) >= 15
+    assert len(files) >= 16
     tail = ('  P --> L["OneLake: lakehouse or mirrored database"]\n  L --> K["Krusgraph: plan, check, decisions"]\n'
             '  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, '
             'data agent"]\n```')
