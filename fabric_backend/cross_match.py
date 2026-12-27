@@ -636,7 +636,9 @@ def evidence(c: dict) -> list[str]:
 
 
 def card(c: dict) -> dict:
-    """What the editor shows of one candidate (counts only, never a row value)."""
+    """What the editor shows of one candidate (counts only, never a row value; REPAMT1: except `row_keys`, the lines that
+    name by key the rows a register marks, which merge leaves out of the review file)."""
+    rows = (c.get("reference") or {}).get("row_lines")
     base = {"id": c["id"], "rule": c["rule"], "rule_name": c["rule_name"], "class": c["class"], "norm": c["norm"],
             "from": dict(c["from"]), "to": dict(c["to"]), "why": c["why"],
             **({"identifier": c["identifier"]} if c.get("identifier") else {}),
@@ -644,7 +646,7 @@ def card(c: dict) -> dict:
     if c.get("not_counted"):
         return {**base, "offer": "not_counted", "not_counted": c["not_counted"], "line": f"{c['rule']}: not counted."}
     return {**base, "offer": c["counts"]["offer"], "counts": {k: v for k, v in c["counts"].items() if k != "warnings"},
-            "warnings": c["counts"]["warnings"], "line": line(c), "evidence": evidence(c)}
+            "warnings": c["counts"]["warnings"], "line": line(c), "evidence": evidence(c), **({"row_keys": rows} if rows else {})}
 
 
 def summary(result: dict) -> dict:
@@ -672,7 +674,7 @@ def merge(fresh: list[dict], previous: list[dict] | None) -> list[dict]:
     old = {m["id"]: m for m in previous or [] if isinstance(m, dict) and m.get("id")}
     out = []
     for c in fresh:
-        item = {"type": "match", **c, "review": "proposed", "reason": ""}
+        item = {"type": "match", **{k: v for k, v in c.items() if k != "row_keys"}, "review": "proposed", "reason": ""}
         was = old.get(c["id"])
         if was and was.get("review") in ("accepted", "rejected"):
             if was["review"] == "accepted" and c.get("offer") != "accept":

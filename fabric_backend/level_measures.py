@@ -232,3 +232,63 @@ def respect_units(plan, chosen, measures: list[dict], validation: dict | None = 
             m["why"] = f"{m['why']}; " + "; ".join(notes)
         m["bl10"] = True
     return dropped
+
+
+# ------------------------------------------------------------------ REPAMT1: the bank file and SIE 4 tables ---------
+def _guarded(expression: str, columns: list[tuple[str, str]]) -> str:
+    """The expression with a value only where each of `columns` has one value in the filter (added to a guard it has)."""
+    guard = " && ".join(f"HASONEVALUE({_dax_col(t, c)})" for t, c in columns)
+    if not guard:
+        return expression
+    return f"IF({guard} && {expression[3:]}" if expression.startswith("IF(HASONEVALUE(") else f"IF({guard}, {expression})"
+
+
+def pack_rules(chosen, measures: list[dict]) -> list[dict]:
+    """What the bank file and SIE 4 packs know about their own tables, on the suggested sums. Only with KRUSGRAPH_BANK_FILES
+    and KRUSGRAPH_SIE4; the measures as they are otherwise.
+
+    - A bank booking comes in the statement (camt.053), in a notification (camt.054) and in a BgMax file: a sum has a value
+      only for one BANK_STATEMENT.MESSAGE_TYPE. AMOUNT has no sign, so it also needs one BANK_ENTRY.CDT_DBT_IND;
+      SIGNED_AMOUNT does not.
+    - A SIE transaction counts only where COUNTS says so (a removed or added row, #BTRANS or #RTRANS, does not). A balance is
+      an opening or a closing one of one year (KIND, YEAR_NO), never added across them. LINE, ROW_NO and ROWS are the
+      file's own line numbers and row counts: no sum."""
+    from . import bank_files, sie4
+    names = {t.name.upper(): t for t in chosen}
+
+    def sibling(table: str, own: str, other: str):
+        t = names.get(table.upper()[:-len(own)] + other)
+        return t if t is not None else None
+    has = lambda t, c: next((x for x in t.columns if x.name.upper() == c), None) if t is not None else None
+    out = []
+    for m in measures:
+        table, c = m["table"], (m.get("column") or "").upper()
+        up = table.upper()
+        own = next((x for x in ("BANK_ENTRY", "BANK_TRANSACTION") if up.endswith(x)), None) if bank_files.on() else None
+        if own and c:
+            statement, entry = sibling(table, own, "BANK_STATEMENT"), sibling(table, own, "BANK_ENTRY")
+            keep = [(t.name, x.name) for t, n in ((statement, "MESSAGE_TYPE"), *(() if c == "SIGNED_AMOUNT" else ((entry, "CDT_DBT_IND"),)))
+                    if (x := has(t, n)) is not None]
+            if keep:
+                m = {**m, "expression": _guarded(m["expression"], keep),
+                     "why": f"{m['why']}; one booking can be in a statement, a notification and a BgMax file, so the measure has a "
+                            "value only where the rows in the filter share one " + " and one ".join(f"{t}.{x}" for t, x in keep)}
+        own = next((x for x in ("SIE_TRANSACTION", "SIE_BALANCE", "SIE_VOUCHER") if up.endswith(x)), None) if sie4.on() else None
+        if own and c:
+            if c in ("LINE", "ROW_NO", "ROWS"):
+                continue
+            t = sibling(table, own, own)
+            counts = has(t, "COUNTS") if own == "SIE_TRANSACTION" else None
+            if counts is not None:
+                text = any(w in str(counts.data_type).lower() for w in ("char", "string", "text"))
+                ref = _dax_col(table, m["column"])
+                yes = f"IF({_dax_col(table, counts.name)} = {chr(34) + 'true' + chr(34) if text else 'TRUE()'}, 1, 0)"
+                m = {**m, "expression": m["expression"].replace(f"SUM({ref})", f"SUMX({_dax_table(table)}, {ref} * {yes})"),
+                     "why": f"{m['why']}; only the rows the file counts (COUNTS): a removed or an added row is left out"}
+            if own == "SIE_BALANCE":
+                keep = [(table, x.name) for n in ("KIND", "YEAR_NO") if (x := has(t, n)) is not None]
+                m = {**m, "expression": _guarded(m["expression"], keep),
+                     "why": f"{m['why']}; an opening and a closing balance, or two years, are not added: the measure has a value only "
+                            "for one KIND and one YEAR_NO"}
+        out.append(m)
+    return out
