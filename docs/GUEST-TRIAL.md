@@ -50,7 +50,8 @@ which stays **Unverified** and is not used here.
    seed(spark, schema="shop")
    ```
 
-   Seven tables of invented shop data appear under the schema `shop` (`fabric_backend/seed.py`).
+   Seven tables of invented shop data appear under the schema `shop` (`fabric_backend/seed.py`). The notebook needs
+   [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
 3. Make sure `Org.Krusgraph` is added to the capacity of this workspace (OneLake catalog → Govern → Workloads →
    `Org.Krusgraph`, or the workload's **Manage capacities**). Learn: "Only workspaces that have this capacity assigned
    can create this workload item." [G5]

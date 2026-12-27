@@ -28,7 +28,7 @@ named in [COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md) only to say that it is 
 | M5, M6 | The same by name or web domain: for a person to review, never joined by a rule | [MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md) | `cross_match.py` |
 | D0, D1 | One document that became another in the next system | [MULTI-SOURCE.md](MULTI-SOURCE.md) | `document_links.py` |
 | D3, D4 | A payment to an invoice: by its reference, or by the invoice number in free text (review only) | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
-| PR1–PR7 | What is wrong with a payment, a reference or an invoice | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
+| PR1–PR8 | What is wrong with a payment, a reference or an invoice; PR8 lists the credit notes | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
 | C1 | A column bound to a shared code list (currency, country, unit, date) | [CODE-LISTS.md](CODE-LISTS.md) | `code_lists.py` |
 | S1, `ID`, `NAME`, `DOMAIN` | How a value is cleaned before the comparison | [XSYS1-DESIGN.md](XSYS1-DESIGN.md) | `cross_match.py` |
 
@@ -38,7 +38,7 @@ named in [COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md) only to say that it is 
 | --- | --- | --- | --- |
 | P1–P6 | A column that looks like personal data by its name, and which kind | [the README](../README.md), "Personal data" | `privacy.py` |
 | P7 | A bank account number, with the bank file pack only | [BANK-FILES.md](BANK-FILES.md) | `bank_files.py` |
-| L1–L6 | A finding in a SIE type 4 file | [SIE4.md](SIE4.md) | `sie4.py` |
+| L1–L7 | A finding in a SIE type 4 file; L7 compares it with the ledger it came from | [SIE4.md](SIE4.md) | `sie4.py`, `sie_ledger.py` |
 | EI1–EI6 | A finding in a Peppol invoice | [PEPPOL.md](PEPPOL.md) | `peppol.py` |
 | N1–N4 | How `match_records` cleans a value | [LIVE-TEST-MATCH-RECORDS.md](LIVE-TEST-MATCH-RECORDS.md) | `record_match.py` |
 

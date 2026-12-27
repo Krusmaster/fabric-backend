@@ -25,7 +25,7 @@ Experimental: tried on SQL Server 2022 in a container with synthetic data; not y
 
 ## What you need
 
-- Python 3.10 or later.
+- Python 3.12 or later.
 - Microsoft ODBC Driver 18 for SQL Server (the local server speaks ODBC).
 - A database sign-in that can read metadata and run counting queries. Give it `db_datareader` and nothing more;
   `create_views` is the only tool that writes, and it is a dry run until you say otherwise.

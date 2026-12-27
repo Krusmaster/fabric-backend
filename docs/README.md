@@ -12,9 +12,12 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 ## Use it
 
 - [GETTING-STARTED.md](GETTING-STARTED.md): what Krusgraph reads and what your administrator turns on.
+- [NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md): when your data is still in a database somewhere else (behind a switch).
 - [START-KRUSGRAPH.md](START-KRUSGRAPH.md): the guided path in the chat, step by step.
 - [LOCAL.md](LOCAL.md): the server on your own machine, against SQL Server or files.
 - [CLI.md](CLI.md): the command line `krusgraph`.
+- [The library in a notebook](NOTEBOOKS.md#use-the-library-in-a-notebook): which notebook can install it, and how to plan
+  without creating anything.
 - [TOOL-ERRORS.md](TOOL-ERRORS.md): what each error `kind` means and what fixes it.
 - [RULE-NAMES.md](RULE-NAMES.md): what a code such as K2, M1 or P4 stands for.
 
@@ -25,6 +28,8 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
   [Younium beside Salesforce](YOUNIUM-SALESFORCE.md). For Nordic systems: [NORDIC-PACK.md](NORDIC-PACK.md).
 - [INFERENCE.md](INFERENCE.md): how keys and links are found, measured on public schemas.
 - [MULTI-SOURCE.md](MULTI-SOURCE.md) and [MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md): links across schemas and systems.
+- [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md): one invented company from seven sources to checked numbers.
+- [DB-EXPORT.md](DB-EXPORT.md): the scripts a database administrator runs before a move, and what they read.
 - [PLATFORMS.md](PLATFORMS.md): Fabric, SQL Server, [Databricks](DATABRICKS.md), [Snowflake](SNOWFLAKE.md).
 
 ## Build and keep it running

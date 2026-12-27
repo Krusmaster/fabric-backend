@@ -562,7 +562,8 @@ deploy with `--update`, and the automatic deploy, keep a variable set by hand; a
 
 **2. Load the samples.** There is no loader for `shop_lfd` or `sap_lfd` in a lakehouse: `seed.seed()` writes the
 shop, the mill and the SAP samples, not these two. The minimal steps, written from `seed.py`'s own pattern and not run:
-create a lakehouse `lfd_lh` with *Lakehouse schemas* in `demo`, attach a notebook to it, and run
+create a lakehouse `lfd_lh` with *Lakehouse schemas* in `demo`, attach a notebook to it
+([Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook)), and run
 
 ```python
 %pip install git+https://github.com/Krusmaster/fabric-backend

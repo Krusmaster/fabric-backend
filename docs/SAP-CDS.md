@@ -129,7 +129,8 @@ from the pack, and `sap-verify` refuses to record such a run.
    ```
 
    It writes the 14 tables to the schema `sap_cds` and nothing else (on a lakehouse without schemas, to the default
-   schema: use `dbo`).
+   schema: use `dbo`). The notebook needs [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook):
+   Fabric Runtime 2.0, not 1.3.
 2. In the chat, say **Start Krusgraph** and choose the schema `sap_cds`.
 3. Expect: 14 tables recognised by the SAP pack, 14 keys, 30 links; `validate_plan` answers "14 of 14 keys unique,
    29 of 30 relationships hold without orphans", names the one orphan in `I_SalesDocumentItem` and lists
