@@ -1160,7 +1160,7 @@ switch whose default is `0` in this file):
   notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
   still be cut; the answer says so under `truncated` or `folded`.
 - The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
-  the read-only tools take 92 795 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 288.
+  the read-only tools take 92 841 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 334.
   Turn on the tools a customer uses rather than all of them.
 - Two switches stop the server at start, and say why: `KRUSGRAPH_MARKETPLACE` when its own settings are missing, and
   `KRUSGRAPH_SELF_HOSTED` together with Krusgraph's own services (section 10).

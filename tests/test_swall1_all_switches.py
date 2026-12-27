@@ -256,6 +256,6 @@ def _server(seed: str) -> dict:
 def test_the_server_starts_and_lists_its_tools_with_everything_on():
     a, b = _server("0"), _server("77")
     assert a == b and a["health"] == 200 and len(a["names"]) == len(set(a["names"]))
-    # Each switched-on tool has its own allowance over the cap; together they passed it by 6 545 characters on
-    # 27 December 2026 (92 795). The read address, as a client receives it, stays under the cap (85 288).
+    # Each switched-on tool has its own allowance over the cap; together they passed it by 6 591 characters on
+    # 27 December 2026 (92 841). The read address, as a client receives it, stays under the cap (85 334).
     assert a["ro"] <= CAP + 7_500 and a["read"] <= CAP
