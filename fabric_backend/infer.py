@@ -263,12 +263,15 @@ class Plan:
             lines.append(f"{len(self.synonyms)} name(s) read through the synonym table (translations, abbreviations) — see plan.synonyms")
         if self.proposed:
             r6 = sum(1 for x in self.proposed if x.get("rule") == "R6")
-            if len(self.proposed) > r6:
-                lines.append(f"{len(self.proposed) - r6} code or role column(s) proposed by R5, not applied (the rows did not support them, or they "
+            rows = sum(1 for x in self.proposed if x.get("kind") == "not in the rows")      # E2E2 (link_check.py)
+            if len(self.proposed) > r6 + rows:
+                lines.append(f"{len(self.proposed) - r6 - rows} code or role column(s) proposed by R5, not applied (the rows did not support them, or they "
                              "were not counted) — see plan.proposed")
             if r6:
                 lines.append(f"{r6} link(s) proposed by R6 from the rows, not applied (the name gives no support, the rows fit several "
                              "tables, or only after a conversion) — see plan.proposed")
+            if rows:
+                lines.append(f"{rows} link(s) by name not applied: the rows say no — see plan.proposed")
         if self.csn:
             c = self.csn
             lines.append(f"{len(c['matched'])} table(s) described by CSN metadata ({', '.join(c['files'])}): {len(c['keys'])} key(s) and "
@@ -1461,6 +1464,10 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
         k.update(extra)
         rel_notes = []
         rels, amb = infer_relationships(schema, k, confirmed, rel_notes, pack_rels, pack_tables)
+    from . import link_check                        # E2E2: a role before a key's name, only with KRUSGRAPH_LINK_CHECK on
+    if link_check.on() and (more := link_check.links(schema, k, rels, amb, pack_tables)):
+        rels += more
+        _name_fields(rels, {t.name: _table_prefix(t) for t in schema})
     guid_extended: list = []
     if guid_report is not None:                     # GUID2: R1 GUID, after the name rules have linked their columns
         rels, amb, guid_extended = guid_keys.links(schema, k, rels, amb, guid_report)
@@ -1480,6 +1487,8 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
         k.update(k6)
         if gave_way:
             rels = [r for r in rels if r.target not in gave_way or r.rule in ("R0", "confirmed")]
+        # E2E2: a key the rows gave is no reference, as a key by name is none
+        rels, not_links = link_check.own_key(schema, rels, k6, prof)
     if execute is not None:                     # R5: code and role columns, only where the rows support them
         counted = {"sample": int(sample) if sample else None, "max_queries": int(max_queries) if max_queries is not None else None}
         r5, r5_keys, proposed = infer_from_rows(schema, k, rels, amb, execute, pack_tables, sample, max_queries, counted)
@@ -1494,6 +1503,13 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
             amb = [a for a in amb if (a["table"], a["column"].lower()) not in decided]
             _name_fields(rels, {t.name: _table_prefix(t) for t in schema})
         proposed += proposed6
+        proposed += not_links
+        if link_check.on():                     # E2E2: a link by name with none of its values in the target
+            rels, none_found = link_check.contradicted(schema, rels, prof)
+            proposed += none_found
+            if (more := link_check.into_counted_keys(schema, k, rels, amb, pack_tables, k6, prof)):
+                rels += more
+                _name_fields(rels, {t.name: _table_prefix(t) for t in schema})
     # an extended relationship stands while the target's key is still the pack's: a caller's own key says otherwise
     extended = [ExtendedRelationship(r["source"], list(r["source_cols"]), r["target"], list(r["target_cols"]), PACK_RULE,
                                      note=r.get("note", ""), kind=r.get("kind", "key"), valid_on=r.get("valid_on"),

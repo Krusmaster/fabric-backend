@@ -1109,8 +1109,8 @@
   "SUPPLIER": "SELECT TOP (10) [S_SUPPKEY], [S_NAME], [S_ADDRESS], [S_NATIONKEY], [S_PHONE], [S_ACCTBAL], [S_COMMENT] FROM [dbo].[SUPPLIER]"
  },
  "semantic_model": {
-  "bytes": 50250,
-  "sha256": "cd3839cb5a733ec27219470feae0416e8a10cd76a04810f10fa6de68d7efbe67"
+  "bytes": 49298,
+  "sha256": "a7992ea0f51da49f061e48fd824bbacbd12bbf680455d8ace78ad294ccf1ff91"
  },
  "silver": {
   "bytes": 24024,

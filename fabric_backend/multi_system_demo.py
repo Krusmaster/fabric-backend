@@ -835,7 +835,7 @@ def counts(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict[st
 
 
 def _kind(k: str) -> str:
-    return {"string": "nvarchar", "bigint": "bigint"}.get(k, "decimal")
+    return {"string": "nvarchar", "bigint": "bigint", "date": "date", "bit": "bit"}.get(k, "decimal")
 
 
 def sqlite(seed: int = SEED, data: dict | None = None):

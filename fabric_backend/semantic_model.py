@@ -84,9 +84,11 @@ def _looks_like_id(column: str) -> bool:
     sku_code, id, CustomerId, PersonID, SalesPersonID, RevisionNumber, Status, TaxType, ExpYear. Judged by the last word
     (snake_case or CamelCase), so `PAID` or `unit_price` stay measures."""
     c = column.lower()
-    if c in ("id", "key", "code") or c.endswith(("_id", "_key", "_code", "_no", "_nr", "_number")):
+    if c in ("id", "key", "code") or c.endswith(("_id", "_key", "_code", "_no", "_nr", "number", "code")):    # E2E2: versionnumber, statecode
         return True
     words = _words(column)
+    if len(words) > 1 and words[0] in ("is", "has"):                   # E2E2: a yes or no stored as a number (IsDelete)
+        return True
     return bool(words) and words[-1] in _NOT_ADDITIVE
 
 

@@ -46,10 +46,10 @@ RULE = ("A number on the header table of a many-to-one relationship is repeated 
         "two; summing it over the joined rows counts each header once per line.")
 LEVELS = "order amount and line amount are different levels"
 
-# words that make a numeric column look like money or another additive amount (English and Swedish)
+# words that make a numeric column look like money or another additive amount (English, Swedish; E2E2: German)
 _LONG = ("amount", "total", "price", "cost", "revenue", "value", "freight", "discount", "shipping", "subtotal", "balance",
          "belopp", "summa", "varde", "värde", "kostnad", "moms", "frakt", "rabatt", "netto", "brutto", "intakt", "intäkt", "pris",
-         "totalt", "saldo", "avgift")
+         "totalt", "saldo", "avgift", "betrag", "umsatz", "summe")
 _SHORT = {"net", "gross", "tax", "vat", "fee", "sum", "amt", "sek", "eur", "usd"}
 _NOT_AMOUNT_END = ("id", "key", "code", "no", "nr", "number", "num", "type", "status", "pct", "percent", "rate", "procent", "year", "date")
 _NUMERIC = ("int", "bigint", "smallint", "tinyint", "decimal", "numeric", "float", "real", "double", "money", "smallmoney",
@@ -59,9 +59,9 @@ _NUMERIC = ("int", "bigint", "smallint", "tinyint", "decimal", "numeric", "float
 # MENGE/KWMENG/WMENG; price, list_price, unit_price, ListPrice, pris, NETPR (the last word says price, so PriceLevel is none). The product of the two, summed over the line rows,
 # is the amount when the line carries none of its own.
 _QUANTITY = ("quantity", "qty", "meng", "antal")
-_PRICE = ("price", "pris", "netpr")
+_PRICE = ("price", "pris", "netpr", "preis")
 _HOURS = ("hours", "hrs", "timmar")       # n150: a duration on a header (courses.course_hours), repeated by a join like an amount
-_TOTAL = ("total", "extended", "amount", "summa", "belopp")   # TotalPrice, ExtendedPrice: an amount, not a price per unit
+_TOTAL = ("total", "extended", "amount", "summa", "belopp", "summe", "betrag")   # TotalPrice, ExtendedPrice: an amount, not a price per unit
 _NOT_QUANTITY_END = _NOT_AMOUNT_END + ("unit", "uom", "flag")
 ORDER_AMOUNT = "Order amount"
 
@@ -564,7 +564,7 @@ def demo() -> dict:
 CURRENCY_REASON = "amounts in several currencies"
 UNIT_REASON = "quantities in several units"
 _CURRENCY_SAP = {"waers", "waerk", "hwaer", "hwae2", "hwae3", "rwcur", "rhcur", "rkcur", "rocur", "twaer", "kwaeh"}
-_CURRENCY_WORDS = {"currency", "valuta", "curr", "ccy", "valutakod"}
+_CURRENCY_WORDS = {"currency", "valuta", "curr", "ccy", "valutakod", "waehrung", "wahrung", "währung"}
 _UNIT_SAP = {"meins", "vrkme", "bstme", "erfme", "lmein", "msehi", "gewei", "voleh", "runit"}
 _UNIT_WORDS = {"unit", "uom", "enhet"}
 # SAP amounts whose currency column has a fixed name (ACDOCA: WSL in RWCUR, HSL in RHCUR, KSL in RKCUR; BSEG/EKBE: WRBTR in
