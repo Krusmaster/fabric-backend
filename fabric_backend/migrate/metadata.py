@@ -116,6 +116,26 @@ def _files(path: Path) -> dict[str, list[dict]]:
     return out
 
 
+def from_upload(files: dict) -> dict[str, list[dict]]:
+    """MIGHOST1: {kind: rows} from files given in a call instead of a folder: {kind or file name: CSV text, JSON text or
+    a list of rows}, the same shapes _files reads from disk (`tables.csv` and `tables` name the same kind)."""
+    if not isinstance(files, dict):
+        raise ValueError("the export is one object {\"tables\": ..., \"columns\": ..., ...}")
+    out = {}
+    for name, body in files.items():
+        stem, dot, ext = str(name).strip().rpartition(".")
+        kind, suffix = (stem, "." + ext.lower()) if dot and ext.lower() in ("csv", "json") else (str(name).strip(), None)
+        if isinstance(body, list):
+            rows = [{_key(k): v for k, v in r.items()} for r in body if isinstance(r, dict)]
+        elif isinstance(body, str):
+            text = body.lstrip("\ufeff")
+            rows = _rows_of(text, suffix or (".json" if text.lstrip()[:1] in ("[", "{") else ".csv"))
+        else:
+            raise ValueError(f"{name}: give CSV text, JSON text or a list of rows")
+        out[kind.lower()] = rows
+    return out
+
+
 def _get(r: dict, *names, default=None):
     for n in names:
         if n in r and r[n] not in (None, ""):
@@ -142,8 +162,11 @@ def read(path, source: str, schema: str | None = None) -> SourceModel:
     source = str(source).lower()
     if source not in SOURCES:
         raise ValueError(f"source must be one of {', '.join(SOURCES)}, not {source!r}")
-    path = Path(path)
-    files = _files(path)
+    if isinstance(path, dict):                     # MIGHOST1: the files themselves, given in a call (from_upload)
+        files, path = from_upload(path), "the export"
+    else:
+        path = Path(path)
+        files = _files(path)
     for need in ("tables", "columns"):
         if need not in files:
             raise ValueError(f"{path}: no {need}.csv (or {need} in the JSON file); docs/MIGRATE-DATABRICKS-SNOWFLAKE.md section 2 has the query")
