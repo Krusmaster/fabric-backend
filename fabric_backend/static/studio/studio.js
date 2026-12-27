@@ -855,8 +855,31 @@
     } else if (li.scrollIntoView) li.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
   }
 
+  // FLAKE2: drawing the stages again replaces their elements. Where the focus was on one of them (a stage's node, its
+  // next-step button, a control in its evidence), the same place in the new drawing takes it back: the stage, and the
+  // n-th element of its kind there, else the stage's node. Before, the focus fell to the page, and the next Tab started
+  // at the top of the map, so a keyboard user who was on a later stage reached an earlier stage's button instead.
+  var FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]';
+  function placeOf(a) {
+    var li = a && a !== document.body && list.contains(a) ? a.closest('li.studio-stage') : null;
+    if (!li) return null;
+    var kind = kindOf(a);
+    var same = [].slice.call(li.querySelectorAll(FOCUSABLE)).filter(function (x) { return x === a || kindOf(x) === kind; });
+    return { stage: li.getAttribute('data-stage'), kind: kind, i: same.indexOf(a) };
+  }
+  function kindOf(x) { var c = (x.getAttribute('class') || '').trim(); return x.id ? '#' + x.id : x.tagName.toLowerCase() + (c ? '.' + c.split(/\s+/).join('.') : ''); }
+  function refocus(at) {
+    if (!at) return;
+    var li = list.querySelector('li.studio-stage[data-stage="' + at.stage + '"]');
+    if (!li) return;
+    var to = [].slice.call(li.querySelectorAll(FOCUSABLE)).filter(function (x) { return kindOf(x) === at.kind; })[at.i];
+    if (!to || !to.getClientRects().length) to = li.querySelector('.studio-node');
+    if (to && to.focus) to.focus({ preventScroll: true });
+  }
+
   function draw(st) {
     var before = state;
+    var at = placeOf(document.activeElement);              // FLAKE2: where the keyboard was, before the stages go
     state = st;
     list.textContent = '';
     var cur = currentStage(st), curLi = null;
@@ -871,6 +894,7 @@
       }
       list.appendChild(li);
     });
+    refocus(at);
     if (st.sample) when.textContent = 'The sample shop: counted on its synthetic rows, not your Fabric.';
     else if (st.checks && st.checks.checked_at) timed(when, 'Keys and links counted ', st.checks.checked_at, '.');
     else when.textContent = 'Nothing counted in this session yet.';

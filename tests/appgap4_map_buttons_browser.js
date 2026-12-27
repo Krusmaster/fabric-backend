@@ -49,8 +49,9 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
              right: Math.round(r.right - li.getBoundingClientRect().right) };
   }));
   // Tab to a map button from the stage's own node, as a keyboard user does; read its focus ring
-  const tabTo = async (stage) => {
+  const tabTo = async (stage, between) => {
     await page.locator('#studio-node-' + stage).focus();
+    const got = between ? await between() : null;                 // FLAKE2: what happens on the node before Tab
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       const on = await page.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('studio-go'));
@@ -61,7 +62,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
       const cs = getComputedStyle(b);
       return { on: b.classList.contains('studio-go'), stage: b.closest('li.studio-stage') && b.closest('li.studio-stage').getAttribute('data-stage'),
                visible: b.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
-    });
+    }).then((r) => Object.assign(r, { between: got }));
   };
   // where the focus is after a press, and whether the chat is shown: nothing else may have changed
   const after = () => page.evaluate(() => {
@@ -118,6 +119,15 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     out.answers = Object.assign(await after(), { steps: out.steps - steps, builds: out.builds - builds, added: (await entries()) - n });
     await axe('answers');
     await snap('decide-answers');
+    // FLAKE2: the map's first read after Accept is held (below the split it is Map's; in the split, the read after the
+    // step), so the map still shows the state from before Accept when the dry run's stage is reached with the keyboard
+    const held = [];
+    let holding = true;
+    await page.route('**/app/api/studio', async (route) => {
+      const r = await route.fetch();
+      if (holding) await new Promise((ok) => held.push(ok));
+      await route.fulfill({ response: r });
+    });
     await page.locator('.app-dec-opts .app-chip', { hasText: /^Accept/ }).last().click();
     await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
     await chip('Next: Dry run').waitFor({ timeout: 30000 });
@@ -129,11 +139,22 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
       const b = document.querySelector('#studio li.studio-stage[data-stage="dry_runs"] .studio-go');
       return !!b && b.getAttribute('data-action') === 'dry_run';
     }, null, { timeout: 20000 });
-    await tabTo('dry_runs');
+    // FLAKE2: the held read's answer is drawn while the focus is on the stage's node, and only then is Tab pressed: the
+    // drawing must leave the focus where it was, so Tab reaches this stage's button and not an earlier stage's
+    const kept = await tabTo('dry_runs', async () => {
+      await page.evaluate(() => document.querySelector('#studio li.studio-stage[data-stage="dry_runs"]').setAttribute('data-flake2', '1'));
+      for (let i = 0; i < 100 && !held.length; i++) await page.waitForTimeout(100);
+      const was = held.length;
+      holding = false;
+      held.splice(0).forEach((ok) => ok());
+      await page.waitForFunction(() => !document.querySelector('#studio li.studio-stage[data-stage="dry_runs"]').hasAttribute('data-flake2'), null, { timeout: 20000 }).catch(() => null);
+      return page.evaluate((w) => ({ held: w, redrawn: !document.querySelector('#studio li.studio-stage[data-stage="dry_runs"]').hasAttribute('data-flake2'),
+                                     kept: (document.activeElement || {}).id || '' }), was);
+    });
     steps = out.steps; builds = out.builds; n = await entries();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(900);
-    out.dry = Object.assign(await after(), { steps: out.steps - steps, builds: out.builds - builds, added: (await entries()) - n });
+    out.dry = Object.assign(await after(), kept.between, { pressed: kept.stage, steps: out.steps - steps, builds: out.builds - builds, added: (await entries()) - n });
 
     // 4. A step that writes: a state whose Built stage names Create, drawn by the view's own entry. The press focuses
     // the chat's buttons and says Create is not offered there now; no build request, no confirm dialog
