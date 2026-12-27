@@ -299,6 +299,7 @@ def test_browser_decides_answers_are_in_view_and_the_phone_keeps_its_tabs(run):
         assert st["scrolled"] > 200
         assert st["barTop"] == 80                                        # under the site's sticky header (site.css)
         assert abs(st["headTop"] - st["barBottom"]) <= 1                 # the chat's head right under the tabs
+        assert run["mapFromBelow"] == {"below": True, "seen": True}      # a tab pressed far down shows its view's top
 
 
 def test_the_tabs_are_sticky_only_below_the_split_and_measured():

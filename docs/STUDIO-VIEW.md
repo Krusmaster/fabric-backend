@@ -120,7 +120,8 @@ region), never the page. At the Plan and Decide stages the drawing is what comes
 Round APPGAP1 PR 3, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on. Below 1100 px the view's tabs (Chat | Map,
 or the three with the agent pane) stay in view while a long chat scrolls: sticky under the site's header, with the
 chat's own sticky head right under them (its offset is the bar's measured height). From 1100 px, with the split view,
-the bar is hidden as before.
+the bar is hidden as before. A tab pressed from far down a long chat shows its view from the top, under the header, the
+tabs and the chat's head (a jump, not the site's smooth scroll).
 
 ## Preview answers and lineage in the view (built, experimental, off by default)
 

@@ -122,6 +122,16 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
         return { barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), headTop: Math.round(head.top), scrolled: window.scrollY };
       });
       await snap('decide-scrolled');
+      // a tab pressed from far down the chat: the view it shows starts in view, not under the sticky tabs and head
+      out.mapFromBelow = await page.evaluate(() => {    // measured in the click's own task, before the map is read and followed
+        const tab = [...document.querySelectorAll('.studio-tab')].filter((b) => b.offsetParent && b.textContent === 'Map')[0];
+        tab.click();
+        const h = document.getElementById('studio-h').getBoundingClientRect();
+        const bar = document.querySelector('.studio-bar').getBoundingClientRect();
+        const e = document.elementFromPoint(h.left + 10, h.top + h.height / 2);
+        return { below: h.top >= bar.bottom - 1, seen: !!e && !!e.closest('#studio-h') };
+      });
+      await page.locator('.studio-tab:visible').filter({ hasText: /^Chat$/ }).first().click();
     }
     await page.locator('.app-dec-opts .app-chip', { hasText: /^Accept/ }).last().click();
     await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });

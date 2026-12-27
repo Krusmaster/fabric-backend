@@ -883,10 +883,18 @@
   barHeight();
   window.addEventListener('resize', barHeight);
   if (window.ResizeObserver && chat.querySelector('.app-head')) new ResizeObserver(barHeight).observe(chat.querySelector('.app-head'));
-  bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); });
-  if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
+  // APPGAP1 PR 3: the tabs are sticky below the split, so one can be pressed from far down a long chat; the view it
+  // shows then starts at its top, under the site's header, the tabs and the chat's head (the page's scroll padding),
+  // not hidden under them
+  function toTop() {
+    if (splitNow() || bar.hidden) return;
+    if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block: 'start', behavior: 'instant' });   // not the site's smooth scroll: a tab is a jump
+  }
+  bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); toTop(); });
+  if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); toTop(); });
   bMap.addEventListener('click', function () {                            // APPGAP1: opens on the stage the chat reached
     view(true);
+    toTop();
     read().then(function () {
       var cur = list.querySelector('.is-current');
       var id = cur && cur.getAttribute('data-stage');
