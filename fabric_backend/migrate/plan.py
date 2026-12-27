@@ -268,12 +268,21 @@ def to_schema(m: md.SourceModel):
     return Schema.from_information_schema(rows, schema=m.schema)
 
 
-def _find(schema, name: str):
-    tables = {t.name.lower(): t for t in schema}
-    if name.lower() in tables:
-        return tables[name.lower()]
-    hits = [t for t in schema if md.norm(t.name) == md.norm(name)]
-    return hits[0] if len(hits) == 1 else None
+def finder(schema):
+    """name -> the schema's table: by its name without case, else by its letters and digits when only one table has them.
+    The names are read once, however many are looked up."""
+    tables, plain = {}, {}
+    for t in schema:
+        tables[t.name.lower()] = t
+        plain.setdefault(md.norm(t.name), []).append(t)
+
+    def find(name: str):
+        name = str(name)
+        if name.lower() in tables:
+            return tables[name.lower()]
+        hits = plain.get(md.norm(name), [])
+        return hits[0] if len(hits) == 1 else None
+    return find
 
 
 def _cols(table, cols: list[str]) -> list[str] | None:
@@ -291,10 +300,11 @@ def _cols(table, cols: list[str]) -> list[str] | None:
 def candidates(m: md.SourceModel, schema) -> dict:
     """The declared keys and foreign keys in the schema's spelling: {keys, links, not_applied, matched}."""
     keys, links, not_applied, matched = {}, [], [], {}
+    find = finder(schema)
     for t in m.tables.values():
         if t.kind == "view":
             continue
-        st = _find(schema, t.name)
+        st = find(t.name)
         if st is None:
             if t.primary_key or t.foreign_keys:
                 not_applied.append({"object": t.name, "why": "no table of that name on the side the plan is made for"})
@@ -310,7 +320,7 @@ def candidates(m: md.SourceModel, schema) -> dict:
     for t in m.tables.values():
         for fk in t.foreign_keys:
             label = f"{t.name}.{fk['name'] or '+'.join(fk['columns'])} -> {fk['ref_table']}"
-            src, tgt = _find(schema, t.name), _find(schema, fk["ref_table"])
+            src, tgt = find(t.name), find(fk["ref_table"])
             if src is None or tgt is None:
                 not_applied.append({"object": label, "why": "a table of the foreign key is not on the side the plan is made for"})
                 continue

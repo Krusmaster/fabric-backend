@@ -28,10 +28,13 @@ import csv
 import io
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 SOURCES = ("snowflake", "databricks")
+MAX_GIVEN_COLUMNS = 5000         # columns of one table, likewise
+MAX_GIVEN_TABLES = 3000          # tables and views of an export given in a call (a folder read locally has no such limit)
 LABEL = {"snowflake": "Snowflake", "databricks": "Databricks"}
 
 
@@ -77,12 +80,15 @@ class SourceModel:
     files: list[str] = field(default_factory=list)
     ignored: list[dict] = field(default_factory=list)
     other_schemas: int = 0
+    _low: dict = field(default_factory=dict, repr=False, compare=False)      # lower-case name -> table
+    _low_of: int = field(default=-1, repr=False, compare=False)              # how many names _low was built from
 
     def table(self, name: str) -> SrcTable | None:
         if name in self.tables:
             return self.tables[name]
-        low = {n.lower(): t for n, t in self.tables.items()}
-        return low.get(str(name).lower())
+        if self._low_of != len(self.tables):             # built once per set of names, not once per name asked for
+            self._low, self._low_of = {str(n).lower(): t for n, t in self.tables.items()}, len(self.tables)
+        return self._low.get(str(name).lower())
 
 
 # ------------------------------------------------------------------------------------------------------------ files
@@ -96,7 +102,7 @@ def _rows_of(text: str, suffix: str) -> list[dict]:
         data = json.loads(text)
         if isinstance(data, dict):            # {"rows": [...]} or {"data": [...]}
             data = data.get("rows") or data.get("data") or []
-        return [{_key(k): v for k, v in r.items()} for r in data]
+        return [{_key(k): v for k, v in r.items()} for r in data if isinstance(r, dict)]
     return [{_key(k): v for k, v in r.items()} for r in csv.DictReader(io.StringIO(text))]
 
 
@@ -150,7 +156,7 @@ def _yes(v) -> bool:
 def _int(v):
     try:
         return int(float(v))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -164,6 +170,11 @@ def read(path, source: str, schema: str | None = None) -> SourceModel:
         raise ValueError(f"source must be one of {', '.join(SOURCES)}, not {source!r}")
     if isinstance(path, dict):                     # MIGHOST1: the files themselves, given in a call (from_upload)
         files, path = from_upload(path), "the export"
+        if len(files.get("tables", [])) > MAX_GIVEN_TABLES:
+            raise ValueError(f"the export lists {len(files['tables'])} tables and views; at most {MAX_GIVEN_TABLES} are read in one call")
+        wide = Counter(str(_get(r, "table_name")).lower() for r in files.get("columns", [])).most_common(1)
+        if wide and wide[0][1] > MAX_GIVEN_COLUMNS:
+            raise ValueError(f"the export lists {wide[0][1]} columns of one table; at most {MAX_GIVEN_COLUMNS} are read in one call")
     else:
         path = Path(path)
         files = _files(path)
@@ -183,6 +194,10 @@ def read(path, source: str, schema: str | None = None) -> SourceModel:
             m.other_schemas += 1
             continue
         name = _get(r, "table_name", "name")
+        if name is None:
+            m.ignored.append({"what": "a row of the tables file", "why": "it names no table"})
+            continue
+        name = str(name)
         raw = str(_get(r, "table_type", "kind", default="BASE TABLE")).upper()
         t = SrcTable(schema=schema, name=name, raw_type=raw, comment=_get(r, "comment", "table_comment"),
                      format=(str(_get(r, "data_source_format", default="")).upper() or None), row_count=_int(_get(r, "row_count")))
@@ -220,16 +235,20 @@ def read(path, source: str, schema: str | None = None) -> SourceModel:
         if t is None:
             m.ignored.append({"what": f"column {_get(r, 'table_name')}.{_get(r, 'column_name')}", "why": "its table is not in tables.csv"})
             continue
+        if _get(r, "column_name") is None:
+            m.ignored.append({"what": f"a row of the columns file for {t.name}", "why": "it names no column"})
+            continue
         ty = str(_get(r, "full_data_type", "data_type", default="")).upper()
         nul = _get(r, "is_nullable")
-        t.columns.append(SrcColumn(_get(r, "column_name"), ty, None if nul is None else _yes(nul), _get(r, "comment", "column_comment")))
+        t.columns.append(SrcColumn(str(_get(r, "column_name")), ty, None if nul is None else _yes(nul), _get(r, "comment", "column_comment")))
 
     for r in files.get("views", []):
         if not same(r):
             continue
         t = m.table(_get(r, "table_name", "name"))
         if t is not None:
-            t.view_sql = _get(r, "view_definition", "text", "definition")
+            sql = _get(r, "view_definition", "text", "definition")
+            t.view_sql = None if sql is None else str(sql)
 
     fn_file = files.get("functions") or files.get("routines") or []
     m.functions = sorted({str(_get(r, "function_name", "routine_name", "name")).upper() for r in fn_file
