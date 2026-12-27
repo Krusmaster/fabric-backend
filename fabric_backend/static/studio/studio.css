@@ -193,6 +193,13 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
   display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch;
   max-width: 1640px; height: var(--kg-split-h, 80vh); padding-bottom: 12px; box-sizing: border-box;
 }
+/* SWALL2 (27 December 2026): with KRUSGRAPH_AUDIT or KRUSGRAPH_SWEEP on too, the wrap also holds the audit's two buttons,
+   the audit and the Clean up view. They took cells of this grid: the chat ended in a cell about 200 px high with its
+   buttons cut off. Each has a row of its own across both columns, and the chat and the map keep the full height. */
+.kg-split > .audit-modes, .kg-split > .audit-root, .kg-split > .cleanup { grid-column: 1 / -1; width: 100%; justify-self: center; box-sizing: border-box }
+.app-wrap.kg-split:has(> .audit-modes), .app-wrap.kg-split:has(> .cleanup) { height: auto }
+.kg-split:has(> .audit-modes) > .app-chat, .kg-split:has(> .audit-modes) > .studio-root,
+.kg-split:has(> .cleanup) > .app-chat, .kg-split:has(> .cleanup) > .studio-root { height: calc(var(--kg-split-h, 80vh) - 12px) }
 .kg-split > .app-chat { max-width: none; margin: 0; min-height: 0; height: 100%; display: flex; flex-direction: column }
 .kg-split > .app-chat > .app-head, .kg-split > .app-chat > .app-input { flex: none }
 .kg-split > .app-chat > .app-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
