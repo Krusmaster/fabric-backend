@@ -212,7 +212,7 @@ print(f"tables with a repeated key: {sorted(c['keys']['repeated'])}")
           "record the parser does not know, or one that does not follow the format, is skipped and printed with its "
           "line number. The checks at the end are counts, not a reconciliation against any other system. For a sole "
           "trader (#FTYP E) the organisation number is the owner's personal identity number; object names under "
-          "dimension 7 (employee) and the SIGN columns can name people: restrict who reads them.")
+          "dimension 7 (employee), the TEXT columns and the SIGN columns can name people: restrict who reads them.")
     cells = [("markdown", md), ("parameters", params), ("code", parser), ("code", run)]
     source = _nb.fabric_source(cells, _nb.notebook_metadata())
     return {"kind": "draft", "creates": [], "runs": False, "files_folder": files_folder, "target_schema": target_schema,

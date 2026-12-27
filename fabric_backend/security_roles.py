@@ -46,6 +46,7 @@ import re
 
 from .infer import Plan
 from .privacy import personal_columns
+from .refused_names import one_line
 from .semantic_model import data_type, has_object, tmdl_name
 
 MAP_TABLE = "security_user_map"
@@ -304,7 +305,7 @@ def ols_draft(plan: Plan, role: str = "Without personal data") -> dict:
     for t, items in by_table.items():
         lines.append(f"\ttablePermission {tmdl_name(t)}")
         for c, f in items:
-            lines += [f"\t\t/// {f['rule']}: {f['why']}", f"\t\tcolumnPermission {tmdl_name(c)}", "\t\t\tmetadataPermission: none"]
+            lines += [f"\t\t/// {f['rule']}: {one_line(f['why'])}", f"\t\tcolumnPermission {tmdl_name(c)}", "\t\t\tmetadataPermission: none"]
             cols.append({"table": t, "column": c, "rule": f["rule"], "why": f["why"]})
         lines.append("")
     return {"name": role, "parts": {f"definition/roles/{role}.tmdl": "\n".join(lines)}, "columns": cols, "written": False}

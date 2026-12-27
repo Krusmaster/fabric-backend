@@ -159,10 +159,13 @@ used without a declaration, an `#RTRANS` and a `#BTRANS`, an `#ADRESS` (counted,
 ## 5. Personal data
 
 For a sole trader (`#FTYP E`) the organisation number is the owner's personal identity number (general knowledge, not
-read in this round): `SIE_COMPANY.ORGNR` is marked P4, and `COMPANY_ID` repeats it in every table. Object names under
+read in this round): `SIE_COMPANY.ORGNR` is marked P4, and so is `COMPANY_ID`, which repeats it in every table. Object names under
 dimension 7 (employee) are people's names, and customers and suppliers (8, 9) can be people: `SIE_OBJECT.NAME` is
-marked P1. The `SIGN` columns name the person or process that wrote a voucher or row: P1. `#ADRESS` names a contact
-person and is not read. `sample_rows` masks the marked columns as for any pack.
+marked P1. The `SIGN` columns name the person or process that wrote a voucher or row, and the `TEXT` columns are free
+text that can name one: P1. `#ADRESS` names a contact person and is not read. `sample_rows` masks the marked columns as
+for any pack, and drafted queries and views leave them out. `COMPANY_ID` is in every key: a drafted query joins and
+groups on it and does not return it; a gold view keeps it where it is the view's key or join column, and says so, like
+any key column that is personal data.
 
 ## 6. Next steps (not built)
 

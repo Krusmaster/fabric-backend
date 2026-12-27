@@ -381,7 +381,7 @@ def apply_item(call: _Call, workspace: str, planned: dict, typ: str, by: str, ad
 def markdown_row(row: dict) -> str:
     """One line of a Markdown table a person keeps: when, who, what, the previous schedule, the receipt id."""
     def cell(v) -> str:
-        return str(v).replace("|", "\\|").replace("\n", " ")
+        return str(v).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
     prev = json.dumps(row.get("previous"), sort_keys=True, separators=(",", ":"))
     item = row.get("item") or {}
     return (f"| {cell(row.get('at'))} | {cell(row.get('by'))} | {cell(row.get('action'))} | {cell(item.get('name'))} "
