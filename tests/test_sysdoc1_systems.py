@@ -63,7 +63,9 @@ def test_only_listed_switches_are_honoured():
     assert card["switch"] == FLAG and "match" not in card and card["category"] == "CRM"
 
 
-def test_the_systems_part_lists_every_card_and_links_cas(off):
+def test_the_systems_part_lists_every_card_and_links_cas(monkeypatch):
+    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.setenv("KRUSGRAPH_SERVICE_DESKS", "1")             # SVC1's cards are listed too
     ps = pages.docs_pages()
     assert pages.DOCS_GROUPS.index("Systems") == pages.DOCS_GROUPS.index("Choose what to build") + 1
     part = {x["path"]: x for x in ps if x["group"] == "Systems"}
@@ -89,7 +91,7 @@ def test_no_banned_claim_in_the_new_text():
 def test_every_system_page_has_the_same_four_parts_and_flow():
     files = sorted((ROOT / "docs" / "systems").glob("*.md"))
     overview = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
-    assert len(files) >= 13
+    assert len(files) >= 15
     tail = ('  P --> L["OneLake: lakehouse or mirrored database"]\n  L --> K["Krusgraph: plan, check, decisions"]\n'
             '  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, '
             'data agent"]\n```')
