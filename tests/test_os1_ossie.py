@@ -381,3 +381,28 @@ def test_joins_ossie_cannot_hold_are_listed_and_a_join_onto_a_unique_set_is_writ
     assert rel["nonportable_extensions"][0]["data"]["joins_on"].startswith("a unique column set")
     report = ossie.candidates(sources["shop"][0], ossie.read(doc))
     assert any(x.get("relationship") == rel["name"] and "declared key" in x["why"] for x in report["not_applied"])
+
+
+# ------------------------------------------------------------------ DOCTRUE1: --schema-file, as docs/OSSIE.md shows it --
+
+@pytest.mark.parametrize("text", [
+    "table_schema,table_name,column_name,data_type,ordinal_position\nsales,customers,customer_id,int,1\n"
+    "sales,orders,order_id,int,1\nsales,orders,customer_id,int,2\n",
+    "TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME,DATA_TYPE,ORDINAL_POSITION\nsales,customers,customer_id,int,1\n"
+    "sales,orders,order_id,int,1\nsales,orders,customer_id,int,2\n",
+    "schema,table,column,type\nsales,customers,customer_id,int\nsales,orders,order_id,int\nsales,orders,customer_id,int\n"])
+def test_the_schema_file_reads_an_information_schema_export_and_the_short_form(tmp_path, capsys, text):
+    f = tmp_path / "columns.csv"
+    f.write_text(text, encoding="utf-8")
+    ossie.main(["export", "--schema-file", str(f)])
+    out = capsys.readouterr().out
+    assert "source: sales.orders" in out and "customer_id (rule K2)" in out
+
+
+@pytest.mark.parametrize("text,words", [("a,b\n1,2\n", "needs the columns table and column"),
+                                        ("schema,table,column\ncrm,a,id\nerp,b,id\n", "crm, erp")])
+def test_a_schema_file_that_cannot_be_read_says_what_to_give(tmp_path, text, words):
+    f = tmp_path / "columns.csv"
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit, match=words):
+        ossie.main(["export", "--schema-file", str(f)])

@@ -52,8 +52,8 @@ deleted. Both marks are true.
 
 ## How the answers score against the known answer
 
-"Before" is Krusgraph as it was when the known answer was committed. "After" is with this round's fixes and the three
-new switches on.
+"Before" is Krusgraph as it was when the known answer was committed. "After" is with the fixes made since and the switches
+[at the end](#the-switches-used) on.
 
 | Step | Counted | Before | After |
 | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ new switches on.
 | Customers joined across systems | 28 pairs | 9 right, 0 wrong, 19 missed | 21 right, 0 wrong, 7 missed |
 | Products joined across systems | 16 pairs | 5 right, 0 wrong, 11 missed | 14 right, 0 wrong, 2 missed |
 | Hidden errors | 10 | 4 found | 7 found |
+| Sums drawn on the report draft | 5 | 0 | 5, with `KRUSGRAPH_REPORT_AMOUNTS` on |
 
 The customer pairs still missed belong to rows that Krusgraph leaves apart on purpose, such as the customer with two SAP
 records, or that share no number.
@@ -135,9 +136,12 @@ over the portal's orders and order lines were **empty**. That is why the links a
 
 These were drafted and read, not opened in Fabric or Power BI.
 
-- The model no longer sums a deletion mark, a version number or a status code. It still offers a sum of the portal's SAP
-  order number and of a price per unit. Leave those out.
-- The report draft shows row counts and units. It draws no month chart, because no model here has a date table.
+- The model no longer sums a deletion mark, a version number, a status code or a price per unit. It still offers a sum of
+  the portal's SAP order number. Leave that out.
+- By default the report draft shows row counts and units. With `KRUSGRAPH_REPORT_AMOUNTS` on, a second page draws the five
+  sums of step 5, and its tables split them by currency where the table or its header has one, and by the deletion mark. In
+  Dynamics 365 the currency is in a table of its own, and the page says that it found none. It draws no month chart,
+  because no model here has a date table.
 - In the ontology every SAP and Dynamics 365 type has a key. Three portal types have a key of two or more columns and
   need the combined key that the silver notebook adds.
 - The data dictionary marks 15 of the 20 columns with personal data and no other column. It misses SAP's user names
@@ -170,7 +174,7 @@ the hidden errors, and `truth()` the right numbers.
 
 New with this example: `KRUSGRAPH_LINK_CHECK`, `KRUSGRAPH_OWN_MASTERS` and `KRUSGRAPH_ROW_CHECKS`. From before:
 `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CONCEPT_MASTERS`, `KRUSGRAPH_ID_CHECKS`,
-`KRUSGRAPH_PLAN_MATCHES` and `KRUSGRAPH_DB_EXPORT`. Each is described in [OPERATIONS.md](OPERATIONS.md).
+`KRUSGRAPH_PLAN_MATCHES`, `KRUSGRAPH_DB_EXPORT` and `KRUSGRAPH_REPORT_AMOUNTS`. Each is described in [OPERATIONS.md](OPERATIONS.md).
 
 SAP is a trademark of SAP SE; Dynamics 365, SQL Server, Microsoft Fabric and Power BI are trademarks of Microsoft.
 Krusgraph is independent of them.

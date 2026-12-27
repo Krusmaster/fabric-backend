@@ -59,7 +59,7 @@
    "tables": 12,
    "relationships_active": 11,
    "relationships_inactive": 15,
-   "measures": 55,
+   "measures": 52,
    "header_amounts": [
     "invoice.totalamount",
     "lead.estimatedamount",

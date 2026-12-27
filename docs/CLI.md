@@ -10,7 +10,7 @@ krusgraph plan --sample sap --human
 ```
 
 The agent instructions are `fabric_backend/skills/SKILL.md` (`krusgraph skill` prints them). The code is
-`fabric_backend/krusgraph_cli.py`; the tests are `tests/test_cl1_cli.py`. Status: experimental, verified by unit tests
+`fabric_backend/krusgraph_cli.py`; the tests are `tests/test_cl1_cli.py`. Status: experimental, checked by unit tests
 and local runs on the synthetic samples on 20 November 2026; not run against a live Fabric SQL endpoint in this round.
 
 ## 1. What CLI-Anything is, and what we take from it

@@ -134,6 +134,7 @@ def offline(s: Schema, execute):
         (server, "_lakehouse_csn", lambda *a, **k: None),
         (server, "_lakehouse_unused", lambda *a, **k: None),
         (server, "_source_schemas", lambda *a, **k: []),
+        (server, "_table_gap_of", lambda *a, **k: None),              # DOCTRUE1: it lists the item's tables over REST
         (server, "_execute_factory", lambda item, token: run),
         (server.auth, "sql", lambda ctx: "offline"),
         (server._multi_schema, "read", lambda reader, ex, schema: s),

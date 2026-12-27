@@ -2,7 +2,7 @@
 
 Round C1, 15 November 2026. The hosted server at `https://krusgraph.com/mcp` (Claude) and
 `https://krusgraph.com/mcp/connect` (every other client) checked against what three directories ask for. Docs only:
-no tool behaviour changed. The one new test is `tests/test_c1_tool_description_wording.py`.
+no tool behaviour changed. The counts are those of that day (41 tools); the server registers 50 today. The one new test is `tests/test_c1_tool_description_wording.py`.
 
 The founder asked on 15 November 2026 to be listed, and possibly suggested, in ChatGPT too. No directory promises a
 listing, a placement or a suggestion. Each one reviews or scans a submission, and the model decides when to call a

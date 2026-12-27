@@ -1,7 +1,7 @@
 # Row-level and object-level security, drafted from the plan
 
 21 November 2026, round BL17 (backlog B-24). Code: `fabric_backend/security_roles.py`. Tests:
-`tests/test_bl17_security_roles.py`. Verified by unit tests on the synthetic SAP demo and the synthetic shop (SQLite) on
+`tests/test_bl17_security_roles.py`. Checked by unit tests on the synthetic SAP demo and the synthetic shop (SQLite) on
 21 November 2026; the TMDL has not yet been opened in Power BI Desktop or applied to a Fabric model.
 
 A buyer's IT asks "who sees which company's rows" before a model goes to a pilot's users. Krusgraph answers with a

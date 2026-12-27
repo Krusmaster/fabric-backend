@@ -181,6 +181,29 @@ def test_the_won_opportunities_add_up_without_the_deleted_one():
     assert _sums(won, ("transactioncurrency_isocurrencycode",), "actualvalue")["EUR"] == t["EUR"] + 9999
 
 
+# the sums of the known answer that the report draft draws: (table, column), and what splits its table
+DRAWN = {"sap": {("VBAK", "NETWR"), ("VBRK", "NETWR"), ("EKPO", "NETWR")}, "crm": {("opportunity", "actualvalue")},
+         "portal": {("Bestellungen", "Betrag")}}
+
+
+@pytest.mark.parametrize("state", ("on", "off"))
+def test_the_report_draft_draws_the_known_sums(monkeypatch, state):
+    from fabric_backend import model_compare, report
+    if state == "on":
+        monkeypatch.setenv("KRUSGRAPH_REPORT_AMOUNTS", "1")
+    for sc, want in DRAWN.items():
+        d = semantic_model.draft(_plan((sc,)), dict(workspace_id="w", item_id="l", item_name="zulu_lh", item_kind="Lakehouse", schema=sc,
+                                                    schemas_enabled=True), "m")
+        page = report.definition_parts(model_compare.from_tmdl(d["parts"]), "00000000-0000-0000-0000-0000000000aa", model_name="m",
+                                       created="27 December 2026")
+        cards = [v["fields"][0] for v in page["visuals"] if v["type"] == "card"]
+        assert {(t, c) for t, c in want if any(x.startswith(f"{t}[Total {c}") for x in cards)} == (want if state == "on" else set()), sc
+        fields = [f for v in page["visuals"] for f in v.get("fields") or []]
+        assert not any("priceperunit" in f or "PEINH" in f for f in fields)
+        if state == "on" and sc != "sap":                    # the deleted rows are a column of the table, not hidden in a total
+            assert ("Bestellungen[IstGeloescht]" if sc == "portal" else "opportunity[IsDelete]") in fields
+
+
 def test_the_personal_columns_against_the_known_list():
     got = {}
     for sc in Z.SCHEMAS:
@@ -421,6 +444,11 @@ def test_german_amounts_prices_and_currencies_are_read():
     assert amounts.looks_like_amount("Gesamtbetrag") and amounts.looks_like_amount("Umsatz") and amounts.is_unit_price("Stueckpreis")
     assert amounts.is_currency_column("Waehrung") and amounts.is_currency_column("Belegwährung") is False
     assert not amounts.is_unit_price("Gesamtbetrag")
+
+
+def test_a_price_per_unit_is_no_amount_whichever_word_comes_last():
+    assert all(amounts.is_unit_price(c) for c in ("price_per_piece", "PricePerHour", "PEINH", "unit_price"))
+    assert not any(amounts.is_unit_price(c) for c in ("total_price", "extendedamount", "person_count"))
 
 
 def test_the_switches_are_off_by_default(monkeypatch):

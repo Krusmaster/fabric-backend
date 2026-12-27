@@ -1,10 +1,11 @@
 # Operations: limits, Key Vault, usage statistics, health, alerts, client sign-in, version tags, doctor, budget, backup and continuity
 
 Everything here is run by the maintainer in Azure Cloud Shell (Bash), from a checkout of this repository with
-`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). Nothing in this file has been run against Azure yet: the server code is
-unit-tested, and the `az` parameters below were checked against the source of azure-cli (commit 003e032) and the
-application-insights extension (commit 40c323a) on 26 October 2026, not against a live subscription. Run the steps
-in order; each one can be run again.
+`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). The hosted service
+itself deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). The steps you run by hand here were written on 26 October
+2026 from the source of azure-cli (commit 003e032) and the application-insights extension (commit 40c323a), not against
+a live subscription; the server code is unit-tested, and a section says so where a step has still not been run. Run the
+steps in order; each one can be run again.
 
 The variables used below (adjust to `deploy/krusgraph.json`):
 
@@ -711,14 +712,16 @@ A version tag `vX.Y.Z` marks a commit on `main` whose `pyproject.toml` version i
 `## X.Y.Z — <date>` section. Pushing the tag runs `.github/workflows/sbom.yml`: it fails if the tag and
 `pyproject.toml` disagree or the section is missing, writes the section to the run's summary, and keeps the CycloneDX
 SBOM (`sbom.cdx.json`) and the notes (`release-notes.md`) as an artifact for 90 days. It creates no GitHub release and
-deploys nothing; deployment stays `bash deploy/krusgraph.sh --update` (section 0). Tags are pushed by the maintainer,
-or by a round he asks to do it. Nothing has been tagged yet (30 October 2026).
+deploys nothing: the hosted service deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). Tags are pushed by the
+maintainer, or by a round the maintainer asks to do it. On 27 December 2026 the tags are `v0.7.0` and `v0.8.0`; `main`
+says 0.8.1 and has no tag yet, and a drift monitor notebook installs that tag by default ([NOTEBOOKS.md](NOTEBOOKS.md)).
+`CHANGELOG.md` has no `## 0.8.1` section either, so the workflow would fail on the tag until one is written.
 
-The first tag, for the version on `main` now (0.8.0):
+To tag the version on `main` (0.8.0 is the example):
 
 ```bash
 git checkout main && git pull --rebase
-grep '^version' pyproject.toml          # version = "0.8.0"
+grep '^version' pyproject.toml          # the version you tag, here version = "0.8.0"
 grep '^## 0.8.0' CHANGELOG.md           # ## 0.8.0 — 2026-10-28
 git tag -a v0.8.0 -m "Krusgraph 0.8.0"
 git push origin v0.8.0
@@ -1110,6 +1113,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_ID_CHECKS` | `0` | IDCHK1: rule M1 checks the check digit of Swedish and Norwegian organisation numbers and VAT ids, LEI, IBAN and GLN; a value whose check fails never matches and is a finding; LEI and IBAN become identifiers, and an IBAN is only "same bank account" for review ([ID-CHECKS.md](ID-CHECKS.md)) |
 | `KRUSGRAPH_FORTNOX_PAYMENTS` | `0` | FNX2: the Fortnox source card also lists suppliers, supplier invoices, invoice payments and supplier invoice payments with their keys, three links and the invoices' OCR as a payment reference; with `KRUSGRAPH_CONCEPT_MASTERS` on, Fortnox `suppliers` is a supplier master; nothing calls Fortnox's API ([NORDIC-PACK.md](NORDIC-PACK.md), "Fortnox") |
 | `KRUSGRAPH_CAS_GENESISWORLD` | `0` | SYSDOC1: the CAS genesisWorld source card is read by `ingest_plan_draft` (no fixed object list, no customer master; mirroring or Copy job only when the customer says the database is SQL Server) ([systems/CAS-GENESISWORLD.md](systems/CAS-GENESISWORLD.md)) |
+| `KRUSGRAPH_REPORT_AMOUNTS` | `0` | REPAMT1: the report draft gets a page "Amounts" with the model's sums: per currency, credit notes taken away, one amount where a header and its lines hold the same money, a table per account for a ledger, and a note where the choice is yours; the first page is unchanged ([CURRENCY-AND-UNITS.md](CURRENCY-AND-UNITS.md)) |
 | `KRUSGRAPH_REGISTERS` | `0` | REG1: a register file the customer loads (GLEIF LEI records and relationship records, Enhetsregisteret) is a reference for the match across systems: it confirms an LEI or organisation number on an existing M1 candidate with its status, shows a number it does not have (or a retired or annulled LEI) as a finding, and gives the group tree by LEI parent; it never links two systems, and Krusgraph calls no register ([REGISTERS.md](REGISTERS.md)) |
 | `KRUSGRAPH_REPO_HINTS` | `0` | SCAN2: keys and links a team's dbt or TMDL files declare, as candidates: `repo_hints` on `plan_backend` and `validate_plan`, and `analyze_repo` on the local server ([REPO-HINTS.md](REPO-HINTS.md)) |
 | `KRUSGRAPH_SWEEP` | `0` | SW4, SWV1: registers `cost_sweep` (read-only) and shows the Clean up view in `/app` ([COST-SWEEP.md](COST-SWEEP.md)) |

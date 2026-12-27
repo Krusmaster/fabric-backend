@@ -571,7 +571,7 @@ _UNIT_WORDS = {"unit", "uom", "enhet"}
 # the document currency WAERS, DMBTR in the company code currency HWAER, which EKBE does not carry)
 _SAP_PAIR = {"wsl": "rwcur", "hsl": "rhcur", "ksl": "rkcur", "osl": "rocur", "dmbtr": "hwaer", "wrbtr": "waers"}
 _SAP_QUANTITY = {"menge", "kwmeng", "wmeng", "bmeng", "lfimg", "fkimg", "erfmg", "lsmeng", "kbmeng", "msl", "lgmng"}
-_SAP_UNIT_PRICE = {"netpr", "kbetr", "stprs", "verpr"}
+_SAP_UNIT_PRICE = {"netpr", "kbetr", "stprs", "verpr", "peinh"}
 _SIGN = {"shkzg", "drcrk", "debit_credit", "debitcredit", "debet_kredit"}
 
 
@@ -607,9 +607,12 @@ def is_unit_column(column: str, sql_type: str = "nvarchar") -> bool:
 
 
 def is_unit_price(column: str, sql_type: str = "decimal") -> bool:
-    """A price per unit, never summed: NETPR, KBETR, STPRS, unit_price, list_price."""
-    return column.lower() in _SAP_UNIT_PRICE and (is_numeric(sql_type) or (sql_type or "unknown").lower() == "unknown") \
-        or is_price(column, sql_type)
+    """A price per unit, never summed: NETPR, KBETR, STPRS, unit_price, list_price, priceperunit (E2E2); and PEINH, the number
+    of units the price is for."""
+    low, typ = column.lower(), (sql_type or "unknown").lower()
+    if low in _SAP_UNIT_PRICE or "priceper" in low.replace("_", "").replace(" ", ""):
+        return is_numeric(sql_type) or typ == "unknown"
+    return is_price(column, sql_type)
 
 
 def is_quantity_like(column: str, sql_type: str = "decimal") -> bool:
@@ -640,20 +643,53 @@ def _parts(plan: Plan, table: str, cols) -> list[str]:
     for c in cols:
         low = c.lower()
         parts = low[:-4].split("_") if low.endswith("_key") else []
-        out += parts if parts and all(x in have for x in parts) else [low]
+        if parts and not all(x in have for x in parts):
+            parts = _spelled(parts, have)              # REPAMT1: DOCUMENT_TYPE_DOCUMENT_NO_key is two columns, not four
+        out += parts or [low]
     return out
+
+
+def _spelled(words: list[str], have: set[str]) -> list[str]:
+    """The words joined back to columns of `have`, the longest name first; [] when they do not come out even."""
+    if not words:
+        return []
+    for n in range(len(words), 0, -1):
+        name = "_".join(words[:n])
+        if name in have:
+            if n == len(words):
+                return [name]
+            rest = _spelled(words[n:], have)
+            if rest:
+                return [name, *rest]
+    return []
+
+
+_LINE_NUMBER = {"line", "row", "rad", "pos", "position", "posnr", "ebelp", "posnn", "linenum", "lineno", "rownum", "rowno", "zeile"}
+
+
+def _is_line_number(column: str) -> bool:
+    """A line's own number within its document: LINE_NO, row_number, POSNR, order_line_id, LineNumber."""
+    return any(w in _LINE_NUMBER for w in _words(column))
 
 
 def document_headers(plan: Plan, table: str) -> list[str]:
     """The header tables of the same document: a relationship from `table` whose target key is part of `table`'s key and
-    is matched column for column (VBRP [MANDT, VBELN, POSNR] -> VBRK [MANDT, VBELN]). In plan order."""
+    is matched column for column (VBRP [MANDT, VBELN, POSNR] -> VBRK [MANDT, VBELN]). In plan order.
+
+    REPAMT1: the header's key can have another name on the line (Business Central: SALES_LINE [DOCUMENT_TYPE, DOCUMENT_NO,
+    LINE_NO] -> SALES_HEADER [DOCUMENT_TYPE, NO]). Then the relationship says which columns are matched, and what is left of
+    the line's key has to be a line or position number, so that a product in a line's key is no document header."""
     own = set(_parts(plan, table, plan.keys.get(table, ([], ""))[0]))
     out = []
     for r in plan.relationships:
         if r.source != table or r.target == table or r.target in out:
             continue
         hkey = _parts(plan, r.target, plan.keys.get(r.target, ([], ""))[0])
-        if hkey and set(hkey) <= own and len(hkey) < len(own) and sorted(_parts(plan, table, r.source_cols)) == sorted(hkey):
+        source = _parts(plan, table, r.source_cols)
+        if hkey and set(hkey) <= own and len(hkey) < len(own) and sorted(source) == sorted(hkey):
+            out.append(r.target)
+        elif hkey and set(source) < own and sorted(_parts(plan, r.target, r.target_cols)) == sorted(hkey) \
+                and all(_is_line_number(c) for c in own - set(source)):
             out.append(r.target)
     return out
 

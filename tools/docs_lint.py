@@ -6,7 +6,8 @@ instead of by a reader.
     python3 tools/docs_lint.py --strict   # also fail on an allowlist entry that matches nothing
 
 What it reads: fabric_backend/page_templates/* (DOCS.md, the other Markdown pages and the HTML pages; the public site)
-and docs/*.md (public in the repository). The checks:
+and docs/*.md (public in the repository). DOCTRUE1 (27 December 2026): tools, kinds, status, env, rules, install and links
+also read README, INSTALL, AGENTS, the folders under docs/, the examples, the plugin and the skills. The checks:
 
 - links: every internal link and #anchor on the site resolves (the site rendered with Starlette's TestClient, every page
   in the sitemap and every page they link to; a fragment must be an id on the page it lands on), every relative link and
@@ -36,6 +37,7 @@ and docs/*.md (public in the repository). The checks:
   meta tags, the JSON-LD's names and descriptions, alt, title and aria-label, the footer), and in /mcp/server-card.
 - alt: every <img> on a rendered site page has an alt attribute.
 
+- install: a `pip install` line of this package names the repository, with its extras before the address (DOCTRUE1).
 - rules: a rule range ("K0–K5, R0–R4") is the name rules or every rule of infer.RULES, never a mix of the two.
 - stale: no rendered site page repeats a statement in RETIRED (true once, known false now, with the date and source).
 
@@ -202,7 +204,10 @@ ALLOW: list[tuple[str, str, str, str]] = [
     ("tools", "docs/LANDSCAPE.md", r".",
      "The competitor landscape quotes other products' tool names (validate_sql, list_metrics, create_entity, ...)."),
 
-    # --- env: variables named on purpose that the code does not read ---------------------------------------------
+    ("tools", "examples/graph_map_measure/README.md", r"`plan_summary_parts_chars`",
+     "Two keys of the measurement's results.json, which the line names; not tools."),
+    ("kinds", "examples/agent_benchmark/README.md", r"`(?:multi_hop|ambiguous_column|amount_definition|single_table|keyless_table)`",
+     "The benchmark's own kinds of question; not error kinds."),
 
     ("tools", "docs/LIFECYCLE-DESIGN.md", r"`propose_update`",
      "A design for a future agent tool (planned, no date); the shipped tool is propose_change."),
@@ -347,8 +352,22 @@ def doc_files() -> list[Path]:
 
 def doc_link_files() -> list[Path]:
     """LINKCHK1: the files whose links are checked, docs/*.md and the Markdown in docs/'s folders (docs/design/...,
-    docs/spikes/...). The other checks read docs/*.md only."""
-    return doc_files() + sorted(p for p in DOCS.rglob("*.md") if p.parent != DOCS)
+    docs/spikes/...). DOCTRUE1: and README, INSTALL, AGENTS, the examples, the plugin and the skills."""
+    return doc_files() + front_files()
+
+
+def front_files() -> list[Path]:
+    """DOCTRUE1: the Markdown a reader meets outside docs/*.md and the site: README, INSTALL, AGENTS, the folders under
+    docs/, the examples, the plugin, the skills and the workload's README."""
+    named = [ROOT / n for n in ("README.md", "INSTALL.md", "AGENTS.md", "workload/README.md")]
+    globbed = [p for pattern in ("examples/**/*.md", "plugin/**/*.md", "fabric_backend/skills/**/*.md")
+               for p in ROOT.glob(pattern) if "node_modules" not in p.parts]
+    return sorted({p for p in named if p.is_file()} | set(globbed) | {p for p in DOCS.rglob("*.md") if p.parent != DOCS})
+
+
+def text_files() -> list[Path]:
+    """Every file the checks of names read: the site's templates, docs/*.md and front_files()."""
+    return site_files() + doc_files() + front_files()
 
 
 def lines(p: Path) -> list[str]:
@@ -418,7 +437,7 @@ def _tool_like(name: str) -> bool:
 
 def check_tools(registry: set[str], idents: set[str]) -> list[Finding]:
     out = []
-    for p in site_files() + doc_files():
+    for p in text_files():
         site = p.parent == TEMPLATES
         for i, ln in enumerate(lines(p), 1):
             for m in re.finditer(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?:\([^`]*\))?`", ln):
@@ -434,7 +453,7 @@ def check_tools(registry: set[str], idents: set[str]) -> list[Finding]:
 
 def check_kinds(kinds: set[str]) -> list[Finding]:
     out = []
-    for p in site_files() + doc_files():
+    for p in text_files():
         in_kind_table = False
         for i, ln in enumerate(lines(p), 1):
             named = re.findall(r"`kind:\s*([a-z_]+)`|\bkind\s+`([a-z_]+)`|`kind`\s*`([a-z_]+)`", ln)
@@ -456,7 +475,7 @@ def check_kinds(kinds: set[str]) -> list[Finding]:
 def check_env(code: str) -> list[Finding]:
     known = set(re.findall(r"KRUSGRAPH_[A-Z0-9_]*[A-Z0-9]", code)) | set(re.findall(r"KRUSGRAPH_[A-Z0-9_]+_", code))
     out = []
-    for p in site_files() + doc_files():
+    for p in text_files():
         for i, ln in enumerate(lines(p), 1):
             for m in re.finditer(r"KRUSGRAPH_[A-Z0-9_]+(\*)?", ln):
                 v = m.group(0).rstrip("*")
@@ -481,7 +500,7 @@ def check_status(registry: set[str]) -> list[Finding]:
         return any(f == w or f.startswith(w) for f in accepted(t))
 
     out = []
-    for p in site_files() + doc_files():
+    for p in text_files():
         status_col = None
         for i, ln in enumerate(lines(p), 1):
             pairs = re.findall(r"`([a-z]+(?:_[a-z0-9]+)+)`,? (?:\(|is |stays |remains )" + STATUS_WORDS + r"\b", ln, flags=re.I)
@@ -519,12 +538,33 @@ def check_rule_ranges() -> list[Finding]:
     """A rule range named in public text ("K0–K5, R0–R4") is one of the two honest pairs, never a mix of them."""
     names, every = rule_ranges()
     out = []
-    for p in site_files() + doc_files():
+    for p in text_files():
         for i, ln in enumerate(lines(p), 1):
             said = {m.replace("-", "–") for m in re.findall(r"\b[KR]0[–-][KR]\d\b", ln)}
             if said and not (said <= names or said <= every):
                 out.append(Finding("rules", rel(p), i, f"rule range {', '.join(sorted(said))} is neither the name rules "
                                    f"({', '.join(sorted(names))}) nor every rule ({', '.join(sorted(every))}) of infer.RULES", ln))
+    return out
+
+
+_REPO = r"git\+https://github\.com/Krusmaster/fabric-backend"
+# (what the line asks pip for, why it fails). The package is not on PyPI (docs/PUBLISHING.md).
+NOT_INSTALLABLE = [
+    (re.compile(r"pip install (?:-U |--upgrade |--quiet )?[\"']?fabric-backend(?:\[[a-z0-9,\-]+\])?[\"']?(?=$|[\s`),.;&])(?!\s*@)"),
+     "the package is not on PyPI: name the repository, \"fabric-backend[extra] @ git+https://github.com/Krusmaster/fabric-backend\""),
+    (re.compile(_REPO + r"(?:\.git)?(?:@[\w.\-]+)?\["),
+     "pip reads no [extra] after a git address: write \"fabric-backend[extra] @ git+https://github.com/Krusmaster/fabric-backend\""),
+]
+
+
+def check_install() -> list[Finding]:
+    """DOCTRUE1: an install line of this package is one pip can follow, in the docs and in the code's own hints."""
+    out = []
+    for p in text_files() + sorted((ROOT / "fabric_backend").rglob("*.py")):
+        for i, ln in enumerate(lines(p), 1):
+            for rx, why in NOT_INSTALLABLE:
+                if rx.search(ln):
+                    out.append(Finding("install", rel(p), i, why, ln))
     return out
 
 
@@ -1278,7 +1318,7 @@ def run(site: bool = True, modes: tuple[str, ...] = MODES) -> tuple[list[Finding
         code = code_text()
         registry = tool_registry()
         findings = (check_tools(registry, identifiers(code)) + check_kinds(error_kinds()) + check_env(code)
-                    + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges()
+                    + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges() + check_install()
                     + check_repo_links())
         if site:
             for m, proc in procs:

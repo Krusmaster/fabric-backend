@@ -81,7 +81,7 @@ refresh token is kept encrypted, is used for at most 90 days from the first sign
 - Discovery documents (`/.well-known/oauth-protected-resource`, `/mcp/server-card`, `llms.txt`, the site) stay
   public; the guard covers exactly `/mcp` and `/mcp/`, and the MCP transport is reachable nowhere else.
 
-## Closed on 26 October 2026 (round n10, unit-tested, not yet deployed)
+## Closed on 26 October 2026 (round n10, unit-tested; deployed since)
 
 | Was open | Now | Where | Test |
 | --- | --- | --- | --- |

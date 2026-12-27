@@ -1028,6 +1028,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     measures += more
     from .peppol import signed_measures                          # E2E1: a credit note credits; only with KRUSGRAPH_PEPPOL
     measures = signed_measures(chosen, measures)
+    measures = _levels.pack_rules(chosen, measures)              # REPAMT1: bank files and SIE 4, only with their switches
     flow = (on_gold or {}).get("sap_flow")                       # SR3: the flow view's counting measures, nothing else on it
     if flow:
         measures = [m for m in measures if m["table"] != flow["table"]] + [dict(m) for m in flow["measures"]]

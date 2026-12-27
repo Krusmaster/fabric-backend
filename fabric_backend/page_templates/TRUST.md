@@ -47,8 +47,9 @@ them.
 - Fabric public cloud. Customers in every Fabric region reach the same service in Sweden Central; names and counts are
   processed there in transit.
 - What {{PRODUCT}} builds stays in your workspace, in your region.
-- You can run the same open-source code in your own Azure subscription and region with one script, so that nothing
-  passes through Kruse Consulting.
+- You can run the same open-source code in your own Azure subscription and region, so that nothing passes
+  through Kruse Consulting. [The steps]({{GITHUB}}/blob/main/docs/SELF-HOSTING.md) are written, and have not been run
+  outside our own tenant yet.
 
 ## Sub-processors
 

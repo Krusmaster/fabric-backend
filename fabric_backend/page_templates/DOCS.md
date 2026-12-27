@@ -2353,8 +2353,8 @@ In 40 seconds: tables as nodes, relationships as edges, and what the graph tells
 <!-- /figure -->
 
 The plan is a graph: tables are nodes, relationships are edges from the many side to the one side, and every edge
-carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 and
-R4 0.5). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
+carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 to
+R6 0.5; between two schemas X3 0.9 and X4 0.7). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
 What each method does for you, in plain terms:
 
 - **Roles** (`analyze_schema`): a table that points at several others and nothing points at is a fact table; one that
@@ -2920,7 +2920,7 @@ their columns and types, and the rows.
   federated tables and Delta Sharing tables
   ([limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-limitations)). A metric view is
   where Unity Catalog keeps measure definitions
-  ([Databricks: metric views](https://docs.databricks.com/aws/en/metric-views/)).
+  ([Databricks: metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views)).
 
 So the tables arrive, and the model somebody built on them in Snowflake or Databricks stays there.
 
@@ -4224,7 +4224,7 @@ on [How relationships are inferred](/docs/concepts/how-relationships-are-inferre
 #### A reviewed semantic model already exists
 
 - **Use instead:** the model you have. Reports, Excel and agents can read it as it is, and an ontology (preview) can be
-  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate)
+  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/how-to-generate-from-semantic-models)
   (Learn, read 24 December 2026), which says the relationship types follow the relationships defined in the model.
 - **What {{PRODUCT}} would add:** little. `compare_semantic_model` checks the model's relationships against a plan of
   the same source and lists where they differ, which is a second opinion and not a requirement.
@@ -4955,7 +4955,9 @@ your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-f
   Markdown document to hand over. It is a draft: it creates nothing in Fabric.
 - **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
   saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
-  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default.
+  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default. The
+  notebook installs the library at the tag of the server's version. On 27 December 2026 the tag for 0.8.1 has not been
+  made, so give `library_ref` a commit of the repository (or `main`) for now.
 - **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
   tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
   stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on
@@ -5439,7 +5441,7 @@ row-level security role you did not pass in `roles`, and never deletes an item.
 - **A semantic view** (preview) when you want the definition as open YAML in the lakehouse:
   [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
 - **A metric layer on another platform** when the data and the BI tool live there, such as
-  [metric views in Databricks](https://docs.databricks.com/aws/en/metric-views/) or
+  [metric views in Databricks](https://docs.databricks.com/aws/en/uc-semantics/metric-views) or
   [semantic views in Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be
   exported as drafts for both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`;
   Draft only, not run against either platform) and as Apache Ossie YAML
@@ -6683,7 +6685,7 @@ tool or item without a word below is available; otherwise one of these plain wor
 - **available when enabled by the operator**: needs a permission the hosted app does not request. No tool has this
   today: the app has every permission the tools use ([What it accesses](#what-it-accesses)), except the drift
   monitor's schedule (`DataPipeline.Execute.All`), which is why `create_drift_monitor` has `schedule=false` by default.
-- **planned**: not available yet, such as the Claude plugin (see *For agents*).
+- **planned**: not available yet, such as the Claude plugin's listing in Anthropic's directory (see *For agents*).
 
 Krusgraph for Fabric, the Krusgraph item, is in public preview: it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
@@ -6852,8 +6854,9 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
 A Claude plugin that bundles this connector with a skill for the whole workflow and the commands `/krusgraph:plan`,
-`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`); it is
-planned and not published yet.
+`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`). In
+Claude Code it can be added from there: `/plugin marketplace add Krusmaster/fabric-backend`, then
+`/plugin install krusgraph@krusgraph`. A listing in Anthropic's plugin directory is planned and not published yet.
 
 ### With Microsoft's Fabric MCP servers
 
@@ -7092,7 +7095,7 @@ it. The source files named are in the [repository]({{GITHUB}}).
   [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
 - **The status of each MCP client** (tested end to end or experimental) is in
   [Overview: tools, functions and clients](/docs/reference/overview-tools-functions-and-clients).
-- **The Claude plugin** is planned and not published. [For agents](/docs/reference/for-agents)
+- **The Claude plugin** is not in Anthropic's plugin directory; Claude Code can add it from the repository. [For agents](/docs/reference/for-agents)
 
 ### When a call fails
 

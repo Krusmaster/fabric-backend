@@ -40,7 +40,7 @@ The same customer has a different number in each system, and often a different s
 | An order line points at an order that does not exist | The check of the links | "1 of 28 rows (3.6%) point at nothing" |
 | The SIE file lacks one voucher | The SIE file against the ledger, L7 | Voucher A29 is not in the file; accounts 1930 and 6570 differ by 450.00 |
 | Two credit notes | The payment match, PR8 | "1002 is paid 200.00 short, and credit note 1014 has the same amount; ask whether it is for this invoice" |
-| A customer is marked bankrupt in a register | The register's evidence on the customer match | "2 of 2 bc.CUSTOMER values looked up are in the register (1 BANKRUPT, 1 REGISTERED)". It gives the count; you look up which one |
+| A customer is marked bankrupt in a register | The register's evidence on the customer match | "2 of 2 bc.CUSTOMER values looked up are in the register (1 BANKRUPT, 1 REGISTERED)", and the row by its key: "BANKRUPT, 1 bc.CUSTOMER row by key: NO 10010." |
 
 ## Step by step
 
@@ -142,9 +142,27 @@ These were drafted from the same plan and read, not opened in Fabric or Power BI
 a Peppol file, so the model's sums multiply them by -1: the six Peppol documents add up to 8,925.00. With 37 tables the
 drafts are longer than one answer, so name the tables you want.
 
-The report draft is only a start. For Business Central, Fortnox, Peppol and SIE it draws row counts, units and one table;
-it draws no month chart, because no model here has a date table. For the bank files and Salesforce it draws nothing. The
-model has the sums, so add them to the page yourself.
+The report draft is only a start. By default it draws row counts, units and one table for Business Central, Fortnox,
+Peppol and SIE, and nothing for the bank files and Salesforce: it picks one amount only when a fact table has a date or a
+master to put it against, and it does not choose between several. With `KRUSGRAPH_REPORT_AMOUNTS` on, the draft gets a page
+named "Amounts". Its figures, worked out from the drafted DAX over Alpha AB's rows (not in Power BI):
+
+| On the page | Known answer | From the drafted measure |
+| --- | --- | --- |
+| Fortnox invoices, excluding VAT, credit notes taken away | 28,590.00 | 28,590.00 |
+| Fortnox payments received | 28,993.75 | 28,993.75 |
+| Fortnox payments to suppliers | 7,125.00 | 7,125.00 |
+| Business Central order lines | 29,485.00 | 29,485.00 for the orders' currency; no figure until it is chosen, see below |
+| Salesforce, stage Closed Won | 28,095.00 | 28,095.00 |
+| Peppol invoices and credit notes, including VAT | 8,925.00 | 8,925.00 |
+
+- **Business Central:** the currency is on the order. One line (240.00) has no order, so its currency is not known, and
+  the card is empty until you choose a currency. A mixed total is never shown.
+- **The ledger and the SIE file:** a ledger sums to zero, so the page has a table per account and no total.
+- **The bank files:** the camt.053, camt.054 and BgMax files hold the same bookings, so the page has a table per file and
+  never one total.
+- **Peppol:** a document has several amounts (with and without VAT, to pay). The page shows them side by side and says
+  that you choose.
 
 ## What the example does not show
 
@@ -172,8 +190,8 @@ The company is in `tests/fixtures/one_company.py`: `data()` gives the tables, `f
 
 `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CONCEPT_MASTERS`, `KRUSGRAPH_FORTNOX_PAYMENTS`,
 `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_PAYMENT_REFS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SIE4`, `KRUSGRAPH_ID_CHECKS`,
-`KRUSGRAPH_REGISTERS` and, for step 4's list in the chat, `KRUSGRAPH_PLAN_MATCHES`. Each is described in
-[OPERATIONS.md](OPERATIONS.md).
+`KRUSGRAPH_REGISTERS`, for step 4's list in the chat `KRUSGRAPH_PLAN_MATCHES` and, for step 8's page,
+`KRUSGRAPH_REPORT_AMOUNTS`. Each is described in [OPERATIONS.md](OPERATIONS.md).
 
 Business Central, Dynamics 365, Microsoft Fabric and Power BI are trademarks of Microsoft; Fortnox and Salesforce are
 trademarks of their owners. Krusgraph is independent of them.

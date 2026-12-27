@@ -136,7 +136,7 @@ cannot speak (see `docs/FET-PLAN.md`, "Remote endpoint"). So the engine stays se
 | **Reuse with a change** | Token validation and OBO: accept a second audience (the workload app or its API scope) next to the MCP app | `entra.py` |
 | **Wrap** | The MCP tools return JSON strings for an agent. The workload needs a small HTTP API with stable JSON shapes: `POST /workload/v1/review`, `/check`, `/build` (dry run and real), calling the same functions the tools call | new `fabric_backend/workload_api.py`, routes mounted in `server.py` |
 | **New** | The editor (TypeScript/React/Fluent), the manifests and package, item definition load/save and migrations, the graph view port | new top-level `workload/` (from the starter kit, MIT) |
-| **New, later** | Fabric-called endpoints (jobs, lifecycle) behind `SubjectAndAppToken` validation | `fabric_backend/workload_remote.py` |
+| **New, later** | Fabric-called endpoints (jobs, lifecycle) behind `SubjectAndAppToken` validation | not built (planned as `workload_remote.py`) |
 | **Not reused inside Fabric** | The MCP protocol layer, the website | stays as the path for Claude and other agents |
 
 Whether the workload app can reuse the existing MCP Entra app or needs a second one is open. The workload app's
@@ -355,7 +355,7 @@ it again, are in `docs/WORKLOAD-DEV.md`.
 - **Scope:** production hosting of the frontend on a subdomain; CSP/CORS; resource-ID Application ID URI; product
   page assets (icons, banner, "At a glance" image); terms, privacy, docs, help and support links; attestation draft;
   run the validator.
-- **Files:** `workload/Manifest/*`, `deploy/` additions for the frontend host, `docs/WORKLOAD-ATTESTATION.md` (draft).
+- **Files:** `workload/Manifest/*`, `deploy/` additions for the frontend host, `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md` (draft).
 - **Tests:** validator report clean for Preview; page-load measurement in the iframe.
 - **Founder:** final workload name and first `Krusgraph.*` upload; selected-tenant publish to test tenants.
 
