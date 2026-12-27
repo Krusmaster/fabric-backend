@@ -1292,10 +1292,28 @@ def count_matches(p, execute, budget: int) -> dict | None:
     max_items (at most cross_match.MAX_COUNTED statements); None otherwise."""
     from . import cross_match as X, multi_schema
     from .dialects import of
-    if not multi_schema.is_multi(p.schema.schema) or len(X.sides(p.schema)) < 2:
+    if not multi_schema.is_multi(p.schema.schema):
         return None
+    if len(X.sides(p.schema)) < 2:
+        return _concept_matches(None, p, execute, budget)                 # XL1: products and suppliers, switch on
     r = X.count(p.schema, execute, of(execute), limit=max(0, min(X.MAX_COUNTED, budget)))
-    return {"cards": [X.card(c) for c in r["candidates"]], "summary": X.summary(r), "queries": r["queries"]}
+    return _concept_matches({"cards": [X.card(c) for c in r["candidates"]], "summary": X.summary(r), "queries": r["queries"]},
+                            p, execute, budget - r["queries"])
+
+
+def _concept_matches(out: dict | None, p, execute, budget: int) -> dict | None:
+    """XL1: with KRUSGRAPH_CONCEPT_MASTERS on, the product and supplier candidates counted after the customer's, within
+    what is left of the budget, as cards beside the customer's (each with its `concept`); off, `out` as it is."""
+    from . import concept_masters as CM
+    from .dialects import of
+    if not CM.on():
+        return out
+    res = CM.count(p.schema, execute, of(execute), budget)
+    if not res:
+        return out
+    base = dict(out) if out else {"cards": [], "summary": None, "queries": 0}
+    return {**base, "cards": base["cards"] + CM.cards(res), "queries": base["queries"] + sum(r["queries"] for r in res.values()),
+            "concepts": CM.summaries(res)}
 
 
 def with_matches(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
@@ -1316,6 +1334,11 @@ def with_matches(rv: dict, previous: list | None, taps: list[dict], fresh: dict 
         shared = X.shared_entity(items, parts((rv.get("source") or {}).get("schema") or ""))   # MLC2: in the schema order
         if shared:
             rv["shared"] = shared
+        from . import concept_masters as CM
+        if CM.on():                                                     # XL1: the shared Product and Supplier
+            concepts = CM.shared(items, parts((rv.get("source") or {}).get("schema") or ""))
+            if concepts:
+                rv["shared_concepts"] = concepts
     return rv
 
 
@@ -1324,7 +1347,8 @@ def match_view(rv: dict, summary: dict | None = None) -> dict:
     from . import cross_match as X
     items = rv.get("matches") or []
     return {"summary": summary, "wording": X.WORDING, "items": items, "shared": rv.get("shared"),
-            "accept": [m["id"] for m in items if m.get("offer") == "accept"]}
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"],
+            **({"shared_concepts": rv["shared_concepts"]} if rv.get("shared_concepts") else {})}
 
 
 def _snapshot_schema(rv: dict):
@@ -1365,17 +1389,23 @@ def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold", com
             out["create"] = ("Create builds each system apart: the shared customer is built by the gold notebook, so tick "
                              "Gold views or the Pipeline to build it.")
             out["builds_shared"] = False
+    from . import concept_masters as CM
+    if CM.on():                                                         # XL1: the shared product and supplier
+        cd = CM.dry_runs(rv["matches"], _snapshot_schema(rv), gold)
+        if cd:
+            out["concepts"] = cd
     return out
 
 
 def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
     """MLC2: what server.SHARED_CUSTOMER carries for this build: the review's accepted matches and the gold schema, when
     the build has a gold step; None otherwise (each system is built apart, exactly as before)."""
-    from . import cross_match as X
+    from . import concept_masters as CM, cross_match as X
     acc = X.accepted(rv.get("matches"))
-    if not acc or not (set(chosen or {}) & set(GOLD_STEPS)):
+    more = [m for c in CM.CONCEPTS for m in X.accepted(rv.get("matches"), c)] if CM.on() else []   # XL1
+    if not (acc or more) or not (set(chosen or {}) & set(GOLD_STEPS)):
         return None
-    return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold"}
+    return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold", **({"concept_matches": more} if more else {})}
 
 
 # ------------------------------------------------------------------ MLD: links between the schemas of one plan ------

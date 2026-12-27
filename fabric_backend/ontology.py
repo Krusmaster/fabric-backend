@@ -251,6 +251,33 @@ def with_shared(plan: Plan, shared: dict) -> tuple[Plan, dict[str, tuple[str, st
 SHARED_ENTITY = "Customer"
 
 
+def with_concepts(plan: Plan, specs: list[dict]) -> tuple[Plan, dict[str, tuple[str, str, list]]]:
+    """XL1: the plan with Product and Supplier shared across the systems (concept_masters.build_specs, one spec per
+    concept with an accepted match): an entity type bound to gold's dim_<concept>, keyed on <concept>_key. A concept is
+    left out when the plan already has a table of that entity's name. The systems' own master tables stay entity types
+    of their own; no relationship is added (no fact is re-keyed in XL1). Returns (plan, {entity: (gold schema, gold
+    table, columns)})."""
+    from dataclasses import replace
+    from . import cross_match as _X
+    from .schema import Column, Schema as _Schema, Table
+    s = _Schema(schema=plan.schema.schema, asked=getattr(plan.schema, "asked", None))
+    s.tables.update(plan.schema.tables)
+    keys = dict(plan.keys)
+    bound: dict[str, tuple[str, str, list]] = {}
+    for sp in specs:
+        concept = sp.get("concept") or ""
+        ent, key, dim = concept.capitalize(), f"{concept}_key", f"dim_{concept}"
+        if not concept or any(t.lower() == ent.lower() for t in s.tables):
+            continue
+        gold = sp.get("gold_schema") or "gold"
+        acc = [{"concept": concept, "from": {"schema": x}, "to": {"schema": x}} for x in sp.get("systems", [])]
+        cols = [Column(c, ty) for c, ty in _X.conformed_tables(acc, _X.dotted(plan.schema))[dim][0]]
+        s.tables[ent] = Table(ent, cols, [key], [], schema=gold)
+        keys[ent] = ([key], "XL1")
+        bound[ent] = (gold, dim, cols)
+    return replace(plan, schema=s, keys=keys), bound
+
+
 def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
                    schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None, namespace: str = "default",
                    silver_schema: str | None = None, schemas_enabled: bool | None = None, shared: dict | None = None) -> dict[str, str]:
@@ -343,9 +370,14 @@ def _parts_model(plan: Plan, tables: list[str] | None, schema: str, item_kind: s
     check_tables(plan.schema, tables)
     plan, source_of = safe_plan(plan)                          # TB3: property VBELN, sourceColumn VBAK~VBELN
     bound: dict = {}
-    if shared:
-        plan, bound = with_shared(plan, shared)
+    customer = {k: v for k, v in (shared or {}).items() if k != "concepts"}   # XL1: "concepts" is the product and supplier
+    if customer:
+        plan, bound = with_shared(plan, customer)
         tables = [*tables, SHARED_ENTITY] if tables else tables
+    if (shared or {}).get("concepts"):
+        plan, more = with_concepts(plan, shared["concepts"])
+        bound.update(more)
+        tables = [*tables, *more] if tables else tables
     own_keys = dict(plan.keys)
     plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
     said: list = []

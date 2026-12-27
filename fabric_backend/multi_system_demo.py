@@ -402,9 +402,124 @@ def generate_fortnox(seed=30):
 '''.strip("\n") + "\n"
 FIVE = SCHEMAS + ("fortnox",)
 
+# XL1 (27 December 2026): suppliers and products, asked for by name (SUPPLY); the four schemas above are unchanged, row
+# for row, and so is their notebook. The group buys in M3 and has acquired a German company that runs SAP and a Swedish
+# one that runs Business Central. Three supplier masters and two product masters, with the knowledge packs' table and
+# key names (concept_masters.py lists them): `m3.CIDMAS` (CONO, SUNO, SUNM, VRNO, CSCD: docs/M3-PACK-DESIGN.md, general
+# knowledge, unverified), `sap.LFA1` (MANDT, LIFNR, NAME1 from the SAP pack; STCEG and LAND1, the VAT id and country,
+# from cross_match's word list and general knowledge, unverified), `bc.VENDOR` (NO, NAME from the Dynamics 365 pack;
+# VAT_REGISTRATION_NO and OUR_ACCOUNT_NO, Business Central's "VAT Registration No." and "Our Account No.", general
+# knowledge, unverified), `sap.MARA` (MANDT, MATNR from the pack; EAN11, the GTIN) and `bc.ITEM` (NO from the pack;
+# DESCRIPTION and GTIN, general knowledge, unverified). The known answer and the planted traps:
+# - suppliers by VAT id (M1): every SAP and every Business Central supplier with a VAT id is an M3 supplier; the ids are
+#   written in three spellings (as they are, lower case, with spaces); one SAP supplier has none;
+# - duplicates: M3 has supplier 3 twice (a second supplier number with the same VAT id, for another payment address)
+#   and SAP has material 12 twice (one GTIN on two material numbers): one-to-many, never joined, a warning;
+# - the same number series: Business Central's OUR_ACCOUNT_NO (the customer number the group has at each vendor) is
+#   key-shaped and its numbers start at 500100 like M3's supplier numbers, so M2 finds a few by coincidence; none of
+#   those is the same company, and the share stays far below 95 %: a finding, never offered;
+# - a look-alike: Lima Steel AB in M3 and Lima Steel GmbH in SAP are two companies with the same name after the legal
+#   form (M5, review only);
+# - products by GTIN (M1): SAP's EAN11 and Business Central's GTIN, as GTIN-13, GTIN-14 (a leading zero), GTIN-12
+#   (UPC, which SAP holds as 13 digits) and with dashes; one Business Central item has a typo that breaks its GS1 check
+#   digit (counted as a finding, never a match) and one has a GTIN-8 that only Business Central knows.
+# No random draw: the rows are a function of the entity numbers, so the four schemas' draws are untouched.
+SUPPLY_GENERATOR = r'''
+SUPPLIER_NAMES = ["Alpha Steel", "Bravo Packaging", "Charlie Chemicals", "Delta Logistics", "Echo Electronics",
+                  "Foxtrot Plastics", "Golf Paper", "Hotel Textiles", "India Glass", "Juliett Metals", "Kilo Pumps",
+                  "Lima Steel", "Mike Bearings", "November Cables", "Oscar Valves", "Papa Fasteners", "Quebec Motors",
+                  "Romeo Tools", "Sierra Coatings", "Tango Filters"]
+SUP_COUNTRY = ["SE", "DE", "FI", "SE", "DE"]
+M3_SUPPLIERS = list(range(0, 20))                  # the group's suppliers, M3 company 100
+M3_SUPPLIER_TWICE = [3]                            # a second supplier number for the same company
+SAP_SUPPLIERS = list(range(0, 20)) + [40, 41]      # 40: no VAT id; 41: Lima Steel GmbH, not the M3 Lima Steel AB
+BC_SUPPLIERS = [0, 1, 2, 4, 6, 7, 9, 10]
+SAP_PRODUCTS = list(range(0, 40))
+SAP_PRODUCT_TWICE = [12]                           # one GTIN on two material numbers
+BC_PRODUCTS = list(range(0, 40)) + [50]            # 50: a GTIN-8 only Business Central knows
+BC_BAD_GTIN = [8]                                  # a typo: the GS1 check digit no longer holds
+
+
+def sup_country(e):
+    return "DE" if e == 41 else SUP_COUNTRY[e % 5]
+
+
+def sup_name(e):
+    base = SUPPLIER_NAMES[11] if e == 41 else SUPPLIER_NAMES[e % 20] if e < 20 else f"Zulu Supply {e}"
+    return base + {"SE": " AB", "DE": " GmbH", "FI": " Oy"}[sup_country(e)]
+
+
+def sup_vat(e):
+    c = sup_country(e)
+    return {"SE": f"SE556{700 + e:03d}{(e * 53) % 10000:04d}01", "DE": f"DE3{e * 7919 % 100000000:08d}",
+            "FI": f"FI3{e * 4241 % 10000000:07d}"}[c]
+
+
+def spelled(v, i):
+    return [v, v.lower(), v[:2] + " " + v[2:-2] + " " + v[-2:]][i % 3]
+
+
+def check_digit(body):
+    return str((10 - sum(int(ch) * (3 if i % 2 == 0 else 1) for i, ch in enumerate(reversed(body))) % 10) % 10)
+
+
+def gtin(e):
+    """The product's GTIN as GS1 issues it: GTIN-12 (UPC) for every fifth, GTIN-8 for 50, GTIN-13 otherwise."""
+    if e == 50:
+        body = f"9{e:06d}"
+    elif e % 5 == 4:
+        body = f"0{36000 + e:05d}{e * 37 % 100000:05d}"
+    else:
+        body = f"73{1000 + e:04d}{e * 173 % 1000000:06d}"
+    return body + check_digit(body)
+
+
+def generate_supply(seed=30):
+    """{"m3": {"CIDMAS": ...}, "sap": {...}, "bc": {...}} and, apart, the real supplier or product of each row."""
+    cid, ce = [], []
+    for i, e in enumerate(M3_SUPPLIERS + M3_SUPPLIER_TWICE):
+        cid.append(("100", f"{500100 + e + (20 if i >= len(M3_SUPPLIERS) else 0)}", sup_name(e).upper(), sup_vat(e),
+                    sup_country(e)))
+        ce.append(f"S{e}")
+    lfa1, le = [], []
+    for i, e in enumerate(SAP_SUPPLIERS):
+        lfa1.append(("100", f"{70000 + e * 3:010d}", sup_name(e), None if e == 40 else spelled(sup_vat(e), i),
+                     sup_country(e)))
+        le.append(f"S{e}")
+    vend, ve = [], []
+    for i, e in enumerate(BC_SUPPLIERS):
+        vend.append((f"V{1000 + e}", sup_name(e), spelled(sup_vat(e), i + 1), str(500100 + (e * 7 + 3) % 40)))
+        ve.append(f"S{e}")
+    mara, me = [], []
+    for i, e in enumerate(SAP_PRODUCTS + SAP_PRODUCT_TWICE):
+        g = gtin(e)
+        mara.append(("100", f"{(400000 + e + (100 if i >= len(SAP_PRODUCTS) else 0)):018d}", g if len(g) != 12 else "0" + g))
+        me.append(f"P{e}")
+    item, ie = [], []
+    for i, e in enumerate(BC_PRODUCTS):
+        g = gtin(e)
+        if e in BC_BAD_GTIN:
+            g = g[:-1] + str((int(g[-1]) + 1) % 10)
+        elif e % 7 == 1 and e < 40:
+            g = "0" + g                                  # written as a GTIN-14
+        elif e % 7 == 2 and e < 40:
+            g = g[:2] + "-" + g[2:7] + "-" + g[7:]       # with dashes
+        item.append((f"1{e:04d}", f"Item {e}", g))
+        ie.append(f"P{e}")
+    t = {"m3": {"CIDMAS": (["CONO", "SUNO", "SUNM", "VRNO", "CSCD"], ["string"] * 5, cid)},
+         "sap": {"LFA1": (["MANDT", "LIFNR", "NAME1", "STCEG", "LAND1"], ["string"] * 5, lfa1),
+                 "MARA": (["MANDT", "MATNR", "EAN11"], ["string"] * 3, mara)},
+         "bc": {"VENDOR": (["NO", "NAME", "VAT_REGISTRATION_NO", "OUR_ACCOUNT_NO"], ["string"] * 4, vend),
+                "ITEM": (["NO", "DESCRIPTION", "GTIN"], ["string"] * 3, item)}}
+    w = {"m3": {"CIDMAS": ce}, "sap": {"LFA1": le, "MARA": me}, "bc": {"VENDOR": ve, "ITEM": ie}}
+    return t, w
+'''.strip("\n") + "\n"
+SUPPLY = SCHEMAS + ("sap", "bc")
+
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
 exec(compile(FORTNOX_GENERATOR, "<multi_system_demo fortnox generator>", "exec"), _NS)
+exec(compile(SUPPLY_GENERATOR, "<multi_system_demo supply generator>", "exec"), _NS)
 
 
 def _generate(seed: int, schemas) -> tuple[dict, dict]:
@@ -412,12 +527,17 @@ def _generate(seed: int, schemas) -> tuple[dict, dict]:
     if "fortnox" in schemas:
         ft, fw = _NS["generate_fortnox"](seed)
         t, w = {**t, **ft}, {**w, **fw}
+    if "sap" in schemas or "bc" in schemas:           # XL1: the suppliers and products, and M3's CIDMAS with them
+        st, sw = _NS["generate_supply"](seed)
+        t = {**t, "m3": {**t["m3"], **st["m3"]}, "sap": st["sap"], "bc": st["bc"]}
+        w = {**w, "m3": {**w["m3"], **sw["m3"]}, "sap": sw["sap"], "bc": sw["bc"]}
     return t, w
 
 
 def tables(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
     """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
-    `schemas=FIVE` adds the fifth schema, fortnox (XSRC1)."""
+    `schemas=FIVE` adds the fifth schema, fortnox (XSRC1); `schemas=SUPPLY` the schemas sap and bc and M3's CIDMAS
+    (XL1)."""
     t = _generate(seed, schemas)[0]
     return {k: t[k] for k in schemas}
 
@@ -528,6 +648,8 @@ def notebook_cells(seed: int = SEED, schemas=SCHEMAS) -> list[tuple[str, str]]:
     FORTNOX_GENERATOR and writes the fortnox schema too; the four-schema notebook is unchanged."""
     if tuple(schemas) == FIVE:
         return _five(notebook_cells(seed))
+    if tuple(schemas) == SUPPLY:
+        return _supply(notebook_cells(seed))
     intro = ("# Krusgraph synthetic multi-system demo (four systems, one lakehouse)\n\n"
              "Synthetic, not data from any system: every company, person, number and address is made up (web sites and "
              "e-mail addresses under `.example`). Generated by `fabric_backend/multi_system_demo.py` (round MLC). Four "
@@ -611,6 +733,26 @@ def _five(cells: list[tuple[str, str]]) -> list[tuple[str, str]]:
     gen = gen + FORTNOX_GENERATOR
     write = write.replace("data, _truth_not_written = generate(SEED)\n",
                           "data, _truth_not_written = generate(SEED)\ndata.update(generate_fortnox(SEED)[0])\n")
+    return [("markdown", intro), ("parameters", params), ("code", gen), ("code", write)]
+
+
+def _supply(cells: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """XL1: the four-schema notebook with the suppliers and products: the schemas sap and bc, M3's CIDMAS, their words,
+    SUPPLY_GENERATOR after GENERATOR and its rows merged into what the write cell writes."""
+    (_, intro), (_, params), (_, gen), (_, write) = cells
+    intro = intro.replace("(four systems, one lakehouse)", "(six systems, one lakehouse)").replace(
+        "Four schemas, one per system", "Six schemas, one per system").replace(
+        "`m3` (Infor M3) and `ebs` (Oracle E-Business Suite).", "`m3` (Infor M3, with its suppliers), `ebs` (Oracle "
+        "E-Business Suite), `sap` (SAP suppliers and materials) and `bc` (Business Central vendors and items).").replace(
+        "the schemas d365, sfdc, m3 and ebs", "the schemas d365, sfdc, m3, ebs, sap and bc").replace(
+        "in the four schemas only", "in the six schemas only").replace(
+        "Infor M3 and Oracle E-Business Suite are trademarks", "Infor M3, Oracle E-Business Suite, SAP and Business Central are trademarks")
+    params = params.replace(_py(list(SCHEMAS)) + " ", _py(list(SUPPLY)))
+    gen = gen + SUPPLY_GENERATOR
+    write = write.replace("data, _truth_not_written = generate(SEED)\n",
+                          "data, _truth_not_written = generate(SEED)\n"
+                          "_supply = generate_supply(SEED)[0]\n"
+                          "data = {**data, \"m3\": {**data[\"m3\"], **_supply[\"m3\"]}, \"sap\": _supply[\"sap\"], \"bc\": _supply[\"bc\"]}\n")
     return [("markdown", intro), ("parameters", params), ("code", gen), ("code", write)]
 
 

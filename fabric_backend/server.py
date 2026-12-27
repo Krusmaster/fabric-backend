@@ -3104,15 +3104,18 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
         args = {**{k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
                 "schemas_enabled": at.get("schemas_enabled")}
     shared = shared_customer_spec(p, _shared_gold_schema())                        # MLC2: the accepted links' Customer
-    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=shared, **args)
+    concepts = shared_concepts_spec(p, _shared_gold_schema())                     # XL1: Product and Supplier
+    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=_ontology_shared(shared, concepts), **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
-    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=shared, **args)   # NAMEFIX3
+    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=_ontology_shared(shared, concepts), **args)   # NAMEFIX3
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"], shared), "dry_run": dry_run,
            **({"renamed_names": renamed} if renamed else {}),      # NAMEFIX3: only when two names would collide; not sent
            **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
+           **({"shared_concepts": [f"{c['concept'].capitalize()} across {_X_and([c['names'].get(x, x) for x in c['systems']])}, "
+                                   f"bound to {c['gold_schema']}.dim_{c['concept']}" for c in concepts]} if concepts else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
                     "delegated_scope": "Item.ReadWrite.All", "workspace_role": "Contributor", "parts": list(parts),
@@ -5683,8 +5686,31 @@ def shared_customer_spec(p, gold_schema: str = "gold") -> dict | None:
     return _X.build_spec(acc, s, gold_schema, combined=combined)
 
 
+def shared_concepts_spec(p, gold_schema: str = "gold") -> list[dict] | None:
+    """XL1: the shared products and suppliers this build makes (concept_masters.build_specs) from the accepted matches
+    the Krusgraph item's build handed over (SHARED_CUSTOMER's concept_matches), with KRUSGRAPH_CONCEPT_MASTERS on and on
+    a plan over several schemas; None otherwise."""
+    from . import concept_masters as _CM
+    got = SHARED_CUSTOMER.get()
+    if not got or not got.get("concept_matches") or not _CM.on() or not _multi_schema.is_multi(p.schema.schema):
+        return None
+    from . import cross_match as _X
+    return _CM.build_specs(got["concept_matches"], _X.dotted(p.schema), gold_schema) or None
+
+
+def _ontology_shared(shared: dict | None, concepts: list[dict] | None) -> dict | None:
+    """XL1: what ontology_parts reads as `shared`: the shared customer's spec as it is, with the shared products' and
+    suppliers' specs under "concepts" when there are any."""
+    return {**(shared or {}), "concepts": concepts} if concepts else shared
+
+
 def _shared_gold_schema() -> str:
     return (SHARED_CUSTOMER.get() or {}).get("gold_schema") or "gold"
+
+
+def _X_and(words: list[str]) -> str:
+    from . import cross_match as _X
+    return _X.and_list(words)
 
 
 def _shared_said(sc: dict, kind: str) -> dict:
@@ -5705,6 +5731,8 @@ def _with_shared(spec: dict, p) -> dict:
     with the accepted document links' bridges too (gold.link_cells, after the shared customer)."""
     sc = shared_customer_spec(p, spec["gold_schema"])
     out = {**spec, "shared_customer": sc} if sc else spec
+    cs = shared_concepts_spec(p, spec["gold_schema"])                  # XL1: the shared product and supplier
+    out = {**out, "shared_concepts": cs} if cs else out
     dl = document_links_spec(p, spec["gold_schema"])
     return {**out, "document_links": dl} if dl else out
 
@@ -7132,7 +7160,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     parts = _shared_parts(workspace, source, schema, shown, ctx)        # ON2: the shared ontology's path
                     if parts is None:
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
-                                                         shared=shared_customer_spec(p, _shared_gold_schema()),   # MLC2
+                                                         shared=_ontology_shared(shared_customer_spec(p, _shared_gold_schema()),   # MLC2
+                                                                                 shared_concepts_spec(p, _shared_gold_schema())),   # XL1
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
                                                                                  "item_kind", "schema", "sql_endpoint")},
                                                          schemas_enabled=info.get("schemas_enabled"))

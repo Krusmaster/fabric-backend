@@ -672,6 +672,7 @@ def cells(s: dict) -> list[tuple[str, str]]:
                          writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
                                             + ([s["sap_flow"]["name"].split(".", 1)[1]] if s.get("sap_flow") else [])
                                             + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
+                                            + [n for c in s.get("shared_concepts") or [] for n, _ in c["statements"]]
                                             + [n for n, _ in (s.get("document_links") or {}).get("statements", [])]))
     if lh:
         intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
@@ -694,6 +695,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
                                        f"created.append({_py_literal(name)})"])))
     if s.get("shared_customer"):                       # MLC2: the customer shared across the systems, after the views
         out += shared_cells(s)
+    for c in s.get("shared_concepts") or []:           # XL1: the product and the supplier shared across the systems
+        out += concept_cells(s, c)
     if s.get("document_links"):                        # DL1: one bridge per accepted document link, last
         out += link_cells(s)
     out.append(("code", "print(f\"{len(created)} gold view(s) in {GOLD_SCHEMA}: {', '.join(created)}\")\n"
@@ -742,6 +745,28 @@ def shared_cells(s: dict) -> list[tuple[str, str]]:
     consts = ("SHARED_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in sc["statements"]]) + "\n"
               + "SHARED_CHECKS = " + _py_literal([[label, tok(x)] for label, x in sc["checks"]]))
     return [("markdown", md), ("code", consts + "\n" + SHARED_CODE)]
+
+
+def concept_cells(s: dict, c: dict) -> list[tuple[str, str]]:
+    """XL1: the cells that build a shared product or supplier (cross_match.build_spec with its concept): the crosswalk
+    and the dimension, each marked as this notebook's, then the checks, by the shared customer's code with the
+    concept's words; a count above 0 fails the run."""
+    gq = q(s["gold_schema"]) + "."
+    w = c["concept"]
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    names = c.get("names") or {}
+    md = (f"## The {w} shared across {_and([names.get(x, x) for x in c['systems']])}\n\n"
+          f"Built from the links you accepted only ({len(c['links'])}): `xref_{w}` (one row per {w} row of each system, "
+          f"its `source_system` and the shared `{w}_key`) and `dim_{w}` (one row per {w}). A row that matches several rows "
+          f"is never joined. {c['survivorship']['line']} The last cell fails the run when a check counts anything.")
+    for x in c.get("never_joined") or []:
+        md += f"\n\n- {x}"
+    consts = ("SHARED_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in c["statements"]]) + "\n"
+              + "SHARED_CHECKS = " + _py_literal([[label, tok(x)] for label, x in c["checks"]]))
+    code = SHARED_CODE.replace("The shared customer breaks", f"The shared {w} breaks").replace("Shared customer:", f"Shared {w}:")
+    return [("markdown", md), ("code", consts + "\n" + code)]
 
 
 LINK_CODE = r'''
@@ -794,6 +819,7 @@ def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
     return [v["name"].lower() for v in all_views(s)] + ([s["sap_flow"]["name"].lower()] if s.get("sap_flow") else []) + [f"{s['gold_schema']}.{n}".lower()
                                                         for n, _ in (s.get("shared_customer") or {}).get("statements", [])
+                                                        + [x for c in s.get("shared_concepts") or [] for x in c["statements"]]
                                                         + (s.get("document_links") or {}).get("statements", [])]
 
 

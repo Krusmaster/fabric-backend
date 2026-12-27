@@ -69,7 +69,9 @@ NORMS = {"M0": "S1", "M2": "S1", "M1": "ID", "M5": "NAME", "M6": "DOMAIN"}
 NORM_WORDS = {"S1": "trimmed, upper case, leading zeros removed",
               "ID": "trimmed, upper case, spaces, dashes, dots and slashes removed, a two-letter country prefix removed",
               "NAME": "lower case, punctuation and the legal form (AB, Ltd, Limited, Oy, AS, GmbH, ...) removed",
-              "DOMAIN": "lower case, the domain of an e-mail address or web site (no http://, https://, www. or path)"}
+              "DOMAIN": "lower case, the domain of an e-mail address or web site (no http://, https://, www. or path)",
+              "GTIN": ("trimmed, spaces and dashes removed, padded with zeros to 14 digits; a value that is not 8, 12, 13 "
+                       "or 14 digits or fails the GS1 check digit never matches")}
 LEGAL_FORMS = ("ab", "publ", "ltd", "limited", "plc", "oy", "oyj", "as", "asa", "aps", "gmbh", "ag", "inc", "llc", "bv",
                "nv", "sa", "sarl", "srl", "spa", "co", "corp")
 WORDING = ("If a link is in the rows, by a shared key or identifier, the check finds it and counts it; weaker matches "
@@ -131,17 +133,24 @@ def _cols(t) -> dict[str, str]:
     return {c.name.lower(): c.name for c in t.columns}
 
 
-def sides(s: Schema) -> dict[str, dict]:
-    """{schema: side} for each schema of a combined plan with a customer master (MASTERS), in the plan's order."""
+def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
+    """{schema: side} for each schema of a combined plan with a customer master (MASTERS), in the plan's order. XL1:
+    `concept` "product" or "supplier" reads that concept's masters instead (concept_masters.py, only with
+    KRUSGRAPH_CONCEPT_MASTERS on; with it off they are none), by the same steps."""
     by_schema: dict[str, dict[str, object]] = {}
     for t in s:
         part = _schema_of(t.name)
         if part:
             by_schema.setdefault(part, {})[t.name.split(".", 1)[1].lower()] = t
     from .card_masters import masters
+    if concept == "customer":
+        ms, ident = masters(), identifier_of     # MASTERS; with KRUSGRAPH_CARD_MASTERS also the source cards' (XSRC1)
+    else:
+        from . import concept_masters as _cm
+        ms, ident = _cm.masters(concept), _cm.identifier_for(concept)
     out: dict[str, dict] = {}
     for part, tables in by_schema.items():
-        for m in masters():                 # MASTERS; with KRUSGRAPH_CARD_MASTERS also the source cards' (XSRC1)
+        for m in ms:
             t = tables.get(m["table"].lower())
             if t is None:
                 continue
@@ -163,11 +172,11 @@ def sides(s: Schema) -> dict[str, dict]:
                     return ("u", c, parent["table"]) if c else None
                 c = cols.get(name.lower())
                 return ("t", c, t.name) if c else None
-            idents = [("t", c.name, t.name, k) for c in t.columns if (k := identifier_of(c.name))]
+            idents = [("t", c.name, t.name, k) for c in t.columns if (k := ident(c.name))]
             if parent:
-                idents += [("u", c, parent["table"], k) for c in parent["columns"] if (k := identifier_of(c))]
+                idents += [("u", c, parent["table"], k) for c in parent["columns"] if (k := ident(c))]
             facts = []
-            for ft, fc in m["facts"]:
+            for ft, fc in m.get("facts", ()):
                 f = tables.get(ft.lower())
                 if f is not None and all(x.lower() in _cols(f) for x in fc):
                     facts.append({"table": f.name, "cols": [_cols(f)[x.lower()] for x in fc]})
@@ -184,7 +193,8 @@ def sides(s: Schema) -> dict[str, dict]:
                          "domain": [r for d in m["domain"] if (r := ref(d))], "identifiers": idents, "facts": facts,
                          "words": sorted({w for w in (_words(part) + list(m["words"])) if len(w) >= 2}),
                          "columns": [c.name for c in t.columns], "types": {c.name: c.data_type for c in t.columns},
-                         **({"number_is_row_id": True} if m.get("number_is_row_id") else {})}
+                         **({"number_is_row_id": True} if m.get("number_is_row_id") else {}),
+                         **({"concept": concept} if concept != "customer" else {})}
             break
     from .multi_schema import parts
     rank = {x.lower(): i for i, x in enumerate(parts(s.schema))}
@@ -201,18 +211,19 @@ def _cand(rule: str, a: dict, ra: tuple, b: dict, rb: tuple, why: str, **extra) 
     sep = ">" if rule in KEY_RULES else "~"
     fa, fb = _ref(a, *ra), _ref(b, *rb)
     return {"id": f"{PREFIX}{fa['table']}.{fa['column']}{sep}{fb['table']}.{fb['column']}", "rule": rule,
-            "rule_name": RULE_NAMES[rule], "class": "key" if rule in KEY_RULES else "review", "norm": NORMS[rule],
-            "why": why, "from": fa, "to": fb, **extra}
+            "rule_name": RULE_NAMES[rule], "class": "key" if rule in KEY_RULES else "review",
+            "norm": "GTIN" if extra.get("identifier") == "GTIN" else NORMS[rule],   # XL1: a GTIN, with its check digit
+            "why": why, "from": fa, "to": fb, **({"concept": a["concept"]} if a.get("concept") else {}), **extra}
 
 
 def _text_type(t: str) -> bool:
     return any(k in str(t).lower() for k in ("char", "string", "text"))
 
 
-def candidates(s: Schema, side_map: dict[str, dict] | None = None) -> list[dict]:
+def candidates(s: Schema, side_map: dict[str, dict] | None = None, concept: str = "customer") -> list[dict]:
     """Every candidate between the schemas' customer masters, by M0, M1, M2, M5 and M6 (names only; nothing counted),
-    in rule order. Each names its rule, the column on each side and why."""
-    sd = side_map if side_map is not None else sides(s)
+    in rule order. Each names its rule, the column on each side and why. XL1: `concept` as in sides."""
+    sd = side_map if side_map is not None else sides(s, concept)
     names = list(sd)
     out: list[dict] = []
     every_word = {w for v in sd.values() for w in v["words"]}
@@ -237,7 +248,7 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None) -> list[dict]
                         _text_type(pa["types"].get(c)) or _text_type(pb["types"].get(pb["number"]))
                         or pa["types"].get(c) == pb["types"].get(pb["number"])):
                     out.append(_cand("M2", pa, ("t", c, pa["table"]), pb, ("t", pb["number"], pb["table"]),
-                                     f"{c} is key-shaped; compared with {pb['system']}'s customer number"))
+                                     f"{c} is key-shaped; compared with {pb['system']}'s {noun(pb)} number"))
             if i < j:
                 for al, c, tbl, kind in pa["identifiers"]:
                     other = next(((bl, x, tb) for bl, x, tb, k in pb["identifiers"] if k == kind), None)
@@ -245,7 +256,7 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None) -> list[dict]
                         out.append(_cand("M1", pa, (al, c, tbl), pb, other, f"both are a {kind}", identifier=kind))
                         break
                 if pa["name"] and pb["name"]:
-                    out.append(_cand("M5", pa, pa["name"], pb, pb["name"], "both are the customer's name"))
+                    out.append(_cand("M5", pa, pa["name"], pb, pb["name"], f"both are the {noun(pa)}'s name"))
                 if pa["domain"] and pb["domain"]:
                     out.append(_cand("M6", pa, pa["domain"][0], pb, pb["domain"][0], "both are a web site or e-mail address"))
     seen, uniq = set(), []
@@ -294,6 +305,9 @@ def steps(norm: str, d: Dialect = TSQL) -> list:
         www = lambda x: f"CASE WHEN SUBSTRING({x}, 1, 4) = 'www.' THEN SUBSTRING({x}, 5, 4000) ELSE {x} END"
         path = lambda x: f"CASE WHEN {_pos('/', x, d)} > 0 THEN SUBSTRING({x}, 1, {_pos('/', x, d)} - 1) ELSE {x} END"
         return [low, at, scheme, www, path]
+    if norm == "GTIN":                      # XL1: a GTIN with its GS1 check digit (concept_masters.py)
+        from .concept_masters import gtin_steps
+        return gtin_steps(d)
     raise ValueError(norm)
 
 
@@ -327,7 +341,8 @@ def _ctes(c: dict, sd: dict[str, dict], d: Dialect, tag: str = "") -> str:
             f"b{tag} AS ({side_sql(b, c['to'], c['norm'], d)}),\n"
             f"p{tag} AS (SELECT {sel}, {n}(*) OVER (PARTITION BY {', '.join(f'a{tag}.k{i}' for i in range(len(ka)))}) AS na, "
             f"{n}(*) OVER (PARTITION BY {', '.join(f'b{tag}.k{i}' for i in range(len(kb)))}) AS nb "
-            f"FROM a{tag} JOIN b{tag} ON a{tag}.v = b{tag}.v WHERE a{tag}.v IS NOT NULL AND a{tag}.v <> '')")
+            f"FROM a{tag} JOIN b{tag} ON a{tag}.v = b{tag}.v WHERE a{tag}.v IS NOT NULL AND a{tag}.v <> ''"
+            + (f" AND SUBSTRING(a{tag}.v, 1, 1) <> '#'" if c["norm"] == "GTIN" else "") + ")")
 
 
 def _with(c: dict, sd: dict[str, dict], d: Dialect) -> str:
@@ -351,7 +366,9 @@ def count_sql(c: dict, sd: dict[str, dict], d: Dialect = TSQL) -> str:
             f"(SELECT {n}(*) FROM p WHERE na > 1 AND nb = 1) AS one_to_many, "
             f"(SELECT {n}(*) FROM p WHERE na > 1 AND nb > 1) AS many_to_many, "
             f"(SELECT {n}(*) FROM (SELECT DISTINCT {ka} FROM p WHERE na > 1) AS x) AS a_multi, "
-            f"(SELECT {n}(*) FROM (SELECT DISTINCT {kb} FROM p WHERE nb > 1) AS x) AS b_multi")
+            f"(SELECT {n}(*) FROM (SELECT DISTINCT {kb} FROM p WHERE nb > 1) AS x) AS b_multi"
+            + (f", (SELECT {n}(*) FROM a WHERE SUBSTRING(v, 1, 1) = '#') AS a_bad, "
+               f"(SELECT {n}(*) FROM b WHERE SUBSTRING(v, 1, 1) = '#') AS b_bad" if c["norm"] == "GTIN" else ""))
 
 
 def joins(c: dict) -> str:
@@ -378,6 +395,7 @@ def judge(c: dict, k: dict) -> dict:
     share_ab = k["a_found"] / k["a_filled"] if k["a_filled"] else 0.0
     share_ba = k["b_found"] / k["b_filled"] if k["b_filled"] else 0.0
     joined = k["one_to_one"] + (k["many_to_one"] if c["rule"] in ("M0", "M2") else 0)
+    word = noun(c)
     share = share_ab if c["rule"] in ("M0", "M2") else max(share_ab, share_ba)
     if c["class"] == "review":
         offer = "review"
@@ -394,10 +412,14 @@ def judge(c: dict, k: dict) -> dict:
     if k["many_to_one"]:
         if c["rule"] in ("M0", "M2"):
             warn.append(f"{k['b_multi']} {c['to']['table']} {_pl('row', k['b_multi'])} {_v('is', k['b_multi'])} carried by more than one "
-                        f"{c['from']['table']} row: on Accept they become one customer")
+                        f"{c['from']['table']} row: on Accept they become one {word}")
         else:
             warn.append(f"{k['b_multi']} {c['to']['table']} {_pl('row', k['b_multi'])} {_v('shares', k['b_multi'])} an identifier with more "
                         f"than one {c['from']['table']} row: never joined")
+    for side, ref in (("a_bad", c["from"]), ("b_bad", c["to"])):        # XL1: a GTIN whose check digit is wrong
+        if k.get(side):
+            warn.append(f"{k[side]} {ref['table']} {_pl('value', k[side])} {_v('fails', k[side])} the GS1 check digit: "
+                        "a finding, never a match")
     return {**k, "share_ab": round(share_ab, 4), "share_ba": round(share_ba, 4), "share": round(share, 4),
             "joined": joined if offer == "accept" else 0, "would_join": joined, "only_a": k["a_rows"] - k["a_found"],
             "only_b": k["b_rows"] - k["b_found"], "offer": offer, "warnings": warn}
@@ -407,11 +429,11 @@ FIELDS = ("a_rows", "a_filled", "b_rows", "b_filled", "a_found", "b_found", "pai
           "one_to_many", "many_to_many", "a_multi", "b_multi")
 
 
-def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> dict:
+def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, concept: str = "customer") -> dict:
     """{sides, candidates (each with counts and its offer, or not_counted with the reason), queries}. Never raises: a
-    statement that fails leaves its candidate not counted, said."""
-    sd = sides(s)
-    cands = candidates(s, sd)
+    statement that fails leaves its candidate not counted, said. XL1: `concept` as in sides."""
+    sd = sides(s, concept)
+    cands = candidates(s, sd, concept)
     out, queries = [], 0
     for i, c in enumerate(cands):
         if i >= limit:
@@ -423,11 +445,11 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> di
         except Exception as e:
             out.append({**c, "not_counted": _why(e, s)})
             continue
-        k = {f: _int(row.get(f)) for f in FIELDS}
+        k = {f: _int(row.get(f)) for f in FIELDS + (("a_bad", "b_bad") if c["norm"] == "GTIN" else ())}
         out.append({**c, "counts": judge(c, k)})
     out = _one_way(out)
     return {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
-            "wording": WORDING}
+            "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
 
 
 def _one_way(out: list[dict]) -> list[dict]:
@@ -458,6 +480,12 @@ def _v(verb: str, n: int) -> str:
     if n == 1:
         return verb
     return "are" if verb == "is" else verb[:-1]
+
+
+def noun(r: dict | None, plural: bool = False) -> str:
+    """XL1: what a side, a candidate or a result is about: 'customer' (always, unless it names another concept)."""
+    w = str((r or {}).get("concept") or "customer")
+    return w + "s" if plural else w
 
 
 def _sys(r: dict) -> str:
@@ -498,11 +526,12 @@ def line(c: dict) -> str:
     k = c["counts"]
     fr, to = c["from"], c["to"]
     pct = round(100 * k["share"])
-    head = (f"{k['a_found']} of {k['a_filled']} {system_name(fr)} customers found in {system_name(to)}"
+    head = (f"{k['a_found']} of {k['a_filled']} {system_name(fr)} {noun(c, True)} found in {system_name(to)}"
             if c["rule"] != "M1" or k["share_ab"] >= k["share_ba"] else
-            f"{k['b_found']} of {k['b_filled']} {system_name(to)} customers found in {system_name(fr)}")
+            f"{k['b_found']} of {k['b_filled']} {system_name(to)} {noun(c, True)} found in {system_name(fr)}")
     tail = {"accept": "Accept is offered.", "finding": "A finding, not a link.", "review": "For your review."}[k["offer"]]
-    return f"{head} ({pct} %), {OUTCOME[c['rule']]}. {tail}"
+    how = "by GTIN" if c.get("identifier") == "GTIN" else OUTCOME[c["rule"]].replace("customer", noun(c))   # XL1
+    return f"{head} ({pct} %), {how}. {tail}"
 
 
 OUTCOME = {"M0": "by a stored customer number", "M1": "by an official identifier", "M2": "by customer number",
@@ -536,7 +565,8 @@ def card(c: dict) -> dict:
     """What the editor shows of one candidate (counts only, never a row value)."""
     base = {"id": c["id"], "rule": c["rule"], "rule_name": c["rule_name"], "class": c["class"], "norm": c["norm"],
             "from": dict(c["from"]), "to": dict(c["to"]), "why": c["why"],
-            **({"identifier": c["identifier"]} if c.get("identifier") else {})}
+            **({"identifier": c["identifier"]} if c.get("identifier") else {}),
+            **({"concept": c["concept"]} if c.get("concept") else {})}
     if c.get("not_counted"):
         return {**base, "offer": "not_counted", "not_counted": c["not_counted"], "line": f"{c['rule']}: not counted."}
     return {**base, "offer": c["counts"]["offer"], "counts": {k: v for k, v in c["counts"].items() if k != "warnings"},
@@ -549,7 +579,7 @@ def summary(result: dict) -> dict:
     offers = {o: sum(1 for c in cs if c["counts"]["offer"] == o) for o in ("accept", "finding", "review")}
     systems = len(result["sides"])
     return {"systems": systems, "counted": len(cs), "not_counted": len(result["candidates"]) - len(cs), **offers,
-            "line": (f"{systems} systems with customers. {offers['accept']} {_pl('link', offers['accept'])} to accept, "
+            "line": (f"{systems} systems with {noun(result, True)}. {offers['accept']} {_pl('link', offers['accept'])} to accept, "
                      f"{offers['finding']} {_pl('finding', offers['finding'])}, {offers['review']} for review.")}
 
 
@@ -595,14 +625,28 @@ def decide(matches: list[dict], decisions: list[dict]) -> list[dict]:
     return [by[m["id"]] for m in matches]
 
 
-def accepted(matches: list[dict]) -> list[dict]:
-    return [m for m in matches or [] if m.get("review") == "accepted" and m.get("offer") == "accept"]
+def accepted(matches: list[dict], concept: str = "customer") -> list[dict]:
+    """The accepted matches of one concept (XL1: a match without `concept` is a customer match, as every match was)."""
+    return [m for m in matches or [] if m.get("review") == "accepted" and m.get("offer") == "accept"
+            and str(m.get("concept") or "customer") == concept]
 
 
-def shared_entity(matches: list[dict], order: list[str] | None = None) -> dict | None:
+def _of(acc: list[dict]) -> str:
+    """XL1: the concept of accepted matches (one concept per call; 'customer' for a match without one)."""
+    return str((acc[0] if acc else {}).get("concept") or "customer")
+
+
+def _names(concept: str) -> tuple[str, str, str, str, str]:
+    """XL1: (entity, crosswalk, dimension, key, name column) of a concept: Customer, xref_customer, dim_customer,
+    customer_key, customer_name for the customer, as MLC2 named them."""
+    return concept.capitalize(), f"xref_{concept}", f"dim_{concept}", f"{concept}_key", f"{concept}_name"
+
+
+def shared_entity(matches: list[dict], order: list[str] | None = None, concept: str = "customer") -> dict | None:
     """The shared Customer, only once a link is accepted: which systems it spans (joined through accepted links). MLC2:
-    `order` (the plan's schemas) puts the systems in the schema order, the order survivorship follows."""
-    acc = accepted(matches)
+    `order` (the plan's schemas) puts the systems in the schema order, the order survivorship follows. XL1: `concept`
+    gives the shared Product or Supplier the same way, from that concept's accepted matches only."""
+    acc = accepted(matches, concept)
     if not acc:
         return None
     systems: list[str] = []
@@ -615,10 +659,11 @@ def shared_entity(matches: list[dict], order: list[str] | None = None) -> dict |
         seen = list(systems)
         systems.sort(key=lambda x: (rank.get(x.lower(), len(rank)), seen.index(x)))
     names = names_of(acc)
-    return {"entity": "Customer", "systems": systems, "names": {x: names.get(x, x) for x in systems},
+    ent, xref, dim, _k, _n = _names(concept)
+    return {"entity": ent, "systems": systems, "names": {x: names.get(x, x) for x in systems},
             "links": [m["id"] for m in acc],
-            "line": f"Customer across {and_list([names.get(x, x) for x in systems])}: {len(acc)} accepted {_pl('link', len(acc))}.",
-            "dimension": "gold.dim_customer", "crosswalk": "gold.xref_customer"}
+            "line": f"{ent} across {and_list([names.get(x, x) for x in systems])}: {len(acc)} accepted {_pl('link', len(acc))}.",
+            "dimension": f"gold.{dim}", "crosswalk": f"gold.{xref}"}
 
 
 # ------------------------------------------------------------------------------------------------ the conformed gold
@@ -651,7 +696,9 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
     from . import gold_keys as _gk
     if not acc:
         raise ValueError("no accepted link: nothing is combined")
-    sd = sides(s)
+    concept = _of(acc)
+    _e, xr, dm, ck, cn = _names(concept)
+    sd = sides(s, concept)
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     q = d.quote
     g = lambda n: f"{q(gold)}.{q(n)}"
@@ -666,7 +713,7 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
         name = f"{nm[0]}.{q(nm[1])}" if nm else "NULL"
         nodes.append(f"SELECT {_node(x, _keytext('t', side['key'], d))} AS id, {_lit(x)} AS source_system, "
                      f"{_lit(side['table'])} AS source_table, {_keytext('t', side['key'], d)} AS source_key, "
-                     f"{_text(name, d)} AS customer_name FROM {frm}")
+                     f"{_text(name, d)} AS {cn} FROM {frm}")
     edges, ctes = [], []
     for i, m in enumerate(acc):
         a, b = sd[m["from"]["schema"]], sd[m["to"]["schema"]]
@@ -684,24 +731,24 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
         lab.append(f"l{i + 1} AS (SELECT s.x AS id, MIN(m.lbl) AS lbl FROM s JOIN l{i} AS m ON m.id = s.y "
                    f"GROUP BY s.x)")
     k = iterations
-    xref = (f"CREATE OR REPLACE TABLE {g('xref_customer')} AS\n"
+    xref = (f"CREATE OR REPLACE TABLE {g(xr)} AS\n"
             f"WITH n AS ({' UNION ALL '.join(nodes)}),\n" + ",\n".join(ctes) + ",\n"
             f"e0 AS ({' UNION ALL '.join(edges)}),\n"
             f"e AS (SELECT x, y FROM e0 UNION SELECT y AS x, x AS y FROM e0),\n" + ",\n".join(lab) + "\n"
-            f"SELECT DENSE_RANK() OVER (ORDER BY l.lbl) AS customer_key, n.source_system, n.source_table, n.source_key, "
-            f"n.customer_name, CASE WHEN ex.x IS NULL THEN FALSE ELSE TRUE END AS linked, "
+            f"SELECT DENSE_RANK() OVER (ORDER BY l.lbl) AS {ck}, n.source_system, n.source_table, n.source_key, "
+            f"n.{cn}, CASE WHEN ex.x IS NULL THEN FALSE ELSE TRUE END AS linked, "
             f"CASE WHEN l.lbl = l2.lbl THEN TRUE ELSE FALSE END AS settled\n"
             f"FROM n JOIN l{k} AS l ON l.id = n.id JOIN l{k + 1} AS l2 ON l2.id = n.id "
             f"LEFT JOIN (SELECT DISTINCT x FROM e) AS ex ON ex.x = n.id")
     pick = " ".join(f"WHEN MAX(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) = 1 THEN {_lit(x)}" for x in order)
     name = " ".join(f"WHEN MAX(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) = 1 THEN "
-                    f"MIN(CASE WHEN source_system = {_lit(x)} THEN customer_name END)" for x in order)
+                    f"MIN(CASE WHEN source_system = {_lit(x)} THEN {cn} END)" for x in order)
     per = ", ".join(f"SUM(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) AS {q(x + '_rows')}" for x in order)
-    dim = (f"CREATE OR REPLACE TABLE {g('dim_customer')} AS\n"
-           f"SELECT customer_key, CASE {pick} END AS source_system, CASE {name} END AS customer_name, "
+    dim = (f"CREATE OR REPLACE TABLE {g(dm)} AS\n"
+           f"SELECT {ck}, CASE {pick} END AS source_system, CASE {name} END AS {cn}, "
            f"{d.count}(DISTINCT source_system) AS systems, {per}\n"
-           f"FROM {g('xref_customer')} GROUP BY customer_key")
-    out = {"xref_customer": xref, "dim_customer": dim}
+           f"FROM {g(xr)} GROUP BY {ck}")
+    out = {xr: xref, dm: dim}
     for name, f in facts_of(acc, s, sd).items():
         if f["kind"] == "header":
             fk = _keytext("f", f["cols"], d)
@@ -727,7 +774,7 @@ def facts_of(acc: list[dict], s: Schema, sd: dict[str, dict] | None = None) -> d
     """MLC2: {gold table: what it re-keys} for the systems the accepted links join, in the schema order: each order
     header (`fact_<schema>_<header>`, kind header: its customer columns point at the master) and each order line
     (`fact_<schema>_<line>`, kind line: its columns point at a header, and it takes that header's customer_key)."""
-    sd = sd if sd is not None else sides(s)
+    sd = sd if sd is not None else sides(s, _of(acc))
     joined = {x for m in acc for x in (m["from"]["schema"], m["to"]["schema"])}
     out: dict[str, dict] = {}
     for x, side in sd.items():
@@ -751,12 +798,12 @@ SURVIVORSHIP = "first system in schema order"
 
 def survivorship(acc: list[dict], s: Schema) -> dict:
     """MLC2: the rule that picks the shared customer's name and source_system, named, with the order it follows."""
-    sd = sides(s)
+    sd = sides(s, _of(acc))
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     names = [sd[x]["system_name"] for x in order]
     return {"rule": SURVIVORSHIP, "order": order,
             "line": (f"Survivorship: {SURVIVORSHIP}. The name and source_system come from the first of "
-                     f"{and_list(names)} that has a row for the customer.")}
+                     f"{and_list(names)} that has a row for the {_of(acc)}.")}
 
 
 def never_joined(acc: list[dict]) -> list[str]:
@@ -766,12 +813,13 @@ def never_joined(acc: list[dict]) -> list[str]:
     for m in acc:
         k = m.get("counts") or {}
         a, b = system_name(m["from"]), system_name(m["to"])
+        w = noun(m)
         if k.get("a_multi"):
-            out.append(f"{k['a_multi']} {a} {_pl('customer', k['a_multi'])} {'matches' if k['a_multi'] == 1 else 'match'} more than one "
-                       f"{b} customer: never joined.")
+            out.append(f"{k['a_multi']} {a} {_pl(w, k['a_multi'])} {'matches' if k['a_multi'] == 1 else 'match'} more than one "
+                       f"{b} {w}: never joined.")
         if m.get("rule") == "M1" and k.get("b_multi"):
-            out.append(f"{k['b_multi']} {b} {_pl('customer', k['b_multi'])} {'matches' if k['b_multi'] == 1 else 'match'} more than one "
-                       f"{a} customer: never joined.")
+            out.append(f"{k['b_multi']} {b} {_pl(w, k['b_multi'])} {'matches' if k['b_multi'] == 1 else 'match'} more than one "
+                       f"{a} {w}: never joined.")
     return out
 
 
@@ -782,12 +830,14 @@ def checks(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRIC
     q = d.quote
     g = lambda n: f"{q(gold)}.{q(n)}"
     n = d.count
-    out = [["a source customer has more than one customer_key",
-            f"SELECT {n}(*) AS broken FROM (SELECT source_system, source_key FROM {g('xref_customer')} "
-            f"GROUP BY source_system, source_key HAVING {n}(DISTINCT customer_key) > 1) AS z"],
-           ["a customer_key is more than one row of dim_customer",
-            f"SELECT {n}(*) - {n}(DISTINCT customer_key) AS broken FROM {g('dim_customer')}"],
-           ["a customer_key did not settle", f"SELECT {n}(*) AS broken FROM {g('xref_customer')} WHERE "
+    c = _of(acc)
+    _e, xr, dm, ck, _n = _names(c)
+    out = [[f"a source {c} has more than one {ck}",
+            f"SELECT {n}(*) AS broken FROM (SELECT source_system, source_key FROM {g(xr)} "
+            f"GROUP BY source_system, source_key HAVING {n}(DISTINCT {ck}) > 1) AS z"],
+           [f"a {ck} is more than one row of {dm}",
+            f"SELECT {n}(*) - {n}(DISTINCT {ck}) AS broken FROM {g(dm)}"],
+           [f"a {ck} did not settle", f"SELECT {n}(*) AS broken FROM {g(xr)} WHERE "
                                              + ("NOT settled" if d.name == "databricks" else "settled = 0")]]
     for name, f in facts_of(acc, s).items():
         out.append([f"{name} has another number of rows than {f['table']}",
@@ -806,14 +856,18 @@ def build_spec(acc: list[dict], s: Schema, gold: str = "gold", combined: dict | 
     sql = gold_sql(acc, s, gold, combined=combined)
     f = facts_of(acc, s)
     keyed = {flat(v["table"]): _gk.of(combined, v["table"]) for v in f.values() if _gk.of(combined, v["table"])}
-    sd = sides(s)
+    concept = _of(acc)
+    sd = sides(s, concept)
     masters = [sd[x]["table"] for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
+    dm = _names(concept)[2]
+    se = shared_entity(acc, list(sd), concept) or {}
     return {"statements": [[k, v] for k, v in sql.items()], "checks": checks(acc, s, gold), "gold_schema": gold,
             "tables": list(sql), "facts": {k: {kk: vv for kk, vv in v.items()} for k, v in f.items()},
-            "replaces": {**{flat(v["table"]): k for k, v in f.items()}, **{flat(t): "dim_customer" for t in masters}},
-            "links": [m["id"] for m in acc], "systems": (shared_entity(acc, list(sd)) or {}).get("systems", []),
-            "names": (shared_entity(acc, list(sd)) or {}).get("names", {}), "survivorship": survivorship(acc, s),
-            "never_joined": never_joined(acc), **({"combined": keyed} if keyed else {})}
+            "replaces": {**{flat(v["table"]): k for k, v in f.items()}, **{flat(t): dm for t in masters}},
+            "links": [m["id"] for m in acc], "systems": se.get("systems", []),
+            "names": se.get("names", {}), "survivorship": survivorship(acc, s),
+            "never_joined": never_joined(acc), **({"combined": keyed} if keyed else {}),
+            **({"concept": concept} if concept != "customer" else {})}
 
 
 DIM_COLUMNS = (("customer_key", "bigint"), ("source_system", "nvarchar"), ("customer_name", "nvarchar"), ("systems", "bigint"))
@@ -824,9 +878,13 @@ def conformed_tables(acc: list[dict], s: Schema, combined: dict | None = None) -
     (key customer_key; one row count per system) and each re-keyed order table (customer_key, then its source columns).
     M3KEY1: with `combined` (build_spec's "combined"), then the combined key columns gold_sql adds to it (text)."""
     from . import gold_keys as _gk
-    sd = sides(s)
+    concept = _of(acc)
+    _e, _x, dm, ck, cn = _names(concept)
+    sd = sides(s, concept)
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
-    out = {"dim_customer": ([*DIM_COLUMNS, *((f"{x}_rows", "bigint") for x in order)], ["customer_key"])}
+    cols = DIM_COLUMNS if concept == "customer" else ((ck, "bigint"), ("source_system", "nvarchar"), (cn, "nvarchar"),
+                                                       ("systems", "bigint"))
+    out = {dm: ([*cols, *((f"{x}_rows", "bigint") for x in order)], [ck])}
     for name, f in facts_of(acc, s, sd).items():
         t = s[f["table"]]
         out[name] = ([("customer_key", "bigint"), *((c.name, c.data_type) for c in t.columns if c.name.lower() != "customer_key"),
@@ -838,9 +896,10 @@ def model_tables(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
     """The model over the conformed gold, as names: dim_customer (key customer_key, with source_system) and each
     re-keyed order table (headers and lines) related to it only, never to another order table."""
     facts = [n for n in facts_of(acc, s)]
-    return {"dimension": {"table": f"{gold}.dim_customer", "key": "customer_key",
-                          "columns": ["customer_key", "source_system", "customer_name", "systems"]},
-            "facts": [{"table": f"{gold}.{n}", "relationship": f"{n}.customer_key -> dim_customer.customer_key"}
+    _e, _x, dm, ck, cn = _names(_of(acc))
+    return {"dimension": {"table": f"{gold}.{dm}", "key": ck,
+                          "columns": [ck, "source_system", cn, "systems"]},
+            "facts": [{"table": f"{gold}.{n}", "relationship": f"{n}.{ck} -> {dm}.{ck}"}
                       for n in facts],
             "fact_to_fact": []}
 
@@ -848,23 +907,27 @@ def model_tables(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
 def ontology_entity(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
     """The shared entity type for the ontology: Customer bound to gold.dim_customer, keyed on customer_key, with the
     systems and the accepted links it rests on, and each order table bound to its re-keyed gold table."""
-    se = shared_entity(acc, list(sides(s))) or {}
-    return {"name": "Customer", "binding": f"{gold}.dim_customer", "key": "customer_key",
-            "properties": ["customer_key", "source_system", "customer_name", "systems"],
+    concept = _of(acc)
+    se = shared_entity(acc, list(sides(s, concept)), concept) or {}
+    ent, _x, dm, ck, cn = _names(concept)
+    return {"name": ent, "binding": f"{gold}.{dm}", "key": ck,
+            "properties": [ck, "source_system", cn, "systems"],
             "sources": se.get("systems", []), "names": se.get("names", {}), "links": se.get("links", []),
             "orders": [f"{gold}.{n}" for n, f in facts_of(acc, s).items() if f["kind"] == "header"]}
 
 
-def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict | None = None) -> dict:
+def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict | None = None,
+            concept: str = "customer") -> dict:
     """What the build's dry run says about the shared customer: nothing without an accepted link; with one, the gold it
     would build (names and SQL), the model's tables and the ontology's entity type, all from the accepted links only,
-    the survivorship rule by name and the rows that match several rows and so are never joined."""
-    acc = accepted(matches)
+    the survivorship rule by name and the rows that match several rows and so are never joined. XL1: `concept` gives
+    the shared product or supplier from that concept's matches only."""
+    acc = accepted(matches, concept)
     if not acc:
-        found = sum(1 for m in matches or [] if m.get("offer") == "accept")
+        found = sum(1 for m in matches or [] if m.get("offer") == "accept" and str(m.get("concept") or "customer") == concept)
         return {"shared": None, "line": ("Each system is built apart: no link between them is accepted"
                                          + (f" ({found} can be accepted in Decide)." if found else "."))}
-    se = shared_entity(acc, list(sides(s)))
+    se = shared_entity(acc, list(sides(s, concept)), concept)
     sql = gold_sql(acc, s, gold, combined=combined)                     # M3KEY1: as build_spec, with the same columns
     facts = facts_of(acc, s)
     heads = sum(1 for f in facts.values() if f["kind"] == "header")
@@ -873,8 +936,11 @@ def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict |
     return {"shared": se, "builds": [f"{gold}.{n}" for n in sql], "gold_sql": sql,
             "model": model_tables(acc, s, gold), "ontology": ontology_entity(acc, s, gold),
             "survivorship": survivorship(acc, s), "never_joined": never_joined(acc), "checks": [c[0] for c in checks(acc, s, gold)],
-            "line": (f"1 shared Customer across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
-                     f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)} re-keyed to it.")}
+            "line": (f"1 shared {se['entity']} across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
+                     f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)} re-keyed to it."
+                     if concept == "customer" else
+                     f"1 shared {se['entity']} across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
+                     f"gold.xref_{concept} and gold.dim_{concept}, no fact re-keyed.")}
 
 
 # ------------------------------------------------------------------------------------------------ MLC2: read back
@@ -897,7 +963,9 @@ def readback(acc: list[dict], s: Schema, execute, gold: str = "gold", d: Dialect
     """MLC2, for verify_build: the built shared customer read back on the SQL endpoint (counts only, never a row value)
     and compared with the dry run: every table the dry run builds is there, each master's rows are in the crosswalk
     once, and every check of the notebook counts 0. {state: verified | differs | not_checked, differences, counts}."""
-    sd = sides(s)
+    concept = _of(acc)
+    xr = _names(concept)[1]
+    sd = sides(s, concept)
     q = d.quote
     g = lambda n: f"{q(gold)}.{q(n)}"
     diffs, counts = [], {}
@@ -907,14 +975,14 @@ def readback(acc: list[dict], s: Schema, execute, gold: str = "gold", d: Dialect
             counts[name] = int(row.get("n") or 0)
     except Exception as e:                                              # noqa: BLE001 - said, nothing else compared
         return {"state": "not_checked", "differences": [], "counts": counts,
-                "why": f"the shared customer's gold tables could not be read ({_why(e)}); run the pipeline once"}
+                "why": f"the shared {concept}'s gold tables could not be read ({_why(e)}); run the pipeline once"}
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     for x in order:
         want = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {d.table('+', sd[x]['table'])}")), {}).get("n") or 0)
-        got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g('xref_customer')} WHERE source_system = {_lit(x)}")), {}).get("n") or 0)
-        counts[f"xref_customer.{x}"] = got
+        got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g(xr)} WHERE source_system = {_lit(x)}")), {}).get("n") or 0)
+        counts[f"{xr}.{x}"] = got
         if got != want:
-            diffs.append(f"xref_customer has {got} {sd[x]['system_name']} rows; {sd[x]['table']} has {want}")
+            diffs.append(f"{xr} has {got} {sd[x]['system_name']} rows; {sd[x]['table']} has {want}")
     for label, sql in checks(acc, s, gold, d):
         n = int(next(iter(execute(sql)), {}).get("broken") or 0)
         if n:
