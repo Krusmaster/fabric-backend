@@ -1038,4 +1038,8 @@ INTENT2 (26 December 2026, docs only): the docs page "Intent-driven design" has 
 
 APPGAP1 PR 1 (27 December 2026, tested locally only; not tried live): the studio view's map on the sample shop and the stage marked Now, with `KRUSGRAPH_STUDIO_VIEW` and `KRUSGRAPH_STUDIO_SPLIT` on, in Chromium against test doubles (`tests/test_appgap1_sample_map.py`). The sample reads no Fabric, so nothing is to be run there. Not confirmed on krusgraph.com behind the sign-in: that the map beside the chat follows the sample's Check, Decide and dry run there, and that "Use my own Fabric" empties it; both switches are off in production.
 
+APPGAP1 PR 2 (27 December 2026, tested locally only; not tried live): the drawn map of tables and links in the studio view, in Chromium against test doubles and the sample shop (`tests/test_appgap1_sample_map.py`). It draws from the state the server already answers and calls nothing. Not confirmed on krusgraph.com behind the sign-in, and not looked at on a real schema with many tables (only the sample's 7 and the tests' SAP demo).
+
+APPGAP1 PR 3 (27 December 2026, tested locally only; not tried live): Decide's answers brought into view in the chat column, and the view's tabs sticky below 1100 px, in Chromium at 1280, 1440 and 390 px against test doubles (`tests/test_appgap1_sample_map.py`). Nothing is called in Fabric. Not confirmed on krusgraph.com behind the sign-in or on a real phone (iOS Safari's sticky headers were not tried).
+
 COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabric data agent that the example "How many order items are there per customer?" (order_items -> orders -> customers, no addresses join) is Valid on the SQL analytics endpoint after create_data_agent writes it.
