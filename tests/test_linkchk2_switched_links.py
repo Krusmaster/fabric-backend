@@ -94,7 +94,7 @@ def test_a_sign_in_redirect_counts_as_an_answer_and_is_not_followed():
 # ------------------------------------------------------------------ /app, signed in --------------------------------
 
 APP_SWITCHES = (guided_studio.ENV, guided_studio.SPLIT_ENV, guided_agent.ENV, guided_audit.ENV, guided_handoff.ENV,
-                build_all.ENV, sweep_readers.FLAG)
+                build_all.ENV, sweep_readers.FLAG, outside_fabric.ENV)
 
 
 @pytest.fixture(scope="module")

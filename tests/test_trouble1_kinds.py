@@ -62,6 +62,7 @@ EXCLUDED = {
     "guided_cleanup.py": _WORKLOAD,
     "guided_handoff.py": _APP,
     "guided_lakehouses.py": _APP,
+    "guided_outside.py": _APP,
     "guided_studio.py": "tools use only saw_review, which builds no error answer; the rest is /app's studio view",
     "invoice_entitlements.py": "tools use only revoked, decide and allows; its error answers are the admin route's (handle)",
     "keep_fresh.py": "tools use only propose and direct_lake_rows; schedule, pause, remove and refresh run from the "

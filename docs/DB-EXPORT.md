@@ -370,6 +370,13 @@ the tools listing has the same sha256 as with it off (85 747 characters of read-
 both on, the only change is the two values added to `source_system`'s enum (46 characters in the read-only listing).
 `tests/test_dbexp1_db_export.py` checks both in fresh processes.
 
+With `KRUSGRAPH_OUTSIDE_FABRIC=1` as well (round DBSTART1), the start tool and `/app` lead a person through these steps
+([NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md#where-to-begin)). The start tool answers `step` `outside`, `outside:<system>` and
+`outside:<system>:export`, `plan`, `count`, `local`, `land` or `compare`. While `KRUSGRAPH_DB_EXPORT` and
+`KRUSGRAPH_MIGRATION_TOOLS` are not both on, the steps that need them are not offered. On `/app`, `POST /app/api/outside` takes
+the export's text, plans it in the request and keeps nothing; the log line has the action, the system and the outcome, no name
+from the file.
+
 ## 7. The demo: the synthetic SQL Server export
 
 `python -m fabric_backend.migrate.dbexport sqlserver` (switch on) plans `tests/fixtures/dbexp1/sqlserver.json`, an
