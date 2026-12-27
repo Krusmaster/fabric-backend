@@ -2,8 +2,9 @@
    is on (guided_studio.page_parts). It draws the studio state that POST /app/api/studio answers and computes nothing:
    every state, word, count and next step is a field of that JSON. The list is the page; on a wide screen CSS lays the
    same list out as a map. Names come from a customer's schema, so everything is set as text, never as markup.
-   Every button here reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. The next steps are
-   shown as words (VL4d makes them buttons). Without this script, or when the state cannot be read, the chat is as before.
+   Every button here reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. A stage's next step is
+   a button that goes to it in the chat (APPGAP4, VL4d) and takes no step itself. Without this script, or when the state
+   cannot be read, the chat is as before.
    VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on as well (data-split="1"), from 1100 px wide the
    chat sits on the left and the map on the right, both shown; the map is read again after every step the chat takes
    (a new entry in the chat's log), and "What was counted" shows the keys and links that hold or fail with the rule that
@@ -463,7 +464,7 @@
     return box;
   }
 
-  // ---- VL4f: lineage is read in the view itself (read-only); every other next step stays in the chat (VL4d)
+  // ---- VL4f: lineage is read in the view itself (read-only); every other next step is taken in the chat (VL4d)
   function readLineage(b) {
     b.disabled = true;
     live.textContent = 'Reading lineage.';
@@ -482,6 +483,62 @@
       note.textContent = 'Lineage could not be read.';
       note.hidden = false;
     });
+  }
+
+  // ---- APPGAP4 (d12, VL4d): a stage's next step as a button that goes to it in the chat. It never takes the step and
+  // sends nothing: Decide opens the waiting card's answers in the chat (the first one focused), every other step brings
+  // the chat's own buttons into view with the one for that step focused, found by its words (a fixed list per action of
+  // the state's closed list); where the chat does not offer that step now, the first of its buttons is focused and a
+  // polite line says so. /app has no message box, so no button fills one. A step that writes (Create, Update in place,
+  // a refresh or a pipeline run) still goes through the chat's dry run and its confirm dialog: the map only points there.
+  var GO_WORDS = { choose_data: /workspace|sample|source|schema|fabric/i, check: /check|count/i, recheck: /check|count/i,
+                   decide: /decide/i, dry_run: /dry run/i, choose_update: /in place|new name/i, create: /^create\b/i,
+                   verify: /read back/i, update_in_place: /in place/i, refresh_model: /refresh/i, run_pipeline: /pipeline/i };
+  var goLive = el('p', 'visually-hidden');
+  goLive.setAttribute('aria-live', 'polite');
+  goLive.id = 'studio-go-live';
+  wrap.appendChild(goLive);
+  function chipWords(b) { var sp = b.querySelector('span:not(.app-icon)'); return ((sp || b).textContent || '').trim(); }
+  function chatPlace(next) {
+    var log = document.getElementById('app-log');
+    if (next.action === 'decide') {
+      var dec = log && log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');
+      var ans = dec && dec.querySelector('button:not([disabled])');
+      if (ans) return { box: dec, first: ans, hit: true, said: 'The Decide answers are in the chat. Nothing is sent until you press one.' };
+    }
+    var inp = document.getElementById('app-input');
+    if (!inp) return null;
+    if (inp.getAttribute('aria-busy') === 'true') return { box: inp, first: null, hit: false, said: 'The chat is still answering; its buttons come when it is done.' };
+    var chips = [].slice.call(inp.querySelectorAll('button:not([disabled])'));
+    var re = GO_WORDS[next.action];
+    var hit = re ? chips.filter(function (c) { return re.test(chipWords(c)); })[0] : null;
+    var first = hit || inp.querySelector('.app-chip.primary:not([disabled])') || chips[0] || null;
+    return { box: inp, first: first, hit: !!hit,
+             said: hit ? 'In the chat: ' + chipWords(hit) + '. Nothing is sent until you press it.'
+                       : 'The chat does not offer ' + next.label + ' now. Its buttons for the step it is on are shown.' };
+  }
+  function goChat(next) {
+    var at = chatPlace(next);
+    if (AG) AG.tab(false);
+    view(false);                                          // below the split: the chat; in the split both stay shown
+    if (!at) return;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    at.box.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    if (at.first && at.first.focus) at.first.focus({ preventScroll: true });
+    goLive.textContent = '';
+    goLive.textContent = at.said;
+  }
+  function goButton(next) {
+    var p = el('p', 'studio-next studio-go-p');
+    var decide = next.action === 'decide';
+    var b = el('button', 'btn ghost small studio-go', decide ? 'Open the Decide answers' : 'Go to the chat: ' + next.label);
+    b.type = 'button';
+    b.setAttribute('data-action', next.action);
+    var tip = el('span', 'muted tiny studio-go-note',
+      next.writes ? ' Takes you to the chat\u2019s button. It writes only after the dry run and your confirm there.'
+                  : ' Takes you to the chat\u2019s ' + (decide ? 'answers' : 'button') + '; nothing happens until you press ' + (decide ? 'one' : 'it') + ' there.');
+    b.addEventListener('click', function () { goChat(next); });
+    return add(p, el('span', null, 'Next step: ' + (decide ? next.label + '. ' : '')), b, tip);
   }
 
   // APFEAT1: the mascot that owns each stage (the same mapping as studio.css's accents); anything else is Onto's
@@ -524,7 +581,8 @@
       rb.type = 'button';
       rb.addEventListener('click', function () { readLineage(rb); });
       add(li, add(el('p', 'studio-next'), rb, el('span', 'muted tiny', ' Reads table and item names with your sign-in; writes nothing.')));
-    } else if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
+    } else if (s.next && GO_WORDS[s.next.action]) add(li, goButton(s.next));
+    else if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
     else if (s.why) add(li, el('p', 'studio-next muted', s.why));
     var ev = el('div', 'studio-ev');
     ev.id = evId;

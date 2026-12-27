@@ -69,8 +69,8 @@ chat stays the default view; the map is a second view of the same session, besid
   built, with a link to it in Fabric; what was read back; the lineage when it was read. From 900 px wide the same list
   is laid out as a map; **As list** keeps the list on a wide screen (remembered in this browser only).
 - **Read-only.** Every button on the map reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. A
-  stage's next step is shown as words ("Next step, in the chat: Count again"); the steps themselves stay in the chat.
-  The map has no buttons that write. (Since round APPGAP1 a drawing of the tables and links sits above the counts; see
+  stage's next step is a button that goes to the chat's own button for it (since round APPGAP4, see "The next-step
+  buttons" below); the steps themselves stay in the chat. The map has no buttons that write. (Since round APPGAP1 a drawing of the tables and links sits above the counts; see
   "The drawn map" below.)
 - **Accessible.** Each stage is announced with its number, name, state in words and counts; the marks are hidden from
   screen readers; Enter or Space opens a stage, Escape closes it and returns focus; one polite live region says what
@@ -82,7 +82,29 @@ chat stays the default view; the map is a second view of the same session, besid
 - **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
   before, with one sentence saying so.
 
-Not in the view: the next-step buttons (round VL4d, planned, no date).
+## The next-step buttons (built, experimental, off by default)
+
+Round APPGAP4 (VL4d), 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on. A stage's next step, from the studio
+state's closed list, is a button on the map that goes to the chat. It never takes the step itself and sends nothing to
+the server: it shows the chat (below 1100 px the Chat view; in the split both stay shown), brings the chat's buttons into
+view and moves the focus there. The person's own press in the chat takes the step.
+
+| Next step | The map's button | Where the focus goes |
+| --- | --- | --- |
+| Decide | Open the Decide answers | The waiting card's first answer in the chat; before the card is open, the chat's "Next: Decide" |
+| Every other step but Read lineage (Count again, Run the dry run, Create, Read back, Update the build in place, ...) | Go to the chat: the step | The chat's own button for that step, found by its words; where the chat does not offer that step now, its first button, and a polite line says so |
+| Read lineage | Read lineage (VL4f, unchanged) | Read in the view, read-only |
+
+- **Writes stay where they were.** A step that writes (Create, Update the build in place, a refresh, a pipeline run) is
+  only pointed at: its note says it writes only after the dry run and your confirm in the chat. Create's dry run and
+  its confirm dialog are the chat's, unchanged.
+- **No message is filled in.** /app has no message box (its chat is buttons, with a box only for a typed name), so no
+  button writes a suggested message.
+- **Keyboard and screen readers.** Each button is a real button of at least 44 px, reached with Tab after its stage, with
+  the view's focus ring; Enter or Space presses it. A polite live region outside the map says where the focus went and
+  that nothing is sent until the chat's button is pressed. Checked in Chromium with axe-core at 1280 px light, 1440 px
+  dark and 390 px dark (`tests/test_appgap4_map_buttons.py`). Not tried with a screen reader by a person, and not on
+  krusgraph.com.
 
 ## The sample shop and the stage marked Now (built, experimental, off by default)
 
