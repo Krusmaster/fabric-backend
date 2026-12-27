@@ -135,7 +135,8 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
     export = check_export(export)
     if str(target or "lakehouse").lower() not in ("lakehouse", "warehouse"):
         raise _bad("target: lakehouse or warehouse")
-    out = _plan(export, source_system, source_schema, target=target or "lakehouse")
+    from .migrate import declared
+    out = _plan(export, source_system, source_schema, target=target or "lakehouse", not_landed=declared.HOSTED_NOT_LANDED)
     r = out["report"]
     full = pick_detail(detail) == "full"
     objects = [{k: v for k, v in o.items() if k in ("object", "kind", "flags", "target", "landing", "columns", "column_findings", "sql")}
@@ -166,6 +167,8 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
         "docs": r["docs"] if full else sorted(r["docs"]),
         "note": NOT_PROVEN,
     }
+    if "declared_status" in r:                                  # MIGKEYS1 (KRUSGRAPH_MIGRATION_KEYS): nothing counted here
+        answer["declared_status"] = r["declared_status"]
     return answer
 
 
@@ -198,6 +201,8 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
         "note": NOT_PROVEN,
         "values": "no row value was read into this answer: only counts and sums, on both sides",
     })
+    if "declared_status" in r:                                  # MIGKEYS1 (KRUSGRAPH_MIGRATION_KEYS): declared, then counted
+        answer["declared_status"] = r["declared_status"]
     if full:
         answer["report_markdown"] = r.get("report_markdown")
         answer["fabric_sql"] = r["after_landing"]["fabric_sql"]
