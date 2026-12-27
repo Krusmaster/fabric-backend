@@ -223,7 +223,7 @@ def cmd_migrate(a) -> int:
         if a.source not in _db_engines_of():
             print("fabric-backend: --counts and --count-sql are for --source sqlserver or postgres", file=sys.stderr)
             return 2
-        more = {"counts": Path(a.counts) if a.counts else None, "count_options": {
+        more = {"counts": [Path(x) for x in a.counts] if a.counts else None, "count_options": {
             "skip": a.count_skip or [], "max_rows": a.count_max_rows or None, "skip_enforced": a.count_skip_enforced}}
     out = migrate.plan_migration(a.export, a.source, a.schema, a.target, fabric_schema=fab,
                                  before=compare.read_results(a.before) if a.before else None,
@@ -299,9 +299,10 @@ def _count_before_move(c: dict, a) -> None:
         print(f"wrote {d / s['file']}: {len(s['parts'])} part(s); it reads the tables, so let the database's administrator read it first")
         print(f"  run: {s['run']}")
         for x in s["apart"]:
-            f = d / s["file"].replace(".sql", f"-{x['part']}.sql")
+            f = d / x["file"]
             f.write_text(x["sql"] + "\n", encoding="utf-8")
             print(f"wrote {f}: apart, because it {x['cost']}")
+            print(f"  run: {x['run']}   then give both results: --counts FILE --counts FILE")
         for x in s["left_out"]:
             print(f"  left out: {x['of']}: {x['why']}")
 
@@ -536,7 +537,8 @@ def main(argv: list[str] | None = None) -> int:
     if _db_export_on():                                             # DBPATH1: count in the source before the move
         from .migrate.dbcount import LARGE as _large
         s.add_argument("--count-sql", help="sqlserver or postgres: write the counting script, in parts, to this folder")
-        s.add_argument("--counts", help="the counting script's saved result: says per key and link holds, broken or not counted")
+        s.add_argument("--counts", action="append", help="the counting script's saved result: says per key and link holds, broken or not counted "
+                                                       "(repeatable: large parts give a result of their own)")
         s.add_argument("--count-skip", action="append", metavar="TABLE", help="leave this table out of the counting script (repeatable)")
         s.add_argument("--count-max-rows", type=int, default=_large, metavar="N",
                        help="write parts that read a table over N estimated rows to files of their own (default %(default)s; 0: none)")

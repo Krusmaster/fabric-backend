@@ -105,7 +105,7 @@ def check_before(before) -> dict:
     if before is None or before == "" or before == {}:
         raise _bad("before: give the result of the source's counting query (migration_plan's source_sql) as CSV text "
                    "with the columns metric,value")
-    if isinstance(before, str) and "krusgraph-count-1|" in before[:4096]:   # DBPATH1's result has no totals to compare
+    if isinstance(before, str) and "krusgraph-count-" in before[:4096]:   # DBPATH1's result has no totals to compare
         raise _bad("before: this is the counting result from before the move; the comparison also needs the totals. Run "
                    "migration_plan's source_sql and give its result (columns metric,value)")
     if _size(before) > MAX_BEFORE_BYTES:
