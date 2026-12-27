@@ -1,8 +1,8 @@
-# Check digits for identifiers (round IDCHK1, 27 December 2026)
+# Check digits for identifiers (rounds IDCHK1 and IDCHK2, 27 December 2026)
 
 Behind the operator switch `KRUSGRAPH_ID_CHECKS` (off by default; with it off every answer is byte for byte as
 before). Code: `fabric_backend/id_checks.py` (pure functions, no I/O), used by `fabric_backend/cross_match.py`
-under rule M1. Tests: `tests/test_idchk1_id_checks.py`. Not yet tried live.
+under rule M1. Tests: `tests/test_idchk1_id_checks.py` and `tests/test_idchk2_isin_bic_giro.py`. Not yet tried live.
 
 ## What changes with the switch on
 
@@ -15,6 +15,11 @@ under rule M1. Tests: `tests/test_idchk1_id_checks.py`. Not yet tried live.
   suppliers.
 - **An IBAN is never a key on its own.** Its candidate is "same bank account", for review only: a payment service or a
   factoring company can hold one account for many companies. Accept is refused for it, as for a name or a web domain.
+- **IDCHK2: a supplier's bankgiro or plusgiro number is an identifier** (column names `BANKGIRO`, `BG`, `BGNR`,
+  `PLUSGIRO`, `PG`, `PGNR`, `POSTGIRO`, ...; a two-letter name only as the whole name), for suppliers only, with the
+  concept masters (`KRUSGRAPH_CONCEPT_MASTERS`) on. Like an IBAN it is a payment account, so its candidate ("same
+  bankgiro number", "same plusgiro number") is for review only and Accept is refused. Its check digit is checked
+  first: a value that fails is a finding and never pairs. A customer's column of that name is not read.
 - **One M1 candidate per identifier** that both masters have (with the switch off, only the first is counted).
 - A check digit that holds says the number is well formed. It does not say that the number exists or belongs to the
   company: only a register can say that.
@@ -35,6 +40,32 @@ snippets (grade O, second hand) and is also tested on public example numbers fro
 | IBAN | country letters, two digits, letters and digits to the country's length (15 to 34 for a country not in the list) | the first four characters moved to the end, letters as 10 to 35, mod 97 is 1 (ISO 13616) | Wikipedia, "International Bank Account Number", in search snippets (O, 27 Dec 2026); lengths: SWIFT's IBAN Registry release 101 as the python-stdnum package lists it (`iban.dat`, O, 27 Dec 2026) | the registry's example IBANs for SE, DE, GB, NO, FI and DK |
 | GLN | 13 digits | the GS1 check digit, the same as for a GTIN-13 (round XL1's `gtin_steps`) | Wikipedia, "Global Location Number" and "Check digit", in search snippets (O, 27 Dec 2026) | 6291041500213 |
 
+### Added in IDCHK2
+
+The pages of bankgirot.se, iso.org, swift.com, wikipedia.org, docs.infor.com and sources.debian.org were refused by this
+session's network on 27 December 2026 (the host did not resolve). Each method was therefore read in search snippets
+(grade O, second hand) and in public code fetched from the package registries (PyPI, npm), and is tested on the public
+example numbers below.
+
+| Identifier | Shape | Method | Source (grade, read) | Examples in the tests | Used |
+|---|---|---|---|---|---|
+| ISIN (ISO 6166) | 12 characters: two letters (an ISO 3166 country, or AN, CS, EU, QS, QT, XA, XB, XC, XD, XF, XS), nine letters and digits, a check digit | each letter as two digits (A = 10 to Z = 35), then Luhn over the digits | Wikipedia, "International Securities Identification Number", in a search snippet (the worked example for US0378331005); python-stdnum 2.2, `isin.py`, read from PyPI (O, 27 Dec 2026) | US0378331005, GB00BYXJL758; US0378331003 wrong | `isin_valid` only: no instrument or security master exists, so no M1 candidate |
+| BIC (ISO 9362) | 8 or 11 characters: four letters, a country (ISO 3166 alpha-2, and XK), two letters or digits, three letters or digits or none | **no check digit**: a format check only; 8 characters are the primary office, `bic_normal` adds `XXX` | ISO 9362:1994 abstract, SWIFT's BIC policy and the Wikipedia article "ISO 9362", in search snippets; python-stdnum 2.2, `bic.py` (its country list), read from PyPI (O, 27 Dec 2026) | AGRIFRPP882, ABNA BE 2A, DEUTDEFF; AGRIFRPP8, AGRIF2PP wrong | `bic_valid` and `bic_normal` only: a BIC names the bank, not the company, so "same BIC" would pair every customer of one bank |
+| Swedish bankgiro number | 7 or 8 digits, a dash and spaces allowed | mod 10 (Luhn): from the right, weights 1, 2, 1, 2, ...; two-digit products as the sum of their digits; the sum a multiple of 10 | Bankgirot, "10-modul" and "Bankernas kontonummeruppbyggnad", in search snippets (both worked examples; O, 27 Dec 2026) | Bankgirot's 991-2346 and 5555-5551 | M1 identifier for suppliers, for review only |
+| Swedish plusgiro number | 2 to 8 digits, a dash and spaces allowed | mod 10 (Luhn), as above | The npm package se-check-plusgiro 1.0.0 (its code and tests, read from npm; it follows the banktools-se gem) and the banktools-se documentation in a search snippet (O, 27 Dec 2026). No source from the plusgiro's operator was found: the method is the public libraries' | 5402-9681, 28 65 43-4, 410 54 68-5, 90 20 03-3, 4-2; 410 54 68-6 wrong | M1 identifier for suppliers, for review only |
+
+The country list for a BIC and an ISIN is python-stdnum's (ISO 3166-1 alpha-2 and XK for a BIC; the ISIN prefixes as
+that package lists them); ISO's own list was not reachable. Sources differ on the name of a BIC's characters 7 and 8
+("location code" in the older texts, "business party suffix" in SWIFT's policy); the positions are the same.
+
+**For a bank-file round** (BgMax, camt): `se_bankgiro_valid`, `se_plusgiro_valid`, `iban_valid`, `bic_valid` and
+`bic_normal` can be called on a value on their own; they read no switch.
+
+**Fortnox (the seam for FNX2)**: the supplier names `BG` and `PG` are in `id_checks.SUPPLIER_IDENTIFIERS`. When a
+source card or round FNX2 gives a Fortnox supplier object with a key of its own, its BG and PG columns are read as
+bankgiro and plusgiro numbers with no change here. That those are Fortnox's field names comes from round SYS4's
+notes, not from Fortnox's own documentation in this round.
+
 ISO 13616 and ISO 17442 are ISO documents; the methods here are written from the public descriptions, not from the
 standards' text.
 
@@ -44,6 +75,9 @@ standards' text.
   from the shape: 10 digits are taken as Swedish and 9 as Norwegian. A Belgian enterprise number (10 digits) or a
   French SIREN (9 digits) in the same column would be checked by the wrong rule and shown as a finding.
 - A VAT id with another country's prefix is compared as before. No VAT id is looked up anywhere.
+- A bankgiro or plusgiro number says nothing of who holds it: the same number on two suppliers can be a factoring
+  company's. Neither is looked up at Bankgirot.
+- A BIC that is well formed may still not be issued: no BIC directory is read.
 - A 12-digit Swedish number with the prefix 19 or 20 (a sole trader's personal identity number) is not checked.
 
 ## The demo

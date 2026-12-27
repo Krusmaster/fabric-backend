@@ -18,6 +18,14 @@ no pattern class, no CAST of a character to a number: each character's value is 
 | LEI | LEI | 20 characters, letters and digits, the last two digits | ISO 7064 MOD 97-10: letters as 10 (A) to 35 (Z); the whole number mod 97 is 1 |
 | IBAN | IBAN | two letters (the country), two digits, then letters and digits; the country's length from the IBAN registry, 15 to 34 for a country not in the list | the first four characters moved to the end, letters as 10 to 35; mod 97 is 1 |
 | GLN | GLN | 13 digits (cross_match's GTIN steps, which also take 8, 12 and 14 digits padded to 14) | the GS1 check digit (concept_masters.gtin_steps) |
+| Bankgiro number (IDCHK2) | BANKGIRO | 7 or 8 digits | Luhn (mod 10) over the whole number, the check digit last |
+| Plusgiro number (IDCHK2) | PLUSGIRO | 2 to 8 digits | Luhn (mod 10) over the whole number, the check digit last |
+
+IDCHK2 (27 December 2026) adds, as functions only (no M1 candidate): `isin_valid` (ISO 6166: two letters from ISO 3166 or
+an ISIN special code, nine letters and digits, a check digit; letters as 10 to 35, then Luhn over the digits) and
+`bic_valid` / `bic_normal` (ISO 9362: four letters, a country from ISO 3166 or XK, two letters or digits, three more
+or none; a BIC has no check digit, so this is a format check). A bankgiro or plusgiro number is an M1 identifier for
+suppliers only, and like an IBAN it is for review only (a payment account, never a key on its own).
 
 An organisation number of another shape (another country's, or a value with letters) and a VAT id with another
 country's prefix are compared as before (cross_match's ID steps), unchecked: which country's rule applies is not known.
@@ -34,17 +42,42 @@ import os
 FLAG = "KRUSGRAPH_ID_CHECKS"
 _ON = {"1", "true", "yes", "on"}
 
-NORMS = ("ORGNR", "VAT", "LEI", "IBAN", "GLN")
-KIND_NORM = {"organisation number": "ORGNR", "vat id": "VAT", "LEI": "LEI", "IBAN": "IBAN", "GLN": "GLN"}
+NORMS = ("ORGNR", "VAT", "LEI", "IBAN", "GLN", "BANKGIRO", "PLUSGIRO")
+KIND_NORM = {"organisation number": "ORGNR", "vat id": "VAT", "LEI": "LEI", "IBAN": "IBAN", "GLN": "GLN",
+             "bankgiro number": "BANKGIRO", "plusgiro number": "PLUSGIRO"}
 # Added to cross_match's identifier names with the switch on (joined words, as cross_match.identifier_of reads them).
 EXTRA_IDENTIFIERS = {
     "LEI": ("lei", "leicode", "leinumber", "leiid", "legalentityidentifier"),
     "IBAN": ("iban", "ibannumber", "ibancode", "internationalbankaccountnumber"),
 }
-REVIEW_KINDS = ("IBAN",)          # K5: a bank account is never a key on its own; "same bank account" is for review
+# IDCHK2: a supplier's Swedish payment accounts (Fortnox's supplier fields BG and PG, when a card or FNX2 names them;
+# a two-letter name is matched only whole). Read for suppliers only (concept_masters.identifier_for), with the switch on.
+SUPPLIER_IDENTIFIERS = {
+    "bankgiro number": ("bankgiro", "bankgironumber", "bankgirono", "bankgironr", "bgnr", "bgno", "bgnumber", "bg"),
+    "plusgiro number": ("plusgiro", "plusgironumber", "plusgirono", "plusgironr", "postgiro", "pgnr", "pgno",
+                        "pgnumber", "pg"),
+}
+REVIEW_KINDS = ("IBAN", "bankgiro number", "plusgiro number")   # K5: a payment account is never a key on its own
+# The review card's words for a payment account: rule name, why, how (the line) and the evidence's last sentence.
+PAYMENT = {
+    "IBAN": ("same bank account", "both are an IBAN: the same bank account", "by the same bank account (IBAN)",
+             "A bank account is not a company: a payment service or a factoring company can hold one account for "
+             "many. The same bank account is for your review; it is never a key on its own and never joined."),
+    "bankgiro number": ("same bankgiro number", "both are a bankgiro number: the same payment account",
+                        "by the same bankgiro number",
+                        "A bankgiro number is a payment account, not a company: a payment service or a factoring "
+                        "company can hold one for many. It is for your review; it is never a key on its own and never "
+                        "joined."),
+    "plusgiro number": ("same plusgiro number", "both are a plusgiro number: the same payment account",
+                        "by the same plusgiro number",
+                        "A plusgiro number is a payment account, not a company: a payment service or a factoring "
+                        "company can hold one for many. It is for your review; it is never a key on its own and never "
+                        "joined."),
+}
 WHAT = {"ORGNR": "the organisation number's check digit", "VAT": "the VAT id's check digit",
         "LEI": "the LEI check digits (ISO 17442)", "IBAN": "the IBAN check digits (ISO 13616)",
-        "GLN": "the GS1 check digit", "GTIN": "the GS1 check digit"}
+        "GLN": "the GS1 check digit", "GTIN": "the GS1 check digit",
+        "BANKGIRO": "the bankgiro number's check digit (mod 10)", "PLUSGIRO": "the plusgiro number's check digit (mod 10)"}
 WORDS = {
     "ORGNR": ("trimmed, upper case, spaces, dashes, dots and slashes removed, a two-letter country prefix and a century "
               "prefix 16 removed; 10 digits must pass the Swedish check digit (Luhn) and 9 digits the Norwegian one "
@@ -58,6 +91,10 @@ WORDS = {
              "the ISO 13616 check digits (mod 97) never matches"),
     "GLN": ("trimmed, spaces and dashes removed, padded with zeros to 14 digits; a value that fails the GS1 check digit "
             "never matches"),
+    "BANKGIRO": ("trimmed, spaces, dashes, dots and slashes removed; a value that is not 7 or 8 digits or fails the "
+                 "mod 10 check digit never matches"),
+    "PLUSGIRO": ("trimmed, spaces, dashes, dots and slashes removed; a value that is not 2 to 8 digits or fails the "
+                 "mod 10 check digit never matches"),
 }
 
 # The IBAN length per country: the SWIFT IBAN Registry, release 101, as the python-stdnum package lists it (iban.dat,
@@ -74,6 +111,22 @@ IBAN_LENGTHS = {
     "YE": 30,
 }
 IBAN_MIN, IBAN_MAX = 15, 34
+
+# IDCHK2: the ISO 3166-1 alpha-2 codes and XK (Kosovo), as the python-stdnum package (2.2, bic.py) lists the countries
+# a BIC may carry; see docs/ID-CHECKS.md. Facts only: two letters each.
+COUNTRIES = frozenset("""
+AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD
+CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF
+GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN
+KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA
+NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI
+SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI
+VN VU WF WS XK YE YT ZA ZM ZW
+""".split())
+# The prefixes an ISIN may carry besides a country (python-stdnum 2.2, isin.py): the withdrawn AN and CS, EU, the
+# internal QS and QT, the substitute agencies' XA to XD, XF, and XS for international securities.
+ISIN_PREFIXES = COUNTRIES | {"AN", "CS", "EU", "QS", "QT", "XA", "XB", "XC", "XD", "XF", "XS"}
+BANKGIRO_LENGTHS, PLUSGIRO_LENGTHS = (7, 8), tuple(range(2, 9))
 
 DIGITS = "0123456789"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -206,6 +259,51 @@ def gln_valid(value) -> bool:
     return _digits(v, 13) and gtin_check_digit(v[:-1]) == int(v[-1])
 
 
+def isin_valid(value) -> bool:
+    """An ISIN (ISO 6166): 12 characters, two letters (a country or an ISIN prefix), nine letters and digits, a check
+    digit; each letter as two digits (A = 10 to Z = 35), then Luhn over the digits. Spaces and dashes allowed."""
+    if value is None:
+        return False
+    v = clean(value)
+    if not (len(v) == 12 and v[:2] in ISIN_PREFIXES and all(ch in ALNUM for ch in v) and v[11] in DIGITS):
+        return False
+    return luhn_valid("".join(str(ALNUM.index(ch)) for ch in v))
+
+
+def bic_valid(value) -> bool:
+    """A BIC (ISO 9362): four letters, a country (ISO 3166 or XK), two letters or digits, then three letters or digits
+    or none. A BIC has no check digit: this is a format check only; it says nothing of whether the code is issued."""
+    return bic_normal(value) is not None
+
+
+def bic_normal(value) -> str | None:
+    """A BIC as 11 characters (the primary office's branch XXX added to 8), or None when it is not well formed."""
+    if value is None:
+        return None
+    v = clean(value)
+    if len(v) not in (8, 11) or not all(ch in LETTERS for ch in v[:6]) or v[4:6] not in COUNTRIES \
+            or not all(ch in ALNUM for ch in v[6:]):
+        return None
+    return v if len(v) == 11 else v + "XXX"
+
+
+def se_bankgiro_valid(value) -> bool:
+    """A Swedish bankgiro number: 7 or 8 digits (a dash and spaces allowed), the last a Luhn (mod 10) check digit."""
+    v = clean(value) if value is not None else ""
+    return len(v) in BANKGIRO_LENGTHS and luhn_valid(v)
+
+
+def se_plusgiro_valid(value) -> bool:
+    """A Swedish plusgiro number: 2 to 8 digits (a dash and spaces allowed), the last a Luhn (mod 10) check digit."""
+    v = clean(value) if value is not None else ""
+    return len(v) in PLUSGIRO_LENGTHS and luhn_valid(v)
+
+
+def supplier_identifiers(environ=None) -> dict[str, tuple[str, ...]]:
+    """IDCHK2: the identifier names read for suppliers only (bankgiro, plusgiro); none with the switch off."""
+    return SUPPLIER_IDENTIFIERS if on(environ) else {}
+
+
 # ------------------------------------------------------------------------------------------------ the value as compared
 def _id(value) -> str:
     """cross_match's ID steps in Python: clean, then a leading two-letter prefix removed."""
@@ -245,6 +343,10 @@ def normal(norm: str, value):
         return v if lei_valid(v) else "#" + v
     if norm == "IBAN":
         return v if iban_valid(v) else "#" + v
+    if norm == "BANKGIRO":
+        return v if se_bankgiro_valid(v) else "#" + v
+    if norm == "PLUSGIRO":
+        return v if se_plusgiro_valid(v) else "#" + v
     raise ValueError(norm)
 
 
@@ -287,6 +389,17 @@ def _mod11_ok(x: str, d) -> str:
     """The Norwegian mod 11 over the 9 digits of x: weights 3, 2, 7, 6, 5, 4, 3, 2 and 1 for the check digit."""
     terms = [f"{w} * {_val(x, i, d)}" for i, w in enumerate(NO_WEIGHTS + (1,), 1)]
     return f"({' + '.join(terms)}) % 11 = 0"
+
+
+def _luhn_right(x: str, lengths, d) -> str:
+    """x is all digits, one of `lengths` long, and passes Luhn: x right-aligned in 8 places with leading zeros (zeros
+    do not change a Luhn sum), then positions 1, 3, 5 and 7 doubled."""
+    w = max(lengths)
+    pad = "CASE " + " ".join(f"WHEN {_ends(x, n)} THEN CONCAT('{'0' * (w - n)}', {x})" if n < w else
+                             f"WHEN {_ends(x, n)} THEN {x}" for n in lengths) + " ELSE '' END"
+    p = f"({pad})"
+    terms = [f"({_at(_c(p, i), LUHN2 if (w - i) % 2 else DIGITS, d)} - 1)" for i in range(1, w + 1)]
+    return f"{_c(p, 1)} <> '' AND {_all(p, 1, w, DIGITS, d)} AND ({' + '.join(terms)}) % 10 = 0"
 
 
 def _mod97(x: str, positions, d) -> str:
@@ -361,5 +474,11 @@ def steps(norm: str, d) -> list:
                   f"AND {alnum} AND {length} "
                   f"AND {_mod97(x, list(range(5, IBAN_MAX + 1)) + [1, 2, 3, 4], d)} = 1")
             return f"CASE WHEN {empty(x)} THEN {x} ELSE {_mark(x, ok)} END"
+        return [clean_sql, check]
+    if norm in ("BANKGIRO", "PLUSGIRO"):
+        lengths = BANKGIRO_LENGTHS if norm == "BANKGIRO" else PLUSGIRO_LENGTHS
+
+        def check(x):
+            return f"CASE WHEN {empty(x)} THEN {x} ELSE {_mark(x, _luhn_right(x, lengths, d))} END"
         return [clean_sql, check]
     raise ValueError(norm)
