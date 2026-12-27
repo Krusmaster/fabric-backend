@@ -245,12 +245,14 @@ def _app_film_line() -> str:
 
 def _match_records_vars() -> dict[str, str]:
     from .record_match import on
+    from .migration_tools import on as migration_on
     from .repo_hints import on as repo_on
     from .tool_listing import changes_on
     # DOCSGAP1: a tool whose status exists only with its switch (tool_status: LFD5, GR1, SCAN2) is named in the docs'
     # entry for switch-registered tools only while that switch is on
     return {"MATCH_RECORDS_ON": "1" if on() else "", "MATCH_RECORDS_OFF": "" if on() else "1",
-            "CHANGES_ON": "1" if changes_on() else "", "REPO_HINTS_ON": "1" if repo_on() else ""}
+            "CHANGES_ON": "1" if changes_on() else "", "REPO_HINTS_ON": "1" if repo_on() else "",
+            "MIGRATION_TOOLS_ON": "1" if migration_on() else ""}
 
 
 def _default_tools() -> tuple[str, ...]:

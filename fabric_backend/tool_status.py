@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from .tool_listing import changes_on as _changes_on   # LFD5: KRUSGRAPH_CHANGES, off by default
 from .record_match import on as _match_on             # GR1: KRUSGRAPH_MATCH_RECORDS, off by default
 from .repo_hints import on as _repo_on                # SCAN2: KRUSGRAPH_REPO_HINTS, off by default
+from .migration_tools import on as _migration_on     # MIGHOST1: KRUSGRAPH_MIGRATION_TOOLS, off by default
 
 HOSTED, OPERATOR = "hosted", "operator"          # operator: needs a permission the hosted app does not ask for today
 READS, DRAFT, CREATES = "reads", "draft", "creates"
@@ -238,6 +239,13 @@ if _match_on():
 if _repo_on():
     _RAW["analyze_repo"] = (HOSTED, READS, "nothing (reads the files it is given; no rows)",
                             "unit tests on the synthetic shop and shop_faults samples (SQLite); not run on a team's repository")
+# MIGHOST1: migration_plan and migration_compare exist only with KRUSGRAPH_MIGRATION_TOOLS=1 (off by default); off, they
+# have no status, like analyze_repo.
+if _migration_on():
+    _RAW["migration_plan"] = (HOSTED, DRAFT, "nothing (reads the export it is given; no Fabric call)",
+                              "unit tests on the synthetic Snowflake and Databricks exports; not run on an export from an account")
+    _RAW["migration_compare"] = (HOSTED, READS, "nothing (counting queries)",
+                                 "unit tests on the synthetic Snowflake export with Fabric mocked (SQLite); not run against Fabric")
 if _changes_on():
     _RAW["propose_change"] = (HOSTED, READS, "nothing (plans and drafts; never writes to Fabric)",
                               "unit tests on the synthetic shop_lfd sample (SQLite); not run against Fabric")
@@ -251,7 +259,8 @@ STATUS: dict[str, ToolStatus] = {name: ToolStatus(*v, name=name) for name, v in 
 # facts' lists of what each creating tool builds (answer_pages.built_live) leave them out.
 SWITCHED: dict[str, str] = {name: flag for name, flag in (
     ("match_records", "KRUSGRAPH_MATCH_RECORDS"), ("analyze_repo", "KRUSGRAPH_REPO_HINTS"),
-    ("propose_change", "KRUSGRAPH_CHANGES"), ("apply_change", "KRUSGRAPH_CHANGES")) if name in STATUS}
+    ("propose_change", "KRUSGRAPH_CHANGES"), ("apply_change", "KRUSGRAPH_CHANGES"),
+    ("migration_plan", "KRUSGRAPH_MIGRATION_TOOLS"), ("migration_compare", "KRUSGRAPH_MIGRATION_TOOLS")) if name in STATUS}
 
 
 DRY_RUN = "tested end to end as a dry run"
