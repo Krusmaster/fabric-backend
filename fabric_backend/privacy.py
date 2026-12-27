@@ -252,9 +252,16 @@ def _pack_columns(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict
         for p in sap_pack.table_info(name, m.pack).get("personal", []):
             col = have.get(sap_pack._norm(p["column"]))
             if col:
-                out[(table, col)] = {"rule": p["rule"], "what": RULES[p["rule"]],
-                                     "why": f"the {m.pack} pack names {name}.{p['column']} {RULES[p['rule']]}"}
+                what = RULES.get(p["rule"]) or _added_rule(p["rule"])
+                out[(table, col)] = {"rule": p["rule"], "what": what,
+                                     "why": f"the {m.pack} pack names {name}.{p['column']} {what}"}
     return out
+
+
+def _added_rule(rule: str) -> str:
+    """A rule a switched-on module adds (BANK1: P7, a bank account number, named only by the bank_files pack)."""
+    from . import bank_files
+    return bank_files.rule_text(rule) or rule
 
 
 def findings(flagged: dict[tuple[str, str], dict]) -> list[dict]:

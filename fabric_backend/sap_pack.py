@@ -62,14 +62,16 @@ def available() -> list[str]:
     """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
     (private_ext.py; without one, exactly the ones in packs/)."""
     from . import private_ext
-    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs()))
+    from . import bank_files                    # BANK1: the bank_files pack, with KRUSGRAPH_BANK_FILES only
+    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs()) | set(bank_files.packs()))
 
 
 def pack_dir(pack: str) -> Path:
     """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
     installed (it wins over the public one, private_ext.py), else packs/<pack>."""
     from . import private_ext
-    return private_ext.plugin_packs().get(pack) or PACKS / pack
+    from . import bank_files
+    return private_ext.plugin_packs().get(pack) or bank_files.packs().get(pack) or PACKS / pack
 
 
 def module_path(file: str) -> Path:

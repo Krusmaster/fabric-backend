@@ -1,0 +1,66 @@
+{
+  "pack": "bank_files",
+  "module": "bank_files",
+  "format_version": 1,
+  "title": "Bank files flattened into tables: ISO 20022 camt.053, camt.054 and pain.001, and BgMax (round BANK1)",
+  "rule": "Bank files pack",
+  "status": "documented",
+  "status_note": "Written on 27 December 2026 by round BANK1, behind KRUSGRAPH_BANK_FILES. The tables are the ones bank_parse.py writes (the notebook draft in bank_files.notebook_draft), not tables a bank delivers: their names and keys are Krusgraph's. The XML paths rest on Microsoft's published import and export definitions; iso20022.org, the banks' implementation guides and the BgMax technical manual could not be opened from the session (docs/BANK-FILES.md). Not run in Fabric.",
+  "variants": {
+    "camt053": "camt.053 bank-to-customer statement (BkToCstmrStmt/Stmt), versions 001.02, 001.04 and 001.08 as read",
+    "camt054": "camt.054 debit and credit notification (BkToCstmrDbtCdtNtfctn/Ntfctn), versions 001.02 and 001.04 as read",
+    "pain001": "pain.001 customer credit transfer initiation (CstmrCdtTrfInitn), versions 001.03 and 001.09 as read",
+    "bgmax": "BgMax, the Bankgiro receivables file (80-character records)"
+  },
+  "sources": {
+    "bc_camt_mapping": {"title": "Business Central: Field mapping when importing SEPA CAMT files", "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/across-field-mapping-when-importing-sepa-camt-files", "publisher": "Microsoft", "fetched": true, "note": "Read 27 December 2026 (page updated 1 April 2026)."},
+    "bc_camt_definitions": {"title": "microsoft/BCApps: data exchange definitions SEPA CAMT 053-08 and SEPA CAMT 054", "url": "https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/Layers/W1/BaseApp/.resources/DataExchangeDefinitions/SEPA%20CAMT%20053-08.xml", "publisher": "Microsoft", "fetched": true, "note": "Read at commit 37d70ff on 27 December 2026; SEPA CAMT 054 is src/GDL/CH/App/DemoTool/Pictures/PostingExchangeDefinitions/SEPA CAMT 054.xml at the same commit."},
+    "bc_pain001": {"title": "microsoft/BCApps: XMLport SEPA CT pain.001.001.03 and pain.001.001.09", "url": "https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/Layers/CH/BaseApp/Bank/DirectDebit/SEPACTpain00100109.XmlPort.al", "publisher": "Microsoft", "fetched": true, "note": "Read at commit 37d70ff on 27 December 2026 (W1 and CH layers)."},
+    "bgmax_parsers": {"title": "Two open-source BgMax parsers (record layouts)", "url": "https://github.com/fabhed/bgmax-parser/blob/379544899a1a5e97554bb5efa5a0c09c9a2ce90d/config.js", "publisher": "open source (MIT)", "fetched": true, "note": "Read 27 December 2026 with a second parser at https://github.com/Zimpler/bankgiro_inbetalningar/blob/4327ed18b7149f62c1d8d932f2baa7229603e553/lib/bankgiro_inbetalningar/parser.rb; the positions agree. Unverified against the bank's technical manual, which could not be opened."}
+  },
+  "tables": [
+    {"name": "BANK_ACCOUNT", "level": "master", "area": "bank", "en": "Bank accounts the files are about (IBAN, other id or bankgiro)", "sv": "Bankkonton som filerna gäller",
+     "key": ["ACCOUNT_ID"], "currency_columns": ["CURRENCY"],
+     "note": "ACCOUNT_ID is the IBAN when there is one, else the other id (Acct/Id/Othr/Id), else BG and the bankgiro number. CURRENCY is the statement balance's currency (Bal/Amt Ccy) or the BgMax opening record's; it says nothing about the entries, which carry their own.",
+     "sources": ["bc_camt_definitions", "bgmax_parsers"]},
+    {"name": "BANK_STATEMENT", "level": "header", "area": "bank", "en": "Statements, notifications, payment order messages and BgMax deposits", "sv": "Kontoutdrag, aviseringar, betalningsuppdrag och BgMax-insättningar",
+     "key": ["STATEMENT_ID"],
+     "note": "STATEMENT_ID is the message type and the bank's id (camt.053:<Stmt/Id>, camt.054:<Ntfctn/Id>, pain.001:<GrpHdr/MsgId>), or for BgMax the file's timestamp, the bankgiro and the deposit's serial number.",
+     "sources": ["bc_camt_definitions", "bc_pain001", "bgmax_parsers"]},
+    {"name": "BANK_ENTRY", "level": "item", "area": "bank", "en": "Entries on an account (camt Ntry), credit transfers ordered (pain.001), BgMax payment and deduction records", "sv": "Poster på kontot",
+     "key": ["STATEMENT_ID", "ENTRY_NO"], "number_columns": ["ENTRY_NO"],
+     "amounts": [{"column": "AMOUNT", "level": "item", "currency": "CURRENCY"}, {"column": "SIGNED_AMOUNT", "level": "item", "currency": "CURRENCY"}],
+     "currency_columns": ["CURRENCY"],
+     "key_note": "ACCT_SVCR_REF is the bank's own reference for the entry and is often unique, but the files do not promise it; the key is the entry's place in its statement.",
+     "note": "SIGNED_AMOUNT is AMOUNT with DBIT negative (camt) or a deduction record 21 negative (BgMax). Never sum AMOUNT over accounts or currencies.",
+     "sources": ["bc_camt_mapping", "bc_camt_definitions", "bc_pain001", "bgmax_parsers"]},
+    {"name": "BANK_TRANSACTION", "level": "schedule_line", "area": "bank", "en": "Transaction details of an entry (EndToEndId, InstrId, UETR)", "sv": "Transaktionsdetaljer",
+     "key": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "number_columns": ["TX_NO"],
+     "amounts": [{"column": "AMOUNT", "level": "schedule_line", "currency": "CURRENCY"}],
+     "currency_columns": ["CURRENCY"],
+     "key_note": "END_TO_END_ID is the payer's own reference: it need not be unique and is never a key. NOTPROVIDED is moved to END_TO_END_ID_PLACEHOLDER.",
+     "sources": ["bc_camt_mapping", "bc_camt_definitions", "bc_pain001"]},
+    {"name": "BANK_REFERENCE", "level": "document_flow", "area": "bank", "en": "Structured creditor references (OCR, KID, RF) and referred document numbers", "sv": "Strukturerade referenser (OCR, KID, RF)",
+     "key": ["STATEMENT_ID", "ENTRY_NO", "TX_NO", "REF_NO"], "number_columns": ["REF_NO"],
+     "note": "CHECK_RESULT is the check digit's verdict (mod 10 for an all-digit reference); a failed reference is kept and never used to find an invoice. The link to invoices is round PAYREF1's.",
+     "sources": ["bc_camt_definitions", "bc_pain001", "bgmax_parsers"]},
+    {"name": "BANK_COUNTERPARTY", "level": "partner", "area": "bank", "en": "The debtor or creditor of a transaction", "sv": "Motpart (betalare eller mottagare)",
+     "key": ["STATEMENT_ID", "ENTRY_NO", "TX_NO", "ROLE"],
+     "note": "NAME and IBAN are personal data when a person pays or is paid; a file does not reliably say which, so both are treated as personal data always.",
+     "personal": [{"column": "NAME", "rule": "P1"}, {"column": "IBAN", "rule": "P7"}, {"column": "OTHER_ID", "rule": "P7"}],
+     "sources": ["bc_camt_mapping", "bc_camt_definitions", "bc_pain001", "bgmax_parsers"]}
+  ],
+  "relationships": [
+    {"source": "BANK_STATEMENT", "source_cols": ["ACCOUNT_ID"], "target": "BANK_ACCOUNT", "target_cols": ["ACCOUNT_ID"], "cardinality": "many-to-one", "role": "account", "optional": true, "condition": "A pain.001 message with payments from more than one account has no ACCOUNT_ID (NULL, not an orphan).", "sources": ["bc_camt_definitions", "bc_pain001"]},
+    {"source": "BANK_ENTRY", "source_cols": ["STATEMENT_ID"], "target": "BANK_STATEMENT", "target_cols": ["STATEMENT_ID"], "cardinality": "many-to-one", "role": "statement", "sources": ["bc_camt_definitions", "bgmax_parsers"]},
+    {"source": "BANK_ENTRY", "source_cols": ["ACCOUNT_ID"], "target": "BANK_ACCOUNT", "target_cols": ["ACCOUNT_ID"], "cardinality": "many-to-one", "role": "account", "sources": ["bc_camt_definitions", "bc_pain001", "bgmax_parsers"]},
+    {"source": "BANK_TRANSACTION", "source_cols": ["STATEMENT_ID", "ENTRY_NO"], "target": "BANK_ENTRY", "target_cols": ["STATEMENT_ID", "ENTRY_NO"], "cardinality": "many-to-one", "role": "entry", "sources": ["bc_camt_definitions"]},
+    {"source": "BANK_REFERENCE", "source_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "target": "BANK_TRANSACTION", "target_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "cardinality": "many-to-one", "role": "transaction", "sources": ["bc_camt_definitions"]},
+    {"source": "BANK_COUNTERPARTY", "source_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "target": "BANK_TRANSACTION", "target_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "cardinality": "many-to-one", "role": "transaction", "sources": ["bc_camt_definitions"]}
+  ],
+  "traps": [
+    {"id": "entry_and_transactions", "title": "Sum entries or transactions, never both", "text": "An entry (Ntry) can hold several transaction details (TxDtls) of a batch. Joined with BANK_TRANSACTION, BANK_ENTRY.AMOUNT is repeated once per detail.", "sources": ["bc_camt_definitions"]},
+    {"id": "end_to_end_not_a_key", "title": "EndToEndId is not a key", "text": "The payer chooses EndToEndId. Two entries can carry the same one, and NOTPROVIDED means none was given. It is moved to END_TO_END_ID_PLACEHOLDER and never compared.", "sources": ["bc_camt_mapping"]},
+    {"id": "currencies", "title": "One account, more than one currency", "text": "An entry carries its own currency (Amt Ccy). Sum per CURRENCY, never over the account (rule C1).", "sources": ["bc_camt_definitions"]}
+  ]
+}
