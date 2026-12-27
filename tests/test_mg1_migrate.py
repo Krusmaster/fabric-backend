@@ -166,7 +166,7 @@ def test_landing_and_target_per_object_follow_the_dated_pages():
     assert o["v_open_orders"]["landing"]["mirroring"] == "not supported ('Views and metric views don't appear')"
     assert [c["short"] for c in o["customers"]["column_findings"]] == ["TIMESTAMP_NTZ"]
     for doc in d["docs"].values():
-        assert doc["url"].startswith("https://learn.microsoft.com/") and doc["read"] == "2026-11-16" and doc["page_date"]
+        assert doc["url"].startswith("https://learn.microsoft.com/") and doc["read"] == plan.READ_ON and doc["page_date"]
     with pytest.raises(ValueError, match="lakehouse or warehouse"):
         plan.build(_db(), "lakewarehouse")
 
@@ -217,7 +217,7 @@ def test_simple_constructs_are_translated_by_rule(source, sql, tsql):
     ("snowflake", "select * from t at(timestamp => '2026-01-01'::timestamp)", "time travel"),
     ("snowflake", "select parse_json(s) from t", "semi-structured construction or parsing"),
     ("snowflake", "select array_agg(a) from t", "array aggregation"),
-    ("snowflake", "select a from t where n ilike 'x%'", "ILIKE / RLIKE / regular expression"),
+    ("snowflake", "select a from t where n ilike 'x%'", "ILIKE"),
     ("snowflake", "select seq.nextval from t", "sequence"),
     ("snowflake", "select a from t connect by prior a = b", "recursive query"),
     ("snowflake", "select (a)::variant from t", ":: cast of an expression"),

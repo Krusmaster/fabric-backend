@@ -5161,6 +5161,11 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         for v in spec.get("layers") or []:
             if v.get("layer") == "source":
                 v["fewshots"] = list(v.get("fewshots") or []) + extra
+    xp_text = _cross_products_agent(p)                               # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+    if xp_text:
+        spec["instructions"] = spec["instructions"] + "\n\n" + xp_text
+        for v in spec.get("layers") or []:
+            v["instructions"] = v["instructions"] + "\n\n" + xp_text
     guard = _data_agent.guard(spec, p, counted)                       # AG2: every example read against the plan
     out = {"summary": p.summary(), "dry_run": dry_run, "agent": {k: spec[k] for k in ("name", "instructions", "datasource", "datasource_instructions",
                                                                                       "datasource_description", "tables_to_select", "fewshots",
@@ -5786,7 +5791,49 @@ def _with_shared(spec: dict, p) -> dict:
     cs = shared_concepts_spec(p, spec["gold_schema"])                  # XL1: the shared product and supplier
     out = {**out, "shared_concepts": cs} if cs else out
     dl = document_links_spec(p, spec["gold_schema"])
-    return {**out, "document_links": dl} if dl else out
+    out = {**out, "document_links": dl} if dl else out
+    xp = cross_products_spec(p, sc, dl, spec["gold_schema"])           # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+    return {**out, "cross_products": xp} if xp else out
+
+
+def cross_products_spec(p, sc: dict | None, dl: dict | None, gold_schema: str = "gold") -> dict | None:
+    """XDP1: the two data products across systems (cross_products.build_spec) over the shared customer and the bridges
+    this build makes; None with KRUSGRAPH_CROSS_PRODUCTS off or without a shared customer."""
+    from . import cross_products as _xp
+    if not _xp.on() or not sc:
+        return None
+    from . import cross_match as _X
+    return _xp.build_spec(sc, dl, _X.dotted(p.schema), gold_schema)
+
+
+def _cross_products_agent(p) -> str:
+    """XDP1: the data agent's section on the two products (which measures must not be added, row link or same
+    customer and period); '' with the switch off or without a shared customer in this build."""
+    from . import cross_products as _xp
+    if not _xp.on():
+        return ""
+    gold_schema = _shared_gold_schema()
+    sc = shared_customer_spec(p, gold_schema)
+    dl = document_links_spec(p, gold_schema)
+    xp = cross_products_spec(p, sc, dl, gold_schema)
+    counts = {n: (m.get("counts") or {}) for n, m in zip((dl or {}).get("tables", []),
+                                                         _accepted_links_for(dl, (DOCUMENT_LINKS.get() or {}).get("links")))}
+    return _xp.agent_text(xp, counts)
+
+
+def _accepted_links_for(dl: dict | None, links) -> list[dict]:
+    """The accepted document links in the order of the bridges dl builds (their counts, as the person accepted them)."""
+    by_id = {m.get("id"): m for m in links or [] if isinstance(m, dict)}
+    return [by_id.get(i, {}) for i in (dl or {}).get("links", [])]
+
+
+def _cross_products_said(xp: dict) -> dict:
+    """XDP1: what the gold answer says about the two products (names and the rules, never a row value)."""
+    from . import cross_products as _xp
+    dl_links = (DOCUMENT_LINKS.get() or {}).get("links")
+    by_id = {m.get("id"): m for m in dl_links or [] if isinstance(m, dict)}
+    w = _xp.said(xp, {b["table"]: (by_id.get(b.get("id")) or {}).get("counts") or {} for b in xp.get("bridges", [])})
+    return {"builds": [f"{xp['gold_schema']}.{t}" for t in xp["tables"]], **w}
 
 
 def document_links_spec(p, gold_schema: str = "gold") -> dict | None:
@@ -5919,6 +5966,8 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
     if spec.get("document_links"):                                 # DL1: the bridges, names only
         out["document_links"] = {"builds": [f"{spec['gold_schema']}.{t}" for t in spec["document_links"]["tables"]],
                                  "model": spec["document_links"]["model"]["line"]}
+    if spec.get("cross_products"):                                 # XDP1: the two data products, names and rules only
+        out["data_products"] = _cross_products_said(spec["cross_products"])
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],

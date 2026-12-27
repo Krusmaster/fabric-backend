@@ -115,28 +115,42 @@ SELECT table_schema, table_name, column_name FROM shop.information_schema.column
 link, with the rule `Snowflake metadata` or `Databricks metadata` and the provenance `declared by metadata (Snowflake)`
 or `declared by metadata (Databricks)`, the same pattern as the SAP CSN reader ([SAP-CSN.md](SAP-CSN.md)). They are
 candidates: Azure Databricks says primary key, foreign key and unique constraints "are informational only and aren't
-enforced" (https://learn.microsoft.com/en-us/azure/databricks/tables/constraints, ms.date 6 November 2026, read 16
-November 2026); that Snowflake does not enforce them on standard tables is Unverified here. A foreign key whose
+enforced" (https://learn.microsoft.com/en-us/azure/databricks/tables/constraints, ms.date 15 December 2026, read 27
+December 2026; unique constraints are in Public Preview there from Databricks Runtime 18.2); that Snowflake does not enforce them on standard tables is Unverified here. A foreign key whose
 referenced columns are not the target's declared key is not applied and is listed with why; keys the caller passes
 win. Tables without declarations get Krusgraph's name rules as before. Comments are carried into the report.
 
-**The plan per object.** Every rule is a lookup on the pages below, each opened on 16 November 2026:
+**The plan per object.** Every rule is a lookup on the pages below, first opened on 16 November 2026 and each read again
+on 27 December 2026 (round MIGLEARN1). In the code every page carries its date and the day it was read
+(`plan.DOCS`), and every landing, target and column finding names its page and that day:
 
 | Page | Its date | What it says that the plan uses |
 |---|---|---|
-| [Mirroring Snowflake](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake) | 2025-09-16, updated 2026-10-23 | Managed and Iceberg tables: yes; views and materialized views: yes, "Supported with syncs every 12 hours"; external, transient, temporary and dynamic tables: no. The Snowflake user needs `CREATE STREAM`, `SELECT`, `SHOW` and `DESCRIBE` on tables |
+| [Mirroring Snowflake](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake) | 2025-09-16, updated 2026-10-23 | Managed and Iceberg tables: yes (Iceberg: a storage connection, the metadata mirrored through shortcuts); views and materialized views: yes, "Supported with syncs every 12 hours"; external, transient, temporary and dynamic tables: no. The Snowflake user needs `CREATE STREAM`, `SELECT`, `SHOW` and `DESCRIBE` on tables |
 | [Snowflake mirroring limitations](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake-limitations) | 2026-02-26, updated 2026-10-23 | At most 1,000 tables; "Mirror all data" takes the first 1,000 by schema and table name; a DDL change triggers a reseed; Snowflake RLS and CLS policies are not replicated |
 | [Mirroring Azure Databricks](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks) | 2026-10-24, updated 2026-10-28 | "there is no data movement or data replication": the catalog structure is mirrored and data read through shortcuts; "Views and metric views don't appear"; external tables that are not Delta are not displayed |
 | [Azure Databricks mirroring limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-limitations) | 2025-12-19, updated 2026-10-28 | Not supported: tables with RLS/CLM policies, Lakehouse federated tables, Delta sharing tables, views |
+| [Secure mirrored Azure Databricks](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-security) | 2026-05-01, updated 2026-05-02 | "Unity Catalog policies and permission aren't mirrored in Fabric" |
+| [Iceberg tables in OneLake](https://learn.microsoft.com/en-us/fabric/onelake/onelake-iceberg-tables) | 2026-12-15, updated 2026-12-16 | A table shortcut to an Iceberg folder appears as a Delta table; column renames not supported; time and Iceberg V3 types dropped; Snowflake-written INT64, double or decimal with precision >= 10 "might not be consumable by all Fabric engines". The page's steps and its troubleshooting disagree on whether the shortcut may sit under a schema |
 | [Copy job connectors](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors) | 2026-11-09 | Snowflake: source and destination, full load, watermark incremental, and a CDC source. Azure Databricks: source and destination, full load, watermark incremental; not in the CDC table |
 | [Lakehouse or Warehouse](https://learn.microsoft.com/en-us/fabric/fundamentals/decision-guide-lakehouse-warehouse) | 2026-09-14 | Spark: Lakehouse; T-SQL: Warehouse; multi-table transactions: Warehouse; structured and unstructured data, or not sure: Lakehouse |
-| [Data types](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types) | 2026-06-11 | Warehouse tables: json as varchar, no datetimeoffset ("Use datetime2"), geography as a pair, varbinary or text; on the SQL analytics endpoint a Delta type not in the mapping table is not represented as a column |
-| [T-SQL surface area](https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area) | 2026-09-16 | QUALIFY, GROUP BY ALL and MERGE (Warehouse) are supported; recursive queries are not |
+| [Data types](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types) | 2026-12-01 | Warehouse tables: json as varchar, no datetimeoffset ("Use datetime2"), geography as a pair, varbinary or text; on the SQL analytics endpoint a Delta type not in the mapping table is not represented as a column |
+| [T-SQL surface area](https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area) | 2026-09-16, updated 2026-10-14 | QUALIFY, GROUP BY ALL, ORDER BY ALL and MERGE (Warehouse) are supported; recursive queries and materialized views are not; regular expression scalar functions are a preview feature, the table-valued ones aren't available |
+| [Table constraints](https://learn.microsoft.com/en-us/fabric/data-warehouse/table-constraints) | 2026-09-08, updated 2026-09-09 | PRIMARY KEY, UNIQUE and FOREIGN KEY only as NOT ENFORCED, added with ALTER TABLE |
+| [Migration Assistant](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-assistant) | 2025-08-19, updated 2026-09-29 | Lists Azure Synapse Analytics dedicated SQL pool, SQL Server and other SQL Database Engine platforms, and Teradata metadata (preview); not Snowflake or Azure Databricks |
+| [Migration overview](https://learn.microsoft.com/en-us/fabric/fundamentals/migration) | 2026-04-07, updated 2026-09-29 | No migration guide for Snowflake or Azure Databricks is listed |
+| [Databricks constraints](https://learn.microsoft.com/en-us/azure/databricks/tables/constraints) | 2026-12-15, updated 2026-12-16 | Primary key, foreign key and unique constraints are informational only and aren't enforced |
+
+No page above says whether mirroring carries the source's primary, unique or foreign keys; the plan says "not stated" for
+that (`report["mirroring"]`) and takes the keys from the export. `report["microsoft_routes"]` lists what the Migration
+Assistant and the migration overview cover.
 
 So, per object:
 
 - **Snowflake managed table**: Mirroring, Copy job as the alternative. **Transient, temporary, dynamic or external**:
-  Copy job. **Iceberg**: mirroring through a storage connection. **Beyond the first 1,000 mirrorable tables**: flagged.
+  Copy job. **Iceberg**: mirroring through a storage connection, or a OneLake table shortcut to the Iceberg folder; its
+  time columns and wide numbers are listed from the Iceberg page. **Materialized view**: rebuilt as a view or a table
+  (Fabric Data Warehouse has no materialized views). **Beyond the first 1,000 mirrorable tables**: flagged.
 - **Databricks Delta table, materialized view, streaming table**: mirroring for the parallel run (the data stays in
   Databricks storage), then a Copy job to own it in Fabric. **Non-Delta external**, **row filter or column mask**: Copy
   job, and the security is a manual design task. **Federated (FOREIGN)**: manual, from the system it federates.
@@ -152,11 +166,14 @@ So, per object:
 | Status | What |
 |---|---|
 | translated by rule | `IFF` and Databricks `if` to `IIF`; `NVL`, `IFNULL` to `COALESCE`; `ZEROIFNULL(x)`; `x::type` and `f(x)::type` to `CAST`; `col:a.b` to `JSON_VALUE(col, '$.a.b')` (with a cast when one follows); `LISTAGG` to `STRING_AGG`; one-argument `TO_DATE`; `CURRENT_TIMESTAMP()`; Databricks `date_add(d, n)`; backticks to brackets; a final `LIMIT n` to `TOP n`; `CREATE [OR REPLACE] VIEW` to `CREATE OR ALTER VIEW` |
-| supported in Fabric | `QUALIFY`, `GROUP BY ALL`, `MERGE` (Warehouse), from the T-SQL surface area page |
-| manual | `FLATTEN`, `LATERAL VIEW` / `explode`, semi-structured construction and parsing, array aggregation, time travel (`AT`, `BEFORE`, `VERSION AS OF`, `TIMESTAMP AS OF`), recursive queries, sequences, `MATCH_RECOGNIZE`, `PIVOT`, `ILIKE` / `RLIKE` / regular expressions, `NVL2` / `DECODE`, sampling, stages, lambdas, a call to a user-defined function from the export, a path with an index, and any source function or `::` a rule could not rewrite (its argument too complex) |
+| supported in Fabric | `QUALIFY`, `GROUP BY ALL`, `ORDER BY ALL`, `MERGE` (Warehouse), from the T-SQL surface area page |
+| manual | `FLATTEN`, `LATERAL VIEW` / `explode`, semi-structured construction and parsing, array aggregation, time travel (`AT`, `BEFORE`, `VERSION AS OF`, `TIMESTAMP AS OF`), recursive queries, sequences, `MATCH_RECOGNIZE`, `PIVOT`, `ILIKE`, `RLIKE` / regular expressions (Fabric's regular expression scalar functions are a preview feature), `MATERIALIZED VIEW`, `NVL2` / `DECODE`, sampling, stages, lambdas, a call to a user-defined function from the export, a path with an index, and any source function or `::` a rule could not rewrite (its argument too complex) |
 
 A view gets a T-SQL draft only when nothing in it is manual; anything a rule did not rewrite makes it manual rather
-than passing through. String literals and comments are never rewritten. A draft is still a draft: run it and compare.
+than passing through. String literals and comments are never rewritten. A draft is still a draft: run it and compare. Each
+construct found names the Learn page its Fabric side rests on and the day that page was read, or says "unverified"
+where no Learn page read says it (`sqlrules.BASIS`); the rewrites themselves (`IFF` to `IIF` and the rest) are
+unverified in that sense.
 
 **After landing.** One counting query per side, built from the plan: per table the rows, the key's distinct values and
 NULLs, the totals of number columns that are neither key nor link; per link the orphans. On the Fabric side

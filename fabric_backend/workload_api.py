@@ -1397,6 +1397,21 @@ def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold", com
     return out
 
 
+def products_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold") -> dict | None:
+    """XDP1: the build's word on the two data products across systems (cross_products.dry_run), from the review's
+    accepted links only; None with KRUSGRAPH_CROSS_PRODUCTS off or a review without matches."""
+    from . import cross_products as P
+    if not P.on() or not rv.get("matches"):
+        return None
+    out = P.dry_run(rv["matches"], rv.get("document_links"), _snapshot_schema(rv), gold)
+    if out and out.get("built"):
+        out["create"] = ("Create builds them with the gold notebook, after the shared customer and the bridges; its checks fail "
+                         "the run." if set(chosen or {}) & set(GOLD_STEPS) else
+                         "Create builds each system apart: the data products are built by the gold notebook, so tick Gold views "
+                         "or the Pipeline to build them.")
+    return out
+
+
 def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
     """MLC2: what server.SHARED_CUSTOMER carries for this build: the review's accepted matches and the gold schema, when
     the build has a gold step; None otherwise (each system is built apart, exactly as before)."""
@@ -4326,6 +4341,9 @@ def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen
         dl = document_links_dry_run(rv, req.get("gold_schema") or "gold")   # DL1: the bridges, from accepted links only
         if dl is not None:
             out["document_links"] = dl
+        dp = products_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+        if dp is not None:
+            out["data_products"] = dp
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):

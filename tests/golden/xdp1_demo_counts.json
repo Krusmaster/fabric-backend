@@ -1,0 +1,67 @@
+{
+ "customer_360": {
+  "d365.incident": [
+   66,
+   22,
+   null
+  ],
+  "d365.invoice": [
+   24,
+   null,
+   "50480.62"
+  ],
+  "d365.salesorder": [
+   40,
+   null,
+   "104467.11"
+  ],
+  "ebs.OE_ORDER_HEADERS_ALL": [
+   50,
+   null,
+   "249740.21"
+  ],
+  "m3.OOHEAD": [
+   65,
+   null,
+   "386306.21"
+  ],
+  "sfdc.Case": [
+   40,
+   null,
+   null
+  ],
+  "sfdc.Order": [
+   18,
+   null,
+   "78433.95"
+  ]
+ },
+ "demo": {
+  "d365.account": 44,
+  "d365.contact": 44,
+  "d365.incident": 68,
+  "d365.invoice": 27,
+  "d365.salesorder": 40,
+  "d365.salesorderdetail": 87,
+  "ebs.HZ_CUST_ACCOUNTS": 33,
+  "ebs.HZ_PARTIES": 32,
+  "ebs.OE_ORDER_HEADERS_ALL": 50,
+  "ebs.OE_ORDER_LINES_ALL": 95,
+  "m3.OCUSMA": 49,
+  "m3.OOHEAD": 68,
+  "m3.OOLINE": 146,
+  "sfdc.Account": 41,
+  "sfdc.Case": 40,
+  "sfdc.Contact": 41,
+  "sfdc.Opportunity": 43,
+  "sfdc.OpportunityLineItem": 85,
+  "sfdc.Order": 18
+ },
+ "rows": {
+  "customer_360": 173,
+  "q2c_invoiced": 24,
+  "q2c_ordered": 173,
+  "q2c_period": 11,
+  "q2c_won": 10
+ }
+}
