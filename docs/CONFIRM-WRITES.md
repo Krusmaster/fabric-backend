@@ -81,6 +81,12 @@ it back. `tests/test_confirm1_confirm_writes.py` checks that neither appears in 
 The switch and the key are app settings of the hosted Container App. Adding them is the operator's step; this
 change does not touch the deployment files. Until then the hosted server answers as before.
 
+## With the cards
+
+With `KRUSGRAPH_MCP_APPS` on as well (SWALL2), the dry run's Create button on the card carries the dry run's token, and the
+second click on it sends the token with the call: that click is the person's yes. In a client with the form no token is
+made, and the form comes after the click. Not yet tried in a live client.
+
 ## What it does not change
 
 - With the switch off: nothing. `tests/test_golden.py` holds the listing and the answers byte for byte.
