@@ -115,7 +115,7 @@ def identifier_for(concept: str):
     """M1's identifier names for a concept: a GTIN for products; the customer's identifiers, and Business Central's
     VAT column, for suppliers."""
     from .combine import _joined
-    from .cross_match import IDENTIFIERS
+    from .cross_match import identifiers
 
     def product(column: str) -> str | None:
         j = _joined(column)
@@ -123,7 +123,7 @@ def identifier_for(concept: str):
 
     def supplier(column: str) -> str | None:
         j = _joined(column)
-        for kind, names in IDENTIFIERS.items():
+        for kind, names in identifiers().items():          # IDCHK1: LEI and IBAN with KRUSGRAPH_ID_CHECKS
             names = names + SUPPLIER_EXTRA.get(kind, ())
             if j in names or any(j.endswith(n) and len(n) >= 4 for n in names):
                 return kind

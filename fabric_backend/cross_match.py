@@ -54,6 +54,7 @@ the dry run on the built tables.
 """
 from __future__ import annotations
 
+from . import id_checks as _id_checks
 from .combine import CODE_WORDS, ID_WORDS, _joined, _rule_words, _system_column, _words
 from .dialects import DATABRICKS, TSQL, Dialect
 from .schema import Schema
@@ -72,6 +73,7 @@ NORM_WORDS = {"S1": "trimmed, upper case, leading zeros removed",
               "DOMAIN": "lower case, the domain of an e-mail address or web site (no http://, https://, www. or path)",
               "GTIN": ("trimmed, spaces and dashes removed, padded with zeros to 14 digits; a value that is not 8, 12, 13 "
                        "or 14 digits or fails the GS1 check digit never matches")}
+NORM_WORDS.update(_id_checks.WORDS)  # IDCHK1: ORGNR, VAT, LEI, IBAN, GLN (used only with KRUSGRAPH_ID_CHECKS on)
 LEGAL_FORMS = ("ab", "publ", "ltd", "limited", "plc", "oy", "oyj", "as", "asa", "aps", "gmbh", "ag", "inc", "llc", "bv",
                "nv", "sa", "sarl", "srl", "spa", "co", "corp")
 WORDING = ("If a link is in the rows, by a shared key or identifier, the check finds it and counts it; weaker matches "
@@ -115,10 +117,16 @@ IDENTIFIERS = {                     # combine.IDENTIFIERS plus the systems' own 
 }
 
 
+def identifiers() -> dict[str, tuple[str, ...]]:
+    """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS)."""
+    from . import id_checks
+    return {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS
+
+
 def identifier_of(column: str) -> str | None:
     """M1: which official identifier a column is named as (`new_vatnumber`, `VAT_Number__c`, `VRNO`), or None."""
     j = _joined(column)
-    for kind, names in IDENTIFIERS.items():
+    for kind, names in identifiers().items():
         if j in names or any(j.endswith(n) and len(n) >= 4 for n in names):
             return kind
     return None
@@ -209,13 +217,43 @@ def _ref(side: dict, alias: str, col: str, table: str) -> dict:
             "table": table, "alias": alias, "column": col}
 
 
+def _norm_of(rule: str, identifier) -> str:
+    """The normalisation of a candidate: its rule's; XL1: a GTIN's with its check digit; IDCHK1: with
+    KRUSGRAPH_ID_CHECKS on, an organisation number's, VAT id's, LEI's, IBAN's or GLN's with theirs."""
+    if identifier == "GTIN":
+        return "GTIN"
+    if rule == "M1" and identifier:
+        from . import id_checks
+        if id_checks.on() and identifier in id_checks.KIND_NORM:
+            return id_checks.KIND_NORM[identifier]
+    return NORMS[rule]
+
+
 def _cand(rule: str, a: dict, ra: tuple, b: dict, rb: tuple, why: str, **extra) -> dict:
-    sep = ">" if rule in KEY_RULES else "~"
+    review = rule not in KEY_RULES or extra.get("identifier") in _review_kinds()    # IDCHK1: an IBAN is for review
+    sep = "~" if review else ">"
     fa, fb = _ref(a, *ra), _ref(b, *rb)
     return {"id": f"{PREFIX}{fa['table']}.{fa['column']}{sep}{fb['table']}.{fb['column']}", "rule": rule,
-            "rule_name": RULE_NAMES[rule], "class": "key" if rule in KEY_RULES else "review",
-            "norm": "GTIN" if extra.get("identifier") == "GTIN" else NORMS[rule],   # XL1: a GTIN, with its check digit
+            "rule_name": "same bank account" if extra.get("identifier") == "IBAN" else RULE_NAMES[rule],
+            "class": "review" if review else "key",
+            "norm": _norm_of(rule, extra.get("identifier")),
             "why": why, "from": fa, "to": fb, **({"concept": a["concept"]} if a.get("concept") else {}), **extra}
+
+
+def _review_kinds() -> tuple[str, ...]:
+    from . import id_checks
+    return id_checks.REVIEW_KINDS if id_checks.on() else ()
+
+
+def checked() -> tuple[str, ...]:
+    """The norms that mark a value whose check digit fails with '#' (XL1: GTIN; IDCHK1: the id_checks norms)."""
+    from . import id_checks
+    return ("GTIN",) + id_checks.NORMS
+
+
+def _every_kind() -> bool:
+    from . import id_checks
+    return id_checks.on()
 
 
 def _text_type(t: str) -> bool:
@@ -257,11 +295,16 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None, concept: str 
                     out.append(_cand("M2", pa, ("t", c, pa["table"]), pb, ("t", pb["number"], pb["table"]),
                                      f"{c} is key-shaped; compared with {pb['system']}'s {noun(pb)} number"))
             if i < j:
+                every = _every_kind()                   # IDCHK1: with the switch on, one M1 candidate per identifier
+                kinds: set = set()
                 for al, c, tbl, kind in pa["identifiers"]:
                     other = next(((bl, x, tb) for bl, x, tb, k in pb["identifiers"] if k == kind), None)
-                    if other:
-                        out.append(_cand("M1", pa, (al, c, tbl), pb, other, f"both are a {kind}", identifier=kind))
-                        break
+                    if other and kind not in kinds:
+                        why = "both are an IBAN: the same bank account" if kind == "IBAN" else f"both are a {kind}"
+                        out.append(_cand("M1", pa, (al, c, tbl), pb, other, why, identifier=kind))
+                        kinds.add(kind)
+                        if not every:
+                            break
                 if pa["name"] and pb["name"]:
                     out.append(_cand("M5", pa, pa["name"], pb, pb["name"], f"both are the {noun(pa)}'s name"))
                 if pa["domain"] and pb["domain"]:
@@ -315,6 +358,9 @@ def steps(norm: str, d: Dialect = TSQL) -> list:
     if norm == "GTIN":                      # XL1: a GTIN with its GS1 check digit (concept_masters.py)
         from .concept_masters import gtin_steps
         return gtin_steps(d)
+    from . import id_checks
+    if norm in id_checks.NORMS:             # IDCHK1: check digits (id_checks.py), only with KRUSGRAPH_ID_CHECKS on
+        return id_checks.steps(norm, d)
     raise ValueError(norm)
 
 
@@ -349,7 +395,7 @@ def _ctes(c: dict, sd: dict[str, dict], d: Dialect, tag: str = "") -> str:
             f"p{tag} AS (SELECT {sel}, {n}(*) OVER (PARTITION BY {', '.join(f'a{tag}.k{i}' for i in range(len(ka)))}) AS na, "
             f"{n}(*) OVER (PARTITION BY {', '.join(f'b{tag}.k{i}' for i in range(len(kb)))}) AS nb "
             f"FROM a{tag} JOIN b{tag} ON a{tag}.v = b{tag}.v WHERE a{tag}.v IS NOT NULL AND a{tag}.v <> ''"
-            + (f" AND SUBSTRING(a{tag}.v, 1, 1) <> '#'" if c["norm"] == "GTIN" else "") + ")")
+            + (f" AND SUBSTRING(a{tag}.v, 1, 1) <> '#'" if c["norm"] in checked() else "") + ")")
 
 
 def _with(c: dict, sd: dict[str, dict], d: Dialect) -> str:
@@ -375,7 +421,7 @@ def count_sql(c: dict, sd: dict[str, dict], d: Dialect = TSQL) -> str:
             f"(SELECT {n}(*) FROM (SELECT DISTINCT {ka} FROM p WHERE na > 1) AS x) AS a_multi, "
             f"(SELECT {n}(*) FROM (SELECT DISTINCT {kb} FROM p WHERE nb > 1) AS x) AS b_multi"
             + (f", (SELECT {n}(*) FROM a WHERE SUBSTRING(v, 1, 1) = '#') AS a_bad, "
-               f"(SELECT {n}(*) FROM b WHERE SUBSTRING(v, 1, 1) = '#') AS b_bad" if c["norm"] == "GTIN" else ""))
+               f"(SELECT {n}(*) FROM b WHERE SUBSTRING(v, 1, 1) = '#') AS b_bad" if c["norm"] in checked() else ""))
 
 
 def joins(c: dict) -> str:
@@ -423,9 +469,10 @@ def judge(c: dict, k: dict) -> dict:
         else:
             warn.append(f"{k['b_multi']} {c['to']['table']} {_pl('row', k['b_multi'])} {_v('shares', k['b_multi'])} an identifier with more "
                         f"than one {c['from']['table']} row: never joined")
+    from .id_checks import WHAT
     for side, ref in (("a_bad", c["from"]), ("b_bad", c["to"])):        # XL1: a GTIN whose check digit is wrong
-        if k.get(side):
-            warn.append(f"{k[side]} {ref['table']} {_pl('value', k[side])} {_v('fails', k[side])} the GS1 check digit: "
+        if k.get(side):                                                 # IDCHK1: or another identifier's
+            warn.append(f"{k[side]} {ref['table']} {_pl('value', k[side])} {_v('fails', k[side])} {WHAT[c['norm']]}: "
                         "a finding, never a match")
     return {**k, "share_ab": round(share_ab, 4), "share_ba": round(share_ba, 4), "share": round(share, 4),
             "joined": joined if offer == "accept" else 0, "would_join": joined, "only_a": k["a_rows"] - k["a_found"],
@@ -452,7 +499,7 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, conce
         except Exception as e:
             out.append({**c, "not_counted": _why(e, s)})
             continue
-        k = {f: _int(row.get(f)) for f in FIELDS + (("a_bad", "b_bad") if c["norm"] == "GTIN" else ())}
+        k = {f: _int(row.get(f)) for f in FIELDS + (("a_bad", "b_bad") if c["norm"] in checked() else ())}
         out.append({**c, "counts": judge(c, k)})
     out = _one_way(out)
     return {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
@@ -537,7 +584,8 @@ def line(c: dict) -> str:
             if c["rule"] != "M1" or k["share_ab"] >= k["share_ba"] else
             f"{k['b_found']} of {k['b_filled']} {system_name(to)} {noun(c, True)} found in {system_name(fr)}")
     tail = {"accept": "Accept is offered.", "finding": "A finding, not a link.", "review": "For your review."}[k["offer"]]
-    how = "by GTIN" if c.get("identifier") == "GTIN" else OUTCOME[c["rule"]].replace("customer", noun(c))   # XL1
+    how = ("by GTIN" if c.get("identifier") == "GTIN" else "by the same bank account (IBAN)"
+           if c.get("identifier") == "IBAN" else OUTCOME[c["rule"]].replace("customer", noun(c)))   # XL1, IDCHK1
     return f"{head} ({pct} %), {how}. {tail}"
 
 
@@ -562,6 +610,9 @@ def evidence(c: dict) -> list[str]:
         out.append(f"Accept joins {k['joined']} {_pl('pair', k['joined'])}; nothing is joined until you accept.")
     elif k["offer"] == "finding":
         out.append("Not offered: fewer than 95 % of the filled values are found. Shown so you can see it; never a link.")
+    elif c.get("identifier") == "IBAN":                                 # IDCHK1 (K5)
+        out.append("A bank account is not a company: a payment service or a factoring company can hold one account for "
+                   "many. The same bank account is for your review; it is never a key on its own and never joined.")
     else:
         out.append("Names and domains are not identifiers: two companies can share them. Look at them; they are never "
                    "joined by a rule.")

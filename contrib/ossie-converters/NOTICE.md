@@ -24,7 +24,9 @@ MIT licence in [`LICENSE`](../../LICENSE).
   - the `.gitignore` lines;
   - the layout of `pyproject.toml` and of the packaging test.
 
-  `upstream-wiring.patch` changes files of that repository and contains lines from them. All of this goes back to the
+  `upstream-wiring.patch` changes files of that repository and contains lines from them. Since 27 December 2026
+  it is made against commit `fd5dee5c480b10713124f924e9a26d921892f21c`, and the CI workflow follows that commit's
+  workflows. All of this goes back to the
   ASF under the same licence.
 - **Not part of Krusgraph.** Krusgraph's package (`fabric_backend*`), the container image and `pytest`'s test paths do
   not include this folder. Krusgraph's code does not import it.

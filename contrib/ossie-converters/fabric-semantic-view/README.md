@@ -63,7 +63,6 @@ ossie-fabric-semantic-view export -i retail.ossie.yaml -o retail_semantic_view.y
 | `--strict` | exit 1 if anything could not be converted faithfully |
 | `-q`, `--quiet` | do not print conversion issues on stderr |
 | `--report FILE` | write the issues as JSON (`code`, `where`, `message`) |
-| `--dialects-key KEY` | `import` only: write dialect entries under `dialects` (default, the schema pinned by the `ossie` submodule) or `nonportable_dialects` (apache/ossie main since 2026-12-01) |
 
 The exit code is 2 when the input is not a model at all. Every construct that could not
 be carried across is reported on stderr as `[WARNING] CODE: [site] message` and listed in
@@ -96,8 +95,11 @@ for issue in result.issues:
   each becomes a `unique_keys` entry (`several_to_columns`). Relationships keep their columns
   and carry no `cardinality` (Ossie's default, `ManyToOne`, is what Fabric means).
 - A metric whose DAX is a single aggregation of one table (see the table below) becomes a
-  dataset-scoped metric with portable `sql`, and its DAX stays beside it as a dialect entry.
-  Any other metric stays at the model root with its DAX only.
+  dataset-scoped metric with portable `sql`, and its DAX stays beside it as a
+  `nonportable_dialects` entry. Any other metric stays at the model root with its DAX only.
+- Fabric writes dialect entries under `dialects` (its `0.2.0.dev0` dialect); the Ossie
+  document holds them under `nonportable_dialects`. An `OSSIE_SQL_2026` entry becomes the
+  portable `sql`, since Ossie `0.3.0.dev0` writes the portable form only there.
 - `fields`, `primary_key`, `unique_keys` and `ai_context` written in the view (Fabric omits
   them on publish, but they may be in the file) are kept. `custom_extensions`, whose `data`
   is a JSON string in Fabric's dialect, become `nonportable_extensions` with object `data`.
@@ -107,15 +109,20 @@ for issue in result.issues:
 ## Export: Ossie -> semantic view
 
 The file holds only what Fabric publishes, so publishing it gives no warnings for omitted
-constructs. Everything left out is reported with a stable code:
+constructs. A dataset `source` may be a dotted string or a `{kind: table, identifier: [...]}`
+object. Dialect entries are read under `nonportable_dialects` and, for older documents,
+`dialects`; the portable SQL is `sql`, else an `ANSI_SQL` entry. A tagged `OSSIE_SQL_2026`
+entry under `nonportable_dialects` is opaque, as the schema says. Everything left out is
+reported with a stable code:
 
 | Code | What happened |
 | --- | --- |
-| `omitted` | `ai_context`, `nonportable_extensions`, a field's description, label or dimension, or a metric's `datatype`: Fabric does not publish them |
+| `omitted` | `ai_context`, `nonportable_extensions`, `display_name`, `extended_metadata`, a field's description, label or dimension, or a metric's `datatype`: Fabric does not publish them |
 | `computed_field` | a field that is not a plain column; a view reads columns from the table |
 | `fields_not_in_view` | plain-column fields no written relationship or metric uses; the view still reads them from the table, but a re-import cannot see them |
 | `key_not_kept` | a primary or unique key that no written relationship points at; a view holds no keys |
 | `query_source` | a dataset whose `source` is a query; views read lakehouse tables only |
+| `unsupported_source` | a source object of another `kind`, or a reference with more than three parts |
 | `source_schema_added` / `source_catalog_dropped` | a one-part source is written as `dbo.<table>`; a three-part source loses its catalog |
 | `composite_relationship` | a relationship on more than one column per side |
 | `second_filter_path` | a relationship that would close a loop; every relationship in a view is active, so the first path wins |
@@ -162,7 +169,8 @@ directions; `orders` uses constructs a view cannot hold and pins the issues they
 
 - Checked against Microsoft's
   [semantic view YAML reference](https://learn.microsoft.com/fabric/fundamentals/semantic-views-yaml-reference)
-  (ms.date 2026-10-20). The output has not been published in a Fabric workspace by these
+  (ms.date 2026-10-20, read again on 2026-12-27: Fabric still accepts only `0.2.0.dev0` and
+  writes `dialects`). The output has not been published in a Fabric workspace by these
   tests, and the format is in preview.
 - Fabric's other publish rules (DAX validity, unique values on the `to` side, the file and
   size limits) are checked by Fabric, not here.

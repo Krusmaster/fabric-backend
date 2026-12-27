@@ -1,14 +1,19 @@
-Round OS2, 1 December 2026.
+Round OS2, 1 December 2026. Updated by round OSUP1, 27 December 2026.
 
 # Submitting the Fabric semantic view converter to apache/ossie-converters
 
 A checklist for the founder. Every step that reaches outside this repository (an email, an issue, a fork, a pull request) is
 yours to take, from your own GitHub account. No round has posted, opened or sent anything.
 
-What the repository asks for was read on 1 December 2026: apache/ossie-converters at commit `00bee03` (`README.md`,
-`CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, the issue forms, `dev/check-license`,
-`dev/check-issue-templates`, `interop/`). The contribution rules come from apache/ossie's `CONTRIBUTING.md` at the
-pinned submodule commit `31400fe`.
+What the repository asks for was read again on 27 December 2026: apache/ossie-converters at commit
+`fd5dee5c480b10713124f924e9a26d921892f21c` (`README.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, the
+issue forms, `dev/check-license`, `dev/check-issue-templates`, `interop/`, `pr-title-check.yml`). Its `ossie` submodule
+is pinned at `7a4b0845ecfd11ffbbe1d23cc086398debf96a61`. The contribution rules come from apache/ossie's
+`CONTRIBUTING.md` at main, commit `f04ba81e3ba6ada74d7f19208af8709bedb10252`; its schema is the same as the pin's. The
+first reading, on 1 December 2026, was at `00bee03` and `31400fe`.
+
+No converter for Fabric semantic views was found upstream on 27 December 2026: not in the files, and not in an issue
+or pull request title found by a GitHub search for "fabric", "semantic view" and "lakehouse".
 
 ## 0. What the project requires, in short
 
@@ -25,9 +30,14 @@ pinned submodule commit `31400fe`.
 - **ASF headers** are required on all new source files and are checked with Apache RAT (`dev/check-license`). Every
   file here has one. JSON and lock files are excluded by the repository's `.rat-excludes`.
 - **PR title** must match `Area: Description` or `type(scope): description` (`pr-title-check.yml`).
+- **PR title**: recent pull requests use `type(scope): description`; the prepared title is
+  `feat(fabric-semantic-view): add a Microsoft Fabric semantic view converter`.
 - **AI-assisted work:** apache/ossie's CONTRIBUTING says "You remain personally responsible for all code you submit"
-  and links the [ASF Generative Tooling Guidance](https://www.apache.org/legal/generative-tooling.html). That guidance
-  recommends saying so in the commit message, for example with a `Generated-by: <tool>` line. Read it and decide.
+  and links the [ASF Generative Tooling Guidance](https://www.apache.org/legal/generative-tooling.html) (read on 27
+  December 2026). It recommends naming the tool as a token in the commit message, such as
+  "Generated-by: <Name of Tool> <Version>". The prepared commit has `Generated-by: Claude Code 2.1.358 (Claude Opus
+  5.5)`. The guidance also asks the contributor to check that the tool's terms grant enough rights in the output to
+  license it to the ASF.
 
 ## 1. Optional: the ASF contributor agreements
 
@@ -82,20 +92,15 @@ If `git apply` fails because the repository has moved on, make the same small ed
 - add the `fabric-semantic-view` native format: three lines in `interop/checks.py` and one in `interop/manifest.py`;
 - add two lines in `interop/tests/test_registration.py`;
 - add one row in `interop/README.md`;
-- raise the converter count from 29 to 30 in both READMEs.
+- raise the converter count from 35 to 36 in both READMEs.
 
-**Check the submodule pin first:** `git ls-tree HEAD ossie`, then
-`grep -c nonportable_dialects ossie/core-spec/ossie-schema.json`. On 1 December 2026 the pin was `31400fe`, whose
-schema says `dialects`, and the converter writes that. If the pin has been bumped to a schema that says
-`nonportable_dialects` (apache/ossie renamed it on 1 December 2026), make three changes:
+The converter now writes `nonportable_dialects`, which the pinned schema (`7a4b084`) uses. The old
+`--dialects-key` option is gone. The reader still accepts `dialects`, and the Fabric files (`*.semantic_view.yaml`)
+keep `dialects`, because Fabric uses that key.
 
-- set `DIALECTS_KEY = "nonportable_dialects"` in `src/ossie_fabric_semantic_view/model.py`;
-- rename `dialects:` to `nonportable_dialects:` in the two Ossie fixtures, `tests/fixtures/retail/retail.ossie.yaml`
-  and `tests/fixtures/orders/orders.ossie.yaml`. Leave the `*.semantic_view.yaml` files alone: Fabric keeps
-  `dialects`;
-- in `tests/test_from_fabric.py`, swap the two names in `test_dialects_key_can_follow_the_renamed_schema`.
-
-Then run the tests again. The reader accepts both names either way.
+A prepared branch also exists outside this repository: round OSUP1 made one commit on top of `fd5dee5`, authored as
+Krusmaster with the `Generated-by:` line. It is saved as a git bundle and as `git format-patch` output in the round's
+scratchpad. Applying the bundle gives the same tree as the steps above.
 
 ## 4. Run the repository's checks
 
@@ -108,13 +113,16 @@ uv run --project interop --locked python -m interop --converters fabric-semantic
 bash dev/check-license                                          # Apache RAT; needs Java 11+
 ```
 
-All of these passed on 1 December 2026 in a local copy of `00bee03`, with one difference: the interop matrix was run
-with `wisdom-semantic-view` as the partner, not `dbt`. The results were:
+On 27 December 2026, in a local copy of `fd5dee5` with the submodule at its pin, the results were:
 
-- the converter's tests: 44 passed;
-- `interop/tests`: 412 passed and 52 skipped;
+- the converter's tests: 52 passed (also 52 with `OSSIE_ROOT` set to apache/ossie `f04ba81`);
+- `interop/tests`: 520 passed and 17 skipped;
 - `check-issue-templates`: passed;
-- RAT 0.17: no missing headers.
+- RAT 0.17: no missing headers;
+- the PR title regex from `pr-title-check.yml`: matches.
+
+With `snowflake` as the matrix partner, the imported `retail` model fails on Snowflake's side, because that converter
+requires a three-part `db.schema.table` source and a view's sources have two parts.
 
 The interop matrix reports `LOSSY` for this converter. That is expected: the converter reports everything a view cannot
 hold, and the harness counts each report as a degradation. CI does not run the matrix with `--strict`.
@@ -126,8 +134,10 @@ Commit as yourself, push to your fork, and open the pull request against `apache
 **Title** (matches the required pattern):
 
 ```
-Converter/fabric-semantic-view: Add Microsoft Fabric semantic view converter
+feat(fabric-semantic-view): add a Microsoft Fabric semantic view converter
 ```
+
+The full body that round OSUP1 prepared is in its `PR.md`. The older draft below is kept for reference.
 
 **Body** (follows the repository's template):
 
