@@ -366,3 +366,8 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 @media (forced-colors: active) { .studio-skel-b { border: 1px solid CanvasText } }
 
 .app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden], .studio-skel[hidden] { display: none }
+/* APPGAP4 (d12, VL4d): a stage's next step as a button that goes to the chat's own button for it (it takes no step).
+   A long label wraps inside the stage rather than pushing it sideways at 320 px. */
+.studio-go-p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
+.studio .btn.studio-go { white-space: normal; text-align: left; max-width: 100%; height: auto }
+.studio-go-note { flex: 1 1 14em }
