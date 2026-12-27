@@ -138,13 +138,20 @@ def _type_of(t, col: str) -> str:
 
 
 def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = None, silver_schema: str | None = None,
-            schemas_enabled: bool | None = None) -> dict:
-    """What the ontology will contain and what needs a hand in the portal."""
-    plan, _ = safe_plan(plan)                                  # TB3: property names without `~`
-    plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema,
-                             schemas_enabled=schemas_enabled)
-    wanted = {x.lower() for x in tables} if tables else None
-    model = _model(plan, wanted)
+            schemas_enabled: bool | None = None, shared: dict | None = None) -> dict:
+    """What the ontology will contain and what needs a hand in the portal. MLC2FIX1: with `shared` (MLC2), the plan
+    as ontology_parts reads it with the same `shared`, so the counts and notes are those of the definition; None:
+    exactly as before."""
+    said: list = []
+    if shared:
+        plan, _, bound, lay, _, _, model, said = _parts_model(plan, tables, schema or plan.schema.schema or "dbo",
+                                                              "Lakehouse", silver_schema, schemas_enabled, shared)
+    else:
+        plan, _ = safe_plan(plan)                              # TB3: property names without `~`
+        plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema,
+                                 schemas_enabled=schemas_enabled)
+        wanted = {x.lower() for x in tables} if tables else None
+        model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
     rels = [r for r in plan.relationships if r.source in names and r.target in names]
     single = [r for r in rels if len(r.source_cols) == 1 and len(r.target_cols) == 1]
@@ -163,6 +170,14 @@ def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = No
         if r not in single:
             notes.append(f"{e[r.source]} → {e[r.target]} ({r.rule}, {'+'.join(r.source_cols)}): a composite-column relationship; "
                          f"bind it in the portal with a mapping table, it is not in relationships.tmdl.")
+    for x in said:                                             # MLC2FIX1: what binding to gold changes (_bound_to_gold)
+        if isinstance(x, tuple) and x[0] in e:
+            t, before, now = x
+            notes.append(f"{e[t]}: bound to {bound[t][0]}.{bound[t][1]}, which has no column {'+'.join(before)} (only the "
+                         f"silver step writes it); its key is {'+'.join(now) or 'none'} there, as the notes above say.")
+        elif not isinstance(x, tuple) and x.source in e and x.target in e:
+            notes.append(f"Not related: {x.source}.{'+'.join(x.source_cols)} -> {x.target}.{'+'.join(x.target_cols)} ({x.rule}); "
+                         f"the gold table it is bound to has no such column.")
     out = {
         "entity_types": len(model), "with_key": sum(1 for _, key, *_ in model if key), "relationship_types": len(single),
         "skipped_relationships": len(rels) - len(single), "notes": notes,
@@ -243,8 +258,8 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         # by `ref namespace default`, and an unqualified entities/{name}.tmdl is an entity in the default namespace,
         # which is what this writer makes. Another namespace would need `{namespace}#{name}` paths; not written yet.
         raise ValueError(f"only the default namespace is written (asked: {namespace!r})")
-    plan, source_of, bound, lay, schema, prefix, model = _parts_model(plan, tables, schema, item_kind, silver_schema,
-                                                                       schemas_enabled, shared)
+    plan, source_of, bound, lay, schema, prefix, model, _ = _parts_model(plan, tables, schema, item_kind, silver_schema,
+                                                                          schemas_enabled, shared)
     schema_line = [f"\t\t\tschemaName: {schema}"] if with_schema_name(schema, item_kind, schemas_enabled, lay) else []
     names = {t.name for t, *_ in model}
     # NAMEFIX3: entity types and entity relationships take the drafts' names (_minted_names), and each entity's properties
@@ -327,19 +342,41 @@ def _parts_model(plan: Plan, tables: list[str] | None, schema: str, item_kind: s
     if shared:
         plan, bound = with_shared(plan, shared)
         tables = [*tables, SHARED_ENTITY] if tables else tables
+    own_keys = dict(plan.keys)
     plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
+    said: list = []
     if bound:                                                  # MLC2: a gold table has its own columns, never silver's
-        from dataclasses import replace as _replace
-        from .schema import Table as _Table
-        plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
-        plan = _replace(plan, relationships=[r for r in plan.relationships if all(
-            r2 not in bound or all(c in {x.name for x in bound[r2][2]} for c in cs)
-            for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))])
+        plan, said = _bound_to_gold(plan, bound, own_keys)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     if not model:
         raise ValueError("the ontology would be empty: no tables")
-    return plan, source_of, bound, lay, schema, prefix, model
+    return plan, source_of, bound, lay, schema, prefix, model, said
+
+
+def _bound_to_gold(plan: Plan, bound: dict, own_keys: dict) -> tuple[Plan, list]:
+    """MLC2: the plan with each table bound to gold having the gold table's columns, and only keys and relationships
+    on those columns. MLC2FIX1: a combined key column (n226, CONO_ORNO_key) is written by the silver step only; the
+    re-keyed gold tables are built from the source tables and do not have it, so a bound table keeps its own key from
+    before the combined keys (CONO + ORNO, composite, so keyless as this module writes it) when the gold table has
+    those columns, and no key otherwise. A relationship on a column the gold table does not have is left out, as
+    before. Returns (plan, said): (table, key before, key now) per key changed and each relationship left out, for
+    summary()'s notes."""
+    from dataclasses import replace as _replace
+    from .schema import Table as _Table
+    plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
+    have = {t: {x.name for x in cols} for t, (_, _, cols) in bound.items()}
+    keys = dict(plan.keys)
+    for t in bound:
+        cols, _rule = keys.get(t, ([], ""))
+        if cols and not all(c in have[t] for c in cols):
+            mine, rule = own_keys.get(t, ([], ""))
+            keys[t] = (list(mine), rule) if mine and all(c in have[t] for c in mine) else ([], rule)
+    said = [(t, plan.keys[t][0], keys[t][0]) for t in bound if keys.get(t) != plan.keys.get(t)]
+    rels = [r for r in plan.relationships if all(r2 not in bound or all(c in have[r2] for c in cs)
+                                                 for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))]
+    said += [r for r in plan.relationships if r not in rels]
+    return _replace(plan, keys=keys, relationships=rels), said
 
 
 def _definition_names(plan: Plan, model) -> tuple[dict, dict, list, dict]:
@@ -369,7 +406,7 @@ def renamed_names(plan: Plan, *, tables: list[str] | None = None, schema: str = 
     """NAMEFIX3: what ontology_parts (with the same arguments) names otherwise than usual because another table, column
     or relationship has the usual name: [{kind, table or from/to, name, usual, shared_with, words}], in definition order;
     empty for a plan without such a collision. Krusgraph's note for the dry run, never sent."""
-    plan, _, _, _, _, _, model = _parts_model(plan, tables, schema, item_kind, silver_schema, schemas_enabled, shared)
+    plan, _, _, _, _, _, model, _ = _parts_model(plan, tables, schema, item_kind, silver_schema, schemas_enabled, shared)
     classes, props, rels, links = _definition_names(plan, model)
     out = []
     usual_class = {t.name: entity_name(t.name) for t, *_ in model}

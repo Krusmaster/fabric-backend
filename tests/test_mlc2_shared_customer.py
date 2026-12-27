@@ -351,7 +351,11 @@ def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api, monke
     # says so: the record is silver.d365_account, no longer the source table account
     account = o["parts"]["tables/D365Account.tmdl"]
     assert "entityName: d365_account" in account and "schemaName: silver" in account
-    assert o["summary"]["reads"].startswith("Reads the silver layer") and o["summary"]["with_key"] == o["summary"]["entity_types"]
+    assert o["summary"]["reads"].startswith("Reads the silver layer")
+    # MLC2FIX1: the summary is the definition's (Customer included); M3's order tables are bound to gold, which has no
+    # combined key column, so they keep their composite keys CONO + ORNO (+ PONR) and are keyless, as the notes say
+    assert o["summary"]["entity_types"] == o["parts"]["model.tmdl"].count("ref entity ") == 17
+    assert o["summary"]["with_key"] == 15 and "keyProperty" not in o["parts"]["entities/M3OOHEAD.tmdl"]
 
 
 def test_accepting_nothing_builds_each_system_apart_exactly_as_before(fixture_api):
