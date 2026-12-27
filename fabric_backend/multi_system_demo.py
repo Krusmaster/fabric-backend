@@ -402,23 +402,80 @@ def generate_fortnox(seed=30):
 '''.strip("\n") + "\n"
 FIVE = SCHEMAS + ("fortnox",)
 
+# XDP1 (27 December 2026): the extended demo for the two data products across systems (cross_products.py, behind
+# KRUSGRAPH_CROSS_PRODUCTS), asked for by name (`products=True`). Three tables are added and no other row changes: the
+# four schemas' tables, the fortnox schema and both notebooks stay as they were. The names are the packs' (Dataverse
+# INCIDENT and INVOICE, Salesforce CASE: fabric_backend/packs/), written as the schema writes its other tables, and
+# the status values are Learn's (Dataverse entity reference, ms.date 2026-09-18, read 27 December 2026: incident
+# statecode 0 Active, 1 Resolved, 2 Cancelled; invoice statecode 0 Active, 1 Closed (deprecated), 2 Paid,
+# 3 Canceled). No random draw: the rows are a function of the rows above, so every other table is untouched.
+# - d365.incident: 0 to 3 cases per account (by the account's row number), statecode cycling Active, Resolved,
+#   Cancelled; two cases point at a contact (customeridtype contact), which no customer key reaches.
+# - d365.invoice: one invoice for two orders in three (none for the third), for the order's customer and amount, half
+#   the amount for every fifth; every seventh is Canceled, every fourth of the rest Paid.
+# - sfdc.Case: 0 to 2 cases per account; no status column, so open cases are not counted for Salesforce.
+PRODUCTS_GENERATOR = r'''
+def _id(prefix, n):
+    return f"{prefix}{n:08x}-0000-4000-a000-{(n * 7919) % 16 ** 12:012x}"
+
+
+def generate_products(t):
+    """{schema: {table: (columns, types, rows)}} to add to the four schemas' tables `t` (generate's first answer)."""
+    acc = t["d365"]["account"][2]
+    con = t["d365"]["contact"][2]
+    inc = []
+    for i, a in enumerate(acc):
+        for k in range(i % 4):
+            n = len(inc) + 1
+            inc.append((_id("1c", n), f"CAS-{n:05d}-D", f"Case {n}", a[0], "account", (i + k) % 3,
+                        f"2026-{1 + (i + k) % 10:02d}-{1 + (i * 3 + k) % 28:02d}"))
+    for c in con[:2]:                                  # a case whose customer is a contact: no customer key reaches it
+        n = len(inc) + 1
+        inc.append((_id("1c", n), f"CAS-{n:05d}-D", f"Case {n}", c[0], "contact", 0, "2026-06-15"))
+    inv = []
+    for k, o in enumerate(t["d365"]["salesorder"][2]):
+        if k % 3 == 2:
+            continue
+        n = len(inv) + 1
+        state = 3 if n % 7 == 0 else 2 if n % 4 == 0 else 0
+        amount = o[5] / 2 if n % 5 == 0 else o[5]
+        inv.append((_id("1e", n), f"INV-{n:05d}-D", f"Invoice {n}", o[3], o[4], o[0], amount, state, o[6]))
+    cases = []
+    for i, a in enumerate(t["sfdc"]["Account"][2]):
+        for k in range(i % 3):
+            n = len(cases) + 1
+            cases.append((f"5005g0000{n:09d}", f"{n:08d}", a[0], f"Question {n}", f"2026-{1 + (i + k) % 10:02d}-{1 + (i + 2 * k) % 28:02d}"))
+    return {"d365": {
+        "incident": (["incidentid", "ticketnumber", "title", "customerid", "customeridtype", "statecode", "createdon"],
+                     ["string"] * 5 + ["bigint", "string"], inc),
+        "invoice": (["invoiceid", "invoicenumber", "name", "customerid", "customeridtype", "salesorderid", "totalamount",
+                     "statecode", "createdon"], ["string"] * 6 + ["decimal(15,2)", "bigint", "string"], inv)},
+        "sfdc": {"Case": (["Id", "CaseNumber", "AccountId", "Subject", "CreatedDate"], ["string"] * 5, cases)}}
+'''.strip("\n") + "\n"
+
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
 exec(compile(FORTNOX_GENERATOR, "<multi_system_demo fortnox generator>", "exec"), _NS)
+exec(compile(PRODUCTS_GENERATOR, "<multi_system_demo products generator>", "exec"), _NS)
 
 
-def _generate(seed: int, schemas) -> tuple[dict, dict]:
+def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
     t, w = _NS["generate"](seed)
     if "fortnox" in schemas:
         ft, fw = _NS["generate_fortnox"](seed)
         t, w = {**t, **ft}, {**w, **fw}
+    if products:                                       # XDP1: three tables added, nothing else changes
+        t = {k: dict(v) for k, v in t.items()}
+        for schema, ts in _NS["generate_products"](t).items():
+            t[schema].update(ts)
     return t, w
 
 
-def tables(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
+def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
     """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
-    `schemas=FIVE` adds the fifth schema, fortnox (XSRC1)."""
-    t = _generate(seed, schemas)[0]
+    `schemas=FIVE` adds the fifth schema, fortnox (XSRC1); `products=True` the extended demo's cases and invoices
+    (XDP1: d365.incident, d365.invoice, sfdc.Case)."""
+    t = _generate(seed, schemas, products)[0]
     return {k: t[k] for k in schemas}
 
 
@@ -429,9 +486,9 @@ def world(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, list]]:
     return {k: w[k] for k in schemas}
 
 
-def counts(seed: int = SEED, schemas=SCHEMAS) -> dict[str, int]:
+def counts(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict[str, int]:
     """{"schema.table": rows}."""
-    return {f"{s}.{n}": len(v[2]) for s, ts in tables(seed, schemas).items() for n, v in ts.items()}
+    return {f"{s}.{n}": len(v[2]) for s, ts in tables(seed, schemas, products).items() for n, v in ts.items()}
 
 
 def _kind(k: str) -> str:
@@ -521,11 +578,14 @@ def _charindex(needle, text):
 
 # ------------------------------------------------------------------ the Fabric notebook --------------------------------
 
-def notebook_cells(seed: int = SEED, schemas=SCHEMAS) -> list[tuple[str, str]]:
+def notebook_cells(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> list[tuple[str, str]]:
     """A markdown cell, the parameters (DRY_RUN = True: generate and count, write nothing), the generator (GENERATOR
     verbatim) and the write cell. It writes only the four schemas, refuses dbo and the silver and gold schemas, and
     replaces a table only when this notebook wrote it (table property krusgraph.demo). `schemas=FIVE` (XSRC1) adds
-    FORTNOX_GENERATOR and writes the fortnox schema too; the four-schema notebook is unchanged."""
+    FORTNOX_GENERATOR and writes the fortnox schema too; the four-schema notebook is unchanged. `products=True` (XDP1)
+    adds PRODUCTS_GENERATOR and writes its three tables too; without it the notebook is unchanged."""
+    if products:
+        return _products(notebook_cells(seed, schemas))
     if tuple(schemas) == FIVE:
         return _five(notebook_cells(seed))
     intro = ("# Krusgraph synthetic multi-system demo (four systems, one lakehouse)\n\n"
@@ -614,15 +674,30 @@ def _five(cells: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return [("markdown", intro), ("parameters", params), ("code", gen), ("code", write)]
 
 
+def _products(cells: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """XDP1: the notebook with the extended demo's cases and invoices: its words, PRODUCTS_GENERATOR after the
+    generators and its three tables added to what the write cell writes."""
+    (_, intro), (_, params), (_, gen), (_, write) = cells
+    intro = intro.replace("\n\n**DRY_RUN = True**", "\n\nExtended for the data products across systems (round XDP1): "
+                          "`d365.incident` and `d365.invoice` (Dataverse cases and invoices) and `sfdc.Case` (Salesforce "
+                          "cases), made from the rows above; no other row changes.\n\n**DRY_RUN = True**", 1)
+    gen = gen + PRODUCTS_GENERATOR
+    write = write.replace("data, _truth_not_written = generate(SEED)\n",
+                          "data, _truth_not_written = generate(SEED)\n"
+                          "for _s, _ts in generate_products(data).items():\n    data[_s].update(_ts)\n", 1)
+    return [("markdown", intro), ("parameters", params), ("code", gen), ("code", write)]
+
+
 def notebook_source(seed: int = SEED, workspace_id: str = "", lakehouse_id: str = "", lakehouse_name: str = "",
-                    schemas=SCHEMAS) -> str:
+                    schemas=SCHEMAS, products: bool = False) -> str:
     """notebook-content.py (fabricGitSource); with a lakehouse id, attached to it as the default lakehouse."""
-    return _nb.fabric_source(notebook_cells(seed, schemas), _nb.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
+    return _nb.fabric_source(notebook_cells(seed, schemas, products),
+                             _nb.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
 
 
-def notebook_ipynb(seed: int = SEED, schemas=SCHEMAS) -> dict:
+def notebook_ipynb(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict:
     from .sap_demo36 import ipynb
-    return ipynb(notebook_cells(seed, schemas))
+    return ipynb(notebook_cells(seed, schemas, products))
 
 
 def main(argv: list[str] | None = None) -> None:

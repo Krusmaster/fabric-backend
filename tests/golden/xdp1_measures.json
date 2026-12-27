@@ -1,0 +1,191 @@
+[
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"d365.salesorder\")",
+  "format": "#,0",
+  "name": "Orders (Dynamics 365 salesorder)",
+  "table": "customer_360",
+  "why": "the orders of Dynamics 365 salesorder per customer; Microsoft Learn, Dataverse table reference (dynamics365/developer/reference/entities/salesorder), ms.date 2026-09-18, read 27 December 2026: statecode 0 Active, 1 Submitted, 2 Canceled, 3 Fulfilled, 4 Invoiced"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[amount]), 'customer_360'[source_table] = \"d365.salesorder\")",
+  "format": "#,##0.00",
+  "name": "Sales (Dynamics 365 salesorder)",
+  "table": "customer_360",
+  "why": "d365.salesorder.totalamount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"d365.incident\")",
+  "format": "#,0",
+  "name": "Cases (Dynamics 365 incident)",
+  "table": "customer_360",
+  "why": "the cases of Dynamics 365 incident per customer; Microsoft Learn, Dataverse table reference (dynamics365/developer/reference/entities/incident), ms.date 2026-09-18, read 27 December 2026: statecode 0 Active, 1 Resolved, 2 Cancelled"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[open_documents]), 'customer_360'[source_table] = \"d365.incident\")",
+  "format": "#,0",
+  "name": "Open cases (Dynamics 365 incident)",
+  "table": "customer_360",
+  "why": "statecode in 0; Microsoft Learn, Dataverse table reference (dynamics365/developer/reference/entities/incident), ms.date 2026-09-18, read 27 December 2026: statecode 0 Active, 1 Resolved, 2 Cancelled"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"d365.invoice\")",
+  "format": "#,0",
+  "name": "Invoices (Dynamics 365 invoice)",
+  "table": "customer_360",
+  "why": "the invoices of Dynamics 365 invoice per customer; Microsoft Learn, Dataverse table reference (dynamics365/developer/reference/entities/invoice), ms.date 2026-09-18, read 27 December 2026: statecode 0 Active, 1 Closed (deprecated), 2 Paid, 3 Canceled"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[amount]), 'customer_360'[source_table] = \"d365.invoice\")",
+  "format": "#,##0.00",
+  "name": "Invoiced (Dynamics 365 invoice)",
+  "table": "customer_360",
+  "why": "d365.invoice.totalamount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"sfdc.Order\")",
+  "format": "#,0",
+  "name": "Orders (Salesforce Order)",
+  "table": "customer_360",
+  "why": "the orders of Salesforce Order per customer; the Salesforce pack (ORDER: STATUS is Draft or Activated; TOTAL_AMOUNT the net total of its products)"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[amount]), 'customer_360'[source_table] = \"sfdc.Order\")",
+  "format": "#,##0.00",
+  "name": "Sales (Salesforce Order)",
+  "table": "customer_360",
+  "why": "sfdc.Order.TotalAmount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"sfdc.Case\")",
+  "format": "#,0",
+  "name": "Cases (Salesforce Case)",
+  "table": "customer_360",
+  "why": "the cases of Salesforce Case per customer; the Salesforce pack (CASE); its status values were not read, so open cases are not counted for Salesforce"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"m3.OOHEAD\")",
+  "format": "#,0",
+  "name": "Orders (Infor M3 OOHEAD)",
+  "table": "customer_360",
+  "why": "the orders of Infor M3 OOHEAD per customer; the demo's M3 names (docs/MULTI-SYSTEM-DEMO.md; not checked against Infor's documentation)"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[amount]), 'customer_360'[source_table] = \"m3.OOHEAD\")",
+  "format": "#,##0.00",
+  "name": "Sales (Infor M3 OOHEAD)",
+  "table": "customer_360",
+  "why": "m3.OOLINE.LNAM; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[documents]), 'customer_360'[source_table] = \"ebs.OE_ORDER_HEADERS_ALL\")",
+  "format": "#,0",
+  "name": "Orders (Oracle E-Business Suite OE_ORDER_HEADERS_ALL)",
+  "table": "customer_360",
+  "why": "the orders of Oracle E-Business Suite OE_ORDER_HEADERS_ALL per customer; the demo's E-Business Suite names (docs/MULTI-SYSTEM-DEMO.md)"
+ },
+ {
+  "expression": "CALCULATE(SUM('customer_360'[amount]), 'customer_360'[source_table] = \"ebs.OE_ORDER_HEADERS_ALL\")",
+  "format": "#,##0.00",
+  "name": "Sales (Oracle E-Business Suite OE_ORDER_HEADERS_ALL)",
+  "table": "customer_360",
+  "why": "ebs.OE_ORDER_LINES_ALL.ORDERED_QUANTITY * UNIT_SELLING_PRICE; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_won'), 'q2c_won'[source_table] = \"sfdc.Opportunity\")",
+  "format": "#,0",
+  "name": "Won count (Salesforce Opportunity)",
+  "table": "q2c_won",
+  "why": "one row per opportunity of Salesforce Opportunity; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_won'[amount]), 'q2c_won'[source_table] = \"sfdc.Opportunity\")",
+  "format": "#,##0.00",
+  "name": "Won amount (Salesforce Opportunity)",
+  "table": "q2c_won",
+  "why": "sfdc.Opportunity.Amount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"d365.salesorder\")",
+  "format": "#,0",
+  "name": "Ordered count (Dynamics 365 salesorder)",
+  "table": "q2c_ordered",
+  "why": "one row per order of Dynamics 365 salesorder; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_ordered'[amount]), 'q2c_ordered'[source_table] = \"d365.salesorder\")",
+  "format": "#,##0.00",
+  "name": "Ordered amount (Dynamics 365 salesorder)",
+  "table": "q2c_ordered",
+  "why": "d365.salesorder.totalamount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"sfdc.Order\")",
+  "format": "#,0",
+  "name": "Ordered count (Salesforce Order)",
+  "table": "q2c_ordered",
+  "why": "one row per order of Salesforce Order; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_ordered'[amount]), 'q2c_ordered'[source_table] = \"sfdc.Order\")",
+  "format": "#,##0.00",
+  "name": "Ordered amount (Salesforce Order)",
+  "table": "q2c_ordered",
+  "why": "sfdc.Order.TotalAmount; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"sfdc.Order\", NOT ISBLANK('q2c_ordered'[row_link]))",
+  "format": "#,0",
+  "name": "Ordered with a row link (Salesforce Order)",
+  "table": "q2c_ordered",
+  "why": "the documents an accepted document link's bridge reaches (a row link, counted in the rows by the gold notebook); the others are compared by customer and period only"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"m3.OOHEAD\")",
+  "format": "#,0",
+  "name": "Ordered count (Infor M3 OOHEAD)",
+  "table": "q2c_ordered",
+  "why": "one row per order of Infor M3 OOHEAD; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_ordered'[amount]), 'q2c_ordered'[source_table] = \"m3.OOHEAD\")",
+  "format": "#,##0.00",
+  "name": "Ordered amount (Infor M3 OOHEAD)",
+  "table": "q2c_ordered",
+  "why": "m3.OOLINE.LNAM; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"m3.OOHEAD\", NOT ISBLANK('q2c_ordered'[row_link]))",
+  "format": "#,0",
+  "name": "Ordered with a row link (Infor M3 OOHEAD)",
+  "table": "q2c_ordered",
+  "why": "the documents an accepted document link's bridge reaches (a row link, counted in the rows by the gold notebook); the others are compared by customer and period only"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_ordered'), 'q2c_ordered'[source_table] = \"ebs.OE_ORDER_HEADERS_ALL\")",
+  "format": "#,0",
+  "name": "Ordered count (Oracle E-Business Suite OE_ORDER_HEADERS_ALL)",
+  "table": "q2c_ordered",
+  "why": "one row per order of Oracle E-Business Suite OE_ORDER_HEADERS_ALL; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_ordered'[amount]), 'q2c_ordered'[source_table] = \"ebs.OE_ORDER_HEADERS_ALL\")",
+  "format": "#,##0.00",
+  "name": "Ordered amount (Oracle E-Business Suite OE_ORDER_HEADERS_ALL)",
+  "table": "q2c_ordered",
+  "why": "ebs.OE_ORDER_LINES_ALL.ORDERED_QUANTITY * UNIT_SELLING_PRICE; no currency column in the rows, so the amount is summed as it is"
+ },
+ {
+  "expression": "CALCULATE(COUNTROWS('q2c_invoiced'), 'q2c_invoiced'[source_table] = \"d365.invoice\")",
+  "format": "#,0",
+  "name": "Invoiced count (Dynamics 365 invoice)",
+  "table": "q2c_invoiced",
+  "why": "one row per invoice of Dynamics 365 invoice; a funnel stage, its own fact"
+ },
+ {
+  "expression": "CALCULATE(SUM('q2c_invoiced'[amount]), 'q2c_invoiced'[source_table] = \"d365.invoice\")",
+  "format": "#,##0.00",
+  "name": "Invoiced amount (Dynamics 365 invoice)",
+  "table": "q2c_invoiced",
+  "why": "d365.invoice.totalamount; no currency column in the rows, so the amount is summed as it is"
+ }
+]

@@ -672,7 +672,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
                          writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
                                             + ([s["sap_flow"]["name"].split(".", 1)[1]] if s.get("sap_flow") else [])
                                             + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
-                                            + [n for n, _ in (s.get("document_links") or {}).get("statements", [])]))
+                                            + [n for n, _ in (s.get("document_links") or {}).get("statements", [])]
+                                            + [n for n, _ in (s.get("cross_products") or {}).get("statements", [])]))
     if lh:
         intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
                   f"`{lh}.{s['silver_schema']}.<table>`; the views are created in this notebook's default lakehouse.")
@@ -696,6 +697,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
         out += shared_cells(s)
     if s.get("document_links"):                        # DL1: one bridge per accepted document link, last
         out += link_cells(s)
+    if s.get("cross_products"):                        # XDP1: the two data products, after the shared customer and bridges
+        out += product_cells(s)
     out.append(("code", "print(f\"{len(created)} gold view(s) in {GOLD_SCHEMA}: {', '.join(created)}\")\n"
                         "display(spark.sql(f\"SHOW MATERIALIZED LAKE VIEWS IN {q(GOLD_SCHEMA)}\"))"))
     return out
@@ -780,6 +783,44 @@ def link_cells(s: dict) -> list[tuple[str, str]]:
     return [("markdown", md), ("code", consts + "\n" + LINK_CODE)]
 
 
+PRODUCT_CODE = r'''
+_owner = OWNER.replace("\\", "\\\\").replace("'", "\\'")
+for _name, _sql in PRODUCT_STATEMENTS:
+    spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``")))
+    spark.sql(f"ALTER TABLE {q(GOLD_SCHEMA, _name)} SET TBLPROPERTIES ('krusgraph.gold' = '{_owner}')")
+    created.append(_name)
+_broken = []
+for _label, _sql in PRODUCT_CHECKS:
+    _n = int(spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))).collect()[0][0] or 0)
+    if _n:
+        _broken.append(f"{_label} ({_n})")
+if _broken:
+    raise ValueError("A data product across systems breaks a rule: " + "; ".join(_broken))
+print(f"Data products across systems: {len(PRODUCT_STATEMENTS)} table(s) in {GOLD_SCHEMA}, every check 0")
+'''.replace("{GOLD_TOKEN}", GOLD_TOKEN)
+
+
+def product_cells(s: dict) -> list[tuple[str, str]]:
+    """XDP1: the cells that build the two data products across systems (cross_products.build_spec) as Delta tables in
+    the gold schema, from the re-keyed tables and the bridges only, each marked as this notebook's, then the checks; a
+    count above 0 fails the run."""
+    from . import cross_products as _xp
+    xp = s["cross_products"]
+    gq = q(s["gold_schema"]) + "."
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    md = (f"## Data products across systems\n\n{_xp.PRODUCT_360}: `customer_360`; {_xp.PRODUCT_Q2C}: "
+          + ", ".join(f"`{t}`" for t in xp["tables"] if t != _xp.C360) + ". Built from the re-keyed tables of the shared "
+          "customer and the bridges of the accepted document links only; source tables are only read. "
+          + _xp.NOT_ADDED + " A document's `row_link` is filled only where an accepted bridge reaches it; every other "
+          "comparison between stages is by customer and period only. The last cell fails the run when a check counts "
+          "anything.")
+    consts = ("PRODUCT_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in xp["statements"]]) + "\n"
+              + "PRODUCT_CHECKS = " + _py_literal([[label, tok(x)] for label, x in xp["checks"]]))
+    return [("markdown", md), ("code", consts + "\n" + PRODUCT_CODE)]
+
+
 def _and(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
@@ -794,7 +835,8 @@ def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
     return [v["name"].lower() for v in all_views(s)] + ([s["sap_flow"]["name"].lower()] if s.get("sap_flow") else []) + [f"{s['gold_schema']}.{n}".lower()
                                                         for n, _ in (s.get("shared_customer") or {}).get("statements", [])
-                                                        + (s.get("document_links") or {}).get("statements", [])]
+                                                        + (s.get("document_links") or {}).get("statements", [])
+                                                        + (s.get("cross_products") or {}).get("statements", [])]
 
 
 def run_select(view: dict, s: dict, execute, quote=q) -> list[dict]:
