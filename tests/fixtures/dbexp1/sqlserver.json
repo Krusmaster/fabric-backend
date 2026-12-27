@@ -5,6 +5,7 @@
  "database": "alpha_erp",
  "server_version": "16",
  "server_edition": 3,
+ "sees_all_metadata": 1,
  "tables": [
   {
    "table_schema": "sales",

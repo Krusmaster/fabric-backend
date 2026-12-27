@@ -4,7 +4,8 @@ the customer runs, behind KRUSGRAPH_DB_EXPORT (off by default).
 The export files are synthetic (tests/fixtures/dbexp1/, invented names for an invented Alpha AB). The tests run no SQL
 against SQL Server or PostgreSQL: the two export scripts are parsed with sqlglot and checked to read catalog views only;
 the counting query the plan writes is run on empty SQLite tables of the same shape. postgres16.json is what the
-PostgreSQL script printed on PostgreSQL 16.16 for the schema in postgres16.sql (round DBRUN1, 27 December 2026).
+PostgreSQL script printed on PostgreSQL 16.16 for the schema in postgres16.sql (round DBRUN1, 27 December 2026), and
+sqlserver2022*.json what the SQL Server script printed on SQL Server 2022 for sqlserver2022.sql (round DBRUN2).
 
 - off: plan_migration, migration_plan's source check, the CLI and the hosted listing are as before (sha256 of the
   Snowflake and Databricks answers and of the tools listing, switch off and on, in fresh processes);
@@ -36,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures" / "dbexp1"
 SQLSERVER, POSTGRES = FIX / "sqlserver.json", FIX / "postgres.json"
 RECORDED = FIX / "postgres16.json"
+MS, MS_CS, MS_TWO = FIX / "sqlserver2022.json", FIX / "sqlserver2022cs.json", FIX / "sqlserver2022two.json"
 
 
 @pytest.fixture
@@ -184,6 +186,7 @@ def test_the_doc_shows_each_script_as_it_is():
     assert "KRUSGRAPH_DB_EXPORT" in doc and "Not yet tried live" in (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
 
 
+RUN_ON_2022 = "022743214de3b182476d1ed587dd650611ca95ecd14ebf721c258e498d119564"
 RUN_ON_16 = "44fd93dc1d25f4e13953c41937fefb143b1e8d7d6211462326ccc641d1ed738d"
 
 
@@ -194,11 +197,17 @@ def test_the_postgres_script_is_the_one_that_was_run():
     assert RUN_ON_16[:12] in (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")
 
 
+def test_the_sqlserver_script_is_the_one_that_was_run():
+    """The same for sqlserver2022.json, sqlserver2022cs.json and sqlserver2022two.json (sqlserver2022.sql)."""
+    assert hashlib.sha256(dbx.SQLSERVER_SQL.encode("utf-8")).hexdigest() == RUN_ON_2022
+    assert RUN_ON_2022[:12] in (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")
+
+
 def test_the_sqlcmd_line_has_no_option_that_excludes_y():
-    """Learn's sqlcmd page: -W "Can't be used with the -y or -Y options"."""
+    """sqlcmd 18.7: "The -h and the -y 0 options are mutually exclusive", and -W and -y as well: it does not start."""
     for text in (dbx.SQLSERVER_SQL, (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")):
         lines = [x for x in text.splitlines() if "sqlcmd -S" in x]
-        assert lines and all(" -y 0 " in x and " -W" not in x for x in lines)
+        assert lines and all(" -y 0 " in x and " -W" not in x and " -h" not in x for x in lines)
 
 
 # ------------------------------------------------------------------ the reader --------------------------------------
@@ -458,7 +467,8 @@ def test_the_recorded_export_is_planned(on):
     assert nv["source_state"] == "NOT VALID"
     assert _by(r["model"]["not_applied"], object="orders.orders_ship_site_fkey -> warehouses")["why"].startswith("it references site_code")
     assert "'sum|customers|limits'" not in sql and "'sum|products|dims'" not in sql                 # an array has no SUM
-    assert "'sum|products|weight'" in sql and "'sum|customers|credit'" in sql
+    assert "'sum|products|weight'" not in sql and "'sum|customers|credit'" in sql                   # double precision: a finding
+    assert any(f.startswith("products.weight: an approximate number") for f in r["source_status"]["findings"])
     with_quote = plan_migration(RECORDED, "postgres", "Försäljning")["report"]["after_landing"]["source_sql"]
     assert '"Försäljning"."Orderrader"' in with_quote and '"Rad""Id"' in with_quote
 
@@ -494,3 +504,77 @@ def test_a_foreign_key_into_a_schema_that_differs_by_case_stays_outside(on):
     m = dbx.read(d, "postgres", "Sales")
     assert m.table("customers").foreign_keys == []
     assert _by(m.constraints, constraint="fk_x")["used"] == "no: it points into schema sales, outside this plan"
+
+
+# ------------------------------------------------------------------ what SQL Server 2022 printed (DBRUN2) -----------
+
+def test_the_recorded_sqlserver_export_against_the_schemas_known_truth(on):
+    """sqlserver2022.json against sqlserver2022.sql, written by a login with VIEW DEFINITION on the database."""
+    d = _doc(MS)
+    assert len(d["tables"]) == 19 and d["sees_all_metadata"] == 1
+    m = dbx.read(MS, "sqlserver", "sales")
+    assert m.sees_all is True and dbx.INCOMPLETE not in m.findings and len(m.tables) == 15
+    ty = {(t.name, c.name): c.data_type for t in m.tables.values() for c in t.columns}
+    assert ty[("Customers", "Country")] == "CHAR(2)" and ty[("Customers", "OrgNo")] == "NVARCHAR(20)"          # alias types
+    assert m.user_types == {"Customers": ["Country", "OrgNo"], "CustomersHistory": ["Country", "OrgNo"]}
+    assert ty[("Products", "Place")] == "GEOGRAPHY" and ty[("Orders", "Notes")] == "NVARCHAR(MAX)"
+    assert m.computed == {"OrderLines": ["Amount", "AmountText"]}
+    flags = {t.name: t.flags for t in m.tables.values() if t.flags}
+    assert flags == {"CustomersHistory": ["temporal history"], "PaymentsArchive": ["clustered columnstore"], "Sessions": ["in-memory"]}
+    rows = {t.name: t.row_count for t in m.tables.values()}
+    assert (rows["Events"], rows["Payments"], rows["Sessions"], rows["EmptyTable"], rows["vProductSales"]) == (1000, 301, 40, 0, None)
+    state = {c["constraint"]: c["state"] for c in m.constraints}
+    assert {k: v for k, v in state.items() if v != "enforced"} == {
+        "FK_Payments_Orders": "not trusted", "FK_Stock_Warehouses": "not trusted", "FK_Lines_Products": "disabled",
+        "UX_Products_Ean": "filtered", "UX_Stock_Off": "disabled"}
+    assert state["FK_Events_Customers"] == "enforced"                             # disabled, then WITH CHECK CHECK CONSTRAINT
+
+
+def test_the_recorded_sqlserver_export_is_planned(on):
+    r = plan_migration(MS, "sqlserver", "sales")["report"]
+    assert r["plan_summary"].splitlines()[0] == "13 tables, 11 with keys, 10 relationships"
+    found = {(o["object"], c["column"]): c["finding"] for o in r["objects"] for c in o["column_findings"]}
+    assert found[("Customers", "Country")].startswith("a user-defined type (over CHAR(2))")
+    sql = r["after_landing"]["source_sql"]
+    assert "SUM(CAST([Qty] AS bigint))" in sql and "SUM(CAST([Price] AS decimal(38,4)))" in sql and "'sum|products|weight'" not in sql
+    assert "SUM([UnitPrice])" in sql
+    quoted = plan_migration(MS, "sqlserver", "Försäljning")["report"]["after_landing"]["source_sql"]
+    assert "[Försäljning].[Order Rader]" in quoted and "[Rad]]Id]" in quoted
+
+
+def test_a_login_that_does_not_see_every_table_is_said(on):
+    """sqlserver2022two.json: the same database, a login with SELECT on two tables. SQL Server left 17 out without an error."""
+    r = plan_migration(MS_TWO, "sqlserver")["report"]
+    assert r["counts"]["objects"] == 2 and r["source_status"]["sees_all_metadata"] is False
+    assert r["source_status"]["findings"][0] == r["manual"][0] == dbx.INCOMPLETE and "VIEW DEFINITION" in dbx.INCOMPLETE
+    hidden = _by(r["source_status"]["constraints"], constraint="FK_Orders_Customers")
+    assert hidden["ref_table"] is None and hidden["used"].startswith("no: the export does not name its target")
+    assert any(f.startswith("Orders.FK_Orders_Customers: a foreign key to a table that the login may not see") for f in r["source_status"]["findings"])
+    none = {**_doc(MS), "sees_all_metadata": 0, "tables": None, "columns": None, "constraints": None}
+    with pytest.raises(dbx.ExportError, match=r"no tables: .* \(it needs VIEW DEFINITION on the database\)"):
+        dbx.read(none, "sqlserver")
+
+
+def test_a_case_sensitive_database(on):
+    m = dbx.read(MS_CS, "sqlserver", "sales")
+    assert sorted(m.tables) == ["lines", "orders"] and m.table("orders").primary_key == ["order_id"]
+    assert [f["ref_table"] for f in m.table("lines").foreign_keys] == ["orders"]
+    assert [c.name for c in dbx.read(MS_CS, "sqlserver", "Sales").table("orders").columns] == ["id"]
+
+
+def test_a_primary_key_of_a_type_that_mirroring_excludes(on):
+    for change in ({"data_type": "datetime2", "scale": 7}, {"data_type": "time", "scale": 7}, {"is_user_defined": True}):
+        d = _doc(MS)
+        next(c for c in d["columns"] if (c["table_schema"], c["table_name"]) == ("dbo", "Settings")).update(change)
+        land = plan_migration(d, "sqlserver", "dbo")["report"]["objects"][0]["landing"]
+        assert land["how"].startswith("Copy job") and "its primary key uses settingid" in land["mirroring"]
+
+
+def test_the_files_encoding(on, tmp_path):
+    text = MS.read_text(encoding="utf-8")
+    p = tmp_path / "x.json"
+    p.write_bytes(text.encode("utf-16"))                                          # sqlcmd -u
+    assert "Order Rader" in dbx.read(p, "sqlserver", "Försäljning").tables
+    p.write_bytes(text.replace("日付", "Datum").encode("cp1252"))                  # sqlcmd without -f on a Western Windows
+    with pytest.raises(dbx.ExportError, match="not UTF-8. Run sqlcmd with -f o:65001"):
+        dbx.read(p, "sqlserver", "sales")

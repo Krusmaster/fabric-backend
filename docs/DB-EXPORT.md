@@ -2,7 +2,8 @@
 
 Written 27 December 2026 by round DBEXP1. Behind the operator switch `KRUSGRAPH_DB_EXPORT` (off by default; off, every
 plan, answer, command and the tools listing are as before). The PostgreSQL script was run on 27 December 2026 (round
-DBRUN1) on PostgreSQL 16.16 against a synthetic schema, on a throwaway server: section 9. The SQL Server script is not run.
+DBRUN1) on PostgreSQL 16.16 against a synthetic schema, and the SQL Server script the same day (round DBRUN2) on SQL Server 2022, both on throwaway
+local servers: section 9.
 No customer database and nothing in Fabric; Not yet tried live ([LIVE-TEST.md](LIVE-TEST.md)).
 
 A SQL Server or PostgreSQL database that sits in no data platform yet is often where a customer's data starts. Krusgraph
@@ -23,9 +24,11 @@ report, `migration_tools.py`'s size limits and hosted answer). Tests: `tests/tes
 
 1. Get the script: `fabric-backend db-export-sql sqlserver` or `fabric-backend db-export-sql postgres` (switch on), or
    copy it from section 2. Read it: it is short on purpose.
-2. Run it in the database, as a role that may read the catalog (no read access to the tables' rows is needed for the
-   catalog views it reads; see section 4 for what each engine shows a role):
-   - SQL Server: `sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json`
+2. Run it in the database. No read access to the tables' rows is needed. SQL Server: the login needs VIEW DEFINITION on the
+   database, or tables are missing from the file (section 4). PostgreSQL: a role that may connect. With the Go version of
+   sqlcmd leave `-f o:65001` out. If sqlcmd refuses the server's certificate, ask whoever runs the server; `-C` trusts it
+   without checking:
+   - SQL Server: `sqlcmd -S <server> -d <database> -E -y 0 -f o:65001 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json`
    - PostgreSQL: `psql -X -q -A -t -v ON_ERROR_STOP=1 -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json`
 3. Read the file before you send it: it holds names, types and numbers of rows the engine estimates, nothing else.
 4. Plan it, on your machine or on the hosted server:
@@ -45,16 +48,21 @@ spelling) to run when you accept that.
 ### SQL Server: `krusgraph-export-sqlserver.sql`
 
 ```sql
--- Krusgraph database export for SQL Server (round DBEXP1; format krusgraph-db-export, version 1)
+-- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2; format krusgraph-db-export, version 1)
 -- Read-only. It reads catalog views only: sys.schemas, sys.objects, sys.tables, sys.columns, sys.types, sys.indexes,
 -- sys.index_columns, sys.key_constraints, sys.foreign_keys, sys.foreign_key_columns, and sys.partitions for the
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
--- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON).
+-- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON; run on
+-- 2022 only, see docs/DB-EXPORT.md).
 --
---   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
+--   sqlcmd -S <server> -d <database> -E -y 0 -f o:65001 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
 --
--- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header
--- (if your sqlcmd refuses the two together, leave -h -1 out). Not -W: sqlcmd does not take it together with -y.
+-- -y 0 keeps the JSON whole on one line, without a column header (sqlcmd cuts long text at 256 characters by default).
+-- Add neither -h nor -W: sqlcmd refuses them together with -y 0. -f o:65001 writes UTF-8, so names keep their letters
+-- (the Go version of sqlcmd has no -f and writes UTF-8 anyway: leave -f o:65001 out there).
+-- The login needs VIEW DEFINITION on the database (GRANT VIEW DEFINITION TO <user>; it gives no right to read rows).
+-- With less, SQL Server leaves out the tables the login has no permission on, without an error: sees_all_metadata in
+-- the file is then 0, and Krusgraph's plan says so.
 -- One schema only: set @only_schema below to its name (NULL exports every user schema).
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
@@ -68,6 +76,7 @@ SELECT
     DB_NAME() AS [database],
     CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) AS [server_version],
     CAST(SERVERPROPERTY('EngineEdition') AS int) AS [server_edition],
+    HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
     (SELECT s.name AS table_schema, o.name AS table_name,
             CASE o.type WHEN 'U' THEN 'BASE TABLE' ELSE 'VIEW' END AS table_type,
             (SELECT SUM(p.rows) FROM sys.partitions p
@@ -85,12 +94,13 @@ SELECT
       ORDER BY s.name, o.name
         FOR JSON PATH, INCLUDE_NULL_VALUES) AS [tables],
     (SELECT s.name AS table_schema, o.name AS table_name, c.name AS column_name, c.column_id AS ordinal_position,
-            ty.name AS data_type, c.max_length AS max_length, c.[precision] AS [precision], c.scale AS scale,
+            COALESCE(bt.name, ty.name) AS data_type, c.max_length AS max_length, c.[precision] AS [precision], c.scale AS scale,
             c.is_nullable AS is_nullable, c.is_computed AS is_computed, ty.is_user_defined AS is_user_defined
        FROM sys.columns c
        JOIN sys.objects o ON o.object_id = c.object_id
        JOIN sys.schemas s ON s.schema_id = o.schema_id
        JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+       LEFT JOIN sys.types bt ON bt.user_type_id = c.system_type_id
       WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
         AND (@only_schema IS NULL OR s.name = @only_schema)
       ORDER BY s.name, o.name, c.column_id
@@ -125,9 +135,9 @@ SELECT
                JOIN sys.objects o ON o.object_id = fk.parent_object_id
                JOIN sys.schemas s ON s.schema_id = o.schema_id
                JOIN sys.columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
-               JOIN sys.objects ro ON ro.object_id = fkc.referenced_object_id
-               JOIN sys.schemas rs ON rs.schema_id = ro.schema_id
-               JOIN sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+               LEFT JOIN sys.objects ro ON ro.object_id = fkc.referenced_object_id
+               LEFT JOIN sys.schemas rs ON rs.schema_id = ro.schema_id
+               LEFT JOIN sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
               WHERE o.is_ms_shipped = 0
                 AND (@only_schema IS NULL OR s.name = @only_schema)) x
       ORDER BY x.table_schema, x.table_name, x.constraint_name, x.ordinal_position
@@ -277,8 +287,9 @@ estimates.
 | `format`, `version`, `engine` | `krusgraph-db-export`, `1`, `sqlserver` or `postgres` |
 | `database`, `server_version` | the database's name; SQL Server's major version (13 = 2016 ... 17 = 2025) or PostgreSQL's `server_version_num` |
 | `server_edition` | SQL Server only: `EngineEdition` (5 Azure SQL Database, 8 Azure SQL Managed Instance) |
+| `sees_all_metadata` | SQL Server only: 1 when the login has VIEW DEFINITION on the database, else 0: tables may be missing, and the plan says so |
 | `tables` | one row per table or view: `table_schema`, `table_name`, `table_type` (BASE TABLE, VIEW; PostgreSQL also PARTITIONED TABLE, MATERIALIZED VIEW, FOREIGN TABLE), `row_count` (the engine's estimate, null when not known); PostgreSQL also `has_children`, `is_child` (table inheritance, not partitions); SQL Server also `temporal_type`, `is_memory_optimized`, `is_external`, `has_clustered_columnstore` |
-| `columns` | one row per column: `table_schema`, `table_name`, `column_name`, `ordinal_position`, `data_type`, `is_nullable`; SQL Server `max_length`, `precision`, `scale`, `is_computed`, `is_user_defined`; PostgreSQL `is_generated`. PostgreSQL's `data_type` is written whole (`numeric(18,2)`, `text[]`): a domain as its base type, a user-defined type by its own name |
+| `columns` | one row per column: `table_schema`, `table_name`, `column_name`, `ordinal_position`, `data_type`, `is_nullable`; SQL Server `max_length`, `precision`, `scale`, `is_computed`, `is_user_defined` (`data_type` is then the type under the alias); PostgreSQL `is_generated`. PostgreSQL's `data_type` is written whole (`numeric(18,2)`, `text[]`): a domain as its base type, a user-defined type by its own name |
 | `constraints` | one row per key column: `table_schema`, `table_name`, `constraint_name`, `constraint_type` (PRIMARY KEY, UNIQUE, UNIQUE INDEX, FOREIGN KEY), `column_name`, `ordinal_position`, `ref_schema`, `ref_table`, `ref_column`, `is_enabled`, `is_validated`, `has_filter`; PostgreSQL also `is_deferrable` |
 
 The shape follows MG1's Databricks `constraints` export (one row per constraint column, the foreign key's referenced
@@ -314,8 +325,15 @@ Not read either, and not listed by the plan (PostgreSQL): a unique index on an e
 constraint, a sequence, and a table's partitions (the partitioned table is listed once, with the sum of its partitions'
 estimates).
 
-What a role sees: SQL Server shows a role the metadata of the objects it has some permission on (metadata visibility;
-`sys.partitions` needs only membership in public), so a table the role cannot see is not in the file. PostgreSQL's
+What a role sees: SQL Server shows a login only the metadata of the objects it has some permission on, and leaves the rest
+out **without an error** ([metadata visibility](https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration)).
+Observed (section 9): of 19 tables and views, a login with SELECT on two tables got 2, a login with SELECT on one column got
+that table with all its column names, and a login that may only connect got none. The right that is needed is VIEW
+DEFINITION on the database (`GRANT VIEW DEFINITION TO <user>`): with it the file was the same, byte for byte, as the
+administrator's. It gives no right to read rows. The file says which it was (`sees_all_metadata`), and with less the plan
+starts its findings and its manual list with "the export may lack tables". One case it cannot see: a table on which the
+login is denied VIEW DEFINITION is left out while `sees_all_metadata` is still 1; a foreign key to it is then a finding.
+PostgreSQL's
 catalogs show every table to every role: a role that may only connect got the same file, byte for byte, as the tables'
 owner (observed, section 9). That also means that the file names tables the role may not read. The script does not use
 `information_schema.columns`: that view left out, without a word, every column of a table the role had no privilege on
@@ -389,7 +407,9 @@ surface, table constraints, migration assistant and overview).
 | [sys.indexes](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-indexes-transact-sql) | 2025-11-24 (2026-10-19) | `is_unique`, `is_primary_key`, `is_unique_constraint`, `is_disabled`, `has_filter`; type 5 |
 | [sys.key_constraints](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-key-constraints-transact-sql) | 2017-03-15 (2026-10-19) | the constraint's name for its index |
 | [FOR JSON](https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server) | 2026-01-28 (2026-10-19) | INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER; long results split across rows, so the script assigns one variable |
-| [sqlcmd](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility) | 2026-10-10 (2026-10-20) | `-y 0` (default 256 characters for nvarchar(max)), `-h -1`, `-i`, `-o` |
+| [sqlcmd](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility) | 2026-10-10 (2026-10-20) | `-y 0` (default 256 characters for nvarchar(max)), `-f`, `-u`, `-i`, `-o`; not `-W` |
+| [HAS_PERMS_BY_NAME](https://learn.microsoft.com/en-us/sql/t-sql/functions/has-perms-by-name-transact-sql) | 2017-07-29 (2026-08-24) | 1, 0 or NULL for a permission on the database |
+| [Metadata visibility](https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration) | 2025-08-21 (2026-10-20) | what a login without permission sees; VIEW DEFINITION |
 
 Where the sources disagree or are silent:
 
@@ -402,10 +422,12 @@ Where the sources disagree or are silent:
   `server_edition` says Azure SQL, the plan offers Copy job and asks to read that page first.
 - PostgreSQL's own catalog documentation could not be opened from this session. What `convalidated`, `reltuples`,
   `indpred` and `indisvalid` show is therefore written from what PostgreSQL 16.16 showed (section 9), not from its pages.
-- The sqlcmd page says that `-W` "Can't be used with the -y or -Y options", so the command has no `-W`. It does not say
-  whether `-h -1` and `-y 0` go together: Unverified; if your sqlcmd refuses them, leave `-h -1` out.
+- The sqlcmd page says that `-W` "Can't be used with the -y or -Y options"; it does not say that `-h` and `-y 0` exclude each
+  other, but sqlcmd 18.7 answers so (section 9). The command has neither.
 
 ## 9. What was run, and what was not
+
+### PostgreSQL 16.16
 
 Run on 27 December 2026 (round DBRUN1): the PostgreSQL script above (sha256 `44fd93dc1d25...`) with psql on PostgreSQL 16.16
 (Ubuntu package), on a throwaway server on this machine, against an invented Alpha AB schema: 24 tables and views in four
@@ -426,12 +448,43 @@ The plan's counting query was run on the same server, in all four schemas.
 What was wrong before that run, and is corrected: materialized views had no columns; a role without privileges got tables
 without columns; an unanalyzed partitioned table was given as 0 rows; the extra foreign keys per partition; `sales` and
 `"Sales"` were read as one schema; `orders` next to `"Orders"` stopped the plan with an error; the counting query summed a
-`numeric(10,2)[]` column, which PostgreSQL refuses, and left out `double precision`.
+`numeric(10,2)[]` column, which PostgreSQL refuses.
 
-Not run:
+### SQL Server 2022
 
-- The SQL Server script: not run against SQL Server, parsed with sqlglot only. The FOR JSON nesting and sqlcmd's output with
-  `-y 0` are as the pages describe, not tried.
+Run on 27 December 2026 (round DBRUN2): the SQL Server script above (sha256 `022743214de3...`) on SQL Server 2022 RTM-CU28-GDR,
+16.0.4335.5, Developer Edition on Linux, from the image `mcr.microsoft.com/mssql/server:2022-latest` (digest
+`sha256:aa8b3d8c1fcf...`), in a throwaway local container, against an invented Alpha AB schema: 19 tables and views in four
+schemas, and a second database with a case-sensitive collation (`tests/fixtures/dbexp1/sqlserver2022.sql`). What it printed is
+`sqlserver2022.json`, `sqlserver2022cs.json` and, for the login with SELECT on two tables, `sqlserver2022two.json`; the tests
+read them. The command was the one in section 1, with a SQL login and `-C` in place of `-E`. The plan's counting query was run
+on the same server, in every schema.
+
+| Looked at | What SQL Server 2022 showed |
+|---|---|
+| sqlcmd 18.7 (ODBC) | `-y 0` with `-h -1`: "The -h and the -y 0 options are mutually exclusive", and nothing is written; `-y 0` with `-W`: refused too. `-y 0` alone: one line, no header |
+| A long export | 9 016 265 bytes (2,000 tables, 32,000 columns) on one line, whole, from sqlcmd 18.7 and from the Go version 1.11.0 (the same text). Over the reader's 2 MiB limit: such a database is exported one schema at a time |
+| Letters outside ASCII | `-f o:65001` gave UTF-8 and `-u` UTF-16 with its mark: both are read. `-f o:1252` gave a file the reader refuses, with the reason. The Go version has no `-f` and wrote UTF-8 |
+| `is_disabled`, `is_not_trusted` | `WITH NOCHECK ADD`: not trusted (the orphan was counted: 1). `NOCHECK CONSTRAINT`: disabled. Enabled again with `CHECK CONSTRAINT`: still not trusted; with `WITH CHECK CHECK CONSTRAINT`: trusted |
+| `sys.partitions.rows` | the row count, in every table that had rows, also the partitioned, in-memory, columnstore and history tables; null for views, the indexed view too |
+| Logins | section 4 |
+| Writes | none: with both databases set READ_ONLY the script gave the same files, byte for byte |
+
+What was wrong before that run, and is corrected: the command in the script did not start (`-h -1` with `-y 0`); a login without
+VIEW DEFINITION got a file without most tables and nothing said so, and foreign keys to a hidden table were dropped; a column
+of an alias type had only the alias's name, and was not listed as a user-defined type that mirroring does not replicate; a
+primary key on `datetime2(7)`, `datetimeoffset(7)` or `time(7)` was planned for mirroring, which the limitations page excludes;
+a UTF-16 file was not read. In the counting query, for both engines: a total of an `int` column over 2 147 483 647 stops a
+T-SQL query, so it is now added as `bigint`; `money` is added with four decimals; totals of `float`, `real` and `double
+precision` are left out, with a finding, because two engines round them differently.
+
+Not listed by the script, and not a defect: synonyms, sequences and the unique index of an indexed view.
+
+### Not run
+
+- The SQL Server script on any version but 2022, on Windows, in Azure SQL or in SQL Server Management Studio; with Windows
+  sign-in (`-E`). Graph, external and ledger tables and Always Encrypted were not in the schema. The counting query uses
+  `COUNT(*)`, an `int`: not tried on a table with more than 2 147 483 647 rows.
 - The PostgreSQL script on any version but 16. It is written for 12 and later. Unverified: on 12 and 13 it reads an estimate
   of 0 as not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
 - No customer database, no managed PostgreSQL service, no tool but psql.

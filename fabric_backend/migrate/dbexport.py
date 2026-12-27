@@ -26,7 +26,8 @@ refused, not read, so a file with row values added by hand is not taken. An expo
 
 Tested on synthetic export files (tests/fixtures/dbexp1/). Round DBRUN1 (27 December 2026) ran the PostgreSQL script on
 PostgreSQL 16.16 against a synthetic schema (postgres16.sql) and recorded what it printed (postgres16.json). The SQL
-Server script is parsed (sqlglot), not run against a database.
+Server script was run by round DBRUN2 (same day) on SQL Server 2022 (16.0.4335.5) against sqlserver2022.sql, recorded as
+sqlserver2022.json and, for a case-sensitive database, sqlserver2022cs.json.
 """
 from __future__ import annotations
 
@@ -63,16 +64,21 @@ class ExportError(ValueError):
 
 # ------------------------------------------------------------------------------------------------------ the scripts
 
-SQLSERVER_SQL = """-- Krusgraph database export for SQL Server (round DBEXP1; format krusgraph-db-export, version 1)
+SQLSERVER_SQL = """-- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2; format krusgraph-db-export, version 1)
 -- Read-only. It reads catalog views only: sys.schemas, sys.objects, sys.tables, sys.columns, sys.types, sys.indexes,
 -- sys.index_columns, sys.key_constraints, sys.foreign_keys, sys.foreign_key_columns, and sys.partitions for the
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
--- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON).
+-- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON; run on
+-- 2022 only, see docs/DB-EXPORT.md).
 --
---   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
+--   sqlcmd -S <server> -d <database> -E -y 0 -f o:65001 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
 --
--- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header
--- (if your sqlcmd refuses the two together, leave -h -1 out). Not -W: sqlcmd does not take it together with -y.
+-- -y 0 keeps the JSON whole on one line, without a column header (sqlcmd cuts long text at 256 characters by default).
+-- Add neither -h nor -W: sqlcmd refuses them together with -y 0. -f o:65001 writes UTF-8, so names keep their letters
+-- (the Go version of sqlcmd has no -f and writes UTF-8 anyway: leave -f o:65001 out there).
+-- The login needs VIEW DEFINITION on the database (GRANT VIEW DEFINITION TO <user>; it gives no right to read rows).
+-- With less, SQL Server leaves out the tables the login has no permission on, without an error: sees_all_metadata in
+-- the file is then 0, and Krusgraph's plan says so.
 -- One schema only: set @only_schema below to its name (NULL exports every user schema).
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
@@ -86,6 +92,7 @@ SELECT
     DB_NAME() AS [database],
     CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) AS [server_version],
     CAST(SERVERPROPERTY('EngineEdition') AS int) AS [server_edition],
+    HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
     (SELECT s.name AS table_schema, o.name AS table_name,
             CASE o.type WHEN 'U' THEN 'BASE TABLE' ELSE 'VIEW' END AS table_type,
             (SELECT SUM(p.rows) FROM sys.partitions p
@@ -103,12 +110,13 @@ SELECT
       ORDER BY s.name, o.name
         FOR JSON PATH, INCLUDE_NULL_VALUES) AS [tables],
     (SELECT s.name AS table_schema, o.name AS table_name, c.name AS column_name, c.column_id AS ordinal_position,
-            ty.name AS data_type, c.max_length AS max_length, c.[precision] AS [precision], c.scale AS scale,
+            COALESCE(bt.name, ty.name) AS data_type, c.max_length AS max_length, c.[precision] AS [precision], c.scale AS scale,
             c.is_nullable AS is_nullable, c.is_computed AS is_computed, ty.is_user_defined AS is_user_defined
        FROM sys.columns c
        JOIN sys.objects o ON o.object_id = c.object_id
        JOIN sys.schemas s ON s.schema_id = o.schema_id
        JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+       LEFT JOIN sys.types bt ON bt.user_type_id = c.system_type_id
       WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
         AND (@only_schema IS NULL OR s.name = @only_schema)
       ORDER BY s.name, o.name, c.column_id
@@ -143,9 +151,9 @@ SELECT
                JOIN sys.objects o ON o.object_id = fk.parent_object_id
                JOIN sys.schemas s ON s.schema_id = o.schema_id
                JOIN sys.columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
-               JOIN sys.objects ro ON ro.object_id = fkc.referenced_object_id
-               JOIN sys.schemas rs ON rs.schema_id = ro.schema_id
-               JOIN sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+               LEFT JOIN sys.objects ro ON ro.object_id = fkc.referenced_object_id
+               LEFT JOIN sys.schemas rs ON rs.schema_id = ro.schema_id
+               LEFT JOIN sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
               WHERE o.is_ms_shipped = 0
                 AND (@only_schema IS NULL OR s.name = @only_schema)) x
       ORDER BY x.table_schema, x.table_name, x.constraint_name, x.ordinal_position
@@ -303,7 +311,7 @@ def _engine(engine) -> str:
 
 # ------------------------------------------------------------------------------------------------------ the format
 
-TOP = {"format", "version", "engine", "database", "server_version", "server_edition", "tables", "columns", "constraints"}
+TOP = {"format", "version", "engine", "database", "server_version", "server_edition", "sees_all_metadata", "tables", "columns", "constraints"}
 FIELDS = {
     "sqlserver": {
         "tables": ("table_schema", "table_name", "table_type", "row_count", "temporal_type", "is_memory_optimized",
@@ -323,6 +331,9 @@ FIELDS = {
 TABLE_TYPES = {"BASE TABLE": "table", "VIEW": "view", "PARTITIONED TABLE": "table", "MATERIALIZED VIEW": "materialized view",
                "FOREIGN TABLE": "foreign"}
 CONSTRAINT_TYPES = ("PRIMARY KEY", "UNIQUE", "UNIQUE INDEX", "FOREIGN KEY")
+INCOMPLETE = ("the export may lack tables: the login that ran it has no VIEW DEFINITION on the database, and SQL Server leaves out, "
+              "without an error, each table the login has no permission on. Run it again after GRANT VIEW DEFINITION TO <user>, or "
+              "check the list of tables by hand")
 NO_VIEW_SQL = "the export holds no view definition: rebuild the view in Fabric from its source by hand"
 
 
@@ -335,6 +346,8 @@ class ExportModel(md.SourceModel):
     server_edition: int | None = None            # SQL Server EngineEdition (5 Azure SQL Database, 8 Azure SQL Managed Instance)
     constraints: list[dict] = field(default_factory=list)
     computed: dict[str, list[str]] = field(default_factory=dict)   # table -> generated / computed columns
+    user_types: dict[str, list[str]] = field(default_factory=dict)  # SQL Server: table -> columns of an alias or CLR type
+    sees_all: bool | None = None                 # SQL Server: the login has VIEW DEFINITION on the database (None: not in the file)
     findings: list[str] = field(default_factory=list)
     format: str = "krusgraph-db-export"
 
@@ -368,6 +381,14 @@ def _limit() -> int:
     return MAX_EXPORT_BYTES
 
 
+def _decode(data: bytes, where: str) -> str:
+    """UTF-8, or UTF-16 with its byte-order mark (sqlcmd -u). Anything else is refused: guessing a code page changes names."""
+    try:
+        return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+    except UnicodeDecodeError:
+        raise ExportError(f"{where}: not UTF-8. Run sqlcmd with -f o:65001 (or -u), so that names keep their letters") from None
+
+
 def _text_of(export) -> tuple[object, str]:
     """(parsed document or CSV text, where it came from), refusing anything over the migration tools' limit unread."""
     limit = _limit()
@@ -378,7 +399,7 @@ def _text_of(export) -> tuple[object, str]:
             raise ExportError(f"{p}: no such file (the export is one file, the one the script printed)")
         if p.stat().st_size > limit:
             raise ExportError(f"{p}: over {limit} bytes; export one schema (the script's only_schema)")
-        raw, where = p.read_bytes().decode("utf-8-sig", errors="strict"), str(p)
+        raw, where = _decode(p.read_bytes(), str(p)), str(p)
     elif isinstance(export, dict):
         if export.get("format") == FORMAT:
             raw, where = export, "the export"
@@ -537,7 +558,8 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
         raise ExportError(f"{where}: entries the script does not write: {extra}; run the script unchanged")
     tables, columns, cons = (_rows(doc, k, engine, where) for k in ("tables", "columns", "constraints"))
     if not tables:
-        raise ExportError(f"{where}: no tables: the signed-in role sees no table, or only_schema names none")
+        raise ExportError(f"{where}: no tables: the signed-in role sees no table" + (" (it needs VIEW DEFINITION on the database)"
+                          if engine == "sqlserver" else "") + ", or only_schema names none")
     for i, r in enumerate(tables, 1):
         _name(r["table_schema"], f"tables row {i}: table_schema")
         _name(r["table_name"], f"tables row {i}: table_name")
@@ -558,6 +580,10 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
                     server_version=_int(doc.get("server_version"), "server_version"),
                     server_edition=_int(doc.get("server_edition"), "server_edition"))
 
+    if "sees_all_metadata" in doc and engine == "sqlserver":
+        m.sees_all = bool(_bool(doc["sees_all_metadata"], "sees_all_metadata"))
+        if not m.sees_all:
+            m.findings.append(INCOMPLETE)
     m.other_schemas = sum(1 for r in tables if not same(r))
     tables, columns, cons = _one_spelling(m, *([r for r in rows if same(r)] for rows in (tables, columns, cons)))
     for i, r in enumerate(tables, 1):
@@ -597,6 +623,11 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
         gen = r.get("is_computed") if engine == "sqlserver" else r.get("is_generated")
         if _bool(gen, f"columns row {i}: computed"):
             m.computed.setdefault(t.name, []).append(r["column_name"])
+        if _bool(r.get("is_user_defined"), f"columns row {i}: is_user_defined"):
+            m.user_types.setdefault(t.name, []).append(r["column_name"])
+        if _base(t.columns[-1].data_type) in ("FLOAT", "REAL", "DOUBLE PRECISION"):
+            m.findings.append(f"{t.name}.{r['column_name']}: an approximate number ({typer(r)}). The counting query leaves its total out: "
+                              "two engines round it differently")
     for t in m.tables.values():
         if not t.columns:
             m.findings.append(f"{t.name}: no columns in the export (" + ("the signed-in role may not see them)" if engine == "sqlserver" else
@@ -696,6 +727,11 @@ def _constraints(m: ExportModel, rows: list[dict]) -> None:
         if ctype == "FOREIGN KEY":
             entry.update({"ref_table": g["ref_table"], "ref_columns": [rc for _, _, rc in sorted(g["cols"])]})
             m.constraints.append(entry)
+            if not g["ref_table"]:
+                entry["used"] = "no: the export does not name its target (the login may not see that table)"
+                m.ignored.append({"what": f"foreign key {name} on {table}", "why": "the export does not name its target"})
+                m.findings.append(f"{table}.{name}: a foreign key to a table that the login may not see: that table is not in the export")
+                continue
             if g["ref_schema"] and g["ref_schema"] != m.schema:
                 entry["used"] = f"no: it points into schema {g['ref_schema']}, outside this plan"
                 m.ignored.append({"what": f"foreign key {name} on {table}", "why": f"it points into schema {g['ref_schema']}, outside this plan"})
@@ -783,7 +819,7 @@ DOCS_OWN = {
                          "long JSON string across multiple rows' (the script assigns it to one nvarchar(max) variable)"},
     "sqlcmd": {"url": f"{L}/sql/tools/sqlcmd/sqlcmd-utility", "page_date": "2026-10-10 (updated 2026-10-20)", "read": READ_ON,
                "says": "-y sets SQLCMDMAXVARTYPEWIDTH, default 256 characters for nvarchar(max) ('-y 0' with caution); -h -1 prints no "
-                       "headers; -i input file; -o output file; -W 'Can't be used with the -y or -Y options'"},
+                       "headers (sqlcmd refuses it with -y 0: seen in round DBRUN2, not on the page); -f o:65001 output code page; -i input file; -o output file; -W 'Can't be used with the -y or -Y options'"},
 }
 
 
@@ -883,6 +919,8 @@ def column_findings(m: ExportModel, t: md.SrcTable) -> list[dict]:
         if m.source == "sqlserver":
             if c.name.lower() in computed:
                 why = "a computed column: mirroring does not replicate it; recompute it in Fabric (a view or the silver notebook)"
+            elif c.name in m.user_types.get(t.name, []):
+                why = f"a user-defined type (over {c.data_type}): mirroring does not replicate user-defined types"
             elif b in _SQLSERVER_NO_COLUMN:
                 why = f"{b}: mirroring does not replicate this type" + (" (and a table with it is not mirrored)" if b in _SQLSERVER_NO_TABLE else "")
             elif b in ("DATETIME2", "DATETIMEOFFSET", "TIME") and (_scale(c.data_type) is None or _scale(c.data_type) == 7):
@@ -931,7 +969,9 @@ def _landing(m: ExportModel, t: md.SrcTable) -> dict:
         blocked = sorted(f & {"temporal history", "in-memory", "external", "clustered columnstore"})
         whys = [f"{', '.join(blocked)} table"] if blocked else []
         whys += [f"a {b.lower()} column" for b in sorted({types[c] for c in types if types[c] in _SQLSERVER_NO_TABLE})]
-        bad_pk = [c for c in pk if c in computed or types.get(c) in _SQLSERVER_NO_PK or types.get(c) == "UNKNOWN"]
+        own = {c.lower() for c in m.user_types.get(t.name, [])}
+        seventh = {c.name.lower() for c in t.columns if _base(c.data_type) in ("DATETIME2", "DATETIMEOFFSET", "TIME") and _scale(c.data_type) == 7}
+        bad_pk = [c for c in pk if c in computed or c in own or c in seventh or types.get(c) in _SQLSERVER_NO_PK or types.get(c) == "UNKNOWN"]
         if bad_pk:
             whys.append(f"its primary key uses {', '.join(bad_pk)}, of a type mirroring does not take in a key")
         v, ed = m.server_version, m.server_edition
@@ -970,7 +1010,7 @@ def _landing(m: ExportModel, t: md.SrcTable) -> dict:
 
 
 def manual_list(m: ExportModel, objects: list[dict], views: list[dict]) -> list[str]:
-    out = []
+    out = [INCOMPLETE] if m.sees_all is False else []
     for o in objects:
         if "manual" in o["landing"]["how"] or (o["landing"].get("note") or "").endswith("(manual)"):
             out.append(f"{o['object']}: {o['landing']['how']}; {o['landing']['note']}")
@@ -994,6 +1034,7 @@ def source_status(m: ExportModel) -> dict:
     return {
         "engine": LABEL[m.source], "database": m.database, "server_version": m.server_version,
         **({"server_edition": m.server_edition} if m.server_edition is not None else {}),
+        **({"sees_all_metadata": m.sees_all} if m.sees_all is not None else {}),
         "schema": m.schema, "tables": tables,
         "estimated_rows": "the engine's own estimate (SQL Server sys.partitions.rows, PostgreSQL pg_class.reltuples); none means "
                           "not known (a view, or PostgreSQL has not analyzed the table); not a count",

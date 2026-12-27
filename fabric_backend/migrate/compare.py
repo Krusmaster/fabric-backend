@@ -34,6 +34,20 @@ def _is_num(t: str) -> bool:
     return b in _NUM or b.startswith(("decimal", "numeric", "number"))
 
 
+# What SUM needs in each dialect: T-SQL adds an int as int (over 2 147 483 647 the whole query fails) and writes money with
+# two decimals; PostgreSQL writes money with a currency sign.
+_KIND = {**dict.fromkeys(("int", "integer", "smallint", "tinyint"), "int"), **dict.fromkeys(("money", "smallmoney"), "money")}
+_CAST = {"sqlserver": {"int": "bigint", "money": "decimal(38,4)"}, "postgres": {"money": "numeric"}}
+_CAST["tsql"] = _CAST["sqlserver"]
+
+
+def _engine_num(t: str) -> bool:
+    """A SQL Server or PostgreSQL column with an exact total: not an array (no SUM), not float, real or double precision
+    (each engine rounds and writes the total its own way, so equal rows would read as a difference)."""
+    b = (t or "").lower().split("(")[0].strip()
+    return "[" not in t and b not in ("float", "real", "double precision") and (_is_num(t) or b == "smallmoney")
+
+
 def spec(p, source_model=None) -> dict:
     """What to count, from a plan, in lower-case names: tables with key and amount columns, links."""
     linked = {(r.source.lower(), c.lower()) for r in p.relationships for c in r.source_cols}
@@ -42,15 +56,18 @@ def spec(p, source_model=None) -> dict:
         for t in source_model.tables.values():
             for c in t.columns:
                 types[(t.name.lower(), c.name.lower())] = c.data_type
-    # DBRUN1: PostgreSQL's spelling: numeric(10,2)[] has no SUM (the query fails), double precision has one
-    pg = getattr(source_model, "source", None) == "postgres"
-    num = (lambda t: "[" not in t and (_is_num(t) or t.lower() == "double precision")) if pg else _is_num
+    # DBRUN1, DBRUN2: SQL Server's and PostgreSQL's own types (_engine_num); the two older sources as before
+    eng = getattr(source_model, "source", None) in ("sqlserver", "postgres")
+    num = _engine_num if eng else _is_num
     tables = {}
     for t in p.schema:
         key = [c.lower() for c in p.keys.get(t.name, ([], ""))[0]]
         amounts = [c.name.lower() for c in t.columns if c.name in t.column_names and c.name.lower() not in key
                    and (t.name.lower(), c.name.lower()) not in linked and num(types.get((t.name.lower(), c.name.lower()), c.data_type))]
         tables[t.name.lower()] = {"key": key, "amounts": amounts}
+        kinds = {c: k for c in amounts if (k := _KIND.get(str(types.get((t.name.lower(), c), "")).lower()))} if eng else {}
+        if kinds:
+            tables[t.name.lower()]["kinds"] = kinds
     links = [{"source": r.source.lower(), "cols": [c.lower() for c in r.source_cols], "target": r.target.lower(),
               "target_cols": [c.lower() for c in r.target_cols]} for r in p.relationships]
     return {"tables": tables, "links": links}
@@ -63,7 +80,8 @@ def present(sp: dict, names: dict) -> dict:
     for t, v in sp["tables"].items():
         if t not in names or any(f"{t}.{c}" not in names for c in v["key"]):
             continue
-        tables[t] = {"key": v["key"], "amounts": [c for c in v["amounts"] if f"{t}.{c}" in names]}
+        tables[t] = {"key": v["key"], "amounts": [c for c in v["amounts"] if f"{t}.{c}" in names],
+                     **({"kinds": v["kinds"]} if v.get("kinds") else {})}
     links = [x for x in sp["links"] if x["source"] in tables and x["target"] in tables
              and all(f"{x['source']}.{c}" in names for c in x["cols"]) and all(f"{x['target']}.{c}" in names for c in x["target_cols"])]
     return {"tables": tables, "links": links}
@@ -92,7 +110,9 @@ def counting_sql(sp: dict, dialect: str, schema: str, names: dict | None = None)
                          f"(SELECT {k} FROM {tn(t)} WHERE {notnull} GROUP BY {k}) d")
             parts.append(f"SELECT 'key_null|{t}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(t)} WHERE {anynull}")
         for c in v["amounts"]:
-            parts.append(f"SELECT 'sum|{t}|{c}' AS metric, CAST(SUM({cn(t, c)}) AS {text}) AS value FROM {tn(t)}")
+            to = _CAST.get(dialect, {}).get(v.get("kinds", {}).get(c))
+            x = f"CAST({cn(t, c)} AS {to})" if to else cn(t, c)
+            parts.append(f"SELECT 'sum|{t}|{c}' AS metric, CAST(SUM({x}) AS {text}) AS value FROM {tn(t)}")
     for link in sp["links"]:
         s, t = link["source"], link["target"]
         on = " AND ".join(f"s.{cn(s, a)} = r.{cn(t, b)}" for a, b in zip(link["cols"], link["target_cols"]))
