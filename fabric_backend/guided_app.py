@@ -118,6 +118,9 @@ SAMPLE_STEPS = ("", "check", "decide", "dry_run")
 SAMPLE_LINE = "This is the sample shop, not your Fabric: it builds nothing."
 SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric is read and nothing is created",
                  "arguments": {"sample": True}}
+# APPGAP3 (d6): the sample is drawn apart from the workspaces, under its own legend; where the start answer puts it
+# first (no workspace can be used), it is the first and main button instead (`first`).
+SAMPLE_APART = "Or try the path on the sample shop"
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
 # AP2b (finding 5): /app writes after an explicit confirm, so the page says when it writes and what this session wrote.
 HEADER = "Nothing is written to Fabric until you confirm."      # LC2: Reject and Undo have confirms of their own
@@ -702,6 +705,11 @@ def view(out: dict) -> dict:
         _sample_view(out, v)
     elif stage == "workspace":
         v["sample"] = dict(SAMPLE_CHOICE)
+        acts = [a for a in out.get("actions") or [] if isinstance(a, dict)]
+        if acts and acts[0].get("kind") == "sample" and acts[0].get("primary"):   # APPGAP3 (d6): the start answer's order
+            v["sample"].update(first=True, primary=True)
+        else:
+            v["sample"]["apart"] = SAMPLE_APART
     return v
 
 
@@ -772,6 +780,9 @@ def _sample_view(out: dict, v: dict) -> None:
     found = out.get("found") if isinstance(out.get("found"), dict) else {}
     v["mode"] = "sample"
     v["sample_line"] = SAMPLE_LINE
+    skipped = out.get("skipped") if isinstance(out.get("skipped"), dict) else {}
+    if v.get("stage") == "check" and skipped.get("line"):   # APPGAP3 (d7): the steps the sample skips, said once
+        v["skipped_line"] = str(skipped["line"])[:400]
     if v.get("stage") == "dry_run":
         v["dry_runs"] = [{"name": str(x.get("name") or ""), "line": str(x.get("line") or "")}
                          for x in found.get("dry_runs") or [] if isinstance(x, dict)][:10]

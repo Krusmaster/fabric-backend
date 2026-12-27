@@ -168,7 +168,7 @@ def test_finished_steps_fold_and_the_sample_skips_step_1():
     a = _sample("dry_run")
     states = {p["key"]: p["state"] for p in a["path"]}
     assert states["data"] == "skipped"
-    assert all(p["note"] == "skipped (sample)" for p in a["path"] if p["state"] == "skipped")
+    assert all(p["note"] == sf.SKIPPED_NOTE for p in a["path"] if p["state"] == "skipped")   # APPGAP3 (d7)
     assert a["done_line"] == "Done: 2-3; skipped on the sample: 1"
     assert sf.guide(**CHOSEN, step="dry_run")["done_line"] == "Done: 1-3" and sf.guide()["done_line"] == ""
 
