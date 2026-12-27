@@ -87,30 +87,40 @@ SAP_COVERED = ("invoice", "invoice_line", "order", "order_line", "delivery", "re
 
 
 # ------------------------------------------------------------------ the cards ------------------------------------
-@lru_cache(maxsize=1)
-def _all() -> tuple[dict, dict]:
+@lru_cache(maxsize=2)
+def _all(bank: bool = False) -> tuple[dict, dict]:
     cards = {}
     for p in sorted(CARDS.glob("*.json")):
         data = json.loads(p.read_text(encoding="utf-8"))
         if p.stem != "_routes":
             cards[data["card"]] = data
+    if bank:                                   # BANK1: the bank cards, with KRUSGRAPH_BANK_FILES only
+        from . import bank_files
+        cards = dict(sorted({**cards, **bank_files.cards()}.items()))
     return cards, json.loads((CARDS / "_routes.json").read_text(encoding="utf-8"))
+
+
+def _bank() -> bool:
+    from . import bank_files
+    return bank_files.on()
 
 
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
-    on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. FNX2: with
-    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py)."""
+    on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
+    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. FNX2: with KRUSGRAPH_FORTNOX_PAYMENTS on, the
+    Fortnox card with its suppliers and payments (fortnox_payments.py)."""
     from . import service_desks
     from .fortnox_payments import extend
     extra = service_desks.cards()
+    base = _all(_bank())[0]
     if not extra:
-        return extend(json.loads(json.dumps(_all()[0])))
-    return extend(json.loads(json.dumps(dict(sorted({**_all()[0], **extra}.items())))))
+        return extend(json.loads(json.dumps(base)))
+    return extend(json.loads(json.dumps(dict(sorted({**base, **extra}.items())))))
 
 
 def routes() -> dict:
-    return json.loads(json.dumps(_all()[1]))
+    return json.loads(json.dumps(_all(_bank())[1]))
 
 
 def problems() -> list[str]:
@@ -124,7 +134,7 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general"):
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code"):   # BANK1: code read at a commit
                 out.append(f"{cid}: fact {fid} has no read")
             if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
@@ -502,6 +512,9 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
         s["objects_note"] = "No object of this system covers what the need asks for; it can be left out of the plan."
     if got["objects"] and r["route"] != "none":
         s["table_list"] = _table_list(got["objects"])
+    if c.get("pack") == "bank_files":          # BANK1: the files are flattened by a notebook draft in the customer's Fabric
+        from . import bank_files
+        s["notebook_draft"] = bank_files.notebook_draft()
     return s
 
 
