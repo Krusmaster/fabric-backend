@@ -186,6 +186,25 @@ exist, one line lost in landing, and the transient EVENTS table not landed). Mea
 The Databricks fixture (`tests/fixtures/mg1/databricks/`) is planned and its views translated in the tests; no rows
 are made up for it.
 
+## 4a. On the hosted server (MIGHOST1, behind `KRUSGRAPH_MIGRATION_TOOLS=1`)
+
+Round MIGHOST1, 27 December 2026. With the operator switch `KRUSGRAPH_MIGRATION_TOOLS=1` (off by default) the hosted
+server registers two tools that run the same code as `plan_migration` (`fabric_backend/migration_tools.py` around
+`migrate.plan_migration`). Off, the hosted server's tools/list, its instructions and the docs are as before.
+
+| Tool | Given | Returns |
+|---|---|---|
+| `migration_plan` | `export`: the files of section 2 as `{file name: CSV text}` (or JSON rows), `source_system` (`snowflake` or `databricks`), `source_schema` when the export holds more than one | the tables, per object the target and landing, `not_carried` (column types and security that do not carry over), the declared keys and links under `candidates` with the status "declared, not counted", `after_landing.source_sql` (the counting query to run in the source) and `next_steps`. Reads nothing in Fabric; creates nothing |
+| `migration_compare` | the same `export`, `before` (the result of `source_sql`, CSV `metric,value`), and `workspace`, `source`, `schema` where the tables landed | the same counts on the Fabric side, read with the signed-in user's own token over the read route `validate_plan` uses, next to `before`: `verdict`, `differences`, per table and link; `fabric_checks` with validate_plan's checks of the declared keys and links. Only counts and sums |
+
+Limits: the export's files together up to 2 MiB, `before` up to 512 KiB; larger is refused unread (kind `bad_input`).
+An export the reader cannot read (no `tables.csv`, no `columns.csv`, two schemas without `source_schema`) is refused
+with the reason (kind `bad_input`); a Fabric schema with none of the export's tables answers kind `table_not_found`;
+Fabric's own refusals keep their kinds (`no_access`, `not_found`, `sign_in`, `rate_limited`, ...).
+
+Equal counts do not prove equal values; both answers say so. Tested with Fabric mocked (SQLite) on the synthetic
+exports in `tests/fixtures/mg1/` (`tests/test_mighost1_migration_tools.py`); not tried live.
+
 ## 5. What Krusgraph does not do
 
 - It connects to nothing on the source: no Snowflake or Databricks connection, no credentials. The files are the
@@ -206,4 +225,5 @@ are made up for it.
 
 - Read Snowflake's pages for the export queries and the constraint semantics (network access to `docs.snowflake.com`).
 - A first run on a trial account of each source with synthetic data, written up in [LIVE-TEST.md](LIVE-TEST.md).
-- The hosted server and the Fabric workload do not offer this yet; it is the local server and the CLI only.
+- The Fabric workload does not offer this yet. The hosted server has it only behind `KRUSGRAPH_MIGRATION_TOOLS=1`
+  (section 4a), not tried live.

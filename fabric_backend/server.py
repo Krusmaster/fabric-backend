@@ -105,6 +105,12 @@ from . import confirm_writes as _confirm_writes  # noqa: E402  (CONFIRM1: a yes 
 from . import directory as _directory  # noqa: E402  (DIR1: answers describe options, and are bounded in size)
 from . import tool_listing as _tool_listing  # noqa: E402  (SM4: about 15 tools listed by default)
 
+def _migration_sentence() -> str:
+    """MIGHOST1: with KRUSGRAPH_MIGRATION_TOOLS=1 the instructions name migration_plan and migration_compare; off, ''."""
+    from . import migration_tools as _mt
+    return (" " + _mt.SENTENCE) if _mt.on() else ""
+
+
 # DIR1 (20 Nov 2026): the instructions describe the server, its tools and their order as facts. They tell the model
 # nothing about how to behave (claude.com/docs/connectors/building/review-criteria, "Avoid prompt-injection patterns").
 mcp = MCPServer("fabric-backend", version=_package_version(), extensions=_mcp_apps.extensions(), instructions=(
@@ -152,7 +158,8 @@ mcp = MCPServer("fabric-backend", version=_package_version(), extensions=_mcp_ap
     "field_name and reverse_name); tables narrows what is shown or included while the plan is still made from the whole "
     "schema. "
     + _mcp_apps_next.AFTER_RESULT + " "
-    + _tool_status.instructions_sentence() + " " + _switches.SENTENCE + " " + _tool_listing.sentence()))
+    + _tool_status.instructions_sentence() + " " + _switches.SENTENCE + " " + _tool_listing.sentence()
+    + _migration_sentence()))
 
 
 # ------------------------------------------------------------------ auth ---------------------
@@ -2615,6 +2622,51 @@ def analyze_repo(files: _p.RepoFiles = None, workspace: _p.RepoWorkspace = None,
 from . import repo_hints as _repo_hints  # noqa: E402  (SCAN2)
 if _repo_hints.on():
     analyze_repo = mcp.tool(title="Read a repository's declared keys and links (nothing run)", annotations=RO)(analyze_repo)
+
+
+# MIGHOST1: the Snowflake or Databricks migration plan and the before/after comparison (migration_tools.py), the same
+# code as the local plan_migration (migrate/). Registered only with KRUSGRAPH_MIGRATION_TOOLS=1 (off by default, so every
+# listing, count and golden stays as it is). The functions exist either way, for the tests.
+@safe
+def migration_plan(export: _p.MigExport, source_system: _p.MigSourceSystem, source_schema: _p.MigSourceSchema = None,
+                   target: _p.MigTarget = "lakehouse", detail: _p.MigDetail = "summary", ctx: Context = None) -> str:
+    """Plans a Snowflake or Databricks schema's move to Fabric from its metadata export, given as text: per object the
+    target and landing, what does not carry over, view SQL by fixed rules, and the declared keys and links as
+    candidates, declared and not counted. Returns the source's counting query for migration_compare and the next
+    steps. Reads nothing in Fabric; creates nothing. Errors: {error, kind, hint}."""
+    from . import migration_tools as _mt
+    return _bounded(_mt.plan_answer(export, source_system, source_schema, target, detail), MAX_RESULT_CHARS,
+                    "Export fewer tables, or use detail=\"summary\".")
+
+
+@safe
+def migration_compare(workspace: _p.Workspace, source: _p.Source, export: _p.MigExport, source_system: _p.MigSourceSystem,
+                      before: _p.MigBefore, schema: _p.MigSchema = "dbo", source_schema: _p.MigSourceSchema = None,
+                      detail: _p.MigDetail = "summary", ctx: Context = None) -> str:
+    """Compares the source's counts (migration_plan's source_sql result, as CSV) with the same counts on the landed
+    tables in Fabric, read with the user's permissions: rows, distinct keys, NULLs, totals, orphans per link, and
+    validate_plan's checks. Returns the differences; counts and sums only, and equal counts do not prove equal values.
+    Creates nothing. Errors: {error, kind, hint}."""
+    from . import migration_tools as _mt
+    source_system = _mt.check_source(source_system)
+    export = _mt.check_export(export)
+    before = _mt.check_before(before)
+    s, execute = _connected(workspace, source, schema or "dbo", ctx)
+    try:
+        out = _mt.compare_answer(export, source_system, before, s, execute, source_schema, detail)
+    finally:
+        getattr(execute, "close", lambda: None)()
+    import logging
+    logging.getLogger("krusgraph.migration").info("migration_compare tables=%d differences=%d", len(out.get("tables") or []),
+                                                  len(out.get("differences") or []))
+    return _bounded(out, MAX_RESULT_CHARS, "Export fewer tables, or use detail=\"summary\".")
+
+
+from . import migration_tools as _migration_tools  # noqa: E402  (MIGHOST1)
+if _migration_tools.on():
+    migration_plan = mcp.tool(title="Plan a Snowflake or Databricks migration to Fabric (dry run)", annotations=RO)(migration_plan)
+    migration_compare = mcp.tool(title="Compare a migration's counts before and after (nothing created)",
+                                 annotations=RO)(migration_compare)
 
 
 # SRC2: the ingest plan (ingest_plan.py, docs/INGEST-PLAN.md): a draft by fixed rules from a need and the systems it names;

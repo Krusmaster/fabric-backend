@@ -108,8 +108,16 @@ def run(execute, sql: str) -> dict[str, str | None]:
 def read_results(path) -> dict[str, str | None]:
     """A saved result: CSV with columns metric,value (any case) or JSON {metric: value} / [{metric, value}]."""
     path = Path(path)
-    text = path.read_text(encoding="utf-8-sig")
-    if path.suffix.lower() == ".json":
+    return parse_results(path.read_text(encoding="utf-8-sig"), path.suffix.lower() == ".json")
+
+
+def parse_results(text: str, is_json: bool | None = None) -> dict[str, str | None]:
+    """read_results on the text itself (MIGHOST1: the hosted tool is given the CSV, not a path). is_json None: JSON when
+    the text starts with { or [."""
+    text = text.lstrip("\ufeff")
+    if is_json is None:
+        is_json = text.lstrip()[:1] in ("{", "[")
+    if is_json:
         data = json.loads(text)
         if isinstance(data, dict):
             return {str(k): None if v is None else str(v) for k, v in data.items()}
