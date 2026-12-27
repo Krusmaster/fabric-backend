@@ -108,14 +108,15 @@ def _bank() -> bool:
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
     on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
-    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card. PEPPOL1:
-    with KRUSGRAPH_PEPPOL on, the Peppol card (sources/peppol/) too."""
+    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card.
+    PEPPOL1: with KRUSGRAPH_PEPPOL on, the Peppol card (sources/peppol/) too. SYSDOC1: a card that names a `switch` is
+    left out unless the operator turned that switch on (card_switches.py)."""
     from . import peppol, service_desks, sie4
+    from .card_switches import readable
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards()}   # PEPPOL1: the Peppol card, only with KRUSGRAPH_PEPPOL
     base = _all(_bank())[0]
-    if not extra:
-        return json.loads(json.dumps(base))
-    return json.loads(json.dumps(dict(sorted({**base, **extra}.items()))))
+    every = base if not extra else dict(sorted({**base, **extra}.items()))
+    return json.loads(json.dumps({k: v for k, v in every.items() if readable(v)}))
 
 
 def routes() -> dict:
