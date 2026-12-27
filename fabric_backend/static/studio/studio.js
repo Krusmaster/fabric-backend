@@ -889,7 +889,19 @@
     }
   }
 
+  // FLAKE1: one read of the state at a time. Map, Read again, the split view and a step in the chat each ask for a read;
+  // a read asked for while one is on its way runs once after it (with the state that one drew), so two first reads never
+  // race: an older answer cannot draw over a newer one, and the skeleton leaves on the answer to the read that showed it.
+  var inflight = null, queued = null;
   function read() {
+    if (inflight) {
+      if (!queued) queued = inflight.then(function (ok) { queued = null; return ok || state ? read() : false; });
+      return queued;
+    }
+    inflight = readOnce().then(function (ok) { inflight = null; return ok; });
+    return inflight;
+  }
+  function readOnce() {
     note.hidden = true;
     bAgain.disabled = true;
     if (!state) loading(true);                                             // APPGAP2: the first read shows the skeleton
@@ -936,22 +948,20 @@
     if (on) {
       height();
       view(true);
-      if (!state && !reading) { reading = true; read().then(function () { reading = false; }); }
+      if (!state && !inflight) read();
     } else {
       wrap.style.removeProperty('--kg-split-h');
       view(bMap.getAttribute('aria-pressed') === 'true');
     }
     barHeight();
   }
-  var pending = null, reading = false, again = false;
+  var pending = null;
   function afterStep() {
     if (pending) clearTimeout(pending);
     pending = setTimeout(function () {
       pending = null;
       if (!splitNow() && sec.hidden) return;                 // the map is not shown: it is read when Map is pressed
-      if (reading) { again = true; return; }
-      reading = true;
-      read().then(function () { reading = false; if (again) { again = false; afterStep(); } });
+      read();                                                // FLAKE1: after a read on its way, not beside it
     }, 300);
   }
   var chatLog = document.getElementById('app-log');
