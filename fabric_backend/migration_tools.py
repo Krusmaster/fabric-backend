@@ -69,6 +69,11 @@ def _size(value) -> int:
 def check_source(source_system) -> str:
     s = str(source_system or "").strip().lower()
     if s not in SOURCES:
+        from .migrate import dbexport                           # DBEXP1 (KRUSGRAPH_DB_EXPORT): a database's export too
+        if dbexport.on():
+            if s in dbexport.ENGINES:
+                return s
+            raise _bad(f"source_system: snowflake, databricks, sqlserver or postgres, not {source_system!r}")
         raise _bad(f"source_system: snowflake or databricks, not {source_system!r}")
     return s
 
@@ -235,6 +240,8 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
         answer["declared_status"] = r["declared_status"]
     if "semantic_layer" in r:                                   # MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC)
         answer["semantic_layer"] = r["semantic_layer"]
+    if "source_status" in r:                                    # DBEXP1 (KRUSGRAPH_DB_EXPORT): what the engine says
+        answer["source_status"] = r["source_status"]
     return answer
 
 

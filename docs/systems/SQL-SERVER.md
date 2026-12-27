@@ -19,6 +19,7 @@ Grade L: read on Microsoft Learn; O: another public page (second hand where it i
 | Mirroring for SQL Server (I4) | 2016 to 2022 with change data capture; 2025 through Azure Arc; a gateway behind a firewall | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) | L | 27 Dec 2026 |
 | Mirroring for Azure SQL | Azure SQL Database and Managed Instance are on the mirroring list | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/overview) | L | 27 Dec 2026 |
 | Copy job or pipeline (I5) | SQL Server database as source and target | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
+| Metadata export (DBEXP1, behind `KRUSGRAPH_DB_EXPORT`) | a read-only script the database administrator runs; Krusgraph plans the move from its one JSON file without connecting | [DB-EXPORT.md](../DB-EXPORT.md) | repo | 27 Dec 2026 |
 | Dataflow Gen2 | the SQL Server database connector | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
 
 ## Data products

@@ -35,7 +35,8 @@ from pathlib import Path
 SOURCES = ("snowflake", "databricks")
 MAX_GIVEN_COLUMNS = 5000         # columns of one table, likewise
 MAX_GIVEN_TABLES = 3000          # tables and views of an export given in a call (a folder read locally has no such limit)
-LABEL = {"snowflake": "Snowflake", "databricks": "Databricks"}
+LABEL = {"snowflake": "Snowflake", "databricks": "Databricks",
+         "sqlserver": "SQL Server", "postgres": "PostgreSQL"}      # DBEXP1: read by dbexport.py (KRUSGRAPH_DB_EXPORT), not here
 
 
 def provenance(source: str) -> str:

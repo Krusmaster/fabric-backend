@@ -333,6 +333,9 @@ RepoSchema = Annotated[str | None, _d('Schema of the source. Default "dbo" when 
 MigExport = Annotated[dict, _d(
     'The export as {file name: CSV text}: tables.csv, columns.csv and the key files. Up to 2 MiB.')]
 MigSourceSystem = Annotated[Literal["snowflake", "databricks"], _d('Where the export is from.')]
+if __import__("os").environ.get("KRUSGRAPH_DB_EXPORT", "").strip().lower() in ("1", "true", "yes", "on"):
+    # DBEXP1 (migrate/dbexport.py): a SQL Server or PostgreSQL export too; off, the parameter is as before
+    MigSourceSystem = Annotated[Literal["snowflake", "databricks", "sqlserver", "postgres"], _d('Where the export is from.')]
 MigSourceSchema = Annotated[str | None, _d('Schema in the export. Default: the only one.')]
 MigTarget = Annotated[Literal["lakehouse", "warehouse"], _d('Fabric target. Default "lakehouse".')]
 MigDetail = Annotated[Literal["summary", "full"], _d('"full" adds T-SQL drafts and counting SQL.')]

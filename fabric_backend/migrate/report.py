@@ -59,6 +59,11 @@ def export_digest(export) -> str:
     """sha256 of the export's rows as read ({kind: rows}, keys sorted): the same for the folder on disk and the same
     files given in a call."""
     from . import metadata as md
+    from . import dbexport
+    doc = dbexport.as_read(export) if dbexport.on() else None      # DBEXP1: a database export is one object, as read
+    if doc is not None:
+        blob = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+        return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
     files = md.from_upload(export) if isinstance(export, dict) else md._files(Path(export))
     blob = json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
@@ -173,6 +178,9 @@ def declared(r: dict) -> dict:
                              for x in top.get("undeclared") or [] if isinstance(x, dict)]
     if r.get("fabric_checks"):
         out["fabric_checks"] = (r.get("fabric_checks") or {}).get("summary")
+    if r.get("source_status"):                         # DBEXP1: SQL Server and PostgreSQL enforce what is enabled and trusted
+        out["enforced"] = ("the source enforces those it reports enabled and trusted (convalidated); source_status in the plan "
+                           "says which")
     return out
 
 
@@ -369,7 +377,7 @@ def markdown(rep: dict) -> str:
     L += ["", "Microsoft's own routes:", ""] + [f"- {x['what']}: {x['says']} ({x['source']}, read {x['read']})."
                                                  for x in rep["microsoft_routes"]]
     L += ["", "## 4. Declared keys and relationships against what was counted", "",
-          f"Provenance: {d['provenance']}; the source does not enforce them. Status: {d['status_from']}.", "",
+          f"Provenance: {d['provenance']}; {d.get('enforced', 'the source does not enforce them')}. Status: {d['status_from']}.", "",
           *([d["says"], ""] if d.get("says") else []),
           "| Declared | Rule | Status | Counted |", "| --- | --- | --- | --- |"]
     L += [f"| key of {_cell(k['table'])}: {_cell(' + '.join(k['columns']))} ({k['declared']}) | {k['rule']} | {k['status']} | {_cell(k['counted'])} |"

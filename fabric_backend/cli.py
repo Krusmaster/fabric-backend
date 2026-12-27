@@ -264,6 +264,13 @@ def cmd_migrate(a) -> int:
     return 0
 
 
+def cmd_db_export_sql(a) -> int:
+    """DBEXP1: the export script a database administrator reads and runs; Krusgraph runs nothing."""
+    from .migrate import dbexport
+    sys.stdout.write(dbexport.script(a.engine))
+    return 0
+
+
 def cmd_sap_demo(a) -> int:
     """Synthetic SAP-shaped tables as CSV files and the notebook that loads them into a lakehouse (run it yourself)."""
     from . import sap_demo
@@ -467,7 +474,8 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("migrate", help="Snowflake or Databricks metadata exports -> a migration plan for Fabric (dry run; reads local files)")
     s.add_argument("export", help="the folder (or JSON file) of the exports in docs/MIGRATE-DATABRICKS-SNOWFLAKE.md section 2")
-    s.add_argument("--source", required=True, choices=["snowflake", "databricks"])
+    from .migrate.dbexport import on as _db_export_on, ENGINES as _db_engines   # DBEXP1: with KRUSGRAPH_DB_EXPORT=1 only
+    s.add_argument("--source", required=True, choices=["snowflake", "databricks"] + (list(_db_engines) if _db_export_on() else []))
     s.add_argument("--schema", help="the schema to plan when the export holds more than one")
     s.add_argument("--target", default="lakehouse", choices=["lakehouse", "warehouse"])
     s.add_argument("--fabric-columns", help="INFORMATION_SCHEMA.COLUMNS of the landed tables in Fabric (plan on their names)")
@@ -483,6 +491,10 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--date", help="the date to put on the migration report, YYYY-MM-DD (no date otherwise)")
         s.add_argument("--decisions", help="review_plan's decisions as JSON [{item, review, reason}] for the report")
         s.add_argument("--build", help="a create tool's or verify_build's answer as JSON, for the report's built section")
+
+    if _db_export_on():                                             # DBEXP1: the read-only export script for the DBA
+        s = sub.add_parser("db-export-sql", help="print the read-only export script for SQL Server or PostgreSQL (docs/DB-EXPORT.md)")
+        s.add_argument("engine", choices=list(_db_engines)); s.set_defaults(fn=cmd_db_export_sql)
 
     s = sub.add_parser("sap-demo", help="write synthetic SAP-shaped tables as CSV files and a notebook to load them into Fabric; "
                                         "`mirror`: as an open mirroring landing zone; `iceberg`: as Iceberg tables in a lakehouse")
