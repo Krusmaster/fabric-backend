@@ -924,5 +924,59 @@
     asList(on);
     store(false, on);
   });
+  // APPGAP2 (d5): below the split width a long answer (a Decide card, Onto's explanations) pushes the step's buttons far
+  // below the window. A fixed button at the bottom, "Go to your next step", names the step's buttons (the waiting card's
+  // answers, else the primary button or the group's legend) and brings them into view with the first one focused. It
+  // takes no step itself, and shows only while the chat is shown and its buttons are below the window.
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 1099px)') : null;
+  var jump = el('div', 'studio-jump');
+  jump.hidden = true;
+  var jumpB = el('button', 'btn small studio-jump-b');
+  jumpB.type = 'button';
+  var jumpArrow = el('span', 'studio-jump-arrow', '\u2193');
+  jumpArrow.setAttribute('aria-hidden', 'true');
+  var jumpHint = el('small', 'studio-jump-hint');
+  add(jumpB, add(el('span', 'studio-jump-t'), el('span', null, 'Go to your next step'), jumpHint), jumpArrow);
+  add(wrap, add(jump, jumpB));
+  function enabled(box) { return box ? box.querySelector('button:not([disabled]), input:not([disabled])') : null; }
+  function words(b) { var sp = b.querySelector('span:not(.app-icon)'); return ((sp || b).textContent || '').trim(); }
+  function nextPlace() {
+    var dec = chatLog && chatLog.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');
+    if (dec && enabled(dec) && dec.getClientRects().length) {
+      var names = [].slice.call(dec.querySelectorAll('button:not([disabled])')).map(words).filter(Boolean);
+      var said = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : (names[0] || 'Your answer');
+      return { box: dec, first: enabled(dec), hint: said };
+    }
+    var inp = document.getElementById('app-input');
+    if (!inp || inp.getAttribute('aria-busy') === 'true' || !enabled(inp) || !inp.getClientRects().length) return null;
+    var lead = inp.querySelector('.app-chip.primary:not([disabled])');
+    var legend = inp.querySelector('legend');
+    return { box: inp, first: lead || enabled(inp), hint: lead ? words(lead) : (legend ? legend.textContent.trim() : 'Your answer') };
+  }
+  var jumpAt = null, jumpFrame = 0;
+  function placeJump() {
+    jumpFrame = 0;
+    var at = (narrow && narrow.matches && !splitNow() && !chat.hidden) ? nextPlace() : null;
+    var below = !!at && at.box.getBoundingClientRect().top > window.innerHeight - 72;
+    jumpAt = below ? at : null;
+    if (below && jumpHint.textContent !== at.hint) jumpHint.textContent = at.hint;
+    if (jump.hidden === below) jump.hidden = !below;
+  }
+  function soon() { if (!jumpFrame) jumpFrame = window.requestAnimationFrame(placeJump); }
+  jumpB.addEventListener('click', function () {
+    var at = jumpAt || nextPlace();
+    if (!at) return;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    at.box.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    if (at.first && at.first.focus) at.first.focus({ preventScroll: true });
+    jump.hidden = true;
+  });
+  window.addEventListener('scroll', soon, { passive: true });
+  window.addEventListener('resize', soon);
+  if (narrow) { if (narrow.addEventListener) narrow.addEventListener('change', soon); else if (narrow.addListener) narrow.addListener(soon); }
+  if (window.MutationObserver) new MutationObserver(soon).observe(chat, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-busy', 'class'] });
+  [bChat, bMap, bAsk].forEach(function (b) { if (b) b.addEventListener('click', soon); });
+  soon();
+
   window.KrusgraphStudio = { draw: function (st) { view(true); draw(st); }, state: function () { return state; } };
 })();

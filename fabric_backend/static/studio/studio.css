@@ -222,6 +222,26 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 .kg-split > .app-chat > .app-input .app-chips legend { margin-bottom: 4px }
 .kg-split > .app-chat > .app-say { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 0 16px 8px }
 .kg-split > .app-chat > .app-say .app-say-note { grid-column: 1 / -1 }
+/* APPGAP2 (d4): in the split view a short conversation (the first step: Onto's question) sat at the top of the column
+   with most of it empty above the buttons. The conversation now ends at the bottom of its column, right above the
+   buttons it asks about, as a chat does; a long one scrolls as before ("safe": it never overflows out of reach at the
+   top, and a browser without the keyword keeps the start) */
+.kg-split > .app-chat > .app-log { align-content: safe end }
+/* APPGAP2 (d5): below the split width, a fixed "Go to your next step" at the bottom of the window while the step's
+   buttons are below it (studio.js shows it); a primary button in the view's tokens, at least 44 px, clear of a phone's
+   home bar. It never shows in the split view. */
+.studio-jump { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+  display: flex; justify-content: center; pointer-events: none }
+.studio-jump-b { pointer-events: auto; min-height: 48px; max-width: 100%; gap: 10px; text-align: left;
+  background: var(--studio-primary); color: var(--studio-on-primary); border-color: var(--studio-primary); box-shadow: 0 0 0 3px var(--studio-bg) }
+.studio-jump-t { display: grid; gap: 1px; min-width: 0 }
+.studio-jump-t > span { font-weight: 700 }
+.studio-jump-hint { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.studio-jump-arrow { font-size: 18px }
+.studio-jump-b:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 3px }
+@media (min-width: 1100px) { .studio-jump { display: none } }
+@media (forced-colors: active) { .studio-jump-b { border: 2px solid ButtonText } }
+.studio-jump[hidden] { display: none }
 
 /* VL6: what was counted, in the map's column: two figures and one row per key and link with its rule */
 .studio-counted { margin: 0 0 14px; padding: 4px 14px; border: 1px solid var(--studio-border);
