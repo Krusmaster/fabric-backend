@@ -1,0 +1,204 @@
+"""Round MIGHOST1 (27 December 2026): the Snowflake or Databricks migration plan and the before/after comparison as
+hosted tools, behind KRUSGRAPH_MIGRATION_TOOLS (off by default).
+
+The local server and the CLI have plan_migration (fabric_backend/migrate/, round MG1): it reads the source's exported
+metadata from a folder on the machine. The hosted server reads no folder, so here the export is given in the call, as
+{file name: CSV text} (or JSON rows), the same files docs/MIGRATE-DATABRICKS-SNOWFLAKE.md section 2 asks for. Both
+tools run migrate.plan_migration itself, so the plan, the counting queries and the comparison are the same code as
+the local tool's; this module only checks what the call gives and shapes the answer.
+
+    migration_plan     the export -> per object the Fabric target and how it lands, what does not carry over, the
+                       declared keys and links as candidates ("declared, not counted"), the counting query for the
+                       source and the next steps. Reads nothing in Fabric; creates nothing anywhere (dry run only).
+    migration_compare  the export and the "before" result (metric,value CSV of the source's counting query) -> the
+                       same counts on the landed tables in Fabric, read with the signed-in user's own token over the
+                       read route validate_plan uses, and the differences. Only counts and sums leave either side.
+
+Equal counts do not prove equal values: a row can change and another change back. Both answers say so.
+
+What is never done: no connection to Snowflake or Databricks; nothing is written in Fabric; nothing is kept after the
+call; an export over MAX_EXPORT_BYTES or a before-result over MAX_BEFORE_BYTES is refused unread.
+"""
+from __future__ import annotations
+
+import json
+import os
+
+ENV = "KRUSGRAPH_MIGRATION_TOOLS"
+_ON = ("1", "true", "yes", "on")
+TOOLS = ("migration_plan", "migration_compare")
+MAX_EXPORT_BYTES = 2 * 1024 * 1024        # the export's files together, as UTF-8
+MAX_BEFORE_BYTES = 512 * 1024             # the before-result: one metric,value row per count
+SOURCES = ("snowflake", "databricks")
+NOT_PROVEN = ("counts and totals, not values: equal numbers do not prove that every value is equal (a row can change "
+              "and another change back)")
+DECLARED = "declared, not counted"
+# The instructions' sentence while the switch is on (server.py adds it); off, the instructions are as before.
+SENTENCE = ("migration_plan reads a Snowflake or Databricks schema export given in the call and plans its move to "
+            "Fabric (dry run; the declared keys and links are candidates, declared and not counted); "
+            "migration_compare counts the landed tables in Fabric and compares them with the source's before-counts "
+            "(counts and totals only; equal counts do not prove equal values).")
+
+
+def on(environ=None) -> bool:
+    """KRUSGRAPH_MIGRATION_TOOLS: registers migration_plan and migration_compare on the hosted server. Off by default."""
+    return (environ if environ is not None else os.environ).get(ENV, "").strip().lower() in _ON
+
+
+def _bad(msg: str):
+    from .infer import PlanInputError
+    return PlanInputError(msg)
+
+
+def _size(value) -> int:
+    if isinstance(value, str):
+        return len(value.encode("utf-8"))
+    return len(json.dumps(value, default=str).encode("utf-8"))
+
+
+def check_source(source_system) -> str:
+    s = str(source_system or "").strip().lower()
+    if s not in SOURCES:
+        raise _bad(f"source_system: snowflake or databricks, not {source_system!r}")
+    return s
+
+
+def check_export(export) -> dict:
+    """The export as {kind: rows or text}, checked for shape and size; never read past the limit."""
+    if isinstance(export, str):
+        if _size(export) > MAX_EXPORT_BYTES:
+            raise _bad(f"export: over {MAX_EXPORT_BYTES} bytes; export one schema, or fewer columns per file")
+        try:
+            export = json.loads(export)
+        except ValueError:
+            raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}") from None
+    if not isinstance(export, dict) or not export:
+        raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}; "
+                   "docs/MIGRATE-DATABRICKS-SNOWFLAKE.md section 2 has the queries")
+    if _size(export) > MAX_EXPORT_BYTES:
+        raise _bad(f"export: over {MAX_EXPORT_BYTES} bytes; export one schema, or fewer columns per file")
+    return export
+
+
+def check_before(before) -> dict:
+    """The before-result as {metric: value}: CSV text (metric,value), JSON text, or the object itself."""
+    from .migrate import compare as _cmp
+    if before is None or before == "" or before == {}:
+        raise _bad("before: give the result of the source's counting query (migration_plan's source_sql) as CSV text "
+                   "with the columns metric,value")
+    if _size(before) > MAX_BEFORE_BYTES:
+        raise _bad(f"before: over {MAX_BEFORE_BYTES} bytes; it holds one metric,value row per count")
+    if isinstance(before, dict):
+        return {str(k): None if v is None else str(v) for k, v in before.items()}
+    if not isinstance(before, str):
+        raise _bad("before: CSV text with the columns metric,value")
+    try:
+        out = _cmp.parse_results(before)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise _bad("before: not read; it needs the columns metric and value, one row per count") from None
+    if not out:
+        raise _bad("before: no rows; it needs the columns metric and value, one row per count")
+    return out
+
+
+def _plan(export: dict, source_system: str, source_schema, **kw) -> dict:
+    """migrate.plan_migration on the given files; what the reader refuses becomes bad_input with its reason."""
+    from . import migrate
+    try:
+        return migrate.plan_migration(export, source_system, source_schema or None, **kw)
+    except (ValueError, KeyError, TypeError) as e:
+        if type(e).__name__ == "PlanInputError":
+            raise
+        raise _bad(f"export: {e}") from None
+
+
+def _candidates(report: dict) -> dict:
+    m = report["model"]
+    return {"status": DECLARED, "rule": m["rule"], "provenance": m["provenance"],
+            "why": "a declared key or link is what the source's metadata says, not what its rows hold; validate_plan and "
+                   "migration_compare count each on the landed rows",
+            "keys": [{"table": t, **key, "status": DECLARED} for t, key in m["keys"].items()],
+            "links": [{**x, "status": DECLARED} for x in m["links"]],
+            "not_applied": m["not_applied"]}
+
+
+def summary_views(views: list[dict]) -> list[dict]:
+    """Each view's translation in short, as the local plan_migration's summary gives it."""
+    return [{k: v[k] for k in ("view", "status", "why")} | {"constructs": [f"{c['construct']} (line {c['line']}): {c['status']}"
+                                                                         for c in v["constructs"]]} for v in views]
+
+
+def plan_answer(export, source_system, source_schema=None, target: str = "lakehouse", detail: str = "summary") -> dict:
+    """migration_plan's answer: the plan of migrate.plan_migration, with the candidates and the next steps."""
+    from .evidence import pick_detail
+    source_system = check_source(source_system)
+    export = check_export(export)
+    if str(target or "lakehouse").lower() not in ("lakehouse", "warehouse"):
+        raise _bad("target: lakehouse or warehouse")
+    out = _plan(export, source_system, source_schema, target=target or "lakehouse")
+    r = out["report"]
+    full = pick_detail(detail) == "full"
+    objects = [{k: v for k, v in o.items() if k in ("object", "kind", "flags", "target", "landing", "columns", "column_findings", "sql")}
+               for o in r["objects"]]
+    tables = [o["object"] for o in r["objects"] if o["kind"] != "view"]
+    answer = {
+        "dry_run": True, "source": r["source"], "schema": r["schema"], "target": r["prefer"],
+        "summary": (f"{r['counts']['tables']} tables and {r['counts']['views']} views in {r['source']} schema {r['schema']}; "
+                    f"{len(r['model']['keys'])} declared keys and {len(r['model']['links'])} declared links as candidates "
+                    f"({DECLARED}); {len(r['manual'])} things a person does by hand. Nothing was created."),
+        "tables": tables, "counts": r["counts"], "landing_counts": r["landing_counts"], "sql_counts": r["sql_counts"],
+        "objects": objects,
+        "candidates": _candidates(r),
+        "not_carried": r["manual"],
+        "views": r["views"] if full else summary_views(r["views"]),
+        "after_landing": {"source_sql": r["after_landing"]["source_sql"], "how": (
+            "Run source_sql in " + r["source"] + " and save its result (columns metric,value) as CSV; that is migration_compare's before.")}
+        | ({"fabric_sql": r["after_landing"]["fabric_sql"]} if full else {}),
+        "next_steps": [
+            "Land the tables in Fabric (mirroring or a Copy job, as each object's landing says); a person sets that up, "
+            "Krusgraph creates nothing here.",
+            f"Run after_landing.source_sql in {r['source']} and save the result as CSV (metric,value).",
+            "Call migration_compare with the same export, that CSV as before, and the workspace, source and schema the "
+            "tables landed in: it counts the same on the Fabric side and lists the differences.",
+            "Call validate_plan on the landed schema to count each declared key and link on the rows.",
+        ],
+        "not_done": r["not_done"], "ignored": r["ignored"],
+        "docs": r["docs"] if full else sorted(r["docs"]),
+        "note": NOT_PROVEN,
+    }
+    return answer
+
+
+def compare_answer(export, source_system, before, fabric_schema, fabric_execute, source_schema=None,
+                   detail: str = "summary") -> dict:
+    """migration_compare's answer from a connected Fabric schema: plan_migration with before and the Fabric side counted.
+    The caller has checked export and before (check_export, check_before) before it opened the connection."""
+    from .evidence import pick_detail
+    out = _plan(export, source_system, source_schema, fabric_schema=fabric_schema, before=before,
+                fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema)
+    r = out["report"]
+    full = pick_detail(detail) == "full"
+    cmp = r.get("comparison")
+    answer = {"source": r["source"], "schema": r["schema"], "fabric_schema": fabric_schema.schema}
+    if cmp is None:
+        answer.update({
+            "error": f"none of the export's tables was found in the Fabric schema {fabric_schema.schema!r}, so nothing was counted there",
+            "kind": "table_not_found",
+            "hint": "Name the schema the tables landed in (list_tables shows a source's tables), or land them first.",
+        })
+        return answer
+    answer.update({
+        "verdict": cmp["verdict"], "kept": cmp["kept"], "differences": cmp["differences"],
+        "tables": cmp["tables"], "links": cmp["links"],
+        "not_on_fabric_side": r["after_landing"]["not_on_fabric_side"],
+        "fabric_checks": r.get("fabric_checks"),
+        "candidates": {"status": DECLARED, "rule": r["model"]["rule"],
+                       "keys": len(r["model"]["keys"]), "links": len(r["model"]["links"]),
+                       "counted": "fabric_checks counts each declared key and link on the landed rows (validate_plan's checks)"},
+        "note": NOT_PROVEN,
+        "values": "no row value was read into this answer: only counts and sums, on both sides",
+    })
+    if full:
+        answer["report_markdown"] = r.get("report_markdown")
+        answer["fabric_sql"] = r["after_landing"]["fabric_sql"]
+    return answer
