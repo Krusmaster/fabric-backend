@@ -19,10 +19,9 @@ On, the switch adds:
     notebook_draft(...)                  -> the notebook source (Fabric's notebook-content.py form)
     demo()                               -> synthetic files with planted traps, flattened and checked
 
-Check digits are round IDCHK1's (fabric_backend.id_checks, not on main when this was written). iban_check() calls its
-IBAN check when the module is there and says `not_checked` otherwise; this module has no IBAN check of its own. The OCR
-mod 10 check is bank_parse.ocr_mod10 because the notebook draft runs in the customer's Fabric without Krusgraph and
-must carry it; once id_checks is there, a test holds it equal to id_checks.luhn_valid. The link from a payment to an invoice (OCR or EndToEndId against the invoice) is round
+Check digits are round IDCHK1's (fabric_backend.id_checks): iban_check() is id_checks.iban_valid, and the OCR mod 10
+check of bank_parse is id_checks.luhn_valid. The notebook draft runs in the customer's Fabric without Krusgraph, so it
+carries luhn_valid's source (inspect.getsource) in a cell of its own; no check digit is written twice. The link from a payment to an invoice (OCR or EndToEndId against the invoice) is round
 PAYREF1's and is not built here.
 """
 from __future__ import annotations
@@ -71,20 +70,11 @@ def rule_text(rule: str) -> str | None:
 
 # ------------------------------------------------------------------ check digits ------------------------------------
 def iban_check(iban: str | None) -> str:
-    """"passed", "failed" or "not_checked": the IBAN check of round IDCHK1's module when it is there. This module has
-    no IBAN check of its own."""
+    """"passed", "failed" or "not_checked" (no IBAN): id_checks.iban_valid, round IDCHK1's IBAN check."""
     if not iban:
         return "not_checked"
-    try:
-        from . import id_checks                       # IDCHK1, when merged
-    except ImportError:
-        return "not_checked"
-    fn = getattr(id_checks, "iban_ok", None) or getattr(id_checks, "iban_valid", None)
-    if fn is None:
-        return "not_checked"
-    r = fn(iban)
-    ok = r.get("ok") if isinstance(r, dict) else r
-    return "passed" if ok else "failed"
+    from . import id_checks
+    return "passed" if id_checks.iban_valid(iban) else "failed"
 
 
 # ------------------------------------------------------------------ flatten -----------------------------------------
@@ -268,7 +258,10 @@ for name, why in refused:
           "It overwrites the six tables in target_schema on every run. XML with a DOCTYPE or ENTITY declaration is "
           "refused. BgMax record types the parser does not read are ignored and counted. The counterparty's NAME and "
           "IBAN are personal data when a person pays: restrict who reads bank_counterparty.")
-    cells = [("markdown", md), ("parameters", params), ("code", parser), ("code", run)]
+    from . import id_checks
+    import inspect
+    luhn = f"DIGITS = {id_checks.DIGITS!r}\n\n\n" + inspect.getsource(id_checks.luhn_valid)
+    cells = [("markdown", md), ("parameters", params), ("code", luhn), ("code", parser), ("code", run)]
     source = _nb.fabric_source(cells, _nb.notebook_metadata())
     return {"kind": "draft", "creates": [], "runs": False, "files_folder": files_folder, "target_schema": target_schema,
             "writes": [f"{target_schema}.{t.lower()}" for t in bank_parse.TABLES], "source": source,

@@ -1,12 +1,14 @@
 """2026-12-27, round BANK1: bank files flattened into six tables (docs/BANK-FILES.md). Standard library only.
 
 This file is the parser itself and the code cell of bank_files.notebook_draft(): the notebook carries this text as it
-is, so the code a customer runs in their own Fabric is the code the tests run. It imports nothing from Krusgraph.
+is, so the code a customer runs in their own Fabric is the code the tests run. The one thing it takes from Krusgraph
+is the Luhn check of id_checks.py (round IDCHK1); the notebook carries that function's source in the cell before.
 
     parse(data, file_name)            -> {"format", "version", "tables": {table: [rows]}, "ignored": [...]}
     parse_xml(data, file_name)        -> camt.053, camt.054 or pain.001 (refused: a DOCTYPE or an ENTITY declaration)
     parse_bgmax(text, file_name)      -> BgMax, 80-character records; record types it does not read are ignored
-    ocr_mod10(reference)              -> True/False: the mod 10 check digit (Luhn) of an all-digit reference
+    ocr_mod10(reference)              -> True/False: the mod 10 check digit (Luhn) of an all-digit reference, by
+                                         id_checks.luhn_valid (round IDCHK1; the notebook draft carries its source)
 
 The tables (keys in brackets, see bank_data/packs/bank_files):
     BANK_ACCOUNT       [ACCOUNT_ID]                                 the account the file is about
@@ -56,6 +58,11 @@ _ROOTS = {"BkToCstmrStmt": ("camt.053", "Stmt"), "BkToCstmrDbtCdtNtfctn": ("camt
 _NS = re.compile(r"urn:iso:std:iso:20022:tech:xsd:(camt\.05[34]|pain\.001)\.(\d{3}\.\d{2,3})$")
 _REFUSE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
+try:                                    # the check digit is round IDCHK1's (fabric_backend/id_checks.py)
+    from fabric_backend.id_checks import luhn_valid as _luhn
+except ImportError:                     # in the notebook draft the cell before this one carries id_checks.luhn_valid
+    _luhn = globals()["luhn_valid"]
+
 
 class Refused(ValueError):
     """A file the parser will not read, and why (a DOCTYPE, an ENTITY, an unknown message, too large)."""
@@ -79,20 +86,10 @@ def _amount(text: str | None) -> Decimal | None:
 
 
 def ocr_mod10(reference: str | None) -> bool:
-    """The mod 10 check (Luhn) of an all-digit reference: from the right, every second digit doubled (its digits added),
-    the sum a multiple of 10. False for an empty or non-digit reference."""
+    """The mod 10 check (Luhn) of an all-digit reference, by id_checks.luhn_valid (round IDCHK1). False for an empty,
+    one-digit or non-digit reference."""
     s = (reference or "").strip()
-    if not s.isdigit() or len(s) < 2:
-        return False
-    total = 0
-    for i, ch in enumerate(reversed(s)):
-        d = int(ch)
-        if i % 2 == 1:
-            d *= 2
-            if d > 9:
-                d -= 9
-        total += d
-    return total % 10 == 0
+    return len(s) >= 2 and s.isdigit() and bool(_luhn(s))
 
 
 def reference_kind(reference: str) -> tuple[str, str, str]:

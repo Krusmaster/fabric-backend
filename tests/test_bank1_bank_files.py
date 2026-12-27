@@ -257,31 +257,45 @@ def test_the_cards_are_sound_and_the_ingest_plan_reads_them(switch_on):
 def test_the_notebook_draft_carries_the_tested_parser_and_compiles():
     d = bf.notebook_draft()
     cells = notebook.parse(d["source"])
-    assert [k for k, _ in cells] == ["markdown", "parameters", "code", "code"]
+    assert [k for k, _ in cells] == ["markdown", "parameters", "code", "code", "code"]
     parser = (bf.DATA.parent / "bank_parse.py").read_text(encoding="utf-8").strip("\n")
-    assert cells[2][1] == parser
+    assert cells[3][1] == parser
     for _, text in cells[1:]:
         compile(text, "<cell>", "exec")
     assert d["writes"] == [f"silver.{t.lower()}" for t in bp.TABLES]
 
 
-def test_the_notebook_ocr_check_agrees_with_idchk1_when_it_is_there():
-    samples = ["10002343", "10002344", "10002350", "10002369", "4455663", "79927398713", "0", "12"]
-    try:
-        from fabric_backend import id_checks
-    except ImportError:                     # IDCHK1 not merged: the seam is iban_check and this comparison
-        assert [bp.ocr_mod10(s) for s in samples] == [True, False, True, False, True, True, False, False]
-    else:
-        assert [bp.ocr_mod10(s) for s in samples if len(s) > 1] == [id_checks.luhn_valid(s) for s in samples if len(s) > 1]
+def test_the_ocr_and_iban_checks_are_idchk1s():
+    from fabric_backend import id_checks
+    assert bp._luhn is id_checks.luhn_valid
+    samples = ["10002343", "10002344", "10002350", "10002369", "4455663", "79927398713"]
+    assert [bp.ocr_mod10(s) for s in samples] == [id_checks.luhn_valid(s) for s in samples]
+    assert bf.iban_check(bf.OWN_IBAN) == "passed" and bf.iban_check("SE9399900000000000000002") == "failed"
+    assert bf.iban_check(None) == "not_checked"
 
 
-def test_iban_check_is_left_to_idchk1():
+def test_the_notebook_carries_idchk1s_luhn_and_its_parser_runs_on_it():
+    import inspect
+    from fabric_backend import id_checks
+    cells = notebook.parse(bf.notebook_draft()["source"])
+    assert inspect.getsource(id_checks.luhn_valid).strip("\n") in cells[2][1]
+    ns: dict = {}
+    exec(compile(cells[2][1], "<luhn cell>", "exec"), ns)          # the notebook's cells share one namespace
+    import builtins
+    real_import = builtins.__import__
+
+    def no_krusgraph(name, *a, **k):                                 # as in the customer's Fabric
+        if name.startswith("fabric_backend"):
+            raise ImportError(name)
+        return real_import(name, *a, **k)
+    builtins.__import__ = no_krusgraph
     try:
-        import fabric_backend.id_checks  # noqa: F401
-    except ImportError:
-        assert bf.iban_check(bf.OWN_IBAN) == "not_checked"
-    else:
-        assert bf.iban_check(bf.OWN_IBAN) in ("passed", "failed")
+        exec(compile(cells[3][1], "<parser cell>", "exec"), ns)
+    finally:
+        builtins.__import__ = real_import
+    assert ns["_luhn"] is ns["luhn_valid"] and ns["luhn_valid"] is not id_checks.luhn_valid
+    got = ns["parse"](bf.demo_files()["demo_camt053.xml"], "demo_camt053.xml")
+    assert [r["CHECK_RESULT"] for r in got["tables"]["BANK_REFERENCE"]] == ["passed", "failed", "passed", "passed", "passed"]
 
 
 # ------------------------------------------------------------------ the switch off --------------------------------

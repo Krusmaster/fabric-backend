@@ -31,8 +31,8 @@ payment to an invoice: that is round PAYREF1 (section 7).
   and links under the rule "Bank files pack", and `validate_plan` counts them on the rows.
 - A notebook draft (`bank_files.notebook_draft()`, also in the ingest plan's answer for a bank card): a PySpark
   notebook for the customer's own Fabric that reads the files in the default lakehouse's `Files/bank` and writes the six
-  Delta tables to `silver`. Its code cell is `fabric_backend/bank_parse.py` as it is, so the code the customer runs is
-  the code the tests run. Krusgraph creates no notebook and runs nothing.
+  Delta tables to `silver`. Its parser cell is `fabric_backend/bank_parse.py` as it is, and the cell before it carries
+  `id_checks.luhn_valid`, so the code the customer runs is the code the tests run. Krusgraph creates no notebook and runs nothing.
 - A privacy rule P7, "a bank account number", named only by this pack (section 5).
 
 No tool is added and no tool description changes.
@@ -176,13 +176,12 @@ synthetic files (invented names, fictitious IBANs with bank code 999 and a valid
 B3 and B4 compare within one message type: camt.054 and camt.053 can report the same payment, and a pain.001 order
 shares its `EndToEndId` with the statement entry it became on purpose (that pair is PAYREF1's).
 
-Check digits are round IDCHK1's module (`fabric_backend.id_checks`, open in its own pull request, not on main when
-this round was written). The OCR mod 10 check (Luhn) is `bank_parse.ocr_mod10` all the same, because the notebook draft
-runs in the customer's Fabric without Krusgraph and has to carry it; once `id_checks` is on main, a test holds the two
-equal (`luhn_valid`). The rule that a BgMax OCR reference carries a mod 10 check digit is O (the manual not opened). A KID can carry mod 11, which is not checked. RF references
-(ISO 11649, mod 97) are marked `not_checked`. An IBAN check is round IDCHK1's: `bank_files.iban_check` calls
-`fabric_backend.id_checks` when that module is there and answers `not_checked` until then. This round builds no IBAN
-check of its own.
+Check digits are round IDCHK1's module (`fabric_backend/id_checks.py`). The OCR mod 10 check (Luhn) is
+`id_checks.luhn_valid`, and `bank_files.iban_check` is `id_checks.iban_valid`; this round writes no check digit of its
+own. The notebook draft runs in the customer's Fabric without Krusgraph, so it carries the source of `luhn_valid` in a
+cell of its own, before the parser. That a BgMax or camt OCR reference carries a mod 10 check digit is O (the manual not
+opened). A KID can carry mod 11, which is not checked. RF references (ISO 11649, mod 97) are marked `not_checked`: the
+standard was not opened.
 
 ## 5. Personal data
 
