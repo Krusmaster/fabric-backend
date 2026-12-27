@@ -8,7 +8,7 @@ Written 27 December 2026 by round SYSDOC1. One page of [the systems overview](..
 
 ## What Krusgraph knows
 
-Plans the tables once they are mirrored into Fabric; the local server's adapters (Draft only) read their declared keys. The move to Fabric is described in [MIGRATE-DATABRICKS-SNOWFLAKE.md](../MIGRATE-DATABRICKS-SNOWFLAKE.md).
+Plans the tables once they are mirrored into Fabric; the local server's adapters (Draft only) read their declared keys. The move to Fabric is described in [MIGRATE-DATABRICKS-SNOWFLAKE.md](../MIGRATE-DATABRICKS-SNOWFLAKE.md), with the migration's own flow sketch in [The flow at a glance](../MIGRATE-DATABRICKS-SNOWFLAKE.md#the-flow-at-a-glance-migflow1); the sketch below is only the path of tables already mirrored.
 
 ## Integration options
 

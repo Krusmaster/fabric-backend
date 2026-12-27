@@ -42,7 +42,7 @@ Visma.net and Monitor ERP are described in [NORDIC-PACK.md](NORDIC-PACK.md) and 
 
 ## Moving from Snowflake or Azure Databricks
 
-The move to Fabric, with the migration plan, report and counts, is in [MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md).
+The move to Fabric, with the migration plan, report and counts, is in [MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md), and its flow sketch in [The flow at a glance](MIGRATE-DATABRICKS-SNOWFLAKE.md#the-flow-at-a-glance-migflow1).
 
 ## Planned
 

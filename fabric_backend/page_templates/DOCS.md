@@ -6242,7 +6242,7 @@ Visma.net and Monitor ERP have no card or pack: the general rules run on whateve
 ([Monitor ERP and Krusgraph](/docs/concepts/monitor-erp-and-krusgraph)). The same table, with every key and route in
 full, is in [the systems page in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SYSTEMS.md).
 Moving from Snowflake or Azure Databricks to Fabric:
-[the migration guide](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md).
+[the migration guide and its flow sketch](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md#the-flow-at-a-glance-migflow1).
 
 ### CAS genesisWorld
 
