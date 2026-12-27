@@ -61,16 +61,18 @@ _LEADING = ("sap", "raw", "stg", "src", "bronze", "landing", "mirror", "mirrored
 def available() -> list[str]:
     """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
     (private_ext.py; without one, exactly the ones in packs/)."""
-    from . import private_ext, service_desks
+    from . import peppol, private_ext, service_desks
     return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs())
-                  | set(service_desks.packs()))           # SVC1: the Zendesk pack, only with KRUSGRAPH_SERVICE_DESKS
+                  | set(service_desks.packs())            # SVC1: the Zendesk pack, only with KRUSGRAPH_SERVICE_DESKS
+                  | set(peppol.packs()))                  # PEPPOL1: the Peppol pack, only with KRUSGRAPH_PEPPOL
 
 
 def pack_dir(pack: str) -> Path:
     """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
     installed (it wins over the public one, private_ext.py), else packs/<pack>."""
-    from . import private_ext, service_desks
-    return private_ext.plugin_packs().get(pack) or service_desks.packs().get(pack) or PACKS / pack
+    from . import peppol, private_ext, service_desks
+    return (private_ext.plugin_packs().get(pack) or service_desks.packs().get(pack) or peppol.packs().get(pack)
+            or PACKS / pack)
 
 
 def module_path(file: str) -> Path:

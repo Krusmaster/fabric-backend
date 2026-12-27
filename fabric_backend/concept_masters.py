@@ -108,7 +108,8 @@ def masters(concept: str, environ=None) -> tuple[dict, ...]:
     the cards'."""
     if concept not in BUILT_IN or not on(environ):
         return ()
-    return BUILT_IN[concept] + card_concept_masters(concept)
+    from .peppol import concept_masters as peppol         # PEPPOL1: Peppol's sellers and items, only with KRUSGRAPH_PEPPOL
+    return BUILT_IN[concept] + card_concept_masters(concept) + peppol(concept, environ)
 
 
 def identifier_for(concept: str):
