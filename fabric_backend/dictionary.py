@@ -124,12 +124,19 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
     if plan.pack:                                                        # only with SAP tables: other answers are unchanged
         from . import sap_pack
         pk = sap_pack.load(plan.pack["pack"])
+        beside = plan.pack.get("also") or {}                             # SWALL1: packs read beside it
         out += ["", f"## Known from the {plan.pack['pack']} pack", "",
                 f"{len(plan.pack['tables'])} table(s) recognised; their keys and relationships come from public documentation "
                 f"(rule \"{L(PACK_RULE)}\") and are documented, not verified: check them with validate_plan.", ""]
         out += [f"- {t['title']}: {t['text']}" for t in pk["traps"]]
         out += [f"- not applied: {n['source']} -> {n['target']}: {n['why']}" for n in plan.pack["not_applied"]]
         out += ["", "Sources:", ""] + [f"- {pk['sources'][i]['title']} ({pk['sources'][i]['url']})" for i in plan.pack["sources"]]
+        for name, x in beside.items():
+            pk = sap_pack.load(name)
+            out += ["", f"## Known from the {name} pack", "", f"{len(x['tables'])} table(s) recognised, read beside the "
+                    f"{plan.pack['pack']} pack; documented, not verified: check them with validate_plan.", ""]
+            out += [f"- {t['title']}: {t['text']}" for t in pk["traps"]]
+            out += ["", "Sources:", ""] + [f"- {pk['sources'][i]['title']} ({pk['sources'][i]['url']})" for i in x.get("sources", [])]
     out += ["", "## Diagram", "", "```mermaid", plan.mermaid(), "```", "",
             "## Rules", "", "| Rule | Meaning |", "| --- | --- |"]
     out += [f"| {code} | {_cell(text)} |" for code, text in RULES.items()]

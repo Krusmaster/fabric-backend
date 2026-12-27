@@ -130,8 +130,9 @@ def packs(s: Schema, keys, one_pack):
             found.append((part, summary, k, rels, tables))
     if not found:
         return None, {}, [], set()
-    found.sort(key=lambda x: -len(x[4]))
-    top = dict(found[0][1])
+    from . import packs_together
+    found = packs_together.order(found)                # SWALL1: by tables; a pack behind a switch never leads over another
+    top = packs_together.join(dict(found[0][1]), [sm for _, sm, *_ in found[1:]])
     top["tables"] = {t: n for _, sm, *_ in found for t, n in sm["tables"].items()}
     top["by_schema"] = {part: sm["pack"] for part, sm, *_ in found}
     k_all: dict = {}
@@ -258,6 +259,8 @@ def flatten(p):
     pack = p.pack
     if isinstance(pack, dict) and isinstance(pack.get("tables"), dict):
         pack = {**pack, "tables": {m(k): v for k, v in pack["tables"].items()}}
+        if pack.get("also"):                           # SWALL1
+            pack["also"] = {n: {**x, "tables": {m(k): v for k, v in x["tables"].items()}} for n, x in pack["also"].items()}
     return replace(p, schema=s, keys={m(k): v for k, v in p.keys.items()},
                    relationships=[replace(r, source=m(r.source), target=m(r.target)) for r in p.relationships],
                    extended=[replace(r, source=m(r.source), target=m(r.target)) for r in p.extended],
