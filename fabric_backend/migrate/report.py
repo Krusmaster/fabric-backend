@@ -34,7 +34,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 FORMAT = "krusgraph-migration-report"
@@ -44,6 +43,8 @@ NOTHING_BUILT = "nothing built"
 NOT_PROVEN = ("counts and totals, not values: equal numbers do not prove that every value is equal (a row can change "
               "and another change back)")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_BREAK = re.compile(r"[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
+_TAG = re.compile(r"<(?=[A-Za-z/!?])")
 ROUTES = ("mirroring", "shortcut", "copy", "rebuild", "manual")
 
 
@@ -58,6 +59,11 @@ def export_digest(export) -> str:
     """sha256 of the export's rows as read ({kind: rows}, keys sorted): the same for the folder on disk and the same
     files given in a call."""
     from . import metadata as md
+    from . import dbexport
+    doc = dbexport.as_read(export) if dbexport.on() else None      # DBEXP1: a database export is one object, as read
+    if doc is not None:
+        blob = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+        return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
     files = md.from_upload(export) if isinstance(export, dict) else md._files(Path(export))
     blob = json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
@@ -83,10 +89,10 @@ def _num(v) -> str | None:
     """A count or total as text, the same for 2100, 2100.0, "2100.00" and Decimal("2100.00"): never a float's noise."""
     if v is None or v == "":
         return None
-    try:
-        d = Decimal(str(v).strip())
-    except InvalidOperation:
-        return str(v)
+    from .compare import _num as _number
+    d = _number(v)
+    if d is None:                      # not a number a report writes out: as it was given, cut to one line's length
+        return str(v)[:80]
     if d == d.to_integral_value():
         return str(int(d))
     return format(d.normalize(), "f")
@@ -172,6 +178,9 @@ def declared(r: dict) -> dict:
                              for x in top.get("undeclared") or [] if isinstance(x, dict)]
     if r.get("fabric_checks"):
         out["fabric_checks"] = (r.get("fabric_checks") or {}).get("summary")
+    if r.get("source_status"):                         # DBEXP1: SQL Server and PostgreSQL enforce what is enabled and trusted
+        out["enforced"] = ("the source enforces those it reports enabled and trusted (convalidated); source_status in the plan "
+                           "says which")
     return out
 
 
@@ -284,6 +293,9 @@ def build(out: dict, export, *, date: str | None = None, decided: list | None = 
         "review_arguments": rv["arguments"],
         "note": NOT_PROVEN,
     }
+    if (r.get("count_before_move") or {}).get("result") not in (None, "none"):   # DBPATH1: only when a result was given
+        c = r["count_before_move"]
+        rep["counted_in_source"] = {k: c[k] for k in ("result", "says", "counts", "keys", "links", "findings")}
     if r.get("semantic_layer") is not None:            # MIGSEM1: only when a semantic file was given; else as before
         items = list(rep.items())
         i = [k for k, _ in items].index("declared") + 1
@@ -320,9 +332,9 @@ def _semantic_md(s: dict) -> list[str]:
     L += [f"| {_cell(f.get('file'))} | {_cell(f.get('label'))} | {_cell(f.get('version'))} | "
           f"{'yes' if f.get('read') and f.get('version_known', True) else _cell(f.get('why'))} |" for f in s["files"]]
     L += ["", "| Declared | Rule | Status | Counted |", "| --- | --- | --- | --- |"]
-    L += [f"| key of {_cell(k['table'] or k['dataset'])}: {' + '.join(k['columns']) or '-'} ({_cell(k['declared'])}) | {k['rule']} | "
+    L += [f"| key of {_cell(k['table'] or k['dataset'])}: {_cell(' + '.join(k['columns']))} ({_cell(k['declared'])}) | {k['rule']} | "
           f"{k['status']} | {_cell(k['counted'])} |" for k in s["keys"]]
-    L += [f"| {_cell(x['relationship'])}: {x['from']}.{'+'.join(x['from_columns'])} → {x['to']}.{'+'.join(x['to_columns'])} "
+    L += [f"| {_cell(x['relationship'])}: {_cell(x['from'])}.{_cell('+'.join(x['from_columns']) or ' ').strip()} → {_cell(x['to'])}.{_cell('+'.join(x['to_columns']) or ' ').strip()} "
           f"({_cell(x['cardinality'])}) | {x['rule']} | {x['status']} | {_cell(x['counted'])} |" for x in s["links"]]
     if not s["keys"] and not s["links"]:
         L.append("| none declared | - | - | - |")
@@ -333,22 +345,30 @@ def _semantic_md(s: dict) -> list[str]:
               f"{d['counts'].get('dimensions', 0)} dimensions or fields, as text (the JSON file lists them under "
               "`semantic_layer.defines`).", ""]
     L += ["| Measure | Dataset | Expression |", "| --- | --- | --- |"]
-    L += [f"| {_cell(x['name'])} | {_cell(x.get('dataset'))} | `{_cell(x['expression'])}` |" for x in d["measures"][:50]] or ["| - | - | - |"]
+    L += [f"| {_cell(x['name'])} | {_cell(x.get('dataset'))} | `{_code(x['expression'])}` |" for x in d["measures"][:50]] or ["| - | - | - |"]
     L += ["", d["paths_note"], ""] + [f"- {x['path']}: {x['says']} ({x['source']}, read {x['read']})." for x in d["paths"]]
     return L + [""]
 
 
 def _cell(v) -> str:
-    return ("-" if v in (None, "") else str(v)).replace("|", "/").replace("\n", " ")
+    """Text from the export or a caller's answer in one table cell or list line: no cell or line break, and neither HTML
+    nor a link or picture (a name like `a](https://...` stays text)."""
+    s = ("-" if v in (None, "") else str(v)).replace("|", "/")
+    return _TAG.sub("&lt;", _BREAK.sub(" ", s)).replace("](", "] (")
+
+
+def _code(v) -> str:
+    """The same inside backticks: a backtick in the text would end them."""
+    return _cell(v).replace("`", "'")
 
 
 def markdown(rep: dict) -> str:
     """The report to read: eight sections, the same text for the same file."""
     s, d = rep["source"], rep["declared"]
-    L = [f"# Migration report: {s['system']} schema {s['schema']} to Fabric", "",
+    L = [f"# Migration report: {s['system']} schema {_cell(s['schema'])} to Fabric", "",
          f"Date: {rep['date'] or 'not given'}. Plan `{rep['plan_id']}`, schema fingerprint `{rep['schema_fingerprint']}`. "
          "A dry run: Krusgraph created nothing and connected to no source.", ""]
-    L += ["## 1. Source", "", f"- Source: {s['system']}, schema {s['schema']}: {s['tables']} tables, {s['views']} views.",
+    L += ["## 1. Source", "", f"- Source: {s['system']}, schema {_cell(s['schema'])}: {s['tables']} tables, {s['views']} views.",
           f"- Export: `{s['export']}` (its rows as read).", f"- Fabric target: {rep['target']}.", ""]
     L += ["## 2. Plan", "", "Routes: " + ", ".join(f"{w} {n}" for w, n in rep["plan"]["routes"].items() if n) + ".", "",
           "| Object | Kind | Target | Route | How | Alternative | Read |", "| --- | --- | --- | --- | --- | --- | --- |"]
@@ -360,13 +380,13 @@ def markdown(rep: dict) -> str:
     L += ["", "Microsoft's own routes:", ""] + [f"- {x['what']}: {x['says']} ({x['source']}, read {x['read']})."
                                                  for x in rep["microsoft_routes"]]
     L += ["", "## 4. Declared keys and relationships against what was counted", "",
-          f"Provenance: {d['provenance']}; the source does not enforce them. Status: {d['status_from']}.", "",
+          f"Provenance: {d['provenance']}; {d.get('enforced', 'the source does not enforce them')}. Status: {d['status_from']}.", "",
           *([d["says"], ""] if d.get("says") else []),
           "| Declared | Rule | Status | Counted |", "| --- | --- | --- | --- |"]
-    L += [f"| key of {k['table']}: {' + '.join(k['columns'])} ({k['declared']}) | {k['rule']} | {k['status']} | {_cell(k['counted'])} |"
+    L += [f"| key of {_cell(k['table'])}: {_cell(' + '.join(k['columns']))} ({k['declared']}) | {k['rule']} | {k['status']} | {_cell(k['counted'])} |"
           for k in d["keys"]]
-    L += [f"| {x['source']}.{'+'.join(x['columns'])} → {x['target']}.{'+'.join(x['target_columns'])}"
-          f"{' (' + x['constraint'] + ')' if x['constraint'] else ''} | {x['rule']} | {x['status']} | {_cell(x['counted'])} |"
+    L += [f"| {_cell(x['source'])}.{_cell('+'.join(x['columns']))} → {_cell(x['target'])}.{_cell('+'.join(x['target_columns']))}"
+          f"{' (' + _cell(x['constraint']) + ')' if x['constraint'] else ''} | {x['rule']} | {x['status']} | {_cell(x['counted'])} |"
           for x in d["links"]]
     if not d["keys"] and not d["links"]:
         L.append("| none declared | - | - | - |")
@@ -377,26 +397,33 @@ def markdown(rep: dict) -> str:
                   f"(listed in the JSON file under `declared.undeclared`)."]
     if d.get("fabric_checks"):
         L += ["", f"Checks on the Fabric side (validate_plan, said apart from the status above): {str(d['fabric_checks']).rstrip('.')}."]
+    if rep.get("counted_in_source"):                   # DBPATH1
+        c = rep["counted_in_source"]
+        L += ["", "Counted in the source before the move (a script the customer ran; Fabric's own count above is separate): "
+              + c["says"], "", "| Key or link | In the source |", "| --- | --- |"]
+        L += [f"| key of {_cell(e['table'])}: {_cell(' + '.join(e['columns']))} | {_cell(e['says'])} |" for e in c["keys"]]
+        L += [f"| {_cell(e['source'])}.{_cell('+'.join(e['source_cols']))} → {_cell(e['target'])} | {_cell(e['says'])} |" for e in c["links"]]
+        L += [""] + [f"- {_cell(x)}" for x in c["findings"]] if c["findings"] else []
     if rep.get("semantic_layer") is not None:          # MIGSEM1
         L += [""] + _semantic_md(rep["semantic_layer"])[:-1]
-    L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {x['what']}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")
+    L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {_cell(x['what'])}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")
                                                      for x in rep["decisions"]["made"]]
-    L += ["", "Still open:", ""] + ([(f"- Question: {x['what']}" if x["review"] == "open question" else
-                                      f"- {x['what']}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else ""))
+    L += ["", "Still open:", ""] + ([(f"- Question: {_cell(x['what'])}" if x["review"] == "open question" else
+                                      f"- {_cell(x['what'])}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else ""))
                                      for x in rep["decisions"]["open"]] or ["- Nothing open."])
     L += ["", "## 6. Before and after", ""]
     c = rep["comparison"]
     if c is None:
         L.append("Not counted: no before/after counts were given (migration_compare gives them after landing).")
     elif not c["given"]:
-        L.append(f"Not counted: {c['why']}.")
+        L.append(f"Not counted: {_cell(c['why'])}.")
     else:
-        L += [f"**{c['verdict']}.** {c['note']}.", "", "| Table | Rows before | Rows after | Totals before → after |",
+        L += [f"**{_cell(c['verdict'])}.** {c['note']}.", "", "| Table | Rows before | Rows after | Totals before → after |",
               "| --- | --- | --- | --- |"]
         for t in c["tables"]:
             tot = "; ".join(f"{x['column']} {_cell(x['before'])} → {_cell(x['after'])}" for x in t["totals"]) or "-"
             if t.get("missing"):
-                tot = f"not on the {t['missing']} side"
+                tot = f"not on the {_cell(t['missing'])} side"
             L.append(f"| {_cell(t['table'])} | {_cell(t['rows_before'])} | {_cell(t['rows_after'])} | {_cell(tot)} |")
         if c["links"]:
             L += ["", "| Link | Orphans before | Orphans after |", "| --- | --- | --- |"]
@@ -408,10 +435,10 @@ def markdown(rep: dict) -> str:
     if not b["items"]:
         L.append(f"Nothing built" + (f": {b['why']}." if b.get("why") else "."))
     else:
-        L += [f"{b['state'][0].upper()}{b['state'][1:]}." + (f" {b['summary']}" if b.get("summary") else ""), "",
+        L += [f"{b['state'][0].upper()}{b['state'][1:]}." + (f" {_cell(b['summary'])}" if b.get("summary") else ""), "",
               "| Item | Type | State |", "| --- | --- | --- |"]
         L += [f"| {_cell(x['item'])} | {_cell(x['type'])} | {_cell(x['state'])} |" for x in b["items"]]
-    L += ["", "## 8. What a person does by hand", ""] + [f"- {x}" for x in rep["by_hand"]]
+    L += ["", "## 8. What a person does by hand", ""] + [f"- {_cell(x)}" for x in rep["by_hand"]]
     L += ["", "What Krusgraph does not do:", ""] + [f"- {x}" for x in rep["not_done"]]
     L += ["", "To carry the decisions on, pass `review_arguments` (`keys`, `confirmed`) to the other tools, or the "
               "decisions to review_plan.", ""]

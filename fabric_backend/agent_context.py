@@ -79,9 +79,10 @@ def _singular(table: str) -> str:
 def business_names(plan: Plan) -> list[dict]:
     """One entry per table: the ontology's entity type name, the words a user says, and a pack's own name if any."""
     from .ontology import entity_name
-    pack = getattr(plan, "pack", None) or {}
+    from .packs_together import part_of
     out = []
     for t in plan.schema:
+        pack = part_of(getattr(plan, "pack", None), t.name) or {}
         e = {"table": t.name, "entity": entity_name(t.name), "words": _phrase(t.name)}
         name = (pack.get("tables") or {}).get(t.name)
         if name:

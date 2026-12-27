@@ -218,9 +218,16 @@ def cmd_migrate(a) -> int:
     from . import migrate
     from .migrate import compare
     fab = Schema.from_information_schema(_csv(a.fabric_columns), schema=a.fabric_schema or a.schema or "dbo") if a.fabric_columns else None
+    more = {}
+    if getattr(a, "counts", None) or getattr(a, "count_sql", None):   # DBPATH1 (KRUSGRAPH_DB_EXPORT): count before the move
+        if a.source not in _db_engines_of():
+            print("fabric-backend: --counts and --count-sql are for --source sqlserver or postgres", file=sys.stderr)
+            return 2
+        more = {"counts": Path(a.counts) if a.counts else None, "count_options": {
+            "skip": a.count_skip or [], "max_rows": a.count_max_rows or None, "skip_enforced": a.count_skip_enforced}}
     out = migrate.plan_migration(a.export, a.source, a.schema, a.target, fabric_schema=fab,
                                  before=compare.read_results(a.before) if a.before else None,
-                                 after=compare.read_results(a.after) if a.after else None)
+                                 after=compare.read_results(a.after) if a.after else None, **more)
     r = out["report"]
     print(f"{r['source']} schema {r['schema']}: {r['counts']['tables']} table(s), {r['counts']['views']} view(s); target preference {r['prefer']} (dry run)")
     print(out["plan"].summary())
@@ -242,6 +249,8 @@ def cmd_migrate(a) -> int:
         (d / f"before_{a.source}.sql").write_text(r["after_landing"]["source_sql"] + "\n", encoding="utf-8")
         (d / "after_fabric.sql").write_text(r["after_landing"]["fabric_sql"] + "\n", encoding="utf-8")
         print(f"wrote {d / f'before_{a.source}.sql'} and {d / 'after_fabric.sql'}")
+    if "count_before_move" in r:
+        _count_before_move(r["count_before_move"], a)
     if "comparison" in r:
         print(r["report_markdown"])
         if a.report:
@@ -261,6 +270,46 @@ def cmd_migrate(a) -> int:
         print(f"wrote {j} and {m}")
     if a.json:
         Path(a.json).write_text(json.dumps(r, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    return 0
+
+
+def _db_engines_of() -> tuple:
+    from .migrate import dbexport
+    return dbexport.ENGINES
+
+
+def _count_before_move(c: dict, a) -> None:
+    """DBPATH1: what the counting result says per key and link, and with --count-sql the scripts to run."""
+    print("counted in the source before the move:" if c["result"] != "none" else "not counted in the source yet:")
+    print(f"  {c['says']}")
+    if c["result"] != "none":
+        for e in c["keys"] + c["links"]:
+            what = f"key {e['table']}({', '.join(e['columns'])})" if "table" in e else \
+                f"{e['source']}.{'+'.join(e['source_cols'])} -> {e['target']}.{'+'.join(e['target_cols'])}"
+            print(f"  {what}: {e['says']}")
+    for x in c["findings"]:
+        print(f"  note: {x}")
+    if getattr(a, "count_sql", None):
+        s, d = c["script"], Path(a.count_sql)
+        if s["sql"] is None:
+            print("  no script: the database's or the schema's name holds a character a script cannot carry")
+            return
+        d.mkdir(parents=True, exist_ok=True)
+        (d / s["file"]).write_text(s["sql"], encoding="utf-8")
+        print(f"wrote {d / s['file']}: {len(s['parts'])} part(s); it reads the tables, so let the database's administrator read it first")
+        print(f"  run: {s['run']}")
+        for x in s["apart"]:
+            f = d / s["file"].replace(".sql", f"-{x['part']}.sql")
+            f.write_text(x["sql"] + "\n", encoding="utf-8")
+            print(f"wrote {f}: apart, because it {x['cost']}")
+        for x in s["left_out"]:
+            print(f"  left out: {x['of']}: {x['why']}")
+
+
+def cmd_db_export_sql(a) -> int:
+    """DBEXP1: the export script a database administrator reads and runs; Krusgraph runs nothing."""
+    from .migrate import dbexport
+    sys.stdout.write(dbexport.script(a.engine))
     return 0
 
 
@@ -467,7 +516,8 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("migrate", help="Snowflake or Databricks metadata exports -> a migration plan for Fabric (dry run; reads local files)")
     s.add_argument("export", help="the folder (or JSON file) of the exports in docs/MIGRATE-DATABRICKS-SNOWFLAKE.md section 2")
-    s.add_argument("--source", required=True, choices=["snowflake", "databricks"])
+    from .migrate.dbexport import on as _db_export_on, ENGINES as _db_engines   # DBEXP1: with KRUSGRAPH_DB_EXPORT=1 only
+    s.add_argument("--source", required=True, choices=["snowflake", "databricks"] + (list(_db_engines) if _db_export_on() else []))
     s.add_argument("--schema", help="the schema to plan when the export holds more than one")
     s.add_argument("--target", default="lakehouse", choices=["lakehouse", "warehouse"])
     s.add_argument("--fabric-columns", help="INFORMATION_SCHEMA.COLUMNS of the landed tables in Fabric (plan on their names)")
@@ -483,6 +533,18 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--date", help="the date to put on the migration report, YYYY-MM-DD (no date otherwise)")
         s.add_argument("--decisions", help="review_plan's decisions as JSON [{item, review, reason}] for the report")
         s.add_argument("--build", help="a create tool's or verify_build's answer as JSON, for the report's built section")
+    if _db_export_on():                                             # DBPATH1: count in the source before the move
+        from .migrate.dbcount import LARGE as _large
+        s.add_argument("--count-sql", help="sqlserver or postgres: write the counting script, in parts, to this folder")
+        s.add_argument("--counts", help="the counting script's saved result: says per key and link holds, broken or not counted")
+        s.add_argument("--count-skip", action="append", metavar="TABLE", help="leave this table out of the counting script (repeatable)")
+        s.add_argument("--count-max-rows", type=int, default=_large, metavar="N",
+                       help="write parts that read a table over N estimated rows to files of their own (default %(default)s; 0: none)")
+        s.add_argument("--count-skip-enforced", action="store_true", help="count only what the database does not enforce itself")
+
+    if _db_export_on():                                             # DBEXP1: the read-only export script for the DBA
+        s = sub.add_parser("db-export-sql", help="print the read-only export script for SQL Server or PostgreSQL (docs/DB-EXPORT.md)")
+        s.add_argument("engine", choices=list(_db_engines)); s.set_defaults(fn=cmd_db_export_sql)
 
     s = sub.add_parser("sap-demo", help="write synthetic SAP-shaped tables as CSV files and a notebook to load them into Fabric; "
                                         "`mirror`: as an open mirroring landing zone; `iceberg`: as Iceberg tables in a lakehouse")

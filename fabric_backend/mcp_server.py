@@ -1274,7 +1274,13 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
     if not dry_run:
         return json.dumps({"error": "plan_migration only plans: it creates nothing in Fabric, Snowflake or Databricks",
                            "kind": "unsupported", "hint": "call it with dry_run=true (the default)"})
-    kw = dict(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
+    kw = {}
+    if before and str(source).lower() not in ("snowflake", "databricks"):   # DBPATH1: before may be the counting script's result
+        from pathlib import Path
+        from .migrate import dbcount
+        if Path(before).is_file() and dbcount.MARK.encode() in Path(before).read_bytes().replace(b"\0", b""):
+            kw, before = {"counts": Path(before)}, None
+    kw.update(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
     if fabric_schema and (_is_databricks() or _is_snowflake()):
         return json.dumps(_platform().unsupported("plan_migration").answer(), indent=2)
     if fabric_schema:
@@ -1290,7 +1296,16 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
         r["after_landing"] = {k: v for k, v in r["after_landing"].items() if not k.endswith("_sql")} | {
             "sql": "detail=\"full\" returns the two counting queries"}
         r.pop("report_markdown", None)
+        if "count_before_move" in r:                                   # DBPATH1 (KRUSGRAPH_DB_EXPORT)
+            r["count_before_move"] = _counts_in_short(r["count_before_move"])
     return json.dumps(r, indent=2, default=str)
+
+
+def _counts_in_short(c: dict) -> dict:
+    """The counting script's text is left to detail="full"; what each part reads stays."""
+    s = {k: v for k, v in c["script"].items() if k != "sql"}
+    s["apart"] = [{k: v for k, v in x.items() if k != "sql"} for x in s["apart"]]
+    return {**c, "script": {**s, "sql": "detail=\"full\" returns the script"}}
 
 
 def main(argv: list[str] | None = None) -> None:

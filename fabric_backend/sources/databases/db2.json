@@ -1,0 +1,45 @@
+{
+  "card": "db2",
+  "system": "IBM Db2",
+  "aliases": ["db2", "ibm db2", "db2 for i", "db2 for z/os"],
+  "category": "database",
+  "written": "2026-12-27, round DBPATH1",
+  "switch": "KRUSGRAPH_DB_EXPORT",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job from IBM Db2 (full load; incremental with a watermark column by one of the two pages), through an on-premises data gateway", "first": [{"what": "an on-premises data gateway, also when the database is online", "who": "Fabric administrator", "fact": "db2_gateway"}, {"what": "on z/OS and IBM i: the right to bind the driver's package for the first connection (it can be taken back afterwards)", "who": "database administrator", "fact": "db2_bind"}], "fact": "db2_copy"}
+  ],
+  "credentials": [
+    {"what": "a sign-in that may read the tables", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "Db2 is not on Fabric's mirroring list", "fact": "db2_no_mirror"},
+    {"what": "Db2 is a source only, and not in Copy job's change data capture table: full load, or a watermark column", "fact": "db2_copy"},
+    {"what": "which Db2 versions and platforms the connector takes was not found on the pages read: ask for the version and try one table", "fact": "db2_versions"},
+    {"what": "no OneLake shortcut points at a Db2 database", "fact": "no_shortcut"}
+  ],
+  "traps": [
+    {"what": "the pages disagree on incremental copy: the Copy job connector table gives Db2 a watermark incremental load, the Db2 connector's own page says full load only", "fact": "db2_overview"},
+    {"what": "a business system's tables can have short coded names, such as M3's OCUSMA: a known system's pack reads them better than the general rules", "fact": "db2_names"},
+    {"what": "Krusgraph has no export script for Db2 yet: its declared keys and links are read or inferred after landing, not before", "fact": "no_export"}
+  ],
+  "questions": [
+    {"ask": "Which Db2 is it: for Linux, UNIX and Windows, for i, or for z/OS, and which version? Which business system owns its tables?", "always": true},
+    {"ask": "Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true}
+  ],
+  "facts": {
+    "db2_no_mirror": {"says": "the overview lists the databases that can be mirrored; Db2 is not among them", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/overview", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-12-02"},
+    "db2_copy": {"says": "IBM Db2 database is a Copy job source: full load and watermark incremental; not a destination, not in the change data capture table", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-09"},
+    "db2_overview": {"says": "Copy job: full load; on-premises gateway; basic authentication (Dataflow Gen2 also Windows)", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-ibm-db2-database-overview", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-02-03"},
+    "db2_gateway": {"says": "'You must select an on-premises data gateway for this connector, whether the IBM Db2 database is on your local network or online'", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-ibm-db2-database", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-10-08"},
+    "db2_bind": {"says": "most administrators do not give end users the right to bind packages, 'especially in an IBM z/OS (mainframe) or IBM i (AS/400) environment'; the page gives the GRANT and REVOKE for it", "url": "https://learn.microsoft.com/en-us/power-query/connectors/ibm-db2-database", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-12-02"},
+    "db2_versions": {"says": "the pages read name z/OS, IBM i, Linux, UNIX and Windows, and no version numbers", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-ibm-db2-database", "read": "learn", "unverified": true, "read_on": "2026-12-27", "page_updated": "2026-10-08"},
+    "db2_names": {"says": "docs/systems/INFOR-M3.md: an ERP whose tables can lie on Db2, read by its own names", "read": "repo", "unverified": false},
+    "no_shortcut": {"says": "OneLake shortcuts reach files and Delta tables in storage; the page names no PostgreSQL, Oracle, MySQL or Db2 database as a target", "url": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-08"},
+    "no_export": {"says": "fabric_backend/migrate/dbexport.py has export scripts for SQL Server and PostgreSQL only", "read": "repo", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: a vendor's database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false}
+  }
+}

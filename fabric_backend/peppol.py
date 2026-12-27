@@ -296,13 +296,16 @@ files = {}
 for dirpath, _, names in os.walk(root):
     for n in sorted(names):
         if n.lower().endswith(".xml"):
-            with open(os.path.join(dirpath, n), "rb") as fh:
-                files[os.path.relpath(os.path.join(dirpath, n), root)] = fh.read()
+            files[os.path.relpath(os.path.join(dirpath, n), root)] = os.path.join(dirpath, n)
 
 results, refused = [], []
 for name in sorted(files):
+    if os.path.getsize(files[name]) > MAX_BYTES:      # before the file is read into memory
+        refused.append((name, f"the file is larger than {MAX_BYTES} bytes"))
+        continue
     try:
-        results.append(parse(files[name], name))
+        with open(files[name], "rb") as fh:
+            results.append(parse(fh.read(), name))
     except Refused as e:
         refused.append((name, str(e)))
 tables = merge(results)

@@ -2697,7 +2697,8 @@ def ingest_plan_draft(need: _p.IngestNeed, systems: _p.IngestSystems = None, has
         return json.dumps({"error": "No need was given.", "kind": "bad_input",
                            "hint": "Write the need in a sentence, for example: revenue per customer from Fortnox and HubSpot."},
                           indent=2)
-    out = _ip.build(need, systems, has, landed)
+    from . import packs_together as _together
+    out = _together.fit(_ip.build(need, systems, has, landed), MAX_RESULT_CHARS)   # SWALL1: no system cut for a notebook
     text = json.dumps(out, indent=2, ensure_ascii=False)
     if len(text) <= MAX_RESULT_CHARS:
         return text

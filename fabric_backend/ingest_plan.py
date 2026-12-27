@@ -105,6 +105,12 @@ def _bank() -> bool:
     return bank_files.on()
 
 
+def _has() -> dict[str, str]:
+    """HAS, and the words of the database cards with KRUSGRAPH_DB_EXPORT on (DBPATH1)."""
+    from .source_databases import words
+    return words(HAS)
+
+
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
     on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
@@ -113,13 +119,15 @@ def cards() -> dict[str, dict]:
     left out unless the operator turned that switch on (card_switches.py). REG1: with KRUSGRAPH_REGISTERS on, the
     three register cards (sources/registers/*.json; route I8, the customer loads the file). FNX2: with
     KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py). CARD2: with
-    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py)."""
-    from . import peppol, reference, service_desks, sie4, source_cards2
+    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py). DBPATH1: with KRUSGRAPH_DB_EXPORT on, the
+    database cards in sources/databases/ (source_databases.py)."""
+    from . import peppol, reference, service_desks, sie4, source_cards2, source_databases
     from .card_switches import readable
     from .fortnox_payments import extend
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
              **(reference.cards() if reference.on() else {}),   # PEPPOL1, REG1: only with their switches
-             **source_cards2.cards()}                         # CARD2: only with its switch
+             **source_cards2.cards(),                         # CARD2: only with its switch
+             **source_databases.cards()}                      # DBPATH1: only with KRUSGRAPH_DB_EXPORT
     base = _all(_bank())[0]
     every = base if not extra else dict(sorted({**base, **extra}.items()))
     return extend(json.loads(json.dumps({k: v for k, v in every.items() if readable(v)})))
@@ -162,7 +170,7 @@ def problems() -> list[str]:
             elif rules[r["rule"]]["route"] != r["route"] and not (r["rule"] == "I3" or r["route"] == "mirroring"):
                 out.append(f"{cid}: route {r['route']} under rule {r['rule']}")
             for w in (r.get("requires_said") or []) + (r.get("requires_any") or []) + (r.get("requires_not") or []):
-                if w not in HAS:
+                if w not in _has():
                     out.append(f"{cid}: {w} is not a word of HAS")
         for o in c.get("objects") or []:
             if any(x not in known_roles for x in o.get("covers") or []):
@@ -349,12 +357,12 @@ def _fits(r: dict, said: set[str]) -> str | None:
     """None when the route fits what the customer said; else what it needs said."""
     need = [w for w in r.get("requires_said") or [] if w not in said]
     if need:
-        return "needs you to say: " + ", ".join(HAS[w] for w in need)
+        return "needs you to say: " + ", ".join(_has()[w] for w in need)
     if r.get("requires_any") and not set(r["requires_any"]) & said:
-        return "needs you to say one of: " + "; ".join(HAS[w] for w in r["requires_any"])
+        return "needs you to say one of: " + "; ".join(_has()[w] for w in r["requires_any"])
     hit = [w for w in r.get("requires_not") or [] if w in said]
     if hit:
-        return "does not fit: " + ", ".join(HAS[w] for w in hit)
+        return "does not fit: " + ", ".join(_has()[w] for w in hit)
     return None
 
 
@@ -584,7 +592,7 @@ def build(need, systems=None, has=None, landed=None) -> dict:
             landed_ids.add(hit)
     n = read_need(text, len(ids))
     out = {"ingest_plan_version": VERSION, "kind": "draft", "need": {"text": text, **n},
-           "said": sorted({h for h in (str(x).strip().lower() for x in has or []) if h.split(":")[-1] in HAS}),
+           "said": sorted({h for h in (str(x).strip().lower() for x in has or []) if h.split(":")[-1] in _has()}),
            "systems": [], "cross_system": None, "never": NEVER, "approval": APPROVAL}
     questions = list(n["questions"])
     if unknown:

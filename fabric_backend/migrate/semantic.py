@@ -167,7 +167,7 @@ def _take(name: str, data: bytes | None, before: list[dict], size: int | None = 
 
 # ------------------------------------------------------------------ parsing ----------------------------------------
 
-_BLOCK = re.compile(r"""^(?P<head>(?P<lead>\s*(?:-\s+)*)(?:[A-Za-z_][\w .-]*|'[^']*'|"[^"]*")\s*:)\s+(?P<style>[|>])[-+]?[1-9]?\s*(?:#.*)?$""")
+_BLOCK = re.compile(r"""^(?P<head>(?P<lead>\s*(?:-\s+)*)(?:[A-Za-z_](?:[\w .-]*[\w.-])?|'[^']*'|"[^"]*")\s*:)\s+(?P<style>[|>])[-+]?[1-9]?\s*(?:#.*)?$""")
 
 
 def _blocks(text: str) -> str:
@@ -424,7 +424,7 @@ _EQ = re.compile(r"^\s*([A-Za-z_`][\w`]*(?:\.[A-Za-z_`][\w`]*)*)\s*=\s*([A-Za-z_
 def _on_pairs(on: str, parent: str, parent_path: str, name: str) -> tuple[list, list, str]:
     """(parent columns, join columns, why not) from a join condition that is equalities joined by AND, each side
     qualified with the parent (`source` or the parent join's name) or the join's own name."""
-    parts = re.split(r"\s+and\s+", str(on).strip().strip("()"), flags=re.I)
+    parts = re.split(r"(?<!\s)\s+and\s+", str(on).strip().strip("()"), flags=re.I)
     pc, jc = [], []
     for part in parts:
         m = _EQ.match(part)

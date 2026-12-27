@@ -50,6 +50,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
+from .codegen import one_line
+
 SWITCH = "KRUSGRAPH_CONFIRM_WRITES"
 KEY_ENV = "KRUSGRAPH_CONFIRM_KEY"
 TOKEN_SECONDS = 15 * 60
@@ -269,7 +271,7 @@ def message(tool: str, facts: dict) -> str:
     if "items" in facts:
         names = facts["items"][:MAX_NAMES]
         more = len(facts["items"]) - len(names)
-        listed = ", ".join(names) + (f" and {more} more" if more > 0 else "")
+        listed = ", ".join(one_line(n) for n in names) + (f" and {more} more" if more > 0 else "")
         schema = f" in schema {facts.get('views_schema')!r}" if "views_schema" in facts else ""
         what = f"{facts['action']} {len(facts['items'])} {facts['item_type']}{schema}: {listed}"
     else:
@@ -322,7 +324,7 @@ def check_token(token: str, tool: str, args_text: str, digest: str) -> str | Non
     parts = (token or "").strip().split(".")
     if not token or not token.strip():
         return "missing"
-    if len(parts) != 3 or parts[0] != TOKEN_PREFIX or not parts[1].isdigit():
+    if len(parts) != 3 or parts[0] != TOKEN_PREFIX or not token.isascii() or not re.fullmatch(r"[0-9]{1,12}", parts[1]):
         return "does_not_match"
     expires = int(parts[1])
     if not hmac.compare_digest(parts[2], _mac(tool, args_text, digest, expires)):

@@ -1128,6 +1128,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_MIGRATION_TOOLS` | `0` | MIGHOST1: registers `migration_plan` and `migration_compare` on the hosted server: a Snowflake or Databricks metadata export planned for Fabric (dry run) and its before-counts compared with the landed tables ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4a) |
 | `KRUSGRAPH_MIGRATION_KEYS` | `0` | MIGKEYS1: `plan_migration`, `migration_plan` and `migration_compare` add `declared_status` per declared key and link (holds, duplicates, nulls, orphans or not counted), from validate_plan's count; only what holds is offered ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4b) |
 | `KRUSGRAPH_MIGRATION_SEMANTIC` | `0` | MIGSEM1: a semantic-layer file in the migration export (an Ossie document, a Snowflake semantic view or a Databricks metric view, `.yaml` or `.yml`) is read: its keys and relationships become candidates with their own rule, counted by the same validate_plan call (holds, duplicates, nulls, orphans or not counted), and its measures and dimensions are listed as text under `semantic_layer` ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4d) |
+| `KRUSGRAPH_DB_EXPORT` | `0` | DBEXP1: `plan_migration`, `fabric-backend migrate` (and, with `KRUSGRAPH_MIGRATION_TOOLS`, `migration_plan` and `migration_compare`) take `sqlserver` or `postgres`: the one JSON file a read-only export script prints (catalog views and the engine's row estimates; `fabric-backend db-export-sql`), planned for Fabric with each constraint's state (enforced, disabled, not trusted, NOT VALID, filtered) and I4 mirroring or I5 Copy job per table; nothing connects to the database ([DB-EXPORT.md](DB-EXPORT.md)). DBPATH1: also a counting script the customer runs before the move (each key and link holds, is broken or is not counted; whole numbers only), landing rules for Azure SQL Database, Managed Instance and PostgreSQL's keys, and source cards for PostgreSQL, Oracle, MySQL and Db2 ([NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md)) |
 | `KRUSGRAPH_CRITICAL_TABLES` | `0` | GRAPH2d: `analyze_schema` and `lineage` add the bearing tables and links of the plan ([INFERENCE.md](INFERENCE.md)) |
 | `KRUSGRAPH_GUID1` | `0` | GUID1: the silver notebook and `create_views` keep a uniqueidentifier column as its 36-character text, so a model on silver or the views keeps it with its keys and links (`fabric_backend/guid_columns.py`) |
 | `KRUSGRAPH_BIN2` | `0` | BIN2: the gold notebook adds a `<column>_image` text column for a picture in a binary column, and the model marks it as an image URL ([DIRECT-LAKE.md](DIRECT-LAKE.md)) |
@@ -1148,6 +1149,22 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_PROFILE_QUERIES` | `60` | the most profile statements per call; `0` turns profiling off (`fabric_backend/propose.py`) |
 | `KRUSGRAPH_PRIVATE_EXT` | on | SEAM1: `off` ignores installed private packages, a check of the open-source path ([PRIVATE-MODULES.md](PRIVATE-MODULES.md)) |
 | `KRUSGRAPH_DEBUG_ERRORS` | unset | any value: a failed tool call's answer also carries `debug`, the exception's module and class name, never its text |
+
+**Several of these switches on at once** (SWALL1, 27 December 2026; `tests/test_swall1_all_switches.py` turns on every
+switch whose default is `0` in this file):
+
+- The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS` and `KRUSGRAPH_SIE4` are read
+  beside the pack a schema already had, never instead of it (`fabric_backend/packs_together.py`). `plan.pack` stays the
+  SAP pack, for example, and the others are under `plan.pack.also` with their own tables. Two packs never read one table.
+- When an ingest plan is over 60 000 characters, its long drafts give way before any system is cut: a notebook that both
+  bank cards name is written once, the match view of `KRUSGRAPH_PAYMENT_REFS` is named by its digest, and then the
+  notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
+  still be cut; the answer says so under `truncated` or `folded`.
+- The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
+  the read-only tools take 92 841 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 334.
+  Turn on the tools a customer uses rather than all of them.
+- Two switches stop the server at start, and say why: `KRUSGRAPH_MARKETPLACE` when its own settings are missing, and
+  `KRUSGRAPH_SELF_HOSTED` together with Krusgraph's own services (section 10).
 
 ### `/app`, the editor and the website
 
