@@ -111,14 +111,16 @@ def cards() -> dict[str, dict]:
     KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card.
     PEPPOL1: with KRUSGRAPH_PEPPOL on, the Peppol card (sources/peppol/) too. SYSDOC1: a card that names a `switch` is
     left out unless the operator turned that switch on (card_switches.py). REG1: with KRUSGRAPH_REGISTERS on, the
-    three register cards (sources/registers/*.json; route I8, the customer loads the file)."""
+    three register cards (sources/registers/*.json; route I8, the customer loads the file). FNX2: with
+    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py)."""
     from . import peppol, reference, service_desks, sie4
     from .card_switches import readable
+    from .fortnox_payments import extend
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
              **(reference.cards() if reference.on() else {})}   # PEPPOL1, REG1: only with their switches
     base = _all(_bank())[0]
     every = base if not extra else dict(sorted({**base, **extra}.items()))
-    return json.loads(json.dumps({k: v for k, v in every.items() if readable(v)}))
+    return extend(json.loads(json.dumps({k: v for k, v in every.items() if readable(v)})))
 
 
 def routes() -> dict:
@@ -131,6 +133,8 @@ def problems() -> list[str]:
     out = []
     rt = routes()
     rules = {r["rule"]: r for r in rt["rules"]}
+    from .fortnox_payments import roles as _more_roles
+    known_roles = ROLES + _more_roles()        # FNX2: `supplier`, only with KRUSGRAPH_FORTNOX_PAYMENTS on
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
@@ -159,7 +163,7 @@ def problems() -> list[str]:
                 if w not in HAS:
                     out.append(f"{cid}: {w} is not a word of HAS")
         for o in c.get("objects") or []:
-            if any(x not in ROLES for x in o.get("covers") or []):
+            if any(x not in known_roles for x in o.get("covers") or []):
                 out.append(f"{cid}: object {o['id']} covers an unknown role")
             if not o.get("pack_table") and not o.get("key") and not o.get("personal_object"):
                 out.append(f"{cid}: object {o['id']} has no key")
