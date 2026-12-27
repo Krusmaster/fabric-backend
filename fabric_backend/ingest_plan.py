@@ -99,7 +99,10 @@ def _all() -> tuple[dict, dict]:
 
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache."""
-    return json.loads(json.dumps(_all()[0]))
+    from . import sie4                          # SIE1: the sie4 card, with KRUSGRAPH_SIE4 only (else nothing is added)
+    extra = sie4.cards()
+    out = json.loads(json.dumps(_all()[0]))
+    return dict(sorted({**out, **extra}.items())) if extra else out
 
 
 def routes() -> dict:
@@ -115,7 +118,7 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general"):
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "document"):   # SIE1: a published spec read in a copy
                 out.append(f"{cid}: fact {fid} has no read")
             if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
@@ -491,6 +494,10 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
         s["objects_note"] = "No object of this system covers what the need asks for; it can be left out of the plan."
     if got["objects"] and r["route"] != "none":
         s["table_list"] = _table_list(got["objects"])
+    if c.get("pack") == "sie4":                # SIE1: the files are read into tables by a notebook draft in the customer's Fabric
+        from . import sie4
+        s["card"] = "sie_data/cards/sie4.json"
+        s["notebook_draft"] = sie4.notebook_summary()
     return s
 
 
