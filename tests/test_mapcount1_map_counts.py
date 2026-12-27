@@ -161,14 +161,16 @@ def walked(served):
 def test_browser_at_1280_the_map_says_the_chats_counts(walked):
     assert walked["errors"] == [] and walked["split"] is True
     check, decide, accepted = walked["stops"]["check"], walked["stops"]["decide"], walked["stops"]["accepted"]
-    assert "6 of 6 links hold." in check["chat"]
-    assert check["plan"] == CHECK_LINE and decide["plan"] == CHECK_LINE and accepted["plan"] == ACCEPT_LINE
-    assert check["brief"] == "Keys 6 of 6 hold. Links 6 of 6 hold; 1 to decide."
-    assert accepted["brief"] == "Keys 6 of 6 hold. Links 6 of 6 hold; 1 accepted by you."
+    seen = json.dumps({k: {f: v for f, v in x.items() if f not in ("chat", "map")} for k, x in walked["stops"].items()})
+    assert "6 of 6 links hold." in check["chat"], check["chat"][-800:]
+    assert "7 tables, 6 links, 1 needs you." in check["chat"], seen
+    assert check["plan"] == CHECK_LINE and decide["plan"] == CHECK_LINE and accepted["plan"] == ACCEPT_LINE, seen
+    assert check["brief"] == "Keys 6 of 6 hold. Links 6 of 6 hold; 1 to decide.", seen
+    assert accepted["brief"] == "Keys 6 of 6 hold. Links 6 of 6 hold; 1 accepted by you.", seen
     assert re.search(r"60 of 60 (found|orders\.ship_to_id values found)", decide["chat"]), decide["chat"][-600:]
-    assert check["caption"] == "Tables and links7 tables, 6 links that hold, 1 that waits for you."
-    assert accepted["caption"] == "Tables and links7 tables, 6 links that hold, 1 accepted by you."
-    assert accepted["legend"] == ["holds", "accepted by you"]
+    assert check["caption"] == "Tables and links7 tables, 6 links that hold, 1 that waits for you.", seen
+    assert accepted["caption"] == "Tables and links7 tables, 6 links that hold, 1 accepted by you.", seen
+    assert accepted["legend"] == ["holds", "accepted by you"], seen
     for stop in (check, decide, accepted):
         assert "not counted" not in stop["plan"] + stop["brief"] + stop["caption"]
-        assert "7 of 7" not in stop["map"]
+        assert not re.search(r"\d of 7 (hold|link)", stop["map"]), stop["map"]   # "Stage 7 of 7" names a stage, not a count

@@ -1,6 +1,6 @@
 // MAPCOUNT1: the map beside the chat at 1280 px counts the sample shop's links as the chat does (tests/
 // test_mapcount1_map_counts.py runs the hosted app on localhost with KRUSGRAPH_STUDIO_VIEW and KRUSGRAPH_STUDIO_SPLIT
-// on). Walked: "Try the sample" (Check), Next: Decide, Accept. At each stop: the chat's last answer, the Plan stage's
+// on). Walked: "Try the sample" (Check), Next: Decide, Accept. At each stop: the chat's text so far, the Plan stage's
 // line, "What was counted"'s brief, the drawn map's caption and legend, and the whole map's text.
 //
 // Usage: node mapcount1_map_counts_browser.js <origin> <width> <height> <scheme>
@@ -29,9 +29,9 @@ const [origin, width, height, scheme] = process.argv.slice(2);
     await page.waitForTimeout(500);
     out.stops[where] = await page.evaluate(() => {
       const f = document.querySelector('#studio figure.studio-graph');
-      const last = document.querySelector('#app-log > li:last-child');
+      const log = document.getElementById('app-log');
       return {
-        chat: last ? last.innerText : '',
+        chat: log ? log.innerText : '',                 // the whole chat so far: its last entry can be a closing line
         plan: (document.querySelector('#studio li.studio-stage[data-stage="plan"] .studio-line') || {}).textContent || '',
         brief: (document.querySelector('#studio .studio-counted-brief') || {}).textContent || '',
         caption: f ? (f.querySelector('figcaption') || {}).textContent || '' : '',
