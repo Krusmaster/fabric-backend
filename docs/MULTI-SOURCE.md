@@ -6,11 +6,11 @@ built* at the end), which after round MLB2 covers several lakehouses too, as sch
 X4, the weaker name shapes across schemas counted the same way, is built too (round MLE, 11 December 2026; see *What MLE
 built*).
 X0, X1 and links across items that share no SQL endpoint are still design only. Not run in Fabric. The rest of this
-note is the design as written on 26 October 2026 (see *What the code does today*). A plan covers one schema of one
-source item; `lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships *between*
+note is the design as written on 26 October 2026 (see *What the code did on 26 October 2026*; a plan covered one schema of one
+source item that day). `lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships *between*
 lakehouses, warehouses and SQL databases in the same workspace, how they would be derived, labelled and validated.
 
-## What the code does today (checked 26 October 2026, round n12)
+## What the code did on 26 October 2026 (round n12)
 
 - `plan_backend`, `validate_plan` and `join_path` take one `source` (a lakehouse, warehouse, SQL database, Snowflake
   database or mirrored item) and one `schema`. `Schema.from_sql` reads `INFORMATION_SCHEMA` filtered to that schema, a

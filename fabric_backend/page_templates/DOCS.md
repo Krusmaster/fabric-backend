@@ -2353,8 +2353,8 @@ In 40 seconds: tables as nodes, relationships as edges, and what the graph tells
 <!-- /figure -->
 
 The plan is a graph: tables are nodes, relationships are edges from the many side to the one side, and every edge
-carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 and
-R4 0.5). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
+carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 to
+R6 0.5; between two schemas X3 0.9 and X4 0.7). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
 What each method does for you, in plain terms:
 
 - **Roles** (`analyze_schema`): a table that points at several others and nothing points at is a fact table; one that
@@ -4955,7 +4955,9 @@ your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-f
   Markdown document to hand over. It is a draft: it creates nothing in Fabric.
 - **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
   saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
-  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default.
+  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default. The
+  notebook installs the library at the tag of the server's version. On 27 December 2026 the tag for 0.8.1 has not been
+  made, so give `library_ref` a commit of the repository (or `main`) for now.
 - **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
   tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
   stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on

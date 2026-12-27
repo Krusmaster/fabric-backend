@@ -6,7 +6,7 @@ and what is not built, per system, and then walks through the steps from landed 
 
 Docs only. Nothing in this round changed code, deployed anything or called Fabric. Krusgraph is independent: it has no
 partnership with Microsoft, Monitor ERP System AB, Fortnox, Visma or any other vendor, and the product names are used
-only to say what Krusgraph works with.
+only to say which systems the text is about.
 
 ## What "the Nordic pack" is today
 
@@ -20,6 +20,7 @@ There is no single pack called "Nordic". What exists is the following, and nothi
 | A Nordic-ERP-like corpus | Short Swedish names (`kus`, `oh`, `orp`, `ftgnr`, `artnr`) with planted problems, to measure the rules | `tests/corpus/nordic_erp.json`, [SCORES.md](SCORES.md) | Synthetic, written for the corpus; **not any product's schema** |
 | Getting data into Fabric (Connect) | The schema export, the file-export load notebook, the API notebook template, Copy job and mirroring set-up | [CONNECT-DESIGN.md](CONNECT-DESIGN.md) | The schema export parser and the file load notebook are **built, unit-tested only**; the API notebook template, Copy job and mirroring set-up are **designed, not built** |
 | D365 Finance and SCM, Fortnox, Visma.net, Monitor packs | | | **Not built** |
+| Source cards | Per system: its objects and keys, how they reach Fabric, and which table is the customer master for the match across systems. Not a pack: it plans no links inside the system | D365 Finance and SCM and Fortnox: [INGEST-PLAN.md](INGEST-PLAN.md) (the match needs `KRUSGRAPH_CARD_MASTERS`). Visma.net, Visma Business and Spiris: [SOURCE-CARDS-2.md](SOURCE-CARDS-2.md) (`KRUSGRAPH_SOURCE_CARDS2`) | **Built**, unit-tested; not tried on a real system |
 
 A pack is knowledge, not a connector ([PACKS.md](PACKS.md), "What a pack is, and is not"): it tells the engine what
 landed tables mean; it never moves rows, holds no credentials and connects to nothing. Getting the rows into Fabric is
@@ -62,7 +63,7 @@ on your tables is that.
 | | |
 | --- | --- |
 | **How it lands in Fabric** | Only through its REST API (OpenAPI at api.fortnox.se/apidocs): a pipeline or notebook of your own, or the API notebook template once it exists (designed, [CONNECT-DESIGN.md](CONNECT-DESIGN.md) §1.3) |
-| **What Krusgraph recognises** | No pack. The general rules on whatever the extract lands |
+| **What Krusgraph recognises** | No pack. The general rules on whatever the extract lands, and the source card ([INGEST-PLAN.md](INGEST-PLAN.md)) |
 | **Traps to know** (from the spike) | One resource per document type; voucher numbers restart per financial year (the key is series + number + year); one company per token |
 | **Status** | **Not built.** The spike read the public API description; a pack would describe API extracts, not database tables |
 
@@ -120,8 +121,8 @@ Fabric stays the card's route (a notebook or data-movement tool of the customer'
 | | |
 | --- | --- |
 | **How it lands in Fabric** | Through its API, by a pipeline or notebook of your own |
-| **What Krusgraph recognises** | No pack. The general rules only |
-| **Status** | **Not built.** The field pages answered 404 or 403 when the spike tried them, so nothing is verified at field level |
+| **What Krusgraph recognises** | No pack. The general rules, and with `KRUSGRAPH_SOURCE_CARDS2` the source card ([SOURCE-CARDS-2.md](SOURCE-CARDS-2.md)) |
+| **Status** | The pack is **not built**. The field pages answered 404 or 403 when the spike tried them; the card's names come from a third party's copy of the vendor's Swagger and are marked unverified |
 
 ### Monitor
 

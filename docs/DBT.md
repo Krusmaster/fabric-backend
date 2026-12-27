@@ -46,7 +46,7 @@ cross join (select sum(cast([netwr] as decimal(38, 4))) as [total] from {{ ref('
 where abs(coalesce(m.[total], 0) - coalesce(h.[total], 0)) >= 0.01
 ```
 
-How this was verified (unit tests, 21 November 2026, `tests/test_dbt1_singular_tests.py`): on the synthetic SAP,
+How this was checked (unit tests, 21 November 2026, `tests/test_dbt1_singular_tests.py`): on the synthetic SAP,
 Salesforce and Dynamics 365 demos the new tests' SQL is compared with golden files, parses as T-SQL, and is run in
 SQLite on the demo rows with the staging models and marts as views. Only the planted orphan fails (SAP: item
 0000000009 of an order that does not exist). A planted duplicate fails exactly its key test; a mart rewritten to join

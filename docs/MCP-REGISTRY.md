@@ -42,8 +42,8 @@ on his **private laptop** (never the work computer).
   The last reading is R1's: not listed. Check it first (step 4 below).
 - **The product the listing points at** has grown since R1: a docs page starts from the business need
   ([Business first](https://krusgraph.com/docs/why/business-first)); **Krusgraph for Fabric**, the same engine as an
-  item in Fabric with no chat, is in public preview (it runs only in Kruse Consulting AB's own tenant until Microsoft
-  registers its name; the Workload Hub listing is planned); the hosted server registers 50 tools and lists the 16 of the
+  item in Fabric with no chat, is in public preview (published to an organisation's tenant on request since the
+  name was registered on 3 December 2026; the Workload Hub listing is pending); the hosted server registers 50 tools and lists the 16 of the
   guided path by default (round SM4, [DIRECTORY-READINESS.md](DIRECTORY-READINESS.md)); and eleven question pages under
   https://krusgraph.com/docs/answers answer the questions people ask an assistant. The workload is a Fabric item, not an
   MCP server, so it has no registry entry.

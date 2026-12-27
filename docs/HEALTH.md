@@ -200,8 +200,8 @@ the stand-alone draft (no drift cell).
 
 ## 6. The proven rules, every day (round BL14, 21 November 2026, backlog P-27)
 
-Written 21 November 2026 by round BL14. What `validate_plan` proved once is checked again every day, against the same
-rows, by a separate nightly notebook. The code is `health.daily_rules` (the rule set), `health.RULES_CODE` (the
+Written 21 November 2026 by round BL14. A rule is `proven` here, and in the table's `check` column, when
+`validate_plan` counted it against the rows and every row held. Each is counted again every day, against the same rows, by a separate nightly notebook. The code is `health.daily_rules` (the rule set), `health.RULES_CODE` (the
 runner, written into the notebook verbatim) and `monitor.daily_rules_cells` (the notebook). No AI, no new permission.
 
 **Status:** unit-tested on SQLite and, where PySpark is installed, on a local Spark (`tests/test_bl14_daily_rules.py`,

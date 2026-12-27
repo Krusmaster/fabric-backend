@@ -1,5 +1,9 @@
 # Trying the Krusgraph item as a B2B guest, before the name is registered
 
+**Since this was written:** the name `Krusgraph.Modeler` was registered on 3 December 2026 and can be published to an
+organisation's own tenant ([PUBLISHING-READINESS.md](PUBLISHING-READINESS.md)), so a guest account is one way of two. The
+steps below still describe the guest way.
+
 Round n209, 11 November 2026. For the publisher's administrators (Kruse Consulting AB, in its own tenant): how outside
 Fabric users try the **Krusgraph** item of the development workload **`Org.Krusgraph`** as Microsoft Entra B2B
 guests in the publisher's tenant, before Microsoft registers the permanent name `Krusgraph.Modeler`

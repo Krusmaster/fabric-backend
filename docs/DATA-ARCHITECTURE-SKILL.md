@@ -66,8 +66,8 @@ reaches marketplace users only with a new version in both `plugin.json` files.
 
 Checked on 29 November 2026 in this repository with Claude Code 2.1.332: `claude plugin validate --strict` passes for
 both plugins and for the marketplace, and adding the marketplace from a local checkout and installing both plugins
-worked (`claude plugin details` lists the skill in each). Not tried from GitHub: the marketplace file is not on `main`
-until this change is merged.
+worked (`claude plugin details` lists the skill in each). Not tried from GitHub: the marketplace file was not on `main`
+when this was checked; it is now.
 
 ### claude.ai (and the desktop app)
 

@@ -103,4 +103,4 @@ points at the same URL).
 4. After publishing, a new version is a commit on the tracked branch with `version` raised in
    `.claude-plugin/plugin.json`; the directory scans it and serves it once published.
 
-Until it is published the docs page says "coming soon"; nothing on the site claims a listing.
+Until it is published, nothing on the site claims a listing for the plugin.

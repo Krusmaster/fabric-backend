@@ -102,7 +102,7 @@ What is Krusgraph's reading and not Learn's:
   read here.
 - Calculation items, format string expressions, security roles and perspectives: `dax_refs` does not read them, so a
   calculation item that names an auto date/time table is not flagged.
-- Whether queries fall back to DirectQuery once the model is built. Round OPS1 (pull request 513, not merged yet) adds
+- Whether queries fall back to DirectQuery once the model is built. Round OPS1 (22 December 2026) added
   that check after a build in `keep_fresh.py`; this report does not repeat it. Run that check after the move.
 
 ## Why a tool of its own

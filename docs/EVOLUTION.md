@@ -22,7 +22,7 @@ no routine was created, and no page of the site was changed. Each part says what
 `docs/LANDSCAPE.md`, `docs/PILOT.md`, `docs/DPA-DRAFT.md`, the privacy page (`fabric_backend/page_templates/PRIVACY.md`),
 `fabric_backend/usage.py`, `fabric_backend/review.py`, `tests/test_inference_quality.py`, `CONTRIBUTING.md`. Three
 documents this design was meant to build on are claimed in `CONTRIBUTING.md` and were not on `main` when it was
-written: `docs/LEARNING-DESIGN.md` (L1), `docs/INTEGRATE-AND-HEAL-DESIGN.md` (W9), and `docs/SCORES.md` with a larger
+written: `docs/LEARNING-DESIGN.md` (L1), an integrate-and-heal design (W9; never written), and `docs/SCORES.md` with a larger
 regression corpus (F2, which claimed while this was being written: the corpus in `tests/corpus/`, `docs/scores.json`,
 and the re-count of orphans under trim, case fold, leading-zero strip and cast). `docs/FINDINGS-13NOV.md` (F1) is on a
 branch with its method and no findings yet. Where this design would lean on them it says so, and it should be read

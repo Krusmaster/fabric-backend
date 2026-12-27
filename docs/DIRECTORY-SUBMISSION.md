@@ -22,14 +22,14 @@ credential-like value, the URLs against the site's own routes, and the registry 
 What changed since round D2 wrote this pack, so the forms describe today's product:
 
 - **Krusgraph for Fabric**, the same engine as an item inside Microsoft Fabric with no chat and no AI model, is in
-  public preview. Until Microsoft registers the name Krusgraph.Modeler it runs only in Kruse Consulting AB's own tenant;
-  a listing in the Workload Hub is planned and not available ([the docs](https://krusgraph.com/docs/krusgraph-for-fabric)).
+  public preview. Microsoft registered the name Krusgraph.Modeler on 3 December 2026, and it is published to an
+  organisation's tenant on request; the listing in the Workload Hub is pending ([the docs](https://krusgraph.com/docs/krusgraph-for-fabric)).
   It is not an MCP connector and is not submitted to any directory in this pack.
 - **Business first** (https://krusgraph.com/docs/why/business-first): a docs page that starts from the business need (one
   number everyone can trace, questions in your own words, nothing built without a yes) and say which parts still need a
   platform owner today.
 - **The default tool listing** (round SM4): the hosted server registers 50 tools and lists 16 of them in `tools/list`
-  (the guided path); the other 33 answer when called by name. The directory's step 2 therefore syncs 16 tools
+  (the guided path); the other 34 answer when called by name. The directory's step 2 therefore syncs 16 tools
   ([DIRECTORY-READINESS.md](DIRECTORY-READINESS.md), "SM4").
 - **Answers pages**: eleven question pages and "Krusgraph in brief" under https://krusgraph.com/docs/answers, each question with a short answer
   first (section 7), with FAQ structured data, in the sitemap and in `/llms.txt`.
