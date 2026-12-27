@@ -1045,3 +1045,5 @@ APPGAP1 PR 3 (27 December 2026, tested locally only; not tried live): Decide's a
 COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabric data agent that the example "How many order items are there per customer?" (order_items -> orders -> customers, no addresses join) is Valid on the SQL analytics endpoint after create_data_agent writes it.
 
 LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads more kinds of internal links on the site as the test client renders it and in docs/. Nothing calls Fabric, so nothing is to be run there. Not checked: links in blocks shown only with an operator switch other than `KRUSGRAPH_CLIENT_REGISTRATION` (for example the link to /welcome on /start), and the pages behind the sign-in (/app).
+
+A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): axe-core over every served page in Chromium against a local server (`tests/test_a11y2_axe.py`). Nothing is called in Fabric. Not run against krusgraph.com itself, and not with a screen reader.

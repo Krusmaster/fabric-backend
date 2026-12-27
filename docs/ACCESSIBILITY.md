@@ -170,6 +170,15 @@ role does not allow one, landmark names, heading levels, one `h1`, the language,
 fields), and opens `/`, `/check`, `/start` and `/mcp/connect` in Chromium with registration on, light, dark and at
 390 px, with the pinned axe-core 4.14.0 (`tests/a11y2_axe.js`): no serious or critical violation, and today none at all.
 
+On 27 December 2026 (queue item 175) the browser half of that test opens every page the site serves instead of the four:
+every address of the served `/sitemap.xml` (169 on that day: the public pages, the blog and the docs' sub-pages),
+`/check` with the sample drawn (with and without the guide), `/mcp/connect` and the page for an unknown address (404),
+each light and dark at 1280 px (the theme button's `data-theme` and the system's colour scheme, both) and light at
+390 px, with client registration on. A serious or critical violation on any page fails; the four key pages still fail
+on anything. The first run, 519 scans, found no violation of any impact, so nothing was changed in the templates or
+`site.css`. The check with every change above (`tests/test_a11y1_axe.py`, 375 and 1280 px, the system's colour scheme,
+registration off) is unchanged.
+
 ### Not changed
 
 - The brand colours and the primary button's colour: no finding needed them. The dark text on the coral button
