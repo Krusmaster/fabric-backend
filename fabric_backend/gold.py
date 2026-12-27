@@ -92,6 +92,43 @@ def safest_tree(plan: Plan, fact: str, within: set[str] | None = None) -> list[d
     return [{"from": via[t][0], "to": t, "rel": via[t][1], "cost": round(best[t], 4)} for t in order]
 
 
+def view_names(views: list[dict], reserved: set[str] = frozenset()) -> dict[str, str]:
+    """NAMEFIX3: {table: view name}, unique in any case, by graphql.field_names' rule (ontology.unique_names). A view is
+    named `<gold>.<table>` in lower case, as Fabric stores a materialized lake view's name ("case-insensitive and stored
+    in lowercase", create-materialized-lake-view.md), so tables `Orders` and `orders` (possible where the source tells
+    names apart by case) would get one view. The table already named as its view (`orders`) keeps the name, else the
+    first view in order, and each other one gets `_2`, `_3`, ... skipping names a view or `reserved` has. Views that
+    share no name keep theirs."""
+    from .ontology import unique_names
+    return unique_names([(v["fact"], v["name"], v["name"].split(".", 1)[1] == v["fact"]) for v in views], reserved, fold=str.lower)
+
+
+def renamed_views(s: dict) -> list[dict]:
+    """NAMEFIX3: the views of a spec whose name is not the usual `<gold>.<table>` because another view has it:
+    [{view, table, usual, shared_with, words}]; empty for a spec without such a pair."""
+    out = []
+    every = all_views(s)
+    for v in every:
+        usual = f"{s['gold_schema']}.{v['fact']}".lower()
+        if v["name"] != usual:
+            other = next((x["fact"] for x in every if x is not v and x["name"] == usual), None)
+            out.append({"view": v["name"], "table": v["fact"], "usual": usual, "shared_with": other,
+                        "words": f"the gold view of {v['fact']} is {v['name']}, because "
+                                 + (f"the view of {other} is {usual}" if other else f"{usual} is taken")
+                                 + " and a materialized lake view's name is stored in lower case"})
+    return out
+
+
+def _unique_rule_names(rules: list[dict]) -> None:
+    """NAMEFIX3: a view's constraints and join rules (filters) with names unique in any case, in place: the first keeps
+    its name and each later one with the same name gets `_2`, `_3`, ... (ontology.unique_names). Two joins to tables
+    whose names differ only in case, or a name cut at 120 characters, gave two rules one name."""
+    from .ontology import unique_names
+    got = unique_names([(i, r["name"], False) for i, r in enumerate(rules)], fold=str.lower)
+    for i, r in enumerate(rules):
+        r["name"] = got[i]
+
+
 def _unique(names: list[str]) -> list[str]:
     seen: dict[str, int] = {}
     out = []
@@ -104,11 +141,14 @@ def _unique(names: list[str]) -> list[str]:
 
 def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str = DEFAULT_SCHEMA, tables: list[str] | None = None,
          show_personal_data: bool = False, within: list[str] | None = None, dimensions: bool = False,
-         changes: dict | None = None) -> dict:
+         changes: dict | None = None, _view_names: dict | None = None) -> dict:
     """The views as data. Raises PlanInputError when the lakehouse has no schemas (MLV needs them), a schema name will
     not do, or a target would be a source or silver table. DPM1: `dimensions` adds one view per dimension table with a
     key (`dimension_views`), so a semantic model can read a star schema from gold alone. LFD3: `changes` (changes.apply's
-    ok answer) puts its add_column changes in (apply_changes); without it, or with an empty list, the spec is as it was."""
+    ok answer) puts its add_column changes in (apply_changes); without it, or with an empty list, the spec is as it was.
+    NAMEFIX3: two tables whose views would get one name (`Orders` and `orders`: a view's name is stored in lower case)
+    get their own (view_names), and each view's rule names are unique (_unique_rule_names); `_view_names` is that
+    answer, given back to build the views again under it."""
     from . import graphs
     schema = info.get("schema") or plan.schema.schema
     gold_schema, silver_schema = (gold_schema or "").strip(), (silver_schema or "").strip()
@@ -154,7 +194,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
     header_amounts = _amounts.columns(plan)
     comb = _combined.columns(plan, within) if dimensions else {}      # DPM1: what the model relates on for composite keys
     for fact in sorted(facts, key=str.lower):
-        target = f"{gold_schema}.{fact}".lower()
+        target = (_view_names or {}).get(fact) or f"{gold_schema}.{fact}".lower()
+        base = target.split(".", 1)[1]                      # NAMEFIX3: the rule names follow the view's own name
         if target in sources or target in silver:
             raise PlanInputError(f"the gold view for {fact} would be {target}, which is a {'source' if target in sources else 'silver'} table; "
                                  "choose another gold_schema")
@@ -209,7 +250,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         constraints = []
         key, key_rule = plan.keys.get(fact, ([], None))
         if key:
-            constraints.append({"name": _constraint_name(fact, "key", "present"),
+            constraints.append({"name": _constraint_name(base, "key", "present"),
                                 "check": " AND ".join(f"{q(out_of[(fact, c.lower())])} IS NOT NULL" for c in key),
                                 "why": f"the key of {fact} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row without it "
                                        "identifies nothing"})
@@ -220,7 +261,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             # same predicate as before, `(ref IS NULL) OR (found IS NOT NULL)`, now on the joined tables' columns in the
             # SELECT's WHERE: a CHECK constraint sees only the view's output columns, and the found key column is no longer
             # one of them. The check notebook still compares the rows before and after the join.
-            fl = {"name": _constraint_name(fact, *([] if s["from"] == fact else [s["from"]]),
+            fl = {"name": _constraint_name(base, *([] if s["from"] == fact else [s["from"]]),
                                            *[in_schema(plan.schema, s["from"], c) for c in r.source_cols], "in", s["to"]),
                   "ref": [[alias[s["from"]], c] for c in r.source_cols], "found": [[alias[s["to"]], c] for c in r.target_cols],
                   "why": f"{s['from']}.{'+'.join(r.source_cols)} points at {s['to']}.{'+'.join(r.target_cols)} (rule {r.rule}: "
@@ -235,6 +276,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                     fl[kind] = [[alias[s["from"]], c] for c in blank_rule[kind]]
             fl["check"] = filter_sql(fl)
             filters.append(fl)
+        _unique_rule_names(constraints + filters)
         views.append({"fact": fact, "name": target, "why": f"{fact} is a fact table ({roles[fact]['why'].split(';')[0]}); one row per {fact} "
                       f"row with {len(steps)} table(s) joined in over the safest many-to-one paths",
                       "joins": [{"from": s["from"], "to": s["to"], "on": [f"{a} = {b}" for a, b in zip(s["rel"].source_cols, s["rel"].target_cols)],
@@ -242,7 +284,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                                  "source_cols": list(s["rel"].source_cols), "target_cols": list(s["rel"].target_cols)} for s in steps],
                       "columns": columns, "constraints": constraints, "filters": filters, "keys_once": keys_once,
                       "tables": [fact] + [s["to"] for s in steps]})
-    dims = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted, comb) if dimensions else []
+    dims = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted, comb,
+                            names=_view_names) if dimensions else []
     # GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, an empty gold schema and nothing said): with no
     # fact table, one entity view per table with a key (the dimension views' shape, any role), and the reason in words.
     # Not when `tables` names fact tables (refused above); an explicit list never gets views it did not ask for.
@@ -250,8 +293,13 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
     if not facts and not tables:
         have = {v["fact"] for v in dims}
         entity = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted,
-                                  comb or _combined.columns(plan, within), any_role=True, skip=have)
+                                  comb or _combined.columns(plan, within), any_role=True, skip=have, names=_view_names)
         no_fact = no_fact_reason(plan, roles, inside, [v["fact"] for v in entity], [v["fact"] for v in dims])
+    if _view_names is None:                                 # NAMEFIX3: two views with one name are built again apart
+        named = view_names(views + dims + entity, sources | silver)
+        if any(named[v["fact"]] != v["name"] for v in views + dims + entity):
+            return spec(plan, info, silver_schema, gold_schema, tables, show_personal_data, within, dimensions, changes,
+                        _view_names=named)
     owner = f"{info.get('item_id') or info.get('item_name') or 'lakehouse'}/{schema}"
     flow = _flow_view(plan, facts, gold_schema, silver_schema, info, sources | silver)   # SR3: the SAP process flow
     out = {**({"dimension_views": dims} if dimensions else {}), **({"entity_views": entity} if entity else {}),
@@ -420,7 +468,7 @@ def read_changes(definition) -> list[dict]:
 
 def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str], inside: set[str] | None, flagged: dict,
                      show_personal_data: bool, omitted: list[dict], comb: dict | None = None, any_role: bool = False,
-                     skip: set[str] | frozenset = frozenset()) -> list[dict]:
+                     skip: set[str] | frozenset = frozenset(), names: dict | None = None) -> list[dict]:
     """DPM1 (the founder, 21 November 2026: "should we not use the data products for the semantic model?"): one view per
     dimension table (graphs' role) whose key is one column, over its silver table, with its own columns only (personal
     data left out as in the fact views, its key kept) and the key-present rule. The fact views already carry the
@@ -438,7 +486,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
         if (not any_role and roles[t.name]["role"] != "dimension") or not one or (inside is not None and t.name not in inside) \
                 or t.name in skip:
             continue
-        target = f"{gold_schema}.{t.name}".lower()
+        target = (names or {}).get(t.name) or f"{gold_schema}.{t.name}".lower()     # NAMEFIX3: view_names
         if target in taken:
             raise PlanInputError(f"the gold view for {t.name} would be {target}, which is a source or silver table; choose another gold_schema")
         columns = []
@@ -456,7 +504,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
                "dimension side of the star schema the semantic model reads")
         out.append({"kind": "entity" if any_role else "dimension", "fact": t.name, "name": target, "why": why,
                     "joins": [], "columns": columns, "filters": [], "keys_once": [], "tables": [t.name],
-                    "constraints": [{"name": _constraint_name(t.name, "key", "present"),
+                    "constraints": [{"name": _constraint_name(target.split(".", 1)[1], "key", "present"),
                                      "check": " AND ".join(f"{q(in_schema(plan.schema, t.name, k))} IS NOT NULL" for k in key),
                                      "why": f"the key of {t.name} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row "
                                             "without it identifies nothing"}]})

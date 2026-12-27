@@ -75,11 +75,6 @@ def _tag(*parts: str) -> str:
     return str(uuid.uuid5(_LINEAGE_NS, "\x1f".join(parts)))
 
 
-def _relationship_name(r) -> str:
-    cols = "_".join(_ident(c) for c in r.source_cols)
-    return f"{entity_name(r.source)}_{cols}_{entity_name(r.target)}"
-
-
 def _entity_relationship_name(r, plan: Plan | None = None) -> str:
     """`OrdersHasCustomers`; when a source points at the same target through two columns, the column disambiguates."""
     twice = plan is not None and sum(1 for x in plan.relationships if x.source == r.source and x.target == r.target) > 1
@@ -152,19 +147,20 @@ def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = No
     names = {t.name for t, *_ in model}
     rels = [r for r in plan.relationships if r.source in names and r.target in names]
     single = [r for r in rels if len(r.source_cols) == 1 and len(r.target_cols) == 1]
+    e = _minted_names(plan, model)[0]                          # NAMEFIX3: the entity names the definition gives
     notes = []
     for t, key, cols, rule in model:
         if not cols:
-            notes.append(f"{entity_name(t.name)}: no key was found (rule K3); the entity type is keyless, so nothing can point at it. "
+            notes.append(f"{e[t.name]}: no key was found (rule K3); the entity type is keyless, so nothing can point at it. "
                          f"Set a key in the portal if the table has one.")
         elif key is None and len(cols) > 1:
-            notes.append(f"{entity_name(t.name)}: composite key {cols} is emitted as a keyless entity type with the key columns as properties; "
+            notes.append(f"{e[t.name]}: composite key {cols} is emitted as a keyless entity type with the key columns as properties; "
                          f"the ontology key is one string or integer property, so pick or add one in the portal.")
         elif key is None:
-            notes.append(f"{entity_name(t.name)}: key column {cols[0]!r} is not a string or integer; the entity type is emitted keyless.")
+            notes.append(f"{e[t.name]}: key column {cols[0]!r} is not a string or integer; the entity type is emitted keyless.")
     for r in rels:
         if r not in single:
-            notes.append(f"{entity_name(r.source)} → {entity_name(r.target)} ({r.rule}, {'+'.join(r.source_cols)}): a composite-column relationship; "
+            notes.append(f"{e[r.source]} → {e[r.target]} ({r.rule}, {'+'.join(r.source_cols)}): a composite-column relationship; "
                          f"bind it in the portal with a mapping table, it is not in relationships.tmdl.")
     out = {
         "entity_types": len(model), "with_key": sum(1 for _, key, *_ in model if key), "relationship_types": len(single),
@@ -186,13 +182,15 @@ def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
+    classes, props, rels, _ = _definition_names(plan, model)   # NAMEFIX3: the names the definition and the drafts give
+    rel_of = {id(r): en for r, en in zip(plan.relationships, rels)}
     out = []
     for t, key, cols, rule in model:
         out.append({
-            "entity_type": entity_name(t.name), "table": f"{at}{prefix}{t.name}", "source": source_name,
+            "entity_type": classes[t.name], "table": f"{at}{prefix}{t.name}", "source": source_name,
             "key": key, "key_rule": rule or "K3", "key_columns": cols,
-            "properties": [{"name": c.name, "column": source_of.get((t.name, c.name), c.name), "type": prop_type(c.data_type)[1], "source_type": c.data_type} for c in t.columns],
-            "relationships": [{"name": _entity_relationship_name(r, plan), "to": entity_name(r.target), "from_columns": r.source_cols,
+            "properties": [{"name": props[(t.name, c.name)], "column": source_of.get((t.name, c.name), c.name), "type": prop_type(c.data_type)[1], "source_type": c.data_type} for c in t.columns],
+            "relationships": [{"name": rel_of[id(r)], "to": classes[r.target], "from_columns": r.source_cols,
                                "to_columns": r.target_cols, "rule": r.rule}
                               for r in plan.relationships if r.source == t.name and r.target in names],
         })
@@ -244,32 +242,14 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         # by `ref namespace default`, and an unqualified entities/{name}.tmdl is an entity in the default namespace,
         # which is what this writer makes. Another namespace would need `{namespace}#{name}` paths; not written yet.
         raise ValueError(f"only the default namespace is written (asked: {namespace!r})")
-    check_tables(plan.schema, tables)
-    plan, source_of = safe_plan(plan)                          # TB3: property VBELN, sourceColumn VBAK~VBELN
-    bound: dict = {}
-    if shared:
-        plan, bound = with_shared(plan, shared)
-        tables = [*tables, SHARED_ENTITY] if tables else tables
-    plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
-    if bound:                                                  # MLC2: a gold table has its own columns, never silver's
-        from dataclasses import replace as _replace
-        from .schema import Table as _Table
-        plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
-        plan = _replace(plan, relationships=[r for r in plan.relationships if all(
-            r2 not in bound or all(c in {x.name for x in bound[r2][2]} for c in cs)
-            for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))])
+    plan, source_of, bound, lay, schema, prefix, model = _parts_model(plan, tables, schema, item_kind, silver_schema,
+                                                                       schemas_enabled, shared)
     schema_line = [f"\t\t\tschemaName: {schema}"] if with_schema_name(schema, item_kind, schemas_enabled, lay) else []
-    wanted = {x.lower() for x in tables} if tables else None
-    model = _model(plan, wanted)
-    if not model:
-        raise ValueError("the ontology would be empty: no tables")
     names = {t.name for t, *_ in model}
-    seen: dict[str, str] = {}
-    for t, *_ in model:
-        e = entity_name(t.name).lower()
-        if e in seen:
-            raise ValueError(f"two tables map to the same entity name ({seen[e]!r} and {t.name!r}); rename one or use tables= to leave one out")
-        seen[e] = t.name
+    # NAMEFIX3: entity types and entity relationships take the drafts' names (_minted_names), and each entity's properties
+    # are unique in any case (_definition_names); a plan without such a collision keeps every name it always had
+    classes, props, rels, links = _definition_names(plan, model)
+    rel_of = {id(r): en for r, en in zip(plan.relationships, rels)}
     single = [r for r in plan.relationships if r.source in names and r.target in names and len(r.source_cols) == 1 and len(r.target_cols) == 1]
     expr = f"DirectLake - {item_name}"
     nl = "\n"
@@ -284,17 +264,18 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
             "\t\tin", "\t\t    Source", f"\tlineageTag: {_tag(name, 'expression', item_id)}", ""]),
     }
     model_lines = [f"model {_tmdl(name)}", ""]
-    model_lines += [f"ref table {_tmdl(entity_name(t.name))}" for t, *_ in model] + [""]
-    model_lines += [f"ref entity {_tmdl(entity_name(t.name))}" for t, *_ in model] + [""]
+    model_lines += [f"ref table {_tmdl(classes[t.name])}" for t, *_ in model] + [""]
+    model_lines += [f"ref entity {_tmdl(classes[t.name])}" for t, *_ in model] + [""]
     model_lines += [f"ref namespace {_tmdl(namespace)}", ""]
     parts["model.tmdl"] = nl.join(model_lines)
 
     for t, key, cols, rule in model:
-        e = entity_name(t.name)
+        e = classes[t.name]
         lines = [f"table {_tmdl(e)}", f"\tlineageTag: {_tag(name, 'table', e)}", ""]
         for c in t.columns:
-            lines += [f"\tcolumn {_tmdl(c.name)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
-                      f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {source_of.get((t.name, c.name), c.name)}", ""]
+            pn = props[(t.name, c.name)]
+            lines += [f"\tcolumn {_tmdl(pn)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
+                      f"\t\tlineageTag: {_tag(name, 'column', e, pn)}", f"\t\tsourceColumn: {source_of.get((t.name, c.name), c.name)}", ""]
         # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
         in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")
         if t.name in bound:                                    # MLC2: bound to the conformed gold
@@ -310,28 +291,123 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         desc = f"/// {t.name}: key {'+'.join(cols)} by rule {rule}" if cols else f"/// {t.name}: no key found (K3)"
         lines = [desc, f"entity {_tmdl(e)}", f"\tlineageTag: {_tag(name, 'entity', e)}", f"\tbackingTable: {_tmdl(e)}"]
         if key:
-            lines.append(f"\tkeyProperty: {_tmdl(key)}")
+            lines.append(f"\tkeyProperty: {_tmdl(props.get((t.name, key), key))}")
         lines.append("")
         for c in t.columns:
-            lines += [f"\tproperty {_tmdl(c.name)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
-                      f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", "", "\t\tbackingConfiguration",
-                      f"\t\t\tvalueColumn: {_tmdl(e)}.{_tmdl(c.name)}", ""]
+            pn = props[(t.name, c.name)]
+            lines += [f"\tproperty {_tmdl(pn)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
+                      f"\t\tlineageTag: {_tag(name, 'column', e, pn)}", "", "\t\tbackingConfiguration",
+                      f"\t\t\tvalueColumn: {_tmdl(e)}.{_tmdl(pn)}", ""]
         parts[f"entities/{e}.tmdl"] = nl.join(lines)
 
     if single:
         rel_lines, erel_lines = [], []
         for r in single:
-            rn = _relationship_name(r)
-            rel_lines += [f"relationship {_tmdl(rn)}", f"\tfromColumn: {_tmdl(entity_name(r.source))}.{_tmdl(r.source_cols[0])}",
-                          f"\ttoColumn: {_tmdl(entity_name(r.target))}.{_tmdl(r.target_cols[0])}", ""]
-            en = _entity_relationship_name(r, plan)
+            rn = links[id(r)]
+            rel_lines += [f"relationship {_tmdl(rn)}", f"\tfromColumn: {_tmdl(classes[r.source])}.{_tmdl(props.get((r.source, r.source_cols[0]), r.source_cols[0]))}",
+                          f"\ttoColumn: {_tmdl(classes[r.target])}.{_tmdl(props.get((r.target, r.target_cols[0]), r.target_cols[0]))}", ""]
+            en = rel_of[id(r)]
             erel_lines += [f"/// {r.source}.{r.source_cols[0]} -> {r.target}.{r.target_cols[0]} by rule {r.rule}",
                            f"entityRelationship {_tmdl(en)}", f"\tlabel: {en}", f"\tlineageTag: {_tag(name, 'relationship', en)}",
-                           f"\tfromEntity: {_tmdl(entity_name(r.source))}", f"\ttoEntity: {_tmdl(entity_name(r.target))}", "",
+                           f"\tfromEntity: {_tmdl(classes[r.source])}", f"\ttoEntity: {_tmdl(classes[r.target])}", "",
                            "\tbackingConfiguration", f"\t\trelationship: {_tmdl(rn)}", ""]
         parts["relationships.tmdl"] = nl.join(rel_lines)
         parts["entityRelationships.tmdl"] = nl.join(erel_lines)
     return parts
+
+
+def _parts_model(plan: Plan, tables: list[str] | None, schema: str, item_kind: str, silver_schema: str | None,
+                 schemas_enabled: bool | None, shared: dict | None):
+    """The plan as ontology_parts reads it: (plan, source_of, bound, lay, schema, prefix, model). Raises ValueError when
+    no table is left."""
+    check_tables(plan.schema, tables)
+    plan, source_of = safe_plan(plan)                          # TB3: property VBELN, sourceColumn VBAK~VBELN
+    bound: dict = {}
+    if shared:
+        plan, bound = with_shared(plan, shared)
+        tables = [*tables, SHARED_ENTITY] if tables else tables
+    plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
+    if bound:                                                  # MLC2: a gold table has its own columns, never silver's
+        from dataclasses import replace as _replace
+        from .schema import Table as _Table
+        plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
+        plan = _replace(plan, relationships=[r for r in plan.relationships if all(
+            r2 not in bound or all(c in {x.name for x in bound[r2][2]} for c in cs)
+            for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))])
+    wanted = {x.lower() for x in tables} if tables else None
+    model = _model(plan, wanted)
+    if not model:
+        raise ValueError("the ontology would be empty: no tables")
+    return plan, source_of, bound, lay, schema, prefix, model
+
+
+def _definition_names(plan: Plan, model) -> tuple[dict, dict, list, dict]:
+    """NAMEFIX3: the names in the item definition, by graphql.field_names' rule (unique_names). Entity types (and their
+    tables/ and entities/ parts) and entity relationships have the drafts' names (_minted_names): two tables that give
+    one entity name (`order_items` and `OrderItems`, `orders` and `Orders`) no longer stop the definition, the one
+    already named so keeps it and the other gets `_2`. A property (and its column in the table part) is the column's
+    name, unique in any case within its entity (`Amount` and `amount` in a Warehouse table). The relationship between
+    the tables is named from the entity names and unique in any case. Returns ({table: entity}, {(table, column):
+    property}, [entity relationship or None per plan.relationships], {id(relationship): relationship name}); a plan
+    without collisions gets the names it always got."""
+    classes, _, rels = _minted_names(plan, model)
+    props: dict = {}
+    for t, *_ in model:
+        got = unique_names([(c.name, c.name, True) for c in t.columns], fold=str.lower)
+        props.update({(t.name, c): n for c, n in got.items()})
+    names = {t.name for t, *_ in model}
+    single = [r for r in plan.relationships if r.source in names and r.target in names and len(r.source_cols) == 1 and len(r.target_cols) == 1]
+    links = unique_names([(id(r), f"{classes[r.source]}_{'_'.join(_ident(c) for c in r.source_cols)}_{classes[r.target]}", False)
+                          for r in single], fold=str.lower)
+    return classes, props, rels, links
+
+
+def renamed_names(plan: Plan, *, tables: list[str] | None = None, schema: str = "dbo", item_kind: str = "Lakehouse",
+                  silver_schema: str | None = None, schemas_enabled: bool | None = None, shared: dict | None = None,
+                  **_ignored) -> list[dict]:
+    """NAMEFIX3: what ontology_parts (with the same arguments) names otherwise than usual because another table, column
+    or relationship has the usual name: [{kind, table or from/to, name, usual, shared_with, words}], in definition order;
+    empty for a plan without such a collision. Krusgraph's note for the dry run, never sent."""
+    plan, _, _, _, _, _, model = _parts_model(plan, tables, schema, item_kind, silver_schema, schemas_enabled, shared)
+    classes, props, rels, links = _definition_names(plan, model)
+    out = []
+    usual_class = {t.name: entity_name(t.name) for t, *_ in model}
+    for t, *_ in model:
+        e, u = classes[t.name], usual_class[t.name]
+        if e != u:
+            other = next((x for x, n in classes.items() if x != t.name and n.lower() == u.lower()), None)
+            out.append({"kind": "entity", "table": t.name, "name": e, "usual": u, "shared_with": other,
+                        "words": f"the table {t.name} is the entity type {e}, because "
+                                 + (f"the table {other} has the name {classes[other]}" if other else f"a relationship type has the name {u}")
+                                 + ", and the definition gives each entity type and relationship type its own name, compared without case"})
+    for t, *_ in model:
+        for c in t.columns:
+            pn = props[(t.name, c.name)]
+            if pn != c.name:
+                other = next((o.name for o in t.columns if o.name != c.name and props[(t.name, o.name)].lower() == c.name.lower()), None)
+                out.append({"kind": "property", "table": t.name, "column": c.name, "name": pn, "usual": c.name, "shared_with": other,
+                            "words": f"{t.name}.{c.name} is the property {pn} of {classes[t.name]}, because {t.name}.{other} has the "
+                                     "same name in another case, and the definition gives each property of an entity type its own name, "
+                                     "compared without case"})
+    names = set(classes)
+    for r, en in zip(plan.relationships, rels):
+        if en is None or r.source not in names or r.target not in names:
+            continue
+        u = _entity_relationship_name(r, plan)
+        if en != u:
+            out.append({"kind": "relationship", "from": r.source, "to": r.target, "columns": list(r.source_cols), "name": en,
+                        "usual": u, "words": f"{r.source}.{'+'.join(r.source_cols)} -> {r.target} is the relationship type {en}, "
+                                             f"because {u} is already the name of an entity type or another relationship type"})
+    for r in plan.relationships:
+        rn = links.get(id(r))
+        if rn is None:
+            continue
+        u = f"{classes[r.source]}_{'_'.join(_ident(c) for c in r.source_cols)}_{classes[r.target]}"
+        if rn != u:
+            out.append({"kind": "table_relationship", "from": r.source, "to": r.target, "columns": list(r.source_cols), "name": rn,
+                        "usual": u, "words": f"the relationship between the tables for {r.source}.{'+'.join(r.source_cols)} -> {r.target} "
+                                             f"is {rn}, because another one has the name {u}"})
+    return out
 
 
 def envelope(name: str, parts: dict[str, str], description: str = "") -> dict:
@@ -341,14 +417,16 @@ def envelope(name: str, parts: dict[str, str], description: str = "") -> dict:
                                      for p, text in parts.items()]}}
 
 
-def unique_names(items: list[tuple], reserved: set[str] = frozenset()) -> dict:
+def unique_names(items: list[tuple], reserved: set[str] = frozenset(), fold=None) -> dict:
     """TTLFIX1: graphql.field_names' rule (FINDFIX2) for any names. `items` is [(key, name, exact)] in order, `exact`
     when the source object is already called `name` (a column `kund_nr`, a table `OrderItems`). Where several items give
     one name, the exact one keeps it (else the first in order), and each other one gets `<name>_2`, `<name>_3`, ...
     skipping every name an item gives and every name in `reserved`. Names are compared with the first letter
-    lower-cased, as Ontology Playground makes its graph ids. Returns {key: name}; items that share no name keep theirs."""
+    lower-cased, as Ontology Playground makes its graph ids; NAMEFIX3: `fold` (str.lower) compares them in any case,
+    for names that must differ in more than case (TMDL object names, part paths, view names). Returns {key: name};
+    items that share no name keep theirs."""
     def k(n: str) -> str:
-        return n[:1].lower() + n[1:]
+        return fold(n) if fold else n[:1].lower() + n[1:]
     groups: dict[str, list[tuple]] = {}
     for item in items:
         groups.setdefault(k(item[1]), []).append(item)
@@ -371,8 +449,10 @@ def unique_names(items: list[tuple], reserved: set[str] = frozenset()) -> dict:
 
 def _minted_names(plan: Plan, model) -> tuple[dict, dict, list]:
     """TTLFIX1: the local names the Turtle and the RDF/XML drafts give classes, datatype properties and object properties,
-    unique together, by graphql.field_names' rule (unique_names): classes and relationships first (a table already named
-    as its class keeps the name, else the first table; a relationship never outranks a table), then each class's
+    unique together, by graphql.field_names' rule (unique_names): classes and relationships first, compared in any case
+    (NAMEFIX3: the item definition, ontology_parts, takes the same names, and TMDL names and part paths differ in more
+    than case; a table already named as its class keeps the name, else the first table; a relationship never outranks a
+    table), then each class's
     columns (a column already named as its property's part keeps it, else the first in column order). Returns
     ({table: class}, {(table, column): property}, [relationship or None per plan.relationships]); a plan without
     collisions gets the names it always got."""
@@ -380,7 +460,7 @@ def _minted_names(plan: Plan, model) -> tuple[dict, dict, list]:
     graph = [(("t", t.name), entity_name(t.name), entity_name(t.name) == t.name) for t, *_ in model]
     graph += [(("r", i), _entity_relationship_name(r, plan), False) for i, r in enumerate(plan.relationships)
               if r.source in tables and r.target in tables]
-    named = unique_names(graph)
+    named = unique_names(graph, fold=str.lower)           # NAMEFIX3: in any case, as the item definition needs them
     classes = {t.name: named[("t", t.name)] for t, *_ in model}
     rels = [named.get(("r", i)) for i in range(len(plan.relationships))]
     props_in = [((t.name, c.name), f"{classes[t.name]}__{_ident(c.name)}", _ident(c.name) == c.name) for t, *_ in model for c in t.columns]
