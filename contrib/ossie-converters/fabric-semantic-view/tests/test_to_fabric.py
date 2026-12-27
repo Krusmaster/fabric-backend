@@ -20,9 +20,14 @@
 import copy
 
 import pytest
-
 from conftest import FIXTURES, assert_publishable, fixture_body
-from ossie_fabric_semantic_view import ConversionError, dump_yaml, load_yaml, ossie_to_fabric
+
+from ossie_fabric_semantic_view import (
+    ConversionError,
+    dump_yaml,
+    load_yaml,
+    ossie_to_fabric,
+)
 
 ORDERS = FIXTURES / "orders"
 
@@ -112,3 +117,56 @@ def test_documents_that_cannot_be_exported_are_refused(change, message):
     change(model)
     with pytest.raises(ConversionError, match=message):
         ossie_to_fabric(model)
+
+
+def test_a_table_source_object_is_read():
+    model = orders_model()
+    model["datasets"][0]["source"] = {"kind": "table", "identifier": ["sales", "orders"]}
+    view = ossie_to_fabric(model).document
+    assert view["datasets"][0]["source"] == "sales.orders"
+
+
+def test_a_table_source_object_with_a_catalog_drops_it_and_says_so():
+    model = orders_model()
+    model["datasets"][0]["source"] = {"kind": "table", "identifier": ["lake", "sales", "orders"]}
+    result = ossie_to_fabric(model)
+    assert result.document["datasets"][0]["source"] == "sales.orders"
+    assert "source_catalog_dropped" in result.codes
+
+
+def test_a_source_object_of_another_kind_is_left_out():
+    model = orders_model()
+    name = model["datasets"][0]["name"]
+    model["datasets"][0]["source"] = {"kind": "query", "sql": "SELECT 1"}
+    result = ossie_to_fabric(model)
+    assert name not in [d["name"] for d in result.document["datasets"]]
+    assert "unsupported_source" in result.codes
+
+
+def test_the_legacy_dialects_key_is_still_read():
+    model = orders_model()
+    for metric in model.get("metrics") or []:
+        expression = metric["expression"]
+        if "nonportable_dialects" in expression:
+            expression["dialects"] = expression.pop("nonportable_dialects")
+    assert ossie_to_fabric(model).document == ossie_to_fabric(orders_model()).document
+
+
+def test_a_tagged_ossie_sql_entry_is_opaque_under_nonportable_dialects():
+    model = orders_model()
+    model["metrics"] = [{"name": "tagged", "expression": {"nonportable_dialects": [
+        {"dialect": "OSSIE_SQL_2026", "expression": "SUM(order_lines.amount)"}]}}]
+    result = ossie_to_fabric(model)
+    assert "tagged" not in [m["name"] for m in result.document.get("metrics", [])]
+    assert ("no_dax", "metric 'tagged'") in [(i.code, i.where) for i in result.issues]
+
+
+def test_display_names_and_extended_metadata_are_reported():
+    model = orders_model()
+    field = model["datasets"][0]["fields"][0]
+    field["display_name"] = "Shown name"
+    field["extended_metadata"] = {"hidden": True}
+    result = ossie_to_fabric(model)
+    where = f"dataset '{model['datasets'][0]['name']}' field '{field['name']}'"
+    messages = [i.message for i in result.issues if i.where == where and i.code == "omitted"]
+    assert messages and "display_name" in messages[0] and "extended_metadata" in messages[0]

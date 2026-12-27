@@ -1,5 +1,5 @@
 diff --git a/.github/ISSUE_TEMPLATE/bug_report.yml b/.github/ISSUE_TEMPLATE/bug_report.yml
-index f7ad13a..4d33c20 100644
+index 17d03ba..c995823 100644
 --- a/.github/ISSUE_TEMPLATE/bug_report.yml
 +++ b/.github/ISSUE_TEMPLATE/bug_report.yml
 @@ -36,6 +36,7 @@ body:
@@ -11,7 +11,7 @@ index f7ad13a..4d33c20 100644
          - hex
          - holistics
 diff --git a/.github/ISSUE_TEMPLATE/feature_request.yml b/.github/ISSUE_TEMPLATE/feature_request.yml
-index 0b2f9d7..023d5b8 100644
+index 41061db..9a35a6f 100644
 --- a/.github/ISSUE_TEMPLATE/feature_request.yml
 +++ b/.github/ISSUE_TEMPLATE/feature_request.yml
 @@ -36,6 +36,7 @@ body:
@@ -23,7 +23,7 @@ index 0b2f9d7..023d5b8 100644
          - hex
          - holistics
 diff --git a/.github/dependabot.yml b/.github/dependabot.yml
-index c4d7d82..3c18e0a 100644
+index be8d85c..5509134 100644
 --- a/.github/dependabot.yml
 +++ b/.github/dependabot.yml
 @@ -45,6 +45,7 @@ updates:
@@ -35,7 +35,7 @@ index c4d7d82..3c18e0a 100644
        - "/honeydew"
        - "/interop"
 diff --git a/.github/labeler.yml b/.github/labeler.yml
-index ae675e4..f7ee963 100644
+index e3c2023..a993532 100644
 --- a/.github/labeler.yml
 +++ b/.github/labeler.yml
 @@ -44,6 +44,10 @@ converter/dbt:
@@ -50,7 +50,7 @@ index ae675e4..f7ee963 100644
    - changed-files:
        - any-glob-to-any-file: 'gooddata/**'
 diff --git a/.github/workflows/interop-ci.yml b/.github/workflows/interop-ci.yml
-index 938bbf8..bae19d2 100644
+index 3f987e7..cb404b4 100644
 --- a/.github/workflows/interop-ci.yml
 +++ b/.github/workflows/interop-ci.yml
 @@ -33,6 +33,7 @@ on:
@@ -61,7 +61,7 @@ index 938bbf8..bae19d2 100644
        - 'gooddata/**'
        - 'hex/**'
        - 'holistics/**'
-@@ -70,6 +71,7 @@ on:
+@@ -76,6 +77,7 @@ on:
        - 'cube/**'
        - 'databricks/**'
        - 'dbt/**'
@@ -70,53 +70,53 @@ index 938bbf8..bae19d2 100644
        - 'hex/**'
        - 'holistics/**'
 diff --git a/README.md b/README.md
-index 0ae53bd..0085ec9 100644
+index 8b7106b..5e59079 100644
 --- a/README.md
 +++ b/README.md
 @@ -38,7 +38,7 @@ git submodule update --init
  ```
  
  Repository-level cross-converter acceptance and pairwise checks live in
--[`interop/`](interop/README.md). The matrix registers all 29 converter projects,
-+[`interop/`](interop/README.md). The matrix registers all 30 converter projects,
+-[`interop/`](interop/README.md). The matrix registers all 35 converter projects,
++[`interop/`](interop/README.md). The matrix registers all 36 converter projects,
  with explicit capability skips, JSON/Markdown reports, and intermediate artifacts.
  
  The Microsoft converter also has an optional
 @@ -141,6 +141,8 @@ The Ossie specification currently defines extensions for the following vendors:
  
- [`wisdom-semantic-view`](wisdom-semantic-view/README.md) is a separate, fixture-scoped spoke. It reads one Snowflake semantic view, writes one Ossie document, writes a Wisdom domain-export JSON (format `1.0`), and reverses that path. It keeps metric synonyms and `module_custom_instructions.sql_generation`. It does not call `snowflake` (Cortex Analyst export only) or `wisdom` (that spoke drops synonyms and field or metric `ai_context`).
+ [`wisdom-semantic-view`](wisdom-semantic-view/README.md) is a separate, fixture-scoped bridge. It reads Snowflake semantic-view YAML, writes one Ossie document and a Wisdom domain-export JSON (format `1.0`), and reverses that path. It keeps metric synonyms and `module_custom_instructions.sql_generation`. The general-purpose [`snowflake`](snowflake/README.md) converter handles Cortex Analyst YAML ↔ Ossie; the Wisdom bridge adds its fixture-specific mapping and enrichment workflow. The [`wisdom`](wisdom/README.md) spoke converts domain-export JSON but drops synonyms and field or metric `ai_context`.
  
-+[`fabric-semantic-view`](fabric-semantic-view/README.md) converts Microsoft Fabric semantic views (lakehouse YAML in Fabric's `0.2.0.dev0` dialect, which Fabric publishes as a Direct Lake semantic model) to and from Ossie. It writes no `nonportable_extensions` of its own and is separate from the Power BI semantic model converter in `microsoft/`.
++[`fabric-semantic-view`](fabric-semantic-view/README.md) converts Microsoft Fabric semantic views (lakehouse YAML in Fabric's `0.2.0.dev0` dialect, which Fabric publishes as a Direct Lake semantic model) to and from Ossie. It writes no `nonportable_extensions` of its own and is separate from the Power BI semantic model converter in [`microsoft`](microsoft/README.md).
 +
  Each vendor may define non-portable extensions (via the `nonportable_extensions` field in the Ossie spec) to carry vendor-specific metadata that does not have an equivalent in the core specification.
  
  ## Mapping Core Constructs
 diff --git a/interop/README.md b/interop/README.md
-index c4882d6..b23bbc2 100644
+index 1efa67d..71b12a5 100644
 --- a/interop/README.md
 +++ b/interop/README.md
 @@ -20,7 +20,7 @@
  # Cross-converter interoperability
  
  Repository-owned acceptance and pairwise checks for [issue #41](https://github.com/apache/ossie-converters/issues/41).
--The registry includes **all 29 converter projects**, with explicit capability skips.
-+The registry includes **all 30 converter projects**, with explicit capability skips.
+-The registry includes **all 35 converter projects**, with explicit capability skips.
++The registry includes **all 36 converter projects**, with explicit capability skips.
  The agreed design and remaining milestones are in [the implementation plan](../docs/plans/issue-41-interop-matrix.md).
  
  ## Run
-@@ -81,6 +81,7 @@ Timed-out process groups are killed on POSIX systems. Logs go directly to files.
+@@ -82,6 +82,7 @@ Timed-out process groups are killed on POSIX systems. Logs go directly to files.
  | Atlan, Honeydew, Lightdash, Microsoft, NVIDIA, Omni, OrionBelt, Sigma, Wisdom | File/directory CLI import and export |
  | ThoughtSpot | CLI export; adapter expands a directory into the complete sorted TML input set |
  | Salesforce | Java CLI in a temporary staging directory; collects exactly one generated output without modifying source fixtures. Import requires its separately obtained Salesforce JSON schema |
 +| Fabric Semantic View | File CLI import and export of one Microsoft Fabric semantic view YAML file (`native_format: fabric-semantic-view`, counting datasets, relationships and metrics, since a view declares no columns) |
  | Wisdom Semantic View | API adapter for its native Snowflake semantic-view boundary and the intermediate core Ossie model |
- | BigQuery, Hex, Snowflake | Export only; native-to-Ossie import is not implemented |
- | Holistics | Compiled dataset JSON import and AML source export; re-import of generated AML requires a Holistics compiler |
+ | BigQuery, Hex | Export only; native-to-Ossie import is not implemented |
+ | Snowflake | Cortex Analyst YAML import and Ossie YAML export |
 diff --git a/interop/checks.py b/interop/checks.py
-index 3996558..6b8b700 100644
+index 027cf66..df165b9 100644
 --- a/interop/checks.py
 +++ b/interop/checks.py
-@@ -205,6 +205,12 @@ def _additional_members(data, native_format):
+@@ -206,6 +206,12 @@ def _additional_members(data, native_format):
      """
      if native_format == "omni":
          return len(data.get("dimensions") or {}) + len(data.get("measures") or {})
@@ -130,11 +130,11 @@ index 3996558..6b8b700 100644
          # A registry export lists metric records; each carries its definition's formula.
          return sum(
 diff --git a/interop/manifest.py b/interop/manifest.py
-index 682f9a2..5a42f97 100644
+index c6eb3f2..77426ec 100644
 --- a/interop/manifest.py
 +++ b/interop/manifest.py
-@@ -135,6 +135,7 @@ NATIVE_SHAPES = {
-             "solid",
+@@ -136,6 +136,7 @@ NATIVE_SHAPES = {
+             "starburst",
              "wisdom",
              "semantic-view",
 +            "fabric-semantic-view",
@@ -142,7 +142,7 @@ index 682f9a2..5a42f97 100644
          ),
          "file",
 diff --git a/interop/manifest.yaml b/interop/manifest.yaml
-index e2a641b..88be0e3 100644
+index f29761a..4195676 100644
 --- a/interop/manifest.yaml
 +++ b/interop/manifest.yaml
 @@ -80,6 +80,16 @@ converters:
@@ -163,7 +163,7 @@ index e2a641b..88be0e3 100644
      cwd: gooddata
      toolchain: uv
 diff --git a/interop/tests/test_registration.py b/interop/tests/test_registration.py
-index 9a7f10f..05c5365 100644
+index 6b51ca9..af51b07 100644
 --- a/interop/tests/test_registration.py
 +++ b/interop/tests/test_registration.py
 @@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
@@ -174,7 +174,7 @@ index 9a7f10f..05c5365 100644
          "gooddata",
          "honeydew",
          "lightdash",
-@@ -82,6 +83,7 @@ def test_registered_native_sources_have_real_members(name):
+@@ -84,6 +85,7 @@ def test_registered_native_sources_have_real_members(name):
          "thoughtspot",
          "wisdom",
          "semantic-view",
