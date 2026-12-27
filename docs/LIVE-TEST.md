@@ -562,7 +562,8 @@ deploy with `--update`, and the automatic deploy, keep a variable set by hand; a
 
 **2. Load the samples.** There is no loader for `shop_lfd` or `sap_lfd` in a lakehouse: `seed.seed()` writes the
 shop, the mill and the SAP samples, not these two. The minimal steps, written from `seed.py`'s own pattern and not run:
-create a lakehouse `lfd_lh` with *Lakehouse schemas* in `demo`, attach a notebook to it, and run
+create a lakehouse `lfd_lh` with *Lakehouse schemas* in `demo`, attach a notebook to it
+([Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook)), and run
 
 ```python
 %pip install git+https://github.com/Krusmaster/fabric-backend
@@ -1107,6 +1108,8 @@ MIGHOST1 (27 December 2026, tested locally only; Not yet tried live): with `KRUS
 MIGLEARN1 (27 December 2026, tested locally only; Not yet tried live): the migration plan's rules were read again on Microsoft Learn and now carry their page and read date; nothing was run in Fabric, Snowflake or Azure Databricks. Not confirmed live: that a OneLake table shortcut to a Snowflake-written Iceberg folder appears as a Delta table, which of its columns the conversion drops or cannot read, and whether a mirrored database keeps any declared key (no Learn page read says).
 
 MIGKEYS1 (27 December 2026, tested locally only; Not yet tried live): with `KRUSGRAPH_MIGRATION_KEYS=1`, `declared_status` per declared key and link in `plan_migration`, `migration_plan` and `migration_compare`, and with `KRUSGRAPH_FK1=1` the `NOT ENFORCED` draft for those that hold, are tested with Fabric mocked (SQLite) on synthetic Snowflake and Databricks exports (`tests/test_migkeys1_declared_status.py`). Not run against Fabric, not run on an export from a Snowflake account or a Databricks workspace, the draft statements not run in a warehouse or SQL analytics endpoint, and not tried from Claude.
+
+DOCTRUE1 (27 December 2026, documentation and tests only; Not yet tried live): nothing new to run in Fabric. Still open from the reading: a drift monitor notebook drafted by a 0.8.1 server installs the library at the tag `v0.8.1`, which does not exist yet, so its first live run needs the tag, or `library_ref` set to a commit; and the self-hosting steps of [SELF-HOSTING.md](SELF-HOSTING.md) have been run in no tenant but the maintainer's.
 
 MIGSEM1 (27 December 2026, tested locally only; Not yet tried live): with `KRUSGRAPH_MIGRATION_SEMANTIC=1`, a semantic-layer file in the export of `plan_migration`, `migration_plan` and `migration_compare` (an Ossie document in the versions 0.1.1, 0.2.0.dev0 or 0.3.0.dev0, a Snowflake semantic view in its own YAML, a Databricks metric view in specification 0.1 or 1.1) gives `semantic_layer`: its keys and relationships counted by validate_plan's call with Fabric mocked (SQLite), and its measures and dimensions as text, on the synthetic files in `tests/fixtures/migsem1/` (`tests/test_migsem1_semantic_layer.py`). Not run on a file returned by SYSTEM$READ_OSSIE_YAML_FROM_SEMANTIC_VIEW in a Snowflake account or on a metric view from a Databricks workspace, not run against Fabric, and not tried from Claude.
 

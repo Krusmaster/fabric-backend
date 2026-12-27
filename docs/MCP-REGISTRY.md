@@ -42,8 +42,8 @@ on his **private laptop** (never the work computer).
   The last reading is R1's: not listed. Check it first (step 4 below).
 - **The product the listing points at** has grown since R1: a docs page starts from the business need
   ([Business first](https://krusgraph.com/docs/why/business-first)); **Krusgraph for Fabric**, the same engine as an
-  item in Fabric with no chat, is in public preview (it runs only in Kruse Consulting AB's own tenant until Microsoft
-  registers its name; the Workload Hub listing is planned); the hosted server registers 50 tools and lists the 16 of the
+  item in Fabric with no chat, is in public preview (published to an organisation's tenant on request since the
+  name was registered on 3 December 2026; the Workload Hub listing is pending); the hosted server registers 50 tools and lists the 16 of the
   guided path by default (round SM4, [DIRECTORY-READINESS.md](DIRECTORY-READINESS.md)); and eleven question pages under
   https://krusgraph.com/docs/answers answer the questions people ask an assistant. The workload is a Fabric item, not an
   MCP server, so it has no registry entry.
@@ -149,55 +149,18 @@ On the private laptop. Nothing here needs the work computer, and nothing here ru
 The DNS login below does not use GitHub, but the release tag, the repository and any GitHub login to the registry do.
 (The date is the one in GitHub's notice to the account; it could not be checked against docs.github.com from here.)
 
-**1. Install mcp-publisher** (latest release seen: v1.8.9, 10 November 2026).
+**1. Install mcp-publisher.** [PUBLISHING.md](PUBLISHING.md), step 1. On Windows: download
+`mcp-publisher_windows_amd64.tar.gz` from https://github.com/modelcontextprotocol/registry/releases/latest, `tar xf` it,
+and run `.\mcp-publisher.exe`.
 
-```bash
-brew install mcp-publisher
-# or, macOS and Linux without Homebrew:
-curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher && sudo mv mcp-publisher /usr/local/bin/
-mcp-publisher --help
-```
+**2. Check the namespace.** The TXT record is already on krusgraph.com: `dig +short TXT krusgraph.com` shows
+`"v=MCPv1; k=ed25519; p=<the public key>"`. Its private key, `key.pem`, is kept outside the repository; if it is gone,
+make a new pair and replace the record ([PUBLISHING.md](PUBLISHING.md), steps 2 and 3). The registry also accepts the
+same line as a file at `https://krusgraph.com/.well-known/mcp-registry-auth` with `mcp-publisher login http`, or
+`mcp-publisher login github` for a name under `io.github.Krusmaster/`.
 
-On Windows: download `mcp-publisher_windows_amd64.tar.gz` from
-https://github.com/modelcontextprotocol/registry/releases/latest, `tar xf` it, and run `.\mcp-publisher.exe`.
-
-**2. Verify the namespace.** The TXT record is already on krusgraph.com; check it, then log in with the private key
-that belongs to it (kept outside the repository since 26 October).
-
-```bash
-dig +short TXT krusgraph.com        # expect a line: "v=MCPv1; k=ed25519; p=<the public key>"
-PRIVATE_KEY="$(openssl pkey -in key.pem -noout -text | grep -A3 "priv:" | tail -n +2 | tr -d ' :\n')"
-mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"
-```
-
-OpenSSL 3 is needed (on macOS, `brew install openssl@3` and use that binary). If `key.pem` is gone, make a new pair
-and replace the record; the record's value is the line this prints after `TXT`:
-
-```bash
-openssl genpkey -algorithm Ed25519 -out key.pem
-PUBLIC_KEY="$(openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64)"
-echo "krusgraph.com. IN TXT \"v=MCPv1; k=ed25519; p=${PUBLIC_KEY}\""
-```
-
-Add it as a TXT record on the apex (`@`) at the DNS provider, wait until `dig` shows it, remove the old record, and
-log in as above. The value holds the public key and is safe to show; `key.pem` is not and never goes into the
-repository. The alternatives the registry accepts: the same line as a file at
-`https://krusgraph.com/.well-known/mcp-registry-auth` with `mcp-publisher login http --domain krusgraph.com
---private-key ...`, or `mcp-publisher login github` for a name under `io.github.Krusmaster/`.
-
-**3. Publish the next version.** 0.8.0 is published and cannot be published again. With the next release (the
-version raised in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json`, deployed, and the URL decision
-above made), from the repository root:
-
-```bash
-python -m pytest -q tests/test_r1_mcp_registry.py tests/test_site.py
-mcp-publisher validate
-mcp-publisher publish
-curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph"
-```
-
-The last line should show the new version with `"isLatest":true` and the new description. The login token lasts a few
-minutes; log in again (step 2) if `publish` says it has expired.
+**3. Publish the next version.** The commands in order, from the tag to the check, are in [INDEXING.md](INDEXING.md),
+"The founder's steps". 0.8.0 is published and cannot be published again.
 
 **4. Ask GitHub to list it.** Look at docs.github.com for a nomination route first (search "GitHub MCP Registry").
 If there is none, the reported route is an email to partnerships@github.com. A text to start from:
@@ -219,7 +182,7 @@ repository.
 
 **5. Check the listing.**
 
-- MCP Registry: the `curl` in step 3, or https://registry.modelcontextprotocol.io and search "krusgraph".
+- MCP Registry: the `curl` at the end of those commands, or https://registry.modelcontextprotocol.io and search "krusgraph".
 - GitHub: https://github.com/mcp?search=krusgraph, and after a listing `https://github.com/mcp/com.krusgraph/krusgraph`.
   The page shows this repository's `README.md`, so its top is what a visitor reads.
 - VS Code: the MCP servers gallery in the Extensions view, search "krusgraph"; install from there and sign in once,
@@ -263,8 +226,8 @@ The short list; the details are in the steps above, in [INDEXING.md](INDEXING.md
 1. **Before 6 December 2026:** https://github.com/settings/security, **Enable two-factor authentication**.
 2. **Deploy main** and check that `https://krusgraph.com/mcp/server-card` says 0.8.1.
 3. **Registry publish (0.8.1).** In a terminal at the repository root: `git tag v0.8.1 && git push origin v0.8.1`,
-   then `mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"` (the key from `key.pem`, step 2
-   above), `mcp-publisher validate`, `mcp-publisher publish`. Open
+   then `mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"` (the key from `key.pem`, as in
+   [INDEXING.md](INDEXING.md)), `mcp-publisher validate`, `mcp-publisher publish`. Open
    https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph: 0.8.1 should be
    `"isLatest":true` with `https://krusgraph.com/mcp/connect`.
 4. **github.com/mcp.** Open https://github.com/mcp?search=krusgraph. Not listed: look on docs.github.com for a

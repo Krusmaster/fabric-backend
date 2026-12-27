@@ -13,7 +13,8 @@ Authentication, in order:
      caller has one. This is what an OAuth front (Entra on-behalf-of) will supply.
   2. Otherwise the server's own service principal mints both tokens (client credentials). This is the
      "custom connection" model Lovable's Fabric connector uses: one principal, no per-user identity.
-The server stores nothing: no tokens beyond their lifetime, no data, no query results.
+The server keeps no table contents and no query results. What it does keep (usage records, sign-in state, decisions
+where an operator switches them on) is listed in page_templates/PRIVACY.md.
 
 Tools (all annotated for the Claude directory): fifty, from start to directlake_move_draft; docs page
 /docs lists them. Around every tool: fair-use limits (limits.py), anonymous usage counts (usage.py) and the dormant paid-plan
@@ -77,7 +78,7 @@ try:
     from mcp.server.mcpserver import MCPServer, Context
     from mcp.types import ToolAnnotations
 except ImportError as e:  # pragma: no cover
-    raise SystemExit("pip install 'fabric-backend[server]'") from e
+    raise SystemExit("pip install 'fabric-backend[server] @ git+https://github.com/Krusmaster/fabric-backend'") from e
 
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 SQL_SCOPE = "https://database.windows.net/.default"

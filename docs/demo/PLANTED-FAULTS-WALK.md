@@ -3,7 +3,7 @@
 
 # The planted-faults walk: 15 minutes, one command
 
-For a reseller, a partner or a sceptical data engineer who wants to see Krusgraph find real problems, not only say
+For a reseller or a sceptical data engineer who wants to see Krusgraph find real problems, not only say
 "holds" on clean demo data. One command builds a small synthetic shop with five faults put in on purpose, runs
 Krusgraph's checks on it and prints, for each fault, what was planted, what Krusgraph said, and the SQL that counted it.
 Nobody from Krusgraph needs to be in the room, and nothing is connected to Fabric.

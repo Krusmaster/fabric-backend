@@ -551,7 +551,7 @@ Microsoft Learn pages (read 22 December 2026): "Folders - Create Folder", "Folde
 Schedule". Not run against a live workspace yet: unit-tested with a fake Fabric (`tests/test_arch1_archive.py`,
 `workload/Workload/app/items/ModelItem/arch1Archive.test.tsx`).
 
-Not in this round: the step in `tools/live_a.py` (round LIVE-A's live-test kit, not merged yet), and keeping the saved
+Not in this round: the step in `tools/live_a.py` (round LIVE-A's live-test kit), and keeping the saved
 definition as a file in a lakehouse's Files.
 
 ---

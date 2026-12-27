@@ -46,5 +46,6 @@ Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` 
 ## Data
 
 The plugin sends your questions and the tool calls Claude makes to `krusgraph.com`, which reads table and column
-names from your Fabric workspace with your own sign-in, runs the counting queries you ask for, and stores nothing.
-Privacy policy: https://krusgraph.com/privacy. Source and licence (MIT): https://github.com/Krusmaster/fabric-backend.
+names from your Fabric workspace with your own sign-in, and runs the counting queries you ask for.
+No table contents are stored. What the service does keep (usage records, for example) and for how long is in the privacy
+policy: https://krusgraph.com/privacy. Source and licence (MIT): https://github.com/Krusmaster/fabric-backend.

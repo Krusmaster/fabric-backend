@@ -180,7 +180,8 @@ What each change does (all in `fabric_backend/infer.py`, each with a test in `te
 
 The name rules above run on names alone, and the numbers on this page are theirs: R5 needs rows, so it does not run
 in `tests/test_inference_quality.py` (no data) and changes none of the figures above. It runs when `plan()` is given
-`execute`; `plan_backend` and `/check` call `plan()` without it today, so they plan by names as before.
+`execute`. The hosted tools give it (since round n87: `plan_backend` and every tool that builds on its plan, over the
+call's open connection); `/check` plans by names alone.
 
 | Rule | Text (from `fabric_backend/infer.py`, `RULES["R5"]`) |
 | --- | --- |
@@ -262,7 +263,7 @@ counted: key:customers, ... Why: the counting query failed (PermissionError: ...
 link holds and the plan asks no question (`tests/test_bl3_counts.py` asserts this, and that the count equals what
 `evidence_report.report`, `validate_plan`'s summary and the review say on the shop and the SAP demo).
 
-Not yet switched (the chain's files today, for a round after it): `validate_plan`'s summary line in `evidence.py`
+Not yet switched when this was written on 21 November 2026: `validate_plan`'s summary line in `evidence.py`
 ("32 of 34 relationships hold without orphans"), the check card's own tallies (`mcp_apps_next.check_rows`,
 `mcp_apps_words`, `mcp_apps_pictures`, `mcp_apps.py`), the start card's proof tiles (`mcp_apps_start.py`,
 `start_flow.py`), `fix_plan.py`'s finding count (B14), and the Model editor's review view (`workload_api.py`).
@@ -1183,7 +1184,7 @@ These numbers are for the repository and this page only; the website does not qu
 
 ## How the tools describe themselves (round n18, 28 October 2026)
 
-Every parameter of the hosted tools (36 then, 39 today) has a description in tools/list (`inputSchema.properties.*.description`),
+Every parameter of the hosted tools (36 then) has a description in tools/list (`inputSchema.properties.*.description`),
 defined once per shared parameter in `fabric_backend/tool_params.py`; `tests/test_tool_descriptions.py` fails on a
 parameter without one and on an instructing phrase in a description. Size of the hosted tools/list: the tools array of
 `server.mcp.list_tools()` as compact JSON (`separators=(",", ":")`, `ensure_ascii=False`), in characters; "tool

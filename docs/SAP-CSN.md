@@ -138,6 +138,7 @@ No new external call: each of these reads a file that is already where Krusgraph
   print(p.summary()); report["not_applied"], report["unmatched"], report["amounts"]
   ```
 
+  The notebook needs [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
   `evidence.validate(p, execute)` then counts the keys and links with a SQL connection, as `validate_plan` does.
 - **CLI**: `fabric-backend csn model.json` prints what the file declares; `fabric-backend csn model.json --columns
   columns.csv [--prefix dsp_] [--json report.json]` plans an `INFORMATION_SCHEMA.COLUMNS` export with it.
