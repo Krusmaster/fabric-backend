@@ -31,9 +31,10 @@ from . import rule_ids as _rule_ids
 from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, check_tables
 from .prefixed_names import in_schema, safe_plan
+from .refused_names import one_line, usable
 from .unique_names import unique_names  # noqa: F401 - TTLFIX1 defined it here; ontology.unique_names stays
 
-_BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 _LINEAGE_NS = uuid.UUID("6f1c6a5e-7b1e-5d3a-9c2b-0a0b0c0d0e0f")      # fixed namespace: same plan, same lineage tags
 PLATFORM_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json"
 
@@ -68,6 +69,7 @@ def entity_name(table: str) -> str:
 
 def _tmdl(name: str) -> str:
     """A TMDL object name: bare when it can be, quoted (with doubled quotes) otherwise."""
+    name = usable(name)
     return name if _BARE.match(name) else "'" + name.replace("'", "''") + "'"
 
 
@@ -332,7 +334,7 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind), ("ONT_ItemName", item_name),
                      ("ONT_SqlEndpoint", sql_endpoint), ("ONT_SqlDatabase", item_name)):
             if v:
-                lines += [f"\t\tannotation {k} = {v}", ""]
+                lines += [f"\t\tannotation {k} = {one_line(v)}", ""]
         parts[f"tables/{e}.tmdl"] = nl.join(lines)
 
         desc = f"/// {t.name}: key {'+'.join(cols)} by rule {plan.label(rule, t.name)}" if cols else f"/// {t.name}: no key found (K3)"
@@ -513,7 +515,7 @@ def _minted_names(plan: Plan, model) -> tuple[dict, dict, list]:
 
 
 def _ttl_str(s: str) -> str:
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r") + '"'
 
 
 _XSD = {"int64": "xsd:integer", "double": "xsd:double", "dateTime": "xsd:dateTime", "boolean": "xsd:boolean", "string": "xsd:string"}
@@ -591,7 +593,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
     IRIs only. Ids are made unique after the Playground's own rule (first letter lower-cased), across classes and
     relationships, so its importer never has to number them. Schema only: no rows, no bindings."""
     check_tables(plan.schema, tables)
-    plan, _ = safe_plan(plan)
+    plan, _ = safe_plan(plan, refuse=False)            # _xml escapes the names
     plan, _, schema, _prefix = _carry(plan, tables, schema)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)

@@ -1,5 +1,9 @@
 # Next deploy: what is live, and what to check (internal)
 
+**A record of 21 November 2026, not the state today.** Later commits on `main` deploy by themselves after green CI
+([AUTO-DEPLOY.md](AUTO-DEPLOY.md)); the counts and builds below are those of that day. Issue #135 is closed and pull
+request #150 is merged since.
+
 Rewritten in round BL31 on 21 November 2026 (sprint item BL31, backlog C-01, issue #135) from `main` at `27ea969`
 and the runs of `.github/workflows/deploy.yml`. The first version (round n127, 6 November 2026) listed what came after
 build `src-8d6c473bf26f45f9` (`main` up to n111, `78aabdf`); this one replaces it.
@@ -34,7 +38,7 @@ build `src-8d6c473bf26f45f9` (`main` up to n111, `78aabdf`); this one replaces i
 | 21:10 | `27ea969` | deployed, build `src-bc278814ec357d5d` |
 
 Read from run durations; `457fd15` and `27ea969` were also checked step by step (every step green, rollback and issue
-skipped). No run failed after 14:54. Issue #135 is still open; closing it is the founder's call (no round comments on issues).
+skipped). No run failed after 14:54. Issue #135 was open that day and is closed since.
 
 ## What came after build `src-8d6c473bf26f45f9`, by group
 
@@ -83,7 +87,7 @@ changes only the image and `KRUSGRAPH_BUILD`; changing any of these is a Cloud S
 
 ## What the founder does next (in order)
 
-1. Nothing to repair: automatic deploy works. Optionally close issue #135 with a pointer to this page.
+1. Nothing to repair: automatic deploy works.
 2. Open `https://krusgraph.com/healthz`: it answers 200 with `src-bc278814ec357d5d` or a newer build.
 3. Open the site pages in the Site group above once (each answers 200).
 4. In Claude, against the demo workspace with synthetic data: the Engine and Chat checks above.
@@ -92,5 +96,5 @@ changes only the image and `KRUSGRAPH_BUILD`; changing any of these is a Cloud S
 6. Record what ran, where and when in `docs/LIVE-TEST.md`.
 7. If a later deploy fails: read the issue the workflow opens and the job log's first red step. A token timeout in
    `azure/login` (as in #135) needs no fix: the next commit deploys, or **Actions → Deploy → Run workflow** once. A
-   troubleshooting table for `docs/AUTO-DEPLOY.md` and a proposed `azure/login` retry wait in PR #150 (`needs-gustav`,
-   because path-guard counts that file as deployment).
+   troubleshooting table for `docs/AUTO-DEPLOY.md` and an `azure/login` retry came with PR #150
+   (merged on 23 November 2026).

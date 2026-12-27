@@ -17,7 +17,7 @@ import re
 
 from .. import migration_read as mr
 
-_SAFE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*$")
+_SAFE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 _APPLYMAP = re.compile(r"\bapplymap\s*\(", re.I)
 
 

@@ -102,7 +102,7 @@ MCP server for Microsoft Fabric · krusgraph.com/mcp/connect · open source (MIT
 
 ## 5. Steps for the maintainer
 
-1. Merge round DISC's pull request (#304) first, then this one.
+1. Nothing to merge first: round DISC's pull request (#304) and this page are on `main`.
 2. On https://github.com/Krusmaster/fabric-backend, the gear icon next to **About**:
    1. **Description**: paste the text of section 2.
    2. **Website**: leave `https://krusgraph.com`.

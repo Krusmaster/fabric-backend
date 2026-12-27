@@ -1353,13 +1353,14 @@ def match_view(rv: dict, summary: dict | None = None) -> dict:
 
 def _snapshot_schema(rv: dict):
     """The review file's snapshot as a Schema (names and types; no connection): enough for cross_match's gold SQL."""
+    from .refused_names import leave_out
     from .schema import Column, Schema, Table
     snap = rv.get("snapshot") or {}
     s = Schema(schema=str((rv.get("source") or {}).get("schema") or ""))
     for name, t in (snap.get("tables") or {}).items():
         cols = t.get("columns") or {}
         s.tables[name] = Table(name, [Column(c, ty) for c, ty in cols.items()], schema=s.schema)
-    return s
+    return leave_out(s)                                           # HARDEN1
 
 
 GOLD_STEPS = ("gold_views", "pipeline")

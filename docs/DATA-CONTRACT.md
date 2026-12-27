@@ -3,6 +3,8 @@
 Round BL38, 23 November 2026 (backlog P-29). `fabric_backend/data_contract.py` writes a data contract in the
 [Open Data Contract Standard](https://github.com/bitol-io/open-data-contract-standard) (ODCS) v3.1.0 for the tables of a
 plan, from what `validate_plan` counted. A governance lead can sign off on it, and it can travel with the data product.
+[DOMAINS.md](DOMAINS.md) is the other contract Krusgraph writes: one per proposed domain, before anything is counted, in
+version 3.2.0 of the same standard.
 
 ## What it holds
 

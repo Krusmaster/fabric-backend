@@ -825,6 +825,7 @@ def plan_of_review(review: dict) -> Plan:
     """The plan a review file stands for, from its snapshot alone (tables, column types, keys and links with their
     rules): what the state needs to draw it without reading the source again. Pure; the review is not changed."""
     from .infer import Relationship
+    from .refused_names import leave_out, refused
     from .schema import Column, Schema, Table
     snap = review.get("snapshot") or {}
     s = Schema(schema=str(snap.get("schema") or (review.get("source") or {}).get("schema") or ""))
@@ -837,6 +838,12 @@ def plan_of_review(review: dict) -> Plan:
             keyless.append(name)
     rels = [Relationship(r["source"], list(r["columns"]), r["target"], list(r["target_columns"]), r.get("rule") or "")
             for r in snap.get("relationships") or []]
+    leave_out(s)                                                  # HARDEN1: a name refused in the file goes, with the key and links on it
+    if s.left_out:
+        keyless += [t for t, (cols, _) in keys.items() if any(map(refused, cols))]
+        keys = {t: v for t, v in keys.items() if t in s and t not in keyless}
+        keyless = [t for t in keyless if t in s]
+        rels = [r for r in rels if r.source in s and r.target in s and not any(map(refused, [*r.source_cols, *r.target_cols]))]
     return Plan(schema=s, keys=keys, relationships=rels, keyless=sorted(keyless))
 
 

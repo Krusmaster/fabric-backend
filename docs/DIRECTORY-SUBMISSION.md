@@ -22,14 +22,14 @@ credential-like value, the URLs against the site's own routes, and the registry 
 What changed since round D2 wrote this pack, so the forms describe today's product:
 
 - **Krusgraph for Fabric**, the same engine as an item inside Microsoft Fabric with no chat and no AI model, is in
-  public preview. Until Microsoft registers the name Krusgraph.Modeler it runs only in Kruse Consulting AB's own tenant;
-  a listing in the Workload Hub is planned and not available ([the docs](https://krusgraph.com/docs/krusgraph-for-fabric)).
+  public preview. Microsoft registered the name Krusgraph.Modeler on 3 December 2026, and it is published to an
+  organisation's tenant on request; the listing in the Workload Hub is pending ([the docs](https://krusgraph.com/docs/krusgraph-for-fabric)).
   It is not an MCP connector and is not submitted to any directory in this pack.
 - **Business first** (https://krusgraph.com/docs/why/business-first): a docs page that starts from the business need (one
   number everyone can trace, questions in your own words, nothing built without a yes) and say which parts still need a
   platform owner today.
 - **The default tool listing** (round SM4): the hosted server registers 50 tools and lists 16 of them in `tools/list`
-  (the guided path); the other 33 answer when called by name. The directory's step 2 therefore syncs 16 tools
+  (the guided path); the other 34 answer when called by name. The directory's step 2 therefore syncs 16 tools
   ([DIRECTORY-READINESS.md](DIRECTORY-READINESS.md), "SM4").
 - **Answers pages**: eleven question pages and "Krusgraph in brief" under https://krusgraph.com/docs/answers, each question with a short answer
   first (section 7), with FAQ structured data, in the sitemap and in `/llms.txt`.
@@ -309,20 +309,9 @@ the MCP Server Card at `/mcp/server-card`; `tests/test_site.py` keeps them equal
 published with 0.8.0 on 28 October 2026, "Turn Microsoft Fabric tables into an explainable graph and a GraphQL API."
 (read 16 Nov 2026). A published version cannot be changed, so the new text goes out with the next version.
 
-The publish step, prepared and not run. On the private laptop, from the repository root, after the next release raises
-the version from 0.8.0 to 0.8.1 in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json` (and tags it
-`v0.8.1`, which the drift monitor's notebook installs, [PUBLISHING.md](PUBLISHING.md)):
-
-```bash
-python -m pytest -q tests/test_r1_mcp_registry.py tests/test_site.py
-PRIVATE_KEY="$(openssl pkey -in key.pem -noout -text | grep -A3 "priv:" | tail -n +2 | tr -d ' :\n')"
-mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"
-mcp-publisher validate
-mcp-publisher publish
-curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph"
-```
-
-The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
+The publish step, prepared and not run: the commands in [INDEXING.md](INDEXING.md), "The founder's steps", on the
+private laptop: the tag, `mcp-publisher login dns --domain krusgraph.com`, `mcp-publisher validate` and
+`mcp-publisher publish`. The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
 SE1 (29 November 2026): `server.json` names `https://krusgraph.com/mcp/connect`, the address VS Code and other
 self-registering clients sign in to ([INDEXING.md](INDEXING.md)). The version is already raised to 0.8.1 in
 `pyproject.toml`, `fabric_backend/__init__.py` and `server.json`. Read on 4 December 2026 (DISC): the registry lists

@@ -66,8 +66,8 @@ reaches marketplace users only with a new version in both `plugin.json` files.
 
 Checked on 29 November 2026 in this repository with Claude Code 2.1.332: `claude plugin validate --strict` passes for
 both plugins and for the marketplace, and adding the marketplace from a local checkout and installing both plugins
-worked (`claude plugin details` lists the skill in each). Not tried from GitHub: the marketplace file is not on `main`
-until this change is merged.
+worked (`claude plugin details` lists the skill in each). Not tried from GitHub: the marketplace file was not on `main`
+when this was checked; it is now.
 
 ### claude.ai (and the desktop app)
 
@@ -183,10 +183,10 @@ Round SK3 ran none of them either: they need a model.
 
 - Agent Skills overview: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
 - Using Agent Skills with the API: https://platform.claude.com/docs/en/build-with-claude/skills-guide
-- Using Skills in Claude (Help Center): https://support.claude.com/en/articles/12512180-using-skills-in-claude
+- Using Skills in Claude (Help Center): https://support.claude.com/en/articles/12512180-use-skills-in-claude
 - Claude Code skills: https://code.claude.com/docs/en/skills
-- Claude Code marketplaces: https://code.claude.com/docs/en/plugin-marketplaces and the marketplace reference,
+- Claude Code marketplaces: https://code.claude.com/docs/en/plugins/create-marketplace and the marketplace reference,
   https://code.claude.com/docs/en/plugins/marketplace-reference.md
-- Claude Code plugin manifest: https://code.claude.com/docs/en/plugins-reference
+- Claude Code plugin manifest: https://code.claude.com/docs/en/plugins/manifest-reference
 
 All read on 29 November 2026.

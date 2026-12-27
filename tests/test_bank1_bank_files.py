@@ -195,7 +195,8 @@ def test_the_counterparty_name_and_iban_are_masked_unless_asked():
     d = bf.demo()
     cps = d["tables"]["BANK_COUNTERPARTY"]
     assert all(c["NAME"] in (None, bf.MASK) and c["IBAN"] in (None, bf.MASK) for c in cps)
-    assert {(p["column"], p["rule"]) for p in d["personal_data"]} == {("NAME", "P1"), ("IBAN", "P7"), ("OTHER_ID", "P7")}
+    assert {(p["column"], p["rule"]) for p in d["personal_data"]} == {
+        ("NAME", "P1"), ("IBAN", "P7"), ("OTHER_ID", "P7"), ("ORG_NUMBER", "P4"), ("REMITTANCE_TEXT", "P1"), ("ADDITIONAL_INFO", "P1")}
     assert bf.PERSON_IBAN not in json.dumps(d) and "Private Payer" not in json.dumps(d)
     shown = bf.demo(show_personal_data=True)
     assert bf.PERSON_IBAN in json.dumps(shown["tables"])

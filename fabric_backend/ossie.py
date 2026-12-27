@@ -67,7 +67,7 @@ READS = ("0.3.0.dev0", "0.2.0.dev0", "0.1.1", "0.1.0")
 # --------------------------------------------------------------------------------------------------------------------
 # the one YAML writer (Fabric's flavour in semantic_view.py writes through it too)
 
-_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*\Z")
 _RESERVED = {"yes", "no", "true", "false", "null", "on", "off", "y", "n"}
 
 
@@ -237,7 +237,7 @@ _SQL_RESERVED = {
     "outer", "over", "partition", "right", "rows", "select", "some", "table", "then", "time", "timestamp", "to", "true",
     "union", "user", "using", "value", "values", "when", "where", "window", "with", "year", "month", "day", "source",
 }
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def sql_identifier(column: str) -> str:
@@ -833,11 +833,22 @@ def _schema_from(args):
                                                    for i, r in enumerate(rows, 1)], schema=args.schema or "dbo")
         import csv
         import io
-        rows = list(csv.DictReader(io.StringIO(text)))
-        return Schema.from_information_schema([(r.get("schema") or args.schema or "dbo", r["table"], r["column"],
-                                                r.get("type") or "string", i) for i, r in enumerate(rows, 1)],
-                                              schema=args.schema or "dbo")
-    raise SystemExit("give --sample shop|sap_demo|sap_sd or --schema-file (CSV with table,column[,type,schema] or JSON)")
+        rows = [{str(k).strip().lower(): v for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(text))]
+        if rows and "table_name" in rows[0] and "column_name" in rows[0]:     # an INFORMATION_SCHEMA.COLUMNS export, as the CLI's
+            rows = [{"schema": r.get("table_schema"), "table": r["table_name"], "column": r["column_name"],
+                     "type": r.get("data_type"), "at": r.get("ordinal_position")} for r in rows]
+        elif rows and not {"table", "column"} <= set(rows[0]):
+            raise SystemExit("--schema-file needs the columns table and column (type and schema are optional), or the "
+                             "table_name and column_name of an INFORMATION_SCHEMA.COLUMNS export")
+        # the file's own schema when it holds one only; several without dbo need --schema
+        named = sorted({r["schema"] for r in rows if r.get("schema")})
+        if not args.schema and len(named) > 1 and "dbo" not in named:
+            raise SystemExit("--schema-file holds several schemas; name one with --schema: " + ", ".join(named))
+        schema = args.schema or (named[0] if len(named) == 1 else "dbo")
+        return Schema.from_information_schema([(r.get("schema") or schema, r["table"], r["column"], r.get("type") or "string",
+                                                int(r["at"]) if str(r.get("at") or "").isdigit() else i)
+                                               for i, r in enumerate(rows, 1)], schema=schema)
+    raise SystemExit("give --sample shop|sap_demo|sap_sd or --schema-file (CSV with table,column[,type,schema] or an INFORMATION_SCHEMA.COLUMNS export, or JSON)")
 
 
 def _named_sample(name: str):
@@ -863,7 +874,7 @@ def main(argv=None) -> int:
     for cmd in ("export", "import"):
         s = sub.add_parser(cmd)
         s.add_argument("--sample", choices=("shop", "sap_demo", "sap_sd"), help="a synthetic sample's schema")
-        s.add_argument("--schema-file", help="the tables and columns: CSV (table,column[,type,schema]) or JSON")
+        s.add_argument("--schema-file", help="the tables and columns: CSV (table,column[,type,schema], or an INFORMATION_SCHEMA.COLUMNS export) or JSON")
         s.add_argument("--schema", default=None, help="the schema name for --schema-file (default dbo)")
         s.add_argument("--tables", nargs="*", default=None)
         if cmd == "export":

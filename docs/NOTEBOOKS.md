@@ -1,8 +1,7 @@
 # From understanding to building: notebooks, the drift monitor and query suggestions
 
-Krusgraph's plan (keys and relationships with the rule behind each) has so far been turned into an API, a semantic
-model, an ontology, views and a data agent. This round adds three things a data engineer builds next, all from the
-same plan and all with a draft that creates nothing:
+For a data engineer who has a checked plan (keys and relationships, each with the rule behind it) and wants to build from
+it. This page covers three things, all from the same plan and all with a draft that creates nothing:
 
 | Tool | Gives | Creates |
 | --- | --- | --- |
@@ -12,8 +11,18 @@ same plan and all with a draft that creates nothing:
 
 Status: unit-tested. The generated notebooks also run on a local PySpark 4.0.1 against the shop seed
 (`tests/test_spark_notebooks.py`: in the sandbox with Java 21 on 26 October 2026, and in CI's `notebooks` job with
-Java 17); none of it has run in a Fabric workspace yet. The local stdio server has `answer_query_draft` (T-SQL) and
+Java 17). In Fabric, on synthetic data: the silver notebook and the drift monitor's two items were created on 28 October
+2026, and a pipeline with the silver, gold and check notebooks ran on 7 November 2026. The drift monitor has not run in
+Fabric. The local stdio server has `answer_query_draft` (T-SQL) and
 `silver_notebook_draft` too; the creating tools and the drift monitor need Fabric item ids and are hosted only.
+
+## Use the library in a notebook
+
+The library `fabric_backend` needs **Python 3.12 or later** (`requires-python` in `pyproject.toml`). Fabric Runtime 2.0
+has Python 3.13 and can install it. Runtime 1.3 has Python 3.11, and `%pip` stops there with "requires a different
+Python" ([Apache Spark runtimes in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime), read 27
+December 2026). A [Python notebook](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook)
+has 3.12 by default, but no Spark.
 
 ## Silver tables (`silver_notebook_draft`, `create_silver_notebook`)
 
@@ -114,12 +123,15 @@ Activator by REST with `Item.ReadWrite.All`, but its sources are eventstreams, K
 not a lakehouse table, and Learn says to copy a rule's template from one made in the portal.
 
 The logic is the library's (`fabric_backend.monitor`, `lineage`, `drift`), installed in the notebook with
-`%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (`v0.8.0` today): by
+`%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (the version in `pyproject.toml`, `v0.8.1` today): by
 default the tag of the server's own version, so every night runs the code that drafted the notebook and saved its first plan, and nothing
 pushed later changes what the monitor does until you choose it. `library_ref` names another tag or a commit, or
 `main` to follow the main branch (which moves with every push). The tag is made with each release
-([PUBLISHING.md](PUBLISHING.md)); without it the `%pip` cell fails and the run stops there. The pipeline passes
-`_inlineInstallationEnabled = true`, which a pipeline run needs for `%pip`.
+([PUBLISHING.md](PUBLISHING.md)); without it the `%pip` cell fails and the run stops there. **On 27 December 2026 the tag `v0.8.1` had
+not been made** (the newest is `v0.8.0`), so a notebook drafted by a 0.8.1 server needs `library_ref` set to a commit on
+`main` until it is. The pipeline passes
+`_inlineInstallationEnabled = true`, which a pipeline run needs for `%pip`. The notebook needs
+[Python 3.12 or later](#use-the-library-in-a-notebook), so not Fabric Runtime 1.3.
 
 **No secret in the code.** The webhook address is a pipeline parameter with an empty default; you set it in Fabric
 (pipeline, Parameters, `webhook_url`). The Notebook activity has `secureInput` on, so the pipeline's run history does not
