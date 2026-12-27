@@ -852,7 +852,17 @@ def ontology_entity(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
     return {"name": "Customer", "binding": f"{gold}.dim_customer", "key": "customer_key",
             "properties": ["customer_key", "source_system", "customer_name", "systems"],
             "sources": se.get("systems", []), "names": se.get("names", {}), "links": se.get("links", []),
-            "orders": [f"{gold}.{n}" for n, f in facts_of(acc, s).items() if f["kind"] == "header"]}
+            "orders": [f"{gold}.{n}" for n, f in facts_of(acc, s).items() if f["kind"] == "header" and _is_order(f, s)]}
+
+
+def _is_order(f: dict, s: Schema) -> bool:
+    """XDP1: an order header, as MLC2 counts them (Salesforce's Opportunity included); with KRUSGRAPH_CROSS_PRODUCTS a
+    re-keyed header can also be a case or an invoice. Without it every header is an order, as before."""
+    from .cross_products import concept, on
+    if not on():
+        return True
+    side = sides(s).get(f["schema"]) or {}
+    return concept(f, side.get("system", "")) not in ("case", "invoice")
 
 
 def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict | None = None) -> dict:
@@ -867,14 +877,16 @@ def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict |
     se = shared_entity(acc, list(sides(s)))
     sql = gold_sql(acc, s, gold, combined=combined)                     # M3KEY1: as build_spec, with the same columns
     facts = facts_of(acc, s)
-    heads = sum(1 for f in facts.values() if f["kind"] == "header")
-    lines = len(facts) - heads
+    heads = sum(1 for f in facts.values() if f["kind"] == "header" and _is_order(f, s))
+    lines = sum(1 for f in facts.values() if f["kind"] == "line")
+    other = len(facts) - heads - lines                                  # XDP1: cases and invoices, only with its switch
     names = [se["names"].get(x, x) for x in se["systems"]]
     return {"shared": se, "builds": [f"{gold}.{n}" for n in sql], "gold_sql": sql,
             "model": model_tables(acc, s, gold), "ontology": ontology_entity(acc, s, gold),
             "survivorship": survivorship(acc, s), "never_joined": never_joined(acc), "checks": [c[0] for c in checks(acc, s, gold)],
             "line": (f"1 shared Customer across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
-                     f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)} re-keyed to it.")}
+                     f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)}"
+                     + (f", and {other} case or invoice {_pl('table', other)}," if other else "") + " re-keyed to it.")}
 
 
 # ------------------------------------------------------------------------------------------------ MLC2: read back

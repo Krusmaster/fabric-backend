@@ -533,6 +533,13 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     bridges = _bridge_tables(gspec.get("document_links"), plan, tables, kinds, keys, key_ok, gschema)   # DL2
     if conformed:
         product_of = {**product_of, **{t: conformed["product"] for t in conformed["tables"]}}
+    xp = None
+    if conformed and gspec.get("cross_products"):                # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+        from . import code_lists as _code_lists, cross_products as _xp
+        c1 = _code_lists.currencies((validation or {}).get("code_lists")) if _code_lists.on() else None
+        xp = _xp.model_tables(gspec["cross_products"], tables, kinds, keys, rels, gschema, c1)
+        if xp:
+            product_of = {**product_of, **xp["product_of"]}
     advanced = _prediction_tables(predictions, tables, kinds, keys, rels, gschema)    # AA1
     flow = _flow_table(plan, gspec, tables, kinds, views, product_of, gschema)        # SR3: the SAP process flow view
     gp = Plan(Schema(tables, schema=gschema), keys=keys, relationships=rels, pack=getattr(plan, "pack", None))
@@ -554,6 +561,8 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
             groups.append({"name": d["name"], "tables": mine, "reaches": reaches})
     if conformed:                                                 # MLC2: one data product, the customer across the systems
         groups.append({"name": conformed["product"], "tables": list(conformed["tables"]), "reaches": []})
+    for g in (xp or {}).get("products", []):                      # XDP1: Customer 360 and Quote to cash
+        groups.append({"name": g["name"], "tables": list(g["tables"]), "reaches": ["dim_customer"]})
     left_out = [{"table": u["table"], "why": "it is in no data product (" + u.get("reason", "") + "), so the model leaves it out; "
                  "place it in a data product to have it in the model"} for u in products.get("unassigned", [])]
     carried_in = {}                                               # a table of a data product with no gold view of its own
@@ -561,7 +570,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
         for t in v["tables"][1:]:
             carried_in.setdefault(t, []).append(v["fact"])
     if conformed:
-        for t in conformed["tables"]:
+        for t in conformed["tables"] + (xp or {}).get("tables", []):
             views.setdefault(t, {"fact": t, "tables": [t]})
     not_in_gold = [{"table": t, "data_product": product_of[t],
                     "why": (f"its role is {role0.get(t, 'other')}: gold has a view per fact table and per dimension table with a key, "
@@ -585,7 +594,9 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
             **({"sap_flow": flow} if flow else {}),
             **({"bridges": bridges} if bridges else {}),
             **({"shared_customer": {"tables": list(conformed["tables"]), "replaces": dict(shared["replaces"]),
-                                    "said": conformed["said"]}} if conformed else {})}
+                                    "said": conformed["said"]}} if conformed else {}),
+            **({"cross_products": {"tables": list(xp["tables"]), "measures": list(xp["measures"]),
+                                   "relationships": list(xp["relationships"]), "said": xp["said"]}} if xp else {})}
 
 
 SHARED_PRODUCT = "Customers across systems"
@@ -818,6 +829,43 @@ def _bridge_relationships(on_gold: dict | None, name: str, active: list, date_re
     return out
 
 
+def _product_relationships(on_gold: dict | None, name: str, active: list, date_rels: list, calendar: str | None,
+                           bridge_rels: list[dict], rel_lines: list[str]) -> list[dict]:
+    """XDP1: the two data products' relationships (cross_products.model_tables), appended to rel_lines: each fact many
+    to one onto dim_customer and q2c_period, single direction. Under Power BI's rule (graphs.FilterPaths), as the bridges
+    are: facts sharing two dimensions are no ambiguity; a relationship that would open a second route stays inactive,
+    with the reason. One entry per relationship: {source, column, target, active, why?}."""
+    xp = (on_gold or {}).get("cross_products")
+    if not xp or not xp.get("relationships"):
+        return []
+    from . import graphs
+    paths = graphs.FilterPaths()
+    for r in active:
+        paths.add(r.source, r.target)
+    for d in date_rels:
+        if d["active"] and calendar:
+            paths.add(d["fact"], calendar)
+    for b in bridge_rels:
+        if b["active"]:
+            paths.add(b["source"], b["target"])
+    out = []
+    for r in xp["relationships"]:
+        clash = paths.clash(r.source, r.target)
+        if not clash:
+            paths.add(r.source, r.target)
+        e = {"source": r.source, "column": r.source_cols[0], "target": r.target, "active": not clash, "rule": r.rule}
+        if clash:
+            e["why"] = clash + " (one active path between two tables)"
+        out.append(e)
+        rel_lines.append(f"relationship {_tag(name, 'relationship', r.source, r.source_cols[0], r.target)}")
+        if clash:
+            rel_lines.append("\tisActive: false")
+        rel_lines += [f"\tfromColumn: {tmdl_name(r.source)}.{tmdl_name(r.source_cols[0])}",
+                      f"\ttoColumn: {tmdl_name(r.target)}.{tmdl_name(r.target_cols[0])}", "",
+                      "\tannotation Krusgraph_DataProductAcrossSystems = XDP1", ""]
+    return out
+
+
 def envelope(parts: dict[str, str], name: str, description: str = "") -> dict:
     """The body for POST /workspaces/{id}/semanticModels and the `definition` for updateDefinition: every
     definition/*.tmdl part and definition.pbism as InlineBase64, plus the .platform part (type SemanticModel), the
@@ -977,6 +1025,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     flow = (on_gold or {}).get("sap_flow")                       # SR3: the flow view's counting measures, nothing else on it
     if flow:
         measures = [m for m in measures if m["table"] != flow["table"]] + [dict(m) for m in flow["measures"]]
+    xp_tables = set((on_gold or {}).get("cross_products", {}).get("tables", []))   # XDP1: its own measures only, per system
+    if xp_tables:
+        measures = ([m for m in measures if m["table"] not in xp_tables]
+                    + [dict(m) for m in on_gold["cross_products"]["measures"]])
     adv = (on_gold or {}).get("advanced_analytics", {}).get("measures") or {}
     if adv:                                                       # AA1: one measure per prediction table, nothing suggested
         measures = [m for m in measures if m["table"] not in adv] + [{"table": t, **m} for t, m in adv.items()]
@@ -1039,7 +1091,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             dt = data_type(c.data_type)
             is_key = len(key) == 1 and c.name == key[0] and t.name not in dup
             summarize = summarize_by(c.name, c.data_type, (t.name, c.name.lower()) in ref_cols or c.name in key)
-            if t.name in bridge_of:                                      # DL2: keys and names, nothing to sum
+            if t.name in bridge_of or t.name in xp_tables:              # DL2: keys and names; XDP1: only its measures sum
                 summarize = "none"
             elif (t.name, c.name) in feeds:
                 summarize = "none"
@@ -1135,6 +1187,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             rel_lines.append("\tisActive: false")
         rel_lines += [f"\tfromColumn: {tmdl_name(fact)}.{tmdl_name(col)}", f"\ttoColumn: {tmdl_name(calendar)}.Date", ""]
     bridge_rels = _bridge_relationships(on_gold, name, active, date_rels, calendar, rel_lines)   # DL2
+    product_rels = _product_relationships(on_gold, name, active, date_rels, calendar, bridge_rels, rel_lines)   # XDP1
     if rel_lines:                       # with nothing to relate the document is left out: a TMDL document must hold an object,
         parts["definition/relationships.tmdl"] = "\n".join(rel_lines)      # and a comment-only one stops Power BI Desktop (see the module docstring)
     parts["definition.pbism"] = ('{\n  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/'
@@ -1349,6 +1402,16 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                        for x in b["not_related"]]
             readme += ["- A bridge has no measure and every column is `summarizeBy: none`; no relationship joins two documents, "
                        "so an amount is summed on its own fact only.", ""]
+        if xp_tables:                                              # XDP1: the two data products across systems
+            xp = on_gold["cross_products"]
+            summary["cross_products"] = {"tables": list(xp["tables"]), "measures": [m["name"] for m in xp["measures"]],
+                                         "relationships": product_rels, "said": xp["said"]}
+            readme += ["## Data products across systems (XDP1)", "", xp["said"], ""]
+            readme += [f"- `{x['source']}.{x['column']} -> {x['target']}`: many to one, single direction"
+                       + ("." if x["active"] else f", inactive: {x['why']}.") for x in product_rels]
+            readme += [f"- `{m['name']}` on `{m['table']}`: {m['why']}." for m in xp["measures"]]
+            readme += ["- Every column of these tables is `summarizeBy: none`: only the measures above sum, each over one "
+                       "system's table.", ""]
         parts["README.generated.md"] = "\n".join(readme)
     if layer:                                                      # n226: only when columns are combined
         summary["reads"] = {"layer": "silver", "schema": schema, "tables": f"{prefix}<table>", "said": layer["said"]}

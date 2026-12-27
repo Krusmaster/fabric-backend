@@ -1,0 +1,66 @@
+{
+ "builds": [
+  "gold.customer_360",
+  "gold.q2c_won",
+  "gold.q2c_ordered",
+  "gold.q2c_invoiced",
+  "gold.q2c_period"
+ ],
+ "built": [
+  "customer_360",
+  "q2c_won",
+  "q2c_ordered",
+  "q2c_invoiced",
+  "q2c_period"
+ ],
+ "checks": [
+  "customer_360 counts more d365.salesorder rows than fact_d365_salesorder has",
+  "customer_360 counts more d365.incident rows than fact_d365_incident has",
+  "customer_360 counts more d365.invoice rows than fact_d365_invoice has",
+  "customer_360 counts more sfdc.Order rows than fact_sfdc_order has",
+  "customer_360 counts more sfdc.Case rows than fact_sfdc_case has",
+  "customer_360 counts more m3.OOHEAD rows than fact_m3_oohead has",
+  "customer_360 counts more ebs.OE_ORDER_HEADERS_ALL rows than fact_ebs_oe_order_headers_all has",
+  "q2c_won has more sfdc.Opportunity rows than fact_sfdc_opportunity",
+  "q2c_ordered has more d365.salesorder rows than fact_d365_salesorder",
+  "q2c_ordered has more sfdc.Order rows than fact_sfdc_order",
+  "q2c_ordered has more m3.OOHEAD rows than fact_m3_oohead",
+  "q2c_ordered has more ebs.OE_ORDER_HEADERS_ALL rows than fact_ebs_oe_order_headers_all",
+  "q2c_invoiced has more d365.invoice rows than fact_d365_invoice",
+  "a period is more than one row of q2c_period"
+ ],
+ "customer_360": [
+  "gold.customer_360: one row per customer, system, table and currency; documents, open documents where the table has a status column that was read, and amount.",
+  "Sales and open orders: Dynamics 365 salesorder (amount d365.salesorder.totalamount; open not counted (its status column is not in the rows)); Salesforce Order (amount sfdc.Order.TotalAmount; open not counted); Infor M3 OOHEAD (amount m3.OOLINE.LNAM; open not counted); Oracle E-Business Suite OE_ORDER_HEADERS_ALL (amount ebs.OE_ORDER_LINES_ALL.ORDERED_QUANTITY * UNIT_SELLING_PRICE; open not counted).",
+  "Invoiced: Dynamics 365 invoice (amount d365.invoice.totalamount).",
+  "Cases and open cases: Dynamics 365 incident (count; open where statecode is 0); Salesforce Case (count; open not counted)."
+ ],
+ "gold_sql": {
+  "customer_360": "CREATE OR REPLACE TABLE `gold`.`customer_360` AS\nSELECT customer_key, source_system, source_table, concept, currency, COUNT(*) AS documents, SUM(open_) AS open_documents, SUM(amount_) AS amount, amount_from\nFROM (\nSELECT f.customer_key, 'd365' AS source_system, 'd365.salesorder' AS source_table, 'order' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, f.`totalamount` AS amount_, 'd365.salesorder.totalamount' AS amount_from FROM `gold`.`fact_d365_salesorder` AS f WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, 'd365' AS source_system, 'd365.incident' AS source_table, 'case' AS concept, CAST(NULL AS STRING) AS currency, CASE WHEN f.`statecode` IN (0) THEN 1 ELSE 0 END AS open_, CAST(NULL AS DECIMAL(38, 2)) AS amount_, '' AS amount_from FROM `gold`.`fact_d365_incident` AS f WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, 'd365' AS source_system, 'd365.invoice' AS source_table, 'invoice' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, f.`totalamount` AS amount_, 'd365.invoice.totalamount' AS amount_from FROM `gold`.`fact_d365_invoice` AS f WHERE f.customer_key IS NOT NULL AND NOT (f.`statecode` IN (3))\nUNION ALL\nSELECT f.customer_key, 'sfdc' AS source_system, 'sfdc.Order' AS source_table, 'order' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, f.`TotalAmount` AS amount_, 'sfdc.Order.TotalAmount' AS amount_from FROM `gold`.`fact_sfdc_order` AS f WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, 'sfdc' AS source_system, 'sfdc.Case' AS source_table, 'case' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, CAST(NULL AS DECIMAL(38, 2)) AS amount_, '' AS amount_from FROM `gold`.`fact_sfdc_case` AS f WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, 'm3' AS source_system, 'm3.OOHEAD' AS source_table, 'order' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, a.amount AS amount_, 'm3.OOLINE.LNAM' AS amount_from FROM `gold`.`fact_m3_oohead` AS f LEFT JOIN (SELECT l.`CONO` AS `k0`, l.`ORNO` AS `k1`, SUM(l.`LNAM`) AS amount FROM `gold`.`fact_m3_ooline` AS l GROUP BY l.`CONO`, l.`ORNO`) AS a ON a.`k0` = f.`CONO` AND a.`k1` = f.`ORNO` WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, 'ebs' AS source_system, 'ebs.OE_ORDER_HEADERS_ALL' AS source_table, 'order' AS concept, CAST(NULL AS STRING) AS currency, CAST(NULL AS BIGINT) AS open_, a.amount AS amount_, 'ebs.OE_ORDER_LINES_ALL.ORDERED_QUANTITY * UNIT_SELLING_PRICE' AS amount_from FROM `gold`.`fact_ebs_oe_order_headers_all` AS f LEFT JOIN (SELECT l.`HEADER_ID` AS `k0`, SUM(l.`ORDERED_QUANTITY` * l.`UNIT_SELLING_PRICE`) AS amount FROM `gold`.`fact_ebs_oe_order_lines_all` AS l GROUP BY l.`HEADER_ID`) AS a ON a.`k0` = f.`HEADER_ID` WHERE f.customer_key IS NOT NULL\n) AS x\nGROUP BY customer_key, source_system, source_table, concept, currency, amount_from",
+  "q2c_invoiced": "CREATE OR REPLACE TABLE `gold`.`q2c_invoiced` AS\nSELECT f.customer_key, substr(replace(CAST(f.`createdon` AS STRING), '-', ''), 1, 6) AS period, 'd365' AS source_system, 'd365.invoice' AS source_table, CAST(f.`invoiceid` AS STRING) AS document_key, CAST(NULL AS STRING) AS currency, f.`totalamount` AS amount, CAST(NULL AS STRING) AS row_link, CAST(NULL AS BIGINT) AS pairs FROM `gold`.`fact_d365_invoice` AS f WHERE f.customer_key IS NOT NULL AND NOT (f.`statecode` IN (3))",
+  "q2c_ordered": "CREATE OR REPLACE TABLE `gold`.`q2c_ordered` AS\nSELECT f.customer_key, substr(replace(CAST(f.`datefulfilled` AS STRING), '-', ''), 1, 6) AS period, 'd365' AS source_system, 'd365.salesorder' AS source_table, CAST(f.`salesorderid` AS STRING) AS document_key, CAST(NULL AS STRING) AS currency, f.`totalamount` AS amount, CAST(NULL AS STRING) AS row_link, CAST(NULL AS BIGINT) AS pairs FROM `gold`.`fact_d365_salesorder` AS f WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, substr(replace(CAST(f.`EffectiveDate` AS STRING), '-', ''), 1, 6) AS period, 'sfdc' AS source_system, 'sfdc.Order' AS source_table, CAST(f.`Id` AS STRING) AS document_key, CAST(NULL AS STRING) AS currency, f.`TotalAmount` AS amount, r.row_link, r.pairs FROM `gold`.`fact_sfdc_order` AS f LEFT JOIN (SELECT k, MIN(via) AS row_link, COUNT(*) AS pairs FROM (SELECT from_key AS k, 'link_sfdc_order_m3_order' AS via FROM `gold`.`link_sfdc_order_m3_order`) AS u GROUP BY k) AS r ON r.k = CAST(f.`Id` AS STRING) WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, substr(replace(CAST(f.`ORDT` AS STRING), '-', ''), 1, 6) AS period, 'm3' AS source_system, 'm3.OOHEAD' AS source_table, concat(CAST(f.`CONO` AS STRING), char(31), CAST(f.`ORNO` AS STRING)) AS document_key, CAST(NULL AS STRING) AS currency, a.amount AS amount, r.row_link, r.pairs FROM `gold`.`fact_m3_oohead` AS f LEFT JOIN (SELECT l.`CONO` AS `k0`, l.`ORNO` AS `k1`, SUM(l.`LNAM`) AS amount FROM `gold`.`fact_m3_ooline` AS l GROUP BY l.`CONO`, l.`ORNO`) AS a ON a.`k0` = f.`CONO` AND a.`k1` = f.`ORNO` LEFT JOIN (SELECT k, MIN(via) AS row_link, COUNT(*) AS pairs FROM (SELECT to_key AS k, 'link_sfdc_order_m3_order' AS via FROM `gold`.`link_sfdc_order_m3_order`) AS u GROUP BY k) AS r ON r.k = concat(CAST(f.`CONO` AS STRING), char(31), CAST(f.`ORNO` AS STRING)) WHERE f.customer_key IS NOT NULL\nUNION ALL\nSELECT f.customer_key, substr(replace(CAST(f.`ORDERED_DATE` AS STRING), '-', ''), 1, 6) AS period, 'ebs' AS source_system, 'ebs.OE_ORDER_HEADERS_ALL' AS source_table, CAST(f.`HEADER_ID` AS STRING) AS document_key, CAST(NULL AS STRING) AS currency, a.amount AS amount, CAST(NULL AS STRING) AS row_link, CAST(NULL AS BIGINT) AS pairs FROM `gold`.`fact_ebs_oe_order_headers_all` AS f LEFT JOIN (SELECT l.`HEADER_ID` AS `k0`, SUM(l.`ORDERED_QUANTITY` * l.`UNIT_SELLING_PRICE`) AS amount FROM `gold`.`fact_ebs_oe_order_lines_all` AS l GROUP BY l.`HEADER_ID`) AS a ON a.`k0` = f.`HEADER_ID` WHERE f.customer_key IS NOT NULL",
+  "q2c_period": "CREATE OR REPLACE TABLE `gold`.`q2c_period` AS\nSELECT DISTINCT period FROM (SELECT period FROM `gold`.`q2c_won` WHERE period IS NOT NULL UNION SELECT period FROM `gold`.`q2c_ordered` WHERE period IS NOT NULL UNION SELECT period FROM `gold`.`q2c_invoiced` WHERE period IS NOT NULL) AS p",
+  "q2c_won": "CREATE OR REPLACE TABLE `gold`.`q2c_won` AS\nSELECT f.customer_key, substr(replace(CAST(f.`CloseDate` AS STRING), '-', ''), 1, 6) AS period, 'sfdc' AS source_system, 'sfdc.Opportunity' AS source_table, CAST(f.`Id` AS STRING) AS document_key, CAST(NULL AS STRING) AS currency, f.`Amount` AS amount FROM `gold`.`fact_sfdc_opportunity` AS f WHERE f.customer_key IS NOT NULL AND f.`StageName` IN ('Closed Won')"
+ },
+ "line": "Data products across systems: Customer 360 (customer_360) and Quote to cash (q2c_won, q2c_ordered, q2c_invoiced, q2c_period) in gold, from the re-keyed tables only. No measure adds across systems: a CRM order and the ERP order made from it are one sale held twice, and the systems' currencies differ. Each measure is one system's table; compare them side by side.",
+ "not_added": [
+  "Sales and open orders: Dynamics 365 salesorder, Salesforce Order, Infor M3 OOHEAD and Oracle E-Business Suite OE_ORDER_HEADERS_ALL are separate measures, never one total",
+  "Invoiced: Dynamics 365 invoice only",
+  "Cases and open cases: Dynamics 365 incident and Salesforce Case are separate measures, never one total",
+  "Won: Salesforce Opportunity only"
+ ],
+ "quote_to_cash": [
+  "gold.q2c_won: Salesforce Opportunity where StageName is Closed Won, period from CloseDate.",
+  "gold.q2c_ordered: Dynamics 365 salesorder, period from datefulfilled; Salesforce Order, period from EffectiveDate; Infor M3 OOHEAD, period from ORDT; Oracle E-Business Suite OE_ORDER_HEADERS_ALL, period from ORDERED_DATE.",
+  "gold.q2c_invoiced: Dynamics 365 invoice, period from createdon.",
+  "Shared dimensions: gold.dim_customer and gold.q2c_period (year and month)."
+ ],
+ "row_links": [
+  "Row link (this Salesforce order became this Infor M3 order): gold.link_sfdc_order_m3_order, sfdc.Order -> m3.OOHEAD, accepted in Decide; at Check 15 of 15 filled sfdc.Order rows found exactly one m3.OOHEAD."
+ ],
+ "rule": "No measure adds across systems: a CRM order and the ERP order made from it are one sale held twice, and the systems' currencies differ. Each measure is one system's table; compare them side by side.",
+ "same_customer_and_period": [
+  "won -> ordered: same customer and period: the two stages are compared by customer_key and month only, which is not evidence that one became the other.",
+  "ordered -> invoiced: same customer and period: the two stages are compared by customer_key and month only, which is not evidence that one became the other."
+ ]
+}
