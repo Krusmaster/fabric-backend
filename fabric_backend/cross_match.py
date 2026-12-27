@@ -119,9 +119,10 @@ IDENTIFIERS = {                     # combine.IDENTIFIERS plus the systems' own 
 
 def identifiers() -> dict[str, tuple[str, ...]]:
     """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS); CARD2: with
-    KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS)."""
-    from . import id_checks, source_cards2
-    return source_cards2.identifiers({**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS)
+    KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS); E2E1: with
+    KRUSGRAPH_CARD_MASTERS on, Business Central's own VAT column (card_masters.identifiers)."""
+    from . import card_masters, id_checks, source_cards2
+    return card_masters.identifiers(source_cards2.identifiers({**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS))
 
 
 def identifier_of(column: str) -> str | None:
@@ -206,6 +207,10 @@ def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
                          **({"declared": [cols[c.lower()] for c in m["declared"] if c.lower() in cols]}
                             if m.get("declared") else {}),      # SVC1: a key the customer fills in (Zendesk external_id)
                          **({"concept": concept} if concept != "customer" else {})}
+            if concept != "customer" and not m["name_column"]:      # E2E1: compared by no name, but the shared row needs one to read
+                said = next((cols[n] for n in ("name", "description") if n in cols), None)
+                if said:
+                    out[part]["label"] = ("t", said, t.name)
             break
     from .multi_schema import parts
     rank = {x.lower(): i for i, x in enumerate(parts(s.schema))}
@@ -493,6 +498,8 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, conce
     """{sides, candidates (each with counts and its offer, or not_counted with the reason), queries}. Never raises: a
     statement that fails leaves its candidate not counted, said. XL1: `concept` as in sides."""
     sd = sides(s, concept)
+    from .peppol import own_company
+    sd, left_out = own_company(s, sd, execute, d)        # E2E1: Peppol's own side of the invoices, only with KRUSGRAPH_PEPPOL
     cands = candidates(s, sd, concept)
     out, queries = [], 0
     for i, c in enumerate(cands):
@@ -509,7 +516,8 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, conce
         out.append({**c, "counts": judge(c, k)})
     out = _one_way(out)
     res = {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
-           "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
+           "wording": WORDING, **({"concept": concept} if concept != "customer" else {}),
+           **({"left_out": left_out} if left_out else {})}
     from . import reference as _ref
     return _ref.attach(res, s, execute, d) if _ref.on() else res     # REG1: a register as a reference (evidence only)
 
@@ -589,7 +597,7 @@ def line(c: dict) -> str:
     fr, to = c["from"], c["to"]
     pct = round(100 * k["share"])
     head = (f"{k['a_found']} of {k['a_filled']} {system_name(fr)} {noun(c, True)} found in {system_name(to)}"
-            if c["rule"] != "M1" or k["share_ab"] >= k["share_ba"] else
+            if c["rule"] in ("M0", "M2") or k["share_ab"] >= k["share_ba"] else       # E2E1: the side the share is of
             f"{k['b_found']} of {k['b_filled']} {system_name(to)} {noun(c, True)} found in {system_name(fr)}")
     tail = {"accept": "Accept is offered.", "finding": "A finding, not a link.", "review": "For your review."}[k["offer"]]
     how = ("by GTIN" if c.get("identifier") == "GTIN" else _payment(c.get("identifier"), 2)
@@ -646,7 +654,8 @@ def summary(result: dict) -> dict:
     systems = len(result["sides"])
     return {"systems": systems, "counted": len(cs), "not_counted": len(result["candidates"]) - len(cs), **offers,
             "line": (f"{systems} systems with {noun(result, True)}. {offers['accept']} {_pl('link', offers['accept'])} to accept, "
-                     f"{offers['finding']} {_pl('finding', offers['finding'])}, {offers['review']} for review.")}
+                     f"{offers['finding']} {_pl('finding', offers['finding'])}, {offers['review']} for review."
+                     + "".join(" " + x for x in result.get("left_out") or []))}
 
 
 # ------------------------------------------------------------------------------------------------ decisions
@@ -772,7 +781,7 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
     for x in order:
         side = sd[x]
         frm = f"{d.table('+', side['table'])} AS t"
-        nm = side["name"]
+        nm = side["name"] or side.get("label")
         if side.get("parent") and nm and nm[0] == "u":
             p = side["parent"]
             frm += f" LEFT JOIN {d.table('+', p['table'])} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
