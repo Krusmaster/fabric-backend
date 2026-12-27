@@ -25,7 +25,7 @@ An answer is cut by fixed rules: a list keeps its first 2 items, a nested object
 }
 ```
 
-Also in the answer: `flow`, `sample`, `stage`, `who`, `path`, `found`, `actions`, `map`, `done_line`, `honest`, `honest_short`, `honest_open`, `after`, `seq`.
+Also in the answer: `flow`, `sample`, `stage`, `who`, `path`, `found`, `actions`, `map`, `skipped`, `done_line`, `honest`, `honest_short`, `honest_open`, `after`, `seq`.
 
 **`list_tables`**
 
