@@ -97,8 +97,9 @@ def card_concept_masters(concept: str) -> tuple[dict, ...]:
                 continue
             words = sorted({w for a in card["aliases"] for w in _words(a) if len(w) >= 2} | {cid.split("_")[0]})
             out.append({"system": card["system"], "name": card["system"], "words": tuple(words), "table": o["id"],
-                        "key": tuple(o["key"]), "number": o["key"][-1], "name_column": None, "domain": (),
-                        "card": cid, "number_is_row_id": o["key"] == ["hs_object_id"]})
+                        "key": tuple(o["key"]), "number": o.get("number") or o["key"][-1], "name_column": None, "domain": (),
+                        "card": cid, "number_is_row_id": o["key"] == ["hs_object_id"],
+                        **({"require": tuple(o["require_columns"])} if o.get("require_columns") else {})})   # CARD2
             break
     return tuple(out)
 

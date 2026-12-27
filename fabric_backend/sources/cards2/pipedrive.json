@@ -1,0 +1,33 @@
+{
+  "card": "pipedrive",
+  "system": "Pipedrive",
+  "aliases": ["pipedrive"],
+  "category": "CRM",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "objects": [
+    {"id": "organizations", "what": "organisations (the customer)", "covers": ["customer"], "key": ["id"], "change_columns": ["update_time"], "personal_columns": ["owner_name", "address", "address_street_number", "address_route", "address_postal_code", "address_formatted_address"], "fact": "pd_org"},
+    {"id": "deals", "what": "deals (open, won and lost)", "covers": ["opportunity"], "key": ["id"], "change_columns": ["update_time"], "fact": "pd_deal"},
+    {"id": "persons", "what": "people", "covers": [], "personal_object": true, "fact": "pd_deal"}
+  ],
+  "links": [
+    {"from": "deals", "to": "organizations", "how": "deals.org_id is the organisation's id", "fact": "pd_deal"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Pipedrive's REST API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "traps": [
+    {"what": "a deal's value is in the deal's own currency; a sum across deals needs one currency", "fact": "pd_deal"},
+    {"what": "open, won and lost deals are told apart by status; a sum of value without it mixes them", "fact": "pd_deal"}
+  ],
+  "questions": [
+    {"ask": "Which organisation field holds the organisation number? Pipedrive's organisation has no standard field for it; a custom field has its own key.", "when_matching": true},
+    {"ask": "How is API access to your Pipedrive given (token, limits)? Not read in this round.", "always": true}
+  ],
+  "match": {"table": "organizations", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": "name", "identifier_columns": [], "domain_columns": [], "require_columns": ["owner_id", "people_count", "open_deals_count", "update_time"], "fact": "pd_org"},
+  "facts": {
+    "no_connector": {"says": "Pipedrive is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "pd_org": {"says": "OrganizationItem: id, name, owner_id, owner_name, update_time, people_count, open_deals_count, cc_email, address, address_street_number, address_route, address_postal_code, address_formatted_address and other address parts; no organisation number or web site field. Read on 27 December 2026 in the vendor's own API client (generated from its API description)", "url": "https://github.com/pipedrive/client-php/blob/master/docs/versions/v1/Model/OrganizationItem.md", "read": "vendor_file", "unverified": false},
+    "pd_deal": {"says": "a deal: id, title, value, currency, status, org_id (the organisation's id), person_id, update_time, won_time. Read on 27 December 2026 in the vendor's own API client", "url": "https://github.com/pipedrive/client-php/blob/master/docs/versions/v1/Model/BaseDeal.md", "read": "vendor_file", "unverified": false}
+  }
+}

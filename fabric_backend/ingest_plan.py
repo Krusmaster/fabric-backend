@@ -98,8 +98,13 @@ def _all() -> tuple[dict, dict]:
 
 
 def cards() -> dict[str, dict]:
-    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache."""
-    return json.loads(json.dumps(_all()[0]))
+    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. CARD2: with KRUSGRAPH_SOURCE_CARDS2
+    on, the cards in sources/cards2/ as well (source_cards2.py); with it off exactly the cards in sources/."""
+    from . import source_cards2
+    extra = source_cards2.cards()
+    if not extra:
+        return json.loads(json.dumps(_all()[0]))
+    return dict(sorted({**json.loads(json.dumps(_all()[0])), **extra}.items()))
 
 
 def routes() -> dict:
@@ -115,9 +120,9 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general"):
+            if f.get("read") not in ("learn", "repo", "search_summary", "general") + _extra_reads(c):
                 out.append(f"{cid}: fact {fid} has no read")
-            if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
+            if f.get("read") in ("search_summary", "general", "third_party_file") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
             if f.get("read") == "learn" and "learn.microsoft.com" not in str(f.get("url") or ""):
                 out.append(f"{cid}: fact {fid} is read on Learn and has no Learn link")
@@ -149,6 +154,12 @@ def problems() -> list[str]:
                 if o["pack_table"] not in sap_pack.load(c["pack"])["tables"]:
                     out.append(f"{cid}: {o['pack_table']} is not in the {c['pack']} pack")
     return out
+
+
+def _extra_reads(c: dict) -> tuple[str, ...]:
+    """CARD2: a card of sources/cards2/ may also be read in the vendor's own file or a third party's copy of it."""
+    from .source_cards2 import READS
+    return READS if str(c.get("card_path") or "").startswith("sources/cards2/") else ()
 
 
 # ------------------------------------------------------------------ reading the need ------------------------------
@@ -473,7 +484,7 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     for part in ("credentials", "limits", "traps"):
         refs |= {x.get("fact") for x in c.get(part) or []}
     facts = _facts(c, refs)
-    s = {"card": f"sources/{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
+    s = {"card": c.get("card_path") or f"sources/{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
          "pack": c.get("pack"), "objects": got["objects"], "left_out": got["left_out"], "links": got["links"],
          "route": r,
          "credentials": [{**{k: x[k] for k in ("what", "who", "where")}, "to_krusgraph": "never",

@@ -1,0 +1,29 @@
+{
+  "card": "visma_net",
+  "system": "Visma.net ERP",
+  "aliases": ["visma.net", "visma net", "visma.net erp"],
+  "category": "ERP",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "objects": [
+    {"id": "customer", "what": "customers", "covers": ["customer"], "key": ["number"], "change_columns": ["lastModifiedDateTime"], "personal_columns": ["mainContact", "invoiceContact", "deliveryContact", "mainAddress", "invoiceAddress", "deliveryAddress"], "personal_rules": {"mainContact": "P1", "invoiceContact": "P1", "deliveryContact": "P1"}, "fact": "vn_customer"},
+    {"id": "inventory", "what": "items (products)", "covers": ["product"], "key": ["inventoryNumber"], "number": "inventoryNumber", "change_columns": ["lastModifiedDateTime"], "require_columns": ["inventoryId", "description"], "fact": "vn_inventory"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Visma.net's REST API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "traps": [
+    {"what": "corporateId and vatRegistrationId are the default location's; a customer with several locations can hold others there", "fact": "vn_customer"},
+    {"what": "on a supplier, corporateId is described as a national insurance number: for a sole trader it is a person's identity number. Suppliers are not read in this round", "fact": "vn_supplier"}
+  ],
+  "questions": [
+    {"ask": "How is API access to your Visma.net given (the app, its scopes, limits)? Not read in this round.", "always": true}
+  ],
+  "match": {"table": "customer", "key": ["number"], "number": "number", "name_column": "name", "identifier_columns": ["corporateId", "vatRegistrationId", "gln"], "domain_columns": [], "require_columns": ["internalId"], "fact": "vn_customer"},
+  "facts": {
+    "no_connector": {"says": "Visma.net is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "vn_customer": {"says": "Visma Net API 9.66.02.1023, /controller/api/v1/customer, CustomerDto: number (\"Customer ID\"), internalId, name, corporateId (\"the customers company ID, associated with the location\"), vatRegistrationId (\"taxpayer ID associated with the location\"), gln, lastModifiedDateTime, mainContact, invoiceContact, deliveryContact, mainAddress, invoiceAddress, deliveryAddress. Read on 27 December 2026 in a third party's copy of the vendor's Swagger (APIs.guru); the vendor's own address was not reachable from this session", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true},
+    "vn_inventory": {"says": "InventoryDto, /controller/api/v1/inventory: inventoryNumber (\"Item Id\", the unique alphanumeric identifier of the stock item), inventoryId (internal, not shown), description, lastModifiedDateTime. Same copy as above", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true},
+    "vn_supplier": {"says": "SupplierDto, /controller/api/v1/supplier: number (\"Supplier ID\"), corporateId (\"National insurance no.\"), vatRegistrationId. Same copy as above", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true}
+  }
+}

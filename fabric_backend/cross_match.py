@@ -118,9 +118,10 @@ IDENTIFIERS = {                     # combine.IDENTIFIERS plus the systems' own 
 
 
 def identifiers() -> dict[str, tuple[str, ...]]:
-    """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS)."""
-    from . import id_checks
-    return {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS
+    """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS); CARD2: with
+    KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS)."""
+    from . import id_checks, source_cards2
+    return source_cards2.identifiers({**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS)
 
 
 def identifier_of(column: str) -> str | None:
