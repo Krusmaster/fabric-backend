@@ -691,6 +691,11 @@ are next to it, and the tests read them.
 | UTF-16 (`-u`) and sqlcmd's Go version 1.11.0 | the same lines |
 | Writes | none by the script: with the databases set READ_ONLY it gave the same lines. In a database that can be written, SQL Server had added its own statistics (29 on user tables in the four test databases) |
 
+The planted faults, the logins, the large tables, `-t 1`, UTF-16, the Go version, the changed schema, the wrong database and READ_ONLY were
+run with that exact text. The rows on memory, writers, held rows and ALTER TABLE, the large parts run from files of their own,
+and an earlier export were seen the same day with earlier texts of the script, whose counting SELECTs were the same but for
+the memory limit and the check for hidden rows.
+
 What was wrong before that run, and is corrected: a table with row-level security was said to hold in the 10 rows of 30 that the login
 was shown, and without VIEW DEFINITION nothing said that a policy was there; a missing table, a missing column or two collations gave
 sqlcmd's message and no line for the part; the file of a large part had no limit on waiting for a lock, and no line that says how to
