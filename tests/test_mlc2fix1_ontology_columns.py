@@ -11,8 +11,9 @@ customer shared across four systems.
 The MLC2 case broke it before this round: n226 (combined_keys) gives M3's composite keys one combined column each
 (CONO_ORNO_key, CONO_ORNO_PONR_key), which only the silver step writes, while MLC2 binds OOHEAD and OOLINE to the
 re-keyed gold tables, built from the source tables, which have no such column. The relationship on it was already left
-out; the key was not, so keyProperty named a column the gold table does not have. Synthetic data only; nothing is
-sent to Fabric."""
+out; the key was not, so keyProperty named a column the gold table does not have. Round M3KEY1 puts silver's combined
+columns into those gold tables (gold_keys.py), so the keys and the relationship are back and the rule still holds.
+Synthetic data only; nothing is sent to Fabric."""
 from __future__ import annotations
 
 import json
@@ -154,19 +155,20 @@ def test_the_mlc2_definition_names_only_columns_its_tables_have(mlc2, decide):
     if decide == "none":
         assert "tables/Customer.tmdl" not in o["parts"]
         return
-    # the M3 order tables are bound to gold, whose re-keyed tables carry CONO and ORNO but no combined key column
-    for e in ("M3OOHEAD", "M3OOLINE"):
+    # the M3 order tables are bound to gold; M3KEY1: the re-keyed tables carry silver's combined key columns, so the
+    # entity types are keyed on them and the line points at its header again (before M3KEY1: keyless, R6 left out)
+    for e, key in (("M3OOHEAD", "CONO_ORNO_key"), ("M3OOLINE", "CONO_ORNO_PONR_key")):
         assert "schemaName: gold" in o["parts"][f"tables/{e}.tmdl"]
-        assert "_key\n" not in o["parts"][f"tables/{e}.tmdl"].replace("customer_key\n", "")
-        assert "keyProperty" not in o["parts"][f"entities/{e}.tmdl"]          # composite CONO + ORNO: keyless, as ontology.py writes it
-    assert o["parts"]["entities/M3OOHEAD.tmdl"].startswith("/// m3_OOHEAD: key CONO+ORNO by rule")
+        assert f"\tcolumn {key}\n" in o["parts"][f"tables/{e}.tmdl"]
+        assert f"\tkeyProperty: {key}\n" in o["parts"][f"entities/{e}.tmdl"]
+    assert o["parts"]["entities/M3OOHEAD.tmdl"].startswith("/// m3_OOHEAD: key CONO_ORNO_key by rule K6")
     assert "fromColumn: M3OOHEAD.customer_key\n\ttoColumn: Customer.customer_key" in o["parts"]["relationships.tmdl"]
+    assert "fromColumn: M3OOLINE.CONO_ORNO_key\n\ttoColumn: M3OOHEAD.CONO_ORNO_key" in o["parts"]["relationships.tmdl"]
     # the M3 customer record still reads silver, where its combined key column is
     assert "keyProperty: CONO_CUNO_key" in o["parts"]["entities/M3OCUSMA.tmdl"]
     s = o["summary"]
     assert s["entity_types"] == o["parts"]["model.tmdl"].count("ref entity ")
-    assert s["with_key"] == s["entity_types"] - 2
+    assert s["with_key"] == s["entity_types"]                                 # M3KEY1: before, entity_types - 2
     assert s["relationship_types"] == o["parts"].get("relationships.tmdl", "").count("relationship ")
     said = "\n".join(s["notes"])
-    assert "M3OOHEAD: bound to gold.fact_m3_oohead" in said and "M3OOLINE: bound to gold.fact_m3_ooline" in said
-    assert "m3_OOLINE.CONO_ORNO_key -> m3_OOHEAD.CONO_ORNO_key" in said
+    assert "bound to gold.fact_m3_oo" not in said and "Not related: m3_OOLINE" not in said   # nothing changed by gold

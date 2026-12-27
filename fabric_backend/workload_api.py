@@ -1341,14 +1341,16 @@ def _snapshot_schema(rv: dict):
 GOLD_STEPS = ("gold_views", "pipeline")
 
 
-def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold") -> dict | None:
+def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold", combined: dict | None = None) -> dict | None:
     """MLC: the build's word on the shared customer, from the review file's accepted matches only; None for a review
     without matches. MLC2: what Create builds of it with the outputs chosen: the gold notebook (gold views or the
-    pipeline) builds the shared gold; the model and the ontology read it. Without a gold step it is not built."""
+    pipeline) builds the shared gold; the model and the ontology read it. Without a gold step it is not built. M3KEY1:
+    `combined` (what server.shared_customer_spec put in SHARED_CUSTOMER) gives the re-keyed order tables' SQL the
+    combined key columns the gold notebook adds; None: as before."""
     from . import cross_match as X
     if not rv.get("matches"):
         return None
-    out = X.dry_run(rv["matches"], _snapshot_schema(rv), gold)
+    out = X.dry_run(rv["matches"], _snapshot_schema(rv), gold, combined=combined)
     if out.get("shared"):
         kinds = set(chosen or {})
         if kinds & set(GOLD_STEPS):
@@ -4284,7 +4286,8 @@ def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
                               place)
         out["build_in"] = place
-        shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # MLC: the shared customer, from accepted matches only
+        shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold",   # MLC: the shared customer, from accepted matches only
+                                combined=(S.SHARED_CUSTOMER.get() or {}).get("combined"))   # M3KEY1
         if shared is not None:
             out["shared_customer"] = shared
         xl = links_dry_run(rv)                                     # MLD: the accepted links between schemas
