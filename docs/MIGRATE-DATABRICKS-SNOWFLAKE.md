@@ -282,6 +282,8 @@ server registers two tools that run the same code as `plan_migration` (`fabric_b
 | `migration_compare` | the same `export`, `before` (the result of `source_sql`, CSV `metric,value`), and `workspace`, `source`, `schema` where the tables landed | the same counts on the Fabric side, read with the signed-in user's own token over the read route `validate_plan` uses, next to `before`: `verdict`, `differences`, per table and link; `fabric_checks` with validate_plan's checks of the declared keys and links. Only counts and sums |
 
 Limits: the export's files together up to 2 MiB, `before` up to 512 KiB; larger is refused unread (kind `bad_input`).
+One call reads at most 3,000 tables and views and 5,000 columns of one table (kind `bad_input` over that; choose fewer
+tables). A view definition with more than 1,000 `::` casts on a parenthesis is left for a person.
 An export the reader cannot read (no `tables.csv`, no `columns.csv`, two schemas without `source_schema`) is refused
 with the reason (kind `bad_input`); a Fabric schema with none of the export's tables answers kind `table_not_found`;
 Fabric's own refusals keep their kinds (`no_access`, `not_found`, `sign_in`, `rate_limited`, ...).
