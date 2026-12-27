@@ -253,7 +253,7 @@ def report(plan, validation: dict | None = None, decisions: list[dict] | None = 
 
 
 def _cell(x) -> str:
-    return str(x).replace("|", "\\|").replace("\n", " ")
+    return str(x).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def checklist_markdown(rows: list[dict]) -> list[str]:

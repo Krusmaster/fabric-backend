@@ -51,7 +51,7 @@ from .codegen import one_line as _one_line
 from .infer import Plan, PlanInputError
 from .prefixed_names import in_schema
 
-_SAFE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_SAFE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _y(s: str) -> str:

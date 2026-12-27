@@ -511,7 +511,7 @@ def safe(fn):
     """Decorator for MCP tools: exceptions become the JSON answer; the signature stays intact for the schema.
     n226: the call runs under one time budget (budget.py; not a creating call), and an answer made from a plan gets
     `coverage` (coverage.py), both here so that every tool has them."""
-    from . import budget, coverage
+    from . import budget, coverage, refused_names
     try:
         sig = inspect.signature(fn)
     except (TypeError, ValueError):
@@ -521,15 +521,19 @@ def safe(fn):
     def wrapper(*args, **kwargs):
         token = SCHEMA_USED.set(None)
         noted = coverage.begin()
+        names = refused_names.begin()                                      # HARDEN1: names a read of this call left out
         try:
             with budget.call(bounded=_bounded_call(fn, sig, args, kwargs)):
-                return _surge(coverage.with_coverage(with_schema_used(fn(*args, **kwargs)), fn.__name__))
+                return _surge(coverage.with_coverage(refused_names.with_left_out(with_schema_used(fn(*args, **kwargs))), fn.__name__))
         except Exception as exc:  # noqa: BLE001 — every failure gets the same treatment: explained, never leaked
             answer = explain(exc, where_from(fn, args, kwargs))
+            if refused_names.noted():
+                answer["names_left_out"] = refused_names.noted()
             if os.environ.get("KRUSGRAPH_DEBUG_ERRORS"):
                 answer["debug"] = f"{type(exc).__module__}.{type(exc).__name__}"
             return _surge(json.dumps(answer, indent=2))
         finally:
+            refused_names.end(names)
             coverage.end(noted)
             SCHEMA_USED.reset(token)
     return wrapper

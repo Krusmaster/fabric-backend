@@ -29,6 +29,8 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from .refused_names import check
+
 SEP = "~"
 
 
@@ -146,11 +148,15 @@ def own_count(schema) -> int:
     return sum(1 for t in schema for c in t.column_names if own_field(t.name, c))
 
 
-def safe_plan(plan):
+def safe_plan(plan, refuse: bool = True):
     """(plan', back): a copy of the plan whose columns carry their safe names everywhere (schema, keys, relationships,
     extended joins, ambiguous columns, pack amounts, checked keys), and back = {(table, safe name): original column},
     for an output that names Krusgraph's own columns and must still point at the source's (a semantic model's
-    sourceColumn). (plan, {}) when no column has a tilde: the plan itself, untouched."""
+    sourceColumn). (plan, {}) when no column has a tilde: the plan itself, untouched. The model and the ontology drafts
+    all start here, so a plan made by hand with a control character in a name is refused here (HARDEN1); refuse=False
+    for RDF/XML, whose writer escapes every name and drops the characters XML has no place for."""
+    if refuse:
+        check(plan)
     if not any(has_tilde(t.column_names) or has_tilde(c.name for c in t.columns) for t in plan.schema):
         return plan, {}
     import copy

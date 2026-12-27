@@ -58,7 +58,7 @@ Q = DATABRICKS.quote
 LAKEFLOW = "Lakeflow pipeline (Lakeflow Spark Declarative Pipelines, formerly Delta Live Tables)"
 NOTEBOOK_HEADER = "-- Databricks notebook source"
 CELL = "\n\n-- COMMAND ----------\n\n"
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}\Z")
 
 
 def _rule_text(rule: str | None) -> str:
@@ -359,7 +359,7 @@ def _yaml_comment(text: str) -> str:
     return _one_line(text).replace("$$", "$ $")
 
 
-_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _yaml_name(*parts: str) -> str:

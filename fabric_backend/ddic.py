@@ -115,7 +115,8 @@ TEXT_TABLES = ("DD04T", "DD07T", "DD07L")       # SR4: read by sap_terms.py; lik
 def _business(schema, dd: dict[str, str]):
     from .schema import Schema
     drop = set(dd.values()) | {t.name for t in schema if _name(t.name) in TEXT_TABLES}
-    return Schema(tables={n: t for n, t in schema.tables.items() if n not in drop}, schema=schema.schema, asked=schema.asked)
+    return Schema(tables={n: t for n, t in schema.tables.items() if n not in drop}, schema=schema.schema, asked=schema.asked,
+                  left_out=schema.left_out)
 
 
 def _s(v) -> str:

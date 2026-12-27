@@ -103,9 +103,10 @@ def condition_text(r: Relationship) -> str:
 
 
 def sql_for(plan: Plan, start: str, path: list[tuple[Relationship, bool]], top: int = 100, dialect: Dialect = TSQL,
-            leave_out: set[tuple[str, str]] | None = None) -> str:
+            leave_out: set[tuple[str, str]] | None = None, quiet: set[tuple[str, str]] = frozenset()) -> str:
     """SELECT … JOIN … along `path`: the start's key and the end's columns, without the (table, column) pairs in
-    `leave_out` (the end's key stands in when nothing else is left). A conditional link's condition is in its ON."""
+    `leave_out` (the end's key stands in when nothing else is left). A conditional link's condition is in its ON. A key
+    column in `quiet` (privacy.quiet_keys) is joined on and not output."""
     schema = plan.schema.schema
     qi = dialect.quote
     alias = {start: "t0"}
@@ -123,9 +124,10 @@ def sql_for(plan: Plan, start: str, path: list[tuple[Relationship, bool]], top: 
     end = tables[-1]
     start_key = plan.keys.get(start, ([plan.schema[start].column_names[0]], ""))[0]
     safe = lambda t, c: in_schema(plan.schema, t, c)            # noqa: E731  TB3: VBAK~VBELN is output as VBELN
-    select = [f"t0.{qi(c)} AS {qi(f'{start}_{safe(start, c)}')}" for c in start_key]
+    select = [f"t0.{qi(c)} AS {qi(f'{start}_{safe(start, c)}')}" for c in start_key if (start, c) not in quiet]
     leave_out = leave_out or set()
-    end_cols = [c for c in plan.schema[end].column_names if (end, c) not in leave_out] or plan.keys.get(end, ([], ""))[0]
+    end_cols = [c for c in plan.schema[end].column_names if (end, c) not in leave_out] or (
+        [c for c in plan.keys.get(end, ([], ""))[0] if (end, c) not in quiet])
     select += [f"{alias[end]}.{qi(c)}" + (f" AS {qi(safe(end, c))}" if safe(end, c) != c else "") for c in end_cols]
     return dialect.select(", ".join(select), f"\nFROM {dialect.table(schema, start)} AS t0\n" + "\n".join(joins), top)
 

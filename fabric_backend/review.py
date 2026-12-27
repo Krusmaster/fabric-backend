@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from .infer import Plan
 from .drift import plan_snapshot as _snapshot, snapshot_diff as _diff
 from . import counts as _counts
+from .refused_names import one_line
 
 FORMAT = "krusgraph-review"
 VERSION = 1
@@ -555,7 +556,7 @@ def markdown(review: dict) -> str:
     for it in review["items"]:
         c = it.get("check", {})
         check = c.get("status", "not_checked").replace("_", " ") + (f": {c['verdict']}" if c.get("verdict") else "")
-        lines.append(f"| {_what(it)} | {it['review']} | {(it.get('reason') or '').replace('|', '/')} | "
+        lines.append(f"| {_what(it)} | {it['review']} | {one_line(it.get('reason') or '').replace('|', '/')} | "
                      f"{check.replace('|', '/')} | {c.get('checked_at', '')} |")
     if review.get("findings"):                                        # SR5: one sentence, one number, two choices each
         lines += ["", "## Findings to decide", "",
@@ -563,7 +564,7 @@ def markdown(review: dict) -> str:
                   "here, the rows are as they should be.", "", "| Finding | Number | Source | Review | Reason |",
                   "| --- | --- | --- | --- | --- |"]
         lines += [f"| {x['sentence'].replace('|', '/')} | {x['number']} | {x['source']} | {x['review']} | "
-                  f"{(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
+                  f"{one_line(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
     if review.get("document_links"):                                  # APDL2: the links between documents, read-only
         from . import document_links as _DL
         lines += [""] + _DL.review_section(review["document_links"])

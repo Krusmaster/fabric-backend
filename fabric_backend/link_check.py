@@ -51,6 +51,10 @@ def links(schema, keys: dict, rels: list, ambiguous: list[dict], pack_tables: se
     types = {t.name: {c.name: type_class(c.data_type) for c in t.columns} for t in schema}
     single = {t: k[0] for t, (k, _) in keys.items() if len(k) == 1}
     key_words = {t: _words(_strip_prefix(k, prefixes.get(t, ""))) for t, k in single.items()}
+    by_words: dict = {}                                        # the key's words -> its tables: one look per suffix of a column's name
+    for b, kw in key_words.items():
+        if len(kw) >= 2:
+            by_words.setdefault(tuple(kw), []).append(b)
     spoken = {(r.source, c.lower()) for r in rels for c in r.source_cols} | {(a["table"], a["column"].lower()) for a in ambiguous}
     out = []
     for t in schema:
@@ -59,11 +63,14 @@ def links(schema, keys: dict, rels: list, ambiguous: list[dict], pack_tables: se
                 continue
             bare = _strip_prefix(c, prefixes[t.name])
             words = _words(bare)
-            fits = [(len(kw), b) for b, kw in key_words.items() if len(kw) >= 2 and len(words) > len(kw) and words[-len(kw):] == kw
-                    and types[t.name][c] == types[b][single[b]] and types[t.name][c]
-                    and not (t.name in pack_tables and b in pack_tables)
-                    and not (across and not multi_schema.same_part(schema.schema, t.name, b))]
-            best = [b for n, b in fits if n == max(fits)[0]]
+            fits = best = []
+            for i in range(1, len(words) - 1):                 # the longest key name first
+                near = [b for b in by_words.get(tuple(words[i:]), ()) if types[t.name][c] == types[b][single[b]] and types[t.name][c]
+                        and not (t.name in pack_tables and b in pack_tables)
+                        and not (across and not multi_schema.same_part(schema.schema, t.name, b))]
+                if near:
+                    fits = best = near
+                    break
             why = "a role before the name of the key {k}"
             if not fits and t.name in single and t.name not in pack_tables and types[t.name][c] == types[t.name][single[t.name]] and types[t.name][c]:
                 stem, suffix = _stem(bare)
