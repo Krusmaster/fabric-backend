@@ -98,7 +98,11 @@ def _all() -> tuple[dict, dict]:
 
 
 def cards() -> dict[str, dict]:
-    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache."""
+    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. REG1: with KRUSGRAPH_REGISTERS on,
+    the three register cards too (sources/registers/*.json; route I8, the customer loads the file)."""
+    from . import reference
+    if reference.on():
+        return dict(sorted({**json.loads(json.dumps(_all()[0])), **reference.cards()}.items()))
     return json.loads(json.dumps(_all()[0]))
 
 
@@ -115,7 +119,7 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general"):
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "source_file"):   # REG1: source_file
                 out.append(f"{cid}: fact {fid} has no read")
             if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
@@ -473,7 +477,7 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     for part in ("credentials", "limits", "traps"):
         refs |= {x.get("fact") for x in c.get(part) or []}
     facts = _facts(c, refs)
-    s = {"card": f"sources/{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
+    s = {"card": c.get("card_path") or f"sources/{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
          "pack": c.get("pack"), "objects": got["objects"], "left_out": got["left_out"], "links": got["links"],
          "route": r,
          "credentials": [{**{k: x[k] for k in ("what", "who", "where")}, "to_krusgraph": "never",

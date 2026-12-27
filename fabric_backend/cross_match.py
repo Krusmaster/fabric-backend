@@ -495,8 +495,10 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, conce
         k = {f: _int(row.get(f)) for f in FIELDS + (("a_bad", "b_bad") if c["norm"] in checked() else ())}
         out.append({**c, "counts": judge(c, k)})
     out = _one_way(out)
-    return {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
-            "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
+    res = {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
+           "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
+    from . import reference as _ref
+    return _ref.attach(res, s, execute, d) if _ref.on() else res     # REG1: a register as a reference (evidence only)
 
 
 def _one_way(out: list[dict]) -> list[dict]:
@@ -599,6 +601,7 @@ def evidence(c: dict) -> list[str]:
            f"{k['pairs']} {_pl('pair', k['pairs'])}: {k['one_to_one']} one-to-one, {k['many_to_one']} many-to-one, "
            f"{k['one_to_many']} one-to-many, {k['many_to_many']} many-to-many."]
     out += k["warnings"]
+    out += (c.get("reference") or {}).get("lines", [])                 # REG1: what a loaded register says (evidence only)
     if k["offer"] == "accept":
         out.append(f"Accept joins {k['joined']} {_pl('pair', k['joined'])}; nothing is joined until you accept.")
     elif k["offer"] == "finding":
