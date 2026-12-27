@@ -1,0 +1,42 @@
+{
+  "card": "cas_genesisworld",
+  "system": "CAS genesisWorld",
+  "aliases": ["cas genesisworld", "genesisworld", "genesis world"],
+  "category": "CRM",
+  "written": "2026-12-27, round SYSDOC1",
+  "switch": "KRUSGRAPH_CAS_GENESISWORLD",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_any": ["sql_on_premises", "sql_azure"], "what": "Mirroring for SQL Server, if the customer's CAS genesisWorld database is on SQL Server (not read: the system requirements were not opened)",
+     "first": [{"what": "the yes of whoever maintains the CRM (CAS Software or the company that runs it for you) to change data capture on its database", "who": "database administrator", "fact": "connect_design"},
+               {"what": "change data capture turned on, and an on-premises data gateway", "who": "database administrator", "fact": "sql_mirror"}],
+     "fact": "sql_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "requires_any": ["sql_on_premises", "sql_azure"], "what": "Copy job from the SQL Server database, through the gateway", "fact": "copy_sql"}
+  ],
+  "credentials": [
+    {"what": "a SQL sign-in that may read the CRM's tables", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "Fabric has no connector for CAS genesisWorld: the route is the database underneath or a file export", "fact": "no_connector"},
+    {"what": "no public table or API reference for CAS genesisWorld was read: the tables, keys and links come from the customer's own schema after landing", "fact": "gw_model"}
+  ],
+  "traps": [
+    {"what": "CAS genesisWorld checks for duplicate addresses when one is saved; addresses that a person kept apart can still be the same company, so a match across systems is counted on the rows, never assumed", "fact": "gw_dupcheck"}
+  ],
+  "questions": [
+    {"ask": "Which database does your CAS genesisWorld run on, and where: SQL Server on premises, in a virtual machine, or something else?", "unless": ["sql_on_premises", "sql_azure"]},
+    {"ask": "Which tables does the need read? This card has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true},
+    {"ask": "Which address field holds the organisation number or the VAT id, if any? This card names none.", "when_matching": true}
+  ],
+  "facts": {
+    "no_connector": {"says": "CAS genesisWorld is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "sql_mirror": {"says": "SQL Server 2016-2022 mirrors with change data capture through a gateway; SQL Server 2025 through Azure Arc", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sql-server", "read": "learn", "unverified": false},
+    "copy_sql": {"says": "Copy job has SQL Server as source and target", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: a vendor's database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false},
+    "gw_model": {"says": "CAS Software's help site lists system requirements and an installation guide with a database chapter; neither was opened in this round, and no public table or API reference was found", "url": "https://hilfe.cas.de/index_en.html", "read": "search_summary", "unverified": true},
+    "gw_dupcheck": {"says": "CAS genesisWorld's user help says a duplicate check runs each time an address is saved", "url": "https://hilfe.cas.de/index_en.html", "read": "search_summary", "unverified": true}
+  }
+}

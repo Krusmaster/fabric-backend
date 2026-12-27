@@ -772,6 +772,7 @@ def generate_ids(seed=30):
     return t, w
 """.strip("\n") + "\n"
 IDS = ("sap", "bc")
+FORTNOX_PAYMENTS = ("fortnox", "fortnox2")      # FNX2: asked for with payments=True (fortnox_payments.demo)
 
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
@@ -804,14 +805,20 @@ def _generate(seed: int, schemas, products: bool = False, ids: bool = False) -> 
     return t, w
 
 
-def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False,
-           ids: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
+def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False, ids: bool = False,
+           payments: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
     """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
     `schemas=FIVE` adds the fifth schema, fortnox (XSRC1); `schemas=SUPPLY` the schemas sap and bc and M3's CIDMAS
     (XL1); `products=True` the extended demo's cases and invoices (XDP1: d365.incident, d365.invoice, sfdc.Case);
     `schemas=SERVICE` the zendesk schema (SVC1: organizations, users, tickets); `schemas=IDS, ids=True` only the two
-    customer masters with identifiers and check digits (IDCHK1: sap.KNA1, bc.CUSTOMER)."""
-    t = _generate(seed, schemas, products, ids)[0]
+    customer masters with identifiers and check digits (IDCHK1: sap.KNA1, bc.CUSTOMER); `schemas=FORTNOX_PAYMENTS,
+    payments=True` the fortnox schema with its suppliers, invoices and payments and a second Fortnox company, fortnox2
+    (FNX2, fortnox_payments.demo)."""
+    t = _generate(seed, tuple(x for x in schemas if x != "fortnox2") if payments else schemas, products, ids)[0]
+    if payments:
+        from .fortnox_payments import demo
+        extra = demo(t["fortnox"]["customers"][2])[0]
+        t = {**t, "fortnox": {**t["fortnox"], **extra["fortnox"]}, "fortnox2": extra["fortnox2"]}
     return {k: t[k] for k in schemas}
 
 

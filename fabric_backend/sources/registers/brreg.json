@@ -1,0 +1,36 @@
+{
+  "card": "brreg",
+  "card_path": "sources/registers/brreg.json",
+  "system": "Enhetsregisteret (Brønnøysund Register Centre)",
+  "aliases": ["brreg", "enhetsregisteret", "bronnoysund", "brønnøysund", "brønnøysundregistrene"],
+  "category": "register",
+  "written": "2026-12-27, round REG1",
+  "pack": null,
+  "register": "brreg",
+  "attribution": "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Brønnøysundregistrene.",
+  "objects": [
+    {"id": "enheter", "what": "one row per entity (enhet) with a Norwegian organisation number: name, legal form, and whether it is bankrupt (konkurs) or being wound up (underAvvikling, underTvangsavviklingEllerTvangsopplosning)", "covers": ["customer"], "key": ["organisasjonsnummer"], "fact": "br_fields"}
+  ],
+  "routes": [
+    {"route": "file_export", "rule": "I8", "status": "listed", "what": "Download Enhetsregisteret's full file of entities (JSON or CSV, gzip) yourself, put it in a lakehouse's Files and load it as a table with the field names flattened (organisasjonsform.kode). Krusgraph downloads nothing and calls no register", "fact": "br_bulk"}
+  ],
+  "credentials": [
+    {"what": "none: no registration is needed for the open data", "who": "the customer", "where": "nowhere: no secret is made", "fact": "br_licence"}
+  ],
+  "limits": [
+    {"what": "NLOD asks for attribution: a view built on the file carries the line \"Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Brønnøysundregistrene.\"", "fact": "br_licence"},
+    {"what": "the CSV file's column names were not read; the field names are those of the JSON description", "fact": "br_bulk"}
+  ],
+  "traps": [
+    {"what": "a sole proprietorship (enkeltpersonforetak) is registered too: its name can be a person's name, so treat the name column as personal data", "fact": "br_fields"},
+    {"what": "only Norwegian numbers are in this register: a Swedish number is outside it, not missing from it", "fact": "br_fields"}
+  ],
+  "questions": [
+    {"ask": "Which file did you load (JSON or CSV), and on which day? The register's status is as of that file.", "always": true}
+  ],
+  "facts": {
+    "br_fields": {"says": "an entity (Enhet) has organisasjonsnummer (nine digits), navn, organisasjonsform (kode, beskrivelse), konkurs, underAvvikling and underTvangsavviklingEllerTvangsopplosning; sole proprietorships are among the entities (Brønnøysundregistrene's OpenAPI description of Enhetsregisteret on GitHub, change log to version 1.1.0 of 14 August 2018; newer fields are not in it)", "url": "https://github.com/brreg/openAPI/blob/master/specs/enhetsregisteret.yml", "read": "source_file", "unverified": false},
+    "br_bulk": {"says": "the full files are /enheter/lastned (JSON) and /enheter/lastned/csv (CSV), both gzip, and the CSV and the JSON do not carry the same columns (search engine summaries of data.brreg.no's documentation, which was not reachable)", "url": "https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/", "read": "search_summary", "unverified": true},
+    "br_licence": {"says": "the open data is under the Norwegian Licence for Open Government Data (NLOD), named in Brønnøysundregistrene's OpenAPI description; NLOD 2.0 section 5: attribute the licensor as the licensor specifies, else \"Contains data under the Norwegian licence for Open Government data (NLOD) distributed by [name of licensor]\" (the NLOD 2.0 text in SPDX's licence list on GitHub)", "url": "https://data.norge.no/nlod/en/2.0", "read": "source_file", "unverified": false}
+  }
+}

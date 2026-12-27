@@ -108,14 +108,21 @@ def _bank() -> bool:
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
     on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
-    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card. CARD2:
-    with KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py)."""
-    from . import service_desks, sie4, source_cards2
-    extra = {**service_desks.cards(), **sie4.cards(), **source_cards2.cards()}
+    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card.
+    PEPPOL1: with KRUSGRAPH_PEPPOL on, the Peppol card (sources/peppol/) too. SYSDOC1: a card that names a `switch` is
+    left out unless the operator turned that switch on (card_switches.py). REG1: with KRUSGRAPH_REGISTERS on, the
+    three register cards (sources/registers/*.json; route I8, the customer loads the file). FNX2: with
+    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py). CARD2: with
+    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py)."""
+    from . import peppol, reference, service_desks, sie4, source_cards2
+    from .card_switches import readable
+    from .fortnox_payments import extend
+    extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
+             **(reference.cards() if reference.on() else {}),   # PEPPOL1, REG1: only with their switches
+             **source_cards2.cards()}                         # CARD2: only with its switch
     base = _all(_bank())[0]
-    if not extra:
-        return json.loads(json.dumps(base))
-    return json.loads(json.dumps(dict(sorted({**base, **extra}.items()))))
+    every = base if not extra else dict(sorted({**base, **extra}.items()))
+    return extend(json.loads(json.dumps({k: v for k, v in every.items() if readable(v)})))
 
 
 def routes() -> dict:
@@ -128,10 +135,12 @@ def problems() -> list[str]:
     out = []
     rt = routes()
     rules = {r["rule"]: r for r in rt["rules"]}
+    from .fortnox_payments import roles as _more_roles
+    known_roles = ROLES + _more_roles()        # FNX2: `supplier`, only with KRUSGRAPH_FORTNOX_PAYMENTS on
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "document") + _extra_reads(c):   # BANK1: code read at a commit; SIE1: a published spec read in a copy
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "document", "spec", "source_file") + _extra_reads(c):   # BANK1: code read at a commit; SIE1: a published spec read in a copy; PEPPOL1 spec; REG1: source_file
                 out.append(f"{cid}: fact {fid} has no read")
             if f.get("read") in ("search_summary", "general", "third_party_file") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
@@ -156,7 +165,7 @@ def problems() -> list[str]:
                 if w not in HAS:
                     out.append(f"{cid}: {w} is not a word of HAS")
         for o in c.get("objects") or []:
-            if any(x not in ROLES for x in o.get("covers") or []):
+            if any(x not in known_roles for x in o.get("covers") or []):
                 out.append(f"{cid}: object {o['id']} covers an unknown role")
             if not o.get("pack_table") and not o.get("key") and not o.get("personal_object"):
                 out.append(f"{cid}: object {o['id']} has no key")
@@ -497,8 +506,8 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     for part in ("credentials", "limits", "traps"):
         refs |= {x.get("fact") for x in c.get(part) or []}
     facts = _facts(c, refs)
-    s = {"card": c.get("card_path") or f"sources/{'service/' if c.get('masters_from') == 'service_desks' else ''}{cid}.json",
-         "id": cid, "system": c["system"], "category": c["category"],
+    folder = {"service_desks": "service/", "peppol": "peppol/"}.get(c.get("masters_from"), "")   # SVC1, PEPPOL1
+    s = {"card": c.get("card_path") or f"sources/{folder}{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
          "pack": c.get("pack"), "objects": got["objects"], "left_out": got["left_out"], "links": got["links"],
          "route": r,
          "credentials": [{**{k: x[k] for k in ("what", "who", "where")}, "to_krusgraph": "never",
@@ -519,6 +528,9 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     if c.get("pack") == "bank_files":          # BANK1: the files are flattened by a notebook draft in the customer's Fabric
         from . import bank_files
         s["notebook_draft"] = bank_files.notebook_draft()
+    if c.get("masters_from") == "peppol":       # PEPPOL1: the files are flattened by a notebook draft in the customer's Fabric
+        from . import peppol
+        s["notebook_draft"] = peppol.notebook_draft()
     if c.get("pack") == "sie4":                # SIE1: the files are read into tables by a notebook draft in the customer's Fabric
         from . import sie4
         s["card"] = "sie_data/cards/sie4.json"
