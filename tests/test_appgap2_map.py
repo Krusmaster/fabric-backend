@@ -16,6 +16,10 @@ audit report, only while KRUSGRAPH_AUDIT is on); with the switches off the page 
 In Chromium (tests/appgap2_map_browser.js): at 1280 px light, 1440 px dark (split) and 390 px dark (Chat | Map), the
 first read held back while the skeleton is measured, then the sample's Check and the stages' words; axe-core on the map
 while it loads and after, nothing sideways, no request to the build endpoint. Screenshots: set APPGAP2_SHOTS.
+
+Round FLAKE1: the first read could race a second one (Map pressed, then the chat's read 300 ms after its last line), whose
+answer took the skeleton away before it was measured. studio.js now sends one read of the state at a time; a read asked
+for meanwhile runs once after it. The browser presses Map again while the first read is held and counts what is sent.
 """
 from __future__ import annotations
 
@@ -91,6 +95,7 @@ def test_the_skeleton_is_drawn_from_nothing_and_leaves_on_any_answer():
     assert "innerHTML" not in part and "fetch(" not in part
     body = js[js.index("  function read() {"):js.index("  // ---- VL6: the split view from 1100 px")]
     assert "if (!state) loading(true);" in body
+    assert "if (inflight) {" in body and body.index("if (inflight) {") < body.index("function readOnce() {")   # FLAKE1
     assert body.index("loading(false);") < body.index("if (!j.unchanged) draw(j);")
     assert "if (!skel.hidden) { loading(false); if (!state) when.textContent = ''; }" in body       # an error: gone too
     css = STUDIO_CSS.read_text(encoding="utf-8")
@@ -140,6 +145,14 @@ def test_browser_a_skeleton_stands_while_the_map_is_read(run):
     assert lo["busy"] == "true" and lo["when"] == "Reading the map\u2026"
     assert lo["blocks"] == 9 and lo["stagesBlocks"] == 7 and lo["blocksDrawn"] == 9     # drawn, not collapsed
     assert lo["skelHeight"] >= 300 and lo["skelText"] == "" and lo["stages"] == 0
+
+
+def test_browser_a_read_asked_for_while_the_first_is_on_its_way_waits_for_it(run):
+    # FLAKE1: Map pressed again (below 1100 px) or a step in the chat (from it) while the first read is held sends nothing
+    # beside it, so no other answer takes the skeleton away; the read runs once after the first.
+    assert run["besideHeld"] == 0
+    st = run["stillLoading"]
+    assert st["skel"] is True and st["busy"] == "true" and st["when"] == "Reading the map\u2026" and st["stages"] == 0
 
 
 def test_browser_the_skeleton_leaves_when_the_state_arrives_and_a_later_read_keeps_the_map(run):

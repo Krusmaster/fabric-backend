@@ -6,7 +6,11 @@
 // Lineage stages' words are read from the map.
 //
 // Usage: node appgap2_map_browser.js <origin> <width> <height> <scheme> <axe.min.js> [screenshot prefix]
-// Prints JSON {errors, split, loading: {...}, loaded: {...}, words: {...}, builds, violations, overflow}.
+// While it is held, Map is pressed again below 1100 px (and the chat's own read comes from 1100 px): nothing is sent
+// beside the held read and the skeleton still stands (FLAKE1).
+//
+// Prints JSON {errors, split, held, besideHeld, loading: {...}, stillLoading: {...}, loaded: {...}, words: {...}, builds,
+// violations, overflow}.
 const fs = require('fs');
 const { chromium } = require('playwright');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
@@ -22,11 +26,14 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   page.on('request', (r) => { if (r.url().endsWith('/app/api/build')) out.builds += 1; });
   let release = null;
   const released = new Promise((r) => { release = r; });
-  let heldOne = false;
+  let heldOne = false, holding = false;
+  out.besideHeld = 0;
   await page.route('**/app/api/studio', async (route) => {
     const body = route.request().postData() || '';
+    if (body.indexOf('"state"') >= 0 && holding) out.besideHeld += 1;   // FLAKE1: a read sent while the first is held
     if (!heldOne && body.indexOf('"state"') >= 0 && body.indexOf('since') < 0) {   // the first read of the map: held
       heldOne = true;
+      holding = true;
       out.held += 1;
       await released;
     }
@@ -72,6 +79,12 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     out.loading = await look();
     await axe('loading', false);
     await snap('loading');
+    // FLAKE1: a step in the chat (from 1100 px) or Map pressed again (below it) asks for a read while the first is held:
+    // it waits for that one instead of answering beside it and taking the skeleton away
+    if (!out.split) { await tab('Chat').click(); await tab('Map').click(); }
+    await page.waitForTimeout(400);                       // past the chat's 300 ms wait before its read
+    out.stillLoading = await look();
+    holding = false;
     release();
     await page.waitForFunction(() => document.querySelectorAll('#studio li.studio-stage').length === 7, null, { timeout: 20000 });
     out.loaded = await look();
