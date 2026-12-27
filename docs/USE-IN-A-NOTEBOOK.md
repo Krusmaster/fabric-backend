@@ -8,12 +8,13 @@ need an account with us, and no step on this page calls krusgraph.com.
 Another page, [NOTEBOOKS.md](NOTEBOOKS.md), is about the notebooks that Krusgraph *drafts*. This one is about a notebook
 *you* write.
 
-**What has been run.** On 27 December 2026 the package was installed with the line in step 2 on Python 3.12, and the code
-in steps 3 to 7 ran on a local Spark 4.1 with Delta Lake 4.2 and Python 3.13, on the synthetic shop. Step 8 ran against a
-local stand-in for the SQL analytics endpoint, and step 9 against invented answers from Fabric. A test takes the code
-from this page and runs it again on every change (`tests/test_nbdoc1_notebook_guide.py`, `tests/test_spark_notebooks.py`).
-**This page has not been run in a Fabric workspace yet**; the check to do there is in [LIVE-TEST.md](LIVE-TEST.md)
-(NBDOC1). What it says about Fabric was read on Microsoft Learn on 27 December 2026 and is linked where it is used.
+**What has been run.** On 27 December 2026 the first line in step 2 installed the package on Python 3.12 and 3.13, and was
+refused on 3.11. The code in steps 3 to 7 ran on a local Spark 4.1 with Delta Lake 4.2 and Python 3.13, on the synthetic
+shop. Step 8 ran against a local stand-in for the SQL analytics endpoint, and step 9 against invented answers from Fabric.
+A test takes the code from this page and runs it again on every change (`tests/test_nbdoc1_notebook_guide.py`,
+`tests/test_spark_notebooks.py`). **This page has not been run in a Fabric workspace yet**; the check to do there is in
+[LIVE-TEST.md](LIVE-TEST.md) (NBDOC1). What it says about Fabric was read on Microsoft Learn on 27 December 2026 and is
+linked where it is used.
 
 ## 1. Choose the notebook
 
