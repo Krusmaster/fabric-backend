@@ -184,12 +184,11 @@ def test_fieldmappings_list_technical_columns_too():
     assert fm == {"alpha_id": "alpha_id", "__SEQUENCE_NUMBER": "SEQUENCE_NUMBER"}
 
 
-@pytest.mark.xfail(strict=True, reason="TESTGAP3 finding: graphql.definition gives two source columns the same GraphQL "
-                   "field when their names differ only by a character GraphQL does not allow (`kund-nr` and `kund_nr`) "
-                   "or by a leading `__` (`__id` and `id`); the GraphQL specification requires the fields of a type to "
-                   "have unique names, and nothing in the definition or before it tells the two apart")
 @pytest.mark.parametrize("cols", [["alpha_id", "kund-nr", "kund_nr"], ["alpha_id", "__id", "id"]])
 def test_two_columns_never_share_one_graphql_field(cols):
     s = Schema({"alpha": table("alpha", cols)})
+    """TESTGAP3 finding, fixed in FINDFIX2: the GraphQL specification requires the fields of a type to have unique names,
+    and `kund-nr`/`kund_nr` or `__id`/`id` gave one field. The column whose own name is the field keeps it."""
     fm = objects(graphql.definition(Plan(s, keys={"alpha": (["alpha_id"], "K2")}), "A", "ws", "src"))["alpha"]["fieldMappings"]
     assert len(set(fm.values())) == len(fm), fm
+    assert fm[cols[2]] == cols[2] and fm[cols[1]] == cols[2] + "_2"

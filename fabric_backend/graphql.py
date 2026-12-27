@@ -41,9 +41,66 @@ def graphql_name(name: str) -> str:
     return n if not n[:1].isdigit() else f"_{n}"
 
 
+def _base_field(safe: str) -> str:
+    """A safe column name as a GraphQL name, without a leading `__` (GraphQL reserves that prefix)."""
+    return graphql_name(safe.lstrip("_"))
+
+
+def field_names(t) -> dict[str, str]:
+    """FINDFIX2: the GraphQL field of each column of a schema Table, unique within the table.
+
+    The field is the column's safe name (TB3: VBAK~VBELN -> VBELN) as a GraphQL name without a leading `__`. Two
+    columns can give the same name (`kund-nr` and `kund_nr`, `__id` and `id`), and the GraphQL specification requires
+    the fields of a type to have unique names. Then the column whose own name is that field keeps it (else the first
+    in column order), and each other one gets `<name>_2`, `<name>_3`, ... skipping names another column has. A table
+    without such a pair keeps every name as before."""
+    safe = table_safe(t)
+    base = {c.name: _base_field(safe.get(c.name, c.name)) for c in t.columns}
+    groups: dict[str, list[str]] = {}
+    for col, f in base.items():
+        groups.setdefault(f, []).append(col)
+    out = dict(base)
+    taken = set(base.values())
+    for f, cols in groups.items():
+        if len(cols) < 2:
+            continue
+        keeper = next((c for c in cols if c == f), cols[0])
+        n = 2
+        for col in cols:
+            if col == keeper:
+                continue
+            while f"{f}_{n}" in taken:
+                n += 1
+            out[col] = f"{f}_{n}"
+            taken.add(out[col])
+    return out
+
+
+def renamed_fields(t) -> list[dict]:
+    """FINDFIX2: the columns of a table whose GraphQL field is not their usual name because another column has it:
+    [{table, column, field, shared_with}], in column order; empty for a table without such a pair."""
+    names = field_names(t)
+    safe = table_safe(t)
+    out = []
+    for c in t.columns:
+        usual = _base_field(safe.get(c.name, c.name))
+        if names[c.name] != usual:
+            others = [o.name for o in t.columns if o.name != c.name and names[o.name] == usual]
+            other = others[0] if others else None
+            out.append({"table": t.name, "column": c.name, "field": names[c.name], "usual_field": usual,
+                        "shared_with": other,
+                        "words": f"{t.name}.{c.name} is the GraphQL field {names[c.name]}, because "
+                                 f"{t.name}.{other} has the field {usual} and the fields of a type need unique names"})
+    return out
+
+
 def field(schema, table: str, column: str) -> str:
-    """The GraphQL field of a source column: its safe name (TB3: VBAK~VBELN -> VBELN), without a leading `__`."""
-    return graphql_name(in_schema(schema, table, column).lstrip("_"))
+    """The GraphQL field of a source column: its safe name (TB3: VBAK~VBELN -> VBELN), without a leading `__`, and
+    unique within its table (FINDFIX2, field_names)."""
+    t = schema.tables.get(table) if hasattr(schema, "tables") else None
+    if t is not None and any(c.name == column for c in t.columns):
+        return field_names(t)[column]
+    return _base_field(in_schema(schema, table, column))
 
 
 def valid_item_name(name: str) -> bool:
@@ -58,7 +115,8 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
 
     tables: restrict to these (default: every table in the plan). Keyless tables are exposed with
     Query only — no Query_by_pk, and relationships that touch them are dropped and listed under
-    "skipped_relationships".
+    "skipped_relationships". Columns whose usual field another column of the table has are listed under
+    "renamed_fields" (FINDFIX2, field_names).
     """
     if not valid_item_name(display_name):
         raise ValueError(f"item name {display_name!r}: letters, digits and underscores only")
@@ -67,6 +125,7 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
     wanted = {t.lower() for t in tables} if tables else None
 
     objects: dict[str, dict] = {}
+    renamed: list[dict] = []
     for t in plan.schema:
         if wanted and t.name.lower() not in wanted:
             continue
@@ -77,14 +136,16 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
                    "Create": "Enabled" if can_write else "Disabled",
                    "Update": "Enabled" if can_write else "Disabled",
                    "Delete": "Disabled"}
-        safe = table_safe(t)
+        names = field_names(t)
+        renamed += renamed_fields(t)
         objects[t.name] = {
             "graphqlType": graphql_name(t.name),
             "sourceObject": _so(t.schema, t.name),   # MLA: sap.KNA1 for a combined plan
             "sourceObjectType": "Table",
             "actions": actions,
             # TB3: a source column VBAK~VBELN keeps its name on the left and is the field VBELN (prefixed_names)
-            "fieldMappings": {c.name: graphql_name(safe.get(c.name, c.name).lstrip("_")) for c in t.columns},
+            # FINDFIX2: unique within the type; a column that shares its usual name with another is listed in renamed_fields
+            "fieldMappings": {c.name: names[c.name] for c in t.columns},
             "relationships": [],
         }
 
@@ -127,6 +188,8 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
     }
     if skipped:
         env["skipped_relationships"] = skipped
+    if renamed:                                     # FINDFIX2: Krusgraph's note, never sent (deploy.request_body)
+        env["renamed_fields"] = renamed
     return env
 
 

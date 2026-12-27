@@ -226,10 +226,6 @@ def test_a_combined_statement_that_counts_one_link_is_not_run():
     assert [r["target"] for r in out["relationships"]] == ["beta"]
 
 
-@pytest.mark.xfail(strict=True, reason="TESTGAP3 finding: when the call's time budget runs out during a combined "
-                   "relationship statement, validate marks its relationships not checked (time) and does not count them "
-                   "on their own, but combined_relationship_queries[].fell_back still says each relationship was "
-                   "counted with its own statement instead")
 def test_a_combined_statement_cut_by_time_does_not_claim_the_own_statements_ran():
     p = star()
     clock = Clock()
@@ -246,6 +242,9 @@ def test_a_combined_statement_cut_by_time_does_not_claim_the_own_statements_ran(
     assert out["relationships"] == []
     entry, = out["combined_relationship_queries"]
     assert "counted with its own statement" not in entry.get("fell_back", "")
+    assert entry["fell_back"] == ("the call's time ran out during the combined statement (TimeUp); the relationships of "
+                                  "gamma were not counted, neither together nor one by one, and not_counted lists them "
+                                  "as 'not checked (time)'")
 
 
 def test_a_combined_statement_cut_by_time_leaves_its_links_not_checked():

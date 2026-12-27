@@ -161,13 +161,16 @@ def compare(plan: Plan, existing: dict, name: str, workspace_id: str, source_id:
         pieces.append(f"{len(actions_changed)} table(s) with changed actions")
     summary = ("no drift: a create_backend with this name would rewrite the same definition" if not would_change
                else "drift: " + ", ".join(pieces) + f"; a create_backend named {name!r} would update the item with these changes")
-    return {"summary": summary, "would_change": would_change, "new_tables": new_tables, "tables_gone": gone,
+    out = {"summary": summary, "would_change": would_change, "new_tables": new_tables, "tables_gone": gone,
             "new_columns": new_columns, "removed_columns": removed_columns, "relationships_unsupported": unsupported,
             "new_relationships": new_relationships, "actions_changed": actions_changed,
             "source_changed": [{"api_source_item": ds.get("sourceItemId"), "plan_source_item": source_id} for ds in source_changed],
             "skipped_relationships": wanted_env.get("skipped_relationships", []),
             "names_kept_from_api": kept,
             "keep_with_confirmed": keep_entries(unsupported)}
+    if wanted_env.get("renamed_fields"):          # FINDFIX2: only when two columns would share a field; else as before
+        out["renamed_fields"] = wanted_env["renamed_fields"]
+    return out
 
 
 def keep_entries(unsupported: list[dict]) -> list[dict]:
@@ -259,5 +262,7 @@ def preview(plan: Plan, env: dict, existing_id: str | None, existing: dict | Non
     else:
         out["changes"] = {k: d[k] for k in CHANGE_KEYS}
         out["would_change"] = d["would_change"]
+    if env.get("renamed_fields"):                 # FINDFIX2: which column got which field when two shared a name
+        out["renamed_fields"] = env["renamed_fields"]
     out["definition"] = decode(env)
     return out
