@@ -669,7 +669,7 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
                  reasons, by_key, ambiguous)
 
 
-def match_any(schema, variant: str | None = None) -> Match | None:
+def match_any(schema, variant: str | None = None, names: list[str] | None = None) -> Match | None:
     """The pack that recognises most of a schema's tables (sap, younium_salesforce, ...), or None when none recognises
     two. Ties go to the pack named first in alphabetical order. The engine (infer._pack) calls this since round n78.
 
@@ -685,10 +685,12 @@ def match_any(schema, variant: str | None = None) -> Match | None:
     tables and on at least half of the matched tables). Such a match never wins over a pack that counts by its own
     names: it has to recognise more tables than that pack, and a tie goes to the other pack. The match says why in
     Match.lit_by. The landing's item name (the lakehouse Link to Fabric creates) is never read: Microsoft says not to
-    depend on it."""
+    depend on it.
+
+    SWALL1: `names` reads only those packs (packs_together.py); None reads every available one."""
     from . import service_desks
     best, rank = None, None
-    for name in available():
+    for name in available() if names is None else names:
         m = match(schema, name, variant if name == "sap" else None)
         if m is None:
             continue

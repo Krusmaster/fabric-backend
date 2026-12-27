@@ -307,6 +307,8 @@ class Plan:
         elif self.pack:
             lines.append(f"{len(self.pack['tables'])} table(s) recognised by the {self.pack['pack']} pack: keys and relationships from its "
                          f"public sources (rule \"{self.label(self.pack['rule'])}\"), to be checked with validate_plan — see plan.pack")
+        for name, x in ((self.pack or {}).get("also") or {}).items():   # SWALL1: a pack read beside it
+            lines.append(f"{len(x['tables'])} table(s) recognised by the {name} pack, read beside it — see plan.pack.also")
         return "\n".join(lines)
 
     def label(self, rule: str) -> str:
@@ -443,6 +445,8 @@ def rule_label(rule: str, pack=None) -> str:
     and findings, the data dictionary, the Power BI README, the data contracts) a pack other than SAP is named by its own
     rule label, "Younium + Salesforce pack". `pack` is plan.pack (or the pack's name); SAP and every other rule read as
     before."""
+    if rule == PACK_RULE and isinstance(pack, dict) and pack.get("also"):    # SWALL1: several packs in the plan
+        return " / ".join(dict.fromkeys(rule_label(rule, n) for n in (pack["pack"], *pack["also"])))
     name = pack.get("pack") if isinstance(pack, dict) else pack
     if rule != PACK_RULE or not name or name == "sap":
         return rule
@@ -1324,21 +1328,32 @@ def check_tables(schema: Schema, tables: list[str] | None) -> None:
 
 def _pack(schema: Schema, keys: dict[str, list[str]] | None) -> tuple[dict | None, dict[str, list[str]], list[dict], set[str]]:
     """What the knowledge packs recognise in the schema: (summary for plan.pack, keys, relationships, tables)."""
-    from . import multi_schema, propose, sap_pack
+    from . import multi_schema, packs_together, propose, sap_pack
     if multi_schema.is_multi(schema.schema):       # SM5 (G4): each schema of a combined plan gets its own pack
         return multi_schema.packs(schema, keys, _pack)
-    m = sap_pack.match_any(schema)                 # SAP, or Younium + Salesforce (round n78); see match_any for when a pack counts
+    gated = packs_together.gated_matches(schema)   # SWALL1: [] unless a pack behind a switch recognises tables here
+    only = {"names": packs_together.ungated_packs()} if gated else {}
+    m = sap_pack.match_any(schema, **only)         # SAP, or Younium + Salesforce (round n78); see match_any for when a pack counts
     # F2: tables the SAP pack does not know by name but whose first columns are a pack table's key (propose.signature_aliases).
     # The pack then matches over the same tables under their pack names; a match that recognises no more tables is dropped.
     by_signature, unresolved = propose.signature_aliases(schema) if (m is None or m.pack == "sap") else ({}, {})
     if by_signature:
-        m2 = sap_pack.match_any(propose.with_aliases(schema, by_signature))
+        m2 = sap_pack.match_any(propose.with_aliases(schema, by_signature), **only)
         if m2 is not None and m2.pack == "sap" and len(m2.tables) > (len(m.tables) if m else 0):
             m = propose.unalias_match(m2, {v: k for k, v in by_signature.items()})
         else:
             by_signature = {}
+    if gated:                                      # SWALL1: read beside the schema's own pack, not instead of it
+        return packs_together.merged([_pack_parts(x, by_signature if x is m else {}, unresolved if x is m else {})
+                                      for x in packs_together.matches(m, gated)])
     if m is None:
         return None, {}, [], set()
+    return _pack_parts(m, by_signature, unresolved)
+
+
+def _pack_parts(m, by_signature: dict, unresolved: dict) -> tuple[dict, dict[str, list[str]], list[dict], set[str]]:
+    """One pack's match as _pack answers it: (summary for plan.pack, keys, relationships, tables)."""
+    from . import sap_pack
     p = sap_pack.load(m.pack)
     rels = []
     for r in m.relationships:

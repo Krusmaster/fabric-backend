@@ -238,10 +238,20 @@ def _pack_columns(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict
     the tables it recognises; empty for a schema without such tables. The pack is the one the engine reads
     (sap_pack.match_any: SAP, or Younium + Salesforce since round n79), and a column is compared as the pack compares it,
     without case or underscores (MobilePhone is MOBILE_PHONE). A name rule that flags the column already wins."""
+    from . import packs_together, sap_pack
+    gated = packs_together.gated_matches(schema)     # SWALL1: a pack behind a switch adds its columns, never replaces
+    m = sap_pack.match_any(schema, **({"names": packs_together.ungated_packs()} if gated else {}))
+    out = {}
+    for x in (m, *gated):
+        if x is not None:
+            for key, f in _match_columns(schema, x, wanted).items():
+                out.setdefault(key, f)
+    return out
+
+
+def _match_columns(schema, m, wanted: set[str] | None) -> dict[tuple[str, str], dict]:
+    """The columns one pack's match names as personal data."""
     from . import sap_pack
-    m = sap_pack.match_any(schema)
-    if m is None:
-        return {}
     out = {}
     for table, name in m.tables.items():
         if wanted is not None and table.lower() not in wanted:

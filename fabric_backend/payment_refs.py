@@ -647,10 +647,14 @@ def gold_view_draft(silver: str = "silver", gold: str = "gold", sources: tuple[s
                      "accepts; D4 rows are for review only.")}
 
 
-def plan_section(direction: str = "in") -> dict:
+# SWALL1: the ingest plan's cards that carry customer invoices -> the invoice source the drafted view reads.
+PLAN_SOURCES = {"peppol_bis3": "peppol", "fortnox": "fortnox"}
+
+
+def plan_section(direction: str = "in", sources: tuple[str, ...] = ("peppol",)) -> dict:
     """The ingest plan's `payment_references` part (with the switch on and a bank card in the plan)."""
     return {"payment_refs_version": VERSION, "rules": {r: RULE_NAMES[r] for r in (D3, D4)},
-            "findings": dict(RULES), "gold_view_draft": gold_view_draft(direction=direction),
+            "findings": dict(RULES), "gold_view_draft": gold_view_draft(sources=sources, direction=direction),
             "invoice_sources": {"peppol": "PEPPOL1's peppol_invoice: PaymentID (BT-83), PayableAmount (BT-115)",
                                 "fortnox": "Fortnox invoices: OCR, Total (FNX2's PAYMENT_REFERENCES; unverified names)"},
             "doc": "docs/PAYMENT-REFERENCES.md"}
@@ -660,7 +664,9 @@ def extend_plan(plan: dict, environ=None) -> dict:
     """ingest_plan.build(): as it is with the switch off or without a bank card; with both, `payment_references`."""
     if not on(environ) or not any(s.get("pack") == "bank_files" for s in plan.get("systems", [])):
         return plan
-    return {**plan, "payment_references": plan_section()}
+    named = [s.get("id") for s in plan["systems"]]     # SWALL1: the view reads the invoices of the systems in the plan
+    sources = tuple(v for k, v in PLAN_SOURCES.items() if k in named) or ("peppol",)
+    return {**plan, "payment_references": plan_section(sources=sources)}
 
 
 # ------------------------------------------------------------------ the demo ----------------------------------------
