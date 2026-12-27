@@ -2591,7 +2591,7 @@ def match_records(sides: _p.MatchSides = None, workspace: _p.MatchWorkspace = ""
                     return json.dumps({"error": f"{sd['label']}: no table {sd['table']!r} in schema {sd['schema']!r} of {sd['source']!r}.",
                                        "kind": "table_not_found", "hint": "list_tables shows the tables in a schema."}, indent=2)
                 dd = d if len(distinct) == 1 else d.with_catalog(it.get("sql_db") or it.get("displayName"))
-                bound.append(_rm.bind(sd, t, dd.table(sch.schema, t.name)))
+                bound.append(_rm.bind(sd, t, dd.table(sch.schema, t.name), sch))
             out = _rm.match(_rm.align_rules(bound), execute, d, bool(show_personal_data), entity or "customer")
         finally:
             getattr(execute, "close", lambda: None)()

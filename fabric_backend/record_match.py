@@ -298,9 +298,10 @@ def parse_sides(raw, sample: bool = False) -> list[dict]:
     return out
 
 
-def bind(side: dict, table, ref: str) -> dict:
+def bind(side: dict, table, ref: str, schema=None) -> dict:
     """The side against the table as read (`table`: a schema.Table): its exact column names, each key column's rule
-    (given, or proposed by name, and why), and `ref`, how the SQL names the table."""
+    (given, or proposed by name, and why), and `ref`, how the SQL names the table. HARDEN1: `schema`, the schema the
+    table was read with, lets a knowledge pack name its personal columns too, as sample_rows reads them."""
     have = {c.name.lower(): c.name for c in table.columns}
 
     def col(name: str, what: str) -> str:
@@ -319,7 +320,10 @@ def bind(side: dict, table, ref: str) -> dict:
             rules.append(rule)
             why.append("proposed: " + reason)
     compare = {f: col(c, f"compare {f}") for f, c in side["compare"].items()}
-    return {**side, "table": table.name, "key": key, "rules": rules, "rule_why": why, "compare": compare, "ref": ref}
+    from . import privacy
+    named = {} if schema is None else {c: f for (t, c), f in privacy.personal_columns(schema, [table.name]).items() if c in key}
+    return {**side, "table": table.name, "key": key, "rules": rules, "rule_why": why, "compare": compare, "ref": ref,
+            **({"personal": named} if named else {})}
 
 
 def align_rules(sides: list[dict]) -> list[dict]:
@@ -366,7 +370,7 @@ def _personal_keys(side: dict) -> list[dict]:
     from . import privacy
     out = []
     for c in side["key"]:
-        f = privacy.classify(side["table"], c)
+        f = privacy.classify(side["table"], c) or (side.get("personal") or {}).get(c)
         if f:
             out.append({"side": side["label"], "column": c, "rule": f["rule"], "what": f["what"]})
     return out
