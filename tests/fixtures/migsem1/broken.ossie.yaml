@@ -1,0 +1,7 @@
+# Synthetic, written for tests/test_migsem1_semantic_layer.py: not readable (an alias).
+version: "0.3.0.dev0"
+name: broken
+base: &base
+  source: DEMO.SALES.CUSTOMERS
+datasets:
+  - *base

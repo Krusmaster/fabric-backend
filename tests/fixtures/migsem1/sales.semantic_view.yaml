@@ -1,0 +1,83 @@
+# Synthetic, written for tests/test_migsem1_semantic_layer.py: a Snowflake semantic view in its own YAML
+# specification (tables, relationships, metrics) on invented tables.
+name: sales_view
+description: Synthetic semantic view
+tables:
+  - name: customers
+    base_table:
+      database: DEMO
+      schema: SALES
+      table: CUSTOMERS
+    primary_key:
+      columns: [CUSTOMER_ID]
+    dimensions:
+      - name: customer_name
+        expr: NAME
+        data_type: VARCHAR
+  - name: orders
+    base_table:
+      database: DEMO
+      schema: SALES
+      table: ORDERS
+    primary_key:
+      columns: [ORDER_ID]
+    facts:
+      - name: amount
+        expr: AMOUNT
+    metrics:
+      - name: order_total
+        expr: SUM(orders.amount)
+  - name: products
+    base_table:
+      database: DEMO
+      schema: SALES
+      table: PRODUCTS
+    primary_key:
+      columns: [PRODUCT_ID]
+    unique_keys:
+      - columns: [NAME]
+  - name: order_lines
+    base_table:
+      database: DEMO
+      schema: SALES
+      table: ORDER_LINES
+  - name: returns_per_order
+    base_table:
+      definition: SELECT ORDER_ID, COUNT(*) AS N FROM DEMO.SALES.RETURNS GROUP BY ORDER_ID
+relationships:
+  - name: orders_to_customers
+    left_table: orders
+    right_table: customers
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
+  - name: lines_to_products
+    left_table: order_lines
+    right_table: products
+    relationship_columns:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID
+  - name: lines_to_orders
+    left_table: order_lines
+    right_table: orders
+    relationship_columns:
+      - left_column: ORDER_ID
+        right_column: ORDER_ID
+  - name: returns_to_orders
+    left_table: returns_per_order
+    right_table: orders
+    relationship_columns:
+      - left_column: ORDER_ID
+        right_column: ORDER_ID
+  - name: orders_to_customers_asof
+    left_table: orders
+    right_table: customers
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
+      - left_column: AMOUNT
+        right_column: NAME
+        type: asof
+metrics:
+  - name: revenue
+    expr: orders.order_total

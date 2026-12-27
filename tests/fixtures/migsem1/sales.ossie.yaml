@@ -1,0 +1,106 @@
+# Synthetic, written for tests/test_migsem1_semantic_layer.py: the shape SYSTEM$READ_OSSIE_YAML_FROM_SEMANTIC_VIEW
+# returns (version "0.1.1", one model in a semantic_model array, SNOWFLAKE dialect expressions). Invented names only.
+version: "0.1.1"
+semantic_model:
+  - name: sales_model
+    description: "Synthetic sales model"
+    datasets:
+      - name: customers
+        source: DEMO.SALES.CUSTOMERS
+        primary_key:
+          - customer_id
+        fields:
+          - name: customer_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: customer_id
+            dimension:
+              is_time: false
+          - name: customer_name
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: name
+            dimension:
+              is_time: false
+      - name: orders
+        source: DEMO.SALES.ORDERS
+        primary_key:
+          - order_id
+        fields:
+          - name: order_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: order_id
+            dimension:
+              is_time: false
+          - name: customer_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: customer_id
+            dimension:
+              is_time: false
+          - name: amount
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: amount
+      - name: products
+        source: DEMO.SALES.PRODUCTS
+        primary_key:
+          - product_id
+        fields:
+          - name: product_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: product_id
+      - name: order_lines
+        source: DEMO.SALES.ORDER_LINES
+        fields:
+          - name: order_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: order_id
+          - name: product_id
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: product_id
+          - name: depot_code
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: "UPPER(depot_id)"
+          - name: qty
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: qty
+    relationships:
+      - name: orders_to_customers
+        from: orders
+        to: customers
+        from_columns: [customer_id]
+        to_columns: [customer_id]
+      - name: lines_to_products
+        from: order_lines
+        to: products
+        from_columns: [product_id]
+        to_columns: [product_id]
+      - name: lines_to_orders
+        from: order_lines
+        to: orders
+        from_columns: [order_id]
+        to_columns: [order_id]
+    metrics:
+      - name: total_amount
+        description: "Sum of order amounts"
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: "SUM(orders.amount)"

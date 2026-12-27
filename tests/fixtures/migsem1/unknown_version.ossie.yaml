@@ -1,0 +1,17 @@
+# Synthetic, written for tests/test_migsem1_semantic_layer.py: a version no source shows.
+version: "0.9.0"
+name: future_model
+datasets:
+  - name: customers
+    source: DEMO.SALES.CUSTOMERS
+    primary_key: [customer_id]
+relationships:
+  - name: orders_to_customers
+    from: orders
+    to: customers
+    from_columns: [customer_id]
+    to_columns: [customer_id]
+metrics:
+  - name: customer_count
+    expression:
+      sql: COUNT(DISTINCT customers.customer_id)

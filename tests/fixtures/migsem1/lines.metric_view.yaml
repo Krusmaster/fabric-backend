@@ -1,0 +1,26 @@
+# Synthetic, written for tests/test_migsem1_semantic_layer.py: a Databricks metric view (YAML specification 1.1) on
+# invented tables. The join to orders is many_to_one by default, and orders is not unique in the rows.
+version: 1.1
+comment: "Synthetic order lines"
+source: demo.sales.order_lines
+joins:
+  - name: orders
+    source: demo.sales.orders
+    on: source.order_id = orders.order_id
+  - name: products
+    source: demo.sales.products
+    'on': source.product_id = products.product_id
+    cardinality: many_to_one
+  - name: depots
+    source: demo.sales.depots
+    using: [depot_id]
+fields:
+  - name: depot_name
+    expr: depots.name
+measures:
+  - name: Total quantity
+    expr: SUM(qty)
+  - name: Lines per order
+    expr: |
+      COUNT(*)
+        / COUNT(DISTINCT order_id)

@@ -17,6 +17,8 @@ The sections, in order:
     3 not carried what mirroring does not carry, each with its Learn page and the day it was read
     4 declared    the declared keys and links, each with its counted status when the plan's answer has one
                   (`declared_status`), else "not counted": never guessed from anything else
+    4b semantic   MIGSEM1, only when the plan's answer has `semantic_layer` (KRUSGRAPH_MIGRATION_SEMANTIC): the
+                  semantic layer's keys and relationships with their counted status, and what it defines, as text
     5 decisions   made (the Fabric target, a person's accept or reject) and open (proposed, open questions, not applied)
     6 compare     rows and totals per table and orphans per link, before and after, when given; equal counts do not
                   prove equal values
@@ -265,7 +267,7 @@ def build(out: dict, export, *, date: str | None = None, decided: list | None = 
         "Set up the landing in Fabric (mirroring, a shortcut or a Copy job, as each object's route says); Krusgraph creates none of it.",
         f"Run the source's counting query in {r['source']} and keep its result (metric,value) for the before/after comparison.",
         "Read each declared key and link that is not counted, or that does not hold, and decide whether it is a rule here.")]
-    return {
+    rep = {
         "format": FORMAT, "version": VERSION, "date": date or None,
         "source": {"system": r["source"], "schema": r["schema"], "export": export_digest(export),
                    "tables": r["counts"]["tables"], "views": r["counts"]["views"]},
@@ -282,6 +284,58 @@ def build(out: dict, export, *, date: str | None = None, decided: list | None = 
         "review_arguments": rv["arguments"],
         "note": NOT_PROVEN,
     }
+    if r.get("semantic_layer") is not None:            # MIGSEM1: only when a semantic file was given; else as before
+        items = list(rep.items())
+        i = [k for k, _ in items].index("declared") + 1
+        rep = dict(items[:i] + [("semantic_layer", semantic_section(r["semantic_layer"]))] + items[i:])
+    return rep
+
+
+def semantic_section(sl: dict) -> dict:
+    """MIGSEM1: the semantic layer's keys and relationships with their counted status, and what it defines, as given."""
+    def row(e: dict, kind: str) -> dict:
+        x = {"kind": kind, "rule": e.get("rule", ""), "status": _word(e.get("declared_status")),
+             "counted": str(e.get("says") or e.get("reason") or "")}
+        if kind == "key":
+            x.update({"dataset": e.get("dataset"), "table": (e.get("plan") or {}).get("table") or e.get("table"),
+                      "columns": list(e.get("columns") or []), "declared": e.get("declared", "")})
+        else:
+            x.update({"relationship": e.get("relationship"), "from": e.get("from"), "to": e.get("to"),
+                      "from_columns": list(e.get("from_columns") or []), "to_columns": list(e.get("to_columns") or []),
+                      "cardinality": e.get("cardinality", "")})
+        return x
+    d = sl.get("defines") or {}
+    return {"says": str(sl.get("says", "")), "files": list(sl.get("files") or []), "counts": dict(sl.get("counts") or {}),
+            "keys": [row(e, "key") for e in sl.get("keys") or []], "links": [row(e, "relationship") for e in sl.get("links") or []],
+            "offered": sl.get("offered") or {"keys": [], "links": []}, "findings": [str(x) for x in sl.get("findings") or []],
+            "defines": {"measures": list(d.get("measures") or []), "dimensions": list(d.get("dimensions") or []),
+                        "counts": dict(d.get("counts") or {}), "paths": list(d.get("paths") or []),
+                        "paths_note": str(d.get("paths_note", ""))},
+            "notes": [str(x) for x in sl.get("notes") or []]}
+
+
+def _semantic_md(s: dict) -> list[str]:
+    L = ["## 4b. The semantic layer against what was counted", "", s["says"], "",
+         "| File | Format | Version | Read |", "| --- | --- | --- | --- |"]
+    L += [f"| {_cell(f.get('file'))} | {_cell(f.get('label'))} | {_cell(f.get('version'))} | "
+          f"{'yes' if f.get('read') and f.get('version_known', True) else _cell(f.get('why'))} |" for f in s["files"]]
+    L += ["", "| Declared | Rule | Status | Counted |", "| --- | --- | --- | --- |"]
+    L += [f"| key of {_cell(k['table'] or k['dataset'])}: {' + '.join(k['columns']) or '-'} ({_cell(k['declared'])}) | {k['rule']} | "
+          f"{k['status']} | {_cell(k['counted'])} |" for k in s["keys"]]
+    L += [f"| {_cell(x['relationship'])}: {x['from']}.{'+'.join(x['from_columns'])} → {x['to']}.{'+'.join(x['to_columns'])} "
+          f"({_cell(x['cardinality'])}) | {x['rule']} | {x['status']} | {_cell(x['counted'])} |" for x in s["links"]]
+    if not s["keys"] and not s["links"]:
+        L.append("| none declared | - | - | - |")
+    if s["findings"]:
+        L += ["", "Findings (declared in the semantic layer, and the count disagrees; not offered):", ""] + [f"- {_cell(x)}" for x in s["findings"]]
+    d = s["defines"]
+    L += ["", f"What the semantic layer defines: {d['counts'].get('measures', 0)} measures and "
+              f"{d['counts'].get('dimensions', 0)} dimensions or fields, as text (the JSON file lists them under "
+              "`semantic_layer.defines`).", ""]
+    L += ["| Measure | Dataset | Expression |", "| --- | --- | --- |"]
+    L += [f"| {_cell(x['name'])} | {_cell(x.get('dataset'))} | `{_cell(x['expression'])}` |" for x in d["measures"][:50]] or ["| - | - | - |"]
+    L += ["", d["paths_note"], ""] + [f"- {x['path']}: {x['says']} ({x['source']}, read {x['read']})." for x in d["paths"]]
+    return L + [""]
 
 
 def _cell(v) -> str:
@@ -323,6 +377,8 @@ def markdown(rep: dict) -> str:
                   f"(listed in the JSON file under `declared.undeclared`)."]
     if d.get("fabric_checks"):
         L += ["", f"Checks on the Fabric side (validate_plan, said apart from the status above): {str(d['fabric_checks']).rstrip('.')}."]
+    if rep.get("semantic_layer") is not None:          # MIGSEM1
+        L += [""] + _semantic_md(rep["semantic_layer"])[:-1]
     L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {x['what']}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")
                                                      for x in rep["decisions"]["made"]]
     L += ["", "Still open:", ""] + ([(f"- Question: {x['what']}" if x["review"] == "open question" else
