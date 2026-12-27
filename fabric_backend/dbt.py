@@ -513,6 +513,22 @@ def _unique_names(names: list[str]) -> list[str]:
     return out
 
 
+def _free_name(used: set[str], name: str) -> str:
+    """TTLFIX1: `name`, else `name_2`, `name_3`... until no model name in `used` is the same in any case."""
+    cand, n, low = name, 2, {u.lower() for u in used}
+    while cand.lower() in low:
+        cand, n = f"{name}_{n}", n + 1
+    return cand
+
+
+def _free(files: dict[str, str], stem: str, ext: str) -> str:
+    """TTLFIX1: the path `stem + ext`, else `stem_2 + ext`... until no file of that name is already in `files`."""
+    cand, n = stem, 2
+    while cand + ext in files:
+        cand, n = f"{stem}_{n}", n + 1
+    return cand + ext
+
+
 def project(plan: Plan, source_name: str, schema: str, database: str | None = None, validation: dict | None = None,
             tables: list[str] | None = None, arguments_block: bool = True, fixes: list[dict] | None = None) -> dict:
     """A dbt project draft as files, for dbt-fabric 1.12 on dbt-core 1.12 and a Fabric Data Warehouse:
@@ -578,7 +594,7 @@ def project(plan: Plan, source_name: str, schema: str, database: str | None = No
     for r in plan.relationships:                                         # n156: a reference over several columns
         if len(r.source_cols) > 1 and r.source in models and r.target in models:
             sc, tc = [ren[r.source][c] for c in r.source_cols], [ren[r.target][c] for c in r.target_cols]
-            files[f"tests/{models[r.source]}__references_{_slug(r.target)}.sql"] = _relationship_test(r, models, sc, tc)
+            files[_free(files, f"tests/{models[r.source]}__references_{_slug(r.target)}", ".sql")] = _relationship_test(r, models, sc, tc)
 
     ok, not_checked = checked_relationships(plan, validation)
     inside = set(chosen)
@@ -602,10 +618,11 @@ def project(plan: Plan, source_name: str, schema: str, database: str | None = No
     else:
         for fact in facts:
             d = where.get(fact)
-            m = f"fct_{_slug(fact)}"
+            m = _free_name(used, f"fct_{_slug(fact)}")        # TTLFIX1: orders and Orders, or order-lines and order_lines
             sql, info = _mart(plan, checked_plan, fact, m, models, d, validation, business, not_templated, todo, ren)
             if sql is None:
                 continue
+            used.add(m)
             folder = d["slug"] if d else "unassigned"
             files[f"models/marts/{folder}/{m}.sql"] = sql
             marts.append(info)
