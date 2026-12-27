@@ -4,17 +4,21 @@ a name, and the same input always gives the same output. A view gets a T-SQL dra
 it is translated or supported as it is; otherwise it is "manual" and lists why, with the line.
 
 The target is T-SQL as the Fabric SQL analytics endpoint and Warehouse take it. What Fabric supports is read from
-Microsoft's page "T-SQL surface area in Fabric Data Warehouse"
-(https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area, ms.date 16 September 2026, read 16
-November 2026): QUALIFY, GROUP BY ALL and MERGE (Warehouse) are supported; recursive queries are listed as not supported.
+Microsoft's page "T-SQL surface area in Fabric Data Warehouse" (TSQL_PAGE, ms.date 16 September 2026, updated 14 October
+2026, read again 27 December 2026, round MIGLEARN1): QUALIFY, GROUP BY ALL, ORDER BY ALL and MERGE (Warehouse) are
+supported; recursive queries and materialized views are listed as not supported; T-SQL regular expression scalar
+functions are a preview feature and the regular expression table-valued functions aren't available. Each construct
+below names the page it rests on and the day it was read (BASIS); where no Learn page says it, BASIS says "unverified".
 The source-side meaning of a function (Snowflake IFF, NVL, ...) is the usual one and is not re-read here: Snowflake's
-pages could not be opened from this session. A draft is a draft: run it and compare (the before/after report does).
+pages were not read in these rounds. A draft is a draft: run it and compare (the before/after report does).
 """
 from __future__ import annotations
 
 import re
 
 TSQL_PAGE = "https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area"
+DATA_TYPES_PAGE = "https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types"
+READ_ON = "2026-12-27"
 
 _TYPES = {
     "STRING": "varchar(8000)", "TEXT": "varchar(8000)", "VARCHAR": "varchar(8000)", "CHAR": "char(1)",
@@ -111,8 +115,14 @@ MANUAL = [
     ("sequence", r"\.NEXTVAL\b|\bSEQ[1248]\s*\(", ("snowflake",), "no sequence in a Fabric view"),
     ("MATCH_RECOGNIZE", r"\bMATCH_RECOGNIZE\b", ("snowflake",), "no counterpart"),
     ("PIVOT / UNPIVOT", r"\b(?:UN)?PIVOT\s*\(", ("snowflake", "databricks"), "T-SQL has PIVOT with a different syntax"),
-    ("ILIKE / RLIKE / regular expression", r"\bILIKE\b|\bRLIKE\b|\bREGEXP\b|\bREGEXP_\w+\s*\(", ("snowflake", "databricks"),
-     "case and pattern semantics differ; Fabric's collation is case-sensitive by default and its regular expression functions are a preview"),
+    ("ILIKE", r"\bILIKE\b", ("snowflake", "databricks"),
+     "a case-insensitive LIKE; the SQL analytics endpoint maps strings to varchar with the binary Latin1_General_100_BIN2_UTF8 "
+     "collation (data types page), so a plain LIKE there compares case as it is"),
+    ("RLIKE / REGEXP / regular expression", r"\bRLIKE\b|\bREGEXP\b|\bREGEXP_\w+\s*\(", ("snowflake", "databricks"),
+     "T-SQL regular expression scalar functions are a preview feature in Fabric Data Warehouse and the regular expression "
+     "table-valued functions aren't available (T-SQL surface area page); the source's pattern syntax is not compared here (unverified)"),
+    ("materialized view", r"\bMATERIALIZED\s+VIEW\b", ("snowflake", "databricks"),
+     "materialized views are listed as not supported on the T-SQL surface area page: a plain view, or a table a pipeline refreshes"),
     ("NVL2 / DECODE", r"\b(?:NVL2|DECODE)\s*\(", ("snowflake", "databricks"), "NULL handling differs from a CASE written naively"),
     ("sampling", r"\bSAMPLE\s*\(|\bTABLESAMPLE\b", ("snowflake", "databricks"), "not row-for-row reproducible"),
     ("stage or positional column", r"@~?[A-Za-z_]\w*/|@~|(?<![\w$])\$\d+\b", ("snowflake",), "reads files from a stage"),
@@ -125,8 +135,33 @@ MANUAL = [
 SUPPORTED = [
     ("QUALIFY", r"\bQUALIFY\b", "supported: the T-SQL surface area page lists SELECT - QUALIFY for Warehouse and the SQL analytics endpoint"),
     ("GROUP BY ALL", r"\bGROUP\s+BY\s+ALL\b", "supported: the T-SQL surface area page lists GROUP BY ALL"),
+    ("ORDER BY ALL", r"\bORDER\s+BY\s+ALL\b", "supported: the T-SQL surface area page lists ORDER BY ALL"),
     ("MERGE", r"\bMERGE\s+INTO\b", "supported in Warehouse (generally available per the T-SQL surface area page); the SQL analytics endpoint has no DML"),
 ]
+
+
+_T, _D = {"source": TSQL_PAGE, "read": READ_ON}, {"source": DATA_TYPES_PAGE, "read": READ_ON}
+_U = {"unverified": "no Learn page read says this; the source-side meaning is the usual one"}
+# construct -> the page the rule's Fabric side rests on and the day it was read, or why it is unverified
+BASIS = {
+    "FLATTEN (semi-structured to rows)": _U, "LATERAL VIEW / explode": _U,
+    "semi-structured construction or parsing": _D, "array aggregation": _U, "time travel": _U,
+    "recursive query": _T, "sequence": _U, "MATCH_RECOGNIZE": _U, "PIVOT / UNPIVOT": _U,
+    "ILIKE": _D, "RLIKE / REGEXP / regular expression": _T, "materialized view": _T,
+    "NVL2 / DECODE": _U, "sampling": _U, "stage or positional column": _U, "lambda / higher-order function": _U,
+    "LISTAGG DISTINCT": _U, "semi-structured path with an index": _U,
+    "QUALIFY": _T, "GROUP BY ALL": _T, "ORDER BY ALL": _T, "MERGE": _T,
+    "backtick identifier": _U, "semi-structured path with a cast": _U, "semi-structured path": _U, ":: cast": _U,
+    "IFF": _U, "NVL / IFNULL": _U, "ZEROIFNULL": _U, "LISTAGG": _U, "TO_DATE with one argument": _U, "CURRENT_TIMESTAMP()": _U,
+    "CREATE OR REPLACE VIEW": _U, "if()": _U, "date_add with two arguments": _U,
+    ":: cast of an expression": _U, "LIMIT": _U, "source function not rewritten": _U, "SECURE view": _U,
+    "user-defined function": _U,
+}
+
+
+def basis(construct: str) -> dict:
+    """{source, read} or {unverified}: what a construct's rule rests on."""
+    return dict(BASIS["user-defined function" if construct.startswith("user-defined function ") else construct])
 
 
 def _line(text: str, pos: int) -> int:
@@ -272,6 +307,8 @@ def translate(sql: str, source: str, functions: list[str] | None = None, name: s
         uniq.setdefault((f["line"], f["construct"], f["status"]), f)
     found = list(uniq.values())
     found.sort(key=lambda f: (f["line"], f["construct"]))
+    for f in found:
+        f.update(basis(f["construct"]))
     manual = [f for f in found if f["status"] == "manual"]
     translated = [f for f in found if f["status"] == "translated"]
     status = "manual" if manual else ("translated by rule" if translated else "no change needed")

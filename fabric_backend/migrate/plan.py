@@ -17,36 +17,115 @@ import re
 from . import metadata as md
 from . import sqlrules
 
-READ_ON = "2026-11-16"
+READ_ON = "2026-12-27"                   # the day every page in DOCS was opened again and read (round MIGLEARN1)
 L = "https://learn.microsoft.com/en-us/fabric"
+# Every rule below cites one of these pages. "page_date" is the page's ms.date and, in brackets, its updated_at; "read" is
+# the day it was read; "says" is what the plan uses from it, quoted short. A claim no page makes is marked "not stated".
 DOCS = {
-    "mirror_snowflake": {"url": f"{L}/mirroring/snowflake", "page_date": "2025-09-16 (updated 2026-10-23)",
-                         "says": "Managed tables: Yes; Iceberg tables: Yes (storage connection); Views and Materialized Views: Yes, "
-                                 "'Supported with syncs every 12 hours'; External, Transient, Temporary, Dynamic tables: No. "
-                                 "Permissions: CREATE STREAM, SELECT table, SHOW tables, DESCRIBE tables"},
-    "mirror_snowflake_limits": {"url": f"{L}/mirroring/snowflake-limitations", "page_date": "2026-02-26 (updated 2026-10-23)",
+    "mirror_snowflake": {"url": f"{L}/mirroring/snowflake", "page_date": "2025-09-16 (updated 2026-10-23)", "read": READ_ON,
+                         "says": "Managed tables: Yes; Iceberg tables: Yes, 'Requires a storage connection to the underlying Iceberg table storage'; "
+                                 "Iceberg table metadata is replicated 'using shortcuts' and OneLake converts the tables to Delta Lake; Views and "
+                                 "Materialized Views: Yes, 'Supported with syncs every 12 hours'; External, Transient, Temporary, Dynamic tables: No. "
+                                 "'Any granular security established in the source Snowflake warehouse must be re-configured'. Permissions: "
+                                 "CREATE STREAM, SELECT table, SHOW tables, DESCRIBE tables"},
+    "mirror_snowflake_limits": {"url": f"{L}/mirroring/snowflake-limitations", "page_date": "2026-02-26 (updated 2026-10-23)", "read": READ_ON,
                                 "says": "'The maximum number of tables that can be mirrored into Fabric is 1,000 tables'; 'Mirror all data' takes the "
-                                        "first 1,000 sorted by schema then table name; any DDL change triggers a reseed; Fabric doesn't replicate "
-                                        "Snowflake RLS and CLS policies"},
-    "mirror_databricks": {"url": f"{L}/mirroring/azure-databricks", "page_date": "2026-10-24 (updated 2026-10-28)",
+                                        "first 1,000 sorted by schema then table name; any DDL change triggers a reseed; 'Fabric doesn't replicate "
+                                        "Snowflake Row-Level Security (RLS) and Column-Level Security (CLS) policies'; mirrored databases are read-only"},
+    "mirror_databricks": {"url": f"{L}/mirroring/azure-databricks", "page_date": "2026-10-24 (updated 2026-10-28)", "read": READ_ON,
                           "says": "'there is no data movement or data replication. Only the Azure Databricks catalog structure is mirrored to "
-                                  "Fabric and the underlying catalog data is accessed through shortcuts'; 'Views and metric views don't appear'; "
-                                  "'External tables that don't support Delta format will not be displayed'"},
-    "mirror_databricks_limits": {"url": f"{L}/mirroring/azure-databricks-limitations", "page_date": "2025-12-19 (updated 2026-10-28)",
+                                  "Fabric and the underlying catalog data is accessed through shortcuts'; tables, materialized views and streaming "
+                                  "tables are synced; 'Views and metric views don't appear'; 'External tables that don't support Delta format will "
+                                  "not be displayed'"},
+    "mirror_databricks_limits": {"url": f"{L}/mirroring/azure-databricks-limitations", "page_date": "2025-12-19 (updated 2026-10-28)", "read": READ_ON,
                                  "says": "Not supported: 'Tables with RLS/CLM policies', 'Lakehouse federated tables', 'Delta sharing tables', 'Views'"},
-    "copy_job": {"url": f"{L}/data-factory/copy-job-connectors", "page_date": "2026-11-09",
+    "mirror_databricks_security": {"url": f"{L}/mirroring/azure-databricks-security", "page_date": "2026-05-01 (updated 2026-05-02)", "read": READ_ON,
+                                   "says": "'Unity Catalog policies and permission aren't mirrored in Fabric'; 'Users must reconfigure Unity Catalog "
+                                           "policies and permissions in Fabric'"},
+    "iceberg_onelake": {"url": f"{L}/onelake/onelake-iceberg-tables", "page_date": "2026-12-15 (updated 2026-12-16)", "read": READ_ON,
+                        "says": "a table shortcut to an Iceberg table folder appears as a Delta Lake table (metadata virtualization); Parquet data "
+                                "files only; column renames aren't supported Iceberg to Delta; types with no Delta Lake equivalent (time, Iceberg V3 "
+                                "extended types) are dropped; Snowflake-written INT64, double or decimal with precision >= 10 'might not be consumable "
+                                "by all Fabric engines'. Where the shortcut goes, the page disagrees with itself: its steps create it under a schema "
+                                "of a schema-enabled lakehouse, its troubleshooting says directly under Tables of a lakehouse that is not schema-enabled"},
+    "copy_job": {"url": f"{L}/data-factory/copy-job-connectors", "page_date": "2026-11-09 (updated 2026-11-09)", "read": READ_ON,
                  "says": "Snowflake: source and destination, full load, watermark incremental, CDC source. Azure Databricks: source and "
                          "destination, full load, watermark incremental; not in the CDC table. Lakehouse table and Warehouse: automatic table creation"},
-    "decision_guide": {"url": f"{L}/fundamentals/decision-guide-lakehouse-warehouse", "page_date": "2026-09-14",
+    "decision_guide": {"url": f"{L}/fundamentals/decision-guide-lakehouse-warehouse", "page_date": "2026-09-14 (updated 2026-09-17)", "read": READ_ON,
                        "says": "Spark: Lakehouse; T-SQL: Warehouse. Multi-table transactions: Warehouse. 'Unstructured and structured data, or "
                                "you're not sure: Use Lakehouse'; 'Structured data only: Use Warehouse'"},
-    "data_types": {"url": f"{L}/data-warehouse/data-types", "page_date": "2026-06-11",
+    "data_types": {"url": f"{L}/data-warehouse/data-types", "page_date": "2026-12-01 (updated 2026-12-01)", "read": READ_ON,
                    "says": "Warehouse tables: json -> 'Use varchar'; datetimeoffset -> 'Use datetime2'; geography/geometry -> lat/long pair, "
                            "varbinary or varchar WKT; SQL analytics endpoint: 'Types that aren't listed in the table aren't represented as the "
-                           "table columns' (listed: BIGINT, BOOLEAN, INT, TINYINT/SMALLINT, DOUBLE, FLOAT, DATE, TIMESTAMP, CHAR, VARCHAR, STRING, "
-                           "BINARY, DECIMAL)"},
-    "tsql": {"url": sqlrules.TSQL_PAGE, "page_date": "2026-09-16", "says": "QUALIFY, GROUP BY ALL and MERGE supported; recursive queries not supported"},
+                           "table columns' (listed: LONG/BIGINT, BOOLEAN, INT, TINYINT/BYTE/SMALLINT/SHORT, DOUBLE, FLOAT/REAL, DATE, TIMESTAMP, "
+                           "CHAR, VARCHAR, STRING, BINARY, DECIMAL); strings map to varchar with the Latin1_General_100_BIN2_UTF8 collation"},
+    "tsql": {"url": sqlrules.TSQL_PAGE, "page_date": "2026-09-16 (updated 2026-10-14)", "read": READ_ON,
+             "says": "QUALIFY, GROUP BY ALL, ORDER BY ALL and MERGE supported; nested CTEs are a preview feature; recursive queries, "
+                     "materialized views and triggers not supported; 'T-SQL regular expression scalar functions are available as a preview "
+                     "feature'; 'regular expression table-valued functions aren't available'"},
+    "table_constraints": {"url": f"{L}/data-warehouse/table-constraints", "page_date": "2026-09-08 (updated 2026-09-09)", "read": READ_ON,
+                          "says": "PRIMARY KEY and UNIQUE only with NONCLUSTERED and NOT ENFORCED, FOREIGN KEY only with NOT ENFORCED; added with "
+                                  "ALTER TABLE, not inline in CREATE TABLE"},
+    "migration_assistant": {"url": f"{L}/data-warehouse/migration-assistant", "page_date": "2025-08-19 (updated 2026-09-29)", "read": READ_ON,
+                            "says": "the Migration Assistant for Data Warehouse lists: Azure Synapse Analytics dedicated SQL pool; SQL Server and "
+                                    "other SQL Database Engine platforms; Teradata metadata (preview). Snowflake and Azure Databricks are not listed"},
+    "migration_overview": {"url": f"{L}/fundamentals/migration", "page_date": "2026-04-07 (updated 2026-09-29)", "read": READ_ON,
+                           "says": "guides for Azure Synapse Analytics (dedicated SQL pools, Spark, Data Explorer), SQL Server and Azure SQL "
+                                   "Database; no guide for Snowflake or Azure Databricks is listed"},
+    "databricks_constraints": {"url": "https://learn.microsoft.com/en-us/azure/databricks/tables/constraints",
+                               "page_date": "2026-12-15 (updated 2026-12-16)", "read": READ_ON,
+                               "says": "'Primary key, foreign key, and unique constraints are informational only and aren't enforced'; unique "
+                                       "constraints are in Public Preview (Databricks Runtime 18.2 and above); read them from information_schema, "
+                                       "DESCRIBE TABLE EXTENDED or SHOW CREATE TABLE"},
 }
+
+# What mirroring carries over, per source, as the pages read on READ_ON say it. "not stated": no page read says it either way.
+MIRRORING = {
+    "snowflake": [
+        {"what": "managed tables", "carried": "yes: rows replicated into OneLake as Delta/Parquet", "doc": "mirror_snowflake"},
+        {"what": "Iceberg tables", "carried": "yes, with a storage connection: the Iceberg metadata goes through shortcuts and OneLake shows "
+                                              "the tables as Delta; the rows stay in the Iceberg storage", "doc": "mirror_snowflake"},
+        {"what": "views and materialized views", "carried": "their data, synced every 12 hours; the page says nothing about carrying the "
+                                                            "view definition (not stated): rebuild the logic in Fabric", "doc": "mirror_snowflake"},
+        {"what": "external, transient, temporary and dynamic tables", "carried": "no", "doc": "mirror_snowflake"},
+        {"what": "more than 1,000 tables", "carried": "no: at most 1,000 tables", "doc": "mirror_snowflake_limits"},
+        {"what": "row-level and column-level security (RLS, CLS)", "carried": "no: 'Fabric doesn't replicate' them", "doc": "mirror_snowflake_limits"},
+        {"what": "other granular security", "carried": "no: 'must be re-configured' in Fabric", "doc": "mirror_snowflake"},
+        {"what": "primary, unique and foreign keys", "carried": "not stated on the mirroring pages: Krusgraph takes them from the source's "
+                                                                "export, not from the mirrored database", "doc": "mirror_snowflake_limits"},
+    ],
+    "databricks": [
+        {"what": "Delta tables, materialized views and streaming tables", "carried": "the catalog structure; the data is read through "
+                                                                                     "shortcuts ('no data movement or data replication')",
+         "doc": "mirror_databricks"},
+        {"what": "views and metric views", "carried": "no: they 'don't appear'", "doc": "mirror_databricks"},
+        {"what": "external tables that are not Delta", "carried": "no: 'will not be displayed'", "doc": "mirror_databricks"},
+        {"what": "tables with row filters or column masks (RLS/CLM), federated tables, Delta sharing tables", "carried": "no: not supported",
+         "doc": "mirror_databricks_limits"},
+        {"what": "Unity Catalog policies and permissions", "carried": "no: they 'aren't mirrored in Fabric'", "doc": "mirror_databricks_security"},
+        {"what": "primary, unique and foreign keys", "carried": "not stated on the mirroring pages: Krusgraph takes them from the source's "
+                                                                "export, not from the mirrored database", "doc": "mirror_databricks_limits"},
+    ],
+}
+
+# Microsoft's own migration routes for these two sources, as the pages say them.
+ROUTES = [
+    {"what": "Fabric Migration Assistant for Data Warehouse", "says": "covers Azure Synapse Analytics dedicated SQL pool, SQL Server and "
+     "other SQL Database Engine platforms, and Teradata metadata (preview); Snowflake and Azure Databricks are not listed",
+     "doc": "migration_assistant"},
+    {"what": "Fabric migration overview", "says": "no migration guide for Snowflake or Azure Databricks is listed", "doc": "migration_overview"},
+    {"what": "keys in Fabric", "says": "PRIMARY KEY, UNIQUE and FOREIGN KEY only as NOT ENFORCED, added with ALTER TABLE", "doc": "table_constraints"},
+]
+
+
+def cite(doc: str) -> dict:
+    """{doc, source, read}: the page a rule rests on and the day it was read."""
+    return {"doc": doc, "source": DOCS[doc]["url"], "read": DOCS[doc]["read"]}
+
+
+def _cited(rows: list[dict]) -> list[dict]:
+    return [{**r, "source": DOCS[r["doc"]]["url"], "read": DOCS[r["doc"]]["read"]} for r in rows]
+
 
 _SEMI = ("VARIANT", "OBJECT", "ARRAY", "MAP", "STRUCT")
 _NUMERIC = ("NUMBER", "NUMERIC", "DECIMAL", "INT", "INTEGER", "BIGINT", "SMALLINT", "TINYINT", "BYTEINT", "FLOAT", "DOUBLE", "REAL",
@@ -76,27 +155,62 @@ def column_findings(source: str, t: md.SrcTable) -> list[dict]:
         elif b == "INTERVAL":
             why = "INTERVAL: not in the mapping table; not represented on the SQL analytics endpoint"
         if why:
-            out.append({"column": c.name, "type": c.data_type, "short": b, "finding": why, "source": DOCS["data_types"]["url"]})
+            out.append({"column": c.name, "type": c.data_type, "short": b, "finding": why, **cite("data_types")})
+        if source == "snowflake" and "iceberg" in t.flags:
+            ice = _iceberg_finding(c.data_type, b)
+            if ice:
+                out.append({"column": c.name, "type": c.data_type, "short": b, "finding": ice, **cite("iceberg_onelake")})
     return out
 
 
+_WIDE = ("FLOAT", "FLOAT4", "FLOAT8", "DOUBLE", "REAL", "BIGINT", "LONG", "INT", "INTEGER")
+
+
+def _iceberg_finding(data_type: str, b: str) -> str | None:
+    """A Snowflake Iceberg table's column as the OneLake Iceberg page describes it once virtualized as Delta. Which Iceberg
+    type Snowflake writes for a Snowflake type is not read here (Snowflake's pages: unverified); the type name decides."""
+    if b == "TIME":
+        return "TIME in an Iceberg table: types with no Delta Lake equivalent (the page names time) are dropped when OneLake shows it as Delta"
+    m = re.match(r"^\s*(?:NUMBER|NUMERIC|DECIMAL)\s*(?:\(\s*(\d+))?", data_type or "", re.I)
+    if b in _WIDE or (b in ("NUMBER", "NUMERIC", "DECIMAL") and (m is None or m.group(1) is None or int(m.group(1)) >= 10)):
+        return (f"{b} in a Snowflake-written Iceberg table: the page says INT64, double or decimal with precision >= 10 'might not be "
+                "consumable by all Fabric engines' and gives workarounds (SQL analytics endpoint view; Spark vectorized reader off)")
+    return None
+
+
 def landing(source: str, t: md.SrcTable) -> dict:
-    """How this object can land in Fabric, from the pages in DOCS: {how, mirroring, alternative, doc, note}."""
+    """How this object can land in Fabric, from the pages in DOCS: {how, mirroring, alternative, doc, note, source, read}."""
+    out = _landing(source, t)
+    return {**out, **cite(out["doc"])}
+
+
+def _landing(source: str, t: md.SrcTable) -> dict:
     f = set(t.flags)
     if source == "snowflake":
         doc = "mirror_snowflake"
-        if t.kind in ("view", "materialized view"):
+        if t.kind == "materialized view":
+            return {"how": "rebuild as a Fabric view from the translated SQL, or as a table a pipeline refreshes",
+                    "mirroring": "supported, 'syncs every 12 hours'", "alternative": "mirror its rows during the parallel run", "doc": "tsql",
+                    "note": "the T-SQL surface area page lists materialized views as not supported in Fabric Data Warehouse; the mirroring "
+                            "page lists materialized views as mirrored (their data, every 12 hours)"}
+        if t.kind == "view":
             return {"how": "rebuild as a Fabric view from the translated SQL", "mirroring": "supported, 'syncs every 12 hours'",
                     "alternative": "mirror its rows during the parallel run", "doc": doc,
-                    "note": "the view's logic must exist in Fabric after the move; mirroring carries its rows, not its definition"}
+                    "note": "the view's logic must exist in Fabric after the move; the mirroring page speaks of view data, not of the "
+                            "view's definition"}
         blocked = sorted(f & {"transient", "temporary", "dynamic", "external"})
         if blocked:
             return {"how": "Copy job (Snowflake source: full load, watermark incremental, CDC)", "mirroring": f"not supported ({', '.join(blocked)} table)",
                     "alternative": "recreate where it is produced", "doc": "copy_job",
                     "note": f"the mirroring page lists {', '.join(blocked)} tables as not supported"}
         if "iceberg" in f:
-            return {"how": "Mirroring (Snowflake), Iceberg table through a storage connection", "mirroring": "supported with a storage connection",
-                    "alternative": "Copy job", "doc": doc, "note": "only Iceberg tables reachable through the same storage connection mirror together"}
+            return {"how": "Mirroring (Snowflake), Iceberg table through a storage connection",
+                    "mirroring": "supported with a storage connection: the Iceberg metadata is mirrored through shortcuts and OneLake shows "
+                                 "the table as Delta",
+                    "alternative": "OneLake table shortcut to the Iceberg table folder (it appears as a Delta table; no rows copied); or Copy job",
+                    "doc": doc, "note": "only Iceberg tables reachable through the same storage connection mirror together; see the "
+                                        "Iceberg page (iceberg_onelake) for what does not convert: column renames, time and Iceberg V3 types, "
+                                        "Parquet data files only"}
         return {"how": "Mirroring (Snowflake)", "mirroring": "supported (managed table)",
                 "alternative": "Copy job (full load, watermark incremental, CDC)", "doc": doc,
                 "note": "mirroring replicates the rows into OneLake as Delta; Snowflake RLS and CLS policies are not replicated"}
@@ -121,6 +235,12 @@ def landing(source: str, t: md.SrcTable) -> dict:
 
 
 def target(t: md.SrcTable, prefer: str) -> dict:
+    """{target, rule, doc, source, read}."""
+    out = _target(t, prefer)
+    return {**out, **cite(out["doc"])}
+
+
+def _target(t: md.SrcTable, prefer: str) -> dict:
     semi = [c.name for c in t.columns if _base(c.data_type) in _SEMI]
     if t.kind == "view" and semi:
         return {"target": "view on the SQL analytics endpoint (Lakehouse)", "rule": "T1 a view with semi-structured column(s) " +
@@ -254,7 +374,7 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
         land = landing(m.source, t)
         if t.name in beyond:
             land = {**land, "mirroring": "beyond the first 1,000 tables: not mirrored with 'Mirror all data'",
-                    "how": "Copy job (Snowflake source)", "doc": "mirror_snowflake_limits"}
+                    "how": "Copy job (Snowflake source)", **cite("mirror_snowflake_limits")}
         o = {"object": t.name, "kind": t.kind, "source_type": t.raw_type, **({"flags": t.flags} if t.flags else {}),
              **({"comment": t.comment} if t.comment else {}), **target(t, prefer), "landing": land,
              "columns": len(t.columns), "column_findings": column_findings(m.source, t)}
@@ -282,7 +402,9 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
                   "comments": {t.name: {"table": t.comment, "columns": {c.name: c.comment for c in t.columns if c.comment}}
                                for t in m.tables.values() if t.comment or any(c.comment for c in t.columns)}},
         "plan_summary": p.summary(),
-        "docs": {k: {**v, "read": READ_ON} for k, v in DOCS.items()},
+        "mirroring": _cited(MIRRORING[m.source]),
+        "microsoft_routes": _cited(ROUTES),
+        "docs": {k: dict(v) for k, v in DOCS.items()},
         "manual": manual_list(m, objects, views),
         "not_done": NOT_DONE,
         "ignored": m.ignored,
@@ -313,5 +435,6 @@ def manual_list(m: md.SourceModel, objects: list[dict], views: list[dict]) -> li
     if m.source == "snowflake":
         out.append("Snowflake RLS and CLS policies are not replicated by mirroring: reconfigure security in Fabric")
     else:
-        out.append("Unity Catalog grants, row filters and column masks are not carried: design OneLake security for them")
+        out.append("Unity Catalog policies and permissions are not mirrored ('Users must reconfigure Unity Catalog policies and permissions "
+                   "in Fabric'); tables with row filters or column masks are not mirrored at all: design Fabric security for them")
     return out
