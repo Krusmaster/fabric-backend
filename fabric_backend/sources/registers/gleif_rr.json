@@ -1,0 +1,35 @@
+{
+  "card": "gleif_rr",
+  "card_path": "sources/registers/gleif_rr.json",
+  "system": "GLEIF relationship records (Level 2)",
+  "aliases": ["gleif level 2", "lei relationships", "lei parents", "relationship records"],
+  "category": "register",
+  "written": "2026-12-27, round REG1",
+  "pack": null,
+  "register": "gleif_rr",
+  "objects": [
+    {"id": "relationship_records", "what": "one row per relationship between two LEIs: the child (start node), the parent (end node), the type (direct or ultimate parent) and its status", "covers": ["customer"], "key": ["Relationship.StartNode.NodeID", "Relationship.RelationshipType", "Relationship.EndNode.NodeID"], "fact": "rr_header"}
+  ],
+  "routes": [
+    {"route": "file_export", "rule": "I8", "status": "listed", "what": "Download the Golden Copy relationship file (CSV) from GLEIF yourself, put it in a lakehouse's Files and load it as a table, next to the LEI records. Krusgraph downloads nothing and calls no register", "fact": "rr_golden_copy"}
+  ],
+  "credentials": [
+    {"what": "none: the Golden Copy is downloaded without an account", "who": "the customer", "where": "nowhere: no secret is made", "fact": "rr_golden_copy"}
+  ],
+  "limits": [
+    {"what": "only parents that have an LEI are in this file; a parent without one is reported elsewhere (reporting exceptions), so a missing parent says nothing about ownership", "fact": "rr_scope"}
+  ],
+  "traps": [
+    {"what": "a relationship can be INACTIVE (it has ended) and a record RETIRED or ANNULLED: the group tree counts only ACTIVE relationships whose record is neither", "fact": "rr_types"},
+    {"what": "the relationship types are about accounting consolidation (IS_DIRECTLY_CONSOLIDATED_BY, IS_ULTIMATELY_CONSOLIDATED_BY), not ownership shares", "fact": "rr_types"}
+  ],
+  "questions": [
+    {"ask": "Did you load the relationship file of the same Golden Copy as the LEI records?", "always": true}
+  ],
+  "facts": {
+    "rr_header": {"says": "the Golden Copy relationship CSV has 54 columns, among them Relationship.StartNode.NodeID, Relationship.StartNode.NodeIDType, Relationship.EndNode.NodeID, Relationship.EndNode.NodeIDType, Relationship.RelationshipType, Relationship.RelationshipStatus and Registration.RegistrationStatus (the header row of the file of 27 December 2026, 08:00, in GLEIF's bucket on the AWS Open Data Registry; only the header row was read)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
+    "rr_golden_copy": {"says": "the relationship records are published with the LEI records, free of charge, under CC0 (the AWS Open Data Registry's entry)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
+    "rr_types": {"says": "relationship types IS_DIRECTLY_CONSOLIDATED_BY, IS_ULTIMATELY_CONSOLIDATED_BY, IS_INTERNATIONAL_BRANCH_OF and fund relationships; relationship status ACTIVE or INACTIVE; record status PUBLISHED, LAPSED, RETIRED, ANNULLED, DUPLICATE and others (a third party's open-source reader, OpenSanctions, MIT, and search engine summaries of GLEIF's RR-CDF 2.1 page)", "url": "https://www.gleif.org/en/about-lei/common-data-file-format/relationship-record-cdf-format", "read": "general", "unverified": true},
+    "rr_scope": {"says": "RR-CDF covers relationships whose direct and ultimate parents have an LEI (a search engine's summary of GLEIF's RR-CDF page)", "url": "https://www.gleif.org/en/about-lei/common-data-file-format/relationship-record-cdf-format", "read": "search_summary", "unverified": true}
+  }
+}
