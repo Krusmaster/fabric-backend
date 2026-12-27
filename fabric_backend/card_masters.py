@@ -61,7 +61,8 @@ def card_master(cid: str, card: dict) -> dict | None:
         return None
     words = sorted({w for a in card["aliases"] for w in _words(a) if len(w) >= 2} | {cid.split("_")[0]})
     need = []
-    for x in [*m["key"], m["number"], m.get("name_column"), *m.get("identifier_columns", []), *m.get("domain_columns", [])]:
+    for x in [*m["key"], m["number"], m.get("name_column"), *m.get("identifier_columns", []), *m.get("domain_columns", []),
+              *m.get("require_columns", [])]:                  # CARD2: columns that must be there, read only from cards2
         if x and x not in need:
             need.append(x)
     return {"system": card["system"], "name": card["system"], "words": tuple(words), "table": m["table"],

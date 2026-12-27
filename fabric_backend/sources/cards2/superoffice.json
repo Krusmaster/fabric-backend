@@ -1,0 +1,29 @@
+{
+  "card": "superoffice",
+  "system": "SuperOffice CRM",
+  "aliases": ["superoffice", "super office"],
+  "category": "CRM",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "objects": [
+    {"id": "Contact", "what": "companies and organisations (SuperOffice calls a company a contact)", "covers": ["customer"], "key": ["ContactId"], "change_columns": ["UpdatedDate"], "personal_columns": ["Emails", "Phones", "Address"], "personal_rules": {"Emails": "P2", "Phones": "P3"}, "fact": "so_contact"},
+    {"id": "Person", "what": "the people at a company", "covers": [], "personal_object": true, "fact": "so_contact"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "SuperOffice's REST Web API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "traps": [
+    {"what": "OrgNr is described as \"VAT number or similar\": one company may hold a VAT id, another an organisation number, and the two do not compare until the country prefix and the VAT suffix are handled", "fact": "so_contact"},
+    {"what": "a contact with Deleted not zero is deleted and should not be counted", "fact": "so_contact"},
+    {"what": "Emails, Phones, Urls and Domains are lists on the entity; how a landed table holds them depends on the notebook or tool", "fact": "so_contact"}
+  ],
+  "questions": [
+    {"ask": "Does Number1 or Number2 hold the ERP's customer number in your SuperOffice? Both are free user fields.", "when_matching": true},
+    {"ask": "How is API access to your SuperOffice given (sign-in, limits)? Not read in this round.", "always": true}
+  ],
+  "match": {"table": "Contact", "key": ["ContactId"], "number": "ContactId", "number_is_row_id": true, "name_column": "Name", "identifier_columns": ["OrgNr"], "domain_columns": [], "fact": "so_contact"},
+  "facts": {
+    "no_connector": {"says": "SuperOffice is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "so_contact": {"says": "GET Contact/{id} returns a ContactEntity: ContactId (primary key), Name, Department, OrgNr (\"VAT number or similar\"), Number1 and Number2 (alphanumeric user fields), UpdatedDate, Emails, Phones, Urls, Domains, Address, Persons, Deleted (non-zero is deleted). Read on 27 December 2026 in the vendor's documentation source", "url": "https://github.com/SuperOfficeDocs/superoffice-docs/blob/main/docs/en/api/reference/restful/rest/Contact/v1ContactEntity_GetContactEntity.md", "read": "vendor_file", "unverified": false}
+  }
+}

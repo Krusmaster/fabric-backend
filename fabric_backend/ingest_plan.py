@@ -112,12 +112,14 @@ def cards() -> dict[str, dict]:
     PEPPOL1: with KRUSGRAPH_PEPPOL on, the Peppol card (sources/peppol/) too. SYSDOC1: a card that names a `switch` is
     left out unless the operator turned that switch on (card_switches.py). REG1: with KRUSGRAPH_REGISTERS on, the
     three register cards (sources/registers/*.json; route I8, the customer loads the file). FNX2: with
-    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py)."""
-    from . import peppol, reference, service_desks, sie4
+    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py). CARD2: with
+    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py)."""
+    from . import peppol, reference, service_desks, sie4, source_cards2
     from .card_switches import readable
     from .fortnox_payments import extend
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
-             **(reference.cards() if reference.on() else {})}   # PEPPOL1, REG1: only with their switches
+             **(reference.cards() if reference.on() else {}),   # PEPPOL1, REG1: only with their switches
+             **source_cards2.cards()}                         # CARD2: only with its switch
     base = _all(_bank())[0]
     every = base if not extra else dict(sorted({**base, **extra}.items()))
     return extend(json.loads(json.dumps({k: v for k, v in every.items() if readable(v)})))
@@ -138,9 +140,9 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "document", "spec", "source_file"):   # BANK1: code read at a commit; SIE1: a published spec read in a copy; PEPPOL1 spec; REG1: source_file
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "document", "spec", "source_file") + _extra_reads(c):   # BANK1: code read at a commit; SIE1: a published spec read in a copy; PEPPOL1 spec; REG1: source_file
                 out.append(f"{cid}: fact {fid} has no read")
-            if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
+            if f.get("read") in ("search_summary", "general", "third_party_file") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
             if f.get("read") == "learn" and "learn.microsoft.com" not in str(f.get("url") or ""):
                 out.append(f"{cid}: fact {fid} is read on Learn and has no Learn link")
@@ -172,6 +174,12 @@ def problems() -> list[str]:
                 if o["pack_table"] not in sap_pack.load(c["pack"])["tables"]:
                     out.append(f"{cid}: {o['pack_table']} is not in the {c['pack']} pack")
     return out
+
+
+def _extra_reads(c: dict) -> tuple[str, ...]:
+    """CARD2: a card of sources/cards2/ may also be read in the vendor's own file or a third party's copy of it."""
+    from .source_cards2 import READS
+    return READS if str(c.get("card_path") or "").startswith("sources/cards2/") else ()
 
 
 # ------------------------------------------------------------------ reading the need ------------------------------
