@@ -1351,6 +1351,19 @@ def match_view(rv: dict, summary: dict | None = None) -> dict:
             **({"shared_concepts": rv["shared_concepts"]} if rv.get("shared_concepts") else {})}
 
 
+ROW_KEYS_NOTE = ("The check counted rows; it returns counts, never a value, except the key of a row that a register you loaded "
+                 "marks. Those keys are in this answer only, not in the review file.")
+
+
+def _with_row_keys(view: dict, cards: list[dict]) -> bool:
+    """REPAMT1: Check's answer names the rows a register marks (reference.py), after the evidence of their match; the review
+    file (rv) keeps the counts alone. True when a row was named."""
+    named = {c["id"]: c["row_keys"] for c in cards if c.get("row_keys")}
+    if named:
+        view["items"] = [{**m, "evidence": [*m.get("evidence", []), *named[m["id"]]]} if m["id"] in named else m for m in view["items"]]
+    return bool(named)
+
+
 def _snapshot_schema(rv: dict):
     """The review file's snapshot as a Schema (names and types; no connection): enough for cross_match's gold SQL."""
     from .schema import Column, Schema, Table
@@ -1583,6 +1596,8 @@ def run_check(req: dict) -> dict:
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
     if counted_matches is not None:
         out["matches"] = match_view(rv, counted_matches["summary"])
+        if _with_row_keys(out["matches"], counted_matches["cards"]):
+            out["note"] = NOTHING_CHANGED + " " + ROW_KEYS_NOTE
     if counted_links is not None:
         out["cross_links"] = link_view(rv, counted_links["summary"])
     if counted_docs is not None:

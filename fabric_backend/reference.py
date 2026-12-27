@@ -179,6 +179,77 @@ def lookup_sql(side: dict, ref: dict, reg: dict, d) -> str:
             f"GROUP BY z.kind, z.s, z.e")
 
 
+# REPAMT1: which rows a finding is about. A count alone ("1 BANKRUPT") left the reader to look the row up.
+NAMED = ("BANKRUPT", "FORCED_DISSOLUTION", "WINDING_UP", *DEAD)     # the statuses whose rows are named, and "missing"
+MAX_NAMED = 5                                                      # rows named per status; the rest is counted
+
+
+def named_rows_sql(side: dict, ref: dict, reg: dict, d) -> str:
+    """One statement: for each status in NAMED, and for a number that is not in the register (MISSING), the first MAX_NAMED
+    rows of the side by their own key (k0.., in key order), with v, the number looked up, only to be compared (_row_key)."""
+    from .cross_match import side_sql
+    norm = REGISTERS[reg["register"]]["norm"]
+    ks = [f"k{i}" for i in range(len(side["key"]))]
+    names = ", ".join(f"'{x}'" for x in ("MISSING", *NAMED))
+    group = ", ".join(f"b.{k}" for k in ks)               # one row per key as it is: the grouping has v worked out once
+    return (f"WITH a AS (SELECT {group}, MIN(b.v) AS v FROM ({side_sql(side, ref, norm, d)}) AS b GROUP BY {group}),\n"
+            f"r AS (SELECT y.v, MIN(y.s) AS s FROM ({register_sql(reg, d)}) AS y "
+            f"WHERE y.v IS NOT NULL AND y.v <> '' AND SUBSTRING(y.v, 1, 1) <> '#' GROUP BY y.v),\n"
+            f"z AS (SELECT CASE WHEN SUBSTRING(a.v, 1, 1) = '#' THEN 'BAD' WHEN {_outside(reg, 'a.v', d)} THEN 'OUTSIDE' "
+            f"WHEN r.v IS NULL THEN 'MISSING' ELSE r.s END AS s, {', '.join(f'a.{k}' for k in ks)}, a.v "
+            f"FROM a LEFT JOIN r ON a.v = r.v WHERE a.v IS NOT NULL AND a.v <> ''),\n"
+            f"w AS (SELECT z.*, ROW_NUMBER() OVER (PARTITION BY z.s ORDER BY {', '.join(f'z.{k}' for k in ks)}) AS rn "
+            f"FROM z WHERE z.s IN ({names}))\n"
+            f"SELECT w.s, {', '.join(f'w.{k}' for k in ks)}, w.v FROM w WHERE w.rn <= {MAX_NAMED} ORDER BY w.s, w.rn")
+
+
+def _person_number(text: str) -> bool:
+    """A value with the shape of a Nordic personal number (a birth date and three to five more digits): a sole trader's
+    organisation number is the person's own in Sweden, and some systems use it as the customer number."""
+    t = "".join(ch for ch in str(text) if ch.isdigit())
+    if "".join(ch for ch in str(text) if ch.isalpha()) or len(t) not in (10, 11, 12):
+        return False
+    day = lambda x: 1 <= int(x) <= 31 or 41 <= int(x) <= 91         # +40 and +60: synthetic and coordination numbers
+    month = lambda x: 1 <= int(x) <= 12
+    ymd = t[-10:]
+    return (len(t) != 11 and month(ymd[2:4]) and day(ymd[4:6])) or (len(t) != 12 and day(t[:2]) and month(t[2:4]))
+
+
+def _row_key(side: dict, row: dict, personal: set[str]) -> str:
+    """'NO 10010': the row's own key, never the number that was looked up. A key part is *** when its column is personal
+    data by name (privacy.py) or an official identifier, or when its value is the number itself or has a personal
+    number's shape."""
+    from .cross_match import identifier_of
+    from .privacy import MASK
+    plain = lambda x: "".join(ch for ch in str(x).upper() if ch.isalnum())
+    out = []
+    for i, k in enumerate(side["key"]):
+        v = row.get(f"k{i}")
+        hide = (k.lower() in personal or identifier_of(k) or (v is not None and (plain(v) == plain(row.get("v")) or _person_number(v))))
+        out.append(f"{k} {'NULL' if v is None else MASK if hide else str(v).strip()}")
+    return ", ".join(out)
+
+
+def _named(side: dict, k: dict, rows, personal: set[str]) -> tuple[dict, list[str]]:
+    """({status: [row key]}, the lines that name them)."""
+    from .cross_match import _pl
+    rows, found = list(rows), {}
+    for r in rows:
+        found.setdefault(str(r.get("s")), []).append(_row_key(side, r, personal))
+    lines = []
+    for s in (*NAMED, "MISSING"):
+        if not found.get(s):
+            continue
+        total = k["missing"] if s == "MISSING" else k["status"].get(s, 0)
+        what = "not in the register file" if s == "MISSING" else s
+        more = f" and {total - len(found[s])} more" if total > len(found[s]) else ""
+        lines.append(f"{what[0].upper() + what[1:]}, {total} {side['table']} {_pl('row', total)} by key: {'; '.join(found[s])}{more}.")
+    if any("***" in x for xs in found.values() for x in xs):
+        lines.append("*** is a key that can be personal data (a sole trader's number, for example): look the row up in "
+                     "the source system.")
+    return found, lines
+
+
 def _tally(rows) -> dict:
     k = {"with_value": 0, "bad": 0, "outside": 0, "missing": 0, "found": 0, "dead": 0, "status": {}, "entity_status": {}}
     for r in rows:
@@ -230,6 +301,7 @@ def attach(res: dict, s, execute, d) -> dict:
     number whose register is in the plan, `reference` (counts per side, findings, lines); and `reference` on the result
     (the registers found and the group tree). Never raises: a statement that fails is said, and nothing else changes."""
     from .cross_match import _why, sides
+    from .privacy import personal_columns
     regs = find(s)
     if not regs:
         return res
@@ -254,6 +326,17 @@ def attach(res: dict, s, execute, d) -> dict:
             head, findings = _side_line(r["table"], reg, k)
             ref["lines"].append(head)
             ref["findings"] += findings
+            if k["missing"] or any(k["status"].get(x) for x in NAMED):            # REPAMT1: which rows
+                try:
+                    side = sd[r["schema"]]
+                    got = list(execute(named_rows_sql(side, r, reg, d)))
+                    queries += 1
+                    mine = {c.lower() for (t, c) in personal_columns(s, [side["table"]])}
+                    named, words = _named(side, k, got, mine)
+                    ref.setdefault("rows", {})[part] = named
+                    ref.setdefault("row_lines", []).extend(words)      # never in the review file (cross_match.merge)
+                except Exception as e:                                           # the counts stand without the names
+                    ref["lines"].append(f"{reg['name']}: the rows of {r['table']} are not named ({_why(e, s)}).")
         ref["lines"] += ref["findings"] + [NEVER, SOURCE[rid]]
         out.append({**c, "reference": ref})
     top = {"registers": [{k: v for k, v in r.items() if k != "cols"} for r in regs.values()], "wording": NEVER}
