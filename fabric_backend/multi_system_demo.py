@@ -567,14 +567,163 @@ def generate_products(t):
         "sfdc": {"Case": (["Id", "CaseNumber", "AccountId", "Subject", "CreatedDate"], ["string"] * 5, cases)}}
 '''.strip("\n") + "\n"
 
+# IDCHK1 (27 December 2026): check digits under M1 (id_checks.py, behind KRUSGRAPH_ID_CHECKS), asked for by name
+# (`tables(schemas=IDS, ids=True)`); no other table, schema or notebook changes, and the notebook does not write these
+# rows. The German SAP company and the Swedish Business Central company of the supply demo sell to the same customers.
+# Two customer masters: `sap.KNA1` (MANDT, KUNNR, NAME1 from the SAP pack; LAND1 and STCEG, country and VAT id, general
+# knowledge, unverified; ORGNR, LEI, GLN and IBAN invented for the demo: SAP keeps them elsewhere) and `bc.CUSTOMER`
+# (NO, NAME from the Dynamics 365 pack; REGISTRATION_NUMBER, VAT_REGISTRATION_NUMBER and GLN, Business Central's
+# "Registration Number", "VAT Registration No." and "GLN", general knowledge, unverified; LEI and IBAN invented for the
+# demo). Every number is computed: it has the shape and the check digit of a real one and belongs to no company we
+# know of. The known answer and the planted traps:
+# - organisation numbers, Swedish (Luhn) and Norwegian (mod 11), written with a hyphen, with spaces, with the century
+#   prefix 16 and with an SE prefix; the German customers have none;
+# - the trap: two SAP customers and two other Business Central customers were entered with placeholder numbers from one
+#   series, 556000-0002 and 556000-0003, whose check digits are wrong. Without the check they pair, four rows of
+#   four different companies, and lift the share to 100 %, so Accept is offered and would join them; with the check
+#   they never pair, are counted as findings, and the share falls below 95 %;
+# - VAT ids, SE + organisation number + 01 and NO + organisation number + MVA, in three spellings: every one holds;
+# - LEI for every fourth customer, in upper and lower case, with spaces;
+# - GLN for every fifth; one Business Central GLN has a typo that breaks its GS1 check digit;
+# - IBAN for every customer, in the printed groups of four or not; Business Central customer 11 pays from customer
+#   10's account (a factoring company's), and one IBAN has a typo: "same bank account" is for review only.
+IDS_GENERATOR = r"""
+IDS_SAP = list(range(0, 24)) + [30, 31]            # 30, 31: placeholder organisation numbers
+IDS_BC = list(range(0, 20)) + [32, 33]             # 32, 33: the same placeholders, other companies
+IDS_PLACEHOLDER = {30: "5560000002", 31: "5560000003", 32: "5560000002", 33: "5560000003"}
+IDS_BAD_GLN = [10]                                 # a typo in Business Central's GLN
+IDS_BAD_IBAN = [3]                                 # a typo in Business Central's IBAN
+IDS_SHARED_IBAN = {11: 10}                         # Business Central customer 11 pays from customer 10's account
+ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def ids_country(e):
+    return "DE" if e >= 30 and e not in IDS_PLACEHOLDER else ["SE", "NO", "DE"][e % 3] if e < 30 else "SE"
+
+
+def ids_name(e):
+    return f"{NATO[e % 20]} {['Trading', 'Systems'][e // 20 % 2]}" + {"SE": " AB", "NO": " AS", "DE": " GmbH"}[ids_country(e)]
+
+
+def luhn_digit(body):
+    for d in range(10):
+        total = 0
+        for i, ch in enumerate(reversed(body + str(d))):
+            k = int(ch) * (2 if i % 2 else 1)
+            total += k - 9 if k > 9 else k
+        if total % 10 == 0:
+            return str(d)
+
+
+def mod11_digit(body):
+    r = (11 - sum(int(ch) * w for ch, w in zip(body, (3, 2, 7, 6, 5, 4, 3, 2))) % 11) % 11
+    return None if r == 10 else str(r)
+
+
+def mod97(text):
+    r = 0
+    for ch in text:
+        k = ALNUM.index(ch)
+        r = (r * (10 if k < 10 else 100) + k) % 97
+    return r
+
+
+def ids_orgnr(e):
+    if e in IDS_PLACEHOLDER:
+        return IDS_PLACEHOLDER[e]
+    c = ids_country(e)
+    if c == "SE":
+        body = f"559{900 + e:03d}{e * 7 % 1000:03d}"
+        return body + luhn_digit(body)
+    if c == "NO":
+        n = 0
+        while mod11_digit(f"9{e:03d}{(e * 31 + n) % 10000:04d}") is None:
+            n += 1
+        body = f"9{e:03d}{(e * 31 + n) % 10000:04d}"
+        return body + mod11_digit(body)
+    return None
+
+
+def ids_vat(e):
+    c, o = ids_country(e), ids_orgnr(e)
+    if e in IDS_PLACEHOLDER:
+        return None
+    return {"SE": f"SE{o}01", "NO": f"NO{o}MVA", "DE": f"DE{300000000 + e * 23:09d}"}[c]
+
+
+def ids_lei(e):
+    if e % 4 or e >= 30:
+        return None
+    body = f"5299009Z{e:04d}IDCHK1"
+    return body + f"{98 - mod97(body + '00'):02d}"
+
+
+def ids_gln(e):
+    if e % 5 or e >= 30:
+        return None
+    body = f"735999{e:06d}"
+    return body + str((10 - sum(int(ch) * (3 if i % 2 == 0 else 1) for i, ch in enumerate(reversed(body))) % 10) % 10)
+
+
+def ids_iban(e):
+    c = ids_country(e)
+    bban = {"SE": f"500{e:017d}", "NO": f"8601{e:07d}", "DE": f"37040044{e:010d}"}[c]
+    check = 98 - mod97(bban + c + "00")
+    return f"{c}{check:02d}{bban}"
+
+
+def grouped(v):
+    return " ".join(v[i:i + 4] for i in range(0, len(v), 4))
+
+
+def generate_ids(seed=30):
+    # {"sap": {"KNA1": ...}, "bc": {"CUSTOMER": ...}} and, apart, the real customer of each row
+    kna1, ke = [], []
+    for i, e in enumerate(IDS_SAP):
+        o = ids_orgnr(e)
+        org = None if o is None else [o, o[:6] + "-" + o[6:], "16" + o][i % 3] if ids_country(e) == "SE" else o
+        lei, iban = ids_lei(e), ids_iban(e)
+        kna1.append(("100", f"{20000 + e:010d}", ids_name(e), ids_country(e), org, ids_vat(e), lei, ids_gln(e),
+                     iban if i % 2 else grouped(iban)))
+        ke.append(f"C{e}")
+    cust, ce = [], []
+    for i, e in enumerate(IDS_BC):
+        o, v = ids_orgnr(e), ids_vat(e)
+        if o is not None and e not in IDS_PLACEHOLDER:
+            o = [o[:6] + "-" + o[6:], "SE" + o, o[:3] + " " + o[3:6] + " " + o[6:]][i % 3] if ids_country(e) == "SE" \
+                else [o, o[:3] + " " + o[3:6] + " " + o[6:]][i % 2]
+        if v is not None:
+            v = [v, v.lower(), v[:2] + " " + v[2:]][(i + 1) % 3]
+        lei = ids_lei(e)
+        lei = lei.lower() if lei and i % 8 == 4 else lei[:4] + " " + lei[4:] if lei else None
+        gln = ids_gln(e)
+        if gln and e in IDS_BAD_GLN:
+            gln = gln[:-1] + str((int(gln[-1]) + 1) % 10)
+        iban = ids_iban(IDS_SHARED_IBAN.get(e, e))
+        if e in IDS_BAD_IBAN:
+            iban = iban[:-1] + str((int(iban[-1]) + 1) % 10)
+        cust.append((f"K{1000 + e}", ids_name(e), o, v, lei, gln, grouped(iban) if i % 3 == 0 else iban.lower() if i % 3 == 1 else iban))
+        ce.append(f"C{e}")
+    t = {"sap": {"KNA1": (["MANDT", "KUNNR", "NAME1", "LAND1", "ORGNR", "STCEG", "LEI", "GLN", "IBAN"], ["string"] * 9, kna1)},
+         "bc": {"CUSTOMER": (["NO", "NAME", "REGISTRATION_NUMBER", "VAT_REGISTRATION_NUMBER", "LEI", "GLN", "IBAN"],
+                             ["string"] * 7, cust)}}
+    w = {"sap": {"KNA1": ke}, "bc": {"CUSTOMER": ce}}
+    return t, w
+""".strip("\n") + "\n"
+IDS = ("sap", "bc")
+
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
 exec(compile(FORTNOX_GENERATOR, "<multi_system_demo fortnox generator>", "exec"), _NS)
 exec(compile(SUPPLY_GENERATOR, "<multi_system_demo supply generator>", "exec"), _NS)
 exec(compile(PRODUCTS_GENERATOR, "<multi_system_demo products generator>", "exec"), _NS)
+exec(compile(IDS_GENERATOR, "<multi_system_demo ids generator>", "exec"), _NS)
 
 
-def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
+def _generate(seed: int, schemas, products: bool = False, ids: bool = False) -> tuple[dict, dict]:
+    if ids:                                            # IDCHK1: the two customer masters with identifiers, alone
+        t, w = _NS["generate_ids"](seed)
+        return {k: t[k] for k in schemas}, {k: w[k] for k in schemas}
     t, w = _NS["generate"](seed)
     if "fortnox" in schemas:
         ft, fw = _NS["generate_fortnox"](seed)
@@ -590,18 +739,21 @@ def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
     return t, w
 
 
-def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
+def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False,
+           ids: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
     """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
     `schemas=FIVE` adds the fifth schema, fortnox (XSRC1); `schemas=SUPPLY` the schemas sap and bc and M3's CIDMAS
-    (XL1); `products=True` the extended demo's cases and invoices (XDP1: d365.incident, d365.invoice, sfdc.Case)."""
-    t = _generate(seed, schemas, products)[0]
+    (XL1); `products=True` the extended demo's cases and invoices (XDP1: d365.incident, d365.invoice, sfdc.Case);
+    `schemas=IDS, ids=True` only the two customer masters with identifiers and check digits (IDCHK1: sap.KNA1,
+    bc.CUSTOMER)."""
+    t = _generate(seed, schemas, products, ids)[0]
     return {k: t[k] for k in schemas}
 
 
-def world(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, list]]:
+def world(seed: int = SEED, schemas=SCHEMAS, ids: bool = False) -> dict[str, dict[str, list]]:
     """{schema: {table: [the real-world customer (an entity number) of each row, or None]}}: the ground truth's source,
     row for row with tables(). Never written by the notebook."""
-    w = _generate(seed, schemas)[1]
+    w = _generate(seed, schemas, ids=ids)[1]
     return {k: w[k] for k in schemas}
 
 
