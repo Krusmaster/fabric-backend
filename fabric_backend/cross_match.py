@@ -73,7 +73,7 @@ NORM_WORDS = {"S1": "trimmed, upper case, leading zeros removed",
               "DOMAIN": "lower case, the domain of an e-mail address or web site (no http://, https://, www. or path)",
               "GTIN": ("trimmed, spaces and dashes removed, padded with zeros to 14 digits; a value that is not 8, 12, 13 "
                        "or 14 digits or fails the GS1 check digit never matches")}
-NORM_WORDS.update(_id_checks.WORDS)  # IDCHK1: ORGNR, VAT, LEI, IBAN, GLN (used only with KRUSGRAPH_ID_CHECKS on)
+NORM_WORDS.update(_id_checks.WORDS)  # IDCHK1: ORGNR, VAT, LEI, IBAN, GLN; IDCHK2: BANKGIRO, PLUSGIRO (switch on only)
 LEGAL_FORMS = ("ab", "publ", "ltd", "limited", "plc", "oy", "oyj", "as", "asa", "aps", "gmbh", "ag", "inc", "llc", "bv",
                "nv", "sa", "sarl", "srl", "spa", "co", "corp")
 WORDING = ("If a link is in the rows, by a shared key or identifier, the check finds it and counts it; weaker matches "
@@ -235,10 +235,15 @@ def _cand(rule: str, a: dict, ra: tuple, b: dict, rb: tuple, why: str, **extra) 
     sep = "~" if review else ">"
     fa, fb = _ref(a, *ra), _ref(b, *rb)
     return {"id": f"{PREFIX}{fa['table']}.{fa['column']}{sep}{fb['table']}.{fb['column']}", "rule": rule,
-            "rule_name": "same bank account" if extra.get("identifier") == "IBAN" else RULE_NAMES[rule],
+            "rule_name": _payment(extra.get("identifier"), 0) or RULE_NAMES[rule],   # IDCHK1 IBAN, IDCHK2 giro
             "class": "review" if review else "key",
             "norm": _norm_of(rule, extra.get("identifier")),
             "why": why, "from": fa, "to": fb, **({"concept": a["concept"]} if a.get("concept") else {}), **extra}
+
+
+def _payment(identifier, i: int) -> str | None:
+    """IDCHK1/IDCHK2: a payment account's words (id_checks.PAYMENT: rule name, why, how, evidence), or None."""
+    return _id_checks.PAYMENT[identifier][i] if identifier in _id_checks.PAYMENT else None
 
 
 def _review_kinds() -> tuple[str, ...]:
@@ -301,7 +306,7 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None, concept: str 
                 for al, c, tbl, kind in pa["identifiers"]:
                     other = next(((bl, x, tb) for bl, x, tb, k in pb["identifiers"] if k == kind), None)
                     if other and kind not in kinds:
-                        why = "both are an IBAN: the same bank account" if kind == "IBAN" else f"both are a {kind}"
+                        why = _payment(kind, 1) or f"both are a {kind}"
                         out.append(_cand("M1", pa, (al, c, tbl), pb, other, why, identifier=kind))
                         kinds.add(kind)
                         if not every:
@@ -585,8 +590,8 @@ def line(c: dict) -> str:
             if c["rule"] != "M1" or k["share_ab"] >= k["share_ba"] else
             f"{k['b_found']} of {k['b_filled']} {system_name(to)} {noun(c, True)} found in {system_name(fr)}")
     tail = {"accept": "Accept is offered.", "finding": "A finding, not a link.", "review": "For your review."}[k["offer"]]
-    how = ("by GTIN" if c.get("identifier") == "GTIN" else "by the same bank account (IBAN)"
-           if c.get("identifier") == "IBAN" else OUTCOME[c["rule"]].replace("customer", noun(c)))   # XL1, IDCHK1
+    how = ("by GTIN" if c.get("identifier") == "GTIN" else _payment(c.get("identifier"), 2)
+           or OUTCOME[c["rule"]].replace("customer", noun(c)))   # XL1, IDCHK1, IDCHK2
     return f"{head} ({pct} %), {how}. {tail}"
 
 
@@ -611,9 +616,8 @@ def evidence(c: dict) -> list[str]:
         out.append(f"Accept joins {k['joined']} {_pl('pair', k['joined'])}; nothing is joined until you accept.")
     elif k["offer"] == "finding":
         out.append("Not offered: fewer than 95 % of the filled values are found. Shown so you can see it; never a link.")
-    elif c.get("identifier") == "IBAN":                                 # IDCHK1 (K5)
-        out.append("A bank account is not a company: a payment service or a factoring company can hold one account for "
-                   "many. The same bank account is for your review; it is never a key on its own and never joined.")
+    elif _payment(c.get("identifier"), 3):                               # IDCHK1 (K5), IDCHK2: a payment account
+        out.append(_payment(c.get("identifier"), 3))
     else:
         out.append("Names and domains are not identifiers: two companies can share them. Look at them; they are never "
                    "joined by a rule.")

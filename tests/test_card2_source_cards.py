@@ -110,7 +110,7 @@ def test_the_new_reads_are_only_for_cards2(env, monkeypatch):
     real = ip._all()
     cards = json.loads(json.dumps(real[0]))
     cards["fortnox"]["facts"]["fx_objects"]["read"] = "vendor_file"
-    monkeypatch.setattr(ip, "_all", lambda: (cards, real[1]))
+    monkeypatch.setattr(ip, "_all", lambda *a, **k: (cards, real[1]))
     assert "fortnox: fact fx_objects has no read" in ip.problems()
 
 
