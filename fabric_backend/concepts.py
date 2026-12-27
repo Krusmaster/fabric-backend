@@ -910,8 +910,9 @@ def _src(rel: str) -> str:
 
 def _default_dry_run(text: str, tool: str) -> bool:
     """Whether `tool`'s own signature in that module's source has dry_run with the default True (a call creates nothing
-    unless dry_run=false is passed)."""
-    m = re.search(rf"^def {tool}\((.*?)\)\s*(?:->[^:]*)?:", text, re.S | re.M)
+    unless dry_run=false is passed). DOCSFIX1: the def may be indented, as a tool registered only behind an operator
+    switch is (`if changes_on(): ... def apply_change(`)."""
+    m = re.search(rf"^[ \t]*def {tool}\((.*?)\)\s*(?:->[^:]*)?:", text, re.S | re.M)
     return bool(m) and bool(re.search(r"dry_run:[^=,]*=\s*True", m.group(1)))
 
 

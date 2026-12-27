@@ -11,9 +11,9 @@ from the code and not from a list kept by hand:
   registered without it;
 - a tool whose status exists only with its switch (tool_status.py: LFD5, GR1, SCAN2, "off, it has no status, so no
   page names it") has its entry behind a {{#IF}}: the section, with the page's own variables (pages._vars), leaves
-  it out with every switch off and shows it with its switch on; every other entry is shown in both states. (The
-  section is rendered, not the whole page: on main, /docs fails to render with KRUSGRAPH_CHANGES=1 or
-  KRUSGRAPH_REPO_HINTS=1, because the tool table has no row for those tools; a separate fix.)
+  it out with every switch off and shows it with its switch on; every other entry is shown in both states. The
+  section is cut from the whole page as pages.docs_md() renders it (DOCSFIX1: /docs renders with each switch on, so
+  the test no longer renders the section alone; tests/test_docsfix1_switch_tools_render.py checks the pages);
 - the entry's example call names the tool and only its own arguments;
 - a creating tool's entry says it answers with a dry run and changes Fabric only with dry_run=false; the others say
   they create nothing;
@@ -45,11 +45,10 @@ tools = {}
 for t in asyncio.run(server._list_every_tool()):
     tools[t.name] = {"args": sorted((t.input_schema or {}).get("properties", {})),
                      "why_not": read_address.why_not(t.name, t.annotations)}
-raw = open(%r, encoding="utf-8").read()
-part = pages._conditional(raw.split(%r, 1)[1].split("\\n### ", 1)[0], pages._vars())
+part = pages.docs_md().split(%r, 1)[1].split("\\n### ", 1)[0]
 print("STATE " + json.dumps({"tools": tools, "status": sorted(tool_status.STATUS), "part": part,
                              "default": list(tool_listing.default_names())}))
-""" % (str(TEMPLATE), HEADING)
+""" % HEADING
 
 
 def _gated_in_code() -> set[str]:
