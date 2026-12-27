@@ -293,6 +293,9 @@ def build(out: dict, export, *, date: str | None = None, decided: list | None = 
         "review_arguments": rv["arguments"],
         "note": NOT_PROVEN,
     }
+    if (r.get("count_before_move") or {}).get("result") not in (None, "none"):   # DBPATH1: only when a result was given
+        c = r["count_before_move"]
+        rep["counted_in_source"] = {k: c[k] for k in ("result", "says", "counts", "keys", "links", "findings")}
     if r.get("semantic_layer") is not None:            # MIGSEM1: only when a semantic file was given; else as before
         items = list(rep.items())
         i = [k for k, _ in items].index("declared") + 1
@@ -394,6 +397,13 @@ def markdown(rep: dict) -> str:
                   f"(listed in the JSON file under `declared.undeclared`)."]
     if d.get("fabric_checks"):
         L += ["", f"Checks on the Fabric side (validate_plan, said apart from the status above): {str(d['fabric_checks']).rstrip('.')}."]
+    if rep.get("counted_in_source"):                   # DBPATH1
+        c = rep["counted_in_source"]
+        L += ["", "Counted in the source before the move (a script the customer ran; Fabric's own count above is separate): "
+              + c["says"], "", "| Key or link | In the source |", "| --- | --- |"]
+        L += [f"| key of {_cell(e['table'])}: {_cell(' + '.join(e['columns']))} | {_cell(e['says'])} |" for e in c["keys"]]
+        L += [f"| {_cell(e['source'])}.{_cell('+'.join(e['source_cols']))} → {_cell(e['target'])} | {_cell(e['says'])} |" for e in c["links"]]
+        L += [""] + [f"- {_cell(x)}" for x in c["findings"]] if c["findings"] else []
     if rep.get("semantic_layer") is not None:          # MIGSEM1
         L += [""] + _semantic_md(rep["semantic_layer"])[:-1]
     L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {_cell(x['what'])}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")

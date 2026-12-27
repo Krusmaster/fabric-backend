@@ -37,6 +37,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import dbland
 from . import metadata as md
 
 ENV = "KRUSGRAPH_DB_EXPORT"
@@ -349,6 +350,8 @@ class ExportModel(md.SourceModel):
     user_types: dict[str, list[str]] = field(default_factory=dict)  # SQL Server: table -> columns of an alias or CLR type
     sees_all: bool | None = None                 # SQL Server: the login has VIEW DEFINITION on the database (None: not in the file)
     findings: list[str] = field(default_factory=list)
+    layout: list = field(default_factory=list, repr=False)       # DBPATH1: every column row of the schema as exported (dbcount.py)
+    n_objects: int = 0                           # DBPATH1: the tables and views the file lists in this schema
     format: str = "krusgraph-db-export"
 
 
@@ -558,6 +561,8 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
     if extra:
         raise ExportError(f"{where}: entries the script does not write: {extra}; run the script unchanged")
     tables, columns, cons = (_rows(doc, k, engine, where) for k in ("tables", "columns", "constraints"))
+    if why := md.too_many(tables, columns):
+        raise ExportError(why)
     if not tables:
         raise ExportError(f"{where}: no tables: the signed-in role sees no table" + (" (it needs VIEW DEFINITION on the database)"
                           if engine == "sqlserver" else "") + ", or only_schema names none")
@@ -586,6 +591,7 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
         if not m.sees_all:
             m.findings.append(INCOMPLETE)
     m.other_schemas = sum(1 for r in tables if not same(r))
+    m.layout, m.n_objects = [r for r in columns if same(r)], sum(1 for r in tables if same(r))
     tables, columns, cons = _one_spelling(m, *([r for r in rows if same(r)] for rows in (tables, columns, cons)))
     for i, r in enumerate(tables, 1):
         raw = str(r.get("table_type") or "BASE TABLE").upper()
@@ -799,7 +805,8 @@ DOCS_OWN = {
                                        "json, jsonb, line, lseg, macaddr, macaddr8, numrange, path, pg_lsn, pg_snapshot, point, polygon, "
                                        "tsquery, tsrange, tstzrange, tsvector, txid_snapshot, xml; numeric data over precision 38 'will appear "
                                        "as NULL'; 'Permissions defined in Azure Database for PostgreSQL flexible server aren't propagated'. "
-                                       "The page does not say whether a table needs a primary key"},
+                                       "The page does not say whether a table needs a primary key; the troubleshooting page does "
+                                       "(mirror_postgres_troubleshoot)"},
     "copy_job_db": {"url": f"{L}/fabric/data-factory/copy-job-connectors", "page_date": "2026-11-09 (updated 2026-11-09)", "read": READ_ON,
                     "says": "SQL Server On-premises: source and destination, full load, watermark incremental, CDC source and destination; "
                             "PostgreSQL and Azure PostgreSQL: source and destination, full load, watermark incremental; neither "
@@ -829,7 +836,8 @@ def docs() -> dict:
     surface, table constraints, the migration assistant and overview)."""
     from . import plan as _plan
     shared = ("decision_guide", "data_types", "tsql", "table_constraints", "migration_assistant", "migration_overview")
-    return {**{k: dict(_plan.DOCS[k]) for k in shared}, **{k: dict(v) for k, v in DOCS_OWN.items()}}
+    return {**{k: dict(_plan.DOCS[k]) for k in shared}, **{k: dict(v) for k, v in DOCS_OWN.items()},
+            **{k: dict(v) for k, v in dbland.DOCS.items()}}
 
 
 def cite(doc: str) -> dict:
@@ -862,6 +870,9 @@ MIRRORING = {
         {"what": "views, materialized views, foreign tables, partitioned tables", "carried": "no", "doc": "mirror_postgres_limits"},
         {"what": "json, jsonb, xml, interval, range, network, geometric, bit and text-search columns", "carried": "no: the column is not mirrored",
          "doc": "mirror_postgres_limits"},
+        {"what": "tables without a primary key", "carried": "yes with a unique index without NULLs; with none, only with REPLICA IDENTITY FULL, at a "
+                                                              "cost to the source", "doc": "mirror_postgres_troubleshoot"},
+        {"what": "arrays, enums and other types of your own", "carried": "not in the page's list of supported types", "doc": "mirror_postgres_troubleshoot"},
         {"what": "numeric values over precision 38", "carried": "no: 'will appear as NULL'", "doc": "mirror_postgres_limits"},
         {"what": "more than 1,000 tables", "carried": "no: at most 1,000 tables", "doc": "mirror_postgres_limits"},
         {"what": "permissions", "carried": "no: 'aren't propagated'", "doc": "mirror_postgres_limits"},
@@ -922,13 +933,15 @@ def column_findings(m: ExportModel, t: md.SrcTable) -> list[dict]:
                 why = "a computed column: mirroring does not replicate it; recompute it in Fabric (a view or the silver notebook)"
             elif c.name in m.user_types.get(t.name, []):
                 why = f"a user-defined type (over {c.data_type}): mirroring does not replicate user-defined types"
+            elif dbland.azure(m) and (b in dbland.NOT_ON_AZURE_LIST or (b == "VECTOR" and m.server_edition == dbland.MANAGED_INSTANCE)):
+                why = f"{b}: the page does not list this type among the columns it leaves out, nor say that it carries it: try it on this table first"
             elif b in _SQLSERVER_NO_COLUMN:
                 why = f"{b}: mirroring does not replicate this type" + (" (and a table with it is not mirrored)" if b in _SQLSERVER_NO_TABLE else "")
             elif b in ("DATETIME2", "DATETIMEOFFSET", "TIME") and (_scale(c.data_type) is None or _scale(c.data_type) == 7):
                 why = f"{c.data_type}: Delta keeps six fractional digits; the seventh is trimmed" + (" and the offset is lost" if b == "DATETIMEOFFSET" else "")
             elif "(MAX)" in c.data_type.upper():
                 why = f"{c.data_type}: a value over 1 MB is truncated to 1 MB by mirroring"
-            doc = "mirror_sqlserver_limits"
+            doc = dbland.limits_doc(m)
         else:
             if c.name.lower() in computed:
                 why = "a generated column: the mirroring pages do not say how it is carried (not stated); its expression is not in the export"
@@ -939,6 +952,8 @@ def column_findings(m: ExportModel, t: md.SrcTable) -> list[dict]:
             elif b == "NUMERIC" and re.match(r"NUMERIC\((\d+)", c.data_type) and int(re.match(r"NUMERIC\((\d+)", c.data_type).group(1)) > 38:
                 why = f"{c.data_type}: a value over precision 38 appears as NULL in the mirrored database"
             doc = "mirror_postgres_limits"
+            if why is None and (why := dbland.postgres_column(c)) is not None:          # DBPATH1: arrays, enums, your own types
+                doc = "mirror_postgres_troubleshoot"
         if why:
             out.append({"column": c.name, "type": c.data_type, "short": b, "finding": why, **cite(doc)})
     return out
@@ -960,8 +975,8 @@ def _landing(m: ExportModel, t: md.SrcTable) -> dict:
     f, e = set(t.flags), m.source
     if t.kind == "view":
         return {"how": "rebuild as a Fabric view (manual: the export holds no view definition)", "rule": "I4/I5 do not apply",
-                "mirroring": "not stated for views" if e == "sqlserver" else "not supported (views)", "alternative": None,
-                "doc": "mirror_sqlserver_limits" if e == "sqlserver" else "mirror_postgres_limits",
+                "mirroring": "not supported (views)" if e == "postgres" or m.server_edition == dbland.MANAGED_INSTANCE else "not stated for views",
+                "alternative": None, "doc": dbland.limits_doc(m),
                 "note": "rebuild its logic on the landed tables; Krusgraph's create_views or gold views can draft views from the plan"}
     if e == "sqlserver":
         types = {c.name.lower(): _base(c.data_type) for c in t.columns}
@@ -976,11 +991,11 @@ def _landing(m: ExportModel, t: md.SrcTable) -> dict:
         if bad_pk:
             whys.append(f"its primary key uses {', '.join(bad_pk)}, of a type mirroring does not take in a key")
         v, ed = m.server_version, m.server_edition
-        if ed in (5, 8):
-            return {"how": "Mirroring (I4; Azure SQL " + ("Database" if ed == 5 else "Managed Instance") + "), or " + _copy(e),
-                    "rule": "I4", "mirroring": "not read in this round: Azure SQL has its own mirroring pages",
-                    "alternative": _copy(e), "doc": "copy_job_db",
-                    "note": "the export says Azure SQL (EngineEdition " + str(ed) + "); read Fabric's Azure SQL mirroring page before choosing"}
+        if ed in (5, 8):                               # DBPATH1: the two Azure SQL databases have pages of their own
+            return dbland.azure_landing(m, t, whys, dbland.copy_text(m))
+        other = dbland.no_edition(m)
+        if other is not None:
+            return {**other, "how": other["how"] or _copy(e)}
         if not t.primary_key and (v is None or v < 17):
             whys.append("no primary key" + (" (SQL Server 2016-2022)" if v is not None else " (and the export does not say the version)"))
         if whys:
@@ -993,21 +1008,25 @@ def _landing(m: ExportModel, t: md.SrcTable) -> dict:
                                                        "2016-2022 through change data capture, 2025 through Azure Arc")
         return {"how": "Mirroring (I4; SQL Server)", "rule": "I4", "mirroring": f"supported ({how})", "alternative": _copy(e),
                 "doc": "mirror_sqlserver", "note": "on premises it needs an on-premises data gateway; change data capture is set up by a "
-                                                   "sysadmin on 2016-2022; an ERP vendor may not allow it on its database: ask first"}
+                                                   "sysadmin on 2016-2022; an ERP vendor may not allow it on its database: ask first"
+                                                   + ("; EngineEdition 2 covers Standard and Web, and the page lists Standard only" if ed == 2 else "")}
     if t.kind == "materialized view" or "partitioned" in f or t.kind == "foreign":
         what = "materialized view" if t.kind == "materialized view" else ("partitioned table" if "partitioned" in f else "foreign table")
         return {"how": _copy(e) if t.kind != "foreign" else "land from the system it points to (manual)", "rule": "I5",
                 "mirroring": f"not supported ({what})", "alternative": None, "doc": "mirror_postgres_limits",
                 "note": f"the limitations page lists {what}s as not mirrored"}
     v = m.server_version
-    if v is not None and v < 140000:
+    if v is not None and not 140000 <= v < 190000:
         return {"how": _copy(e), "rule": "I5", "mirroring": f"not supported (server_version_num {v}; the page lists 14 to 18)",
-                "alternative": None, "doc": "mirror_postgres_limits", "note": "mirroring needs PostgreSQL 14 or later"}
+                "alternative": None, "doc": "mirror_postgres_limits", "note": "mirroring takes PostgreSQL 14 to 18"}
+    own = dbland.postgres_table(m, t, _copy(e))         # DBPATH1: the table's key and name
+    if own is not None:
+        return own
     return {"how": "Mirroring (I4; Azure Database for PostgreSQL flexible server), or " + _copy(e), "rule": "I4",
             "mirroring": "supported only from Azure Database for PostgreSQL flexible server (not Burstable)",
             "alternative": _copy(e), "doc": "mirror_postgres",
             "note": "the export does not say where PostgreSQL runs: on Azure Database for PostgreSQL flexible server mirror it; "
-                    "anywhere else use a Copy job"}
+                    "anywhere else use a Copy job" + dbland.postgres_note(m, t)}
 
 
 def manual_list(m: ExportModel, objects: list[dict], views: list[dict]) -> list[str]:

@@ -34,7 +34,7 @@ def _read(export, source, schema):
 def plan_migration(export, source: str, schema: str | None = None, target: str = "lakehouse", fabric_schema=None,
                    before=None, after=None, fabric_execute=None, fabric_schema_name: str | None = None,
                    keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None,
-                   semantic_files: list | None = None) -> dict:
+                   semantic_files: list | None = None, counts=None, count_options: dict | None = None) -> dict:
     """The whole answer as a dict.
 
     export          the folder (or JSON file) of the source's metadata exports
@@ -44,6 +44,9 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
     not_landed      MIGKEYS1: the reason a declared key is not counted when there is no Fabric side (the caller's words)
     semantic_files  MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC): the semantic-layer files split from the export
                     (semantic.split); None: split here when the switch is on
+    counts          DBPATH1 (KRUSGRAPH_DB_EXPORT): the result of the counting script (dbcount.read: a str is its text, a Path its file), run
+                    in the source before the move; None: taken from `export` when it holds that file too
+    count_options   DBPATH1: dbcount.script's skip, max_rows and skip_enforced
     """
     from .. import evidence
     readings = fd = None
@@ -51,6 +54,10 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         if semantic_files is None:
             export, semantic_files = semantic.split(export)
         readings = semantic.read_all(semantic_files) if semantic_files else None
+    if str(source).lower() not in metadata.SOURCES:      # DBPATH1: the counting result can come with the export
+        from . import dbcount
+        export, given = dbcount.split(export)
+        counts = given if counts is None else counts
     m, eng = _read(export, source, schema)
     k_in, c_in = keys, confirmed
     if readings is not None:
@@ -107,6 +114,12 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         cmp = compare.compare(before, after, sp)
         report["comparison"] = cmp
         report["report_markdown"] = compare.markdown(cmp, metadata.LABEL[m.source], report.get("fabric_checks"))
+    count = None
+    if eng is not None:                  # DBPATH1: count in the source before the move, by a script the customer runs
+        count = dbcount.status(m, p_src, counts)
+        count["script"] = dbcount.script(m, p_src, **(count_options or {}))
+        if before is None:
+            before = dbcount.as_before(count) or None
     if declared.on() or eng is not None:  # MIGKEYS1: declared, then counted (KRUSGRAPH_MIGRATION_KEYS, off by default)
         report["declared_status"] = declared.status(
             m, p, report["model"], v, sp=sp, before=before, landed=fabric_schema is not None,
@@ -114,6 +127,8 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
     if eng is not None:                  # DBEXP1: what the engine says of each constraint, and its own row estimates
         eng.restate(report, p, m)
         report["source_status"] = eng.source_status(m)
+        report["count_before_move"] = count
+        report["manual"] = report["manual"] + count["broken"]
     if readings is not None:             # MIGSEM1: counted by the same validate_plan call, in MIGKEYS1's words
         report["semantic_layer"] = semantic.status(readings, fd, v, not_landed or declared.NOT_LANDED)
     return {"plan": p, "report": report, "spec": sp}

@@ -159,3 +159,25 @@ def test_a_database_export_with_a_number_out_of_form_is_refused(value):
     from fabric_backend.migrate import dbexport
     with pytest.raises(dbexport.ExportError):
         dbexport._int(value, "max_length")
+
+
+def _wide(columns: int, keys: int) -> dict:
+    def row(kind, i):
+        return {"table_schema": "s", "table_name": "t", "constraint_name": f"u{i}", "constraint_type": kind, "column_name": f"c{i}",
+                "ordinal_position": 1, "is_enabled": True}
+    return {"format": "krusgraph-db-export", "version": 1, "engine": "sqlserver", "tables": [{"table_schema": "s", "table_name": "t", "table_type": "BASE TABLE"}],
+            "columns": [{"table_schema": "s", "table_name": "t", "column_name": f"c{i}", "ordinal_position": i + 1, "data_type": "int"} for i in range(columns)],
+            "constraints": [row("PRIMARY KEY", 0)] + [row("UNIQUE", i) for i in range(1, keys)]}
+
+
+def test_the_counting_script_of_a_wide_table_with_many_keys(monkeypatch):
+    from fabric_backend.migrate import dbcount, dbexport, plan_migration
+    monkeypatch.setenv(dbexport.ENV, "1")
+    out = within(lambda: plan_migration(_wide(4000, 4000), "sqlserver"))
+    script = out["report"]["count_before_move"]["script"]
+    assert len(script["parts"]) + len(script["apart"]) == 4000
+    assert script["sql"].count("COUNT(*) = 4000 AND SUM(DATALENGTH(c.name))") >= 4000
+    with pytest.raises(dbexport.ExportError):
+        dbexport.read(_wide(5001, 1), "sqlserver")
+    with pytest.raises(dbcount.CountError):
+        within(lambda: dbcount.read("krusgraph-count-1|" + "0" * 8 + "-" + "0" * 12 + "|t1" + "|a=1" * 120000 + "x"))

@@ -143,6 +143,16 @@ def from_upload(files: dict) -> dict[str, list[dict]]:
     return out
 
 
+def too_many(tables: list, columns: list) -> str | None:
+    """Why an export is over the tables and columns one call reads, or None."""
+    if len(tables) > MAX_GIVEN_TABLES:
+        return f"the export lists {len(tables)} tables and views; at most {MAX_GIVEN_TABLES} are read in one call"
+    wide = Counter((str(_get(r, "table_schema")).lower(), str(_get(r, "table_name")).lower()) for r in columns).most_common(1)
+    if wide and wide[0][1] > MAX_GIVEN_COLUMNS:
+        return f"the export lists {wide[0][1]} columns of one table; at most {MAX_GIVEN_COLUMNS} are read in one call"
+    return None
+
+
 def _get(r: dict, *names, default=None):
     for n in names:
         if n in r and r[n] not in (None, ""):
@@ -171,11 +181,8 @@ def read(path, source: str, schema: str | None = None) -> SourceModel:
         raise ValueError(f"source must be one of {', '.join(SOURCES)}, not {source!r}")
     if isinstance(path, dict):                     # MIGHOST1: the files themselves, given in a call (from_upload)
         files, path = from_upload(path), "the export"
-        if len(files.get("tables", [])) > MAX_GIVEN_TABLES:
-            raise ValueError(f"the export lists {len(files['tables'])} tables and views; at most {MAX_GIVEN_TABLES} are read in one call")
-        wide = Counter(str(_get(r, "table_name")).lower() for r in files.get("columns", [])).most_common(1)
-        if wide and wide[0][1] > MAX_GIVEN_COLUMNS:
-            raise ValueError(f"the export lists {wide[0][1]} columns of one table; at most {MAX_GIVEN_COLUMNS} are read in one call")
+        if why := too_many(files.get("tables", []), files.get("columns", [])):
+            raise ValueError(why)
     else:
         path = Path(path)
         files = _files(path)
