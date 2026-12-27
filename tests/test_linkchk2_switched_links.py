@@ -21,7 +21,7 @@ from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
 from fabric_backend import (build_all, guided_agent, guided_app, guided_audit, guided_handoff, guided_studio,  # noqa: E402
-                            pages, sweep_readers)
+                            outside_fabric, pages, sweep_readers)
 
 ROOT = Path(__file__).resolve().parent.parent
 if "docs_lint" not in sys.modules:
@@ -94,7 +94,7 @@ def test_a_sign_in_redirect_counts_as_an_answer_and_is_not_followed():
 # ------------------------------------------------------------------ /app, signed in --------------------------------
 
 APP_SWITCHES = (guided_studio.ENV, guided_studio.SPLIT_ENV, guided_agent.ENV, guided_audit.ENV, guided_handoff.ENV,
-                build_all.ENV, sweep_readers.FLAG)
+                build_all.ENV, sweep_readers.FLAG, outside_fabric.ENV)
 
 
 @pytest.fixture(scope="module")

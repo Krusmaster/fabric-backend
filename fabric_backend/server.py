@@ -1099,6 +1099,9 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     the next start call. Changes nothing. Errors: {error, kind, hint}."""
     if (step or "").strip().lower() == _start_flow.LATEST:  # BL47 (#104): the card asks whether it is still the latest
         return json.dumps(_start_latest(workspace, source, schema, bool(sample), ctx))
+    from . import outside_fabric as _outside                # DBSTART1: data not in Fabric yet; off, a step like any other
+    if _outside.on() and not sample and _outside.is_step(step):
+        return json.dumps(_outside.answer(step, workspace, source, schema, plan), indent=2)
     plan = dict(plan) if isinstance(plan, dict) else {}
     kept = {"seq": 0}
     if not sample:                                         # WB15 (E, G): the shared state; the latest tap wins
@@ -1154,6 +1157,8 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     out["seq"] = kept.get("seq") or 0
     if at_check and out.get("stage") == "check":                # TBL1: what the endpoint did not show, and the sync
         _start_gap(out, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
+    if _outside.on():
+        _outside.offer(out, plan)
     return json.dumps(out, indent=2)
 
 
