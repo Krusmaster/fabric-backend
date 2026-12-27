@@ -1,0 +1,45 @@
+{
+  "card": "mysql",
+  "system": "MySQL (a line-of-business or web database)",
+  "aliases": ["mysql", "my sql", "azure database for mysql"],
+  "category": "database",
+  "written": "2026-12-27, round DBPATH1",
+  "switch": "KRUSGRAPH_DB_EXPORT",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job from MySQL (full load; incremental with a watermark column by one of the two pages), through a gateway where the server is behind a firewall", "fact": "my_copy"}
+  ],
+  "credentials": [
+    {"what": "a sign-in that may read the tables", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "mirroring from Azure Database for MySQL is in preview, so rule I4 does not choose it: version 8.0 from 8.0.21 (not 8.4), not the Burstable tier, no high availability, no read replica, no gateway", "fact": "my_limits"},
+    {"what": "mirroring (preview): a primary key on every table, at most 1,000 tables, one database per server; text and blob columns of every size are left out; no change to a mirrored table's columns", "fact": "my_limits"},
+    {"what": "MySQL that is not Azure Database for MySQL has no mirroring page of its own; MariaDB is a separate connector in Copy job", "fact": "my_copy"},
+    {"what": "no OneLake shortcut points at a MySQL database", "fact": "no_shortcut"}
+  ],
+  "traps": [
+    {"what": "the pages disagree on incremental copy: the Copy job connector table gives MySQL a watermark incremental load, the MySQL connector's own page says full load only", "fact": "my_overview"},
+    {"what": "a table on a storage engine without foreign keys (MyISAM, for example) declares no links: they are inferred from the names after landing and counted", "fact": "my_engine"},
+    {"what": "Krusgraph has no export script for MySQL yet: its declared keys and links are read or inferred after landing, not before", "fact": "no_export"}
+  ],
+  "questions": [
+    {"ask": "Where does MySQL run, and which version: Azure Database for MySQL, another cloud service, or your own server? Is it MySQL or MariaDB?", "always": true},
+    {"ask": "Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true}
+  ],
+  "facts": {
+    "my_mirror": {"says": "Mirroring for Azure Database for MySQL is in preview", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-mysql", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-08-24"},
+    "my_limits": {"says": "MySQL 8.0.x from 8.0.21, not 8.4; not Burstable, no high availability, read replica, custom port or Entra ID sign-in; a primary key per table; at most 1,000 tables; text and blob types not supported", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-mysql-limitations", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-08-24"},
+    "my_setup": {"says": "binary log on, binlog_format ROW, binlog_row_image FULL or NOBLOB; a user-assigned managed identity; the grants of the mirroring user", "url": "https://learn.microsoft.com/en-us/azure/mysql/integration/fabric-mirroring-mysql", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-04-21"},
+    "my_copy": {"says": "MySQL, Azure MySQL and MariaDB are Copy job sources: full load and watermark incremental; none is in the page's change data capture table", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-09"},
+    "my_overview": {"says": "Copy job: full load; gateway none, on-premises or virtual network; basic authentication", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-mysql-database-overview", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-03-13"},
+    "my_versions": {"says": "the copy activity lists MySQL 5.5, 5.6, 5.7, 8.0, 8.1 and 8.2", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-mysql-database-copy-activity", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-08-04"},
+    "my_engine": {"says": "MyISAM tables do not keep foreign keys", "read": "general", "unverified": true},
+    "no_shortcut": {"says": "OneLake shortcuts reach files and Delta tables in storage; the page names no PostgreSQL, Oracle, MySQL or Db2 database as a target", "url": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-08"},
+    "no_export": {"says": "fabric_backend/migrate/dbexport.py has export scripts for SQL Server and PostgreSQL only", "read": "repo", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: a vendor's database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false}
+  }
+}
