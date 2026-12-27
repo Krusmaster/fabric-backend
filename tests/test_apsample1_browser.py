@@ -81,7 +81,8 @@ def run(request, served):  # noqa: F811
 def test_browser_try_the_sample_sits_next_to_the_workspaces(run):
     assert run["errors"] == []
     assert run["firstButtons"][-1] == "Try the sample" and "demo" in run["firstButtons"]
-    assert run["legend"] == "Choose a workspace, or try the sample"
+    assert run["legend"] == "Choose a workspace"                          # APPGAP3 (d6): the sample in a group of its own
+    assert run["apartLegend"] == guided_app.SAMPLE_APART and run["apartButtons"] == ["Try the sample"]
 
 
 def test_browser_the_mode_pill_follows_the_data_the_chat_is_on(run):

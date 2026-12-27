@@ -49,7 +49,9 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     await named('Try the sample').waitFor({ timeout: 20000 });
     await record('start');
     out.firstButtons = await labels();
-    out.legend = await page.locator('#app-input legend').innerText();
+    out.legend = await page.locator('#app-input legend').first().innerText();
+    out.apartLegend = await page.locator('#app-input fieldset.app-apart legend').innerText();   // APPGAP3 (d6)
+    out.apartButtons = await page.locator('#app-input fieldset.app-apart .app-chip span').allInnerTexts();
     await axe('start');
     await snap('start');
 

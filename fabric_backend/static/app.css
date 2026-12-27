@@ -135,6 +135,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-bub [tabindex="-1"]:focus { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px }
 @media (forced-colors: active) { .app-ask-q { border-color: ButtonText } }
 .app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.app-apart { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line) }   /* APPGAP3 (d6): the sample shop, apart from the workspaces */
 .app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
 .app-type input {
   font: inherit; flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px;

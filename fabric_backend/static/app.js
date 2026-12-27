@@ -301,8 +301,9 @@
 
   // The buttons under the log: one group with a legend, and the box for a typed name where a list is long.
   var lastOffer = null;        // APFEAT2: the buttons on show, offered again after the review file's links
-  function offer(legend, buttons, typed) {
-    lastOffer = [legend, buttons, typed];
+  // APPGAP3 (d6): `apart` is one more group under its own legend after the typed box (the sample shop at step 1).
+  function offer(legend, buttons, typed, apart) {
+    lastOffer = [legend, buttons, typed, apart];
     clearInput();
     var set = el('fieldset', { cls: 'app-chips' }, [el('legend', { text: legend })]);
     buttons.forEach(function (b) { set.appendChild(chip(b, pick)); });
@@ -321,6 +322,11 @@
       go.addEventListener('click', send);
       box.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
       input.appendChild(el('div', { cls: 'app-type' }, [el('label', { for: id, text: 'Or type the name, or its beginning' }), box, go]));
+    }
+    if (apart && apart.buttons && apart.buttons.length) {
+      var other = el('fieldset', { cls: 'app-chips app-apart' }, [el('legend', { text: apart.legend })]);
+      apart.buttons.forEach(function (b) { other.appendChild(chip(b, pick)); });
+      input.appendChild(other);
     }
     var first = input.querySelector('button:not([disabled])');
     if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
@@ -526,6 +532,7 @@
       say('onto', [v.match.say]);
     } else if (v.stage === 'check') {
       var parts = [LINES.check, el('p', { cls: 'app-line', text: v.say })];
+      if (v.skipped_line) parts.push(el('p', { cls: 'app-sample-note', text: v.skipped_line }));   // APPGAP3 (d7)
       if (v.counts) parts.push(kpis(v.counts));
       var gap = tableGap(v);                       // TBL1: tables the SQL analytics endpoint does not show yet
       if (gap) parts.push(gap);
@@ -570,11 +577,14 @@
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);
     if (!buttons.length) buttons = [{ label: 'Start over', arguments: { step: 'workspace' } }];
     if (v.resume && v.stage === 'workspace') buttons = [v.resume].concat(buttons);   // APPOL1: continue after a reload
-    if (v.sample && v.stage === 'workspace') buttons = buttons.concat([v.sample]);    // APSAMPLE1: next to the workspaces
-    var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? (v.sample ? 'Choose a workspace, or try the sample' : 'Choose a workspace') : v.stage === 'source' ? 'Choose a source' :
+    // APSAMPLE1, APPGAP3 (d6): the sample is its own group under the workspaces, or first where none can be used
+    var sampleFirst = v.sample && v.stage === 'workspace' && v.sample.first;
+    var apart = v.sample && v.stage === 'workspace' && !sampleFirst ? { legend: v.sample.apart, buttons: [v.sample] } : null;
+    if (sampleFirst) buttons = [v.sample].concat(buttons);
+    var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? (sampleFirst ? 'Try the sample, or choose a workspace' : 'Choose a workspace') : v.stage === 'source' ? 'Choose a source' :
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
     var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
-    offer(legend, buttons, typed);
+    offer(legend, buttons, typed, apart);
     severalOn(v);                                   // MLAPP1: tick several schemas, or several lakehouses
   }
 
@@ -1150,7 +1160,7 @@
       }
       parts.push(el('p', { cls: 'muted', text: v.note || '' }));
       say('thinker', parts, 'review-file');
-      if (back) offer(back[0], back[1], back[2]);
+      if (back) offer(back[0], back[1], back[2], back[3]);
       if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
     });
   }
