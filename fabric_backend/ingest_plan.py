@@ -98,8 +98,10 @@ def _all() -> tuple[dict, dict]:
 
 
 def cards() -> dict[str, dict]:
-    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache."""
-    return json.loads(json.dumps(_all()[0]))
+    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SYSDOC1: a card that names a
+    `switch` is left out unless the operator turned that switch on (card_switches.py)."""
+    from .card_switches import readable
+    return json.loads(json.dumps({k: v for k, v in _all()[0].items() if readable(v)}))
 
 
 def routes() -> dict:

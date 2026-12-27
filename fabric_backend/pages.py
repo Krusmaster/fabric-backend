@@ -2668,7 +2668,8 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build", "Krusgraph for Fabric",
+# SYSDOC1: "Systems", one table of the source systems Krusgraph has a pack, card, master or format for, at /docs/systems
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build", "Systems", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
