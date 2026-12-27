@@ -161,7 +161,7 @@ def facts(p, validation: dict | None = None, tables: list[str] | None = None) ->
         cols, rule = p.keys.get(n, ([], None))
         k = counted_keys.get((n, tuple(c.lower() for c in cols))) if cols else None
         entry = {"table": n, "entity": entity_name(n), "role": roles.get(n, {}).get("role", "other"),
-                 "key_rule": p.label(rule) if cols else None, "key_columns": len(cols)}
+                 "key_rule": p.label(rule, n) if cols else None, "key_columns": len(cols)}
         if k is not None:
             entry["key_counted"] = {"rows": k["rows"], "unique": k.get("distinct") == k["rows"] and not k.get("nulls"),
                                     "nulls": k.get("nulls", 0)}
@@ -170,7 +170,7 @@ def facts(p, validation: dict | None = None, tables: list[str] | None = None) ->
     for r in sorted(rels, key=lambda r: (r.source.lower(), r.target.lower(), [c.lower() for c in r.source_cols])):
         c = counted_rels.get(r.key)
         entry = {"from": r.source, "to": r.target, "from_entity": entity_name(r.source), "to_entity": entity_name(r.target),
-                 "rule": p.label(r.rule)}
+                 "rule": p.label(r.rule, r.source)}
         if c is not None:
             entry["counted"] = {"rows_with_value": c.get("rows_with_value"), "orphans": c["orphans"]}
         rel_facts.append(entry)

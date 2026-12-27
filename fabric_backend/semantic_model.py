@@ -1024,6 +1024,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     measures = [m for m in measures if (m["table"], m.get("column")) not in flat]   # a flat header amount: no plain sum
     more, flat = _levels.suggest(plan, chosen, measures, header_level, consumed, ref_cols, taken, validation, summarize_by, data_type, role_of)
     measures += more
+    from .peppol import signed_measures                          # E2E1: a credit note credits; only with KRUSGRAPH_PEPPOL
+    measures = signed_measures(chosen, measures)
     flow = (on_gold or {}).get("sap_flow")                       # SR3: the flow view's counting measures, nothing else on it
     if flow:
         measures = [m for m in measures if m["table"] != flow["table"]] + [dict(m) for m in flow["measures"]]
@@ -1216,9 +1218,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     if active or inactive:
         readme += ["| From | To | Rule | Active |", "| --- | --- | --- | --- |"]
         for r in active:
-            readme.append(f"| `{r.source}.{r.source_cols[0]}` | `{r.target}.{r.target_cols[0]}` | {plan.label(r.rule)} | yes |")
+            readme.append(f"| `{r.source}.{r.source_cols[0]}` | `{r.target}.{r.target_cols[0]}` | {plan.label(r.rule, r.source)} | yes |")
         for r, why in inactive:
-            readme.append(f"| `{r.source}.{r.source_cols[0]}` | `{r.target}.{r.target_cols[0]}` | {plan.label(r.rule)} | no: {why} |")
+            readme.append(f"| `{r.source}.{r.source_cols[0]}` | `{r.target}.{r.target_cols[0]}` | {plan.label(r.rule, r.source)} | no: {why} |")
     if counted:                                                  # BL51: what the counts decided, per relationship
         readme += ["", "### What the counts decided", "",
                    "validate_plan counted these links against the rows; the active set follows the counts (counts only, no row "
@@ -1268,7 +1270,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         from . import path_agreement as _pa
         readme += _pa.readme_lines(inactive, validation, measures)
     for r in composite:
-        readme.append(f"- `{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}` ({plan.label(r.rule)}) is not in the model: "
+        readme.append(f"- `{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}` ({plan.label(r.rule, r.source)}) is not in the model: "
                       f"{why_not(r)}.")
     for t, k in dup.items():
         if t in names:

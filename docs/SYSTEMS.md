@@ -14,6 +14,8 @@ The list has only what is on `main` today. A pack or card is not a connector, an
 - **Switch** is the operator setting a part sits behind (off by default; with it off every answer is as before).
 - Each system page has the same four parts: what Krusgraph knows, integration options, data products and a flow sketch.
 
+For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) (synthetic).
+
 ## The systems
 
 | System | Category | Integration options | Keys | Data products with other systems | Switch | Page |

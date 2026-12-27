@@ -63,6 +63,17 @@ def _rule_text(rule: str) -> str:
     return (RULES.get(rule) or CROSS_RULES.get(rule, rule)).split(";")[0].split(" — ")[0]
 
 
+def _rule_said(plan: Plan, rule: str, table: str) -> str:
+    """The rule and what it means. E2E1: a pack link by its own pack's name (Fortnox pack), not as the SAP pack."""
+    said = plan.label(rule, table)
+    return f"rule {said}" if said != rule else f"rule {rule}: {_rule_text(rule)}"
+
+
+def _label(plan: Plan, r) -> dict:
+    said = plan.label(r.rule, r.source)
+    return {"rule_label": said} if said != r.rule else {}
+
+
 def _constraint_name(*parts: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "_", "_".join(parts).lower()).strip("_")[:120]
 
@@ -252,7 +263,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         if key:
             constraints.append({"name": _constraint_name(base, "key", "present"),
                                 "check": " AND ".join(f"{q(out_of[(fact, c.lower())])} IS NOT NULL" for c in key),
-                                "why": f"the key of {fact} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row without it "
+                                "why": f"the key of {fact} is {' + '.join(key)} ({_rule_said(plan, key_rule, fact)}); a row without it "
                                        "identifies nothing"})
         filters = []
         for s in steps:
@@ -264,8 +275,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             fl = {"name": _constraint_name(base, *([] if s["from"] == fact else [s["from"]]),
                                            *[in_schema(plan.schema, s["from"], c) for c in r.source_cols], "in", s["to"]),
                   "ref": [[alias[s["from"]], c] for c in r.source_cols], "found": [[alias[s["to"]], c] for c in r.target_cols],
-                  "why": f"{s['from']}.{'+'.join(r.source_cols)} points at {s['to']}.{'+'.join(r.target_cols)} (rule {r.rule}: "
-                         f"{_rule_text(r.rule)}" + (f"; {r.note}" if r.note else "") + "); a row whose reference finds no "
+                  "why": f"{s['from']}.{'+'.join(r.source_cols)} points at {s['to']}.{'+'.join(r.target_cols)} ("
+                         f"{_rule_said(plan, r.rule, r.source)}" + (f"; {r.note}" if r.note else "") + "); a row whose reference finds no "
                          f"{s['to']} is dropped, a NULL reference is kept (it says unknown, not wrong)"}
             # WB1 (F8): SAP's initial value is no reference, as in silver (AP2): a blank in a `blank` column, zeros only in an
             # `initial` one. Without this a VBPA row with a blank KUNNR or PARNR found no partner and was dropped from gold.
@@ -280,7 +291,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         views.append({"fact": fact, "name": target, "why": f"{fact} is a fact table ({roles[fact]['why'].split(';')[0]}); one row per {fact} "
                       f"row with {len(steps)} table(s) joined in over the safest many-to-one paths",
                       "joins": [{"from": s["from"], "to": s["to"], "on": [f"{a} = {b}" for a, b in zip(s["rel"].source_cols, s["rel"].target_cols)],
-                                 "rule": s["rel"].rule, "certainty": certainty(s["rel"]), "alias": alias[s["to"]], "from_alias": alias[s["from"]],
+                                 "rule": s["rel"].rule, **_label(plan, s["rel"]), "certainty": certainty(s["rel"]), "alias": alias[s["to"]], "from_alias": alias[s["from"]],
                                  "source_cols": list(s["rel"].source_cols), "target_cols": list(s["rel"].target_cols)} for s in steps],
                       "columns": columns, "constraints": constraints, "filters": filters, "keys_once": keys_once,
                       "tables": [fact] + [s["to"] for s in steps]})
@@ -506,7 +517,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
                     "joins": [], "columns": columns, "filters": [], "keys_once": [], "tables": [t.name],
                     "constraints": [{"name": _constraint_name(target.split(".", 1)[1], "key", "present"),
                                      "check": " AND ".join(f"{q(in_schema(plan.schema, t.name, k))} IS NOT NULL" for k in key),
-                                     "why": f"the key of {t.name} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row "
+                                     "why": f"the key of {t.name} is {' + '.join(key)} ({_rule_said(plan, key_rule, t.name)}); a row "
                                             "without it identifies nothing"}]})
     return out
 
@@ -555,7 +566,7 @@ def create_sql(view: dict, s: dict) -> str:
     """CREATE OR REPLACE MATERIALIZED LAKE VIEW with one CONSTRAINT per rule, each preceded by the rule that motivates it."""
     gold, name = view["name"].split(".", 1)
     lines = [_sql_comment(f"{view['why']}.")]
-    lines += [_sql_comment(f"join {j['from']}.{'+'.join(j['source_cols'])} -> {j['to']}.{'+'.join(j['target_cols'])}: rule {j['rule']}"
+    lines += [_sql_comment(f"join {j['from']}.{'+'.join(j['source_cols'])} -> {j['to']}.{'+'.join(j['target_cols'])}: rule {j.get('rule_label') or j['rule']}"
                            + (f"; for change {j['change']} (add_column), a LEFT JOIN that leaves no row out" if j.get("change") else ""))
               for j in view["joins"]]
     lines += [_sql_comment(f"{c['as']}: {c['table']}.{c['column']}, added by change {', '.join(c['changes'])} (add_column)")

@@ -144,3 +144,18 @@ Fortnox mapping against FNX2's `PAYMENT_REFERENCES` and its demo.
 - A KID with a mod 11 check digit (Norway) fails the mod 10 check and is reported under PR3. Should mod 11 be read as
   well?
 - Should PR6 get its own gold view, or stay in Python?
+
+## Added in round E2E1 (27 December 2026)
+
+One synthetic company followed through every source ([EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md)) showed four gaps:
+
+- **One booking in two files is read once.** A camt.053 entry is left out when a camt.054 has an entry with the same
+  account, bank reference (`AcctSvcrRef`), booking date, currency and signed amount, and at least as many details; `counts.read_twice` says how many. BgMax and camt.054 share no
+  such reference, so a payment in both is still counted twice: load one of them.
+- **A credit note is no unpaid invoice.** An invoice with a negative amount has the status `credit_note`, and a negative
+  amount is not matched to a payment.
+- **PR8** lists the credit notes. When an invoice is short by exactly a credit note's amount, or a Peppol credit note
+  names the invoice, `explains` says so. It is a question, not a booking.
+- **PR6** has `in_words`: the amount, the invoice it is booked on and the invoice the bank's reference names.
+
+Fortnox `supplierinvoices` are read too (`fortnox_supplier_invoices`), for payments out.

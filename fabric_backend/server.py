@@ -1969,6 +1969,7 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
     products = _data_products(p)                                     # DP2: catalog data products, names and keys only
     cross = _cross_schema(p)                                         # MLD/MLE: X2 and X4 candidates between the schemas, names only
     docs = _document_links(p)                                        # DL1: D0 and D1 between the systems' documents, names only
+    same = _plan_matches.section(p)                                  # E2E1: only with KRUSGRAPH_PLAN_MATCHES
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
@@ -1983,6 +1984,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
             body["cross_schema"] = cross
         if docs:
             body["document_links"] = docs
+        if same:
+            body["same_across_systems"] = same
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
         body = _coverage.attach(_compact.plan_full(shown, suggested, mermaid=bool(mermaid), states=_coverage.entry_states(p)),
@@ -1998,6 +2001,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
             body["cross_schema"] = cross
         if docs:
             body["document_links"] = docs
+        if same:
+            body["same_across_systems"] = same
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
 
@@ -2028,6 +2033,9 @@ def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
     if not found["candidates"] and not found["not_same_type"]:
         return None
     return _XL.answer(found, counted)
+
+
+from . import plan_matches as _plan_matches  # noqa: E402  (E2E1)
 
 
 def _document_links(p, execute=None) -> dict | None:
@@ -2289,6 +2297,7 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
+        same = _plan_matches.section(p, execute) if not resume_from else None   # E2E1: only with KRUSGRAPH_PLAN_MATCHES
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
@@ -2326,6 +2335,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["cross_schema"] = cross
     if docs:
         out["document_links"] = docs
+    if same:
+        out["same_across_systems"] = same
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
@@ -2691,7 +2702,9 @@ def ingest_plan_draft(need: _p.IngestNeed, systems: _p.IngestSystems = None, has
     from . import packs_together as _together
     out = _together.fit(_ip.build(need, systems, has, landed), MAX_RESULT_CHARS)   # SWALL1: no system cut for a notebook
     text = json.dumps(out, indent=2, ensure_ascii=False)
-    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Name fewer systems per call.")
+    if len(text) <= MAX_RESULT_CHARS:
+        return text
+    return _bounded(_ip.shorten(out, MAX_RESULT_CHARS), MAX_RESULT_CHARS, "Name fewer systems per call.")
 
 
 from . import ingest_plan as _ingest_plan  # noqa: E402  (SRC2)

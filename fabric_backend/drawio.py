@@ -447,10 +447,10 @@ def map_data(plan, tables: set[str] | list[str] | None = None) -> dict:
             continue
         cols, rule = keyed.get(t.name.lower(), ([], None))
         out_tables.append({"name": t.name, "key": list(cols), "key_rule": rule or "K3", "columns": len(t.columns),
-                           **({"key_rule_label": plan.label(rule)} if rule and plan.label(rule) != rule else {})})
+                           **({"key_rule_label": plan.label(rule, t.name)} if rule and plan.label(rule, t.name) != rule else {})})
     names = {t["name"].lower() for t in out_tables}
     rels = [{"id": f"rel:{r.source}.{'+'.join(r.source_cols)}>{r.target}", "source": r.source, "source_cols": list(r.source_cols),
-             "target": r.target, "target_cols": list(r.target_cols), "rule": r.rule, "rule_label": plan.label(r.rule)}
+             "target": r.target, "target_cols": list(r.target_cols), "rule": r.rule, "rule_label": plan.label(r.rule, r.source)}
             for r in plan.relationships if r.source.lower() in names and r.target.lower() in names]
     return {"tables": out_tables, "relationships": rels, "schema": plan.schema.schema or ""}
 

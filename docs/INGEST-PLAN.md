@@ -110,6 +110,15 @@ When no key candidate is found by name, the plan asks which field holds the same
 With the operator switch `KRUSGRAPH_CARD_MASTERS` (round XSRC1, off by default), plan_backend over the landed schemas
 also reads the masters of the cards with a `match` (Fortnox, HubSpot, Finance and Supply Chain), so the candidates named
 before landing are named again after it (docs/MULTI-SYSTEM-DEMO.md).
+With the operator switch `KRUSGRAPH_PLAN_MATCHES` (round E2E1, off by default), plan_backend and validate_plan over the
+landed schemas answer with `same_across_systems`: the candidates by name in the plan, and in the check each one counted,
+in a sentence. Without it the Check step of the Krusgraph item counts them, and the plan says so.
+
+## More systems than one plan covers
+
+A plan covers six systems. When more are named, `systems_left_out` lists the rest and a question says to ask for them in
+a plan of their own (round E2E1). An answer that would be too long leaves out the draft SQL first, then the notebook
+drafts, and says what it left out.
 
 ## What is not built
 
