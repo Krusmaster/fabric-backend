@@ -128,7 +128,7 @@ const [origin, width, height, scheme, scale, axePath, files, shot] = process.arg
     await page.locator('summary', { hasText: 'How the tables connect' }).click();
     await look('07c-plan-open', true);
     await page.setViewportSize({ width: Number(width), height: Number(height) });
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     if (shot) { await settle(page); await page.screenshot({ path: shot + '-07b-plan-top.png' }); }
     await chip('Next: land the tables').click();
     await at('.*land.*|.*Fabric.*');

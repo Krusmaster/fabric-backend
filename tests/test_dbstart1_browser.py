@@ -157,5 +157,5 @@ def test_it_fits_the_screen_with_buttons_a_thumb_can_press(run):
 
 def test_axe_finds_nothing(run):
     if not AXE_JS.is_file():
-        pytest.skip("axe-core is not installed here; CI installs it")
+        pytest.skip("axe-core is not installed (tests/fixtures/a11y1_axe)")
     assert run["violations"] == []
