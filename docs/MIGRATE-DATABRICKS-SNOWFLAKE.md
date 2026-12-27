@@ -21,6 +21,73 @@ affiliated with any of them.
 
 ---
 
+## The flow at a glance (MIGFLOW1)
+
+Round MIGFLOW1, 27 December 2026. The same flow as a drawn image: [img/migration-flow.svg](img/migration-flow.svg).
+
+```mermaid
+flowchart LR
+  subgraph SRC[1. Sources]
+    ERP[Primary source systems<br/>ERP and CRM, for example<br/>SAP, Business Central, Salesforce]
+    SF[Snowflake<br/>tables, views, semantic views<br/>declared keys, not enforced]
+    DB[Azure Databricks<br/>Unity Catalog tables, metric views<br/>declared keys, informational]
+  end
+  subgraph MS[2. Into OneLake, with Microsoft's tools, set up by a person]
+    MSF[Mirroring Snowflake]
+    MDB[Mirroring Azure Databricks Unity Catalog]
+    SC[OneLake shortcuts]
+    CJ[Copy job]
+  end
+  subgraph KG[3. Krusgraph: plans and checks, by rule]
+    R[Reads the export and the landed rows]
+    C[Counts declared keys and relationships:<br/>holds / duplicates / orphans]
+    BA[Compares before and after]
+    REP[Writes the migration report]
+    DRY[Dry run of what to build]
+    R --> C --> BA --> REP --> DRY
+  end
+  subgraph FAB[4. In Fabric, after the user's yes]
+    GQL[API for GraphQL]
+    SM[Semantic model, Direct Lake]
+    RPT[Report]
+    ONT[Fabric IQ ontology]
+    V[Views]
+    NB[Silver and gold notebooks with a pipeline]
+    AG[Data agent]
+    DP[New data products:<br/>Customer 360, quote to cash]
+  end
+  ERP --> CJ
+  SF --> MSF
+  SF --> CJ
+  SF --> SC
+  DB --> MDB
+  DB --> CJ
+  MSF --> R
+  MDB --> R
+  SC --> R
+  CJ --> R
+  SF -. metadata export and before-counts, files .-> R
+  DB -. metadata export and before-counts, files .-> R
+  DRY -->|confirm| GQL & SM & RPT & ONT & V & NB & AG & DP
+  NOTE[Krusgraph creates nothing until the user confirms,<br/>and runs with the user's own Microsoft sign-in]
+  NOTE -.- DRY
+```
+
+The primary systems and Snowflake or Azure Databricks are landed in OneLake with Microsoft's own routes, named as Learn
+names them: [Mirroring Snowflake](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake), [Mirroring Azure
+Databricks Unity Catalog](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks) (data read through
+shortcuts; views and metric views don't appear), [OneLake
+shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts) (for example a table shortcut to an Iceberg
+folder) and [Copy job](https://learn.microsoft.com/en-us/fabric/data-factory/what-is-copy-job), with the per-object rules
+and read dates in section 3; Krusgraph does not move the rows itself. Krusgraph reads the customer's metadata export and
+the landed rows, counts the declared keys and relationships (holds, duplicates, orphans), compares before and after,
+and writes the migration report; from the same plan it drafts the Fabric items and the cross-system data products as a
+dry run, and creates them only after the user confirms, with the user's own sign-in. On the hosted server the two
+migration tools and the report are behind `KRUSGRAPH_MIGRATION_TOOLS=1`, the declared-then-counted status behind
+`KRUSGRAPH_MIGRATION_KEYS=1`, the semantic layer behind `KRUSGRAPH_MIGRATION_SEMANTIC=1` and Customer 360 and quote to
+cash behind `KRUSGRAPH_CROSS_PRODUCTS=1`, all off by default. None of this has been tried live: no run on a real
+Snowflake account, Databricks workspace or Fabric workspace, only synthetic exports with Fabric mocked.
+
 ## 1. The flow
 
 | Step | Who | What |

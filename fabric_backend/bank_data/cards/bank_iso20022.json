@@ -1,0 +1,55 @@
+{
+  "card": "bank_iso20022",
+  "system": "Bank files in ISO 20022 (camt.053 statements, camt.054 notifications, pain.001 payment orders)",
+  "aliases": ["iso 20022", "iso20022", "camt", "camt.053", "camt.054", "camt053", "camt054", "pain.001", "pain001", "bank statement", "bank statements", "bank files", "bankfiler", "kontoutdrag"],
+  "category": "file",
+  "written": "2026-12-27, round BANK1",
+  "pack": "bank_files",
+  "objects": [
+    {"id": "bank_account", "what": "the account a file is about (IBAN or other id)", "covers": ["receivable", "ledger"], "pack_table": "BANK_ACCOUNT"},
+    {"id": "bank_statement", "what": "a statement, a notification or a payment order message", "covers": ["receivable", "ledger"], "pack_table": "BANK_STATEMENT"},
+    {"id": "bank_entry", "what": "an entry booked on the account (camt Ntry), or a credit transfer ordered (pain.001)", "covers": ["receivable", "ledger"], "pack_table": "BANK_ENTRY"},
+    {"id": "bank_transaction", "what": "the transaction details of an entry: EndToEndId, InstrId", "covers": ["receivable", "ledger"], "pack_table": "BANK_TRANSACTION"},
+    {"id": "bank_reference", "what": "the structured creditor reference (OCR, KID, RF) of a transaction", "covers": ["receivable"], "pack_table": "BANK_REFERENCE"},
+    {"id": "bank_counterparty", "what": "the debtor or creditor of a transaction: name and account (personal data when a person pays)", "covers": ["receivable"], "pack_table": "BANK_COUNTERPARTY"}
+  ],
+  "routes": [
+    {"route": "shortcut", "rule": "I2", "status": "listed", "requires_any": ["files_in_sharepoint", "delta_in_storage"],
+     "what": "A shortcut to the folder where the bank's files land (SharePoint, OneDrive or ADLS Gen2); the XML files stay files in the lakehouse's Files, and the notebook draft flattens them into tables",
+     "first": [{"what": "a cloud connection to the storage that already exists in Fabric", "who": "Fabric administrator", "fact": "shortcut"}],
+     "fact": "shortcut"},
+    {"route": "dataflow", "rule": "I6", "status": "listed",
+     "what": "Dataflow Gen2 with the XML connector (Xml.Tables or Xml.Document), shaped in Power Query; a folder of files through the Folder or SharePoint folder connector",
+     "fact": "xml_dataflow"},
+    {"route": "file_export", "rule": "I8", "status": "listed",
+     "what": "Download the files from the bank and put them in a lakehouse's Files; the notebook draft flattens them into tables",
+     "fact": "file_path"}
+  ],
+  "credentials": [
+    {"what": "none for the files: the bank's own channel delivers them, and the person signs in to Fabric", "who": "workspace member", "where": "nowhere: no secret is made", "fact": "file_path"}
+  ],
+  "limits": [
+    {"what": "XML is a Dataflow Gen2 source only (no destination); nested and ragged XML needs shaping in Power Query", "fact": "xml_dataflow"},
+    {"what": "camt.053.001.08 wraps a party in Pty (RltdPties/Dbtr/Pty/Nm) and camt.054.001.04 does not (RltdPties/Dbtr/Nm); the notebook draft reads both", "fact": "bc_camt053_08"},
+    {"what": "each bank's message implementation guide narrows the standard; read the bank's own guide before a pilot", "fact": "bank_migs"}
+  ],
+  "traps": [
+    {"what": "EndToEndId is the payer's reference and need not be unique; NOTPROVIDED means none was given and never names a payment", "fact": "bc_camt_fields"},
+    {"what": "an entry's amount is repeated over its transaction details when the two are joined; sum entries or transactions, never both", "fact": "bc_camt053_08"},
+    {"what": "amounts in more than one currency on one account are summed per currency only (rule C1)", "fact": "bc_camt053_08"},
+    {"what": "the counterparty's name and IBAN are personal data when a person pays; they are masked and left out of drafted queries", "fact": "bc_camt053_08"}
+  ],
+  "questions": [
+    {"ask": "Which files: camt.053 statements, camt.054 notifications, pain.001 payment orders? Which bank, and which version of each message?", "always": true},
+    {"ask": "Do the files land in SharePoint, OneDrive or ADLS Gen2? Then a shortcut reads them where they are.", "unless": ["files_in_sharepoint", "files_local", "delta_in_storage"]}
+  ],
+  "facts": {
+    "shortcut": {"says": "Create Shortcut takes a target (OneLake, ADLS Gen2, Amazon S3, S3 compatible, Google Cloud Storage, Azure Blob, Dataverse, OneDrive and SharePoint) and, for every target but OneLake, the id of an existing connection", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut", "read": "learn", "unverified": false},
+    "xml_dataflow": {"says": "Fabric's connector overview lists XML as a Dataflow Gen2 source (no destination); the XML connector's functions are Xml.Tables and Xml.Document, ragged or nested XML needs extra shaping, and several files are read with the Folder or SharePoint folder connector (both pages read 27 December 2026)", "url": "https://learn.microsoft.com/en-us/power-query/connectors/xml", "read": "learn", "unverified": false},
+    "file_path": {"says": "a file put in a lakehouse's Files is read by a notebook in the customer's Fabric; Krusgraph's notebook draft is unit-tested, not run in Fabric", "read": "repo", "unverified": false},
+    "bc_camt_fields": {"says": "Business Central's SEPA CAMT field mapping reads Stmt/Ntry/Amt, CdtDbtInd (DBIT is the negative sign), BookgDt/Dt, ValDt/Dt, TxDtls/RltdPties/Dbtr/Nm, RmtInf/Ustrd, AddtlNtryInf, Stmt/CreDtTm and Stmt/Bal/Amt, and expects Refs/EndToEndId to be unique within an open reconciliation (read 27 December 2026)", "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/across-field-mapping-when-importing-sepa-camt-files", "read": "learn", "unverified": false},
+    "bc_camt053_08": {"says": "the data exchange definition SEPA CAMT 053-08 (namespace camt.053.001.08) reads Stmt/Id, Acct/Id/IBAN, Acct/Id/Othr/Id, Bal/Amt with Ccy, Ntry/AcctSvcrRef, Ntry/Amt with Ccy, Refs/EndToEndId, Refs/AcctSvcrRef, Refs/UETR, RltdPties/Dbtr/Pty/Nm, DbtrAcct/Id/IBAN, Cdtr/Pty/Nm, CdtrAcct/Id/IBAN, RmtInf/Strd/CdtrRefInf/Ref and RmtInf/Strd/RfrdDocInf/Nb; SEPA CAMT 054 (namespace camt.054.001.04) reads Ntfctn and RltdPties/Dbtr/Nm without Pty (microsoft/BCApps 37d70ff, read 27 December 2026)", "url": "https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/Layers/W1/BaseApp/.resources/DataExchangeDefinitions/SEPA%20CAMT%20053-08.xml", "read": "code", "unverified": false},
+    "bc_pain001": {"says": "XMLport SEPA CT pain.001.001.09 writes Document/CstmrCdtTrfInitn/GrpHdr/MsgId, PmtInf/PmtInfId, PmtInf/ReqdExctnDt/Dt, PmtInf/DbtrAcct/Id/IBAN, CdtTrfTxInf/PmtId/EndToEndId, Amt/InstdAmt with Ccy, Cdtr/Nm, CdtrAcct/Id/IBAN; its Swiss layer also PmtId/InstrId and RmtInf/Strd/CdtrRefInf/Ref (microsoft/BCApps 37d70ff, read 27 December 2026)", "url": "https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/Layers/CH/BaseApp/Bank/DirectDebit/SEPACTpain00100109.XmlPort.al", "read": "code", "unverified": false},
+    "bank_migs": {"says": "the message definitions on iso20022.org and the Nordic banks' implementation guides could not be opened from the session that wrote this card (27 December 2026: the hosts are outside its allowed network); the paths here rest on Microsoft's published import and export definitions", "url": "https://www.iso20022.org/iso-20022-message-definitions", "read": "general", "unverified": true}
+  }
+}

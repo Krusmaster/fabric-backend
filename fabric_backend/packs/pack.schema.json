@@ -243,7 +243,7 @@
           },
           "personal": {
             "type": "array",
-            "description": "Columns that hold personal data (customers and suppliers can be people), by the privacy rule they fall under (P1 name, P2 e-mail, P3 telephone, P4 national id, P5 address, P6 birth date). sample_rows masks them like any column the name rules flag.",
+            "description": "Columns that hold personal data (customers and suppliers can be people), by the privacy rule they fall under (P1 name, P2 e-mail, P3 telephone, P4 national id, P5 address, P6 birth date; P7 a bank account number, used by the bank_files pack behind KRUSGRAPH_BANK_FILES). sample_rows masks them like any column the name rules flag.",
             "items": {
               "type": "object",
               "required": [
@@ -262,7 +262,8 @@
                     "P3",
                     "P4",
                     "P5",
-                    "P6"
+                    "P6",
+                    "P7"
                   ]
                 }
               }
