@@ -32,8 +32,10 @@ def _off(monkeypatch, *names):
 
 
 def _plan(schemas):
+    """The plan every tool of the server builds on, with its limits on counting statements."""
+    from fabric_backend import server
     s, ex = Z.sqlite(schemas)
-    return infer.plan(s, execute=ex, profile=True)
+    return server._hosted_plan(s, None, None, ex)
 
 
 def _named(rels, schema):
@@ -72,7 +74,7 @@ def test_every_key_but_the_stock_tables_is_right():
 def test_the_wrong_link_by_name_is_a_proposal_with_its_count(monkeypatch):
     p = _plan(("portal",))
     entry = next(x for x in p.proposed if x["source"] == "Employees")
-    assert entry["target"] == "Categories" and "none of the 4 value(s)" in entry["reason"]
+    assert entry["target"] == "Categories" and "none of the 3 value(s)" in entry["reason"]
     assert "2 link(s) by name not applied: the rows say no" in p.summary()
     _off(monkeypatch)
     assert _shape(Z.score(_named(_plan(("portal",)).relationships, "portal"), Z.links("portal"))) == (10, 9, 1, 4)
@@ -202,6 +204,7 @@ def test_seven_of_the_ten_planted_errors_are_found_and_nothing_else(monkeypatch)
     if any("6 of 7 portal products found in SAP" in m for m in matches):
         found.add("unknown_material")
     broken = {(r["source"], r["target"]) for r in out["attention"]["relationships"] if r.get("orphans")}
+    assert len(out["attention"]["relationships"]) == 8 and ("portal.Employees", "portal.Categories") not in broken
     if ("sap.VBAK", "sap.TVKO") in broken:
         found.add("test_client_row")
     if ("sap.VBRK", "sap.BKPF") in broken:
@@ -303,6 +306,16 @@ def test_a_link_by_name_with_none_of_its_values_found_is_a_proposal(monkeypatch)
 def test_an_empty_target_or_one_value_found_leaves_the_link(grades):
     s, ex = _db({**STAFF, "Grades": (STAFF["Grades"][0], grades)})
     assert "Staff.GradeId > Grades" in _links(infer.plan(s, execute=ex, profile=True))
+
+
+def test_the_links_are_counted_when_the_profile_has_used_its_statements(monkeypatch):
+    """Over several schemas the keys take every statement of the profile; the wrong link was then in every draft again."""
+    s, ex = _db(STAFF)
+    p = infer.plan(s, execute=ex, profile=True, profile_queries=3)
+    assert "Staff.GradeId > Grades" not in _links(p) and "links_not_counted" not in p.profile
+    monkeypatch.setattr(link_check, "LINK_STATEMENTS", 0)
+    p = infer.plan(s, execute=ex, profile=True, profile_queries=3)
+    assert "Staff.GradeId > Grades" in _links(p) and p.profile["links_not_counted"] > 0
 
 
 def test_a_role_before_the_keys_name_and_a_row_of_the_same_table(monkeypatch):

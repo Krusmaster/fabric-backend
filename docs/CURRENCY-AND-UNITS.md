@@ -50,6 +50,11 @@ The code is in `fabric_backend/amounts.py` (the names) and `fabric_backend/level
   `LastCostPrice`, `P_RETAILPRICE`) are gone. The Salesforce demo's amounts are guarded by `CurrencyIsoCode`. The
   goldens in `tests/golden/` were updated for exactly these changes.
 
+- German names are read too since round E2E2: `Betrag`, `Umsatz` and `Summe` are amounts, `Einzelpreis` and `Stueckpreis`
+  are prices per unit, and `Waehrung` or `Währung` is a currency column. In the same round the drafts stopped summing a
+  number whose name says it is a flag, a version, a code or a line number (`IsDelete`, `versionnumber`, `statecode`,
+  `L_LINENUMBER`).
+
 ## What is not done
 
 - `validate_plan` and `create_semantic_model` do not yet pass `unit_counts`. Without counts, every amount next to a

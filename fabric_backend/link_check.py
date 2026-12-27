@@ -17,7 +17,8 @@ Two tables that answer alike give no link. The two columns must have the same ki
 once. When the column holds two or more distinct values and not one of them is in the target, which has rows, the link
 is taken out of the plan and listed under `proposed` with its count. A link with one value found stays: some orphans are
 a fault in the data, none found is a fault in the link. A declared, confirmed or pack link is never taken out. What the
-call's limit did not reach is left as it is. A shape of part 1 that points at a key only the rows gave (K6) is taken when
+call's limit did not reach is left as it is, and said in plan.profile (`links_not_counted`). These counts have an
+allowance of their own (LINK_STATEMENTS): over several schemas the profile's is used up on the keys. A shape of part 1 that points at a key only the rows gave (K6) is taken when
 every value is found there, since a name alone never links into such a table.
 
 `own_key` is the same count for one case and needs no switch: see infer.plan.
@@ -25,10 +26,12 @@ every value is found there, since a name alone never links into such a table.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 
 FLAG = "KRUSGRAPH_LINK_CHECK"
 _ON = {"1", "true", "yes", "on"}
 BY_NAME = ("R1", "R2", "R4")
+LINK_STATEMENTS = 40                                           # counting statements of part 2 in one call, beside the profile's own
 _SELF = {"parent"}                                             # any table
 _LEADER = {"manager", "supervisor", "mgr", "boss", "chef", "vorgesetzter", "leiter"}
 _PEOPLE = {"employee", "staff", "person", "user", "systemuser", "worker", "personnel", "coworker"}
@@ -78,17 +81,46 @@ def _entry(r, reason: str) -> dict:
     return {**ends, "rule": r.rule, "kind": "not in the rows", "reason": reason, "confirmed": dict(ends)}
 
 
+@contextmanager
+def _allowance(prof):
+    """Part 2's own statements in this call; the call's time limit holds as before."""
+    left = prof.left
+    if left is not None:
+        prof.left = prof.__dict__.setdefault("link_statements", LINK_STATEMENTS)
+    try:
+        yield
+    finally:
+        if left is not None:
+            prof.link_statements, prof.left = prof.left, left
+
+
+def _rows(schema, table: str, prof) -> int | None:
+    """The table's rows as counted in this call, or counted now; None when that is not possible."""
+    from .propose import _int, stats_sql
+    if table in prof.key_counts:
+        return prof.key_counts[table]["rows"]
+    if table not in prof.stats:
+        sql, _ = stats_sql(schema.schema, schema[table], prof.dialect)
+        row = None if prof.stop() else prof.run(sql)
+        return None if row is None else _int(row.get("n"))
+    return prof.stats[table]["rows"]
+
+
 def _looked_up(schema, r, prof) -> tuple[int, int, int] | None:
     """(values, distinct values, values found in the target) of a link over one column; None when it was not counted: the
-    kinds of type differ, the target is empty or uncounted, or the call's limit is reached."""
+    kinds of type differ, none is found in a target that is empty or uncounted, or the call's limit is reached."""
     from .propose import _int, inclusion_sql, type_class
     kinds = [next((type_class(c.data_type) for c in schema[t].columns if c.name == x), None)
              for t, x in ((r.source, r.source_cols[0]), (r.target, r.target_cols[0]))]
-    if None in kinds or kinds[0] != kinds[1] or not (prof.key_counts.get(r.target) or {}).get("rows") or prof.stop():
+    if None in kinds or kinds[0] != kinds[1]:
         return None
-    row = prof.run(inclusion_sql(schema.schema, r.source, r.source_cols[0], [(r.target, r.target_cols[0])], prof.dialect,
-                                 prof.sample, kinds[0] == "string"))
-    return None if row is None or "m0" not in row else (_int(row.get("with_value")), _int(row.get("distinct_values")), _int(row["m0"]))
+    row = None if prof.stop() else prof.run(inclusion_sql(schema.schema, r.source, r.source_cols[0], [(r.target, r.target_cols[0])],
+                                                          prof.dialect, prof.sample, kinds[0] == "string"))
+    if row is None or "m0" not in row:
+        prof.links_not_counted = getattr(prof, "links_not_counted", 0) + 1
+        return None
+    found = _int(row["m0"])
+    return None if not found and not _rows(schema, r.target, prof) else (_int(row.get("with_value")), _int(row.get("distinct_values")), found)
 
 
 def _none_found(schema, r, prof) -> str | None:
@@ -107,7 +139,8 @@ def into_counted_keys(schema, keys: dict, rels: list, ambiguous: list[dict], pac
     from .propose import MIN_DISTINCT
     out = []
     for r in links(schema, keys, rels, ambiguous, pack_tables):
-        n = _looked_up(schema, r, prof) if r.target in k6 else None
+        with _allowance(prof):
+            n = _looked_up(schema, r, prof) if r.target in k6 else None
         if n and n[1] >= MIN_DISTINCT and n[2] == n[0]:
             r.note = (r.note.split(": by name only")[0] + f", and counted in the rows: {n[2]} of {n[0]} value(s) are there"
                       + (" (a sample: validate_plan counts every row)" if prof.sample and n[1] >= prof.sample else ""))
@@ -119,7 +152,8 @@ def contradicted(schema, rels: list, prof) -> tuple[list, list[dict]]:
     """Part 2: (the links that stay, the entries for `proposed`)."""
     keep, out = [], []
     for r in rels:
-        why = _none_found(schema, r, prof) if r.rule in BY_NAME and len(r.source_cols) == 1 else None
+        with _allowance(prof):
+            why = _none_found(schema, r, prof) if r.rule in BY_NAME and len(r.source_cols) == 1 else None
         if why:
             out.append(_entry(r, why))
         else:
