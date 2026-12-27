@@ -6705,6 +6705,45 @@ With the operator setting `KRUSGRAPH_PLAIN_STATES=1` (off by default) the text a
 run" for an item and "agrees with the rows" for a figure in place of that state's name. The fields stay as they are:
 `state` is still `verified` and `counts.verified` still counts it.
 
+#### Tools an operator switch registers
+
+The table above holds the tools the server registers as it is set by default. The seven tools below are registered
+only when the person who runs the server sets their switch; each switch is off by default. Once set, `match_records`,
+`propose_change` and `apply_change` are listed after the guided path's tools, and the others answer when they are
+called by name and are listed with `KRUSGRAPH_ADVANCED_TOOLS=1`. The read-only address `/mcp/read` serves only the ones
+marked so below. None of the seven has been tried live yet.
+
+- **`match_records`** (switch `KRUSGRAPH_MATCH_RECORDS=1`). Reads two or three tables that hold the same records
+  (customers) and counts them on a key normalised by rules N1-N4: matched, only on one side, duplicated within a side,
+  and conflicts on the compare columns you name, each count with its SQL and a few masked example keys. Creates
+  nothing: nothing is merged or written. Served at `/mcp/read`, without `show_personal_data`. **Not yet tried live.**
+  Example: `match_records(sample=true)`, the synthetic CRM, ERP and MDM customers, offline.
+- **`analyze_repo`** (switch `KRUSGRAPH_REPO_HINTS=1`). Reads the dbt schema files and TMDL you pass and lists the keys
+  and links they declare, each with its file and line, as hints for `plan_backend`; it runs nothing and renders no
+  Jinja. Creates nothing. Served at `/mcp/read`. **Not yet tried live** on a team's repository.
+  Example: `analyze_repo(files={"models/schema.yml": "<the file's text>"}, workspace="demo", source="shop_lh", schema="shop")`.
+- **`ingest_plan_draft`** (switch `KRUSGRAPH_INGEST_PLAN=1`). Drafts a plan to get the data a need reads into Fabric:
+  per system the objects and keys, the route by rules I1-I8 with its reason, who does what first and the credentials
+  the customer creates. It reads nothing from Fabric or from any system. Creates nothing. Not served at `/mcp/read`.
+  **Not yet tried live.** Example: `ingest_plan_draft(need="unpaid invoices per customer", systems=["sql_server"], has=["sql_azure"])`.
+- **`cost_sweep`** (switch `KRUSGRAPH_SWEEP=1`). Reads what runs in a workspace with no use {{PRODUCT}} can see:
+  schedules, runs, refreshes and who queries its SQL endpoints, as one list ranked by evidence; with `source`, one
+  endpoint in detail. Creates nothing. Not served at `/mcp/read`. **Not yet tried live.**
+  Example: `cost_sweep(workspace="demo", days=30)`.
+- **`sweep_apply`** (switch `KRUSGRAPH_SWEEP_APPLY=1`). Switches off a schedule `cost_sweep` found, or back on from its
+  receipt. It changes Fabric: it answers with a dry run and changes a schedule only with `dry_run=false` and the
+  schedule's confirm code in `confirmed`; it never deletes. Not served at `/mcp/read`. **Not yet tried live.**
+  Example: `sweep_apply(workspace="demo", switch_off=["<item id>/<schedule id>"])`, a dry run.
+- **`propose_change`** (switch `KRUSGRAPH_CHANGES=1`). Checks one change to a data product by rules and answers a
+  question, a denial, or the diff of the plan and the items with a confirm value. Creates nothing. Served at
+  `/mcp/read`. **Not yet tried live.** Example:
+  `propose_change(workspace="demo", source="shop_lh", schema="shop", change={"type": "add_link", "from": {"table": "orders", "columns": ["ship_to_id"]}, "to": {"table": "addresses", "columns": ["address_id"]}})`.
+- **`apply_change`** (switch `KRUSGRAPH_CHANGES=1`). Applies a change `propose_change` showed: it updates in place
+  the notebooks, the pipeline and the semantic model its diff marks, runs the pipeline once when rows change and
+  refreshes the model. It changes Fabric: it answers with a dry run and changes Fabric only with `dry_run=false` and the
+  proposal's `confirm`; it never deletes and writes only items {{PRODUCT}} made. Not served at `/mcp/read`. **Not yet
+  tried live.** Example: `apply_change(workspace="demo", source="shop_lh", schema="shop", change={"type": "add_link", "from": {"table": "orders", "columns": ["ship_to_id"]}, "to": {"table": "addresses", "columns": ["address_id"]}})`, a dry run.
+
 ### Example calls
 
 {{TOOL_EXAMPLES}}
