@@ -311,3 +311,27 @@ def test_a_quote_in_a_link_column_does_not_end_the_diagrams_label():
     p = infer.plan(s, confirmed=[{"source": "b", "source_cols": ['the "a"_id'], "target": "a", "target_cols": ["id"]}])
     line = next(x for x in p.mermaid().splitlines() if "||--o{" in x)
     assert line.count('"') == 2 and "the #quot;a#quot;_id" in line
+
+
+def test_the_local_server_says_it_too(monkeypatch):
+    from contextlib import nullcontext
+
+    from fabric_backend import mcp_server
+
+    def execute(sql):
+        return rows(with_refused("\n")) if "INFORMATION_SCHEMA.COLUMNS" in sql else []
+    monkeypatch.setattr(mcp_server, "_connection", lambda s: nullcontext(execute))
+    for tool in ("list_tables", "plan_backend", "semantic_model_draft", "silver_notebook_draft"):
+        out = json.loads(getattr(mcp_server, tool)(schema="dbo"))
+        assert "error" not in out and out["names_left_out"]["count"] == 3, tool
+
+
+def test_a_review_file_written_before_is_read_without_the_name():
+    from fabric_backend import studio_state, workload_api
+    review = {"snapshot": {"schema": "dbo", "tables": {
+        "customers": {"columns": {"customer_id": "int"}, "key": ["customer_id"]},
+        "orders": {"columns": {"order_id\n": "int", "customer_id": "int"}, "key": ["order_id\n"]}},
+        "relationships": [{"source": "orders", "columns": ["customer_id"], "target": "customers", "target_columns": ["customer_id"]}]}}
+    p = studio_state.plan_of_review(review)
+    assert p.keys == {"customers": (["customer_id"], "K3")} and p.keyless == ["orders"] and len(p.relationships) == 1
+    assert p.schema["orders"].column_names == ["customer_id"] == workload_api._snapshot_schema(review)["orders"].column_names

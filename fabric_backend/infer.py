@@ -680,22 +680,6 @@ def _abbreviates(stem: str, table: str) -> bool:
     return bool(canon) and canon != stem and canon in _singulars(first) | {_canon([first])}
 
 
-def _role_targets(stem: list[str], tables: dict[str, set[str]]) -> list[str]:
-    """`[ship, to, address]` ends with the base `address` on a word boundary, with a role before it -> [Address].
-    The longest base wins; two different tables with the same longest base are both returned (ambiguous)."""
-    best, hits = 0, []
-    for table, bases in tables.items():
-        for k in range(1, len(stem)):
-            tail = "".join(stem[k:])
-            if tail in bases:
-                if len(tail) > best:
-                    best, hits = len(tail), [table]
-                elif len(tail) == best and table not in hits:
-                    hits.append(table)
-                break
-    return hits
-
-
 def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: list[dict] | None = None,
                pack_keys: dict[str, list[str]] | None = None) -> dict[str, tuple[list[str], str]]:
     keys = {k.lower(): v for k, v in (keys or {}).items()}

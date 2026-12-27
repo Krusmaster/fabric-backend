@@ -87,7 +87,8 @@ class NameIndex:
         return out
 
     def role_targets(self, stem: list[str]) -> list[str]:
-        """infer._role_targets over these tables: the longest end of `stem` (never all of it) that names a table."""
+        """`[ship, to, address]` ends with the base `address` on a word boundary, with a role before it -> [Address]. The
+        longest end of `stem` (never all of it) that names a table wins; two tables with it are both returned (ambiguous)."""
         for k in range(1, len(stem)):
             hit = self._by_any.get("".join(stem[k:]))
             if hit:
