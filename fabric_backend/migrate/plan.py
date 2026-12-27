@@ -268,12 +268,21 @@ def to_schema(m: md.SourceModel):
     return Schema.from_information_schema(rows, schema=m.schema)
 
 
-def _find(schema, name: str):
-    tables = {t.name.lower(): t for t in schema}
-    if name.lower() in tables:
-        return tables[name.lower()]
-    hits = [t for t in schema if md.norm(t.name) == md.norm(name)]
-    return hits[0] if len(hits) == 1 else None
+def finder(schema):
+    """name -> the schema's table: by its name without case, else by its letters and digits when only one table has them.
+    The names are read once, however many are looked up."""
+    tables, plain = {}, {}
+    for t in schema:
+        tables[t.name.lower()] = t
+        plain.setdefault(md.norm(t.name), []).append(t)
+
+    def find(name: str):
+        name = str(name)
+        if name.lower() in tables:
+            return tables[name.lower()]
+        hits = plain.get(md.norm(name), [])
+        return hits[0] if len(hits) == 1 else None
+    return find
 
 
 def _cols(table, cols: list[str]) -> list[str] | None:
@@ -291,10 +300,11 @@ def _cols(table, cols: list[str]) -> list[str] | None:
 def candidates(m: md.SourceModel, schema) -> dict:
     """The declared keys and foreign keys in the schema's spelling: {keys, links, not_applied, matched}."""
     keys, links, not_applied, matched = {}, [], [], {}
+    find = finder(schema)
     for t in m.tables.values():
         if t.kind == "view":
             continue
-        st = _find(schema, t.name)
+        st = find(t.name)
         if st is None:
             if t.primary_key or t.foreign_keys:
                 not_applied.append({"object": t.name, "why": "no table of that name on the side the plan is made for"})
@@ -310,7 +320,7 @@ def candidates(m: md.SourceModel, schema) -> dict:
     for t in m.tables.values():
         for fk in t.foreign_keys:
             label = f"{t.name}.{fk['name'] or '+'.join(fk['columns'])} -> {fk['ref_table']}"
-            src, tgt = _find(schema, t.name), _find(schema, fk["ref_table"])
+            src, tgt = find(t.name), find(fk["ref_table"])
             if src is None or tgt is None:
                 not_applied.append({"object": label, "why": "a table of the foreign key is not on the side the plan is made for"})
                 continue
@@ -359,6 +369,14 @@ def model(m: md.SourceModel, schema=None, keys=None, confirmed=None):
 
 # ------------------------------------------------------------------------------------------------------ the plan
 
+def _engine(m):
+    """DBEXP1: the dbexport module for a SQL Server or PostgreSQL export (dbexport.ExportModel), else None."""
+    if m.source in ("snowflake", "databricks"):
+        return None
+    from . import dbexport
+    return dbexport if isinstance(m, dbexport.ExportModel) else None
+
+
 def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys=None, confirmed=None) -> tuple[object, dict]:
     """(plan, report). report: per object the target, the landing, the column findings and the view translation; the
     declared keys and links as candidates; what was not applied; the pages read."""
@@ -366,21 +384,26 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
     if prefer not in ("lakehouse", "warehouse"):
         raise ValueError("target must be lakehouse or warehouse")
     p, cand = model(m, fabric_schema, keys, confirmed)
+    eng = _engine(m)                     # DBEXP1: a SQL Server or PostgreSQL export has its own landing rules and pages
+    land_of = (lambda t: eng.landing(m, t)) if eng else (lambda t: landing(m.source, t))
     objects, views = [], []
     mirrorable = sorted((m.schema, t.name) for t in m.tables.values()
-                        if t.kind != "view" and landing(m.source, t)["how"].startswith("Mirroring"))
-    beyond = set(n for _, n in mirrorable[MIRROR_TABLE_LIMIT:]) if m.source == "snowflake" else set()
+                        if t.kind != "view" and land_of(t)["how"].startswith("Mirroring"))
+    beyond = set(n for _, n in mirrorable[MIRROR_TABLE_LIMIT:]) if m.source == "snowflake" or eng else set()
     for t in sorted(m.tables.values(), key=lambda t: (t.kind == "view", t.name.lower())):
-        land = landing(m.source, t)
+        land = land_of(t)
         if t.name in beyond:
             land = {**land, "mirroring": "beyond the first 1,000 tables: not mirrored with 'Mirror all data'",
-                    "how": "Copy job (Snowflake source)", **cite("mirror_snowflake_limits")}
+                    **({"how": "Copy job (Snowflake source)", **cite("mirror_snowflake_limits")} if not eng else
+                       {"how": eng._copy(m.source), "rule": "I5",
+                        **eng.cite(eng.dbland.limits_doc(m))})}
         o = {"object": t.name, "kind": t.kind, "source_type": t.raw_type, **({"flags": t.flags} if t.flags else {}),
              **({"comment": t.comment} if t.comment else {}), **target(t, prefer), "landing": land,
-             "columns": len(t.columns), "column_findings": column_findings(m.source, t)}
+             "columns": len(t.columns), "column_findings": eng.column_findings(m, t) if eng else column_findings(m.source, t)}
         if t.kind == "view" or t.view_sql:
             tr = sqlrules.translate(t.view_sql or "", m.source, m.functions, t.name) if t.view_sql else \
-                {"view": t.name, "status": "manual", "constructs": [], "tsql": None, "why": "no definition in views.csv"}
+                {"view": t.name, "status": "manual", "constructs": [], "tsql": None,
+                 "why": eng.NO_VIEW_SQL if eng else "no definition in views.csv"}
             o["sql"] = {"status": tr["status"], "constructs": len(tr["constructs"])}
             views.append(tr)
         objects.append(o)
@@ -402,11 +425,11 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
                   "comments": {t.name: {"table": t.comment, "columns": {c.name: c.comment for c in t.columns if c.comment}}
                                for t in m.tables.values() if t.comment or any(c.comment for c in t.columns)}},
         "plan_summary": p.summary(),
-        "mirroring": _cited(MIRRORING[m.source]),
-        "microsoft_routes": _cited(ROUTES),
-        "docs": {k: dict(v) for k, v in DOCS.items()},
-        "manual": manual_list(m, objects, views),
-        "not_done": NOT_DONE,
+        "mirroring": _cited(MIRRORING[m.source]) if not eng else [{**r, **eng.cite(r["doc"])} for r in (eng.dbland.mirroring_rows(m) or eng.MIRRORING[m.source])],
+        "microsoft_routes": _cited(ROUTES) if not eng else [{**r, **eng.cite(r["doc"])} for r in eng.ROUTES[m.source]],
+        "docs": {k: dict(v) for k, v in DOCS.items()} if not eng else eng.docs(),
+        "manual": manual_list(m, objects, views) if not eng else eng.manual_list(m, objects, views),
+        "not_done": NOT_DONE if not eng else eng.NOT_DONE,
         "ignored": m.ignored,
     }
     return p, report

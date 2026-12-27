@@ -1,0 +1,163 @@
+{
+  "pack": "fortnox",
+  "module": "fortnox",
+  "format_version": 1,
+  "title": "Fortnox: customers, customer invoices, suppliers, supplier invoices and the payments of both, as the API names them",
+  "rule": "Fortnox pack",
+  "status": "documented",
+  "status_note": "Written on 27 December 2026 (round E2E1), behind the operator switch KRUSGRAPH_FORTNOX_PAYMENTS. The tables, keys and links are the ones fortnox_payments.py already gives the Fortnox source card (OBJECTS and LINKS), read in a public third-party copy of Fortnox's OpenAPI document and not on Fortnox's own host. One company per token, so one schema per company. Which supplier invoice number a supplier invoice payment's InvoiceNumber holds was not read, so no link is drawn for it. Nothing comes from a customer's files; validate_plan checks the pack against your rows.",
+  "variants": {
+    "api3": "The resources of Fortnox API 3 landed one table each"
+  },
+  "sources": {
+    "fortnox_oas": {
+      "title": "Fortnox API (OpenAPI 3.0.3 document)",
+      "url": "https://api.fortnox.se/apidocs",
+      "publisher": "Fortnox",
+      "fetched": false,
+      "note": "Read 27 December 2026 in a public third-party copy (docs/NORDIC-PACK.md names it with its sha256); the address here is the publisher's, which was refused from the session."
+    }
+  },
+  "tables": [
+    {
+      "name": "CUSTOMERS",
+      "common_name": true,
+      "level": "master",
+      "area": "customer 360",
+      "en": "Fortnox customers",
+      "sv": "Kunder i Fortnox",
+      "key": [
+        "CustomerNumber"
+      ],
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "name": "SUPPLIERS",
+      "common_name": true,
+      "level": "master",
+      "area": "procure to pay",
+      "en": "Fortnox suppliers",
+      "sv": "Leverantörer i Fortnox",
+      "key": [
+        "SupplierNumber"
+      ],
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "name": "INVOICES",
+      "common_name": true,
+      "level": "header",
+      "area": "invoicing",
+      "en": "Fortnox customer invoices, credit notes included",
+      "sv": "Kundfakturor i Fortnox, även kreditfakturor",
+      "key": [
+        "DocumentNumber"
+      ],
+      "number_columns": [
+        "DocumentNumber"
+      ],
+      "note": "A credit note is an invoice row with a negative Total. OCR is the payment reference, not a key.",
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "name": "INVOICEPAYMENTS",
+      "level": "header",
+      "area": "cash",
+      "en": "Payments of customer invoices",
+      "sv": "Inbetalningar på kundfakturor",
+      "key": [
+        "Number"
+      ],
+      "note": "InvoiceNumber is the paid invoice's DocumentNumber: a whole number here, text on the invoice. A payment booked on the wrong invoice still finds an invoice; only the bank's reference shows it (payment_refs.py, PR6).",
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "name": "SUPPLIERINVOICES",
+      "level": "header",
+      "area": "procure to pay",
+      "en": "Fortnox supplier invoices",
+      "sv": "Leverantörsfakturor i Fortnox",
+      "key": [
+        "GivenNumber"
+      ],
+      "number_columns": [
+        "GivenNumber",
+        "InvoiceNumber"
+      ],
+      "note": "GivenNumber is Fortnox's own number, InvoiceNumber the supplier's.",
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "name": "SUPPLIERINVOICEPAYMENTS",
+      "level": "header",
+      "area": "cash",
+      "en": "Payments of supplier invoices",
+      "sv": "Utbetalningar på leverantörsfakturor",
+      "key": [
+        "Number"
+      ],
+      "note": "What InvoiceNumber holds was not read: no link is drawn.",
+      "sources": [
+        "fortnox_oas"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "INVOICES",
+      "source_cols": [
+        "CustomerNumber"
+      ],
+      "target": "CUSTOMERS",
+      "target_cols": [
+        "CustomerNumber"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "source": "INVOICEPAYMENTS",
+      "source_cols": [
+        "InvoiceNumber"
+      ],
+      "target": "INVOICES",
+      "target_cols": [
+        "DocumentNumber"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice",
+      "sources": [
+        "fortnox_oas"
+      ]
+    },
+    {
+      "source": "SUPPLIERINVOICES",
+      "source_cols": [
+        "SupplierNumber"
+      ],
+      "target": "SUPPLIERS",
+      "target_cols": [
+        "SupplierNumber"
+      ],
+      "cardinality": "many-to-one",
+      "role": "supplier",
+      "sources": [
+        "fortnox_oas"
+      ]
+    }
+  ],
+  "traps": []
+}

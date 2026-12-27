@@ -39,8 +39,9 @@ _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]{0,254}$")
 
 
 def _y(text) -> str:
-    """A YAML double-quoted scalar (JSON's string syntax is valid YAML)."""
-    return json.dumps(str(text), ensure_ascii=False)
+    """A YAML double-quoted scalar (JSON's string syntax is valid YAML). `$$` is written `$\\x24`, the same text to a YAML
+    reader, so that a name cannot end the dollar-quoted CALL."""
+    return json.dumps(str(text), ensure_ascii=False).replace("$$", "$\\x24")
 
 
 def col_expr(name: str) -> str:

@@ -564,7 +564,7 @@ class Profile:
         schema = self.schema
         prefixes = {t.name: _table_prefix(t) for t in schema}
         types = {t.name: {c.name: c.data_type for c in t.columns} for t in schema}
-        from .infer import _CLIENT, _COMPANY
+        from .infer import _BARE_KEYS, _CLIENT, _COMPANY, _norm
         clients = {t.name: next((c for c in t.column_names if c.upper() in _CLIENT + ("CLIENT",)), None) for t in schema}
         for t in schema:                                            # CK1: else a company column (CONO), on both sides as the key is
             clients[t.name] = clients[t.name] or next((c for c in t.column_names if c.upper() in _COMPANY), None)
@@ -730,6 +730,8 @@ class Profile:
             if supported and kind == "own key":                     # a subtype has fewer rows than what it is a subtype of
                 mine, theirs = self.key_counts.get(table, {}).get("rows"), self.key_counts.get(best[1], {}).get("rows")
                 twin = mine is None or theirs is None or mine >= theirs
+                bare = _norm(column) in _BARE_KEYS                  # E2E1: Number in Number: two number series, no subtype
+                twin = twin or bare
                 supported = not twin
             if best and supported:
                 a, b, k, wv, _m, dv = best
@@ -753,7 +755,10 @@ class Profile:
                 if holds and kind == "own key" and not twin:
                     continue
                 if holds and twin:
-                    reason = (f"{table}.{column} and {b}.{k} are both keys, named alike, and every value of the first is in the "
+                    reason = (f"{table}.{column} and {b}.{k} are both keys named only {column}, a name any table's own number has: "
+                              "two number series that start alike hold the same values. Confirm it only if you know the "
+                              "tables are one thing") if bare else (
+                              f"{table}.{column} and {b}.{k} are both keys, named alike, and every value of the first is in the "
                               "second, which has no more rows: whether one table extends the other is for a person to say")
                 elif holds and len(fit) > 1:
                     reason = (f"the rows fit {len(fit)} tables ({', '.join(r[1] for r in fit)}) and neither the names nor the "

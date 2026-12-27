@@ -146,6 +146,9 @@ def extend_masters(masters: tuple, environ=None) -> tuple:
 def meaning(system: str, table: str) -> dict:
     """FACTS for a fact table (dotted or bare name); concept order and nothing else for a table it does not name."""
     from .service_desks import meaning as service        # SVC1: Zendesk tickets (no Zendesk side without its switch)
+    if (system, table.split(".", 1)[-1].lower()) == ("Fortnox", "invoices"):   # E2E1: a fact only with Fortnox payments on
+        from .fortnox_payments import INVOICES
+        return INVOICES
     return (FACTS.get((system, table.split(".", 1)[-1].lower())) or service(system, table)
             or {"concept": "order", "date": (), "where": ""})
 

@@ -28,11 +28,12 @@ entity needs). No network is opened.
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from xml.etree import ElementTree as ET
 
 VERSION = "BANK1-1 (27 December 2026)"
 MAX_BYTES = 50_000_000
+MAX_LINES = 2_000_000                               # BgMax records in one file
 PLACEHOLDERS = frozenset({"NOTPROVIDED"})          # an EndToEndId of this value names no payment (docs/BANK-FILES.md)
 
 TABLES = {
@@ -63,6 +64,10 @@ _BOMS = ((b"\x00\x00\xfe\xff", "utf-32-be"), (b"\xff\xfe\x00\x00", "utf-32-le"),
 _NO_BOM = ((b"\x00\x00\x00<", "utf-32-be"), (b"<\x00\x00\x00", "utf-32-le"), (b"\x00<\x00?", "utf-16-be"),
            (b"<\x00?\x00", "utf-16-le"))
 
+# A decimal as the XML schemas write one: an optional sign, ASCII digits and one point. No exponent, no NaN or Infinity,
+# no digit grouping, and at most 30 digits on each side (the columns are DECIMAL(38)). Anything else is no amount.
+_NUMBER = re.compile(r"[+-]?(?:[0-9]{1,30}(?:\.[0-9]{0,30})?|\.[0-9]{1,30})")
+
 try:                                    # the check digit is round IDCHK1's (fabric_backend/id_checks.py)
     from fabric_backend.id_checks import luhn_valid as _luhn
 except ImportError:                     # in the notebook draft the cell before this one carries id_checks.luhn_valid
@@ -84,17 +89,14 @@ def _row(table: str, **values) -> dict:
 def _amount(text: str | None) -> Decimal | None:
     if text is None or not text.strip():
         return None
-    try:
-        return Decimal(text.strip())
-    except InvalidOperation:
-        return None
+    return Decimal(text.strip()) if _NUMBER.fullmatch(text.strip()) else None
 
 
 def ocr_mod10(reference: str | None) -> bool:
     """The mod 10 check (Luhn) of an all-digit reference, by id_checks.luhn_valid (round IDCHK1). False for an empty,
     one-digit or non-digit reference."""
     s = (reference or "").strip()
-    return len(s) >= 2 and s.isdigit() and bool(_luhn(s))
+    return len(s) >= 2 and s.isascii() and s.isdigit() and bool(_luhn(s))
 
 
 def reference_kind(reference: str) -> tuple[str, str, str]:
@@ -102,9 +104,9 @@ def reference_kind(reference: str) -> tuple[str, str, str]:
     are not checked here; all-digit references get the mod 10 check (OCR; a Norwegian KID can also carry mod 11, which
     is not checked: a KID that fails mod 10 says so)."""
     r = reference.strip().replace(" ", "")
-    if re.fullmatch(r"RF\d{2}[0-9A-Za-z]{1,21}", r):
+    if re.fullmatch(r"RF[0-9]{2}[0-9A-Za-z]{1,21}", r):
         return "RF", "ISO 11649 mod 97", "not_checked"
-    if r.isdigit() and len(r) >= 2:
+    if r.isascii() and r.isdigit() and len(r) >= 2:
         return "OCR/KID", "mod 10", "passed" if ocr_mod10(r) else "failed"
     return "other", "none", "not_checked"
 
@@ -170,6 +172,8 @@ def safe_root(data: bytes):
         return parser.close()
     except ET.ParseError as e:
         raise Refused(f"the file is not well-formed XML: {e}") from None
+    except (ValueError, LookupError) as e:                    # an encoding the XML reader does not have
+        raise Refused(f"the file's declared encoding cannot be read: {e}") from None
 
 
 def message(root) -> tuple[str, str | None, object]:
@@ -178,7 +182,7 @@ def message(root) -> tuple[str, str | None, object]:
         raise Refused("the root element is not Document")
     body = next((c for c in list(root) if _local(c.tag) in _ROOTS), None)
     if body is None:
-        found = ", ".join(sorted({_local(c.tag) for c in list(root)})) or "missing"
+        found = ", ".join(sorted({_local(c.tag)[:40] for c in list(root)})[:5]) or "missing"
         raise Refused(f"not camt.053, camt.054 or pain.001: the element under Document is {found}")
     kind = _ROOTS[_local(body.tag)][0]
     ns = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else ""
@@ -231,16 +235,19 @@ def _end_to_end(value: str | None) -> tuple[str | None, str | None]:
 def _camt(body, kind, version, file_name) -> dict:
     out = empty()
     group = _ROOTS[_local(body.tag)][1]
+    msg_id = _text(body, "GrpHdr/MsgId")
+    accounts: set[str] = set()
     for si, st in enumerate(_kids(body, group), 1):
         iban, other = _account(_kid(st, "Acct"))
         account_id = iban or other
         bal_ccy = _attr(st, "Bal/Amt", "Ccy")
         sid = f"{kind}:{_text(st, 'Id') or f'{file_name}#{si}'}"
-        if account_id and not any(a["ACCOUNT_ID"] == account_id for a in out["BANK_ACCOUNT"]):
+        if account_id and account_id not in accounts:
+            accounts.add(account_id)
             out["BANK_ACCOUNT"].append(_row("BANK_ACCOUNT", ACCOUNT_ID=account_id, IBAN=iban, OTHER_ID=other,
                                             CURRENCY=bal_ccy, SOURCE_FORMAT=kind))
         out["BANK_STATEMENT"].append(_row("BANK_STATEMENT", STATEMENT_ID=sid, MESSAGE_TYPE=kind, MESSAGE_VERSION=version,
-                                          MESSAGE_ID=_text(body, "GrpHdr/MsgId"), ACCOUNT_ID=account_id,
+                                          MESSAGE_ID=msg_id, ACCOUNT_ID=account_id,
                                           CREATED_AT=_text(st, "CreDtTm"), FILE_NAME=file_name))
         for eno, ntry in enumerate(_kids(st, "Ntry"), 1):
             amount = _amount(_text(ntry, "Amt"))
@@ -271,16 +278,17 @@ def _pain001(body, version, file_name) -> dict:
     msg_id = _text(body, "GrpHdr/MsgId")
     sid = f"pain.001:{msg_id or file_name}"
     eno = 0
-    accounts = []
+    accounts: dict[str, None] = {}               # in the order the file names them
     for pmt in _kids(body, "PmtInf"):
         iban, other = _account(_kid(pmt, "DbtrAcct"))
         account_id = iban or other
         if account_id and account_id not in accounts:
-            accounts.append(account_id)
+            accounts[account_id] = None
             out["BANK_ACCOUNT"].append(_row("BANK_ACCOUNT", ACCOUNT_ID=account_id, IBAN=iban, OTHER_ID=other,
                                             SOURCE_FORMAT="pain.001"))
         # pain.001.001.09 writes ReqdExctnDt/Dt; pain.001.001.03 the date in ReqdExctnDt itself
         requested = _text(pmt, "ReqdExctnDt/Dt") or _text(pmt, "ReqdExctnDt")
+        pmt_id = _text(pmt, "PmtInfId")
         for tx in _kids(pmt, "CdtTrfTxInf"):
             eno += 1
             amount = _amount(_text(tx, "Amt/InstdAmt"))
@@ -291,7 +299,7 @@ def _pain001(body, version, file_name) -> dict:
             out["BANK_TRANSACTION"].append(_row(
                 "BANK_TRANSACTION", STATEMENT_ID=sid, ENTRY_NO=eno, TX_NO=1, END_TO_END_ID=e2e,
                 END_TO_END_ID_PLACEHOLDER=placeholder, INSTR_ID=_text(tx, "PmtId/InstrId"),
-                PAYMENT_INFO_ID=_text(pmt, "PmtInfId"), AMOUNT=amount, CURRENCY=ccy,
+                PAYMENT_INFO_ID=pmt_id, AMOUNT=amount, CURRENCY=ccy,
                 REMITTANCE_TEXT=_text(tx, "RmtInf/Ustrd")))
             name = _text(tx, "Cdtr/Nm")
             c_iban, c_other = _account(_kid(tx, "CdtrAcct"))
@@ -300,7 +308,7 @@ def _pain001(body, version, file_name) -> dict:
                                                      ROLE="creditor", NAME=name, IBAN=c_iban, OTHER_ID=c_other))
             _references(out, sid, eno, 1, _kid(tx, "RmtInf"))
     out["BANK_STATEMENT"].append(_row("BANK_STATEMENT", STATEMENT_ID=sid, MESSAGE_TYPE="pain.001", MESSAGE_VERSION=version,
-                                      MESSAGE_ID=msg_id, ACCOUNT_ID=accounts[0] if len(accounts) == 1 else None,
+                                      MESSAGE_ID=msg_id, ACCOUNT_ID=next(iter(accounts)) if len(accounts) == 1 else None,
                                       CREATED_AT=_text(body, "GrpHdr/CreDtTm"), FILE_NAME=file_name))
     return out
 
@@ -325,18 +333,22 @@ def _digits(s: str) -> str | None:
 
 def _ore(s: str) -> Decimal | None:
     s = s.strip()
-    return (Decimal(int(s)) / 100) if s.isdigit() else None
+    return (Decimal(int(s)) / 100) if s.isascii() and s.isdigit() else None
 
 
 def _date8(s: str) -> str | None:
     s = s.strip()
-    return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if len(s) == 8 and s.isdigit() else None
+    return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if len(s) == 8 and s.isascii() and s.isdigit() else None
 
 
 def parse_bgmax(text: str, file_name: str = "") -> dict:
     """BgMax records (types 01, 05, 20, 21, 22, 23, 25, 26, 29, 15, 70). Every other record type is ignored and listed
-    in `ignored` with its line number; so are 27 and 28 (the payer's address: not read, so not landed)."""
+    in `ignored` with its line number; so are 27 and 28 (the payer's address: not read, so not landed). A record ends at
+    CR LF, LF or CR and at nothing else: any other character in a free text stays in the text."""
+    if text.count("\n") + text.count("\r") > 2 * MAX_LINES:
+        raise Refused(f"the file has more than {MAX_LINES} records")
     out = empty()
+    accounts: set[str] = set()
     ignored: list[dict] = []
     head = {"version": None, "timestamp": None}
     deposit: dict | None = None
@@ -346,7 +358,8 @@ def parse_bgmax(text: str, file_name: str = "") -> dict:
         bg = d["bankgiro"]
         sid = f"bgmax:{head['timestamp'] or file_name}:{bg or ''}:{serial or ''}"
         account_id = f"BG{bg}" if bg else None
-        if account_id and not any(a["ACCOUNT_ID"] == account_id for a in out["BANK_ACCOUNT"]):
+        if account_id and account_id not in accounts:
+            accounts.add(account_id)
             out["BANK_ACCOUNT"].append(_row("BANK_ACCOUNT", ACCOUNT_ID=account_id, BANKGIRO=bg,
                                             OTHER_ID=_digits(_f(line15, 3, 37)) if line15 else None,
                                             CURRENCY=d["currency"], SOURCE_FORMAT="bgmax"))
@@ -373,7 +386,11 @@ def parse_bgmax(text: str, file_name: str = "") -> dict:
                                                      ROLE="debtor", NAME=p["name"], BANKGIRO=p["sender_bg"],
                                                      ORG_NUMBER=p["org"]))
 
-    lines = text.splitlines()
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    if len(lines) > MAX_LINES:
+        raise Refused(f"the file has more than {MAX_LINES} records")
     if not lines or not lines[0].startswith("01"):
         raise Refused("not a BgMax file: the first record is not type 01")
     for no, raw in enumerate(lines, 1):
@@ -424,8 +441,9 @@ def parse(data, file_name: str = "") -> dict:
     raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
     if len(raw) > MAX_BYTES:
         raise Refused(f"the file is larger than {MAX_BYTES} bytes")
-    head = raw.lstrip(b"\xef\xbb\xbf")[:22]
+    head = raw.removeprefix(b"\xef\xbb\xbf")[:22]
     if head.startswith(b"01") and b"BGMAX" in head:
+        raw = raw.removeprefix(b"\xef\xbb\xbf")
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -437,11 +455,13 @@ def parse(data, file_name: str = "") -> dict:
 def merge(results: list[dict]) -> dict[str, list[dict]]:
     """The tables of several parsed files together; an account read from two files is kept once."""
     out = empty()
+    have: set[str] = set()
     for r in results:
         for t, rows in r["tables"].items():
             if t == "BANK_ACCOUNT":
-                have = {a["ACCOUNT_ID"] for a in out[t]}
-                out[t] += [a for a in rows if a["ACCOUNT_ID"] not in have]
+                new = [a for a in rows if a["ACCOUNT_ID"] not in have]
+                out[t] += new
+                have.update(a["ACCOUNT_ID"] for a in new)
             else:
                 out[t] += rows
     return out

@@ -33,7 +33,7 @@ _SEMI = ("VARIANT", "OBJECT", "ARRAY", "MAP", "STRUCT", "GEOGRAPHY", "GEOMETRY",
 
 def tsql_type(t: str) -> str | None:
     """A source type as a Fabric T-SQL type for CAST, or None when there is no plain counterpart."""
-    m = re.match(r"^\s*([A-Za-z_]+)\s*(?:\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?\s*$", t or "")
+    m = re.match(r"([A-Za-z_]+)(?:\s*\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?$", (t or "").strip())
     if not m:
         return None
     base, p, s = m.group(1).upper(), m.group(2), m.group(3)
@@ -95,8 +95,11 @@ def _untokens(sql: str, lits: list[str]) -> str:
 # ---------------------------------------------------------------------------------------------------------- the rules
 
 _ID = r"[A-Za-z_][\w$]*"
-_QID = rf"(?:{_ID}|\[[^\]]+\]|\"[^\"]+\")(?:\.(?:{_ID}|\[[^\]]+\]|\"[^\"]+\"))*"
-_SIMPLE_ARG = r"(?:[^(),]|\([^()]*\))+?"      # no comma at the top level; one level of parentheses
+_NAME = r"(?:[^\W\d][\w$]*|\[[^\]]{1,256}\]|\"[^\"]{1,256}\")"
+_QID = rf"(?<![\w$.]){_NAME}(?:\.{_NAME})*"     # from the start of a name, never from inside one: one attempt per name
+_ARG_PART = r"(?:[^(),\s]|\([^()]*\))"
+_SIMPLE_ARG = rf"{_ARG_PART}(?:\s*{_ARG_PART})*"      # no comma at the top level; one level of parentheses
+MAX_CASTS = 1000                 # casts of a parenthesis rewritten in one view; the rest are left, and the view is manual
 
 # (construct, regex on the masked SQL, sources, note): found means the view needs a person
 MANUAL = [
@@ -126,7 +129,7 @@ MANUAL = [
     ("NVL2 / DECODE", r"\b(?:NVL2|DECODE)\s*\(", ("snowflake", "databricks"), "NULL handling differs from a CASE written naively"),
     ("sampling", r"\bSAMPLE\s*\(|\bTABLESAMPLE\b", ("snowflake", "databricks"), "not row-for-row reproducible"),
     ("stage or positional column", r"@~?[A-Za-z_]\w*/|@~|(?<![\w$])\$\d+\b", ("snowflake",), "reads files from a stage"),
-    ("lambda / higher-order function", r"\b(?:transform|aggregate|exists|forall|zip_with|map_filter)\s*\(|\w+\s*->", ("databricks",),
+    ("lambda / higher-order function", r"\b(?:transform|aggregate|exists|forall|zip_with|map_filter)\s*\(|(?<!\w)\w+\s*->", ("databricks",),
      "no lambda in T-SQL"),
     ("LISTAGG DISTINCT", r"\bLISTAGG\s*\(\s*DISTINCT\b", ("snowflake",), "STRING_AGG has no DISTINCT"),
     ("semi-structured path with an index", r"(?<!:):(?!:)\s*[\w.]*\[", ("snowflake", "databricks"), "an array index in a path"),
@@ -164,8 +167,19 @@ def basis(construct: str) -> dict:
     return dict(BASIS["user-defined function" if construct.startswith("user-defined function ") else construct])
 
 
-def _line(text: str, pos: int) -> int:
-    return text.count("\n", 0, pos) + 1
+def _line_of(text: str, lits: list[str] | None = None):
+    """position -> line in the view as it was given: the newlines before it, with those inside the literals that tokens
+    stand for. The text is read once, however many positions are asked for."""
+    from bisect import bisect_right
+    from itertools import accumulate
+    ends, counts = [], []
+    for m in re.finditer(r"\x00(\d+)\x00|\n" if lits else r"\n", text):
+        n = lits[int(m.group(1))].count("\n") if lits and m.group(1) else 1
+        if n:
+            ends.append(m.end())
+            counts.append(n)
+    total = [0, *accumulate(counts)]
+    return lambda pos: total[bisect_right(ends, pos)] + 1
 
 
 def _rewrites(source: str, functions: set[str]) -> list[tuple[str, re.Pattern, object, str]]:
@@ -187,13 +201,13 @@ def _rewrites(source: str, functions: set[str]) -> list[tuple[str, re.Pattern, o
 
     rules = []
     if source == "databricks":
-        rules.append(("backtick identifier", re.compile(r"`([^`]+)`"), lambda m: f"[{m.group(1)}]", "`x` -> [x]"))
+        rules.append(("backtick identifier", re.compile(r"`([^`]+)`"), lambda m: f"[{m.group(1).replace(']', ']]')}]", "`x` -> [x]"))
     rules += [
         ("semi-structured path with a cast", re.compile(rf"({_QID})\s*(?<!:):(?!:)\s*({_ID}(?:\.{_ID})*)\s*::\s*({_ID}(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)"),
          path_cast, "col:a.b::type -> CAST(JSON_VALUE(col, '$.a.b') AS type)"),
         ("semi-structured path", re.compile(rf"({_QID})\s*(?<!:):(?!:)\s*({_ID}(?:\.{_ID})*)\b(?!\s*\()"), path,
          "col:a.b -> JSON_VALUE(col, '$.a.b')"),
-        (":: cast", re.compile(rf"({_QID}|\x00\d+\x00|\d+(?:\.\d+)?)\s*::\s*({_ID}(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)"), cast,
+        (":: cast", re.compile(rf"({_QID}|\x00\d+\x00|(?<![\w$.])\d+(?:\.\d+)?)\s*::\s*({_ID}(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)"), cast,
          "x::type -> CAST(x AS type)"),
         ("IFF", re.compile(r"\bIFF\s*\(", re.I), "IIF(", "IFF( -> IIF("),
         ("NVL / IFNULL", re.compile(r"\b(?:NVL|IFNULL)\s*\(", re.I), "COALESCE(", "NVL( / IFNULL( -> COALESCE("),
@@ -217,7 +231,7 @@ def _rewrites(source: str, functions: set[str]) -> list[tuple[str, re.Pattern, o
 
 # forms a rule did not rewrite (an argument too complex for it): found after the rewrites, the view is manual
 LEFTOVER = {
-    "both": [(":: cast of an expression", r"::"), ("LIMIT", r"\bLIMIT\b"), ("semi-structured path", r"(?<![:\w])(?:[A-Za-z_][\w$]*|\])\s*:(?!:)\s*[A-Za-z_]"),
+    "both": [(":: cast of an expression", r"::"), ("LIMIT", r"\bLIMIT\b"), ("semi-structured path", r"(?<![:\w$])(?:[^\W\d][\w$]*|\$[\w$]*|\])\s*:(?!:)\s*[A-Za-z_]"),
              ("source function not rewritten", r"\b(?:IFF|NVL|IFNULL|ZEROIFNULL|LISTAGG|TO_DATE|TO_VARCHAR|TO_CHAR|TO_NUMBER|DATE_ADD|DATE_SUB|"
                                                r"CURRENT_DATE|SPLIT_PART|ARRAY_SIZE|DATE_TRUNC|TRUNC|DATEDIFF|ADD_MONTHS)\s*\(")],
     "snowflake": [("SECURE view", r"\bSECURE\s+VIEW\b")],
@@ -228,10 +242,12 @@ LEFTOVER = {
 def _paren_casts(text: str, lits: list[str], found: list[dict]) -> str:
     """(expr)::type and f(args)::type -> CAST(f(args) AS type), with the parentheses matched; unknown types stay (and are
     then reported by LEFTOVER)."""
-    while True:
-        m = re.search(rf"\)\s*::\s*({_ID}(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)", text)
+    rx = re.compile(rf"\)\s*::\s*({_ID}(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)")
+    at, line_at, moved = 0, _line_of(text, lits), 0      # moved: how much longer the text before `at` has become
+    for _ in range(MAX_CASTS):
+        m = rx.search(text, at)
         if not m:
-            return text
+            break
         depth, i = 0, m.start()
         while i >= 0:
             depth += {")": 1, "(": -1}.get(text[i], 0)
@@ -239,44 +255,64 @@ def _paren_casts(text: str, lits: list[str], found: list[dict]) -> str:
                 break
             i -= 1
         t = tsql_type(m.group(1))
-        line = _line(_untokens(text[:m.start()], lits), len(_untokens(text[:m.start()], lits)))
+        line = line_at(m.start() - moved)
         if i < 0 or t is None:
             found.append({"construct": ":: cast of an expression", "line": line, "status": "manual",
                           "note": "the cast's type has no plain Fabric T-SQL type" if t is None else "unbalanced parentheses"})
             return text
-        f = re.search(rf"({_ID})\s*$", text[:i])
-        start = f.start() if f and f.group(1).upper() not in ("SELECT", "AND", "OR", "NOT", "WHERE", "ON", "WHEN", "THEN", "ELSE", "IN", "AS") else i
-        text = text[:start] + f"CAST({text[start:m.start() + 1]} AS {t})" + text[m.end():]
+        j = i
+        while j > 0 and text[j - 1].isspace():
+            j -= 1
+        k = j
+        while k > 0 and (text[k - 1].isalnum() or text[k - 1] in "_$"):
+            k -= 1
+        f = re.fullmatch(r"([^\W\d][\w$]*)", text[k:j])
+        if k < j and not f:
+            found.append({"construct": ":: cast of an expression", "line": line, "status": "manual",
+                          "note": "what stands before the parenthesis is not a plain name"})
+            return text
+        start = k if f and f.group(0).upper() not in ("SELECT", "AND", "OR", "NOT", "WHERE", "ON", "WHEN", "THEN", "ELSE", "IN", "AS") else i
+        new = f"CAST({text[start:m.start() + 1]} AS {t})"
+        text = text[:start] + new + text[m.end():]
+        moved += len(new) - (m.end() - start)
+        at = start + len(new) - 1                         # the new closing parenthesis can carry the next cast
         found.append({"construct": ":: cast", "line": line, "status": "translated", "rule": "f(x)::type / (x)::type -> CAST(... AS type)"})
+    return text
 
 
 def translate(sql: str, source: str, functions: list[str] | None = None, name: str = "") -> dict:
     """{view, status, constructs, tsql}. status: "no change needed", "translated by rule" or "manual"."""
     source = source.lower()
     funcs = {f.upper() for f in (functions or [])}
-    clean = _strip_comments(sql or "")
+    clean = _strip_comments((sql or "").replace("\x00", " "))       # \x00 marks a literal's token below
     seen = _blank_literals(clean)
+    line_at = _line_of(seen)
     found: list[dict] = []
     for construct, rx, sources, note in MANUAL:
         if source not in sources:
             continue
         for m in re.finditer(rx, seen, re.I):
-            found.append({"construct": construct, "line": _line(seen, m.start()), "status": "manual", "note": note})
+            found.append({"construct": construct, "line": line_at(m.start()), "status": "manual", "note": note})
     for construct, rx, note in SUPPORTED:
         for m in re.finditer(rx, seen, re.I):
-            found.append({"construct": construct, "line": _line(seen, m.start()), "status": "supported in Fabric", "note": note,
+            found.append({"construct": construct, "line": line_at(m.start()), "status": "supported in Fabric", "note": note,
                           "source": TSQL_PAGE})
+    calls: dict[str, list[int]] = {}
+    for m in re.finditer(r"(?<![\w.\"])(\w+)\s*\(", seen):         # every call by its name, read once for all functions
+        calls.setdefault(m.group(1).upper(), []).append(m.start())
+    upper = seen.upper()
     for f in sorted(funcs):
-        for m in re.finditer(rf"(?<![\w.\"]){re.escape(f)}\s*\(", seen, re.I):
-            found.append({"construct": f"user-defined function {f}", "line": _line(seen, m.start()), "status": "manual",
+        for pos in calls.get(f, []) if re.fullmatch(r"\w+", f) else [
+                m.start() for m in re.finditer(rf"(?<![\w.\"]){re.escape(f)}\s*\(", seen, re.I)] if f in upper else []:
+            found.append({"construct": f"user-defined function {f}", "line": line_at(pos), "status": "manual",
                           "note": "a function the export lists as user-defined: rewrite it in Fabric or inline it"})
 
     text, lits = _tokens(clean)
     for construct, rx, repl, rule_text in _rewrites(source, funcs):
-        out, pos, any_hit = [], 0, False
+        out, pos, any_hit, at = [], 0, False, _line_of(text, lits)
         for m in rx.finditer(text):
             new = repl(m) if callable(repl) else repl
-            line = _line(_untokens(text[:m.start()], lits), len(_untokens(text[:m.start()], lits)))
+            line = at(m.start())
             if new is None:
                 found.append({"construct": construct, "line": line, "status": "manual",
                               "note": "the cast's type has no plain Fabric T-SQL type (semi-structured, time zone, interval)"})
@@ -288,9 +324,9 @@ def translate(sql: str, source: str, functions: list[str] | None = None, name: s
 
     text = _paren_casts(text, lits, found)
 
-    limit = re.search(r"\bLIMIT\s+(\d+)\s*;?\s*$", text, re.I)
+    limit = re.search(r"\bLIMIT\s+(\d+)\s*(?:;\s*)?$", text, re.I)
     if limit:
-        line = _line(_untokens(text, lits), len(_untokens(text[:limit.start()], lits)))
+        line = _line_of(text, lits)(limit.start())
         if re.search(r"\bOFFSET\b", text, re.I) or len(re.findall(r"\bSELECT\b", text, re.I)) != 1:
             found.append({"construct": "LIMIT", "line": line, "status": "manual", "note": "LIMIT with OFFSET or over more than one SELECT"})
         else:
@@ -298,9 +334,11 @@ def translate(sql: str, source: str, functions: list[str] | None = None, name: s
             text = re.sub(r"\bSELECT(\s+DISTINCT)?\b", lambda m: f"SELECT{m.group(1) or ''} TOP {limit.group(1)}", text, count=1, flags=re.I)
             found.append({"construct": "LIMIT", "line": line, "status": "translated", "rule": "SELECT ... LIMIT n -> SELECT TOP n ..."})
 
+    left = _blank_literals(_untokens(text, lits))
+    left_line = _line_of(left)
     for construct, rx in LEFTOVER.get(source, []) + LEFTOVER["both"]:
-        for m in re.finditer(rx, _blank_literals(_untokens(text, lits)), re.I):
-            found.append({"construct": construct, "line": _line(_untokens(text, lits), m.start()), "status": "manual",
+        for m in re.finditer(rx, left, re.I):
+            found.append({"construct": construct, "line": left_line(m.start()), "status": "manual",
                           "note": "left as written: no rule applies to this form (an argument too complex for the rule)"})
     uniq = {}
     for f in found:

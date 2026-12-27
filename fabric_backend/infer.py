@@ -152,7 +152,7 @@ class ExtendedRelationship(Relationship):
             if w.get("blank"):                                          # NULL, '' or ' ': however the tool wrote SAP's blank
                 out.append(f"COALESCE(LTRIM(RTRIM({col})), '') = ''")
             else:
-                values = ", ".join("'" + str(v).replace("'", "''") + "'" for v in w["in"])
+                values = ", ".join(str(v) if isinstance(v, int) else "'" + str(v).replace("'", "''") + "'" for v in w["in"])
                 out.append(f"{col} IN ({values})")
         return out
 
@@ -307,10 +307,19 @@ class Plan:
         elif self.pack:
             lines.append(f"{len(self.pack['tables'])} table(s) recognised by the {self.pack['pack']} pack: keys and relationships from its "
                          f"public sources (rule \"{self.label(self.pack['rule'])}\"), to be checked with validate_plan — see plan.pack")
+        for name, x in ((self.pack or {}).get("also") or {}).items():   # SWALL1: a pack read beside it
+            lines.append(f"{len(x['tables'])} table(s) recognised by the {name} pack, read beside it — see plan.pack.also")
         return "\n".join(lines)
 
-    def label(self, rule: str) -> str:
-        """The rule as a person reads it: the pack's own name for the pack rule (rule_label)."""
+    def label(self, rule: str, table: str | None = None) -> str:
+        """The rule as a person reads it: the pack's own name for the pack rule (rule_label). E2E1: in a plan over several
+        schemas each schema has its own pack, so the pack is the one of `table`'s schema; without `table`, and with
+        more than one pack, no single name is right and it is said as such."""
+        by = (self.pack or {}).get("by_schema") or {}
+        if rule == PACK_RULE and len(set(by.values())) > 1:
+            name = str(table or "").lower()                         # `bc.SALES_LINE`, or bc_SALES_LINE where the plan is built
+            part = next((x for x in by if name.startswith((x.lower() + ".", x.lower() + "_"))), None)
+            return rule_label(rule, by[part]) if part else "knowledge pack"
         return rule_label(rule, self.pack)
 
     def mermaid(self) -> str:
@@ -324,7 +333,7 @@ class Plan:
             out.append("  }")
         for r in self.relationships:
             cols = "+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)
-            out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{cols} {self.label(r.rule)}"')
+            out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{cols} {self.label(r.rule, r.source)}"')
         return "\n".join(out)
 
 
@@ -414,6 +423,9 @@ SYNONYMS = {
 _PREFIX = re.compile(r"^([a-z]{1,4})_(?=.)")
 _LINE_LIKE = {"line", "lineno", "linenumber", "linenr", "linenum", "position", "pos", "seq", "sequence", "seqno",
               "itemno", "rowno", "rownumber", "rad", "radnr", "radnummer", "zeile", "zeilennr", "zeilennummer", "posnr", "positionsnr"}
+# E2E1: a key column named with nothing but one of these says no table's name, so the same bare name in another table is that
+# table's own number, not a reference (Business Central's SALES_HEADER.NO is not a G_L_ACCOUNT.NO). cross_links.GENERIC, plus id.
+_BARE_KEYS = {"id", "no", "nr", "key", "number", "num", "nummer"}
 PACK_RULE = "SAP pack"
 # Not in RULES: the rule tables a plan renders (data dictionary, docs) list it only when a pack was used, so answers on
 # schemas without pack tables stay as they were. One rule for every pack: the pack's name is on plan.pack and the note.
@@ -443,6 +455,8 @@ def rule_label(rule: str, pack=None) -> str:
     and findings, the data dictionary, the Power BI README, the data contracts) a pack other than SAP is named by its own
     rule label, "Younium + Salesforce pack". `pack` is plan.pack (or the pack's name); SAP and every other rule read as
     before."""
+    if rule == PACK_RULE and isinstance(pack, dict) and pack.get("also"):    # SWALL1: several packs in the plan
+        return " / ".join(dict.fromkeys(rule_label(rule, n) for n in (pack["pack"], *pack["also"])))
     name = pack.get("pack") if isinstance(pack, dict) else pack
     if rule != PACK_RULE or not name or name == "sap":
         return rule
@@ -890,13 +904,13 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
             via = ""
             targets = [b for b in by_ref_name.get(n, []) if b != t.name]  # R1
             rule = "R1"
-            if not targets and n != "id":                                 # R2
+            if not targets and n not in _BARE_KEYS:                       # R2; E2E1: a bare `No` is every table's own number
                 targets = [b for b in by_key_name.get(n, []) if b != t.name]
                 rule = "R2"
             if not targets and n != "id":                                 # R4 (a): the R1 and R2 shapes through the synonym table
                 cn = _canon_column(_strip_prefix(c, prefixes[t.name]))
                 targets = [b for b in by_syn_ref.get(cn, []) + by_ref_name.get(cn, []) if b != t.name]
-                if not targets:
+                if not targets and n not in _BARE_KEYS:                   # E2E1: as R2, a bare `No` names no table
                     targets = [b for b in by_syn_key.get(cn, []) if b != t.name]
                 rule = "R4"
                 if targets:
@@ -1324,21 +1338,32 @@ def check_tables(schema: Schema, tables: list[str] | None) -> None:
 
 def _pack(schema: Schema, keys: dict[str, list[str]] | None) -> tuple[dict | None, dict[str, list[str]], list[dict], set[str]]:
     """What the knowledge packs recognise in the schema: (summary for plan.pack, keys, relationships, tables)."""
-    from . import multi_schema, propose, sap_pack
+    from . import multi_schema, packs_together, propose, sap_pack
     if multi_schema.is_multi(schema.schema):       # SM5 (G4): each schema of a combined plan gets its own pack
         return multi_schema.packs(schema, keys, _pack)
-    m = sap_pack.match_any(schema)                 # SAP, or Younium + Salesforce (round n78); see match_any for when a pack counts
+    gated = packs_together.gated_matches(schema)   # SWALL1: [] unless a pack behind a switch recognises tables here
+    only = {"names": packs_together.ungated_packs()} if gated else {}
+    m = sap_pack.match_any(schema, **only)         # SAP, or Younium + Salesforce (round n78); see match_any for when a pack counts
     # F2: tables the SAP pack does not know by name but whose first columns are a pack table's key (propose.signature_aliases).
     # The pack then matches over the same tables under their pack names; a match that recognises no more tables is dropped.
     by_signature, unresolved = propose.signature_aliases(schema) if (m is None or m.pack == "sap") else ({}, {})
     if by_signature:
-        m2 = sap_pack.match_any(propose.with_aliases(schema, by_signature))
+        m2 = sap_pack.match_any(propose.with_aliases(schema, by_signature), **only)
         if m2 is not None and m2.pack == "sap" and len(m2.tables) > (len(m.tables) if m else 0):
             m = propose.unalias_match(m2, {v: k for k, v in by_signature.items()})
         else:
             by_signature = {}
+    if gated:                                      # SWALL1: read beside the schema's own pack, not instead of it
+        return packs_together.merged([_pack_parts(x, by_signature if x is m else {}, unresolved if x is m else {})
+                                      for x in packs_together.matches(m, gated)])
     if m is None:
         return None, {}, [], set()
+    return _pack_parts(m, by_signature, unresolved)
+
+
+def _pack_parts(m, by_signature: dict, unresolved: dict) -> tuple[dict, dict[str, list[str]], list[dict], set[str]]:
+    """One pack's match as _pack answers it: (summary for plan.pack, keys, relationships, tables)."""
+    from . import sap_pack
     p = sap_pack.load(m.pack)
     rels = []
     for r in m.relationships:
@@ -1377,6 +1402,19 @@ def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: li
         out.name_prefix = {"prefix": word + "_", "tables": [t.name for t in schema if _LEAD.match(t.name.lower()) and _LEAD.match(t.name.lower()).group(1) == word],
                            "why": f"every table name (or all but one) starts with {word}_, so the name rules read customers in "
                                   f"{word}_customers; a relationship that rests on it says so in its note"}
+    return out
+
+
+def _typed_where(schema: Schema, r: dict) -> list[dict]:
+    """E2E1: a pack relationship's filters in the column's own type. A pack names every spelling an export writes (Business
+    Central's line Type is 2, or 'Item' as text); a whole-number column compared with 'Item' stops a T-SQL statement
+    (the text is converted to a number, which has the higher precedence), so there only the numbers are kept."""
+    out = []
+    for w in r.get("where") or []:
+        t = schema.tables.get(r["source"] if w["side"] == "source" else r["target"])
+        kind = next((str(c.data_type).lower() for c in t.columns if c.name == w["column"]), "") if t else ""
+        whole = [int(v) for v in w.get("in", []) if str(v).lstrip("-").isdigit()]
+        out.append({**w, "in": whole} if whole and re.match(r"(big|small|tiny)?int|long|short|byte$", kind) else w)
     return out
 
 
@@ -1459,7 +1497,7 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
     # an extended relationship stands while the target's key is still the pack's: a caller's own key says otherwise
     extended = [ExtendedRelationship(r["source"], list(r["source_cols"]), r["target"], list(r["target_cols"]), PACK_RULE,
                                      note=r.get("note", ""), kind=r.get("kind", "key"), valid_on=r.get("valid_on"),
-                                     cardinality=r.get("cardinality", "many-to-one"), where=list(r.get("where") or []))
+                                     cardinality=r.get("cardinality", "many-to-one"), where=_typed_where(schema, r))
                 for r in special if k.get(r["target"], ([], ""))[1] == PACK_RULE]
     extended += guid_extended
     out = Plan(schema, k, rels, amb, keyless=[t.name for t in schema if t.name not in k], synonyms=notes + rel_notes, pack=summary,

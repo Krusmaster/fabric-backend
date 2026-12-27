@@ -335,7 +335,7 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
                 lines += [f"\t\tannotation {k} = {v}", ""]
         parts[f"tables/{e}.tmdl"] = nl.join(lines)
 
-        desc = f"/// {t.name}: key {'+'.join(cols)} by rule {rule}" if cols else f"/// {t.name}: no key found (K3)"
+        desc = f"/// {t.name}: key {'+'.join(cols)} by rule {plan.label(rule, t.name)}" if cols else f"/// {t.name}: no key found (K3)"
         lines = [desc, f"entity {_tmdl(e)}", f"\tlineageTag: {_tag(name, 'entity', e)}", f"\tbackingTable: {_tmdl(e)}"]
         if key:
             lines.append(f"\tkeyProperty: {_tmdl(props.get((t.name, key), key))}")
@@ -354,7 +354,7 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
             rel_lines += [f"relationship {_tmdl(rn)}", f"\tfromColumn: {_tmdl(classes[r.source])}.{_tmdl(props.get((r.source, r.source_cols[0]), r.source_cols[0]))}",
                           f"\ttoColumn: {_tmdl(classes[r.target])}.{_tmdl(props.get((r.target, r.target_cols[0]), r.target_cols[0]))}", ""]
             en = rel_of[id(r)]
-            erel_lines += [f"/// {r.source}.{r.source_cols[0]} -> {r.target}.{r.target_cols[0]} by rule {r.rule}",
+            erel_lines += [f"/// {r.source}.{r.source_cols[0]} -> {r.target}.{r.target_cols[0]} by rule {plan.label(r.rule, r.source)}",
                            f"entityRelationship {_tmdl(en)}", f"\tlabel: {en}", f"\tlineageTag: {_tag(name, 'relationship', en)}",
                            f"\tfromEntity: {_tmdl(classes[r.source])}", f"\ttoEntity: {_tmdl(classes[r.target])}", "",
                            "\tbackingConfiguration", f"\t\trelationship: {_tmdl(rn)}", ""]
@@ -551,7 +551,7 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
     for r, en in zip(plan.relationships, rels):
         if en is None:
             continue
-        comment = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} by rule {r.rule}."
+        comment = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} by rule {plan.label(r.rule, r.source)}."
         out += [f":{en} a owl:ObjectProperty ;", f"    rdfs:label {_ttl_str(en)} ;", f"    rdfs:domain :{classes[r.source]} ;",
                 f"    rdfs:range :{classes[r.target]} ;", f"    rdfs:comment {_ttl_str(comment)} .", ""]
     return "\n".join(out)
@@ -598,7 +598,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
     if not model:
         raise ValueError("the ontology would be empty: no tables")
     ns =(base or f"urn:krusgraph:ontology:{_ident(name)}").rstrip("#") + "#"
-    rule = plan.label if hasattr(plan, "label") else (lambda r: r)
+    rule = plan.label if hasattr(plan, "label") else (lambda r, t=None: r)
     local_classes, local_props, local_rels = _minted_names(plan, model)       # TTLFIX1: the Turtle draft's names
     classes = {t: ns + local for t, local in local_classes.items()}
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -615,7 +615,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
            f"the rule ({_rule_ids.every('-')}). Review before use.</rdfs:comment>",
            "    </owl:Ontology>", ""]
     for t, key, cols, krule in model:
-        keytxt = f"key {'+'.join(cols)} ({rule(krule)})" if cols else "no key (K3)"
+        keytxt = f"key {'+'.join(cols)} ({rule(krule, t.name)})" if cols else "no key (K3)"
         out += [f'    <owl:Class rdf:about="{_xml(classes[t.name])}">',
                 f"        <rdfs:label>{_xml(classes[t.name][len(ns):])}</rdfs:label>",
                 f"        <rdfs:comment>{_xml(f'Table {schema}.{_prefix}{t.name}; {keytxt}.')}</rdfs:comment>",
@@ -641,7 +641,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
             continue
         iri = ns + local
         one = keys[r.source] and {c.lower() for c in r.source_cols} == keys[r.source]      # the source's own key: 1:1
-        comment = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} by rule {rule(r.rule)}."
+        comment = f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} by rule {rule(r.rule, r.source)}."
         out += [f'    <owl:ObjectProperty rdf:about="{_xml(iri)}">',
                 f"        <rdfs:label>{_xml(iri[len(ns):])}</rdfs:label>",
                 f'        <rdfs:domain rdf:resource="{_xml(classes[r.source])}"/>',

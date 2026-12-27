@@ -19,7 +19,7 @@ There is no single pack called "Nordic". What exists is the following, and nothi
 | Swedish and German business words | The synonym table of the name rules (`kund`/`kunder`, `artikel`, `faktura`, `leverantör`, `lager`, `kunde`, `rechnung` and more), used when a literal name finds nothing | `infer.py`, [INFERENCE.md](INFERENCE.md) | **Built.** Measured on hand-written synthetic schemas (`nordic_sv`, `nordic_de`) |
 | A Nordic-ERP-like corpus | Short Swedish names (`kus`, `oh`, `orp`, `ftgnr`, `artnr`) with planted problems, to measure the rules | `tests/corpus/nordic_erp.json`, [SCORES.md](SCORES.md) | Synthetic, written for the corpus; **not any product's schema** |
 | Getting data into Fabric (Connect) | The schema export, the file-export load notebook, the API notebook template, Copy job and mirroring set-up | [CONNECT-DESIGN.md](CONNECT-DESIGN.md) | The schema export parser and the file load notebook are **built, unit-tested only**; the API notebook template, Copy job and mirroring set-up are **designed, not built** |
-| D365 Finance and SCM, Fortnox, Visma.net, Monitor packs | | | **Not built** |
+| D365 Finance and SCM, Visma.net, Monitor packs | | | **Not built** (Fortnox: six tables behind an operator switch, see below) |
 | Source cards | Per system: its objects and keys, how they reach Fabric, and which table is the customer master for the match across systems. Not a pack: it plans no links inside the system | D365 Finance and SCM and Fortnox: [INGEST-PLAN.md](INGEST-PLAN.md) (the match needs `KRUSGRAPH_CARD_MASTERS`). Visma.net, Visma Business and Spiris: [SOURCE-CARDS-2.md](SOURCE-CARDS-2.md) (`KRUSGRAPH_SOURCE_CARDS2`) | **Built**, unit-tested; not tried on a real system |
 
 A pack is knowledge, not a connector ([PACKS.md](PACKS.md), "What a pack is, and is not"): it tells the engine what
@@ -80,6 +80,10 @@ Off by default; off, the card and every answer are as before. On, the Fortnox so
 | `invoicepayments` | `Number` | `InvoiceNumber` -> `invoices.DocumentNumber` (a whole number on the payment, text on the invoice) |
 | `supplierinvoicepayments` | `Number` | no link: which supplier invoice number `InvoiceNumber` holds is **not read**; it is a question on the card |
 | `invoices` (already on the card) | `DocumentNumber` | `CustomerNumber` -> `customers`; `OCR` as payment reference |
+
+With the same switch, round E2E1 adds a small pack (`fabric_backend/gated_packs/fortnox/`): the keys of six Fortnox tables
+and three links (supplier invoice to supplier, invoice payment to invoice, invoice to customer), so the plan names them
+"Fortnox pack". The invoices become an order fact of the shared customer. The names have the same source as below.
 
 **Where the names come from.** Fortnox's own hosts (api.fortnox.se, apps.fortnox.se, developer.fortnox.se,
 www.fortnox.se) could not be reached from the round's session on 27 December 2026. The paths and field names were read

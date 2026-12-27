@@ -105,6 +105,12 @@ def _bank() -> bool:
     return bank_files.on()
 
 
+def _has() -> dict[str, str]:
+    """HAS, and the words of the database cards with KRUSGRAPH_DB_EXPORT on (DBPATH1)."""
+    from .source_databases import words
+    return words(HAS)
+
+
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
     on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
@@ -113,13 +119,15 @@ def cards() -> dict[str, dict]:
     left out unless the operator turned that switch on (card_switches.py). REG1: with KRUSGRAPH_REGISTERS on, the
     three register cards (sources/registers/*.json; route I8, the customer loads the file). FNX2: with
     KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py). CARD2: with
-    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py)."""
-    from . import peppol, reference, service_desks, sie4, source_cards2
+    KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py). DBPATH1: with KRUSGRAPH_DB_EXPORT on, the
+    database cards in sources/databases/ (source_databases.py)."""
+    from . import peppol, reference, service_desks, sie4, source_cards2, source_databases
     from .card_switches import readable
     from .fortnox_payments import extend
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
              **(reference.cards() if reference.on() else {}),   # PEPPOL1, REG1: only with their switches
-             **source_cards2.cards()}                         # CARD2: only with its switch
+             **source_cards2.cards(),                         # CARD2: only with its switch
+             **source_databases.cards()}                      # DBPATH1: only with KRUSGRAPH_DB_EXPORT
     base = _all(_bank())[0]
     every = base if not extra else dict(sorted({**base, **extra}.items()))
     return extend(json.loads(json.dumps({k: v for k, v in every.items() if readable(v)})))
@@ -162,7 +170,7 @@ def problems() -> list[str]:
             elif rules[r["rule"]]["route"] != r["route"] and not (r["rule"] == "I3" or r["route"] == "mirroring"):
                 out.append(f"{cid}: route {r['route']} under rule {r['rule']}")
             for w in (r.get("requires_said") or []) + (r.get("requires_any") or []) + (r.get("requires_not") or []):
-                if w not in HAS:
+                if w not in _has():
                     out.append(f"{cid}: {w} is not a word of HAS")
         for o in c.get("objects") or []:
             if any(x not in known_roles for x in o.get("covers") or []):
@@ -349,12 +357,12 @@ def _fits(r: dict, said: set[str]) -> str | None:
     """None when the route fits what the customer said; else what it needs said."""
     need = [w for w in r.get("requires_said") or [] if w not in said]
     if need:
-        return "needs you to say: " + ", ".join(HAS[w] for w in need)
+        return "needs you to say: " + ", ".join(_has()[w] for w in need)
     if r.get("requires_any") and not set(r["requires_any"]) & said:
-        return "needs you to say one of: " + "; ".join(HAS[w] for w in r["requires_any"])
+        return "needs you to say one of: " + "; ".join(_has()[w] for w in r["requires_any"])
     hit = [w for w in r.get("requires_not") or [] if w in said]
     if hit:
-        return "does not fit: " + ", ".join(HAS[w] for w in hit)
+        return "does not fit: " + ", ".join(_has()[w] for w in hit)
     return None
 
 
@@ -431,15 +439,36 @@ def _side(cid: str, c: dict) -> dict | None:
             **({"declared": list(m["declared_columns"])} if m.get("declared_columns") else {})}   # SVC1: Zendesk external_id
 
 
+def shorten(plan: dict, limit: int) -> dict:
+    """E2E1: a plan too long for one answer without its longest drafts, so every system, route and object stays: first
+    the payment view's SQL, then the notebook drafts. Each draft taken out says so in its place. Before this the answer was
+    cut to its first list item, which for a bank file, an e-invoice and an accounting file together left one system."""
+    import json
+    size = lambda p: len(json.dumps(p, indent=2, ensure_ascii=False))
+    why = "Left out of this answer, which would be too long with it. "
+    out = {**plan, "systems": [dict(s) for s in plan.get("systems", [])]}
+    view = (out.get("payment_references") or {}).get("gold_view_draft")
+    if view and size(out) > limit:
+        out["payment_references"] = {**out["payment_references"], "gold_view_draft": {
+            **{k: v for k, v in view.items() if k != "sql"}, "sql": why + "docs/PAYMENT-REFERENCES.md says how to write it."}}
+    if size(out) > limit:
+        for s in out["systems"]:
+            if s.get("notebook_draft"):
+                s["notebook_draft"] = why + f"Ask for {s['system']} alone to get it."
+    if size(out) > limit:                                              # what is not read at the source stays under `unverified`
+        for s in out["systems"]:
+            s["facts"] = why + f"Ask for {s['system']} alone to get the {len(s['facts'])} facts with their pages."
+    return out
+
+
 def cross_system(ids: list[str], cs: dict[str, dict]) -> dict | None:
     """The same customer in the systems: cross_match's candidates (M0, M1, M2, M5, M6) on the cards' column names."""
-    from . import cross_match
+    from . import cross_match, plan_matches
     sides = {cid: s for cid in ids if (s := _side(cid, cs[cid])) is not None}
     if len(ids) < 2:
         return None
     out = {"rules": "cross_match M0-M6, on the column names the source cards give; nothing is counted before landing",
-           "after_landing": ("plan_backend over the landed schemas together names the same candidates on the real "
-                             "column names, and validate_plan counts each on the rows. A key candidate (M0-M2) is offered "
+           "after_landing": (plan_matches.AFTER_LANDING[plan_matches.on()] + " A key candidate (M0-M2) is offered "
                              "for a person to accept only when its values are found; M5 and M6 always go to a person."),
            "without_a_customer_master": [cs[c]["system"] for c in ids if c not in sides], "candidates": [],
            "questions": []}
@@ -554,6 +583,7 @@ def build(need, systems=None, has=None, landed=None) -> dict:
             unknown.append(str(s))
     if not systems:
         ids = detect(text)
+    over = ids[MAX_SYSTEMS:]                                           # E2E1: said, never cut in silence
     ids = ids[:MAX_SYSTEMS]
     landed_ids = set()
     for s in landed or []:
@@ -562,7 +592,7 @@ def build(need, systems=None, has=None, landed=None) -> dict:
             landed_ids.add(hit)
     n = read_need(text, len(ids))
     out = {"ingest_plan_version": VERSION, "kind": "draft", "need": {"text": text, **n},
-           "said": sorted({h for h in (str(x).strip().lower() for x in has or []) if h.split(":")[-1] in HAS}),
+           "said": sorted({h for h in (str(x).strip().lower() for x in has or []) if h.split(":")[-1] in _has()}),
            "systems": [], "cross_system": None, "never": NEVER, "approval": APPROVAL}
     questions = list(n["questions"])
     if unknown:
@@ -571,6 +601,10 @@ def build(need, systems=None, has=None, landed=None) -> dict:
     if not ids:
         questions.append("Which systems hold the data? Name them (for example SAP, Salesforce, HubSpot, Fortnox, "
                          "Business Central, Dataverse, Finance and Supply Chain, SQL Server or files).")
+    if over:
+        out["systems_left_out"] = [every[c]["system"] for c in over]
+        questions.append(f"A plan covers {MAX_SYSTEMS} systems. Left out: {', '.join(out['systems_left_out'])}. Ask for them in a "
+                         "second plan, and name one system from this plan in it to see the same customer across both.")
     for cid in ids:
         out["systems"].append(_system(cid, every[cid], n, _said(has, cid), cid in landed_ids))
     out["cross_system"] = cross_system(ids, every)

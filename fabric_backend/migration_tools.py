@@ -21,6 +21,10 @@ the local tool's; this module only checks what the call gives and shapes the ans
                        text that starts as one) is taken out and read by migrate/semantic.py; both answers then carry
                        `semantic_layer`. The listing is unchanged: no new argument.
 
+    DBPATH1 (KRUSGRAPH_DB_EXPORT, off by default): the export of SQL Server or PostgreSQL may come with the result of its
+                       counting script as a second file, {"krusgraph-export.json": ..., "krusgraph-counts.txt": ...};
+                       migration_plan then says per key and link: holds, broken or not counted (migrate/dbcount.py).
+
 Equal counts do not prove equal values: a row can change and another change back. Both answers say so.
 
 What is never done: no connection to Snowflake or Databricks; nothing is written in Fabric; nothing is kept after the
@@ -28,6 +32,7 @@ call; an export over MAX_EXPORT_BYTES or a before-result over MAX_BEFORE_BYTES i
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
 
@@ -68,6 +73,11 @@ def _size(value) -> int:
 def check_source(source_system) -> str:
     s = str(source_system or "").strip().lower()
     if s not in SOURCES:
+        from .migrate import dbexport                           # DBEXP1 (KRUSGRAPH_DB_EXPORT): a database's export too
+        if dbexport.on():
+            if s in dbexport.ENGINES:
+                return s
+            raise _bad(f"source_system: snowflake, databricks, sqlserver or postgres, not {source_system!r}")
         raise _bad(f"source_system: snowflake or databricks, not {source_system!r}")
     return s
 
@@ -79,7 +89,7 @@ def check_export(export) -> dict:
             raise _bad(f"export: over {MAX_EXPORT_BYTES} bytes; export one schema, or fewer columns per file")
         try:
             export = json.loads(export)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}") from None
     if not isinstance(export, dict) or not export:
         raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}; "
@@ -95,6 +105,9 @@ def check_before(before) -> dict:
     if before is None or before == "" or before == {}:
         raise _bad("before: give the result of the source's counting query (migration_plan's source_sql) as CSV text "
                    "with the columns metric,value")
+    if isinstance(before, str) and "krusgraph-count-1|" in before[:4096]:   # DBPATH1's result has no totals to compare
+        raise _bad("before: this is the counting result from before the move; the comparison also needs the totals. Run "
+                   "migration_plan's source_sql and give its result (columns metric,value)")
     if _size(before) > MAX_BEFORE_BYTES:
         raise _bad(f"before: over {MAX_BEFORE_BYTES} bytes; it holds one metric,value row per count")
     if isinstance(before, dict):
@@ -103,7 +116,7 @@ def check_before(before) -> dict:
         raise _bad("before: CSV text with the columns metric,value")
     try:
         out = _cmp.parse_results(before)
-    except (KeyError, ValueError, TypeError, AttributeError):
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError, csv.Error):
         raise _bad("before: not read; it needs the columns metric and value, one row per count") from None
     if not out:
         raise _bad("before: no rows; it needs the columns metric and value, one row per count")
@@ -116,8 +129,72 @@ def _semantic(export) -> tuple[object, dict]:
     from .migrate import semantic
     if not semantic.on():
         return export, {}
-    rest, files = semantic.split(export)
+    try:
+        rest, files = semantic.split(export)
+    except RecursionError:
+        raise _bad("export: a semantic-layer file whose lists are nested too deeply") from None
     return rest, ({"semantic_files": files} if files else {})
+
+
+COUNT_ROOM = 58_000                       # characters an answer may have with the counting script in it (server.MAX_RESULT_CHARS)
+# What detail="full" leaves out, in this order, until the counting script fits: each is in the summary answer.
+MAKE_ROOM = (("count_before_move", "keys"), ("count_before_move", "links"), ("count_before_move", "tables"), ("declared_status",),
+             ("source_status",), ("views",), ("after_landing",), ("objects",), ("docs",), ("candidates",))
+
+
+def _counts(export, source_system: str) -> tuple[object, dict]:
+    """DBPATH1: for a database export, the counting script's result is taken out of the export and read on its own."""
+    if source_system in SOURCES:
+        return export, {}
+    from .migrate import dbcount
+    rest, text = dbcount.split(export)
+    if text is not None and _size(text) > MAX_BEFORE_BYTES:
+        raise _bad(f"export: the counting result is over {MAX_BEFORE_BYTES} bytes; it holds one short line per part")
+    return rest, ({"counts": text} if text is not None else {})
+
+
+def _with_count(answer: dict, count: dict, full: bool) -> None:
+    """DBPATH1: count_before_move in migration_plan's answer, the candidates' status by it, and the step before landing."""
+    label = {"holds": "declared, counted in the source: holds", "broken": "declared, counted in the source: broken"}
+    if count["result"] != "none":
+        keys = {(e["table"].lower(), tuple(c.lower() for c in e["columns"])): e for e in count["keys"]}
+        links = {(e["source"].lower(), tuple(c.lower() for c in e["source_cols"]), e["target"].lower()): e for e in count["links"]}
+        for e in answer["candidates"]["keys"]:
+            hit = keys.get((e["table"].lower(), tuple(c.lower() for c in e["columns"])))
+            e["status"] = label.get((hit or {}).get("status"), e["status"])
+        for e in answer["candidates"]["links"]:
+            hit = links.get((e["source"].lower(), tuple(c.lower() for c in e["source_cols"]), e["target"].lower()))
+            e["status"] = label.get((hit or {}).get("status"), e["status"])
+        answer["candidates"]["status"] = "each says its own: declared and not counted, or counted in the source"
+    answer["count_before_move"] = count
+    answer["next_steps"][0] = (
+        "Before the move, count in the source: a database administrator reads count_before_move.script, runs the parts they "
+        "allow, and gives the result with the export as krusgraph-counts.txt. It reads the tables; it is optional. "
+        + answer["next_steps"][0])
+    s, size = count["script"], lambda: len(json.dumps(answer, indent=2, default=str))
+    if size() <= COUNT_ROOM or s["sql"] is None:
+        return
+    short = {**{k: v for k, v in s.items() if k not in ("sql", "parts", "apart")}, "sql": None, "parts": len(s["parts"]),
+             "apart": [{k: v for k, v in x.items() if k != "sql"} for x in s["apart"][:20]]}
+    if full and count["result"] == "none":                      # asked for in full, and nothing counted yet: the script first
+        kept, gone = dict(answer), []
+        answer["count_before_move"] = count = dict(count)
+        for path in MAKE_ROOM:
+            box = answer if len(path) == 1 else count
+            if box.pop(path[-1], None) is not None:
+                gone.append(".".join(path))
+            if size() <= COUNT_ROOM - 1_000:
+                answer["left_out"] = "to make room for the counting script; in the answer with detail=\"summary\": " + ", ".join(gone)
+                return
+        answer.clear()
+        answer.update(kept)
+        count = answer["count_before_move"]
+        short["why_no_sql"] = ("the script does not fit an answer: export one schema or fewer tables, or write it with "
+                               "fabric-backend migrate --count-sql")
+    else:
+        short["why_no_sql"] = ("the script does not fit this answer: detail=\"full\" returns it and leaves other parts out, and "
+                               "fabric-backend migrate --count-sql writes it to a file")
+    count["script"] = short
 
 
 def _plan(export: dict, source_system: str, source_schema, **kw) -> dict:
@@ -125,7 +202,9 @@ def _plan(export: dict, source_system: str, source_schema, **kw) -> dict:
     from . import migrate
     try:
         return migrate.plan_migration(export, source_system, source_schema or None, **kw)
-    except (ValueError, KeyError, TypeError) as e:
+    except RecursionError:
+        raise _bad("export: its lists or objects are nested too deeply; give each file as CSV text or a flat list of rows") from None
+    except (ValueError, KeyError, TypeError, csv.Error) as e:
         if type(e).__name__ == "PlanInputError":
             raise
         raise _bad(f"export: {e}") from None
@@ -152,7 +231,7 @@ def check_report(report) -> dict:
     if isinstance(report, str):
         try:
             report = json.loads(report) if report.strip() else {}
-        except ValueError:
+        except (ValueError, RecursionError):
             raise _bad("report: give an object, {} or {\"date\": \"YYYY-MM-DD\", \"decisions\": [...], \"compare\": {...}, \"build\": {...}}") from None
     if report is True:
         report = {}
@@ -191,7 +270,9 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
     if report is not None:
         report = check_report(report)
     from .migrate import declared
+    export, counts = _counts(export, source_system)
     export, kw = _semantic(export)
+    kw.update(counts)
     out = _plan(export, source_system, source_schema, target=target or "lakehouse", not_landed=declared.HOSTED_NOT_LANDED, **kw)
     if report is not None:
         return report_answer(out, export, report)
@@ -229,6 +310,10 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
         answer["declared_status"] = r["declared_status"]
     if "semantic_layer" in r:                                   # MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC)
         answer["semantic_layer"] = r["semantic_layer"]
+    if "source_status" in r:                                    # DBEXP1 (KRUSGRAPH_DB_EXPORT): what the engine says
+        answer["source_status"] = r["source_status"]
+    if "count_before_move" in r:                                # DBPATH1 (KRUSGRAPH_DB_EXPORT): counted in the source
+        _with_count(answer, r["count_before_move"], full)
     return answer
 
 
@@ -237,6 +322,7 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     """migration_compare's answer from a connected Fabric schema: plan_migration with before and the Fabric side counted.
     The caller has checked export and before (check_export, check_before) before it opened the connection."""
     from .evidence import pick_detail
+    export = _counts(export, source_system)[0]      # the comparison needs the totals too: `before`, not the counting result
     export, kw = _semantic(export)
     out = _plan(export, source_system, source_schema, fabric_schema=fabric_schema, before=before,
                 fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema, **kw)

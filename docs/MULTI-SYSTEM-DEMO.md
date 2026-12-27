@@ -279,6 +279,9 @@ Behind the operator switch `KRUSGRAPH_CARD_MASTERS` (off by default; off, every 
   (an invoice, key `NO`) are document headers for D0 and D1, with the same bar. `NO` is unique only within a document
   type, so a quote and an order with one number are a duplicated number and take Accept away.
 
+- **A VAT number under its long name** (round E2E1). `VAT_REGISTRATION_NO` is compared as a VAT number (M1) with the
+  switch on.
+
 The field names are on Learn's base application table reference (Sales Header (36), Sales Line (37), Sales Invoice
 Header (112), ms.date 2024-10-01, read 27 December 2026):
 https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-header,
@@ -369,3 +372,6 @@ customer's in Check and Decide; Accept is the same tap. Tested on synthetic rows
 
 SAP, Business Central, Infor M3, Salesforce, Dataverse, Fortnox and HubSpot are trademarks of their owners; Krusgraph
 is independent and has no partnership with any of them.
+
+One synthetic company followed through seven sources, with planted errors and a known answer:
+[EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) (round E2E1).

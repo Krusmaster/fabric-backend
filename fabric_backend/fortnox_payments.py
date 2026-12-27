@@ -142,6 +142,27 @@ def extend(cards: dict, environ=None) -> dict:
     return {**cards, CARD: extend_card(cards[CARD])}
 
 
+# E2E1: cross_match's facts of the Fortnox customer: with KRUSGRAPH_CARD_MASTERS on too, an accepted match re-keys the
+# invoices to customer_key, so what is invoiced in Fortnox is summed per customer of the ERP. Before, only orders were.
+CUSTOMER_FACTS = (("invoices", ("CustomerNumber",)),)
+INVOICES = {"concept": "invoice", "amount": "Total", "currency": "Currency", "date": ("InvoiceDate",),
+            "where": "docs/NORDIC-PACK.md, \"Fortnox\" (unverified): a credit note is a row with a negative Total; Total includes VAT"}
+
+
+def with_facts(masters: tuple, environ=None) -> tuple:
+    """card_masters' masters with Fortnox's invoices as a customer fact; as they are with the switch off."""
+    if not on(environ):
+        return masters
+    return tuple({**m, "facts": CUSTOMER_FACTS} if m.get("card") == CARD else m for m in masters)
+
+
+def packs(environ=None) -> dict:
+    """E2E1: {pack: directory} of the Fortnox pack (OBJECTS' keys and LINKS as a plan reads them); empty with the switch
+    off. Without it the plan drew no link from a payment to its invoice."""
+    from pathlib import Path
+    return {CARD: Path(__file__).with_name("gated_packs") / CARD} if on(environ) else {}
+
+
 def roles(environ=None) -> tuple[str, ...]:
     """The roles a card object may cover beyond ingest_plan.ROLES: `supplier` with the switch on, none with it off."""
     return ROLES if on(environ) else ()
@@ -192,8 +213,8 @@ def reference_sql(s, d=None) -> str | None:
 
             def col(name, cols=cols):
                 return text(d.quote(cols[name.lower()])) if name.lower() in cols else "NULL"
-            parts.append(d.select(f"'Fortnox' AS system, '{part}' AS schema_name, '{direction}' AS direction, "
-                                  f"'{t.name}' AS table_name, {col(doc)} AS document, {col(number)} AS invoice_number, "
+            parts.append(d.select(f"'Fortnox' AS system, {d.literal(part)} AS schema_name, '{direction}' AS direction, "
+                                  f"{d.literal(t.name)} AS table_name, {col(doc)} AS document, {col(number)} AS invoice_number, "
                                   f"{col(ocr)} AS ocr, {col(total)} AS total", f" FROM {d.table(s.schema, t.name)}"))
     return "\nUNION ALL\n".join(parts) if parts else None
 

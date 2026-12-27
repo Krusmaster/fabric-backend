@@ -33,6 +33,8 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from .packs_together import part_of
+
 STATUS = "Draft"
 NOT_CHECKED = "not checked"
 NOT_RECORDED = "not recorded"
@@ -132,8 +134,9 @@ def report(plan, validation: dict | None = None, decisions: list[dict] | None = 
         if t.name not in plan.keys:
             continue
         cols, rule = plan.keys[t.name]
-        basis = (f"{plan.pack['pack']} pack: the key of {plan.pack['tables'][t.name]} as the pack documents it"
-                 if plan.pack and t.name in plan.pack.get("tables", {}) and rule == plan.pack.get("rule") else _basis(rule))
+        pk = part_of(plan.pack, t.name)
+        basis = (f"{pk['pack']} pack: the key of {pk['tables'][t.name]} as the pack documents it"
+                 if pk and t.name in pk.get("tables", {}) and rule == pk.get("rule") else _basis(rule))
         keys.append({"table": t.name, "columns": list(cols), "rule": label(rule), "rule_code": rule, "basis": basis})
         k = keys_checked.get(t.name)
         if k is None:

@@ -43,6 +43,7 @@ RULES = {
     "L4": "a record type the parser does not know, or a record that does not follow the format",
     "L5": "an organisation number that is missing, not in the form NNNNNN-NNNN, or whose check digit fails",
     "L6": "a key that repeats, or two files of one company",
+    "L7": "an account whose sum in the SIE file is not its sum in the ledger the file came from (sie_ledger.py)",
 }
 
 
@@ -158,8 +159,11 @@ def notebook_draft(files_folder: str = "Files/sie", target_schema: str = "silver
     run = '''from pyspark.sql import types as T
 
 # Relative to the default lakehouse; binaryFile gives each file's bytes, decoded by the parser as codepage 437.
-found = spark.read.format("binaryFile").option("recursiveFileLookup", "true").load(files_folder).select("path", "content").collect()
+listed = spark.read.format("binaryFile").option("recursiveFileLookup", "true").load(files_folder)
 results, refused = [], []
+for row in listed.where(f"length > {MAX_BYTES}").select("path").collect():      # before a file's bytes are collected
+    refused.append((row["path"].rsplit("/", 1)[-1], f"the file is larger than {MAX_BYTES} bytes"))
+found = listed.where(f"length <= {MAX_BYTES}").select("path", "content").collect()
 for row in sorted(found, key=lambda r: r["path"]):
     name = row["path"].rsplit("/", 1)[-1]
     try:

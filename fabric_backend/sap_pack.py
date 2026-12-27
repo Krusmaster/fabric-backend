@@ -62,10 +62,11 @@ def available() -> list[str]:
     """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
     (private_ext.py; without one, exactly the ones in packs/)."""
     from . import peppol, private_ext, service_desks, sie4
+    from . import fortnox_payments              # E2E1: the Fortnox pack, with KRUSGRAPH_FORTNOX_PAYMENTS only
     from . import bank_files                    # BANK1: the bank_files pack, with KRUSGRAPH_BANK_FILES only
     return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs())
                   | set(service_desks.packs())            # SVC1: the Zendesk pack, only with KRUSGRAPH_SERVICE_DESKS
-                  | set(bank_files.packs())
+                  | set(bank_files.packs()) | set(fortnox_payments.packs())
                   | set(sie4.packs())                     # SIE1: the sie4 pack, only with KRUSGRAPH_SIE4
                   | set(peppol.packs()))                  # PEPPOL1: the Peppol pack, only with KRUSGRAPH_PEPPOL
 
@@ -74,9 +75,9 @@ def pack_dir(pack: str) -> Path:
     """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
     installed (it wins over the public one, private_ext.py), else packs/<pack>."""
     from . import peppol, private_ext, service_desks, sie4
-    from . import bank_files
+    from . import bank_files, fortnox_payments
     return (private_ext.plugin_packs().get(pack) or service_desks.packs().get(pack) or bank_files.packs().get(pack)
-            or sie4.packs().get(pack) or peppol.packs().get(pack)
+            or sie4.packs().get(pack) or peppol.packs().get(pack) or fortnox_payments.packs().get(pack)
             or PACKS / pack)
 
 
@@ -669,7 +670,7 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
                  reasons, by_key, ambiguous)
 
 
-def match_any(schema, variant: str | None = None) -> Match | None:
+def match_any(schema, variant: str | None = None, names: list[str] | None = None) -> Match | None:
     """The pack that recognises most of a schema's tables (sap, younium_salesforce, ...), or None when none recognises
     two. Ties go to the pack named first in alphabetical order. The engine (infer._pack) calls this since round n78.
 
@@ -685,10 +686,12 @@ def match_any(schema, variant: str | None = None) -> Match | None:
     tables and on at least half of the matched tables). Such a match never wins over a pack that counts by its own
     names: it has to recognise more tables than that pack, and a tie goes to the other pack. The match says why in
     Match.lit_by. The landing's item name (the lakehouse Link to Fabric creates) is never read: Microsoft says not to
-    depend on it."""
+    depend on it.
+
+    SWALL1: `names` reads only those packs (packs_together.py); None reads every available one."""
     from . import service_desks
     best, rank = None, None
-    for name in available():
+    for name in available() if names is None else names:
         m = match(schema, name, variant if name == "sap" else None)
         if m is None:
             continue
