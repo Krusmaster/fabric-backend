@@ -203,6 +203,8 @@ def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
                          "words": sorted({w for w in (_words(part) + list(m["words"])) if len(w) >= 2}),
                          "columns": [c.name for c in t.columns], "types": {c.name: c.data_type for c in t.columns},
                          **({"number_is_row_id": True} if m.get("number_is_row_id") else {}),
+                         **({"declared": [cols[c.lower()] for c in m["declared"] if c.lower() in cols]}
+                            if m.get("declared") else {}),      # SVC1: a key the customer fills in (Zendesk external_id)
                          **({"concept": concept} if concept != "customer" else {})}
             break
     from .multi_schema import parts
@@ -273,6 +275,11 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None, concept: str 
             pa, pb = sd[a], sd[b]
             own = {c.lower() for c in pa["key"]} | {x.lower() for x, _ in (pa["parent"] or {}).get("on", [])}
             own |= {c.lower() for al, c, *_ in pa["identifiers"] if al == "t"}
+            for c in pa.get("declared") or ():          # SVC1: declared for another system's record -> M0 against each
+                own.add(c.lower())
+                out.append(_cand("M0", pa, ("t", c, pa["table"]), pb, ("t", pb["number"], pb["table"]),
+                                 f"{c} is the key {pa['system']} keeps for the same record in another system; compared "
+                                 f"with {pb['system']}'s {noun(pb)} number", declared=True))
             bw = set(pb["words"])
             for c in pa["columns"]:
                 if c.lower() in own or _system_column(c):

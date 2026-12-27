@@ -98,13 +98,14 @@ def _all() -> tuple[dict, dict]:
 
 
 def cards() -> dict[str, dict]:
-    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. CARD2: with KRUSGRAPH_SOURCE_CARDS2
-    on, the cards in sources/cards2/ as well (source_cards2.py); with it off exactly the cards in sources/."""
-    from . import source_cards2
-    extra = source_cards2.cards()
+    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
+    on, the service-desk cards (sources/service/) as well; CARD2: with KRUSGRAPH_SOURCE_CARDS2 on, the cards in
+    sources/cards2/ (source_cards2.py). With both off exactly the cards in sources/."""
+    from . import service_desks, source_cards2
+    extra = {**service_desks.cards(), **source_cards2.cards()}
     if not extra:
         return json.loads(json.dumps(_all()[0]))
-    return dict(sorted({**json.loads(json.dumps(_all()[0])), **extra}.items()))
+    return json.loads(json.dumps(dict(sorted({**_all()[0], **extra}.items()))))
 
 
 def routes() -> dict:
@@ -397,7 +398,8 @@ def _side(cid: str, c: dict) -> dict | None:
     if not m:
         return None
     cols = []
-    for x in [*m["key"], m["number"], m.get("name_column"), *m.get("identifier_columns", []), *m.get("domain_columns", [])]:
+    for x in [*m["key"], m["number"], m.get("name_column"), *m.get("identifier_columns", []), *m.get("domain_columns", []),
+              *m.get("declared_columns", [])]:
         if x and x not in cols:
             cols.append(x)
     t = m["table"]
@@ -406,7 +408,8 @@ def _side(cid: str, c: dict) -> dict | None:
             "key": list(m["key"]), "number": m["number"], "name": ("t", m["name_column"], t) if m.get("name_column") else None,
             "parent": None, "domain": [("t", d, t) for d in m.get("domain_columns", [])],
             "identifiers": [("t", x, t, k) for x in m.get("identifier_columns", []) if (k := cross_match.identifier_of(x))],
-            "facts": [], "words": words, "columns": cols, "types": {x: "nvarchar" for x in cols}}
+            "facts": [], "words": words, "columns": cols, "types": {x: "nvarchar" for x in cols},
+            **({"declared": list(m["declared_columns"])} if m.get("declared_columns") else {})}   # SVC1: Zendesk external_id
 
 
 def cross_system(ids: list[str], cs: dict[str, dict]) -> dict | None:
@@ -484,7 +487,8 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     for part in ("credentials", "limits", "traps"):
         refs |= {x.get("fact") for x in c.get(part) or []}
     facts = _facts(c, refs)
-    s = {"card": c.get("card_path") or f"sources/{cid}.json", "id": cid, "system": c["system"], "category": c["category"],
+    s = {"card": c.get("card_path") or f"sources/{'service/' if c.get('masters_from') == 'service_desks' else ''}{cid}.json",
+         "id": cid, "system": c["system"], "category": c["category"],
          "pack": c.get("pack"), "objects": got["objects"], "left_out": got["left_out"], "links": got["links"],
          "route": r,
          "credentials": [{**{k: x[k] for k in ("what", "who", "where")}, "to_krusgraph": "never",
