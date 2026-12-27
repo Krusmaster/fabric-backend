@@ -52,11 +52,16 @@ def rule_ranges() -> tuple[str, str]:
 
 
 def built_live() -> tuple[list[str], list[str], list[str]]:
-    """(created live, updated in place live only, not created live yet) as item names, from tool_status.short()."""
+    """(created live, updated in place live only, not created live yet) as item names, from tool_status.short().
+
+    DOCSFIX1: a creating tool that has a status only with its operator switch (tool_status.SWITCHED: apply_change with
+    KRUSGRAPH_CHANGES=1) is left out. It builds no item of its own (apply_change updates in place what the tools in
+    ITEMS built), and its entry under "Tools an operator switch registers" says it has not been tried live; so the
+    facts read the same with the switch on or off, and /docs no longer fails with a KeyError when it is on."""
     from . import tool_status as ts
     created, updated, not_yet = [], [], []
     for tool, s in ts.STATUS.items():
-        if s.kind != ts.CREATES:
+        if s.kind != ts.CREATES or tool in ts.SWITCHED:
             continue
         word = ts.short(tool)
         (created if word.startswith("created live") else updated if "update in place" in word else not_yet).append(ITEMS[tool])
