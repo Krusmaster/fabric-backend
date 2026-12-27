@@ -10,7 +10,11 @@ The plan of a SQL Server or PostgreSQL export gives a counting script, in small 
 
 Each part prints one line of text that holds a part number and whole numbers, never a name and never a value from a row:
 
-    krusgraph-count-1|<database>-<plan>|t1|db=1|at=1766829600|shape=1|rows=120|nulls=0|distinct=118
+    krusgraph-count-2|<database>-<plan>|t1|db=1|at=1766829600|shape=1|rows=120|nulls=0|distinct=118|end=1
+
+The line ends with end=1, so a line cut inside its last number is seen as cut. SQL Server's lines
+also hold kept, the rows SQL Server itself keeps count of (sys.partitions), and part h whether the login may see the
+row-level security policies: SQL Server hides rows without an error, and then fewer rows are counted than kept.
 
 The customer pastes or saves those lines; read() takes them strictly and status() says for each key and link: counted
 and holds, counted and broken (by how many rows), or not counted (and why). The engine's own row estimates stay
@@ -20,8 +24,9 @@ A result is bound to its plan by the line's second field, two short hashes: one 
 of the export's columns and of what each part counts. So a result from another database, from before the schema changed,
 or with parts missing is recognised, and what it cannot answer stays "not counted".
 
-Nothing here connects to a database. docs/DB-EXPORT.md section 10; tests/test_dbpath1_count.py. The PostgreSQL script
-was run on PostgreSQL 16; the SQL Server script has not been run.
+Nothing here connects to a database. docs/DB-EXPORT.md section 10; tests/test_dbpath1_count.py, tests/test_dbrun3_count.py.
+The PostgreSQL script was run on PostgreSQL 16 (rounds DBPATH1, DBRUN3), the SQL Server script on SQL Server 2022 (round
+DBRUN3), both on throwaway local servers with invented rows.
 """
 from __future__ import annotations
 
@@ -35,10 +40,12 @@ from pathlib import Path
 from . import dbexport as dbx
 from . import metadata as md
 
-MARK = "krusgraph-count-1"
+MARK = "krusgraph-count-2"                # 2 (round DBRUN3): each line ends with end=1, and SQL Server adds kept= and sees=
+OLD_MARK = "krusgraph-count-1"
 MAX_BYTES = 512 * 1024                    # the result: one short line per part (migration_tools.MAX_BEFORE_BYTES)
 LARGE = 10_000_000                        # estimated rows from which a part is written apart, not in the whole script
 STATEMENT_MINUTES = 5                     # PostgreSQL's statement_timeout per part; sqlcmd's -t for SQL Server
+GRANT_PERCENT = 10                        # SQL Server: the most of the workload group's memory grant one part may ask for
 STATUSES = ("holds", "broken", "not_counted")
 FILE_NAMES = {"sqlserver": "krusgraph-count-sqlserver.sql", "postgres": "krusgraph-count-postgres.sql"}
 RESULT_NAME = "krusgraph-counts.txt"
@@ -46,17 +53,21 @@ RUN = {
     "sqlserver": f"sqlcmd -S <server> -d <database> -E -x -h -1 -W -w 1000 -t {STATEMENT_MINUTES * 60} -i {FILE_NAMES['sqlserver']} -o {RESULT_NAME}",
     "postgres": f"psql -X -q -A -t -h <server> -U <role> -d <database> -f {FILE_NAMES['postgres']} -o {RESULT_NAME}",
 }
-_LINE = re.compile(r"^krusgraph-count-1\|([0-9a-f]{8})-([0-9a-f]{12})\|(h|[tkl][1-9]\d{0,5})((?:\|[a-z]+=\d{1,19})+)$", re.ASCII)
+_LINE = re.compile(r"^krusgraph-count-2\|([0-9a-f]{8})-([0-9a-f]{12})\|(h|[tkl][1-9]\d{0,5})((?:\|[a-z]+=\d{1,19})+)$", re.ASCII)
 # What a client prints around the lines (a column header, its rule, a row count, a transaction's tag, SSMS's last line).
 _AROUND = re.compile(r"^(krusgraph_count|-+|\(\d+ \w+( \w+)?\)|BEGIN|SET|COMMIT|ROLLBACK|Completion time: [\d:.T+-]+)$")
-_SQLCMD_ERROR = re.compile(r"^(Msg \d+, Level \d+, State \d+.*|Timeout expired\.?)$")
-METRICS = {"h": ("db", "at", "version", "tables", "layout", "rls"), "rows": ("db", "at", "shape", "rows"),
-           "key": ("db", "at", "shape", "rows", "nulls", "distinct"), "link": ("db", "at", "shape", "filled", "orphans")}
-_FLAGS = ("db", "shape", "layout")        # 1 as in the export, 0 not, 2 the export did not say
+# sqlcmd's own messages. The word for Msg, Level and State follows the client's language; the numbers and commas do not.
+_SQLCMD_ERROR = re.compile(r"^(\w+\.? \d+, \w+\.? \d+, \w+\.? \d+, .*|Timeout expired\.?|(?:Sqlcmd|mssql): .*)$")
+METRICS = {"h": ("db", "at", "version", "tables", "layout", "rls", "end"), "rows": ("db", "at", "shape", "rows", "end"),
+           "key": ("db", "at", "shape", "rows", "nulls", "distinct", "end"), "link": ("db", "at", "shape", "filled", "orphans", "end")}
+_MS = {"h": METRICS["h"][:-1] + ("sees", "end"), "link": METRICS["link"],                          # SQL Server's lines
+       **{k: METRICS[k][:3] + ("kept",) + METRICS[k][3:] for k in ("rows", "key")}}
+_FLAGS = ("db", "shape", "layout", "sees")          # 1 yes, 0 no, 2 not known
 COLLATION = {
     "says": "the source compares text by its own collation; a Fabric warehouse and SQL analytics endpoint are case-sensitive by "
-            "default (Latin1_General_100_BIN2_UTF8), so values that differ by case only are one value here and two there: "
-            "count again after landing",
+            "default (Latin1_General_100_BIN2_UTF8), so values that differ by case only are one value here and two there. SQL "
+            "Server also ignores spaces at the end of a text when it compares: a client that compares byte by byte does not. "
+            "Count again after landing",
     "url": "https://learn.microsoft.com/en-us/fabric/data-warehouse/collation", "page_date": "2025-08-14 (updated 2026-02-17)",
     "read": "2026-12-27"}
 _TEXT = ("CHAR", "VARCHAR", "NCHAR", "NVARCHAR")
@@ -237,6 +248,12 @@ def _shape(m: dbx.ExportModel, names: list[str], layouts: dict[str, list[dict]],
     return " * ".join(out)
 
 
+def _kept(m: dbx.ExportModel, name: str) -> str:
+    """The rows SQL Server keeps count of for a table, whatever a policy hides; one more than counted when it does not say."""
+    obj = _lit("sqlserver", _Q["sqlserver"](m.schema) + "." + _Q["sqlserver"](name))
+    return f"COALESCE((SELECT SUM(pa.rows) FROM sys.partitions pa WHERE pa.object_id = OBJECT_ID({obj}) AND pa.index_id IN (0, 1)), c.n + 1)"
+
+
 def _header_sql(m: dbx.ExportModel, tag: str) -> str:
     e, schema = m.source, _lit(m.source, m.schema)
     n = lambda r, k: dbx._int(r.get(k), k) or 0
@@ -255,7 +272,8 @@ def _header_sql(m: dbx.ExportModel, tag: str) -> str:
             ("layout", same),
             ("rls", "(SELECT COUNT(DISTINCT sp.target_object_id) FROM sys.security_predicates sp JOIN sys.security_policies po ON "
                     "po.object_id = sp.object_id JOIN sys.objects o ON o.object_id = sp.target_object_id JOIN sys.schemas s ON "
-                    f"s.schema_id = o.schema_id WHERE po.is_enabled = 1 AND s.name = {schema})")])
+                    f"s.schema_id = o.schema_id WHERE po.is_enabled = 1 AND sp.predicate_type = 0 AND s.name = {schema})"),
+            ("sees", "COALESCE(HAS_PERMS_BY_NAME(QUOTENAME(DB_NAME()), 'DATABASE', 'VIEW DEFINITION'), 0)"), ("end", "1")])
     rows = sorted(m.layout, key=lambda r: (str(r["table_name"]), n(r, "ordinal_position")))
     want = hashlib.sha256("\x1e".join("\x1f".join((str(r["table_name"]), str(r["column_name"]), str(r["data_type"]))) for r in rows)
                           .encode("utf-8")).hexdigest()
@@ -279,7 +297,7 @@ def _header_sql(m: dbx.ExportModel, tag: str) -> str:
             ("tables", "(SELECT COUNT(*) FROM rels)"),
             ("layout", "(SELECT CASE WHEN encode(sha256(convert_to(string_agg(relname || chr(31) || attname || chr(31) || data_type, chr(30) "
                        f"ORDER BY relname COLLATE \"C\", attnum), 'UTF8')), 'hex') = '{want}' THEN 1 ELSE 0 END FROM col)"),
-            ("rls", "(SELECT COUNT(*) FROM rels WHERE relrowsecurity)")]))
+            ("rls", "(SELECT COUNT(*) FROM rels WHERE relrowsecurity)"), ("end", "1")]))
 
 
 def _part_sql(m: dbx.ExportModel, tag: str, x: Part, layouts: dict[str, list[dict]], done: dict[str, str]) -> str:
@@ -307,15 +325,19 @@ def _part_sql(m: dbx.ExportModel, tag: str, x: Part, layouts: dict[str, list[dic
                  f"    ON {' AND '.join(f's.{q(c)} = p.{k}' for c, k in zip(x.columns, keys))}\n"
                  f" WHERE {' AND '.join(f's.{q(c)} IS NOT NULL' for c in x.columns)}")
         metrics = [("filled", "c.n"), ("orphans", "c.o")]
-    head = _head(e, tag, x.id, [("db", _db(m)), ("at", _at(e)), ("shape", _shape(m, x.tables, layouts, done))] + metrics)
-    return f"SELECT {head}\nFROM (\n{inner}\n) c" + ("\nOPTION (MAXDOP 1)" if e == "sqlserver" else "")
+    kept = [("kept", _kept(m, x.table))] if e == "sqlserver" and x.kind != "link" else []
+    head = _head(e, tag, x.id, [("db", _db(m)), ("at", _at(e)), ("shape", _shape(m, x.tables, layouts, done))] + kept + metrics + [("end", "1")])
+    return f"SELECT {head}\nFROM (\n{inner}\n) c" + (f"\nOPTION (MAXDOP 1, MAX_GRANT_PERCENT = {GRANT_PERCENT})" if e == "sqlserver" else "")
 
 
 def _wrap(engine: str, tag: str, part: str, sql: str) -> str:
     """One part as it is run: SQL Server one batch, an error becoming a line of its own; PostgreSQL one READ ONLY
-    transaction with a statement and a lock timeout."""
+    transaction with a statement and a lock timeout. The SELECT is given to sp_executesql as fixed text because CATCH does
+    not see an error of its own level that stops the SELECT from being compiled (a table or column that is gone, two
+    collations): https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"""
     if engine == "sqlserver":
-        return (f"BEGIN TRY\n{sql};\nEND TRY\nBEGIN CATCH\n"
+        text = sql.replace("'", "''")
+        return (f"SET NOCOUNT ON; SET LOCK_TIMEOUT 5000; SET DEADLOCK_PRIORITY LOW;\nBEGIN TRY\nEXEC sys.sp_executesql N'{text};';\nEND TRY\nBEGIN CATCH\n"
                 f"SELECT CONCAT('{MARK}|{tag}|{part}|error=', ERROR_NUMBER()) AS krusgraph_count;\nEND CATCH;\nGO")
     return (f"BEGIN TRANSACTION READ ONLY;\nSET LOCAL statement_timeout = '{STATEMENT_MINUTES}min'; SET LOCAL lock_timeout = '5s';\n"
             f"SET LOCAL max_parallel_workers_per_gather = 0; SET LOCAL row_security = off;\n{sql};\nCOMMIT;")
@@ -330,7 +352,7 @@ def cost(m: dbx.ExportModel, x: Part) -> str:
     if x.kind == "rows":
         return f"reads {size(x.table)} once"
     if x.kind == "key":
-        return f"reads {size(x.table)} once and groups it by the key; an index on the key makes it lighter"
+        return (f"reads {size(x.table)} once" + ("" if m.source == "sqlserver" and x.sure else " and groups it by the key; an index on the key makes it lighter"))
     if x.target == x.table:
         return f"reads {size(x.table)} twice and joins it to itself"
     return f"reads {size(x.table)} and {size(x.target)} once each and joins them"
@@ -348,17 +370,23 @@ def _intro(m: dbx.ExportModel, n: int) -> list[str]:
     ]
     if e == "sqlserver":
         out += [
-            "-- NOT YET RUN by Krusgraph on SQL Server: read it and try it on a test copy first. It needs SQL Server 2016 or later.",
-            "-- The login needs SELECT on the tables. A part gives up after five seconds behind a lock and is chosen first in a deadlock;",
-            f"-- MAXDOP 1 keeps it on one processor; sqlcmd's -t stops a part after {STATEMENT_MINUTES} minutes (Management Studio does not stop it).",
-            "-- It reads at the database's own isolation level: without row versioning it takes shared locks, and a writer may wait for it.",
-            f"--   {RUN[e]}", "SET NOCOUNT ON;", "SET LOCK_TIMEOUT 5000;", "SET DEADLOCK_PRIORITY LOW;", "GO"]
+            "-- For SQL Server 2016 or later; run by Krusgraph on SQL Server 2022 only, on a test server (docs/DB-EXPORT.md section 10).",
+            "-- The login needs SELECT on the tables, and VIEW DEFINITION on the database so that the script can see whether row-level",
+            "-- security hides rows. Each SELECT stands in EXEC sys.sp_executesql N'...' as fixed text (quotes doubled), so that every",
+            "-- error, also a missing table, becomes a line with its number. A part gives up after five seconds behind a lock and is",
+            f"-- chosen first in a deadlock; MAXDOP 1 keeps it on one processor and MAX_GRANT_PERCENT = {GRANT_PERCENT} limits its memory; what does not",
+            f"-- fit goes to tempdb. sqlcmd's -t stops a part after {STATEMENT_MINUTES} minutes (Management Studio does not stop it).",
+            "-- It reads at the database's own isolation level: without row versioning it takes shared locks page by page, and a writer",
+            "-- may wait for a moment. An ALTER TABLE on a table waits until the part that reads it is done.",
+            "-- SQL Server may make statistics of its own (_WA_Sys_...) on the counted columns, as for any query, when the database",
+            "-- has AUTO_CREATE_STATISTICS on. The script itself writes nothing.",
+            f"--   {RUN[e]}"]
     else:
         out += [
             "-- The role needs USAGE on the schema and SELECT on the tables. PostgreSQL 11 or later (run on 16).",
             f"-- Each part is its own READ ONLY transaction, stops after {STATEMENT_MINUTES} minutes, waits at most five seconds for a lock, uses no",
             "-- parallel workers, and fails instead of counting too little when row-level security would hide rows from the role.",
-            "-- It takes no lock that stops readers or writers. A long part holds back VACUUM's clean-up while it runs.",
+            "-- It takes no lock that stops readers or writers; an ALTER TABLE waits until the part is done. A long part holds back VACUUM's clean-up while it runs.",
             f"--   {RUN[e]}"]
     return out
 
@@ -388,7 +416,8 @@ def script(m: dbx.ExportModel, p, *, skip=(), max_rows: int | None = LARGE, skip
             continue
         sql = f"-- part {x.id}: {e['counts']} of {x.name}\n--   {e['cost']}\n" + _wrap(m.source, tag, x.id, _part_sql(m, tag, x, layouts, done))
         if max_rows is not None and x.estimate is not None and x.estimate > max_rows:
-            apart.append({**e, "sql": sql})
+            apart.append({**e, "sql": sql, "file": FILE_NAMES[m.source].replace(".sql", f"-{x.id}.sql"),
+                          "run": RUN[m.source].replace(".sql", f"-{x.id}.sql").replace(".txt", f"-{x.id}.txt")})
         else:
             inside.append((x.estimate is None, x.estimate or 0, e, sql))
     inside.sort(key=lambda t: t[:2])
@@ -398,13 +427,13 @@ def script(m: dbx.ExportModel, p, *, skip=(), max_rows: int | None = LARGE, skip
     text = "\n".join(_intro(m, len(inside) + 1)) + "\n\n" + "\n\n".join([head] + [s for *_, s in inside]) + "\n"
     return {"file": FILE_NAMES[m.source], "sql": None if bad else text, "run": RUN[m.source], "result_file": RESULT_NAME,
             "parts": [e for _, _, e, _ in inside], "apart": apart, "left_out": out, "max_rows": max_rows,
-            "run_by_krusgraph": ("on PostgreSQL 16 (round DBPATH1)" if m.source == "postgres" else "not yet, on any SQL Server")}
+            "run_by_krusgraph": ("on PostgreSQL 16 (rounds DBPATH1, DBRUN3)" if m.source == "postgres" else "on SQL Server 2022 (round DBRUN3)")}
 
 
 # ------------------------------------------------------------------------------------------------------ the result
 
 def is_result(x) -> bool:
-    return isinstance(x, str) and MARK + "|" in x[:MAX_BYTES + 1]
+    return isinstance(x, str) and any(k + "|" in x[:MAX_BYTES + 1] for k in (MARK, OLD_MARK))
 
 
 def split(export) -> tuple[object, str | None]:
@@ -425,10 +454,30 @@ class Result:
     errors: int = 0                                # messages of the client itself (sqlcmd), without a part number
 
 
+def _keep(lines: dict, key: tuple, got: dict, where: str) -> None:
+    """One part's numbers, once: a run that worked goes before an error, the later of two equal runs before the earlier."""
+    old = lines.get(key)
+    if old is not None and list(old) != ["error"] and list(got) != ["error"] and \
+            {k: v for k, v in old.items() if k != "at"} != {k: v for k, v in got.items() if k != "at"}:
+        raise CountError(f"{where}: part {key[2]} is there twice with different numbers; keep the run you mean")
+    if old is None or list(old) == ["error"] or (list(got) != ["error"] and got["at"] >= old["at"]):
+        lines[key] = got
+
+
 def read(source) -> Result:
-    """The pasted text (str) or the saved file (Path), strictly: result lines and what a client prints around them, nothing
+    """The pasted text (str), the saved file (Path) or several of them (a list: large parts are run apart), strictly: result lines and what a client prints around them, nothing
     else. A line that is neither is refused by its number and never quoted, because it could be a value from a row. Text is
     never taken as a file's name: on the hosted server it comes from the caller."""
+    if isinstance(source, (list, tuple)):
+        if len(source) == 1:
+            return read(source[0])
+        out = Result()
+        for x in source:                           # each file by itself, so that a line number is the file's own
+            r = read(x)
+            for k, v in r.lines.items():
+                _keep(out.lines, k, v, str(x) if isinstance(x, Path) else "counts")
+            out.errors += r.errors
+        return out
     if isinstance(source, Path):
         if not source.is_file():
             raise CountError(f"{source}: no such file (the counting script's result)")
@@ -443,41 +492,39 @@ def read(source) -> Result:
         raise CountError(f"counts: over {MAX_BYTES} bytes; it holds one short line per part")
     out, after_error = Result(), False
     for i, raw in enumerate(text.lstrip("\ufeff").splitlines(), 1):
-        line = raw.strip().strip("|").strip()
+        line = raw.strip("\ufeff").strip().strip("|").strip()
         if len(line) > 1 and line[0] == line[-1] == '"':
             line = line[1:-1]
         if not line or _AROUND.match(line):
             after_error = False
             continue
         if _SQLCMD_ERROR.match(line):
-            out.errors, after_error = out.errors + 1, line.startswith("Msg")
+            out.errors, after_error = out.errors + 1, not line.startswith(("Timeout", "Sqlcmd", "mssql"))
             continue
         g = _LINE.match(line)
         if g is None:
             if after_error:                        # the text of sqlcmd's own message, on the line after "Msg ..."
                 after_error = False
                 continue
+            if line.startswith(OLD_MARK + "|"):
+                raise CountError(f"counts, line {i}: made by an earlier version of the counting script. Write the script again and run that")
             raise CountError(f"counts, line {i}: not a line the counting script prints. Give its result unchanged (the lines that "
                              f"start with {MARK})" + ("; this one is cut or changed" if line.startswith("krusgraph-count") else ""))
         after_error = False
         pairs = [x.split("=") for x in g.group(4)[1:].split("|")]
         got, part = {k: int(v) for k, v in pairs}, g.group(3)
         sets = {"h": ("h",), "t": ("rows", "key"), "k": ("key",), "l": ("link",)}[part[0]]
-        if len(got) != len(pairs) or (list(got) != ["error"] and tuple(got) not in [METRICS[s] for s in sets]):
+        if list(got) != ["error"] and got.get("end") != 1:
+            raise CountError(f"counts, line {i}: part {part} is cut before its end (end=1). Give the whole result")
+        if len(got) != len(pairs) or (list(got) != ["error"] and tuple(got) not in [x[s] for s in sets for x in (METRICS, _MS)]):
             raise CountError(f"counts, line {i}: part {part} does not have the numbers the script prints for it")
         if any(got.get(f, 0) > 2 for f in _FLAGS):
-            raise CountError(f"counts, line {i}: part {part} has a yes/no that is neither 1 nor 0")
+            raise CountError(f"counts, line {i}: part {part} has a yes/no that is not 1, 0 or 2")
         if got.get("nulls", 0) + got.get("distinct", 0) > got.get("rows", 0) and "distinct" in got:
             raise CountError(f"counts, line {i}: part {part} has more NULLs and distinct values than rows")
         if got.get("orphans", 0) > got.get("filled", 0):
             raise CountError(f"counts, line {i}: part {part} has more rows without a parent than rows with a value")
-        key = (g.group(1), g.group(2), part)
-        old = out.lines.get(key)
-        if old is not None and list(old) != ["error"] and list(got) != ["error"] and \
-                {k: v for k, v in old.items() if k != "at"} != {k: v for k, v in got.items() if k != "at"}:
-            raise CountError(f"counts, line {i}: part {part} is there twice with different numbers; keep the run you mean")
-        if old is None or list(old) == ["error"] or (list(got) != ["error"] and got["at"] >= old["at"]):
-            out.lines[key] = got
+        _keep(out.lines, (g.group(1), g.group(2), part), got, f"counts, line {i}")
     if not out.lines:
         raise CountError("counts: no result line in it (each starts with " + MARK + ")" +
                          (": the client reported errors only" if out.errors else ""))
@@ -544,7 +591,21 @@ def status(m: dbx.ExportModel, p, result=None) -> dict:
                                 "again before you land the tables. The parts below whose own columns are unchanged still count")
             if h["rls"] and m.source == "sqlserver":
                 findings.append(f"row-level security filters {h['rls']} table(s) in the schema: SQL Server hides rows from a login without an "
-                                "error, so a count can be too low. Run it as a login the policies let through")
+                                "error. A table of which fewer rows were counted than SQL Server keeps is not counted: run it as a login the policies let through")
+
+    no_policy = h is not None and h.get("rls") == 0 and h.get("sees") == 1
+    seen_whole = {x.table for x in ps if x.kind != "link" and "kept" in (v := lines.get(x.id, {})) and v["rows"] >= v["kept"]}
+
+    def hidden(x: Part) -> str | None:
+        """SQL Server: why the part's numbers may be of fewer rows than the table has."""
+        if m.source != "sqlserver" or no_policy or seen_whole.issuperset(x.tables):
+            return None
+        names = " or ".join(n for n in x.tables if n not in seen_whole)
+        if h is not None and h.get("rls"):
+            return (f"not counted: the schema has row-level security, and the login may not have been shown every row of {names}: SQL Server "
+                    "hides rows without an error. Count it as a login the policies let through")
+        return (f"not counted: it cannot be told whether the login was shown every row of {names}. Give it VIEW DEFINITION on the database, or it "
+                "does not see whether row-level security hides rows, and run part h and this part again")
 
     def fate(x: Part) -> tuple[str | None, dict]:
         """(why it is not counted, or None; its numbers)"""
@@ -556,12 +617,19 @@ def status(m: dbx.ExportModel, p, result=None) -> dict:
                                                     "login may not read the table)"), {}
         if "error" in v:
             why = {1222: "the table was locked for more than five seconds", 229: "the login may not read the table",
-                   207: "a column is not there any more", 208: "the table is not there any more"}.get(v["error"])
+                   230: "the login may not read a column of it",
+                   207: "a column is not there any more", 208: "the table is not there any more, or the login may not see it",
+                   468: "the two columns have different collations, and SQL Server does not compare them; count again after landing",
+                   245: "the two columns have different types, and a value does not convert",
+                   1205: "it gave way in a deadlock; run the part again", 1105: "tempdb is full", 701: "not enough memory",
+                   8645: "it waited too long for memory; run it at a quieter hour"}.get(v["error"])
             return f"not counted: SQL Server answered error {v['error']}" + (f" ({why})" if why else ""), {}
         if v["db"] == 0:
             return f"not counted: this part was run in another database than {m.database}", {}
         if v["shape"] == 0:
             return "not counted: the columns of " + " or ".join(x.tables) + " have changed since the export; export again", {}
+        if (why := hidden(x)) is not None:
+            return why, {}
         return None, v
 
     types_of: dict = {}
@@ -603,7 +671,7 @@ def status(m: dbx.ExportModel, p, result=None) -> dict:
         if x.table not in types_of:
             types_of[x.table] = {c.name.lower(): dbx._base(c.data_type) for c in m.table(x.table).columns}
         types = types_of[x.table]
-        if m.source == "sqlserver" and e["status"] == "holds" and any(types.get(c.lower()) in _TEXT for c in x.columns):
+        if m.source == "sqlserver" and e["status"] != "not_counted" and any(types.get(c.lower()) in _TEXT for c in x.columns):
             e["after_landing"] = COLLATION["says"]
         return e
 

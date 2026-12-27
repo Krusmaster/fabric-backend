@@ -180,4 +180,4 @@ def test_the_counting_script_of_a_wide_table_with_many_keys(monkeypatch):
     with pytest.raises(dbexport.ExportError):
         dbexport.read(_wide(5001, 1), "sqlserver")
     with pytest.raises(dbcount.CountError):
-        within(lambda: dbcount.read("krusgraph-count-1|" + "0" * 8 + "-" + "0" * 12 + "|t1" + "|a=1" * 120000 + "x"))
+        within(lambda: dbcount.read("krusgraph-count-2|" + "0" * 8 + "-" + "0" * 12 + "|t1" + "|a=1" * 120000 + "x"))

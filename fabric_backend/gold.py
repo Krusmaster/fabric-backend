@@ -50,7 +50,7 @@ from .prefixed_names import in_schema
 
 DEFAULT_SCHEMA = "gold"
 GOLD_TOKEN, SILVER_TOKEN = "{GOLD_SCHEMA}", "{SILVER_SCHEMA}"      # in the notebook's SQL, replaced by the parameters' values
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}\Z")
 PROPERTY = "krusgraph.gold"
 
 

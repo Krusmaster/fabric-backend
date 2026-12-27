@@ -322,7 +322,7 @@ def receipt(sid: str, actor: dict | None = None, now: float | None = None) -> di
 
 
 def _cell(v) -> str:
-    return str(v if v is not None else "").replace("|", "/").replace("\n", " ")
+    return str(v if v is not None else "").replace("|", "/").replace("\r", " ").replace("\n", " ")
 
 
 def markdown(doc: dict) -> str:

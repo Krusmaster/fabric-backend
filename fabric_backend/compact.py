@@ -55,7 +55,7 @@ def sub_plan(p: Plan, keep: set[str] | None) -> Plan:
     """The plan restricted to `keep` for display: those tables, the relationships with at least one end among them."""
     if keep is None:
         return p
-    s = Schema(tables={n: t for n, t in p.schema.tables.items() if n in keep}, schema=p.schema.schema)
+    s = Schema(tables={n: t for n, t in p.schema.tables.items() if n in keep}, schema=p.schema.schema, left_out=p.schema.left_out)
     return Plan(s, {t: k for t, k in p.keys.items() if t in keep},
                 [r for r in p.relationships if r.source in keep or r.target in keep],
                 [a for a in p.ambiguous if a["table"] in keep], [t for t in p.keyless if t in keep],

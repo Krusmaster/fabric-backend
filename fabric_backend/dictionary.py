@@ -10,7 +10,7 @@ from .infer import CROSS_RULES, PACK_RULE, PACK_RULES, Plan, RULES
 
 
 def _cell(s) -> str:
-    return str(s).replace("|", "\\|").replace("\n", " ")
+    return str(s).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | None = None, product: str = "Krusgraph",
