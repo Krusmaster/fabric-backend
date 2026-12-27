@@ -4,7 +4,7 @@ Status: round MLA is built (2 December 2026; see "What MLA built" under round ML
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
-`COMBINE-SOURCES.md` (match rules M0-M3, the product lakehouse) and `../MULTI-SOURCE.md` (rules X0-X3 across items).
+`COMBINE-SOURCES.md` (match rules M0-M2 and C1, the product lakehouse) and `../MULTI-SOURCE.md` (rules X0-X3 across items).
 
 ## Where we are
 

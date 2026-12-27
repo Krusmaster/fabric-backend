@@ -5778,6 +5778,9 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
             + (" Kept although the name looks like personal data, because a view joins on it or it is a key: "
                + ", ".join(sorted({f"{k['table']}.{k['column']} ({k['rule']})" for k in pd["kept_for_joins"]})) + "." if pd["kept_for_joins"] else ""))
         out["personal_data"] = {"omitted": pd["omitted"], "kept_for_joins": pd["kept_for_joins"], "notice": notice.strip()}
+    from . import code_lists as _code_lists
+    if _code_lists.on() and (said := _code_lists.gold_warnings(spec, p)):    # XL4: names only, the SQL is unchanged
+        out["currency_split"] = said
     _keep_texts([out["notebook"]])                                      # LC1: only while the caretaker asks
     if len(json.dumps(out)) > MAX_RESULT_CHARS:
         out["notebook"].pop("content")

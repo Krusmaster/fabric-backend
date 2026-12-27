@@ -47,7 +47,7 @@ normalisation steps, and keeps the counts that showed it. It extends the decisio
 | Field | What it holds |
 | --- | --- |
 | `left`, `right` | system label, object, column on each side: `sap.KNA1.KUNNR`, `crm.Account.SAP_Customer_No__c`. Names only |
-| `rule` | the match rule of COMBINE-SOURCES.md section 2: **M0** declared crosswalk, **M1** same official identifier, **M2** counted overlap, **M3** conformed public code list. **M4** (name only) is never stored as a join |
+| `rule` | the match rule of COMBINE-SOURCES.md section 2: **M0** declared crosswalk, **M1** same official identifier, **M2** counted overlap, **C1** conformed public code list (earlier called M3). **M4** (name only) is never stored as a join |
 | `normalise` | the fixed steps applied to both sides, from a closed list: trim, upper case, strip separators, strip leading zeros, add or remove a country prefix. No fuzzy matching, no edit distance |
 | `evidence` | distinct values on each side, values found on both, only on the left, only on the right, the date, and a digest of the counting SQL. **Counts only, never a value** |
 | `decision`, `role`, `at`, `reason` | as for keys and links: accepted or rejected, the role (steward, owner, engineer, analyst, reviewer), when, a short reason |
@@ -70,7 +70,7 @@ normalising. 1 150 only in SAP, 3 400 only in the CRM", and one tap to accept, w
 
 ### A3. The lifecycle of a join rule
 
-1. **Proposed by a rule.** The match rules M0 to M3 run between entity tables the per-source plans already know (a
+1. **Proposed by a rule.** The match rules M0 to M2 and C1 run between entity tables the per-source plans already know (a
    counted key). They propose candidate pairs with counts. Nothing is accepted by itself.
 2. **Decided by a person.** One tap, the default being the highest-certainty rule whose overlap holds (M0 before M1
    before M2), as COMBINE-SOURCES.md section 3 says. The decision is stored with its counts and role.
@@ -119,7 +119,7 @@ semantic model's shape, the data agent's first questions, and the checks that mu
 
 | Template | Products (catalog names) | Shared entities and conformed keys | Ontology (entities → relationships) | The trap it guards | First questions (agent topics, DA2) |
 | --- | --- | --- | --- | --- | --- |
-| **Order to cash** | Customer, Product or material, Sales order, Delivery, Customer invoice, Receivables, Payment; Date, Currency | Customer, Product; dates and currencies conformed (M3) | Customer → places → Order → has lines → Product; Order → shipped in → Delivery; Order → billed by → Invoice → settled by → Payment | header amounts summed over lines (the total that doubles); deliveries and invoices at line grain | revenue per customer per month; open receivables per customer; orders not yet invoiced |
+| **Order to cash** | Customer, Product or material, Sales order, Delivery, Customer invoice, Receivables, Payment; Date, Currency | Customer, Product; dates and currencies conformed (C1) | Customer → places → Order → has lines → Product; Order → shipped in → Delivery; Order → billed by → Invoice → settled by → Payment | header amounts summed over lines (the total that doubles); deliveries and invoices at line grain | revenue per customer per month; open receivables per customer; orders not yet invoiced |
 | **Procure to pay** | Supplier, Product or material, Purchase order, Goods receipt, Supplier invoice, Payables, Payment | Supplier, Product; supplier VAT id (M1) | Supplier → receives → Purchase order → received as → Goods receipt; Supplier invoice → matches → Purchase order line | three-way match counted per line, not per header | spend per supplier; invoices without a goods receipt; open payables by due date |
 | **Customer 360** | Customer, Account (CRM), Contact, Opportunity (pipeline), Case or ticket, Sales order, Customer invoice | Customer as the shared entity; the crosswalk `xref_customer` (part A) | Customer ↔ Account (same party, by the accepted join rule); Account → has → Opportunity, Case | facts from two systems never joined to each other row by row (COMBINE-SOURCES.md section 4) | revenue and open opportunities per customer; customers only in the CRM; cases per customer |
 
@@ -220,7 +220,7 @@ Nothing here is approved. The order follows SM1's PLAN.md: the engine work after
 
 | Order | What | Done when | Size | Depends on |
 | --- | --- | --- | --- | --- |
-| 1 | Join rules as a decision kind `join` in the local store, with M0 to M3 evidence | on SM5's synthetic multi-lakehouse fixture, an accepted VAT id join is proposed as `decided` in the next plan and counted again; undo restores the earlier proposal; the same input gives the same plan (golden) | M | SM7's match rules |
+| 1 | Join rules as a decision kind `join` in the local store, with M0 to M2 and C1 evidence | on SM5's synthetic multi-lakehouse fixture, an accepted VAT id join is proposed as `decided` in the next plan and counted again; undo restores the earlier proposal; the same input gives the same plan (golden) | M | SM7's match rules |
 | 2 | The rule book item in the tenant (DOMAINS-DESIGN.md part 5, second round), promotion and the questioned mark | a second product in the fixture reads the first one's accepted join; a steward's promotion is an audit row; a fall in overlap marks the rule questioned | M | 1 |
 | 3 | Process templates for order to cash, procure to pay and customer 360, with the coverage answer | the three templates load and validate; the SAP full demo answers "Order to cash: n of 7 products present" from counts, byte for byte against a golden file | M | DP1's matcher |
 | 4 | Evidence and join text in descriptions, ontology, model and agent topics through the existing create tools' dry runs | each dry run shows the evidence line and the join rule in the text it would write; no API is called that lacks a Learn page (a test lists them) | S–M | 1, 3 |

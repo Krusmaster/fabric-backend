@@ -606,6 +606,11 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
     left = max_items - len(selected)
     levels = amounts.check(plan, execute if left > 0 and not _budget.expired() else None, max_items=min(20, max(left, 0)))
     out = {"summary": summary, "keys": keys, "relationships": rels, "amount_levels": levels}
+    from . import code_lists as _code_lists
+    if _code_lists.on() and not _budget.expired():                 # XL4: rule C1, only with KRUSGRAPH_CODE_LISTS
+        c1 = _code_lists.count(plan, execute)
+        if c1:
+            out["code_lists"] = c1
     for entry, idx, err in fell_back_of.values():
         # FINDFIX2: the own statements ran after the combined one failed; say how many counted, not that all did
         counted = sum(1 for i in idx if i in rel_out)
@@ -740,6 +745,9 @@ def summarize(full: dict, plan: Plan | None = None) -> dict:
     if "path_agreement" in full:                                     # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
         from . import path_agreement
         out["path_agreement"] = path_agreement.digest(full["path_agreement"])
+    if "code_lists" in full:                                         # XL4: only with KRUSGRAPH_CODE_LISTS on
+        c1 = full["code_lists"]
+        out["code_lists"] = {k: c1[k] for k in ("rule", "summary", "dimensions", "findings", "across_schemas", "lists") if k in c1}
     out["next_steps"] = next_steps(full, totals)
     if "personal_data" in full:
         out["personal_data"] = full["personal_data"]

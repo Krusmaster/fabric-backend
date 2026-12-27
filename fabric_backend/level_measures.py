@@ -167,6 +167,8 @@ def respect_units(plan, chosen, measures: list[dict], validation: dict | None = 
     - A debit/credit indicator (SHKZG) in the table is noted in the description; the expression is not changed.
     Deterministic, names and counts only."""
     counts = (validation or {}).get("unit_counts") or {}
+    from . import code_lists as _code_lists
+    c1 = _code_lists.currencies((validation or {}).get("code_lists"))   # XL4: only with KRUSGRAPH_CODE_LISTS (validate)
     in_model = {(t.name, c) for t in chosen for c in t.column_names}
     dropped: list[dict] = []
     for m in measures:
@@ -200,12 +202,24 @@ def respect_units(plan, chosen, measures: list[dict], validation: dict | None = 
                 dropped.append(m)
                 continue
             n = [counts.get(f"{a}.{b}") for a, b in lab["columns"]]
+            said = [c1.get(f"{a}.{b}") for a, b in lab["columns"]] if kind == "currency" and c1 else []
+            if said and any(x is not None for x in said):
+                # XL4, rule C1: a plain sum only when C1 counted one ISO 4217 currency and nothing outside the list in every
+                # currency column of the measure; otherwise no plain sum (the per-currency guard below), whatever unit_counts says
+                one = all(x is not None and x["currencies"] == 1 and not x["outside_rows"] for x in said)
+                n = [1 if one else 0 for _ in said]                   # 0: not one currency (the guard below)
+                notes.append("C1 counted " + ", ".join(
+                    f"{a}.{b}: {x['currencies']} ISO 4217 currenc{'y' if x['currencies'] == 1 else 'ies'}"
+                    + (f" and {x['outside_rows']} rows outside the list" if x["outside_rows"] else "")
+                    for (a, b), x in zip(lab["columns"], said) if x is not None)
+                    + ("" if one else "; a sum over two or more currencies, or over a currency not in the list, is not written"))
             if all(v == 1 for v in n):
                 notes.append(f"{lab['why']}, counted with one value, so the sum stays within one {kind}")
             else:
                 guard = " && ".join(f"HASONEVALUE({_dax_col(a, b)})" for a, b in lab["columns"])
                 m["expression"] = f"IF({guard}, {m['expression']})"
-                seen = ("counted: " + ", ".join(f"{a}.{b} {v} values" for (a, b), v in zip(lab["columns"], n) if v is not None)
+                seen = ("counted by C1" if said and any(x is not None for x in said) else
+                        "counted: " + ", ".join(f"{a}.{b} {v} values" for (a, b), v in zip(lab["columns"], n) if v is not None)
                         if any(v is not None for v in n) else "not counted")
                 notes.append(f"{lab['why']} ({seen}): {reason} are not added up, so the measure has a value only where the rows "
                              f"in the filter share one {kind} (HASONEVALUE) and is blank otherwise; put the {kind} on the visual "
