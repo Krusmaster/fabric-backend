@@ -137,6 +137,14 @@ ARROW = "\u2192"
 CHOICES_MAX = 60
 CHOOSE = {"workspace": "Choose a workspace first.", "source": "Choose a source first.", "schema": "Choose a schema first."}
 SKIPPED_ON_SAMPLE = ("data",)
+# APPGAP3 (d7): the sample skips step 1, so its workspace, source and schema never show. The path's note says it in
+# a few words; `skipped` on every sample answer says it in one sentence (/app shows it on the sample's Check).
+SKIPPED_NOTE = "skipped on the sample: nothing to choose"
+SKIPPED_LINE = ("The sample skips step 1, Your data: the shop has no workspace, source or schema to choose. On your own "
+                "Fabric data you choose those three first, then the same steps follow.")
+# APPGAP3 (d6): the sample is its own offer, never one of the workspaces: it says what it is, and it is the first and
+# main button where no workspace can be used (an empty list, or no workspace on a capacity).
+SAMPLE_HINT = "A synthetic shop: no Fabric is read and nothing is created"
 # SM5 (G1 in docs/SMOOTH/MULTI-LAKEHOUSE.md): with several sources, step 1 suggests one by name rules, never by reading
 # rows. A name's words are its parts split at anything that is not a letter or a digit ("bronze_lh" -> bronze, lh).
 #   L1 layer: exactly one source is named as the raw layer (bronze, raw, landing, staging): it is the source, and the
@@ -363,7 +371,7 @@ def _path(now: str, sample: bool = False) -> list[dict]:
         if sample and k in SKIPPED_ON_SAMPLE:
             state = "skipped"
         out.append({"n": n + 1, "key": k, "title": t, "does": d, "state": state,
-                    **({"note": "skipped (sample)"} if state == "skipped" else {})})
+                    **({"note": SKIPPED_NOTE} if state == "skipped" else {})})
     return out
 
 
@@ -480,7 +488,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
         out["choices_error"] = str(options["error"])[:200]
     sample_button = {"kind": "sample", "label": "Show me on the synthetic shop sample", "who": "thinker", "tool": TOOL,
                      "arguments": {"sample": True}, "say": "Show me on the synthetic shop sample (start with sample=true).",
-                     "ask": "Show me on the synthetic shop sample."}
+                     "ask": "Show me on the synthetic shop sample.", "hint": SAMPLE_HINT}
 
     if now == "workspace":
         out["say"] = "Hi! Which workspace shall we start in?"
@@ -496,7 +504,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
                           "or create a workspace on a Fabric capacity (a trial capacity is fine). Until then, try the "
                           "synthetic shop sample.")
             out["learn"] = errors.LEARN_TRIAL
-            actions.append(sample_button)
+            actions.append({**sample_button, "primary": True})              # APPGAP3 (d6): the way on without Fabric
             actions.append(_call("List my workspaces", "list_workspaces", {}))
         elif no_capacity:
             # ONB2 (K2): every listed workspace lacks a capacity, so nothing can run in any of them yet
@@ -504,7 +512,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
                           f"one (a trial capacity is fine) in {errors.WORKSPACE_TYPE_PATH}, or try the synthetic shop "
                           "sample first.")
             out["learn"] = errors.LEARN_REASSIGN
-            actions.append(sample_button)
+            actions.append({**sample_button, "primary": True})              # APPGAP3 (d6): first, before the workspaces
             actions += picks
         else:
             if picks:
@@ -1374,6 +1382,7 @@ def _sample(step: str | None, c: dict | None = None, run: bool = False) -> dict:
            "path": _path(key, sample=True), "found": found,
            "note": "Synthetic shop sample (fabric_backend/seed.py): no Fabric is read and nothing is created.",
            "actions": actions, **({"lines": lines} if lines else {}), **pic}
+    out["skipped"] = {"steps": [x["n"] for x in out["path"] if x["state"] == "skipped"], "line": SKIPPED_LINE}  # APPGAP3 (d7)
     out["done_line"] = _finished(out["path"])
     # SM1: each sample step says its own sentence, as on your own data. Without one the card fell back to the coach's
     # line, which on the sample is the step before's.

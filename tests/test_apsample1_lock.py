@@ -104,7 +104,8 @@ def _quiet(app) -> dict:
 def test_the_first_step_offers_the_sample_next_to_the_workspaces(app):
     v = s.step(app["c"], {}).json()
     assert v["stage"] == "workspace"
-    assert v["sample"] == {"label": "Try the sample", "hint": guided_app.SAMPLE_CHOICE["hint"], "arguments": {"sample": True}}
+    assert v["sample"] == {"label": "Try the sample", "hint": guided_app.SAMPLE_CHOICE["hint"], "arguments": {"sample": True},
+                           "apart": guided_app.SAMPLE_APART}               # APPGAP3 (d6): its own group, not a workspace
     assert "mode" not in v
     names = s.step(app["c"], {**NAMES, "step": "check"}).json()
     assert names["stage"] == "check" and "sample" not in names and "mode" not in names

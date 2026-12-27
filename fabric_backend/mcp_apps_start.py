@@ -600,6 +600,8 @@ __READ_JS__
       if (shown.length) more.appendChild(el("p", "Chosen: " + shown.join(", "), "muted"));
     }
     if (readable(d.note)) more.appendChild(el("p", d.note, "muted"));
+    // APPGAP3 (d7): the steps the sample skips, in one sentence, on the sample's Check
+    if (d.sample && key === "check" && isObj(d.skipped) && readable(d.skipped.line)) more.appendChild(el("p", d.skipped.line, "muted"));
     var pics = document.getElementById("pictures");
     if (typeof drawPictures === "function") drawPictures({ map: d.map, map_mini: d.map_mini }, {});
     if (pics) {                                               // the map on its own step; elsewhere under Details
