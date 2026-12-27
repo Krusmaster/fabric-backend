@@ -256,6 +256,64 @@ not hold gets none, with `ddl_left_out`). It is a draft: Krusgraph runs none of 
 runs. Tested with Fabric mocked (SQLite) on synthetic Snowflake and Databricks exports
 (`tests/test_migkeys1_declared_status.py`); not tried live.
 
+## 4c. The migration report (MIGREP1, behind `KRUSGRAPH_MIGRATION_TOOLS=1`)
+
+Round MIGREP1, 27 December 2026. One file for the delivery document, in the same form as `review_plan`'s: a JSON file
+(`krusgraph-migration.<source>.<schema>.json`, format `krusgraph-migration-report`) and a Markdown report next to it
+(`fabric_backend/migrate/report.py`). The same input gives the same bytes; the only date in it is the one the caller
+passes. Eight sections:
+
+1. Source and schema, and the export's digest (`sha256:` of its rows as read).
+2. The plan: per object the Fabric target and its route (mirroring, shortcut, copy, rebuild or manual), with the
+   Learn page and the day it was read.
+3. What mirroring does not carry (`mirroring` of section 3), each with its Learn page and read date, and Microsoft's
+   own routes.
+4. The declared keys and links, each with its counted status and what was counted when the plan's answer has one
+   (`declared_status`, per entry or as its `keys` and `links` lists); otherwise "not counted". Nothing is guessed
+   from other counts.
+5. Decisions made (the Fabric target, a person's accept or reject, with review_plan's item ids) and still open
+   (proposed, open questions, declared but not applied).
+6. Before and after: rows and totals per table, orphans per link, from the comparison (local) or from
+   `migration_compare`'s answer (hosted). Equal counts do not prove equal values.
+7. What has been built in Fabric, from a create tool's answer or `verify_build`'s; otherwise "Nothing built".
+8. What a person does by hand, and what Krusgraph does not do.
+
+Hosted: `migration_plan` with `report` answers the report instead of the plan: `report={}`, or
+`report={"date": "2026-12-27", "decisions": [...], "compare": <migration_compare's answer>, "build": <verify_build's answer>}`
+(up to 512 KiB). One argument rather than a new tool, so the read-only listing stays where it was (texts of the two
+migration tools were shortened to pay for it). Without `report` the answer is the plan, as before.
+
+Local: `fabric-backend migrate EXPORT --source snowflake --schema SALES --migration-report DIR [--date 2026-12-27]
+[--decisions decisions.json] [--build verify.json]` writes both files into `DIR`; with `--before` and `--after` the
+report has section 6. The options exist only with `KRUSGRAPH_MIGRATION_TOOLS=1`.
+
+An excerpt, from the synthetic Snowflake export and synthetic rows of section 4 (the whole report is
+`tests/golden/migrep1_snowflake_report.md`):
+
+```
+## 4. Declared keys and relationships against what was counted
+
+| Declared | Rule | Status | Counted |
+| --- | --- | --- | --- |
+| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | not counted | - |
+
+## 6. Before and after
+
+**4 difference(s).** counts and totals, not values: equal numbers do not prove that every value is equal (a row can change and another change back).
+
+| Table | Rows before | Rows after | Totals before → after |
+| --- | --- | --- | --- |
+| events | 2 | - | not on the after side |
+| order_lines | 6 | 5 | quantity 12 → 11; line_amount 2100 → 1800 |
+
+## 7. Built in Fabric
+
+Nothing built.
+```
+
+Tested on the synthetic exports in `tests/fixtures/mg1/` (`tests/test_migrep1_migration_report.py`); not tried live.
+
 ## 5. What Krusgraph does not do
 
 - It connects to nothing on the source: no Snowflake or Databricks connection, no credentials. The files are the
