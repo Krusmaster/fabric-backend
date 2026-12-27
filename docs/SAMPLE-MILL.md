@@ -82,7 +82,8 @@ this, so the day the engine learns self-references, the test fails and this para
   ```
 
   `mill` is off by default, so `seed(spark)` writes the shop alone, as before. On a lakehouse without schemas the mill
-  is not written, and a note says why.
+  is not written, and a note says why. The notebook needs
+  [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
 - **In Python**: `fabric_backend.mill.rows()` returns the rows, `mill.schema()` the tables without rows, and
   `mill.source()` an in-memory SQLite database that the engine can read.
 

@@ -112,7 +112,7 @@ Sources read on 23 November 2026 in MicrosoftDocs/fabric-docs at commit `0374a4d
 2026-11-18) and `semantic-views-overview.md` (ms.date 2026-11-18). The learn.microsoft.com pages themselves could not
 be reached from the session; the repository is their source.
 
-## Verified, and how
+## What was checked, and how
 
 Unit tests on the synthetic samples shop, sap_demo, sap_sd and shop_faults, with `validate_plan` counted on SQLite
 (`tests/test_bl64_semantic_view.py`): the YAML parses, has the reference's required properties and only properties it

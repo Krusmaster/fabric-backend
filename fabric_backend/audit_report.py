@@ -378,7 +378,7 @@ def card(report: dict) -> dict:
 # ------------------------------------------------------------------ Markdown ---------------------------------------
 
 def _cell(x) -> str:
-    return str(x if x is not None else "").replace("|", "\\|").replace("\n", " ")
+    return str(x if x is not None else "").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def _counted_words(d: dict) -> str:

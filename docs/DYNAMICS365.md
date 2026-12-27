@@ -196,7 +196,7 @@ model = dataverse_meta.read("metadata.xml")
 report = dataverse_meta.candidates(schema, model)   # keys, links, filtered, not_applied, unmatched, unmapped_columns
 ```
 
-**Verified, and how.** Unit tests only (`tests/test_bl25_dataverse_meta.py`): a synthetic `$metadata` written for the
+**What was checked, and how.** Unit tests only (`tests/test_bl25_dataverse_meta.py`): a synthetic `$metadata` written for the
 tests (`tests/fixtures/dataverse_metadata_demo.xml`: account, contact, salesorder, salesorderdetail, a many-to-many, two
 multi-table lookups, an inherited key) against the synthetic demo lake above. Every declared link joins the demo rows
 without an orphan. Not run on a `$metadata` exported from a real environment.

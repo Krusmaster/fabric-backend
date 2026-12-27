@@ -21,7 +21,7 @@ Grade L: read on Microsoft Learn; O: another public page (second hand where it i
 | Mirroring for Azure SQL Managed Instance | depends on the instance's update policy: on SQL Server 2022 it uses change data capture and needs a primary key | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations) | L | 27 Dec 2026 |
 | Copy job or pipeline (I5) | SQL Server database as source and target | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
 | Metadata export (DBEXP1, behind `KRUSGRAPH_DB_EXPORT`) | a read-only script the database administrator runs; Krusgraph plans the move from its one JSON file without connecting | [DB-EXPORT.md](../DB-EXPORT.md) | repo | 27 Dec 2026 |
-| Count before the move (DBPATH1, behind `KRUSGRAPH_DB_EXPORT`) | a counting script in small parts, whole numbers only; not yet run on SQL Server | [DB-EXPORT.md](../DB-EXPORT.md#10-count-before-the-move-dbpath1) | repo | 27 Dec 2026 |
+| Count before the move (DBPATH1, behind `KRUSGRAPH_DB_EXPORT`) | a counting script in small parts, whole numbers only; run on SQL Server 2022 with synthetic data only | [DB-EXPORT.md](../DB-EXPORT.md#10-count-before-the-move-dbpath1) | repo | 27 Dec 2026 |
 | Dataflow Gen2 | the SQL Server database connector | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
 
 ## Data products

@@ -23,7 +23,7 @@ no build step, no bundler and no external resource at runtime. This note is for 
 | `fabric_backend/dbt_flow.py` | n177: a dbt project's files as a flow (sources → staging → marts → model), drawn by the `dbt-flow` block of `chat-demo.js` in the chat demo and on the `dbt_schema` card |
 | `workload/scripts/screens/` | n177: the docs' screenshots of the Krusgraph editor: its own view components rendered with the engine's answers on synthetic data (`README.md` there) |
 | `tests/test_site.py`, `tests/test_site_extras.py` | every route, headers, honesty rules, the plan JSON, discovery documents |
-| `server.json`, `docs/PUBLISHING.md` | the MCP Registry entry and how to publish it (not published) |
+| `server.json`, `docs/PUBLISHING.md` | the MCP Registry entry and how to publish it |
 | `tests/test_browser.py` + `tests/browser_check.js` | Playwright checks; skipped when Node + Playwright + Chromium are missing |
 | `docs/screenshots/` | the reviewed screenshots (1280 light, 1280 dark, 390 light per page, plus interaction states) |
 

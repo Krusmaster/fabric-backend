@@ -189,6 +189,8 @@ standard was not opened.
 The counterparty's name and account are personal data when a person pays or is paid. A file does not reliably say
 which (the party's `Id`, which could, is not read: no opened source names it), so they are treated as personal data
 always. The pack names `BANK_COUNTERPARTY.NAME` under P1 and `IBAN` and `OTHER_ID` under P7, "a bank account number".
+A sole trader's organisation number is a personal identity number, so `ORG_NUMBER` is named under P4, and the free
+texts that can hold a payer's name (`BANK_TRANSACTION.REMITTANCE_TEXT`, `BANK_ENTRY.ADDITIONAL_INFO`) under P1.
 `privacy.personal_columns` reads them through the pack, as for SAP and Salesforce, so `sample_rows` masks them and the
 drafted queries and gold views leave them out unless `show_personal_data=true`. `bank_files.masked` and
 `bank_files.queries` do the same for the flattened rows and the drafted SQL. The notebook draft writes the columns:
@@ -221,6 +223,4 @@ Round PAYREF1 builds the link from a payment to an invoice, behind `KRUSGRAPH_PA
 
 - Read iso20022.org, the banks' MIGs and the BgMax technical manual once the hosts are allowed, and compare them with
   section 3.
-- Whether `ORG_NUMBER` (a sole trader's organisation number is a personal identity number) and the free texts
-  (`REMITTANCE_TEXT`, `ADDITIONAL_INFO`, which can hold a payer's name) should be personal data too.
 - Whether the I6 Dataflow route reads a camt file well enough, or the notebook draft should replace it.

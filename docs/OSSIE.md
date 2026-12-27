@@ -102,7 +102,7 @@ and each metric at the model root in DAX. The Fabric file is byte for byte what 
 - Not tested with another Ossie tool: no other implementation has read an export, and no document written by another
   tool has been imported, apart from the hand-written ones in the tests.
 
-## Verified, and how
+## What was checked, and how
 
 `tests/test_os1_ossie.py`, on the synthetic shop, the SAP-shaped samples `sap_demo` and `sap_sd`, and the Nordic ERP CSV
 rehearsal fixture (`tests/erp_csv_rehearsal.py`), with validate_plan counted on SQLite:

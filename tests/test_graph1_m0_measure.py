@@ -64,3 +64,17 @@ def test_the_shop_runs_offline_and_matches_the_committed_results(harness):
     assert rows[-1]["cumulative"]["direct_path"] == got["one_time"]["direct_all"]   # all seven tables are on some path
     committed = next(s for s in json.loads((HERE / "results.json").read_text(encoding="utf-8"))["schemas"] if s["schema"] == "shop")
     assert got == committed, "re-run `python examples/graph_map_measure/measure.py` and commit results.json and results.csv"
+
+
+def test_the_harness_opens_no_connection(harness, monkeypatch):
+    """DOCTRUE1: the README and the module say "no network". List Tables was asked over REST until this test."""
+    import socket
+    asked = []
+
+    def refuse(self, address):
+        asked.append(address)
+        raise OSError("no network in this test")
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: asked.append(host) or [])
+    harness.measure("shop")
+    assert asked == []

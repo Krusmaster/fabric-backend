@@ -1,9 +1,10 @@
 # Run Krusgraph locally on Windows against SQL Server
 
 The local MCP server `fabric-backend-mcp` runs the same engine as the hosted connector over one ODBC connection: an
-on-prem SQL Server reached with Windows sign-in, an Azure SQL database, or a Fabric SQL analytics endpoint. Nothing
-leaves the machine except the queries to that database; there is no account with us and no Microsoft sign-in to
-krusgraph.com. The web page version of this guide is https://krusgraph.com/local.
+on-prem SQL Server reached with Windows sign-in, an Azure SQL database, or a Fabric SQL analytics endpoint. There is
+no account with us, and nothing goes to krusgraph.com. The queries go to that database, and the answers (names, counts,
+the rows `sample_rows` returns) go to your MCP client, which sends them to its AI model: https://krusgraph.com/local
+lists what leaves the machine. The web page version of this guide is https://krusgraph.com/local.
 
 Status (28 October 2026): run against SQL Server 2022 in a container (`mcr.microsoft.com/mssql/server:2022-latest`, on
 Linux) with Microsoft ODBC Driver 18 and a SQL login that has `db_datareader` only, on the synthetic shop data
@@ -164,8 +165,8 @@ with plan_sql_server(dsn, schema="shop") as local:          # reads INFORMATION_
 
 `keys={"order_items": ["order_id", "line_no"]}` and `confirmed=[{"source": ..., "source_cols": [...], "target": ...,
 "target_cols": [...]}]` work as in the tools. `local.amount_levels()` runs only the amount check. `local.execute(sql)`
-runs your own read-only query over the same connection. Nothing is written and nothing leaves the machine but the
-queries to the database.
+runs your own read-only query over the same connection. Nothing is written, and from
+Python nothing leaves the machine but the queries to the database.
 
 To try it without a server of your own, a SQL Server in Docker with the synthetic data is what we ran:
 

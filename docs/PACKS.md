@@ -13,9 +13,16 @@ Each lives in `fabric_backend/packs/<pack>/`, one JSON file per module (`pack.sc
 `sap_pack.py` their loader), and since this round one **manifest** per pack,
 `fabric_backend/packs/<pack>/manifest.yaml`, in one shape for every pack.
 
-Designed, not built (round XSYS1, 21 December 2026): a pack for Infor M3's tables ([M3-PACK-DESIGN.md](M3-PACK-DESIGN.md)),
-a second Salesforce module for stage history and forecasts, and the links between the tables of different systems
-([XSYS1-DESIGN.md](XSYS1-DESIGN.md)). The M3 names there are from general knowledge and not yet read on a source.
+Three more packs are read only with their operator switch, from folders of their own: `zendesk`
+(`KRUSGRAPH_SERVICE_DESKS`, [SERVICE-DESKS.md](SERVICE-DESKS.md)), `peppol_bis3` (`KRUSGRAPH_PEPPOL`, [PEPPOL.md](PEPPOL.md)) and
+`bank_files` (`KRUSGRAPH_BANK_FILES`, [BANK-FILES.md](BANK-FILES.md)).
+
+Designed, not built (round XSYS1, 21 December 2026): a pack for Infor M3's tables ([M3-PACK-DESIGN.md](M3-PACK-DESIGN.md))
+and a second Salesforce module for stage history and forecasts. The M3 names there are from general knowledge and not yet
+read on a source. The links between the tables of different systems, designed in the same round
+([XSYS1-DESIGN.md](XSYS1-DESIGN.md)), are built since:
+customers, products and suppliers by the rules M0 to M6 ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)), documents by D0
+and D1 ([MULTI-SOURCE.md](MULTI-SOURCE.md)). Every rule name: [RULE-NAMES.md](RULE-NAMES.md).
 
 The module files are what the engine runs on. The manifest is the same knowledge laid out for a person to review:
 what the pack claims, where each claim comes from and whether that source was actually read, which check on the rows
@@ -38,7 +45,7 @@ the two in step, so a rule cannot exist in the code without a row in the manifes
 | `candidate_relationships` | derived | One row per relationship in the module files: `from` and `to` as `TABLE.COLUMN+COLUMN`, `cardinality`, `kind` (`key`, `unique`, `valid_on`), `module`, `rule`, `applied` (`false`: listed with its `condition`, not planned, because applying it would show orphans by design), `role`, `condition`, `variants`, `where`, `valid_on`, `verified` (runs on real systems recorded by `sap-verify --write`; none yet), `sources`, and `validation`: which of `validate_plan`'s checks can confirm the row on the rows. `referential_integrity` for every relationship (orphans), `cardinality` for every one that is not many-to-many (rows matching more than one target row), `amount_level` for a many-to-one relationship to a table whose amounts the pack names (the header amounts a join repeats, *the total that doubles*). |
 | `traps` | derived, `check` by hand | One row per trap: `name`, `title`, `description` (the module file's text), `module`, `sources`, and `check`: the automated check that shows the trap on the rows. `referential_integrity` when a pack relationship encodes it (the client in every key, the address versions, the 15-character Salesforce id), `amount_level` (the header amount summed over its lines), `privacy` (the columns the pack names as personal data, which `sample_rows` masks), or `manual`: no automated check; the description is the check, and the person reads it before summing or joining. |
 | `fixtures` | hand | The synthetic module that builds the pack's tables with rows (`fabric_backend.sap_demo`, `fabric_backend.younium_demo`): the functions that build the tables and the SQLite schema, the `EXPECTED` dict that says what each check should find, and the set in `examples/benchmark/facit.json` the pack's relationships are compared with. |
-| `review_status`, `reviewed_by`, `reviewed_at` | hand | `proposed` with both review fields empty until the maintainer has read the manifest against its sources; then `reviewed`, with a name and a date. Both packs are `proposed`. |
+| `review_status`, `reviewed_by`, `reviewed_at` | hand | `proposed` with both review fields empty until the maintainer has read the manifest against its sources; then `reviewed`, with a name and a date. All four packs are `proposed`. |
 
 In the file, the header and the tail are plain YAML and every row of the four derived sections is one line (a JSON
 object, which YAML reads as a flow mapping), so a row can be found with `grep` and a change shows as one line in a

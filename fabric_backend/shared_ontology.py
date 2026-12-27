@@ -35,6 +35,7 @@ import json
 
 from . import combine
 from .ontology import PLATFORM_SCHEMA, _tag, _tmdl, entity_name, prop_type
+from .refused_names import one_line, usable
 
 GOLD = "gold"
 # (entity type, DP1 catalog products, roles, the combine concept that matches it across sources or None)
@@ -239,18 +240,18 @@ def parts(model: dict, name: str, *, workspace_id: str, item_id: str, item_name:
         lines = [f"table {_tmdl(n)}", f"\tlineageTag: {_tag(name, 'table', n)}", ""]
         for p in e["properties"]:
             lines += [f"\tcolumn {_tmdl(p['name'])}", f"\t\tdataType: {prop_type(p['source_type'])[0]}",
-                      f"\t\tlineageTag: {_tag(name, 'column', n, p['name'])}", f"\t\tsourceColumn: {p['name']}", ""]
-        lines += [f"\tpartition {_tmdl(n)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {b['table']}",
-                  f"\t\t\tschemaName: {b['schema']}", f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
+                      f"\t\tlineageTag: {_tag(name, 'column', n, p['name'])}", f"\t\tsourceColumn: {usable(p['name'])}", ""]
+        lines += [f"\tpartition {_tmdl(n)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {usable(b['table'])}",
+                  f"\t\t\tschemaName: {usable(b['schema'])}", f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind),
                      ("ONT_ItemName", item_name), ("ONT_SqlEndpoint", sql_endpoint), ("ONT_SqlDatabase", item_name)):
             if v:
-                lines += [f"\t\tannotation {k} = {v}", ""]
+                lines += [f"\t\tannotation {k} = {one_line(v)}", ""]
         out[f"tables/{n}.tmdl"] = nl.join(lines)
         srcs = "; ".join(f"{s['table']} ({'+'.join(s['key'])})" for s in e["sources"])
-        desc = [f"/// {e['concept']} from {srcs}"]
+        desc = [f"/// {e['concept']} from {one_line(srcs)}"]
         if e["match"]:
-            desc.append(f"/// {e['match']['id']} ({e['match']['rule']}, accepted): {e['match']['line']}")
+            desc.append(f"/// {e['match']['id']} ({e['match']['rule']}, accepted): {one_line(e['match']['line'])}")
         lines = desc + [f"entity {_tmdl(n)}", f"\tlineageTag: {_tag(name, 'entity', n)}", f"\tbackingTable: {_tmdl(n)}"]
         if e["key"]:
             lines.append(f"\tkeyProperty: {_tmdl(e['key'])}")
@@ -270,7 +271,7 @@ def parts(model: dict, name: str, *, workspace_id: str, item_id: str, item_name:
             proof = r["proof"]["plan"] + (f" by rule {r['proof']['rule']}" if r["proof"].get("rule") else "")
             if r["proof"].get("match"):
                 proof += f", through the accepted {r['proof']['match']}"
-            erel_lines += [f"/// {proof}", f"entityRelationship {_tmdl(r['name'])}", f"\tlabel: {r['name']}",
+            erel_lines += [f"/// {one_line(proof)}", f"entityRelationship {_tmdl(r['name'])}", f"\tlabel: {r['name']}",
                            f"\tlineageTag: {_tag(name, 'relationship', r['name'])}", f"\tfromEntity: {_tmdl(r['from'])}",
                            f"\ttoEntity: {_tmdl(r['to'])}", "", "\tbackingConfiguration", f"\t\trelationship: {_tmdl(rn)}", ""]
         out["relationships.tmdl"] = nl.join(rel_lines)

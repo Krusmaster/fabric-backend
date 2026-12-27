@@ -506,6 +506,7 @@ def schema_from_files(root, schema_name: str = "bronze") -> tuple[Schema, dict, 
     person should look at: files that disagree on the delimiter or encoding, a header that differs between files."""
     from pathlib import Path
 
+    from .refused_names import leave_out, summary_line
     from .schema import Column, Table
     root = Path(root)
     out = Schema(schema=schema_name)
@@ -535,6 +536,9 @@ def schema_from_files(root, schema_name: str = "bronze") -> tuple[Schema, dict, 
             comma = comma or c
             cols.append(Column(h, t))
         out.tables[folder.name] = Table(folder.name, cols, schema=schema_name)
+    out = leave_out(out)
+    if out.left_out:
+        notes.append(summary_line(out.left_out))
     if not out.tables:
         raise ValueError(f"No table folder with a .csv or .xlsx file under {root}.")
     if len(delimiters) > 1:

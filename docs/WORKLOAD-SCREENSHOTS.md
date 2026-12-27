@@ -31,6 +31,8 @@ from fabric_backend.seed import seed
 seed(spark, schema="shop")
 ```
 
+The notebook needs [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
+
 The repository has other synthetic samples (the manufacturing sample `mill`, `docs/SAMPLE-MILL.md`; the SAP-shaped
 samples `sap_sd` and `sap_mm`, `docs/SAMPLE-SAP.md`). Do not use the SAP-shaped ones for the listing: a picture with
 SAP table names next to the offer can be read as a tie to SAP that does not exist. Keep all five shots on `shop`.
