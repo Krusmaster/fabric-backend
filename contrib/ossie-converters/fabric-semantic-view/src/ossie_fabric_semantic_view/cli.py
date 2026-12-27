@@ -28,7 +28,7 @@ import yaml
 
 from .from_fabric import fabric_to_ossie
 from .issues import ConversionError
-from .model import DIALECTS_KEY, DIALECTS_KEYS, dump_yaml, load_yaml
+from .model import dump_yaml, load_yaml
 from .to_fabric import ossie_to_fabric
 
 
@@ -63,8 +63,6 @@ def main(argv: list[str] | None = None) -> int:
     imp = sub.add_parser("import", parents=[common], help="Fabric semantic view -> Apache Ossie")
     imp.add_argument("-i", "--input", type=Path, required=True, action="append",
                      help="a view YAML file or a view folder; repeat for a view split across files")
-    imp.add_argument("--dialects-key", choices=DIALECTS_KEYS, default=DIALECTS_KEY,
-                     help="Ossie key for dialect entries: dialects (the pinned schema) or nonportable_dialects")
     exp = sub.add_parser("export", parents=[common], help="Apache Ossie -> Fabric semantic view")
     exp.add_argument("-i", "--input", type=Path, required=True, help="one Ossie YAML or JSON document")
     args = parser.parse_args(argv)
@@ -72,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "import":
             files = [f for path in args.input for f in _view_files(path)]
-            result = fabric_to_ossie([_read(f) for f in files], name=args.name, dialects_key=args.dialects_key)
+            result = fabric_to_ossie([_read(f) for f in files], name=args.name)
         else:
             result = ossie_to_fabric(_read(args.input), name=args.name)
     except ConversionError as error:

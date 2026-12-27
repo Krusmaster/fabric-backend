@@ -27,13 +27,13 @@ dataset's primary key (or one of its unique keys when several columns are used).
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from .issues import ConversionError, ConversionResult
 from .model import (
     DATATYPES,
     DIALECTS_KEY,
-    DIALECTS_KEYS,
     FABRIC_VERSION,
     OSSIE_VERSION,
     dax_aggregate,
@@ -52,18 +52,16 @@ _METRIC = {"name", "expression", "description", "datatype", "ai_context", "custo
 _FIELD = {"name", "expression", "dimension", "label", "description", "datatype", "ai_context", "custom_extensions", "nonportable_extensions"}
 
 
-def fabric_to_ossie(documents: dict | Iterable[dict], name: str | None = None,
-                    dialects_key: str = DIALECTS_KEY) -> ConversionResult:
+def fabric_to_ossie(documents: dict | Iterable[dict], name: str | None = None) -> ConversionResult:
     """Convert a Fabric semantic view to one Ossie document.
 
     ``documents`` is one parsed YAML file or several (a view may be split across files;
     Fabric merges them on publish). ``name`` overrides the model name; Fabric itself
-    names the view after its folder and ignores the YAML ``name``. ``dialects_key`` is
-    the Ossie key written for dialect entries: ``dialects`` (the schema pinned here) or
-    ``nonportable_dialects`` (apache/ossie main since 2026-12-01).
+    names the view after its folder and ignores the YAML ``name``. Fabric writes dialect
+    entries under ``dialects``; the Ossie document holds them under
+    ``nonportable_dialects``, and an ``OSSIE_SQL_2026`` entry becomes the portable ``sql``.
     """
-    if dialects_key not in DIALECTS_KEYS:
-        raise ConversionError(f"dialects_key must be one of {', '.join(DIALECTS_KEYS)}")
+    dialects_key = DIALECTS_KEY
     docs = [documents] if isinstance(documents, dict) else list(documents)
     if not docs:
         raise ConversionError("no semantic view documents were given")
@@ -241,9 +239,9 @@ def _dataset(raw: Any, result: ConversionResult, key: str) -> dict | None:
     where = f"dataset '{raw['name']}'"
     _unknown(raw, _DATASET, where, result)
     ds: dict[str, Any] = {"name": raw["name"], "source": raw["source"]}
-    for key in ("description", "ai_context", "primary_key", "unique_keys"):
-        if raw.get(key) is not None:
-            ds[key] = raw[key]
+    for prop in ("description", "ai_context", "primary_key", "unique_keys"):
+        if raw.get(prop) is not None:
+            ds[prop] = raw[prop]
     fields = [f for f in (_declared_field(f, where, result, key) for f in raw.get("fields") or []) if f]
     if fields:
         ds["fields"] = fields

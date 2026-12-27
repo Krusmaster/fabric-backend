@@ -18,7 +18,13 @@
 """Round trips, and the TPC-DS example from apache/ossie as a baseline."""
 
 from conftest import FIXTURES, assert_publishable, fixture_body
-from ossie_fabric_semantic_view import dump_yaml, fabric_to_ossie, load_yaml, ossie_to_fabric
+
+from ossie_fabric_semantic_view import (
+    dump_yaml,
+    fabric_to_ossie,
+    load_yaml,
+    ossie_to_fabric,
+)
 
 
 def test_fabric_to_ossie_to_fabric_gives_the_same_file():
