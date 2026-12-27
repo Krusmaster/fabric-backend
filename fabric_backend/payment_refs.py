@@ -44,7 +44,7 @@ from . import id_checks
 
 SWITCH = "KRUSGRAPH_PAYMENT_REFS"
 _ON = {"1", "true", "yes", "on"}
-VERSION = "PAYREF1-2 (27 December 2026)"     # -2, E2E1: statement and notification read once, credit notes
+VERSION = "PAYREF1-3 (27 December 2026)"     # -2, E2E1: read once, credit notes; -3, REPAMT1: a shorter view
 
 D3, D4 = "D3", "D4"
 RULE_NAMES = {D3: "structured reference", D4: "invoice number in free text (review only)"}
@@ -554,25 +554,50 @@ def _text_sql(x: str) -> str:
     return y
 
 
-def _form_sql(x: str, d) -> str:
-    digits = (f"{x} <> '' AND SUBSTRING({x}, 2, 1) <> '' AND SUBSTRING({x}, {OCR_LENGTHS[-1] + 1}, 1) = '' AND ("
-              + " + ".join(f"CASE WHEN SUBSTRING({x}, {i}, 1) <> '' AND {id_checks._at(f'SUBSTRING({x}, {i}, 1)', id_checks.DIGITS, d)} = 0 "
-                           f"THEN 1 ELSE 0 END" for i in range(1, OCR_LENGTHS[-1] + 1)) + ") = 0")
-    return f"CASE WHEN SUBSTRING({x}, 1, 2) = 'RF' THEN 'RF' WHEN {digits} THEN 'OCR' ELSE 'other' END"
+def _no_digits(x: str) -> str:
+    """x with its digits taken away: '' when it holds digits only (or nothing)."""
+    for ch in id_checks.DIGITS:
+        x = f"REPLACE({x}, '{ch}', '')"
+    return x
 
 
-def _rf_ok(x: str, d) -> str:
-    alnum = ("(" + " + ".join(f"CASE WHEN SUBSTRING({x}, {i}, 1) <> '' AND {id_checks._at(f'SUBSTRING({x}, {i}, 1)', id_checks.ALNUM, d)} = 0 "
-                              f"THEN 1 ELSE 0 END" for i in range(1, RF_MAX + 1)) + ") = 0")
-    return (f"SUBSTRING({x}, 5, 1) <> '' AND SUBSTRING({x}, {RF_MAX + 1}, 1) = '' "
-            f"AND {id_checks._all(x, 3, 4, id_checks.DIGITS, d)} AND {alnum} "
-            f"AND {id_checks._mod97(x, list(range(5, RF_MAX + 1)) + [1, 2, 3, 4], d)} = 1")
+def _form_sql(x: str) -> str:
+    return (f"CASE WHEN SUBSTRING({x}, 1, 2) = 'RF' THEN 'RF' WHEN SUBSTRING({x}, {OCR_LENGTHS[0]}, 1) <> '' "
+            f"AND SUBSTRING({x}, {OCR_LENGTHS[-1] + 1}, 1) = '' AND {_no_digits(x)} = '' THEN 'OCR' ELSE 'other' END")
 
 
-def _check_sql(x: str, form: str, d) -> str:
-    ocr = id_checks._luhn_right(x, OCR_LENGTHS, d)
-    return (f"CASE WHEN {form} = 'OCR' THEN CASE WHEN {ocr} THEN 'passed' ELSE 'failed' END "
-            f"WHEN {form} = 'RF' THEN CASE WHEN {_rf_ok(x, d)} THEN 'passed' ELSE 'failed' END ELSE 'not_checked' END")
+# REPAMT1: the check digits over one string of digits, right-aligned in a fixed width with leading zeros (zeros change
+# neither a Luhn sum nor a number mod 97). An RF is rearranged and its letters written as numbers first (ISO 7064: A is
+# 10, Z is 35), so each position has one fixed weight. The statement had one branch per length before: 155,000 characters.
+WIDTH = 2 * (RF_MAX - 4) + 2 * 2 + 2                  # an RF of 25: 21 letters, R and F, two check digits
+
+
+def _number_sql(x: str, form: str) -> str:
+    """The digits the check reads: an RF's characters from 5 on, then its first four, letters as numbers; else x."""
+    y = f"CONCAT(SUBSTRING({x}, 5, {RF_MAX - 4}), SUBSTRING({x}, 1, 4))"
+    for n, ch in enumerate(id_checks.LETTERS, 10):
+        y = f"REPLACE({y}, '{ch}', '{n}')"
+    return f"CASE WHEN {form} = 'RF' THEN {y} ELSE {x} END"
+
+
+def _aligned_sql(n: str, d) -> str:
+    """The last WIDTH characters of WIDTH zeros and n. The position of a mark after n is its length plus one, where they
+    begin (no length function: T-SQL's LEN does not count trailing spaces)."""
+    return f"SUBSTRING(CONCAT('{'0' * WIDTH}', {n}), {_pos(chr(39) + '|' + chr(39), f'CONCAT({n}, {chr(39)}|{chr(39)})', d)}, {WIDTH})"
+
+
+def _check_sql(x: str, form: str, number: str, z: str, d) -> str:
+    """CHECK_RESULT from the reference x, its form, its number (_number_sql) and that number aligned (_aligned_sql)."""
+    at = lambda i, alphabet=id_checks.DIGITS: id_checks._at(f"SUBSTRING({z}, {i}, 1)", alphabet, d)
+    n = OCR_LENGTHS[-1]                               # each position's digit is its place in the alphabet, less one
+    luhn = " + ".join(at(i, id_checks.LUHN2 if (WIDTH - i) % 2 else id_checks.DIGITS) for i in range(WIDTH - n + 1, WIDTH + 1))
+    weights = [pow(10, WIDTH - i, 97) for i in range(1, WIDTH + 1)]
+    mod97 = " + ".join(f"{w} * {at(i)}" for i, w in enumerate(weights, 1))
+    ok = (f"SUBSTRING({x}, 5, 1) <> '' AND SUBSTRING({x}, {RF_MAX + 1}, 1) = '' "
+          f"AND {id_checks._all(x, 3, 4, id_checks.DIGITS, d)} AND {_no_digits(number)} = '' "
+          f"AND ({mod97} - {sum(weights)}) % 97 = 1")
+    return (f"CASE WHEN {form} = 'OCR' THEN CASE WHEN ({luhn} - {n}) % 10 = 0 THEN 'passed' ELSE 'failed' END "
+            f"WHEN {form} = 'RF' THEN CASE WHEN {ok} THEN 'passed' ELSE 'failed' END ELSE 'not_checked' END")
 
 
 def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direction: str = "in") -> str:
@@ -588,7 +613,6 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
     sign = "> 0" if direction == "in" else "< 0"
     dec = "DECIMAL(38, 2)"
     key = (f"CONCAT(t.{q('STATEMENT_ID')}, '|', {_txt('t.' + q('ENTRY_NO'), d)}, '|', {_txt('t.' + q('TX_NO'), d)})")
-    form_r, form_i = _form_sql("r.REF", d), _form_sql("i.REF", d)
     pad = lambda x: f"CONCAT(' ', {x}, ' ')"
     return f"""WITH ntx AS (
   SELECT {q('STATEMENT_ID')} AS STATEMENT_ID, {q('ENTRY_NO')} AS ENTRY_NO, COUNT(*) AS N
@@ -621,14 +645,14 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
     AND br.{q('ENTRY_NO')} = p.ENTRY_NO AND br.{q('TX_NO')} = p.TX_NO
   WHERE br.{q('REFERENCE_KIND')} <> 'document_number' AND br.{q('REFERENCE')} IS NOT NULL
 ), refc AS (
-  SELECT x.PAYMENT_KEY, x.REF_NO, x.REF, x.FORM, {_check_sql('x.REF', 'x.FORM', d)} AS CHK
-  FROM (SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, {form_r} AS FORM FROM ref AS r) AS x
+  SELECT x.PAYMENT_KEY, x.REF_NO, x.REF, x.FORM, {_check_sql('x.REF', 'x.FORM', 'x.NUM', 'x.Z', d)} AS CHK
+  FROM (SELECT n.*, {_aligned_sql('n.NUM', d)} AS Z
+        FROM (SELECT f.*, {_number_sql('f.REF', 'f.FORM')} AS NUM
+              FROM (SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, {_form_sql('r.REF')} AS FORM FROM ref AS r) AS f) AS n) AS x
 ), inv AS (
-  SELECT i.INVOICE_SYSTEM, i.INVOICE_KEY, i.INVOICE_NUMBER, i.AMOUNT, i.CURRENCY, i.REF, {form_i} AS FORM
-  FROM (SELECT {q('INVOICE_SYSTEM')} AS INVOICE_SYSTEM, {q('INVOICE_KEY')} AS INVOICE_KEY,
-               {q('INVOICE_NUMBER')} AS INVOICE_NUMBER, CAST({q('AMOUNT')} AS {dec}) AS AMOUNT, {q('CURRENCY')} AS CURRENCY,
-               {_norm_sql(q('PAYMENT_REFERENCE'))} AS REF
-        FROM {inv_table}) AS i
+  SELECT {q('INVOICE_SYSTEM')} AS INVOICE_SYSTEM, {q('INVOICE_KEY')} AS INVOICE_KEY, {q('INVOICE_NUMBER')} AS INVOICE_NUMBER,
+         CAST({q('AMOUNT')} AS {dec}) AS AMOUNT, {q('CURRENCY')} AS CURRENCY, {_norm_sql(q('PAYMENT_REFERENCE'))} AS REF
+  FROM {inv_table}
 ), hit AS (
   SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, r.FORM, i.INVOICE_SYSTEM, i.INVOICE_KEY
   FROM refc AS r JOIN inv AS i ON i.REF = r.REF WHERE r.CHK = 'passed'
