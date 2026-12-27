@@ -75,8 +75,8 @@ TODO 8).
 - Fabric public cloud only. Customers in every Fabric region reach the same service in Sweden Central. For a tenant
   outside the EU, its names and counts are processed in Sweden in transit (`WORKLOAD-ATTESTATION.md`, "Data Residency").
 - Everything Krusgraph builds stays in the customer's workspace, in the customer's region.
-- A customer can run the same code in its own Azure subscription and region with the same script (`deploy/krusgraph.sh`,
-  `deploy/KRUSGRAPH-START.md`). Krusgraph for Fabric is not part of that self-hosted option today (`offering.py`).
+- A customer can run the same code in its own Azure subscription and region ([SELF-HOSTING.md](SELF-HOSTING.md); on
+  27 December 2026 nobody has run the steps outside the maintainer's tenant). Krusgraph for Fabric is not part of that self-hosted option today (`offering.py`).
 
 ## 4. How it signs in
 

@@ -1,6 +1,6 @@
 # Trust: what Krusgraph does, with the source for each statement
 
-The material for a public `/trust` page. Every statement below has a source in this repository (a file, a function
+For whoever checks what Krusgraph says about itself: the material behind https://krusgraph.com/trust. Every statement below has a source in this repository (a file, a function
 or a test), and says so; a statement that is Microsoft's, not ours, is marked as Microsoft's and pointed at Microsoft's
 own material. No statement here says that Krusgraph follows or resembles a standard it is not certified against. Where the repository cannot show that something is true of the
 live service, the row says that too. Written 2 November 2026 (round n76); the sources are read as they stand on that
@@ -11,7 +11,7 @@ day. The rows of *What the tools may change* were read again on 11 December 2026
 | Statement | Source |
 | --- | --- |
 | The hosted service runs in Microsoft Azure, region Sweden Central, as an Azure Container App. | `deploy/krusgraph.example.json` (`"location": "swedencentral"`), `deploy/azure_containerapp.py`, the page for IT departments `fabric_backend/page_templates/it.html` ("Hosted in Azure, Sweden Central"), checked by `tests/test_site.py` (`test_it_page_lists_the_app_permissions_the_deploy_check_requires`). |
-| The same code can be run in a customer's own Azure subscription and region with the same script. | `deploy/krusgraph.sh`, `deploy/KRUSGRAPH-START.md`, `docs/OPERATIONS.md`; `LICENSE` (MIT). |
+| The same code can be run in a customer's own Azure subscription and region. The steps are written; nobody has yet run them in a tenant other than the maintainer's (27 December 2026). | `docs/SELF-HOSTING.md`, `Dockerfile`, `docs/OPERATIONS.md`; `LICENSE` (MIT). |
 | `/check` runs in the visitor's browser; the files dropped there are not uploaded. | `fabric_backend/browser_check.py`, `fabric_backend/static/check-worker.js`, the page's content security policy; the privacy page and /it describe it; `tests/test_check.py`, `tests/test_browser.py`. |
 | Microsoft's attestations for the platform (ISO 27001, SOC 2 and the rest) cover Azure, not Krusgraph. | They are Microsoft's: Microsoft Trust Center, https://www.microsoft.com/trust-center (the address answered HTTP 200 from the session that wrote this file on 2 November 2026; its content was not read, and what it says is Microsoft's to say). Krusgraph has none of its own, see "Certifications" below. |
 

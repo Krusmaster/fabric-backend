@@ -1,8 +1,7 @@
 # From understanding to building: notebooks, the drift monitor and query suggestions
 
-Krusgraph's plan (keys and relationships with the rule behind each) has so far been turned into an API, a semantic
-model, an ontology, views and a data agent. This round adds three things a data engineer builds next, all from the
-same plan and all with a draft that creates nothing:
+For a data engineer who has a checked plan (keys and relationships, each with the rule behind it) and wants to build from
+it. This page covers three things, all from the same plan and all with a draft that creates nothing:
 
 | Tool | Gives | Creates |
 | --- | --- | --- |
@@ -12,7 +11,9 @@ same plan and all with a draft that creates nothing:
 
 Status: unit-tested. The generated notebooks also run on a local PySpark 4.0.1 against the shop seed
 (`tests/test_spark_notebooks.py`: in the sandbox with Java 21 on 26 October 2026, and in CI's `notebooks` job with
-Java 17); none of it has run in a Fabric workspace yet. The local stdio server has `answer_query_draft` (T-SQL) and
+Java 17). In Fabric, on synthetic data: the silver notebook and the drift monitor's two items were created on 28 October
+2026, and a pipeline with the silver, gold and check notebooks ran on 7 November 2026. The drift monitor has not run in
+Fabric. The local stdio server has `answer_query_draft` (T-SQL) and
 `silver_notebook_draft` too; the creating tools and the drift monitor need Fabric item ids and are hosted only.
 
 ## Silver tables (`silver_notebook_draft`, `create_silver_notebook`)

@@ -2920,7 +2920,7 @@ their columns and types, and the rows.
   federated tables and Delta Sharing tables
   ([limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-limitations)). A metric view is
   where Unity Catalog keeps measure definitions
-  ([Databricks: metric views](https://docs.databricks.com/aws/en/metric-views/)).
+  ([Databricks: metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views)).
 
 So the tables arrive, and the model somebody built on them in Snowflake or Databricks stays there.
 
@@ -4224,7 +4224,7 @@ on [How relationships are inferred](/docs/concepts/how-relationships-are-inferre
 #### A reviewed semantic model already exists
 
 - **Use instead:** the model you have. Reports, Excel and agents can read it as it is, and an ontology (preview) can be
-  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate)
+  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/how-to-generate-from-semantic-models)
   (Learn, read 24 December 2026), which says the relationship types follow the relationships defined in the model.
 - **What {{PRODUCT}} would add:** little. `compare_semantic_model` checks the model's relationships against a plan of
   the same source and lists where they differ, which is a second opinion and not a requirement.
@@ -5441,7 +5441,7 @@ row-level security role you did not pass in `roles`, and never deletes an item.
 - **A semantic view** (preview) when you want the definition as open YAML in the lakehouse:
   [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
 - **A metric layer on another platform** when the data and the BI tool live there, such as
-  [metric views in Databricks](https://docs.databricks.com/aws/en/metric-views/) or
+  [metric views in Databricks](https://docs.databricks.com/aws/en/uc-semantics/metric-views) or
   [semantic views in Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be
   exported as drafts for both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`;
   Draft only, not run against either platform) and as Apache Ossie YAML
