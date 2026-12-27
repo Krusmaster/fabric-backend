@@ -158,8 +158,11 @@ def notebook_draft(files_folder: str = "Files/sie", target_schema: str = "silver
     run = '''from pyspark.sql import types as T
 
 # Relative to the default lakehouse; binaryFile gives each file's bytes, decoded by the parser as codepage 437.
-found = spark.read.format("binaryFile").option("recursiveFileLookup", "true").load(files_folder).select("path", "content").collect()
+listed = spark.read.format("binaryFile").option("recursiveFileLookup", "true").load(files_folder)
 results, refused = [], []
+for row in listed.where(f"length > {MAX_BYTES}").select("path").collect():      # before a file's bytes are collected
+    refused.append((row["path"].rsplit("/", 1)[-1], f"the file is larger than {MAX_BYTES} bytes"))
+found = listed.where(f"length <= {MAX_BYTES}").select("path", "content").collect()
 for row in sorted(found, key=lambda r: r["path"]):
     name = row["path"].rsplit("/", 1)[-1]
     try:
