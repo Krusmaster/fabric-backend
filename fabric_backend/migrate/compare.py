@@ -23,6 +23,9 @@ DIALECTS = {
     "databricks": {"q": lambda n: "`" + n.replace("`", "``") + "`", "text": "STRING"},
     "tsql": {"q": lambda n: "[" + n.replace("]", "]]") + "]", "text": "VARCHAR(100)"},
     "sqlite": {"q": lambda n: "[" + n.replace("]", "]]") + "]", "text": "TEXT"},
+    # DBEXP1 (KRUSGRAPH_DB_EXPORT): the source's counting query for a SQL Server or PostgreSQL export
+    "sqlserver": {"q": lambda n: "[" + n.replace("]", "]]") + "]", "text": "VARCHAR(100)"},
+    "postgres": {"q": lambda n: '"' + n.replace('"', '""') + '"', "text": "TEXT"},
 }
 
 

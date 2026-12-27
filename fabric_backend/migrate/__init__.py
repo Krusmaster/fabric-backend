@@ -21,6 +21,16 @@ from . import compare, declared, metadata, plan, semantic, sqlrules
 __all__ = ["compare", "declared", "metadata", "plan", "semantic", "sqlrules", "plan_migration"]
 
 
+def _read(export, source, schema):
+    """DBEXP1: a SQL Server or PostgreSQL export (KRUSGRAPH_DB_EXPORT on) through dbexport.read; else MG1's reader."""
+    if str(source).lower() in ("snowflake", "databricks"):
+        return metadata.read(export, source, schema), None
+    from . import dbexport
+    if dbexport.on() and str(source).lower() in dbexport.ENGINES:
+        return dbexport.read(export, source, schema), dbexport
+    return metadata.read(export, source, schema), None
+
+
 def plan_migration(export, source: str, schema: str | None = None, target: str = "lakehouse", fabric_schema=None,
                    before=None, after=None, fabric_execute=None, fabric_schema_name: str | None = None,
                    keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None,
@@ -37,11 +47,11 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
     """
     from .. import evidence
     readings = fd = None
-    if semantic.on():                    # MIGSEM1: the semantic layer's keys and links (off by default)
+    if semantic.on() and str(source).lower() in metadata.SOURCES:   # MIGSEM1: the semantic layer's keys and links (off by default)
         if semantic_files is None:
             export, semantic_files = semantic.split(export)
         readings = semantic.read_all(semantic_files) if semantic_files else None
-    m = metadata.read(export, source, schema)
+    m, eng = _read(export, source, schema)
     k_in, c_in = keys, confirmed
     if readings is not None:
         fd = semantic.feed(readings, m, fabric_schema if fabric_schema is not None else plan.to_schema(m), keys, confirmed)
@@ -96,10 +106,13 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         cmp = compare.compare(before, after, sp)
         report["comparison"] = cmp
         report["report_markdown"] = compare.markdown(cmp, metadata.LABEL[m.source], report.get("fabric_checks"))
-    if declared.on():                    # MIGKEYS1: declared, then counted (KRUSGRAPH_MIGRATION_KEYS, off by default)
+    if declared.on() or eng is not None:  # MIGKEYS1: declared, then counted (KRUSGRAPH_MIGRATION_KEYS, off by default)
         report["declared_status"] = declared.status(
             m, p, report["model"], v, sp=sp, before=before, landed=fabric_schema is not None,
             not_landed=not_landed or declared.NOT_LANDED, item_kind="Warehouse" if report["prefer"] == "warehouse" else "Lakehouse")
+    if eng is not None:                  # DBEXP1: what the engine says of each constraint, and its own row estimates
+        eng.restate(report, p, m)
+        report["source_status"] = eng.source_status(m)
     if readings is not None:             # MIGSEM1: counted by the same validate_plan call, in MIGKEYS1's words
         report["semantic_layer"] = semantic.status(readings, fd, v, not_landed or declared.NOT_LANDED)
     return {"plan": p, "report": report, "spec": sp}
