@@ -1,8 +1,9 @@
 # A database outside a data platform: the metadata export (DBEXP1)
 
 Written 27 December 2026 by round DBEXP1. Behind the operator switch `KRUSGRAPH_DB_EXPORT` (off by default; off, every
-plan, answer, command and the tools listing are as before). Tested on synthetic export files only; Not yet tried live
-([LIVE-TEST.md](LIVE-TEST.md)).
+plan, answer, command and the tools listing are as before). The PostgreSQL script was run on 27 December 2026 (round
+DBRUN1) on PostgreSQL 16.16 against a synthetic schema, on a throwaway server: section 9. The SQL Server script is not run.
+No customer database and nothing in Fabric; Not yet tried live ([LIVE-TEST.md](LIVE-TEST.md)).
 
 A SQL Server or PostgreSQL database that sits in no data platform yet is often where a customer's data starts. Krusgraph
 does not connect to it. Instead the customer's database administrator reads a short, read-only SQL script, runs it in
@@ -24,8 +25,8 @@ report, `migration_tools.py`'s size limits and hosted answer). Tests: `tests/tes
    copy it from section 2. Read it: it is short on purpose.
 2. Run it in the database, as a role that may read the catalog (no read access to the tables' rows is needed for the
    catalog views it reads; see section 4 for what each engine shows a role):
-   - SQL Server: `sqlcmd -S <server> -d <database> -E -y 0 -h -1 -W -i krusgraph-export-sqlserver.sql -o krusgraph-export.json`
-   - PostgreSQL: `psql -X -q -A -t -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json`
+   - SQL Server: `sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json`
+   - PostgreSQL: `psql -X -q -A -t -v ON_ERROR_STOP=1 -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json`
 3. Read the file before you send it: it holds names, types and numbers of rows the engine estimates, nothing else.
 4. Plan it, on your machine or on the hosted server:
    - `fabric-backend migrate krusgraph-export.json --source sqlserver` (or `postgres`; `--json plan.json` writes it all),
@@ -50,10 +51,10 @@ spelling) to run when you accept that.
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
 -- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON).
 --
---   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -W -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
+--   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
 --
--- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header;
--- -W drops trailing spaces.
+-- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header
+-- (if your sqlcmd refuses the two together, leave -h -1 out). Not -W: sqlcmd does not take it together with -y.
 -- One schema only: set @only_schema below to its name (NULL exports every user schema).
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
@@ -138,22 +139,25 @@ SELECT @export AS krusgraph_export;
 ### PostgreSQL: `krusgraph-export-postgres.sql`
 
 ```sql
--- Krusgraph database export for PostgreSQL (round DBEXP1; format krusgraph-db-export, version 1)
--- Read-only. It reads information_schema.columns and the catalogs pg_namespace, pg_class (reltuples: the row
--- estimate the planner keeps), pg_constraint, pg_index, pg_attribute and pg_inherits. It reads no row of any table,
--- writes nothing, creates nothing and connects to nothing. Read it before you run it. PostgreSQL 11 or later.
+-- Krusgraph database export for PostgreSQL (rounds DBEXP1, DBRUN1; format krusgraph-db-export, version 1)
+-- Read-only, and run in a READ ONLY transaction. It reads catalogs only: pg_namespace, pg_class (reltuples: the row
+-- estimate the planner keeps), pg_attribute, pg_type, pg_constraint, pg_index and pg_inherits. It reads no row of any
+-- table, writes nothing, creates nothing and connects to nothing. Read it before you run it. PostgreSQL 12 or later
+-- (run on 16 only; see docs/DB-EXPORT.md).
 --
---   psql -X -q -A -t -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json
+--   psql -X -q -A -t -v ON_ERROR_STOP=1 -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json
 --
 -- One schema only: replace NULL in "params" below with its name in single quotes.
--- information_schema.columns lists only the columns of tables the signed-in role has some privilege on.
+-- The role needs to connect, nothing more: these catalogs show every table to every role.
+-- A tool that shows only the last statement's result: run the WITH ... SELECT without BEGIN and COMMIT.
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
-WITH params AS (
+BEGIN TRANSACTION READ ONLY;
+WITH RECURSIVE params AS (
     SELECT CAST(NULL AS text) AS only_schema
 ),
 rels AS (
-    SELECT c.oid, n.nspname AS table_schema, c.relname AS table_name, c.relkind, c.reltuples
+    SELECT c.oid, n.nspname AS table_schema, c.relname AS table_name, c.relkind
       FROM pg_catalog.pg_class c
       JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
      CROSS JOIN params
@@ -162,24 +166,60 @@ rels AS (
        AND n.nspname NOT LIKE 'pg\_toast%' AND n.nspname NOT LIKE 'pg\_temp%'
        AND (params.only_schema IS NULL OR n.nspname = params.only_schema)
 ),
+parts AS (
+    SELECT r.oid AS root, r.oid AS part, CAST('p' AS "char") AS relkind
+      FROM rels r
+     WHERE r.relkind = 'p'
+    UNION ALL
+    SELECT p.root, ch.oid, ch.relkind
+      FROM parts p
+      JOIN pg_catalog.pg_inherits ih ON ih.inhparent = p.part
+      JOIN pg_catalog.pg_class ch ON ch.oid = ih.inhrelid
+     WHERE p.relkind = 'p'
+),
+est AS (
+    SELECT c.oid, CASE WHEN c.reltuples < 0 THEN NULL
+                       WHEN c.reltuples = 0 AND CAST(current_setting('server_version_num') AS int) < 140000 THEN NULL
+                       ELSE CAST(c.reltuples AS bigint) END AS estimate
+      FROM pg_catalog.pg_class c
+     WHERE c.relkind IN ('r', 'm', 'f')
+),
 tbl AS (
     SELECT r.table_schema, r.table_name,
            CASE r.relkind WHEN 'r' THEN 'BASE TABLE' WHEN 'p' THEN 'PARTITIONED TABLE' WHEN 'v' THEN 'VIEW'
                           WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'FOREIGN TABLE' END AS table_type,
-           CASE WHEN r.relkind = 'p' THEN (SELECT CAST(SUM(GREATEST(ch.reltuples, 0)) AS bigint)
-                                             FROM pg_catalog.pg_inherits ih
-                                             JOIN pg_catalog.pg_class ch ON ch.oid = ih.inhrelid
-                                            WHERE ih.inhparent = r.oid)
-                WHEN r.relkind IN ('r', 'm') AND r.reltuples >= 0 THEN CAST(r.reltuples AS bigint)
-                ELSE NULL END AS row_count
+           CASE WHEN r.relkind = 'p' THEN (SELECT CASE WHEN bool_or(e.estimate IS NULL) THEN NULL
+                                                       ELSE CAST(COALESCE(SUM(e.estimate), 0) AS bigint) END
+                                             FROM parts p JOIN est e ON e.oid = p.part
+                                            WHERE p.root = r.oid)
+                WHEN r.relkind IN ('r', 'm') THEN (SELECT e.estimate FROM est e WHERE e.oid = r.oid)
+                ELSE NULL END AS row_count,
+           r.relkind <> 'p' AND EXISTS (SELECT 1 FROM pg_catalog.pg_inherits ih WHERE ih.inhparent = r.oid) AS has_children,
+           EXISTS (SELECT 1 FROM pg_catalog.pg_inherits ih WHERE ih.inhrelid = r.oid) AS is_child
       FROM rels r
 ),
+typed AS (
+    SELECT a.attrelid, a.attnum, a.atttypid AS typid, a.atttypmod AS typmod, a.attnotnull AS not_null
+      FROM pg_catalog.pg_attribute a
+      JOIN rels r ON r.oid = a.attrelid
+     WHERE a.attnum > 0 AND NOT a.attisdropped
+    UNION ALL
+    SELECT d.attrelid, d.attnum, ty.typbasetype, ty.typtypmod, d.not_null OR ty.typnotnull
+      FROM typed d
+      JOIN pg_catalog.pg_type ty ON ty.oid = d.typid
+     WHERE ty.typtype = 'd'
+),
 col AS (
-    SELECT c.table_schema, c.table_name, c.column_name, c.ordinal_position, c.data_type, c.udt_name,
-           c.character_maximum_length, c.numeric_precision, c.numeric_scale, c.datetime_precision,
-           c.is_nullable, c.is_generated
-      FROM information_schema.columns c
-      JOIN rels r ON r.table_schema = c.table_schema AND r.table_name = c.table_name
+    SELECT r.table_schema, r.table_name, a.attname AS column_name, CAST(a.attnum AS int) AS ordinal_position,
+           CASE WHEN tn.nspname = 'pg_catalog' THEN format_type(d.typid, d.typmod)
+                WHEN el.oid IS NOT NULL THEN el.typname || '[]' ELSE CAST(ty.typname AS text) END AS data_type,
+           NOT d.not_null AS is_nullable, a.attgenerated <> '' AS is_generated
+      FROM typed d
+      JOIN rels r ON r.oid = d.attrelid
+      JOIN pg_catalog.pg_attribute a ON a.attrelid = d.attrelid AND a.attnum = d.attnum
+      JOIN pg_catalog.pg_type ty ON ty.oid = d.typid AND ty.typtype <> 'd'
+      JOIN pg_catalog.pg_namespace tn ON tn.oid = ty.typnamespace
+      LEFT JOIN pg_catalog.pg_type el ON el.oid = ty.typelem AND ty.typlen = -1 AND ty.typcategory = 'A'
 ),
 con AS (
     SELECT r.table_schema, r.table_name, k.conname AS constraint_name,
@@ -195,7 +235,7 @@ con AS (
       LEFT JOIN pg_catalog.pg_class rc ON rc.oid = k.confrelid
       LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace
       LEFT JOIN pg_catalog.pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = u.refnum
-     WHERE k.contype IN ('p', 'u', 'f')
+     WHERE k.contype IN ('p', 'u', 'f') AND k.conparentid = 0
     UNION ALL
     SELECT r.table_schema, r.table_name, ic.relname, 'UNIQUE INDEX', a.attname, CAST(u.ord AS int),
            NULL, NULL, NULL, i.indisvalid, NULL, i.indpred IS NOT NULL, NULL
@@ -220,6 +260,7 @@ SELECT json_build_object(
     'constraints', COALESCE((SELECT json_agg(k ORDER BY k.table_schema, k.table_name, k.constraint_name,
                                              k.ordinal_position) FROM con k), CAST('[]' AS json))
 ) AS krusgraph_export;
+COMMIT;
 ```
 
 ## 3. The format
@@ -236,8 +277,8 @@ estimates.
 | `format`, `version`, `engine` | `krusgraph-db-export`, `1`, `sqlserver` or `postgres` |
 | `database`, `server_version` | the database's name; SQL Server's major version (13 = 2016 ... 17 = 2025) or PostgreSQL's `server_version_num` |
 | `server_edition` | SQL Server only: `EngineEdition` (5 Azure SQL Database, 8 Azure SQL Managed Instance) |
-| `tables` | one row per table or view: `table_schema`, `table_name`, `table_type` (BASE TABLE, VIEW; PostgreSQL also PARTITIONED TABLE, MATERIALIZED VIEW, FOREIGN TABLE), `row_count` (the engine's estimate); SQL Server also `temporal_type`, `is_memory_optimized`, `is_external`, `has_clustered_columnstore` |
-| `columns` | one row per column: `table_schema`, `table_name`, `column_name`, `ordinal_position`, `data_type`, `is_nullable`; SQL Server `max_length`, `precision`, `scale`, `is_computed`, `is_user_defined`; PostgreSQL `udt_name`, `character_maximum_length`, `numeric_precision`, `numeric_scale`, `datetime_precision`, `is_generated` |
+| `tables` | one row per table or view: `table_schema`, `table_name`, `table_type` (BASE TABLE, VIEW; PostgreSQL also PARTITIONED TABLE, MATERIALIZED VIEW, FOREIGN TABLE), `row_count` (the engine's estimate, null when not known); PostgreSQL also `has_children`, `is_child` (table inheritance, not partitions); SQL Server also `temporal_type`, `is_memory_optimized`, `is_external`, `has_clustered_columnstore` |
+| `columns` | one row per column: `table_schema`, `table_name`, `column_name`, `ordinal_position`, `data_type`, `is_nullable`; SQL Server `max_length`, `precision`, `scale`, `is_computed`, `is_user_defined`; PostgreSQL `is_generated`. PostgreSQL's `data_type` is written whole (`numeric(18,2)`, `text[]`): a domain as its base type, a user-defined type by its own name |
 | `constraints` | one row per key column: `table_schema`, `table_name`, `constraint_name`, `constraint_type` (PRIMARY KEY, UNIQUE, UNIQUE INDEX, FOREIGN KEY), `column_name`, `ordinal_position`, `ref_schema`, `ref_table`, `ref_column`, `is_enabled`, `is_validated`, `has_filter`; PostgreSQL also `is_deferrable` |
 
 The shape follows MG1's Databricks `constraints` export (one row per constraint column, the foreign key's referenced
@@ -269,10 +310,20 @@ analyzed).
 Not read: no row of any table, no value, no default, no check clause, no view or procedure definition, no permission, no
 user, no statistics histogram, no exact count. Views are listed by name and planned as "rebuild by hand".
 
+Not read either, and not listed by the plan (PostgreSQL): a unique index on an expression (`lower(code)`), an EXCLUDE
+constraint, a sequence, and a table's partitions (the partitioned table is listed once, with the sum of its partitions'
+estimates).
+
 What a role sees: SQL Server shows a role the metadata of the objects it has some permission on (metadata visibility;
-`sys.partitions` needs only membership in public). PostgreSQL's `information_schema.columns` lists only the columns of
-tables the role has a privilege on; the catalogs list every table. A table the role cannot see is not in the file, and
-the plan says what it found missing (a table with no columns, a foreign key whose target is not in the file).
+`sys.partitions` needs only membership in public), so a table the role cannot see is not in the file. PostgreSQL's
+catalogs show every table to every role: a role that may only connect got the same file, byte for byte, as the tables'
+owner (observed, section 9). That also means that the file names tables the role may not read. The script does not use
+`information_schema.columns`: that view left out, without a word, every column of a table the role had no privilege on
+and every column of a materialized view.
+
+Names that differ by case only (`orders` and `"Orders"`): the plan compares names without case, so it takes one of them
+(the lower-case one) and lists the other as a finding, with its columns and constraints left out. Two such schemas are kept
+apart; write the schema's name exactly.
 
 ## 5. Security
 
@@ -282,7 +333,7 @@ the plan says what it found missing (a table with no columns, a foreign key whos
 - The customer reviews the script before running it (it is printed in full above and by `db-export-sql`) and the file
   before sending it.
 - The scripts only read: a SET or DECLARE of their own variables and SELECTs on catalog views; no temporary table, no
-  dynamic SQL, no EXEC. The test parses each script (sqlglot) and checks that every object it names is one of the
+  dynamic SQL, no EXEC. The PostgreSQL script runs in `BEGIN TRANSACTION READ ONLY`, where PostgreSQL refuses a write. The test parses each script (sqlglot) and checks that every object it names is one of the
   catalog views listed in its header.
 - The hosted server keeps nothing after the call (MIGHOST1) and refuses an export over 2 MiB unread.
 
@@ -349,13 +400,40 @@ Where the sources disagree or are silent:
   the export cannot tell where PostgreSQL runs, so the plan names both and says so.
 - Azure SQL Database and Managed Instance have their own mirroring pages, not read in this round: for an export whose
   `server_edition` says Azure SQL, the plan offers Copy job and asks to read that page first.
-- PostgreSQL's own catalog documentation (`pg_constraint.convalidated`, `pg_class.reltuples`, `pg_index.indpred`) could
-  not be opened from this session: those column meanings are Unverified here, and the script is not run against a
-  PostgreSQL server.
+- PostgreSQL's own catalog documentation could not be opened from this session. What `convalidated`, `reltuples`,
+  `indpred` and `indisvalid` show is therefore written from what PostgreSQL 16.16 showed (section 9), not from its pages.
+- The sqlcmd page says that `-W` "Can't be used with the -y or -Y options", so the command has no `-W`. It does not say
+  whether `-h -1` and `-y 0` go together: Unverified; if your sqlcmd refuses them, leave `-h -1` out.
 
-## 9. Not done, not run
+## 9. What was run, and what was not
 
-- The scripts are not run against SQL Server or PostgreSQL in this round: parsed with sqlglot only. The FOR JSON nesting,
-  sqlcmd's output with `-y 0` and psql's output are as the pages describe, not tried.
+Run on 27 December 2026 (round DBRUN1): the PostgreSQL script above (sha256 `44fd93dc1d25...`) with psql on PostgreSQL 16.16
+(Ubuntu package), on a throwaway server on this machine, against an invented Alpha AB schema: 24 tables and views in four
+schemas (`tests/fixtures/dbexp1/postgres16.sql`). What it printed is `postgres16.json` next to it, and the tests read it.
+The plan's counting query was run on the same server, in all four schemas.
+
+| Looked at | What PostgreSQL 16.16 showed |
+|---|---|
+| `pg_constraint.convalidated` | false after `ADD CONSTRAINT ... NOT VALID`; a new row that breaks it was refused, an orphan already there stayed (the counting query counted it: 1); VALIDATE failed while an orphan was there, and after it succeeded the column was true. `NOT VALID` written inside CREATE TABLE gave true. Primary keys and UNIQUE: true |
+| `pg_class.reltuples` | -1 before ANALYZE, also with rows in the table (exported as null); the row count after ANALYZE (0 for an empty table). CREATE INDEX and REFRESH MATERIALIZED VIEW set it too. A partitioned table's own value was -1 until it was analyzed, so the script sums the partitions, at every level, and gives null when one of them is not analyzed |
+| `pg_index.indpred` | not null for the partial unique index only |
+| `pg_index.indisvalid` | false after a CREATE UNIQUE INDEX CONCURRENTLY that failed on a duplicate: not used as a key |
+| A foreign key to a partitioned table | one extra `pg_constraint` row per partition, with `conparentid` set: the script leaves those out |
+| Table inheritance | a plain SELECT of the parent returned the children's rows too (12, of which 5 its own), and the parent's primary key did not stop a child's duplicate: a finding |
+| Roles | the same file for the owner, for a role with SELECT on two tables, and for a role that may only connect |
+| Writes | none: a CREATE TABLE put into the script's transaction was refused ("cannot execute CREATE TABLE in a read-only transaction") |
+
+What was wrong before that run, and is corrected: materialized views had no columns; a role without privileges got tables
+without columns; an unanalyzed partitioned table was given as 0 rows; the extra foreign keys per partition; `sales` and
+`"Sales"` were read as one schema; `orders` next to `"Orders"` stopped the plan with an error; the counting query summed a
+`numeric(10,2)[]` column, which PostgreSQL refuses, and left out `double precision`.
+
+Not run:
+
+- The SQL Server script: not run against SQL Server, parsed with sqlglot only. The FOR JSON nesting and sqlcmd's output with
+  `-y 0` are as the pages describe, not tried.
+- The PostgreSQL script on any version but 16. It is written for 12 and later. Unverified: on 12 and 13 it reads an estimate
+  of 0 as not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
+- No customer database, no managed PostgreSQL service, no tool but psql.
 - Nothing is created in Fabric and no Fabric call is made; landing and counting are MG1's and MIGHOST1's, tried on mocks.
 - Oracle and MySQL are not covered.

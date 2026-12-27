@@ -1,9 +1,10 @@
 """DBEXP1 (27 December 2026): a SQL Server or PostgreSQL database outside a data platform, read from the metadata export
 the customer runs, behind KRUSGRAPH_DB_EXPORT (off by default).
 
-The export files are synthetic (tests/fixtures/dbexp1/, invented names for an invented Alpha AB). No SQL is run against
-any database: the two export scripts are parsed with sqlglot and checked to read catalog views only; the counting
-query the plan writes is run on empty SQLite tables of the same shape.
+The export files are synthetic (tests/fixtures/dbexp1/, invented names for an invented Alpha AB). The tests run no SQL
+against SQL Server or PostgreSQL: the two export scripts are parsed with sqlglot and checked to read catalog views only;
+the counting query the plan writes is run on empty SQLite tables of the same shape. postgres16.json is what the
+PostgreSQL script printed on PostgreSQL 16.16 for the schema in postgres16.sql (round DBRUN1, 27 December 2026).
 
 - off: plan_migration, migration_plan's source check, the CLI and the hosted listing are as before (sha256 of the
   Snowflake and Databricks answers and of the tools listing, switch off and on, in fresh processes);
@@ -34,6 +35,7 @@ from fabric_backend.migrate import plan_migration
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures" / "dbexp1"
 SQLSERVER, POSTGRES = FIX / "sqlserver.json", FIX / "postgres.json"
+RECORDED = FIX / "postgres16.json"
 
 
 @pytest.fixture
@@ -155,10 +157,14 @@ def test_the_cli_takes_an_engine_only_when_on(tmp_path):
 @pytest.mark.parametrize("engine,dialect,kinds", [("sqlserver", "tsql", ["Set", "Declare", "Declare", "Select"]),
                                                   ("postgres", "postgres", ["Select"])])
 def test_the_scripts_parse_and_read_catalog_views_only(engine, dialect, kinds):
-    """Not run against a database: parsed as the engine's SQL (sqlglot), each statement a SET, DECLARE or SELECT, every
+    """Not run here: parsed as the engine's SQL (sqlglot), each statement a SET, DECLARE or SELECT, every
     table it names one of READS (or its own CTEs), nothing that writes, and no count that reads the rows."""
     text = dbx.script(engine)
-    statements = [s for s in sqlglot.parse(text, read=dialect) if s is not None]
+    if engine == "postgres":                         # one READ ONLY transaction (sqlglot does not parse that BEGIN)
+        lines = [x for x in text.splitlines() if x and not x.startswith("--")]
+        assert (lines[0], lines[-1]) == ("BEGIN TRANSACTION READ ONLY;", "COMMIT;")
+    parsed = text.replace("BEGIN TRANSACTION READ ONLY;", "").replace("COMMIT;", "")
+    statements = [s for s in sqlglot.parse(parsed, read=dialect) if s is not None]
     assert [type(s).__name__ for s in statements] == kinds
     ctes = {c.alias for s in statements for c in s.find_all(exp.CTE)}
     named = {".".join(p for p in (t.db, t.name) if p) for s in statements for t in s.find_all(exp.Table)}
@@ -176,6 +182,23 @@ def test_the_doc_shows_each_script_as_it_is():
         assert dbx.script(engine) in doc, engine
         assert dbx.FILE_NAMES[engine] in doc
     assert "KRUSGRAPH_DB_EXPORT" in doc and "Not yet tried live" in (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
+
+
+RUN_ON_16 = "44fd93dc1d25f4e13953c41937fefb143b1e8d7d6211462326ccc641d1ed738d"
+
+
+def test_the_postgres_script_is_the_one_that_was_run():
+    """postgres16.json was printed by this exact text. Changed the script? Run it again (postgres16.sql says how), record
+    the file and put the new sha256 here, or say in docs/DB-EXPORT.md that the script is not run."""
+    assert hashlib.sha256(dbx.POSTGRES_SQL.encode("utf-8")).hexdigest() == RUN_ON_16
+    assert RUN_ON_16[:12] in (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")
+
+
+def test_the_sqlcmd_line_has_no_option_that_excludes_y():
+    """Learn's sqlcmd page: -W "Can't be used with the -y or -Y options"."""
+    for text in (dbx.SQLSERVER_SQL, (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")):
+        lines = [x for x in text.splitlines() if "sqlcmd -S" in x]
+        assert lines and all(" -y 0 " in x and " -W" not in x for x in lines)
 
 
 # ------------------------------------------------------------------ the reader --------------------------------------
@@ -392,3 +415,82 @@ def test_demo_numbers_in_the_doc(on):
     doc = (ROOT / "docs" / "DB-EXPORT.md").read_text(encoding="utf-8")
     assert r["declared_status"]["says"].split(". ")[0] + "." in doc
     assert r["plan_summary"].splitlines()[0] in doc
+
+
+# ------------------------------------------------------------------ what PostgreSQL 16 printed (DBRUN1) --------------
+
+def test_the_recorded_export_against_the_schemas_known_truth(on):
+    """postgres16.json against postgres16.sql: written by role catalog_only, which has no privilege on any table."""
+    d = _doc(RECORDED)
+    assert {s: sum(1 for t in d["tables"] if t["table_schema"] == s) for s in ("sales", "hr", "Sales", "Försäljning")} == \
+        {"sales": 20, "hr": 1, "Sales": 1, "Försäljning": 2} and len(d["tables"]) == 24            # no partition is listed
+    with_columns = {(c["table_schema"], c["table_name"]) for c in d["columns"]}
+    assert with_columns == {(t["table_schema"], t["table_name"]) for t in d["tables"]}              # materialized view too
+    m = dbx.read(RECORDED, "postgres", "sales")
+    ty = {(t.name, c.name): c.data_type for t in m.tables.values() for c in t.columns}
+    assert ty[("customers", "vat")] == "CHARACTER VARYING(20)" and ty[("customers", "credit")] == "NUMERIC(18,2)"   # domains
+    assert ty[("customers", "tags")] == "TEXT[]" and ty[("customers", "limits")] == "NUMERIC(10,2)[]"
+    assert ty[("orders", "state")] == "ORDER_STATE" and ty[("orders", "ordered_at")] == "TIMESTAMP(3) WITH TIME ZONE"
+    assert ty[("products", "price")] == "NUMERIC" and ty[("mv_sales", "amount")] == "NUMERIC"
+    assert m.computed == {"order_lines": ["amount"]}
+    rows = {t.name: t.row_count for t in m.tables.values()}
+    assert (rows["events"], rows["empty_table"], rows["payments"], rows["assets"]) == (1000, 0, 301, 5)
+    assert rows["never_analysed"] is None and rows["readings"] is None                              # 40 and 70 rows, not analysed
+    state = {c["constraint"]: c["state"] for c in m.constraints}
+    assert state["payments_order_fk"] == "NOT VALID" and state["ship_line_fk"] == "enforced"        # the second was validated
+    assert state["ux_products_ean_active"] == "filtered" and state["ux_payments_amount"] == "invalid"
+    assert "ux_products_lower" not in state                                                         # an index on an expression
+    fks = {f["name"]: f for t in m.tables.values() for f in t.foreign_keys}
+    assert set(fks) == {"events_customer_id_fkey", "notes_event_fk", "lines_order_fk", "lines_product_fk", "orders_customer_fk",
+                        "orders_ship_site_fkey", "payments_order_fk", "ship_line_fk"}               # none per partition
+    assert fks["ship_line_fk"]["columns"] == ["order_id", "line_no"]
+    assert m.table("assets").flags == ["inheritance parent"] and m.table("vehicles").flags == ["inheritance child"]
+    assert any(f.startswith("assets: other tables inherit from it") for f in m.findings)
+    assert any(f.startswith("ft_rates: a foreign table") for f in m.findings)
+    assert not any("no columns" in f or "no enforced PRIMARY KEY" in f for f in m.findings)
+
+
+def test_the_recorded_export_is_planned(on):
+    out = plan_migration(RECORDED, "postgres", "sales")
+    r, sql = out["report"], out["report"]["after_landing"]["source_sql"]
+    assert r["plan_summary"].splitlines()[0] == "18 tables, 15 with keys, 9 relationships"
+    nv = _by(r["declared_status"]["links"], source="payments", target="orders")
+    assert nv["source_state"] == "NOT VALID"
+    assert _by(r["model"]["not_applied"], object="orders.orders_ship_site_fkey -> warehouses")["why"].startswith("it references site_code")
+    assert "'sum|customers|limits'" not in sql and "'sum|products|dims'" not in sql                 # an array has no SUM
+    assert "'sum|products|weight'" in sql and "'sum|customers|credit'" in sql
+    with_quote = plan_migration(RECORDED, "postgres", "Försäljning")["report"]["after_landing"]["source_sql"]
+    assert '"Försäljning"."Orderrader"' in with_quote and '"Rad""Id"' in with_quote
+
+
+def test_names_that_differ_by_case_only_are_not_mixed(on):
+    """PostgreSQL holds "Sales" and sales, "Orders" and orders: one never gets the other's columns or keys."""
+    assert dbx.read(RECORDED, "postgres", "Sales").table("customers").primary_key == ["customer_id"]
+    assert len(dbx.read(RECORDED, "postgres", "Sales").table("customers").columns) == 2
+    m = dbx.read(RECORDED, "postgres", "sales")
+    assert len(m.table("customers").columns) == 8 and m.table("customers").primary_key == ["customer_id"]
+    assert "Orders" not in m.tables and m.tables["orders"].primary_key == ["order_id"]
+    assert any(f.startswith("Orders: its name differs from orders by case only") for f in m.findings)
+    with pytest.raises(dbx.ExportError, match="the export has Sales, sales; write the one you mean exactly"):
+        dbx.read(RECORDED, "postgres", "SALES")
+    d = _doc(RECORDED)                                    # a column by case only, and the constraints that name what is left out
+    base = {"table_schema": "hr", "table_name": "employees"}
+    d["columns"].append({**base, "column_name": "EMP_ID", "ordinal_position": 9, "data_type": "integer"})
+    d["constraints"].append({**base, "constraint_name": "u2", "constraint_type": "UNIQUE", "column_name": "EMP_ID", "ordinal_position": 1})
+    d["constraints"].append({**base, "constraint_name": "fk2", "constraint_type": "FOREIGN KEY", "column_name": "manager_id",
+                             "ordinal_position": 1, "ref_schema": "hr", "ref_table": "employees", "ref_column": "EMP_ID",
+                             "is_validated": True})
+    m = dbx.read(d, "postgres", "hr")
+    assert [c.name for c in m.table("employees").columns] == ["emp_id", "manager_id", "site_code"] and m.table("employees").uniques == []
+    assert [f["name"] for f in m.table("employees").foreign_keys] == ["employees_manager_id_fkey"]
+    assert {x["what"] for x in m.ignored} >= {"column employees.EMP_ID", "UNIQUE u2 on employees", "FOREIGN KEY fk2 on employees"}
+
+
+def test_a_foreign_key_into_a_schema_that_differs_by_case_stays_outside(on):
+    d = _doc(RECORDED)
+    d["constraints"].append({"table_schema": "Sales", "table_name": "customers", "constraint_name": "fk_x", "constraint_type": "FOREIGN KEY",
+                             "column_name": "customer_id", "ordinal_position": 1, "ref_schema": "sales", "ref_table": "customers",
+                             "ref_column": "customer_id", "is_validated": True})
+    m = dbx.read(d, "postgres", "Sales")
+    assert m.table("customers").foreign_keys == []
+    assert _by(m.constraints, constraint="fk_x")["used"] == "no: it points into schema sales, outside this plan"

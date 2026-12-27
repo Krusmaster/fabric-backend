@@ -9,49 +9,65 @@
    "table_schema": "public",
    "table_name": "customers",
    "table_type": "BASE TABLE",
-   "row_count": 800
+   "row_count": 800,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "events",
    "table_type": "PARTITIONED TABLE",
-   "row_count": 250000
+   "row_count": 250000,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "order_lines",
    "table_type": "BASE TABLE",
-   "row_count": 91000
+   "row_count": 91000,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "orders",
    "table_type": "BASE TABLE",
-   "row_count": 30000
+   "row_count": 30000,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "products",
    "table_type": "BASE TABLE",
-   "row_count": 150
+   "row_count": 150,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "tags",
    "table_type": "BASE TABLE",
-   "row_count": null
+   "row_count": null,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "v_sales",
    "table_type": "VIEW",
-   "row_count": null
+   "row_count": null,
+   "has_children": false,
+   "is_child": false
   },
   {
    "table_schema": "public",
    "table_name": "mv_daily",
    "table_type": "MATERIALIZED VIEW",
-   "row_count": 365
+   "row_count": 365,
+   "has_children": false,
+   "is_child": false
   }
  ],
  "columns": [
@@ -61,13 +77,8 @@
    "column_name": "customer_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -75,27 +86,17 @@
    "column_name": "name",
    "ordinal_position": 2,
    "data_type": "text",
-   "udt_name": "text",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "customers",
    "column_name": "country",
    "ordinal_position": 3,
-   "data_type": "character",
-   "udt_name": "bpchar",
-   "character_maximum_length": 2,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "data_type": "character(2)",
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -103,13 +104,8 @@
    "column_name": "order_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -117,13 +113,8 @@
    "column_name": "customer_id",
    "ordinal_position": 2,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -131,27 +122,17 @@
    "column_name": "ordered_at",
    "ordinal_position": 3,
    "data_type": "timestamp with time zone",
-   "udt_name": "timestamptz",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": 6,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "orders",
    "column_name": "total",
    "ordinal_position": 4,
-   "data_type": "numeric",
-   "udt_name": "numeric",
-   "character_maximum_length": null,
-   "numeric_precision": 12,
-   "numeric_scale": 2,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "data_type": "numeric(12,2)",
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -159,13 +140,8 @@
    "column_name": "meta",
    "ordinal_position": 5,
    "data_type": "jsonb",
-   "udt_name": "jsonb",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -173,13 +149,8 @@
    "column_name": "order_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -187,13 +158,8 @@
    "column_name": "line_no",
    "ordinal_position": 2,
    "data_type": "integer",
-   "udt_name": "int4",
-   "character_maximum_length": null,
-   "numeric_precision": 32,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -201,13 +167,8 @@
    "column_name": "product_code",
    "ordinal_position": 3,
    "data_type": "text",
-   "udt_name": "text",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -215,41 +176,26 @@
    "column_name": "quantity",
    "ordinal_position": 4,
    "data_type": "integer",
-   "udt_name": "int4",
-   "character_maximum_length": null,
-   "numeric_precision": 32,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "order_lines",
    "column_name": "amount",
    "ordinal_position": 5,
-   "data_type": "numeric",
-   "udt_name": "numeric",
-   "character_maximum_length": null,
-   "numeric_precision": 12,
-   "numeric_scale": 2,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "data_type": "numeric(12,2)",
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "order_lines",
    "column_name": "amount_with_vat",
    "ordinal_position": 6,
-   "data_type": "numeric",
-   "udt_name": "numeric",
-   "character_maximum_length": null,
-   "numeric_precision": 12,
-   "numeric_scale": 2,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "ALWAYS"
+   "data_type": "numeric(12,2)",
+   "is_nullable": true,
+   "is_generated": true
   },
   {
    "table_schema": "public",
@@ -257,13 +203,8 @@
    "column_name": "product_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -271,13 +212,8 @@
    "column_name": "code",
    "ordinal_position": 2,
    "data_type": "text",
-   "udt_name": "text",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -285,27 +221,17 @@
    "column_name": "price",
    "ordinal_position": 3,
    "data_type": "numeric",
-   "udt_name": "numeric",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "products",
    "column_name": "labels",
    "ordinal_position": 4,
-   "data_type": "ARRAY",
-   "udt_name": "_text",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "data_type": "text[]",
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -313,13 +239,8 @@
    "column_name": "event_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -327,13 +248,8 @@
    "column_name": "happened_at",
    "ordinal_position": 2,
    "data_type": "timestamp without time zone",
-   "udt_name": "timestamp",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": 6,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -341,13 +257,8 @@
    "column_name": "kind",
    "ordinal_position": 3,
    "data_type": "text",
-   "udt_name": "text",
-   "character_maximum_length": null,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -355,27 +266,17 @@
    "column_name": "tag_id",
    "ordinal_position": 1,
    "data_type": "integer",
-   "udt_name": "int4",
-   "character_maximum_length": null,
-   "numeric_precision": 32,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "tags",
    "column_name": "label",
    "ordinal_position": 2,
-   "data_type": "character varying",
-   "udt_name": "varchar",
-   "character_maximum_length": 40,
-   "numeric_precision": null,
-   "numeric_scale": null,
-   "datetime_precision": null,
-   "is_nullable": "NO",
-   "is_generated": "NEVER"
+   "data_type": "character varying(40)",
+   "is_nullable": false,
+   "is_generated": false
   },
   {
    "table_schema": "public",
@@ -383,27 +284,35 @@
    "column_name": "order_id",
    "ordinal_position": 1,
    "data_type": "bigint",
-   "udt_name": "int8",
-   "character_maximum_length": null,
-   "numeric_precision": 64,
-   "numeric_scale": 0,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "is_nullable": true,
+   "is_generated": false
   },
   {
    "table_schema": "public",
    "table_name": "v_sales",
    "column_name": "total",
    "ordinal_position": 2,
+   "data_type": "numeric(12,2)",
+   "is_nullable": true,
+   "is_generated": false
+  },
+  {
+   "table_schema": "public",
+   "table_name": "mv_daily",
+   "column_name": "day",
+   "ordinal_position": 1,
+   "data_type": "date",
+   "is_nullable": true,
+   "is_generated": false
+  },
+  {
+   "table_schema": "public",
+   "table_name": "mv_daily",
+   "column_name": "total",
+   "ordinal_position": 2,
    "data_type": "numeric",
-   "udt_name": "numeric",
-   "character_maximum_length": null,
-   "numeric_precision": 12,
-   "numeric_scale": 2,
-   "datetime_precision": null,
-   "is_nullable": "YES",
-   "is_generated": "NEVER"
+   "is_nullable": true,
+   "is_generated": false
   }
  ],
  "constraints": [

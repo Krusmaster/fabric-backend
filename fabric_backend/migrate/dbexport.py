@@ -24,8 +24,9 @@ The file must hold only what the script writes: a field, a row kind or a top-lev
 refused, not read, so a file with row values added by hand is not taken. An export over the migration tools' limit
 (migration_tools.MAX_EXPORT_BYTES) is refused unread.
 
-Tested on synthetic export files written for the tests (tests/fixtures/dbexp1/); the scripts are checked by parsing them
-(sqlglot), never run against a database in this round.
+Tested on synthetic export files (tests/fixtures/dbexp1/). Round DBRUN1 (27 December 2026) ran the PostgreSQL script on
+PostgreSQL 16.16 against a synthetic schema (postgres16.sql) and recorded what it printed (postgres16.json). The SQL
+Server script is parsed (sqlglot), not run against a database.
 """
 from __future__ import annotations
 
@@ -68,10 +69,10 @@ SQLSERVER_SQL = """-- Krusgraph database export for SQL Server (round DBEXP1; fo
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
 -- (no temporary table) and connects to nothing. Read it before you run it. SQL Server 2016 or later (FOR JSON).
 --
---   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -W -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
+--   sqlcmd -S <server> -d <database> -E -y 0 -h -1 -i krusgraph-export-sqlserver.sql -o krusgraph-export.json
 --
--- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header;
--- -W drops trailing spaces.
+-- -y 0 keeps the JSON whole (sqlcmd cuts long text at 256 characters by default); -h -1 prints no column header
+-- (if your sqlcmd refuses the two together, leave -h -1 out). Not -W: sqlcmd does not take it together with -y.
 -- One schema only: set @only_schema below to its name (NULL exports every user schema).
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
@@ -153,22 +154,25 @@ SELECT
 SELECT @export AS krusgraph_export;
 """
 
-POSTGRES_SQL = """-- Krusgraph database export for PostgreSQL (round DBEXP1; format krusgraph-db-export, version 1)
--- Read-only. It reads information_schema.columns and the catalogs pg_namespace, pg_class (reltuples: the row
--- estimate the planner keeps), pg_constraint, pg_index, pg_attribute and pg_inherits. It reads no row of any table,
--- writes nothing, creates nothing and connects to nothing. Read it before you run it. PostgreSQL 11 or later.
+POSTGRES_SQL = """-- Krusgraph database export for PostgreSQL (rounds DBEXP1, DBRUN1; format krusgraph-db-export, version 1)
+-- Read-only, and run in a READ ONLY transaction. It reads catalogs only: pg_namespace, pg_class (reltuples: the row
+-- estimate the planner keeps), pg_attribute, pg_type, pg_constraint, pg_index and pg_inherits. It reads no row of any
+-- table, writes nothing, creates nothing and connects to nothing. Read it before you run it. PostgreSQL 12 or later
+-- (run on 16 only; see docs/DB-EXPORT.md).
 --
---   psql -X -q -A -t -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json
+--   psql -X -q -A -t -v ON_ERROR_STOP=1 -d <database> -f krusgraph-export-postgres.sql -o krusgraph-export.json
 --
 -- One schema only: replace NULL in "params" below with its name in single quotes.
--- information_schema.columns lists only the columns of tables the signed-in role has some privilege on.
+-- The role needs to connect, nothing more: these catalogs show every table to every role.
+-- A tool that shows only the last statement's result: run the WITH ... SELECT without BEGIN and COMMIT.
 -- Exact row counts are left out on purpose: they read every row. Krusgraph's plan gives a separate counting query
 -- (after_landing.source_sql) to run when you accept that.
-WITH params AS (
+BEGIN TRANSACTION READ ONLY;
+WITH RECURSIVE params AS (
     SELECT CAST(NULL AS text) AS only_schema
 ),
 rels AS (
-    SELECT c.oid, n.nspname AS table_schema, c.relname AS table_name, c.relkind, c.reltuples
+    SELECT c.oid, n.nspname AS table_schema, c.relname AS table_name, c.relkind
       FROM pg_catalog.pg_class c
       JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
      CROSS JOIN params
@@ -177,24 +181,60 @@ rels AS (
        AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp%'
        AND (params.only_schema IS NULL OR n.nspname = params.only_schema)
 ),
+parts AS (
+    SELECT r.oid AS root, r.oid AS part, CAST('p' AS "char") AS relkind
+      FROM rels r
+     WHERE r.relkind = 'p'
+    UNION ALL
+    SELECT p.root, ch.oid, ch.relkind
+      FROM parts p
+      JOIN pg_catalog.pg_inherits ih ON ih.inhparent = p.part
+      JOIN pg_catalog.pg_class ch ON ch.oid = ih.inhrelid
+     WHERE p.relkind = 'p'
+),
+est AS (
+    SELECT c.oid, CASE WHEN c.reltuples < 0 THEN NULL
+                       WHEN c.reltuples = 0 AND CAST(current_setting('server_version_num') AS int) < 140000 THEN NULL
+                       ELSE CAST(c.reltuples AS bigint) END AS estimate
+      FROM pg_catalog.pg_class c
+     WHERE c.relkind IN ('r', 'm', 'f')
+),
 tbl AS (
     SELECT r.table_schema, r.table_name,
            CASE r.relkind WHEN 'r' THEN 'BASE TABLE' WHEN 'p' THEN 'PARTITIONED TABLE' WHEN 'v' THEN 'VIEW'
                           WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'FOREIGN TABLE' END AS table_type,
-           CASE WHEN r.relkind = 'p' THEN (SELECT CAST(SUM(GREATEST(ch.reltuples, 0)) AS bigint)
-                                             FROM pg_catalog.pg_inherits ih
-                                             JOIN pg_catalog.pg_class ch ON ch.oid = ih.inhrelid
-                                            WHERE ih.inhparent = r.oid)
-                WHEN r.relkind IN ('r', 'm') AND r.reltuples >= 0 THEN CAST(r.reltuples AS bigint)
-                ELSE NULL END AS row_count
+           CASE WHEN r.relkind = 'p' THEN (SELECT CASE WHEN bool_or(e.estimate IS NULL) THEN NULL
+                                                       ELSE CAST(COALESCE(SUM(e.estimate), 0) AS bigint) END
+                                             FROM parts p JOIN est e ON e.oid = p.part
+                                            WHERE p.root = r.oid)
+                WHEN r.relkind IN ('r', 'm') THEN (SELECT e.estimate FROM est e WHERE e.oid = r.oid)
+                ELSE NULL END AS row_count,
+           r.relkind <> 'p' AND EXISTS (SELECT 1 FROM pg_catalog.pg_inherits ih WHERE ih.inhparent = r.oid) AS has_children,
+           EXISTS (SELECT 1 FROM pg_catalog.pg_inherits ih WHERE ih.inhrelid = r.oid) AS is_child
       FROM rels r
 ),
+typed AS (
+    SELECT a.attrelid, a.attnum, a.atttypid AS typid, a.atttypmod AS typmod, a.attnotnull AS not_null
+      FROM pg_catalog.pg_attribute a
+      JOIN rels r ON r.oid = a.attrelid
+     WHERE a.attnum > 0 AND NOT a.attisdropped
+    UNION ALL
+    SELECT d.attrelid, d.attnum, ty.typbasetype, ty.typtypmod, d.not_null OR ty.typnotnull
+      FROM typed d
+      JOIN pg_catalog.pg_type ty ON ty.oid = d.typid
+     WHERE ty.typtype = 'd'
+),
 col AS (
-    SELECT c.table_schema, c.table_name, c.column_name, c.ordinal_position, c.data_type, c.udt_name,
-           c.character_maximum_length, c.numeric_precision, c.numeric_scale, c.datetime_precision,
-           c.is_nullable, c.is_generated
-      FROM information_schema.columns c
-      JOIN rels r ON r.table_schema = c.table_schema AND r.table_name = c.table_name
+    SELECT r.table_schema, r.table_name, a.attname AS column_name, CAST(a.attnum AS int) AS ordinal_position,
+           CASE WHEN tn.nspname = 'pg_catalog' THEN format_type(d.typid, d.typmod)
+                WHEN el.oid IS NOT NULL THEN el.typname || '[]' ELSE CAST(ty.typname AS text) END AS data_type,
+           NOT d.not_null AS is_nullable, a.attgenerated <> '' AS is_generated
+      FROM typed d
+      JOIN rels r ON r.oid = d.attrelid
+      JOIN pg_catalog.pg_attribute a ON a.attrelid = d.attrelid AND a.attnum = d.attnum
+      JOIN pg_catalog.pg_type ty ON ty.oid = d.typid AND ty.typtype <> 'd'
+      JOIN pg_catalog.pg_namespace tn ON tn.oid = ty.typnamespace
+      LEFT JOIN pg_catalog.pg_type el ON el.oid = ty.typelem AND ty.typlen = -1 AND ty.typcategory = 'A'
 ),
 con AS (
     SELECT r.table_schema, r.table_name, k.conname AS constraint_name,
@@ -210,7 +250,7 @@ con AS (
       LEFT JOIN pg_catalog.pg_class rc ON rc.oid = k.confrelid
       LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace
       LEFT JOIN pg_catalog.pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = u.refnum
-     WHERE k.contype IN ('p', 'u', 'f')
+     WHERE k.contype IN ('p', 'u', 'f') AND k.conparentid = 0
     UNION ALL
     SELECT r.table_schema, r.table_name, ic.relname, 'UNIQUE INDEX', a.attname, CAST(u.ord AS int),
            NULL, NULL, NULL, i.indisvalid, NULL, i.indpred IS NOT NULL, NULL
@@ -235,6 +275,7 @@ SELECT json_build_object(
     'constraints', COALESCE((SELECT json_agg(k ORDER BY k.table_schema, k.table_name, k.constraint_name,
                                              k.ordinal_position) FROM con k), CAST('[]' AS json))
 ) AS krusgraph_export;
+COMMIT;
 """
 
 SCRIPTS = {"sqlserver": SQLSERVER_SQL, "postgres": POSTGRES_SQL}
@@ -243,8 +284,8 @@ FILE_NAMES = {"sqlserver": "krusgraph-export-sqlserver.sql", "postgres": "krusgr
 READS = {
     "sqlserver": ("sys.schemas", "sys.objects", "sys.tables", "sys.columns", "sys.types", "sys.indexes", "sys.index_columns",
                   "sys.key_constraints", "sys.foreign_keys", "sys.foreign_key_columns", "sys.partitions"),
-    "postgres": ("information_schema.columns", "pg_catalog.pg_namespace", "pg_catalog.pg_class", "pg_catalog.pg_constraint",
-                 "pg_catalog.pg_index", "pg_catalog.pg_attribute", "pg_catalog.pg_inherits"),
+    "postgres": ("pg_catalog.pg_namespace", "pg_catalog.pg_class", "pg_catalog.pg_attribute", "pg_catalog.pg_type",
+                 "pg_catalog.pg_constraint", "pg_catalog.pg_index", "pg_catalog.pg_inherits"),
 }
 
 
@@ -273,10 +314,8 @@ FIELDS = {
                         "ref_schema", "ref_table", "ref_column", "is_enabled", "is_validated", "has_filter"),
     },
     "postgres": {
-        "tables": ("table_schema", "table_name", "table_type", "row_count"),
-        "columns": ("table_schema", "table_name", "column_name", "ordinal_position", "data_type", "udt_name",
-                    "character_maximum_length", "numeric_precision", "numeric_scale", "datetime_precision", "is_nullable",
-                    "is_generated"),
+        "tables": ("table_schema", "table_name", "table_type", "row_count", "has_children", "is_child"),
+        "columns": ("table_schema", "table_name", "column_name", "ordinal_position", "data_type", "is_nullable", "is_generated"),
         "constraints": ("table_schema", "table_name", "constraint_name", "constraint_type", "column_name", "ordinal_position",
                         "ref_schema", "ref_table", "ref_column", "is_enabled", "is_validated", "has_filter", "is_deferrable"),
     },
@@ -433,17 +472,49 @@ def _type_sqlserver(r: dict) -> str:
 
 
 def _type_postgres(r: dict) -> str:
-    t = str(r["data_type"]).lower()
-    if t in ("user-defined", "array"):
-        u = str(r.get("udt_name") or t)
-        return (u[1:] + "[]") if t == "array" and u.startswith("_") else u
-    n = _int(r.get("character_maximum_length"), "character_maximum_length")
-    if t in ("character varying", "character") and n is not None:
-        return f"{t}({n})"
-    if t == "numeric":
-        p, s = _int(r.get("numeric_precision"), "numeric_precision"), _int(r.get("numeric_scale"), "numeric_scale")
-        return f"numeric({p},{s or 0})" if p is not None else "numeric"
-    return t
+    """The type as format_type wrote it (a domain's base type, an array as text[], a user-defined type's own name)."""
+    return str(r["data_type"])
+
+
+def _by_case(names) -> dict[str, str]:
+    """{name left out: name kept} for names that differ by case only. The plan compares names without case, so it takes
+    one of them: the lower-case spelling when there is one (PostgreSQL's own for an unquoted name), else the first."""
+    groups: dict = {}
+    for n in sorted(set(names)):
+        groups.setdefault(n.lower(), []).append(n)
+    out = {}
+    for low, g in groups.items():
+        keep = low if low in g else g[0]
+        out.update({n: keep for n in g if n != keep})
+    return out
+
+
+def _one_spelling(m: "ExportModel", tables: list, columns: list, cons: list) -> tuple[list, list, list]:
+    """The rows without the tables and columns that _by_case leaves out, and without the constraints that name one: read
+    together, one table would get the other's keys. Each is a finding."""
+    lost = _by_case(r["table_name"] for r in tables)
+    for n, keep in lost.items():
+        m.findings.append(f"{n}: its name differs from {keep} by case only, and the plan compares names without case: {n}, its "
+                          "columns and its constraints are left out. Plan it by hand")
+        m.ignored.append({"what": f"table {n}", "why": f"its name differs from {keep} by case only"})
+    columns = [r for r in columns if r["table_name"] not in lost]
+    per: dict = {}
+    for r in columns:
+        per.setdefault(r["table_name"], []).append(str(r["column_name"]))
+    gone = {(t, c): k for t, cs in per.items() for c, k in _by_case(cs).items()}
+    for (t, c), keep in gone.items():
+        m.findings.append(f"{t}.{c}: its name differs from {keep} by case only, and the plan compares names without case: the "
+                          "column and the constraints on it are left out. Plan it by hand")
+        m.ignored.append({"what": f"column {t}.{c}", "why": f"its name differs from {keep} by case only"})
+    whole = lambda r: (r["table_name"], r.get("constraint_name"), r.get("constraint_type"))
+    here = lambda r: r.get("ref_schema") in (None, "", m.schema)
+    hit = {whole(r) for r in cons if (r["table_name"], r["column_name"]) in gone
+           or (here(r) and (r.get("ref_table") in lost or (r.get("ref_table"), r.get("ref_column")) in gone))}
+    for t, n, k in sorted((x for x in hit if x[0] not in lost), key=str):
+        m.ignored.append({"what": f"{k} {n} on {t}", "why": "it names a table or column left out for its name (by case only)"})
+    return ([r for r in tables if r["table_name"] not in lost],
+            [r for r in columns if (r["table_name"], r["column_name"]) not in gone],
+            [r for r in cons if r["table_name"] not in lost and whole(r) not in hit])
 
 
 def read(export, engine: str, schema: str | None = None) -> ExportModel:
@@ -477,16 +548,19 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
         schema = schemas[0]
     if schema.lower() not in {s.lower() for s in schemas}:
         raise ExportError(f"schema {schema!r} is not in the export (it has {', '.join(schemas)})")
-    schema = next(s for s in schemas if s.lower() == schema.lower())
-    same = lambda r: str(r.get("table_schema") or "").lower() == schema.lower()
+    if schema not in schemas:                    # as written first: "Sales" and sales can both exist
+        near = [s for s in schemas if s.lower() == schema.lower()]
+        if len(near) > 1:
+            raise ExportError(f"schema {schema!r}: the export has {', '.join(near)}; write the one you mean exactly")
+        schema = near[0]
+    same = lambda r: str(r.get("table_schema") or "") == schema
     m = ExportModel(source=engine, schema=schema, files=["tables", "columns", "constraints"], database=doc.get("database"),
                     server_version=_int(doc.get("server_version"), "server_version"),
                     server_edition=_int(doc.get("server_edition"), "server_edition"))
 
+    m.other_schemas = sum(1 for r in tables if not same(r))
+    tables, columns, cons = _one_spelling(m, *([r for r in rows if same(r)] for rows in (tables, columns, cons)))
     for i, r in enumerate(tables, 1):
-        if not same(r):
-            m.other_schemas += 1
-            continue
         raw = str(r.get("table_type") or "BASE TABLE").upper()
         if raw not in TABLE_TYPES:
             raise ExportError(f"tables row {i}: table_type {raw!r}; the script writes {', '.join(TABLE_TYPES)}")
@@ -500,11 +574,19 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
                           ("clustered columnstore", "has_clustered_columnstore")):
             if _bool(r.get(col), f"tables row {i}: {col}"):
                 t.flags.append(flag)
+        if _bool(r.get("has_children"), f"tables row {i}: has_children"):
+            t.flags.append("inheritance parent")
+            m.findings.append(f"{t.name}: other tables inherit from it. A plain SELECT of it, the counting query's too, returns their rows as "
+                              "well, but its keys and its estimated rows cover its own rows only (ONLY in the FROM reads those)")
+        if raw == "FOREIGN TABLE":
+            m.findings.append(f"{t.name}: a foreign table. The counting query reads it through its foreign server; take its lines out if "
+                              "that server or your user mapping is not there, or the whole query fails")
+        if _bool(r.get("is_child"), f"tables row {i}: is_child"):
+            t.flags.append("inheritance child")
         m.tables[t.name] = t
 
     typer = _type_sqlserver if engine == "sqlserver" else _type_postgres
-    for i, r in enumerate(sorted((r for r in columns if same(r)),
-                                 key=lambda r: (str(r["table_name"]), _int(r.get("ordinal_position"), "ordinal_position") or 0)), 1):
+    for i, r in enumerate(sorted(columns, key=lambda r: (str(r["table_name"]), _int(r.get("ordinal_position"), "ordinal_position") or 0)), 1):
         _name(r["column_name"], f"columns row {i}: column_name")
         _name(r["data_type"], f"columns row {i}: data_type")
         t = m.table(r["table_name"])
@@ -512,14 +594,15 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
             m.ignored.append({"what": f"column {r['table_name']}.{r['column_name']}", "why": "its table is not in tables"})
             continue
         t.columns.append(md.SrcColumn(r["column_name"], typer(r).upper(), _bool(r.get("is_nullable"), f"columns row {i}: is_nullable")))
-        gen = r.get("is_computed") if engine == "sqlserver" else (str(r.get("is_generated") or "").upper() == "ALWAYS")
+        gen = r.get("is_computed") if engine == "sqlserver" else r.get("is_generated")
         if _bool(gen, f"columns row {i}: computed"):
             m.computed.setdefault(t.name, []).append(r["column_name"])
     for t in m.tables.values():
-        if not t.columns and t.kind != "materialized view":
-            m.findings.append(f"{t.name}: no columns in the export (the signed-in role may not see them)")
+        if not t.columns:
+            m.findings.append(f"{t.name}: no columns in the export (" + ("the signed-in role may not see them)" if engine == "sqlserver" else
+                              "it has none, or the file is incomplete: the script shows them to every role)"))
 
-    _constraints(m, [r for r in cons if same(r)])
+    _constraints(m, cons)
     return m
 
 
@@ -612,9 +695,11 @@ def _constraints(m: ExportModel, rows: list[dict]) -> None:
             continue
         if ctype == "FOREIGN KEY":
             entry.update({"ref_table": g["ref_table"], "ref_columns": [rc for _, _, rc in sorted(g["cols"])]})
-            if g["ref_schema"] and str(g["ref_schema"]).lower() != m.schema.lower():
-                entry["used"] = f"no: it points into schema {g['ref_schema']}, outside this plan"
             m.constraints.append(entry)
+            if g["ref_schema"] and g["ref_schema"] != m.schema:
+                entry["used"] = f"no: it points into schema {g['ref_schema']}, outside this plan"
+                m.ignored.append({"what": f"foreign key {name} on {table}", "why": f"it points into schema {g['ref_schema']}, outside this plan"})
+                continue
             md._add_fk(m, table, name, g["ref_table"], g["ref_schema"], sorted(g["cols"]))
             continue
         if st["enforced"] is False:          # a filtered or disabled unique index is not a key of the whole table
@@ -698,7 +783,7 @@ DOCS_OWN = {
                          "long JSON string across multiple rows' (the script assigns it to one nvarchar(max) variable)"},
     "sqlcmd": {"url": f"{L}/sql/tools/sqlcmd/sqlcmd-utility", "page_date": "2026-10-10 (updated 2026-10-20)", "read": READ_ON,
                "says": "-y sets SQLCMDMAXVARTYPEWIDTH, default 256 characters for nvarchar(max) ('-y 0' with caution); -h -1 prints no "
-                       "headers; -i input file; -o output file"},
+                       "headers; -i input file; -o output file; -W 'Can't be used with the -y or -Y options'"},
 }
 
 
@@ -808,7 +893,7 @@ def column_findings(m: ExportModel, t: md.SrcTable) -> list[dict]:
         else:
             if c.name.lower() in computed:
                 why = "a generated column: the mirroring pages do not say how it is carried (not stated); its expression is not in the export"
-            elif b in _POSTGRES_NO_COLUMN or b.endswith("RANGE"):
+            elif b in _POSTGRES_NO_COLUMN or b.endswith("RANGE") or b.startswith("INTERVAL"):
                 why = f"{b.lower()}: mirroring does not replicate this type"
             elif b == "NUMERIC" and (_scale(c.data_type) is None and "," not in c.data_type):
                 why = "numeric without a declared precision: a value over precision 38 appears as NULL in the mirrored database"

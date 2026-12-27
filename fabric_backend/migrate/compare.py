@@ -42,11 +42,14 @@ def spec(p, source_model=None) -> dict:
         for t in source_model.tables.values():
             for c in t.columns:
                 types[(t.name.lower(), c.name.lower())] = c.data_type
+    # DBRUN1: PostgreSQL's spelling: numeric(10,2)[] has no SUM (the query fails), double precision has one
+    pg = getattr(source_model, "source", None) == "postgres"
+    num = (lambda t: "[" not in t and (_is_num(t) or t.lower() == "double precision")) if pg else _is_num
     tables = {}
     for t in p.schema:
         key = [c.lower() for c in p.keys.get(t.name, ([], ""))[0]]
         amounts = [c.name.lower() for c in t.columns if c.name in t.column_names and c.name.lower() not in key
-                   and (t.name.lower(), c.name.lower()) not in linked and _is_num(types.get((t.name.lower(), c.name.lower()), c.data_type))]
+                   and (t.name.lower(), c.name.lower()) not in linked and num(types.get((t.name.lower(), c.name.lower()), c.data_type))]
         tables[t.name.lower()] = {"key": key, "amounts": amounts}
     links = [{"source": r.source.lower(), "cols": [c.lower() for c in r.source_cols], "target": r.target.lower(),
               "target_cols": [c.lower() for c in r.target_cols]} for r in p.relationships]
