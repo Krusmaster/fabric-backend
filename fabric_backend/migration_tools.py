@@ -14,6 +14,9 @@ the local tool's; this module only checks what the call gives and shapes the ans
                        same counts on the landed tables in Fabric, read with the signed-in user's own token over the
                        read route validate_plan uses, and the differences. Only counts and sums leave either side.
 
+    migration_plan(report={...}) (round MIGREP1) the migration report instead of the plan (migrate/report.py): the JSON
+                       file and the Markdown next to it, with migration_compare's and verify_build's answers if given.
+
 Equal counts do not prove equal values: a row can change and another change back. Both answers say so.
 
 What is never done: no connection to Snowflake or Databricks; nothing is written in Fabric; nothing is kept after the
@@ -29,6 +32,8 @@ _ON = ("1", "true", "yes", "on")
 TOOLS = ("migration_plan", "migration_compare")
 MAX_EXPORT_BYTES = 2 * 1024 * 1024        # the export's files together, as UTF-8
 MAX_BEFORE_BYTES = 512 * 1024             # the before-result: one metric,value row per count
+MAX_REPORT_BYTES = 512 * 1024             # MIGREP1: the report argument (date, decisions, compare and build answers)
+REPORT_KEYS = ("date", "decisions", "compare", "build")
 SOURCES = ("snowflake", "databricks")
 NOT_PROVEN = ("counts and totals, not values: equal numbers do not prove that every value is equal (a row can change "
               "and another change back)")
@@ -128,14 +133,52 @@ def summary_views(views: list[dict]) -> list[dict]:
                                                                          for c in v["constructs"]]} for v in views]
 
 
-def plan_answer(export, source_system, source_schema=None, target: str = "lakehouse", detail: str = "summary") -> dict:
-    """migration_plan's answer: the plan of migrate.plan_migration, with the candidates and the next steps."""
+def check_report(report) -> dict:
+    """MIGREP1: migration_plan's `report` argument, {} or {date, decisions, compare, build}, checked for shape and size."""
+    if isinstance(report, str):
+        try:
+            report = json.loads(report) if report.strip() else {}
+        except ValueError:
+            raise _bad("report: give an object, {} or {\"date\": \"YYYY-MM-DD\", \"decisions\": [...], \"compare\": {...}, \"build\": {...}}") from None
+    if report is True:
+        report = {}
+    if not isinstance(report, dict):
+        raise _bad("report: give an object, {} or {\"date\": \"YYYY-MM-DD\", \"decisions\": [...], \"compare\": {...}, \"build\": {...}}")
+    if _size(report) > MAX_REPORT_BYTES:
+        raise _bad(f"report: over {MAX_REPORT_BYTES} bytes; pass migration_compare's and verify_build's answers in summary detail")
+    unknown = sorted(set(report) - set(REPORT_KEYS))
+    if unknown:
+        raise _bad(f"report: unknown field(s) {', '.join(unknown)}; the fields are {', '.join(REPORT_KEYS)}")
+    if report.get("decisions") is not None and not isinstance(report["decisions"], list):
+        raise _bad("report.decisions: a list of {item, review, reason}, the ids review_plan uses")
+    return report
+
+
+def report_answer(out: dict, export, report: dict) -> dict:
+    """MIGREP1: the migration report (migrate/report.py) instead of the plan: the JSON file and the Markdown next to it."""
+    from .migrate import report as _rep
+    try:
+        rep = _rep.build(out, export, date=report.get("date"), decided=report.get("decisions"),
+                         compare=report.get("compare"), build_answer=report.get("build"))
+    except _rep.ReportInputError as e:
+        raise _bad(str(e)) from None
+    return _rep.answer(rep)
+
+
+def plan_answer(export, source_system, source_schema=None, target: str = "lakehouse", detail: str = "summary",
+                report=None) -> dict:
+    """migration_plan's answer: the plan of migrate.plan_migration, with the candidates and the next steps. MIGREP1:
+    with `report` ({} or its fields) the answer is the migration report instead; None, the answer is as before."""
     from .evidence import pick_detail
     source_system = check_source(source_system)
     export = check_export(export)
     if str(target or "lakehouse").lower() not in ("lakehouse", "warehouse"):
         raise _bad("target: lakehouse or warehouse")
+    if report is not None:
+        report = check_report(report)
     out = _plan(export, source_system, source_schema, target=target or "lakehouse")
+    if report is not None:
+        return report_answer(out, export, report)
     r = out["report"]
     full = pick_detail(detail) == "full"
     objects = [{k: v for k, v in o.items() if k in ("object", "kind", "flags", "target", "landing", "columns", "column_findings", "sql")}

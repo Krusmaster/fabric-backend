@@ -331,14 +331,14 @@ RepoSource = Annotated[str | None, _d('Lakehouse, warehouse or SQL database whos
 RepoSchema = Annotated[str | None, _d('Schema of the source. Default "dbo" when a source is given.')]
 # MIGHOST1: migration_plan and migration_compare, with KRUSGRAPH_MIGRATION_TOOLS=1 only (docs/MIGRATE-DATABRICKS-SNOWFLAKE.md)
 MigExport = Annotated[dict, _d(
-    'The export as {file name: CSV text}: tables.csv, columns.csv and the key files (docs/MIGRATE-DATABRICKS-SNOWFLAKE.md '
-    'section 2). Up to 2 MiB.')]
+    'The export as {file name: CSV text}: tables.csv, columns.csv and the key files. Up to 2 MiB.')]
 MigSourceSystem = Annotated[Literal["snowflake", "databricks"], _d('Where the export is from.')]
 MigSourceSchema = Annotated[str | None, _d('Schema in the export. Default: the only one.')]
 MigTarget = Annotated[Literal["lakehouse", "warehouse"], _d('Fabric target. Default "lakehouse".')]
-MigDetail = Annotated[Literal["summary", "full"], _d('"full" adds the T-SQL drafts and Fabric\'s counting SQL.')]
-MigBefore = Annotated[str, _d('migration_plan\'s source_sql result from the source, CSV metric,value. Up to 512 KiB.')]
+MigDetail = Annotated[Literal["summary", "full"], _d('"full" adds T-SQL drafts and counting SQL.')]
+MigBefore = Annotated[str, _d('migration_plan\'s source_sql result, CSV metric,value. Up to 512 KiB.')]
 MigSchema = Annotated[str, _d('Schema the tables landed in. Default "dbo".')]
+MigReport = Annotated[dict | None, _d('The migration report instead: {} or {date, decisions, compare, build}.')]
 # SRC2: ingest_plan_draft, with KRUSGRAPH_INGEST_PLAN=1 only (docs/INGEST-PLAN.md)
 IngestNeed = Annotated[str, _d('The need in a sentence or a list. Example: "revenue per customer from Fortnox and HubSpot".')]
 IngestSystems = Annotated[list[str] | None, _d('Systems, by name or card id. Default: the ones the need names.')]

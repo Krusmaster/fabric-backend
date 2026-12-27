@@ -249,6 +249,16 @@ def cmd_migrate(a) -> int:
     elif bool(a.before) != bool(a.after):
         print("fabric-backend: --before and --after go together", file=sys.stderr)
         return 2
+    if getattr(a, "migration_report", None):                      # MIGREP1 (KRUSGRAPH_MIGRATION_TOOLS=1)
+        from .migrate import report as _rep
+        read = lambda f: json.loads(Path(f).read_text(encoding="utf-8")) if f else None   # noqa: E731
+        try:
+            rep = _rep.build(out, a.export, date=a.date, decided=read(a.decisions), build_answer=read(a.build))
+        except _rep.ReportInputError as e:
+            print(f"fabric-backend: {e}", file=sys.stderr)
+            return 2
+        j, m = _rep.write(rep, a.migration_report)
+        print(f"wrote {j} and {m}")
     if a.json:
         Path(a.json).write_text(json.dumps(r, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return 0
@@ -467,6 +477,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--after", help="the Fabric query's result saved as CSV (metric,value)")
     s.add_argument("--report", help="write the before/after report (Markdown) to this file")
     s.add_argument("--json", help="write the whole plan as JSON"); s.set_defaults(fn=cmd_migrate)
+    from .migration_tools import on as _migration_on               # MIGREP1: with KRUSGRAPH_MIGRATION_TOOLS=1 only
+    if _migration_on():
+        s.add_argument("--migration-report", help="write the migration report (JSON and Markdown) to this folder")
+        s.add_argument("--date", help="the date to put on the migration report, YYYY-MM-DD (no date otherwise)")
+        s.add_argument("--decisions", help="review_plan's decisions as JSON [{item, review, reason}] for the report")
+        s.add_argument("--build", help="a create tool's or verify_build's answer as JSON, for the report's built section")
 
     s = sub.add_parser("sap-demo", help="write synthetic SAP-shaped tables as CSV files and a notebook to load them into Fabric; "
                                         "`mirror`: as an open mirroring landing zone; `iceberg`: as Iceberg tables in a lakehouse")

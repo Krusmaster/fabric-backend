@@ -2629,13 +2629,14 @@ if _repo_hints.on():
 # listing, count and golden stays as it is). The functions exist either way, for the tests.
 @safe
 def migration_plan(export: _p.MigExport, source_system: _p.MigSourceSystem, source_schema: _p.MigSourceSchema = None,
-                   target: _p.MigTarget = "lakehouse", detail: _p.MigDetail = "summary", ctx: Context = None) -> str:
-    """Plans a Snowflake or Databricks schema's move to Fabric from its metadata export, given as text: per object the
-    target and landing, what does not carry over, view SQL by fixed rules, and the declared keys and links as
-    candidates, declared and not counted. Returns the source's counting query for migration_compare and the next
-    steps. Reads nothing in Fabric; creates nothing. Errors: {error, kind, hint}."""
+                   target: _p.MigTarget = "lakehouse", detail: _p.MigDetail = "summary", report: _p.MigReport = None,
+                   ctx: Context = None) -> str:
+    """Plans a Snowflake or Databricks schema's move to Fabric from its metadata export: per object the target and
+    landing, what does not carry over, view SQL by fixed rules, the declared keys and links as candidates (not
+    counted), the source's counting query for migration_compare. Reads nothing in Fabric; creates nothing.
+    Errors: {error, kind, hint}."""
     from . import migration_tools as _mt
-    return _bounded(_mt.plan_answer(export, source_system, source_schema, target, detail), MAX_RESULT_CHARS,
+    return _bounded(_mt.plan_answer(export, source_system, source_schema, target, detail, report), MAX_RESULT_CHARS,
                     "Export fewer tables, or use detail=\"summary\".")
 
 
@@ -2643,9 +2644,9 @@ def migration_plan(export: _p.MigExport, source_system: _p.MigSourceSystem, sour
 def migration_compare(workspace: _p.Workspace, source: _p.Source, export: _p.MigExport, source_system: _p.MigSourceSystem,
                       before: _p.MigBefore, schema: _p.MigSchema = "dbo", source_schema: _p.MigSourceSchema = None,
                       detail: _p.MigDetail = "summary", ctx: Context = None) -> str:
-    """Compares the source's counts (migration_plan's source_sql result, as CSV) with the same counts on the landed
-    tables in Fabric, read with the user's permissions: rows, distinct keys, NULLs, totals, orphans per link, and
-    validate_plan's checks. Returns the differences; counts and sums only, and equal counts do not prove equal values.
+    """Compares the source's counts (migration_plan's source_sql result) with the same counts on the landed tables
+    in Fabric, read with the user's permissions: rows, distinct keys, NULLs, totals, orphans per link, and
+    validate_plan's checks. Returns the differences; counts and sums only; equal counts do not prove equal values.
     Creates nothing. Errors: {error, kind, hint}."""
     from . import migration_tools as _mt
     source_system = _mt.check_source(source_system)
