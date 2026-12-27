@@ -17,6 +17,13 @@ violation; its best practices and the results it could not decide gave the rest.
 The first half reads the served HTML and needs no browser or network. The second half runs tests/a11y2_axe.js in
 Chromium with the pinned axe-core of tests/test_a11y1_axe.py; without node, Playwright or axe-core it is skipped (in CI
 it fails), as that test is.
+
+27 December 2026 (queue item 175): the browser half opens every page the site serves, not the four key pages only:
+every address of the served /sitemap.xml, /check with the sample drawn (with and without the guide), /mcp/connect and
+the page for an unknown address (404), each light and dark (the theme button's data-theme) at 1280 px and at 390 px,
+with registration on as production runs. A serious or critical violation on any of them fails; the four key pages keep
+the stricter rule of 25 December (nothing of any impact). tests/test_a11y1_axe.py stays as it is: it opens the sitemap at
+375 and 1280 px in the system's colour scheme only, with registration off, and fails on any violation.
 """
 from __future__ import annotations
 
@@ -25,6 +32,8 @@ import json
 import os
 import re
 import subprocess
+import urllib.parse
+import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -39,7 +48,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CSS = (ROOT / "fabric_backend" / "static" / "site.css").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "ACCESSIBILITY.md").read_text(encoding="utf-8")
 SCRIPT = (ROOT / "tests" / "a11y2_axe.js").read_text(encoding="utf-8")
-KEY_PAGES = ["/", "/check", "/start", "/mcp/connect"]                  # the four the browser half opens
+KEY_PAGES = ["/", "/check", "/start", "/mcp/connect"]                  # the four held to "nothing of any impact"
+# what the browser half opens besides the served sitemap: states a path alone cannot show, the address that exists with
+# registration only, and the page for an unknown address
+NOT_IN_SITEMAP = ["/check?example=sample", "/check?example=sample&guide=1", "/mcp/connect"]
+MISSING = ["/no-such-page-a11y2"]
 SOURCES = ["/sources/sap", "/sources/salesforce", "/sources/dynamics365", "/sources/m3"]
 STATIC = KEY_PAGES + ["/pricing", "/trust", "/use-cases", "/blog", "/docs", "/docs/concepts/worked-example", "/choose",
                       "/partners", "/partners/workspace"] + SOURCES
@@ -237,19 +250,34 @@ def test_the_script_reads_axe_from_disk_and_runs_the_wcag_2_1_aa_rules():
         assert tag in SCRIPT, tag
 
 
-def test_four_key_pages_have_no_serious_or_critical_axe_violation_light_dark_and_at_390_px(axe):
+def _served_sitemap(base: str) -> list[str]:
+    """The paths of the served /sitemap.xml, read from the server under test (its origin is the configured public URL)."""
+    with urllib.request.urlopen(base + "/sitemap.xml", timeout=30) as r:
+        body = r.read().decode("utf-8")
+    return [urllib.parse.urlsplit(loc).path or "/" for loc in re.findall(r"<loc>([^<]+)</loc>", body)]
+
+
+def test_every_served_page_has_no_serious_or_critical_axe_violation_light_dark_and_at_390_px(axe):
     if not _playwright():
         _need("node + playwright not available")
     with live_server(env=REGISTRATION | {"KRUSGRAPH_REGISTRATION_KEY": _key()}) as base:
-        out = subprocess.run(["node", str(ROOT / "tests" / "a11y2_axe.js"), base, json.dumps(KEY_PAGES), str(axe)]
-                             + ([CHROMIUM] if CHROMIUM else []), cwd=ROOT, capture_output=True, text=True, timeout=900)
+        sitemap = _served_sitemap(base)
+        pages = sitemap + [p for p in NOT_IN_SITEMAP if p not in sitemap]
+        out = subprocess.run(["node", str(ROOT / "tests" / "a11y2_axe.js"), base, json.dumps({"pages": pages, "missing": MISSING}),
+                              str(axe)] + ([CHROMIUM] if CHROMIUM else []), cwd=ROOT, capture_output=True, text=True, timeout=1500)
     assert out.returncode == 0, out.stderr[-3000:]
+    assert len(sitemap) >= 160 and len(set(sitemap)) == len(sitemap)
+    for path in ("/", "/check", "/start", "/docs", "/pricing", "/trust", "/security", "/privacy", "/accessibility", "/blog",
+                 "/use-cases", "/sources/sap", "/partners"):
+        assert path in sitemap, path
+    assert sum(p.startswith("/docs/") for p in sitemap) >= 100                      # the docs' sub-pages
     report = json.loads(out.stdout.strip().splitlines()[-1])
     assert report["axe"] == AXE_VERSION
-    assert report["errors"] == [], report["errors"]                    # /mcp/connect answers 200: registration is in effect
-    assert report["runs"] == 3 * len(KEY_PAGES)
-    assert len(report["dark"]) == len(KEY_PAGES) and set(report["dark"]) == {"rgb(31, 27, 25)"}       # the dark theme was drawn
+    assert report["errors"] == [], report["errors"][:10]       # every page answered as expected: /mcp/connect 200, MISSING 404
+    assert report["runs"] == 3 * (len(pages) + len(MISSING))
+    assert len(report["dark"]) == len(pages) + len(MISSING) and set(report["dark"]) == {"rgb(31, 27, 25)"}   # dark was drawn
     lines = [f"{v['rule']} ({v['impact']}) on {v['page']} {v['mode']}: {v['target']} {v['html'][:100]}" for v in report["violations"]]
     assert [line for v, line in zip(report["violations"], lines) if v["impact"] in ("serious", "critical")] == []
-    assert lines == []                                                 # today nothing of any impact, the two best practices included
+    # the four key pages: nothing of any impact, the two best practices included (25 December 2026)
+    assert [line for v, line in zip(report["violations"], lines) if v["page"] in KEY_PAGES] == []
     assert report["scrolling"] == [], report["scrolling"]              # no address scrolls sideways without taking focus

@@ -1042,8 +1042,12 @@ APPGAP1 PR 2 (27 December 2026, tested locally only; not tried live): the drawn 
 
 APPGAP1 PR 3 (27 December 2026, tested locally only; not tried live): Decide's answers brought into view in the chat column, and the view's tabs sticky below 1100 px, in Chromium at 1280, 1440 and 390 px against test doubles (`tests/test_appgap1_sample_map.py`). Nothing is called in Fabric. Not confirmed on krusgraph.com behind the sign-in or on a real phone (iOS Safari's sticky headers were not tried).
 
+APPGAP2 PR 1 (27 December 2026, tested locally only; not yet tried live): the studio view's skeleton while the map's first state is read, and the Source and Lineage stages' words for someone who has only /app, with `KRUSGRAPH_STUDIO_VIEW` and `KRUSGRAPH_STUDIO_SPLIT` on, in Chromium at 1280, 1440 and 390 px against test doubles and the sample shop (`tests/test_appgap2_map.py`). Nothing is called in Fabric and nothing new is read. Not confirmed on krusgraph.com behind the sign-in, where the first read is slower than on localhost; both switches are off in production.
+
 COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabric data agent that the example "How many order items are there per customer?" (order_items -> orders -> customers, no addresses join) is Valid on the SQL analytics endpoint after create_data_agent writes it.
 
 LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads more kinds of internal links on the site as the test client renders it and in docs/. Nothing calls Fabric, so nothing is to be run there. Not checked: links in blocks shown only with an operator switch other than `KRUSGRAPH_CLIENT_REGISTRATION` (for example the link to /welcome on /start), and the pages behind the sign-in (/app).
+
+A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): axe-core over every served page in Chromium against a local server (`tests/test_a11y2_axe.py`). Nothing is called in Fabric. Not run against krusgraph.com itself, and not with a screen reader.
 
 TESTGAP1 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/errors.py` and `fabric_backend/confirm_writes.py` on invented exceptions and dry-run shapes (`tests/test_testgap1_error_kinds.py`, `tests/test_testgap1_confirm_gates.py`). Not run in Fabric: that Fabric and the SQL analytics endpoint return these exact messages; no tool, answer or switch changes.
