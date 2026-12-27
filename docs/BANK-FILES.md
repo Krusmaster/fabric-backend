@@ -201,14 +201,19 @@ an `ENTITY`, before ElementTree reads a byte of it; it decodes the file as UTF-8
 Bank files need neither. No external entity, no DTD, no entity
 expansion; a file over 50 MB is refused too. Refused files are listed with the reason and add no rows.
 
-## 7. What PAYREF1 will connect (not built here)
+## 7. What PAYREF1 connects
 
-- **D3, reference to invoice:** `BANK_REFERENCE.REFERENCE` with `CHECK_RESULT = passed` against the invoice's OCR, KID
-  or RF reference in the ERP (`VBRK`, Business Central's sales invoice header, Fortnox), within one company, with B3's
-  several payments for one reference summed against the invoice amount, per currency.
-- **D4, payment order to statement:** `BANK_TRANSACTION.END_TO_END_ID` of a pain.001 order against the camt.053 or
-  camt.054 entry on the same account, never with B1's placeholder.
-- Both are proposals counted on the rows, as every link in Krusgraph; a person accepts them.
+Round PAYREF1 builds the link from a payment to an invoice, behind `KRUSGRAPH_PAYMENT_REFS`
+([PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md)):
+
+- **D3, reference to invoice:** `BANK_REFERENCE.REFERENCE` against the invoice's OCR or RF reference (Peppol's
+  PaymentID, Fortnox's OCR), only when its check digit holds (RF references are checked there, mod 97). B3's several
+  payments for one reference are summed against the invoice amount, per currency.
+- **D4, invoice number in free text:** the invoice number in `REMITTANCE_TEXT`, with the same amount and currency; for
+  review only.
+- Not built yet: the pain.001 order to the statement entry it became (`END_TO_END_ID` on the same account, never with
+  B1's placeholder).
+- Each link is a proposal counted on the rows, as every link in Krusgraph; a person accepts it.
 
 ## 8. Open questions
 

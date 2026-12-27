@@ -1,0 +1,38 @@
+{
+  "card": "gleif_lei",
+  "card_path": "sources/registers/gleif_lei.json",
+  "system": "GLEIF LEI records (Level 1)",
+  "aliases": ["gleif", "gleif lei", "lei records", "lei register", "gleif level 1"],
+  "category": "register",
+  "written": "2026-12-27, round REG1",
+  "pack": null,
+  "register": "gleif_lei",
+  "objects": [
+    {"id": "lei_records", "what": "one row per LEI: legal name, legal address country, entity status and registration status (a reference, never a system of the customer's)", "covers": ["customer"], "key": ["LEI"], "fact": "gl_header"}
+  ],
+  "routes": [
+    {"route": "file_export", "rule": "I8", "status": "listed", "what": "Download the Golden Copy LEI file (CSV) from GLEIF yourself, put it in a lakehouse's Files and load it as a table. Krusgraph downloads nothing and calls no register", "fact": "gl_golden_copy"}
+  ],
+  "credentials": [
+    {"what": "none: the Golden Copy is downloaded without an account", "who": "the customer", "where": "nowhere: no secret is made", "fact": "gl_golden_copy"}
+  ],
+  "limits": [
+    {"what": "the file holds every LEI (millions of rows); the register's status is as of the file you loaded, so load it again as often as you need", "fact": "gl_golden_copy"},
+    {"what": "the data is under CC0; GLEIF's LEI Data Terms of Use apply as well and were not read in full", "fact": "gl_licence"}
+  ],
+  "traps": [
+    {"what": "a check digit that holds says an LEI is well formed, not that it is in the register; only the file you loaded can say that", "fact": "gl_header"},
+    {"what": "Registration.RegistrationStatus (ISSUED, LAPSED, RETIRED, ANNULLED, DUPLICATE and others) is about the LEI; Entity.EntityStatus (ACTIVE, INACTIVE) is about the entity: a LAPSED LEI can belong to an ACTIVE entity", "fact": "gl_status"},
+    {"what": "read the CSV by its column names, not their position: GLEIF has inserted columns between existing ones", "fact": "gl_breaking"}
+  ],
+  "questions": [
+    {"ask": "Which Golden Copy file did you load (its date and time)? The register's status is as of that file.", "always": true}
+  ],
+  "facts": {
+    "gl_header": {"says": "the Golden Copy LEI CSV has 338 columns, among them LEI, Entity.LegalName, Entity.LegalAddress.Country, Entity.EntityStatus, Entity.RegistrationAuthority.RegistrationAuthorityEntityID and Registration.RegistrationStatus (the header row of the file of 27 December 2026, 08:00, in GLEIF's bucket on the AWS Open Data Registry; only the header row was read)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
+    "gl_golden_copy": {"says": "GLEIF publishes the Golden Copy (CSV, JSON, XML) free of charge, three times a day (the AWS Open Data Registry's entry for the LEI data, managed by GLEIF)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
+    "gl_licence": {"says": "the LEI data is under CC0 (the AWS Open Data Registry's entry); GLEIF's LEI Data Terms of Use say the same in a search engine's summary, and their full text was not read", "url": "https://www.gleif.org/en/meta/lei-data-terms-of-use", "read": "search_summary", "unverified": true},
+    "gl_status": {"says": "the values of the registration status and the entity status, from a third party's open-source reader of GLEIF's files (OpenSanctions, MIT) and search engine summaries; GLEIF's own format documentation was not reachable", "url": "https://www.gleif.org/en/about-lei/common-data-file-format/lei-cdf-format", "read": "general", "unverified": true},
+    "gl_breaking": {"says": "GLEIF's note on changes in the Golden Copy exports warns that inserted columns break readers that go by position (a search engine's summary)", "url": "https://www.gleif.org/content/4_lei-data/1_access-and-use-lei-data/6_supporting-documents/GC-Export-Breaking-Changes-Documentation.html", "read": "search_summary", "unverified": true}
+  }
+}

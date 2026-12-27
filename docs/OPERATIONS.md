@@ -914,6 +914,41 @@ each line says where one lives.
    itself. The certificate is the managed one `--bind-domain` ordered from Azure Container Apps; whether Azure has
    renewed it is what the Certifikat row of `--doctor` shows. Both dates are the two rows after the server there.
 
+## 10. Self-hosting switches (round SELFHOST1, 27 December 2026; not yet tried live)
+
+Three settings let the same image run in a customer's own Azure tenant, with the customer's own Entra app. All are off
+by default; off, every answer, the tool listing, the metadata and the routes are as before. The guide for a customer is
+[SELF-HOSTING.md](SELF-HOSTING.md); this section is only what each switch does (`fabric_backend/self_host.py`).
+
+- `KRUSGRAPH_TENANT_MODE=single` with `KRUSGRAPH_TENANT_ID=<tenant id>`: the protected resource metadata names
+  `https://login.microsoftonline.com/<tenant id>/v2.0` as the authorization server instead of `/organizations`; a token
+  from any other tenant is refused on `/mcp`, `/mcp/read`, `/mcp/connect`, `/app` and `/workload/v1`; the admin consent
+  link and the sign-in of `/mcp/connect` and `/app` use the same tenant. The app registration is then for one
+  organisation (`AzureADMyOrg`) with access token version 2. Why the tenant's own endpoint: Microsoft Learn's error
+  reference lists AADSTS50194 for an app that is not multitenant on the `/common` endpoint and asks for a
+  tenant-specific endpoint ([error codes](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes));
+  it does not name `/organizations`, and this has not been tried with Krusgraph. Learn's page on national clouds gives
+  the same rule for single-tenant apps: the tenant id in place of `common`
+  ([national clouds](https://learn.microsoft.com/en-us/entra/identity-platform/authentication-national-cloud)).
+- `KRUSGRAPH_SELF_HOSTED=1`: the server answers only `/mcp`, `/mcp/read`, `/healthz`, `/health`, the protected
+  resource metadata and `/workload/v1/*` (with client registration on, also `/mcp/connect`, its metadata and `/oauth/*`);
+  every other path is a plain 404. The editor's own host (`KRUSGRAPH_WORKLOAD_HOST`) is served as before.
+- The start check: with any of the three set, the server logs one line `{"krusgraph":"server","event":"modes",...}`
+  and refuses to start when the settings contradict each other: single without a tenant id, a tenant id without
+  single, a second tenant in `ENTRA_ALLOWED_TENANTS` or `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS`, Marketplace, the trial or
+  the signup in single-tenant mode; and, self-hosted, Marketplace, the trial, the signup, e-mail, the paid-plan check,
+  invoiced organisations, `KRUSGRAPH_TENANT_ACCESS=table`, the founder's webhook, the demo capacity, `/app`'s tenant
+  list, or client registration without `KRUSGRAPH_REGISTRATION_CLIENT_DOMAINS`.
+- The sign-in must be complete (round SELFHOST5): in single-tenant or self-hosted mode the server also refuses to start
+  while `MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID` or the client secret (`ENTRA_CLIENT_SECRET` or
+  `ENTRA_CLIENT_SECRET_KEYVAULT_URI`) is missing or blank, and names the missing ones, never a value. In these modes it
+  therefore never answers with the service principal in `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID` and
+  `FABRIC_CLIENT_SECRET`. No setting turns this off. A server with both modes off, and `fabric-backend-server --stdio`,
+  start as before.
+
+The deployment script takes two keys in `deploy/krusgraph.json`: `"tenant_mode": "single"` (sets the first two settings
+from `tenant_id`, and `--check` then expects an app for one organisation) and `"self_hosted": true`.
+
 ## Invoiced organisations
 
 Round INV1 (22 December 2026). Besides Microsoft Marketplace, the publisher can invoice an organisation itself and open
@@ -1071,8 +1106,11 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_INGEST_PLAN` | `0` | SRC2: registers `ingest_plan_draft`, a draft that reads nothing and creates nothing ([INGEST-PLAN.md](INGEST-PLAN.md)) |
 | `KRUSGRAPH_CARD_MASTERS` | `0` | XSRC1: the match across systems also reads the customer masters the source cards name (Fortnox, HubSpot, Finance and Supply Chain), and Business Central's sales headers and lines as order facts and document headers ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) |
 | `KRUSGRAPH_CONCEPT_MASTERS` | `0` | XL1: the match across systems also counts products (GTIN with its GS1 check digit) and suppliers by the customer's rules; an accepted match builds `gold.xref_<concept>`, `gold.dim_<concept>` and a shared `Product` or `Supplier` in the ontology ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) |
+| `KRUSGRAPH_SOURCE_CARDS2` | `0` | CARD2: seven more source cards (SuperOffice, Pipedrive, Visma.net, Spiris, Visma Business, Shopify, NetSuite) for the ingest plan, with their customer and product masters for the match across systems and their personal-data columns ([SOURCE-CARDS-2.md](SOURCE-CARDS-2.md)) |
 | `KRUSGRAPH_ID_CHECKS` | `0` | IDCHK1: rule M1 checks the check digit of Swedish and Norwegian organisation numbers and VAT ids, LEI, IBAN and GLN; a value whose check fails never matches and is a finding; LEI and IBAN become identifiers, and an IBAN is only "same bank account" for review ([ID-CHECKS.md](ID-CHECKS.md)) |
+| `KRUSGRAPH_FORTNOX_PAYMENTS` | `0` | FNX2: the Fortnox source card also lists suppliers, supplier invoices, invoice payments and supplier invoice payments with their keys, three links and the invoices' OCR as a payment reference; with `KRUSGRAPH_CONCEPT_MASTERS` on, Fortnox `suppliers` is a supplier master; nothing calls Fortnox's API ([NORDIC-PACK.md](NORDIC-PACK.md), "Fortnox") |
 | `KRUSGRAPH_CAS_GENESISWORLD` | `0` | SYSDOC1: the CAS genesisWorld source card is read by `ingest_plan_draft` (no fixed object list, no customer master; mirroring or Copy job only when the customer says the database is SQL Server) ([systems/CAS-GENESISWORLD.md](systems/CAS-GENESISWORLD.md)) |
+| `KRUSGRAPH_REGISTERS` | `0` | REG1: a register file the customer loads (GLEIF LEI records and relationship records, Enhetsregisteret) is a reference for the match across systems: it confirms an LEI or organisation number on an existing M1 candidate with its status, shows a number it does not have (or a retired or annulled LEI) as a finding, and gives the group tree by LEI parent; it never links two systems, and Krusgraph calls no register ([REGISTERS.md](REGISTERS.md)) |
 | `KRUSGRAPH_REPO_HINTS` | `0` | SCAN2: keys and links a team's dbt or TMDL files declare, as candidates: `repo_hints` on `plan_backend` and `validate_plan`, and `analyze_repo` on the local server ([REPO-HINTS.md](REPO-HINTS.md)) |
 | `KRUSGRAPH_SWEEP` | `0` | SW4, SWV1: registers `cost_sweep` (read-only) and shows the Clean up view in `/app` ([COST-SWEEP.md](COST-SWEEP.md)) |
 | `KRUSGRAPH_SWEEP_APPLY` | `0` | SW5: registers `sweep_apply`, which switches a schedule off after a dry run and a yes per item, and adds that step to the Clean up view; separate from `KRUSGRAPH_SWEEP` ([COST-SWEEP.md](COST-SWEEP.md)) |
@@ -1085,6 +1123,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_BANK_FILES` | `0` | BANK1: the source cards `bank_iso20022` (camt.053, camt.054, pain.001) and `bgmax` in the ingest plan, the pack `bank_files` over the six flattened bank tables (keys, links, the counterparty's name and IBAN as personal data, P1 and P7) and a notebook draft that flattens the files in the customer's Fabric; nothing is created ([BANK-FILES.md](BANK-FILES.md)) |
 | `KRUSGRAPH_SERVICE_DESKS` | `0` | SVC1: Zendesk and ServiceNow source cards in the ingest plan, the Zendesk pack, Zendesk `organizations` as a customer master with `external_id` as rule M0, and (with `KRUSGRAPH_CROSS_PRODUCTS`) Zendesk tickets as cases in Customer 360; ServiceNow is a card only ([SERVICE-DESKS.md](SERVICE-DESKS.md)) |
 | `KRUSGRAPH_PEPPOL` | `0` | PEPPOL1: the source card `peppol_bis3` (Peppol BIS Billing 3.0 invoices and credit notes as UBL XML files in OneLake, or Dataflow Gen2's XML connector) in the ingest plan with a notebook draft that flattens them, the pack `peppol_bis3` over six tables, the buyers as a customer master and, with `KRUSGRAPH_CONCEPT_MASTERS`, the sellers as a supplier master and the items as a product master; an EndpointID is an M1 identifier only under schemeID 0007, 0192 or 0088 with its check digit holding. Nothing is sent or received ([PEPPOL.md](PEPPOL.md)) |
+| `KRUSGRAPH_PAYMENT_REFS` | `0` | PAYREF1: bank payments matched to invoices by their references: D3 (an OCR or RF reference whose check digit holds equals the invoice's payment reference; a candidate counted on the rows) and D4 (the invoice number in the free text with the same amount and currency; review only), findings PR1-PR7, and in an ingest plan with a bank card a draft of the gold views `gold.payment_invoice` and `gold.payment_invoice_match` (T-SQL and Spark SQL); nothing is created ([PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md)) |
 | `KRUSGRAPH_MIGRATION_TOOLS` | `0` | MIGHOST1: registers `migration_plan` and `migration_compare` on the hosted server: a Snowflake or Databricks metadata export planned for Fabric (dry run) and its before-counts compared with the landed tables ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4a) |
 | `KRUSGRAPH_MIGRATION_KEYS` | `0` | MIGKEYS1: `plan_migration`, `migration_plan` and `migration_compare` add `declared_status` per declared key and link (holds, duplicates, nulls, orphans or not counted), from validate_plan's count; only what holds is offered ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4b) |
 | `KRUSGRAPH_MIGRATION_SEMANTIC` | `0` | MIGSEM1: a semantic-layer file in the migration export (an Ossie document, a Snowflake semantic view or a Databricks metric view, `.yaml` or `.yml`) is read: its keys and relationships become candidates with their own rule, counted by the same validate_plan call (holds, duplicates, nulls, orphans or not counted), and its measures and dimensions are listed as text under `semantic_layer` ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4d) |
@@ -1182,3 +1221,13 @@ All of these are off while `KRUSGRAPH_DEMO_CAPACITY_ID` is unset ([DEMO-CAPACITY
 | Variable | Default | Meaning |
 |---|---|---|
 | `KRUSGRAPH_SERVER_KEY` | unset (a fixed built-in string) | the key of the hashes that name who owns an operation and of the signed download links, a secret: a secret app setting, never a plain value |
+
+### Self-hosting
+
+Round SELFHOST1 (section 10). Off by default; not yet tried live.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_TENANT_MODE` | unset (`multi`) | SELFHOST1: `single` signs in through one tenant only, `KRUSGRAPH_TENANT_ID`; tokens from any other tenant are refused (section 10) |
+| `KRUSGRAPH_TENANT_ID` | unset | SELFHOST1: the customer's tenant id (a GUID), required with `KRUSGRAPH_TENANT_MODE=single` and refused without it |
+| `KRUSGRAPH_SELF_HOSTED` | `0` | SELFHOST1: only `/mcp`, `/mcp/read`, `/healthz`, `/health`, the metadata and `/workload/v1/*` are served; Krusgraph's own services stop the start (section 10) |
