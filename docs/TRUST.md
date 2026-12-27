@@ -11,7 +11,7 @@ day. The rows of *What the tools may change* were read again on 11 December 2026
 | Statement | Source |
 | --- | --- |
 | The hosted service runs in Microsoft Azure, region Sweden Central, as an Azure Container App. | `deploy/krusgraph.example.json` (`"location": "swedencentral"`), `deploy/azure_containerapp.py`, the page for IT departments `fabric_backend/page_templates/it.html` ("Hosted in Azure, Sweden Central"), checked by `tests/test_site.py` (`test_it_page_lists_the_app_permissions_the_deploy_check_requires`). |
-| The same code can be run in a customer's own Azure subscription and region. The steps are written; nobody has yet run them in a tenant other than the maintainer's (27 December 2026). | `docs/SELF-HOSTING.md`, `Dockerfile`, `docs/OPERATIONS.md`; `LICENSE` (MIT). |
+| The same code can be run in a customer's own Azure subscription and region. The steps are written; nobody has yet run them in a tenant other than the maintainer's (27 December 2026). | `docs/SELF-HOSTING.md`, `Dockerfile`, `docs/OPERATIONS.md`; `LICENSE` (Business Source License 1.1; own-organisation use in `docs/LICENSING.md`). |
 | `/check` runs in the visitor's browser; the files dropped there are not uploaded. | `fabric_backend/browser_check.py`, `fabric_backend/static/check-worker.js`, the page's content security policy; the privacy page and /it describe it; `tests/test_check.py`, `tests/test_browser.py`. |
 | Microsoft's attestations for the platform (ISO 27001, SOC 2 and the rest) cover Azure, not Krusgraph. | They are Microsoft's: Microsoft Trust Center, https://www.microsoft.com/trust-center (the address answered HTTP 200 from the session that wrote this file on 2 November 2026; its content was not read, and what it says is Microsoft's to say). Krusgraph has none of its own, see "Certifications" below. |
 
@@ -74,7 +74,7 @@ day. The rows of *What the tools may change* were read again on 11 December 2026
 
 | Statement | Source |
 | --- | --- |
-| The whole thing is open source under the MIT licence: engine, MCP server, website and deployment. | `LICENSE`, `pyproject.toml`, `README.md`. |
+| The whole thing is public on GitHub: engine, MCP server, website and deployment. New versions are source-available under the Business Source License 1.1; versions published up to and including commit `1046e2e723ca726dfd7c2c0571dcfcdb72d3db31` (24 December 2026) stay under the MIT licence. | `LICENSE`, `NOTICE`, `docs/LICENSING.md`, `pyproject.toml`, `README.md`. |
 | Third-party licences are listed per package. | `THIRD_PARTY_NOTICES.md`. |
 | Rules for people and agents who change the repository, including that no customer data and no unbacked claim goes in. | `CONTRIBUTING.md`, enforced in part by `tests/test_site.py` and `tests/test_architecture.py`. |
 
@@ -112,7 +112,7 @@ certification").
 ## What this page does not say
 
 - Nothing about any Microsoft certification as if it were Krusgraph's.
-- No "partner", "certified" or "endorsed by Microsoft" (`CONTRIBUTING.md`). Krusgraph is an independent open-source
+- No "partner", "certified" or "endorsed by Microsoft" (`CONTRIBUTING.md`). Krusgraph is an independent
   project of Kruse Consulting AB and is not affiliated with Microsoft.
 - No uptime figure, no response time, no customer count: none exists in the repository (`docs/MISSING-EVIDENCE.md`).
 - No statement about the live configuration that `deploy/krusgraph.json` holds and the repository does not: log

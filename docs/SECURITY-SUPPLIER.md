@@ -88,7 +88,7 @@ customers can be covered, and then they ask Krusgraph the questions in this pack
 | --- | --- | --- |
 | **Krusgraph for Fabric** (the workload, the item *Krusgraph* inside Microsoft Fabric), `https://workload.krusgraph.com` | A hosted engine called while a person has the item open; it reads metadata and counts and creates Fabric items the person chooses after a dry run | Kruse Consulting AB, on Microsoft Azure (Sweden Central) |
 | **Krusgraph for Claude** (the hosted MCP server), `https://krusgraph.com/mcp` | A hosted service the person's own AI client calls with the person's delegated sign-in | Kruse Consulting AB, on Microsoft Azure (Sweden Central) |
-| **Self-hosted** (the open-source code, MIT) | Software the customer deploys in its own Azure subscription with `deploy/krusgraph.sh` | The customer. Kruse Consulting AB runs nothing; it is the author of open-source software |
+| **Self-hosted** (the public source code; licence in `LICENSE`, plain words in `docs/LICENSING.md`) | Software the customer deploys in its own Azure subscription with `deploy/krusgraph.sh` | The customer. Kruse Consulting AB runs nothing; it is the author of the software |
 
 The workload and the hosted MCP server share one engine and one hosted service (`docs/TRUST-PACK.md` §1). What
 Krusgraph builds (notebooks, views, pipeline, semantic model, report, API, ontology, data agent) are ordinary Fabric
@@ -117,7 +117,7 @@ Each line names the file or page that shows it.
 | Revoke | The customer's Entra admin removes consent or deletes the app; Kruse Consulting AB removes the tenant from its allow-list and the engine stops answering at once | `docs/TRUST-PACK.md` §8, `docs/WORKLOAD-PUBLISH.md` ("Withdrawing a pilot") |
 | Tenant allow-list | The workload engine answers only listed tenants | `fabric_backend/entra.py` |
 | Hosting region | Microsoft Azure, Sweden Central (EU) | `deploy/krusgraph.example.json`, `deploy/azure_containerapp.py` |
-| Open source | All code public under MIT; the customer can read it and run it itself | `LICENSE`, `deploy/KRUSGRAPH-START.md` |
+| Source code | All code public on GitHub. New versions are source-available under the Business Source License 1.1 (BSL); versions published up to and including commit `1046e2e723ca726dfd7c2c0571dcfcdb72d3db31` (24 December 2026) stay under the MIT licence. The customer can read and audit it and run it itself for its own organisation's internal purposes | `LICENSE`, `NOTICE`, `docs/LICENSING.md`, `deploy/KRUSGRAPH-START.md` |
 | Dry run before writes | Every creating action is a dry run first, and nothing is created until the person goes ahead; no tool deletes anything in Fabric | `docs/TRUST.md` ("What the tools may change"), `docs/TRUST-PACK.md` §4 |
 | Token validation | Signature, expiry, audience, issuer, scope and tenant checked before anything runs; tested | `docs/SECURITY.md`, `tests/test_security.py`, `tests/test_entra.py` |
 | Encryption in transit | HTTPS only, HSTS, TLS 1.2 minimum on storage | `deploy/azure_containerapp.py` |

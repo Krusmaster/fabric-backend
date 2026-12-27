@@ -5,8 +5,9 @@ stands at commit `7c2a2b3` (main). Every statement names the file that shows it.
 something, the row says **To confirm by the founder**. Nothing here claims a certification, an audit, compliance with a
 standard, or a partnership with or endorsement by Microsoft, Anthropic or anyone else.
 
-Krusgraph is published by Kruse Consulting AB, Sweden. It is open source under the MIT licence (`LICENSE`). It is run
-by one person (`SECURITY.md`).
+Krusgraph is published by Kruse Consulting AB, Sweden. Its code is public and source-available under the Business Source License 1.1 (`LICENSE`);
+versions published up to and including commit `1046e2e723ca726dfd7c2c0571dcfcdb72d3db31` (24 December 2026) stay
+under the MIT licence (`NOTICE`, `docs/LICENSING.md`). It is run by one person (`SECURITY.md`).
 
 Updated in round n212 (11 November 2026): a Standards table at the end of section 9, the same as on `/trust`, and the
 lines that still said no tool deletes anything (the data product page's Delete from Fabric came in round n198).
