@@ -122,9 +122,11 @@ def test_entitlements_keep_no_value_host_or_login_of_an_unreadable_store(monkeyp
 # ------------------------------------------------------------------ R8: generated TypeScript --------------------------
 
 def _plan_with(column: str, table: str = "orders", schema: str = "dbo"):
-    rows = [(schema, table, "order_id", "int", 1), (schema, table, column, "nvarchar", 2),
+    rows = [(schema, table, "order_id", "int", 1), (schema, table, "note", "nvarchar", 2),
             (schema, table, "order_date", "date", 3), (schema, table, "amount", "decimal", 4)]
-    return plan(Schema.from_information_schema(rows, schema=schema), {table: ["order_id"]})
+    s = Schema.from_information_schema(rows, schema=schema)
+    next(c for c in s[table].columns if c.name == "note").name = column     # set by hand: a reader leaves out a name with
+    return plan(s, {table: ["order_id"]})                                   # a line break (HARDEN1), a writer still escapes it
 
 
 EVIL = "x' + alert(1) + '\n// */ {<b>}"
