@@ -2847,6 +2847,8 @@ def _create_backend_from_plan(p, item, headers, workspace, name, writable, table
            "skipped_relationships": env.get("skipped_relationships", [])}
     if kept:
         out["names_kept_from_api"] = kept
+    if env.get("renamed_fields"):                            # FINDFIX2: which column got which field
+        out["renamed_fields"] = env["renamed_fields"]
     if result.get("status") == "Succeeded":
         out["card"] = connection_card(out_ws, result["id"], name)
     elif result.get("status") == "Failed" and result.get("http"):          # Fabric refused the create/update: say why
