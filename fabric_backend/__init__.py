@@ -27,10 +27,25 @@ def plan_from(spark=None, execute=None, schema: str = "dbo", database: str | Non
         raise ValueError("a rules file is counted over execute=; give execute= with rules_file=")
     s = Schema.from_spark(spark, schema, database) if spark is not None else Schema.from_sql(execute, schema)
     p = plan(s, keys, confirmed, declared=execute)              # SR2: the SAP Data Dictionary tables, when they have landed
+    if not len(s):
+        p.nothing_read = _nothing_read(spark, schema, database)        # NBDOC1: an empty plan says what to try (Plan.summary)
     if rules_file is not None:
         from . import declared_rules
         declared_rules.apply(p, execute, rules_file)
     return p
+
+
+def _nothing_read(spark, schema: str, database: str | None) -> str:
+    """NBDOC1: what an empty plan says, instead of only "0 tables". Spark also names the schemas it can see."""
+    out = f"no tables were found in {database or schema!r}: check the schema's name (schema=\"...\")"
+    if spark is None:
+        return out + ", and that this sign-in may read its tables"
+    try:
+        seen = sorted({str(r[0]).split(".")[-1].strip("`") for r in spark.sql("SHOW SCHEMAS").collect()})
+    except Exception:  # noqa: BLE001 - the hint is an extra; the plan stands without it
+        seen = []
+    return (out + ", and that the lakehouse is attached to the notebook as its default lakehouse"
+            + (f". Spark sees these schemas: {', '.join(seen[:20])}" + (" and more" if len(seen) > 20 else "") if seen else ""))
 
 
 def create(workspace: str, source: str, name: str, *, spark=None, execute=None, schema: str = "dbo",
@@ -46,6 +61,8 @@ def create(workspace: str, source: str, name: str, *, spark=None, execute=None, 
     "card"}. dry_run=True stops before deploying.
     """
     p = plan_from(spark, execute, schema, database, keys, confirmed)
+    if not len(p.schema):                # NBDOC1: an API of no tables is of no use, and would empty one that has this name
+        raise ValueError("nothing to create: " + p.nothing_read)
     check_tables(p.schema, tables)
     headers = _headers(token_provider)
     item = find_item_by_name(workspace, source, headers)

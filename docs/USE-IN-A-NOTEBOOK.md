@@ -30,7 +30,8 @@ The package needs Python 3.12 or later. The notebook decides which Python you ha
 Sources: [runtimes](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime),
 [Python notebooks](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook). To run
 one notebook on Runtime 2.0 without changing the workspace, create an environment with that runtime and attach it to the
-notebook ([Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime-2-0)).
+notebook ([Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime-2-0)). If you change the runtime of the
+whole workspace instead, check its other notebooks first: they change too.
 
 Then attach your lakehouse to the notebook as its default lakehouse.
 
@@ -413,7 +414,7 @@ there ([Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/noteboo
 | `git clone … did not run successfully` | `[deploy]` stands after the address, or Git cannot reach GitHub | Write `"fabric-backend[deploy] @ …"`, as in step 2 |
 | The installation cannot reach github.com | The workspace limits outbound access | Upload the small wheel (step 2) |
 | `cannot import name 'in_notebook'` | A version from before this page | Choose a later commit, and restart Python |
-| `0 tables, 0 with keys, 0 relationships` | The tables are in another schema, or no lakehouse is attached | Give `schema=`; attach the lakehouse |
+| `0 tables, 0 with keys, 0 relationships`, or `nothing to create` | The tables are in another schema, or no lakehouse is attached | Read the next line: it names the schema that was read, and in a PySpark notebook the schemas Spark can see. Give `schema=`, or attach the lakehouse |
 | `[SCHEMA_NOT_FOUND]` | No schema with that name in the attached lakehouse | Check the name in the explorer |
 | `PlanInputError: keys: column … is not in table …` | A misspelled name in `keys` or `confirmed` | Correct the name in the message |
 | `object has no attribute 'get'`, or `Attribute 'get' is not supported` | `validate` was given a function that returns plain rows | Use `in_notebook.spark_sql(spark)` or `in_notebook.tsql(connection)` |

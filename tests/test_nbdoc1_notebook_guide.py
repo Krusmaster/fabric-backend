@@ -175,6 +175,29 @@ def test_a_schema_given_alone_is_read_and_a_database_may_have_parts():
     assert "other.shop.`orders`" in spark.catalog.columns
 
 
+def test_an_empty_plan_says_what_to_try_and_create_stops_before_fabric(monkeypatch):
+    catalog = types.SimpleNamespace(currentDatabase=lambda: "dbo", listTables=lambda _db: [])
+    spark = types.SimpleNamespace(catalog=catalog, sql=lambda _q: types.SimpleNamespace(collect=lambda: [("dbo",), ("lh.shop",)]))
+    said = fb.plan_from(spark=spark).summary()
+    assert said.startswith("0 tables, 0 with keys, 0 relationships\nno tables were found in 'dbo'")
+    assert "Spark sees these schemas: dbo, shop" in said
+    over_sql = fb.plan_from(execute=in_notebook.tsql(guide.SqlEndpoint()), schema="nope").summary()
+    assert "no tables were found in 'nope'" in over_sql and "Spark" not in over_sql
+    assert "no tables were found" not in fb.plan_from(execute=in_notebook.tsql(guide.SqlEndpoint()), schema="shop").summary()
+    fabric = guide.FakeFabric().install(monkeypatch)
+    for dry_run in (True, False):
+        with pytest.raises(ValueError, match="nothing to create: no tables were found in 'dbo'"):
+            fb.create("<workspace id>", "my_lakehouse", "shop_api", spark=spark, dry_run=dry_run)
+    assert not fabric.calls
+
+
+def test_the_readme_example_shows_the_dry_run_before_the_create():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    example = next(c for c in re.findall(r"```python\n(.*?)```", readme, re.S) if "%pip install" in c)
+    creates = re.findall(r"fb\.create\(([^)]*)\)", example)
+    assert creates == ["**what, dry_run=True", "**what"]
+
+
 @pytest.fixture(params=["", "1"], ids=["registration-off", "registration-on"])
 def site(request, monkeypatch):
     monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")

@@ -224,6 +224,8 @@ class Plan:
 
     def summary(self) -> str:
         lines = [f"{len(self.schema)} tables, {len(self.keys)} with keys, {len(self.relationships)} relationships"]
+        if getattr(self, "nothing_read", None):                        # NBDOC1: set by plan_from when it found no tables
+            lines.append(self.nothing_read)
         if self.counted and (self.counted.get("candidates") or self.counted.get("queries")):   # nothing to count: no line
             c = self.counted
             lines.append(f"R5 counted {c['candidates']} code or role column(s) in the rows: {c['queries']} counting query(ies)"
