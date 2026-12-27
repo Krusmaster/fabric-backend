@@ -327,4 +327,22 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
   html:has(.studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
 }
 
-.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden] { display: none }
+/* APPGAP2 (d10): the map's skeleton while its first state is read: grey blocks in the view's own tokens where the
+   drawing, the counts and the stages will stand; they pulse gently only when motion is welcome */
+.studio-skel { display: grid; gap: 14px; margin: 0 0 14px }
+.studio-skel-b { border-radius: var(--studio-radius); background: var(--studio-card); border: 1px solid var(--studio-border) }
+.studio-skel-graph { height: 150px }
+.studio-skel-counted { height: 64px }
+.studio-skel-stages { display: grid; gap: 14px }
+.studio-skel-stage { height: 92px }
+.kg-split .studio:not(.as-list) .studio-skel-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px }
+@media (min-width: 1500px) {
+  .kg-split .studio:not(.as-list) .studio-skel-stages { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-skel-b { animation: studio-skel-pulse 1.4s ease-in-out infinite alternate }
+  @keyframes studio-skel-pulse { from { opacity: 1 } to { opacity: .45 } }
+}
+@media (forced-colors: active) { .studio-skel-b { border: 1px solid CanvasText } }
+
+.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden], .studio-skel[hidden] { display: none }
