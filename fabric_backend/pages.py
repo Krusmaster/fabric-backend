@@ -407,7 +407,8 @@ def consent_link(client_id: str | None = None) -> str:
     from urllib.parse import quote
     v = _vars()
     cid = v["CLIENT_ID"] if client_id is None else quote(client_id, safe="")
-    return ("https://login.microsoftonline.com/organizations/adminconsent?client_id=" + cid
+    from .self_host import authority_tenant                # SELFHOST1: organizations, or the one tenant
+    return (f"https://login.microsoftonline.com/{authority_tenant()}/adminconsent?client_id=" + cid
             + "&redirect_uri=" + v["CONSENT_URL_ENC"])
 
 
