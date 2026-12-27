@@ -17,6 +17,10 @@ the local tool's; this module only checks what the call gives and shapes the ans
     migration_plan(report={...}) (round MIGREP1) the migration report instead of the plan (migrate/report.py): the JSON
                        file and the Markdown next to it, with migration_compare's and verify_build's answers if given.
 
+    MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC, off by default): a semantic-layer file in `export` (.yaml or .yml, or YAML
+                       text that starts as one) is taken out and read by migrate/semantic.py; both answers then carry
+                       `semantic_layer`. The listing is unchanged: no new argument.
+
 Equal counts do not prove equal values: a row can change and another change back. Both answers say so.
 
 What is never done: no connection to Snowflake or Databricks; nothing is written in Fabric; nothing is kept after the
@@ -106,6 +110,16 @@ def check_before(before) -> dict:
     return out
 
 
+def _semantic(export) -> tuple[object, dict]:
+    """MIGSEM1: with KRUSGRAPH_MIGRATION_SEMANTIC on, a semantic-layer file in the export (a .yaml or .yml file, or YAML
+    that starts as one) is taken out of it and read on its own; off, the export is as given and nothing is added."""
+    from .migrate import semantic
+    if not semantic.on():
+        return export, {}
+    rest, files = semantic.split(export)
+    return rest, ({"semantic_files": files} if files else {})
+
+
 def _plan(export: dict, source_system: str, source_schema, **kw) -> dict:
     """migrate.plan_migration on the given files; what the reader refuses becomes bad_input with its reason."""
     from . import migrate
@@ -177,7 +191,8 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
     if report is not None:
         report = check_report(report)
     from .migrate import declared
-    out = _plan(export, source_system, source_schema, target=target or "lakehouse", not_landed=declared.HOSTED_NOT_LANDED)
+    export, kw = _semantic(export)
+    out = _plan(export, source_system, source_schema, target=target or "lakehouse", not_landed=declared.HOSTED_NOT_LANDED, **kw)
     if report is not None:
         return report_answer(out, export, report)
     r = out["report"]
@@ -212,6 +227,8 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
     }
     if "declared_status" in r:                                  # MIGKEYS1 (KRUSGRAPH_MIGRATION_KEYS): nothing counted here
         answer["declared_status"] = r["declared_status"]
+    if "semantic_layer" in r:                                   # MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC)
+        answer["semantic_layer"] = r["semantic_layer"]
     return answer
 
 
@@ -220,8 +237,9 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     """migration_compare's answer from a connected Fabric schema: plan_migration with before and the Fabric side counted.
     The caller has checked export and before (check_export, check_before) before it opened the connection."""
     from .evidence import pick_detail
+    export, kw = _semantic(export)
     out = _plan(export, source_system, source_schema, fabric_schema=fabric_schema, before=before,
-                fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema)
+                fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema, **kw)
     r = out["report"]
     full = pick_detail(detail) == "full"
     cmp = r.get("comparison")
@@ -246,6 +264,8 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     })
     if "declared_status" in r:                                  # MIGKEYS1 (KRUSGRAPH_MIGRATION_KEYS): declared, then counted
         answer["declared_status"] = r["declared_status"]
+    if "semantic_layer" in r:                                   # MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC): the same count
+        answer["semantic_layer"] = r["semantic_layer"]
     if full:
         answer["report_markdown"] = r.get("report_markdown")
         answer["fabric_sql"] = r["after_landing"]["fabric_sql"]

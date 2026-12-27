@@ -16,14 +16,15 @@ Databricks and Fabric are named only to say what is read and what is planned; Kr
 """
 from __future__ import annotations
 
-from . import compare, declared, metadata, plan, sqlrules
+from . import compare, declared, metadata, plan, semantic, sqlrules
 
-__all__ = ["compare", "declared", "metadata", "plan", "sqlrules", "plan_migration"]
+__all__ = ["compare", "declared", "metadata", "plan", "semantic", "sqlrules", "plan_migration"]
 
 
 def plan_migration(export, source: str, schema: str | None = None, target: str = "lakehouse", fabric_schema=None,
                    before=None, after=None, fabric_execute=None, fabric_schema_name: str | None = None,
-                   keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None) -> dict:
+                   keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None,
+                   semantic_files: list | None = None) -> dict:
     """The whole answer as a dict.
 
     export          the folder (or JSON file) of the source's metadata exports
@@ -31,12 +32,33 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
     before / after  {metric: value} from the counting queries (compare.read_results of the saved CSVs)
     fabric_execute  a read-only connection to the Fabric side: runs validate_plan's checks and the 'after' query
     not_landed      MIGKEYS1: the reason a declared key is not counted when there is no Fabric side (the caller's words)
+    semantic_files  MIGSEM1 (KRUSGRAPH_MIGRATION_SEMANTIC): the semantic-layer files split from the export
+                    (semantic.split); None: split here when the switch is on
     """
     from .. import evidence
+    readings = fd = None
+    if semantic.on():                    # MIGSEM1: the semantic layer's keys and links (off by default)
+        if semantic_files is None:
+            export, semantic_files = semantic.split(export)
+        readings = semantic.read_all(semantic_files) if semantic_files else None
     m = metadata.read(export, source, schema)
-    p, report = plan.build(m, target, fabric_schema, keys, confirmed)
+    k_in, c_in = keys, confirmed
+    if readings is not None:
+        fd = semantic.feed(readings, m, fabric_schema if fabric_schema is not None else plan.to_schema(m), keys, confirmed)
+        k_in, c_in = semantic.arguments(fd, keys, confirmed)
+    p, report = plan.build(m, target, fabric_schema, k_in, c_in)
+    if fd is not None:
+        semantic.relabel(p, fd)
+        report["plan_summary"] = p.summary()
     # what should arrive: the plan on the source's own names; each side's query in its own spelling
-    p_src = p if fabric_schema is None else plan.model(m, None, keys, confirmed)[0]
+    if fabric_schema is None:
+        p_src = p
+    elif fd is None:
+        p_src = plan.model(m, None, keys, confirmed)[0]
+    else:
+        fd_src = semantic.feed(readings, m, plan.to_schema(m), keys, confirmed)
+        p_src = plan.model(m, None, *semantic.arguments(fd_src, keys, confirmed))[0]
+        semantic.relabel(p_src, fd_src)
     sp = compare.spec(p_src, m)
     src_names, fab_names = {}, {}
     for t in m.tables.values():
@@ -78,4 +100,6 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         report["declared_status"] = declared.status(
             m, p, report["model"], v, sp=sp, before=before, landed=fabric_schema is not None,
             not_landed=not_landed or declared.NOT_LANDED, item_kind="Warehouse" if report["prefer"] == "warehouse" else "Lakehouse")
+    if readings is not None:             # MIGSEM1: counted by the same validate_plan call, in MIGKEYS1's words
+        report["semantic_layer"] = semantic.status(readings, fd, v, not_landed or declared.NOT_LANDED)
     return {"plan": p, "report": report, "spec": sp}

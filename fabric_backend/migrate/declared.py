@@ -27,6 +27,7 @@ from __future__ import annotations
 import os
 
 from . import metadata as md
+from . import semantic
 
 ENV = "KRUSGRAPH_MIGRATION_KEYS"
 _ON = ("1", "true", "yes", "on")
@@ -203,7 +204,7 @@ def status(m, p, model: dict, validation: dict | None, *, sp: dict | None = None
 
     undeclared = []
     for table, (cols, rule) in p.keys.items():
-        if rule == plan_rule or rule == "K1":
+        if rule == plan_rule or rule == "K1" or semantic.is_rule(rule):    # MIGSEM1: the semantic layer's are its own
             continue
         u = {"table": table, "columns": list(cols), "rule": rule,
              "declared_in": f"not declared in {src}: a candidate by Krusgraph's rule {rule}"}
@@ -211,7 +212,7 @@ def status(m, p, model: dict, validation: dict | None, *, sp: dict | None = None
             u.update(_key_status(counted_keys[table]) if table in counted_keys else _not_counted(_reason_of(not_counted, f"key:{table}")))
         undeclared.append({**_rename(u), "kind": "key"})
     for i, r in enumerate(p.relationships):
-        if r.rule in (plan_rule, "confirmed"):
+        if r.rule in (plan_rule, "confirmed") or semantic.is_rule(r.rule):
             continue
         u = {"source": r.source, "source_cols": list(r.source_cols), "target": r.target, "target_cols": list(r.target_cols),
              "rule": r.rule,

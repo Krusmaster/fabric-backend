@@ -314,6 +314,96 @@ Nothing built.
 
 Tested on the synthetic exports in `tests/fixtures/mg1/` (`tests/test_migrep1_migration_report.py`); not tried live.
 
+## 4d. The semantic layer, declared then counted (MIGSEM1, behind `KRUSGRAPH_MIGRATION_SEMANTIC=1`)
+
+Round MIGSEM1, 27 December 2026. A semantic layer declares keys and joins that nothing enforces. With the operator
+switch `KRUSGRAPH_MIGRATION_SEMANTIC=1` (off by default) a semantic-layer file in the export is read
+(`fabric_backend/migrate/semantic.py`): its keys and relationships become candidates of the migration plan with a rule
+of their own, and the same `validate_plan` call that gives MIGKEYS1's `declared_status` (section 4b) counts them on the
+landed rows. The answer carries `semantic_layer`; the migration report (section 4c) has a section "4b. The semantic
+layer against what was counted" after section 4. Off, every plan, answer and report is as before, byte for byte (the
+same sha256 as `origin/main` for the same export with the YAML files in it), and the tool listing is the same with the
+switch on or off.
+
+**Why a switch of its own, not `KRUSGRAPH_MIGRATION_KEYS`.** Reading a new kind of file is a new input. An operator who
+has `KRUSGRAPH_MIGRATION_KEYS` on keeps exactly the answers they have today; the semantic layer is counted by the same
+code (`declared.py`'s statuses and words), so the two switches can be turned on together.
+
+**How the file is given.** Hosted (`migration_plan`, `migration_compare`): as one more entry of `export`, for example
+`{"tables.csv": "...", "columns.csv": "...", "sales.ossie.yaml": "<the YAML text>"}`. A name ending in `.yaml` or
+`.yml` is read as a semantic file, and so is a name without `.csv` or `.json` whose text starts with a key such a file
+starts with (`version:`, `semantic_model:`, `datasets:`, `tables:`, `source:` and a few more). No new argument. Local
+(`plan_migration`, `fabric-backend migrate`): the `.yaml` and `.yml` files in the export folder. Up to 20 files, 512 KiB
+each and 2 MiB together; a larger file is not opened and is listed with the reason.
+
+**Formats and versions, as their sources show them:**
+
+| Format | Read | Versions | Keys and relationships | Source (read 27 December 2026) |
+|---|---|---|---|---|
+| Apache Ossie | one model at the root, or the `semantic_model` array with one model | `0.1.1`, `0.2.0.dev0`, `0.3.0.dev0` | `primary_key`, `unique_keys`; `relationships` (`from`, `to`, `from_columns`, `to_columns`, `cardinality`) | [core-spec/spec.md](https://raw.githubusercontent.com/apache/ossie/main/core-spec/spec.md) (0.3.0.dev0, a draft; its version history names 0.1.1 as the release and says documents that declare 0.2.0.dev0 must declare 0.3.0.dev0) |
+| Snowflake's Ossie export | as Ossie | `0.1.1` | as Ossie; the expressions are `SNOWFLAKE` dialect entries | [SYSTEM$READ_OSSIE_YAML_FROM_SEMANTIC_VIEW](https://docs.snowflake.com/en/sql-reference/functions/system_read_ossie_yaml_from_semantic_view) (preview; no page date): returns `version: "0.1.1"` and a `semantic_model` array; "Non-EQUI relationships (ASOF, RANGE)" are "Silently dropped from output" |
+| Fabric semantic view | as Ossie, no `fields`, relationships on columns | `0.2.0.dev0` | as Ossie | [Semantic view YAML syntax reference](https://learn.microsoft.com/en-us/fabric/fundamentals/semantic-views-yaml-reference) (updated 2026-11-20) |
+| Snowflake semantic view YAML | `tables` (`base_table`, `primary_key.columns`, `unique_keys[].columns`, dimensions, time_dimensions, facts, metrics), view-level `metrics` | the page names no version field | `relationships` (`left_table`, `right_table`, `relationship_columns`); an `asof` or `range` column is not an equality join and is not counted | [YAML specification for semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec) (no page date) |
+| Databricks metric view | `source`, `joins` (nested too), `fields` or `dimensions`, `measures` | `0.1`, `1.1` | each join: `on` (equalities joined by AND, each column qualified with `source.`, the parent join's name or the join's own name) or `using`; `cardinality` `many_to_one` (the default) or `one_to_many` | [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference) and [feature availability](https://docs.databricks.com/aws/en/uc-semantics/metric-views/feature-availability) (both updated 23 Dec 2026) |
+
+Where the sources disagree: Snowflake writes `0.1.1` with the wrapper; Fabric's semantic views take `0.2.0.dev0` and
+say their supported constructs "differ from the Apache Ossie core specification"; the Ossie specification and the
+converters are at `0.3.0.dev0`, where keys and relationships name *fields* ("not columns of those datasets' sources").
+Krusgraph reads all three: a name that is a field is read as the field's column when the field's expression is one
+column (a computed field is listed and not counted); without fields, the names are the table's columns, as Fabric's
+flavour has them.
+
+**What becomes a candidate.** A dataset (a Snowflake logical table, a metric view's source or join) maps to the export's
+table by the last part of its source; a source that is a query is not a table and is not counted. A key the dataset
+declares is one candidate per table (the plan takes one key per table; a second `unique_keys` entry is not counted). The
+one side of a relationship (`to` for ManyToOne and OneToOne, `from` for OneToMany, the joined table for `many_to_one`)
+is that table's key when the dataset declares none: the cardinality says each row there is matched at most once.
+The rules are `semantic layer, Ossie`, `semantic layer, Snowflake semantic view` and `semantic layer, Databricks metric
+view`. A key or link the source's metadata already declares wins, and the same declaration in both places is counted
+once and named in both (`also`). They never become a person's `keys` or `confirmed` in `review_arguments`, and they are
+not listed among MIGKEYS1's `undeclared`.
+
+**What is counted.** The statuses are MIGKEYS1's: `holds`, `duplicates`, `nulls`, `orphans`, `not_counted` with the
+reason. A relationship holds when every row with a value finds its parent *and* the one side is unique: a many_to_one
+join whose target has duplicate rows is `duplicates` ("so ManyToOne does not hold"). Only what holds is under
+`offered`; every other counted status is a sentence under `findings`. A relationship the semantic layer declares and
+that does not hold is never offered. Ossie says it itself: "Cardinality is informational and does not imply referential
+integrity, join type, or filter propagation" (core-spec/spec.md, Cardinality); Databricks says of `at_most_one_match`
+that "This relationship is not validated at runtime", and of joins that "In cases of many-to-many, the engine selects
+the first matching row" (the YAML reference and the joins page, 23 Dec 2026).
+
+**Measures and dimensions** are listed under `semantic_layer.defines` as "what the semantic layer defines", each with
+its file, dataset, kind and expression as text (an `expr: |` block is kept with its lines). Krusgraph translates no
+expression and writes no DAX of its own. `defines.paths` names possible paths, as their own pages describe them, not
+something Krusgraph has tried: Fabric semantic views publish a metric that carries a DAX dialect entry (the syntax
+reference above); Apache Ossie's converter for Power BI ([ossie-converters/microsoft](https://raw.githubusercontent.com/apache/ossie-converters/main/microsoft/README.md),
+read 27 December 2026) converts between Ossie and a Power BI semantic model offline; Databricks also publishes a metric view
+to Power BI itself, where "Power BI doesn't create relationships for the joins" and DirectQuery is the default (its
+page "Publish metric views to Power BI" on docs.databricks.com, updated 23 Dec 2026, read 27 December 2026); that path
+is named here and not in the answer.
+
+**What is not read.** A file the restricted YAML reader refuses (anchors, aliases, tags, several documents, an
+indentation it does not follow) is listed with its line and nothing in it is counted; the rest of the plan goes on. The
+reader builds data only (`repo_hints.py`'s, the same one the dbt files go through), never objects. A version the
+sources above do not show (for example `0.9.0`) is read for its measures, and every key and relationship in it is
+`not_counted` with the reason. A file that is not one of the three formats is listed as not read.
+
+An example, the synthetic metric view `tests/fixtures/migsem1/lines.metric_view.yaml` on the synthetic rows of section
+4b (ORDERS has a duplicate order, one order line points at a product that is not there), from `migration_compare`:
+
+```
+semantic_layer.says: 1 semantic file(s) given, 1 read (Databricks metric view): 3 keys and 3 relationships declared,
+  none enforced by a semantic layer. Fabric counted: 3 holds, 2 duplicates, 1 orphans. ...
+source->orders    ManyToOne  duplicates  every row finds a parent, but ORDERS (ORDER_ID) is not unique: Fabric counted
+                                         1 duplicate rows (2 distinct values in 3 rows), so ManyToOne does not hold
+source->products  ManyToOne  orphans     Fabric counted 1 of 3 rows (33.3%) pointing at nothing
+source->depots    ManyToOne  holds       Fabric counted a parent for all 3 rows with a value
+offered.links: ORDER_LINES(DEPOT_ID) -> DEPOTS
+defines.measures: Total quantity = SUM(qty); Lines per order = COUNT(*) / COUNT(DISTINCT order_id)
+```
+
+Tested with Fabric mocked (SQLite) on synthetic files (`tests/test_migsem1_semantic_layer.py`); not tried live.
+
 ## 5. What Krusgraph does not do
 
 - It connects to nothing on the source: no Snowflake or Databricks connection, no credentials. The files are the
