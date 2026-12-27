@@ -17,9 +17,9 @@
 
 """Microsoft Fabric semantic view YAML <-> Apache Ossie, offline."""
 
+from .from_fabric import fabric_to_ossie
 from .issues import ConversionError, ConversionResult, Issue
 from .model import FABRIC_VERSION, OSSIE_VERSION, dump_yaml, load_yaml
-from .from_fabric import fabric_to_ossie
 from .to_fabric import ossie_to_fabric
 
 __version__ = "0.1.0"

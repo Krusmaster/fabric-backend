@@ -43,7 +43,7 @@ from .model import (
 )
 
 _OMITTED_DATASET = ("primary_key", "unique_keys", "ai_context", "nonportable_extensions")
-_FIELD_DETAIL = ("dimension", "label", "description", "ai_context", "nonportable_extensions")
+_FIELD_DETAIL = ("dimension", "label", "display_name", "description", "ai_context", "extended_metadata", "nonportable_extensions")
 
 
 def ossie_to_fabric(document: dict, name: str | None = None) -> ConversionResult:
@@ -126,20 +126,24 @@ def _dataset(ds: Any, result: ConversionResult) -> dict | None:
         return None
     where = f"dataset '{ds['name']}'"
     parts = split_source(ds["source"])
+    if parts is None and not isinstance(ds["source"], str):
+        result.add("unsupported_source", where, "its source is not a table reference this converter reads; the dataset is left out")
+        return None
     if parts is None:
         result.add("query_source", where, "its source is a query; a semantic view reads lakehouse tables only, so the dataset is left out")
         return None
+    shown = ds["source"] if isinstance(ds["source"], str) else ".".join(parts)
     if len(parts) == 1:
         source = f"dbo.{parts[0]}"
-        result.add("source_schema_added", where, f"source {ds['source']!r} has no schema; written as {source}, the schema Fabric assumes")
+        result.add("source_schema_added", where, f"source {shown!r} has no schema; written as {source}, the schema Fabric assumes")
     elif len(parts) == 2:
         source = f"{parts[0]}.{parts[1]}"
     elif len(parts) == 3:
         source = f"{parts[1]}.{parts[2]}"
         result.add("source_catalog_dropped", where,
-                   f"source {ds['source']!r} names a catalog; written as {source}, since a view reads the tables of its own lakehouse")
+                   f"source {shown!r} names a catalog; written as {source}, since a view reads the tables of its own lakehouse")
     else:
-        result.add("unsupported_source", where, f"source {ds['source']!r} has more than three parts; the dataset is left out")
+        result.add("unsupported_source", where, f"source {shown!r} has more than three parts; the dataset is left out")
         return None
     fabric = {"name": ds["name"], "source": source}
     if isinstance(ds.get("description"), str):
@@ -278,7 +282,7 @@ def _metrics(document, datasets, columns, result):
             fabric["description"] = metric["description"]
         fabric["expression"] = {"dialects": [{"dialect": DAX, "expression": quoted(dax)}]}
         out.append(fabric)
-        _omitted(metric, ("datatype", "ai_context", "nonportable_extensions"), where, result)
+        _omitted(metric, ("datatype", "display_name", "ai_context", "extended_metadata", "nonportable_extensions"), where, result)
     return out
 
 
