@@ -1,0 +1,56 @@
+{
+  "card": "peppol_bis3",
+  "system": "Peppol BIS Billing 3.0 e-invoices (UBL Invoice and CreditNote XML)",
+  "aliases": ["peppol", "peppol bis", "bis billing", "peppol invoice", "peppol invoices", "e-invoice", "e-invoices", "einvoice", "e-faktura", "efaktura", "e-fakturor"],
+  "category": "file",
+  "written": "2026-12-27, round PEPPOL1",
+  "pack": "peppol_bis3",
+  "masters_from": "peppol",
+  "objects": [
+    {"id": "peppol_invoice", "what": "the invoice or credit note: number, dates, currency, the seller's and buyer's electronic address, order reference, payment reference, totals", "covers": ["invoice", "receivable"], "pack_table": "PEPPOL_INVOICE"},
+    {"id": "peppol_invoice_line", "what": "the lines: item code, GTIN, quantity, net amount", "covers": ["invoice_line"], "pack_table": "PEPPOL_INVOICE_LINE"},
+    {"id": "peppol_vat", "what": "the VAT breakdown per category and rate", "covers": ["invoice"], "pack_table": "PEPPOL_VAT"},
+    {"id": "peppol_buyer", "what": "the buyers, by electronic address (a customer on sent invoices)", "covers": ["customer"], "pack_table": "PEPPOL_BUYER"},
+    {"id": "peppol_seller", "what": "the sellers, by electronic address (a supplier on received invoices)", "covers": [], "pack_table": "PEPPOL_SELLER"},
+    {"id": "peppol_item", "what": "the items each seller invoices, with the GTIN where one is given", "covers": ["product"], "pack_table": "PEPPOL_ITEM"}
+  ],
+  "routes": [
+    {"route": "shortcut", "rule": "I2", "status": "listed", "requires_any": ["files_in_sharepoint", "delta_in_storage"],
+     "what": "A shortcut to the folder where the customer's e-invoicing service or ERP saves the XML files (SharePoint, OneDrive or ADLS Gen2); the files stay files in the lakehouse's Files, and the notebook draft flattens them into tables",
+     "first": [{"what": "a cloud connection to the storage that already exists in Fabric", "who": "Fabric administrator", "fact": "shortcut"}],
+     "fact": "shortcut"},
+    {"route": "dataflow", "rule": "I6", "status": "listed",
+     "what": "Dataflow Gen2 with the XML connector (Xml.Tables or Xml.Document), shaped in Power Query; a folder of files through the Folder or SharePoint folder connector",
+     "fact": "xml_dataflow"},
+    {"route": "file_export", "rule": "I8", "status": "listed",
+     "what": "Save the XML files from the e-invoicing service or ERP in a lakehouse's Files; the notebook draft flattens them into tables",
+     "fact": "file_path"}
+  ],
+  "credentials": [
+    {"what": "none for the files: the customer's own e-invoicing service or ERP saves them, and the person signs in to Fabric", "who": "workspace member", "where": "nowhere: no secret is made", "fact": "file_path"}
+  ],
+  "limits": [
+    {"what": "XML is a Dataflow Gen2 source only (no destination); a UBL invoice is nested (parties, lines, VAT breakdown) and needs shaping in Power Query", "fact": "xml_dataflow"},
+    {"what": "Krusgraph reads the files the customer already has; it does not send or receive e-invoices", "fact": "file_path"}
+  ],
+  "traps": [
+    {"what": "an EndpointID is an organisation number only under schemeID 0007 (Sweden) or 0192 (Norway), and a GLN under 0088; any other scheme, or a check digit that fails, is a finding and never a link", "fact": "peppol_endpoint"},
+    {"what": "a credit note's amounts credit an invoice: sum them with the sign, never as they are", "fact": "peppol_syntax"},
+    {"what": "the invoice number is unique only within the seller: the key is the seller's electronic address and the number", "fact": "peppol_syntax"},
+    {"what": "the GTIN of an item is not checked by Peppol's rules: a wrong check digit is counted and never pairs", "fact": "peppol_rules"}
+  ],
+  "questions": [
+    {"ask": "Which invoices: received (the seller is a supplier) or sent (the buyer is a customer), or both? Where does the e-invoicing service or ERP save the XML files?", "always": true},
+    {"ask": "Do the files land in SharePoint, OneDrive or ADLS Gen2? Then a shortcut reads them where they are.", "unless": ["files_in_sharepoint", "files_local", "delta_in_storage"]},
+    {"ask": "Does your ERP or CRM hold the customer's organisation number or GLN in a column of its own, and which?", "when_matching": true}
+  ],
+  "match": {"table": "PEPPOL_BUYER", "key": ["ENDPOINT_SCHEME", "ENDPOINT_ID"], "number": "ENDPOINT_ID", "number_is_row_id": true, "name_column": "NAME", "identifier_columns": ["ORGNR", "GLN", "VAT_ID"], "domain_columns": [], "fact": "peppol_endpoint"},
+  "facts": {
+    "shortcut": {"says": "Create Shortcut takes a target (OneLake, ADLS Gen2, Amazon S3, S3 compatible, Google Cloud Storage, Azure Blob, Dataverse, OneDrive and SharePoint) and, for every target but OneLake, the id of an existing connection", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut", "read": "learn", "unverified": false},
+    "xml_dataflow": {"says": "Fabric's connector overview (ms.date 2026-10-30) lists XML under Dataflow Gen2 as a source, with no destination and not under pipelines or Copy job; the Power Query XML connector (ms.date 2024-01-24) has the functions Xml.Tables and Xml.Document and reads several files through the Folder or SharePoint folder connector (both read 27 December 2026)", "url": "https://learn.microsoft.com/en-us/power-query/connectors/xml", "read": "learn", "unverified": false},
+    "file_path": {"says": "a file put in a lakehouse's Files is read by a notebook in the customer's Fabric; Krusgraph's notebook draft is unit-tested, not run in Fabric", "read": "repo", "unverified": false},
+    "peppol_syntax": {"says": "BIS Billing 3.0 syntax: Invoice/cbc:ID (BT-1), AccountingSupplierParty/Party/cbc:EndpointID with schemeID (BT-34), AccountingCustomerParty/Party/cbc:EndpointID (BT-49), OrderReference/cbc:ID (BT-13), PaymentMeans/cbc:PaymentID (BT-83), BillingReference/InvoiceDocumentReference/cbc:ID (BT-25), InvoiceLine and CreditNoteLine with Item/SellersItemIdentification (BT-155) and StandardItemIdentification (BT-157); read in OpenPeppol's repository at commit 35f81dfd on 27 December 2026", "url": "https://github.com/OpenPEPPOL/peppol-bis-invoice-3/blob/35f81dfd97a01043af84e4c546686fd6ff824877/structure/syntax/ubl-invoice.xml", "read": "spec", "unverified": false},
+    "peppol_endpoint": {"says": "the EAS code list: 0007 Organisationsnummer (Swedish legal entities), 0088 Global Location Number, 0192 Organisasjonsnummer; read in OpenPeppol's repository at commit 35f81dfd on 27 December 2026", "url": "https://github.com/OpenPEPPOL/peppol-bis-invoice-3/blob/35f81dfd97a01043af84e4c546686fd6ff824877/structure/codelist/eas.xml", "read": "spec", "unverified": false},
+    "peppol_rules": {"says": "Peppol's Schematron: PEPPOL-COMMON-R049 (0007: 10 digits and the Luhn check), R041 (0192: 9 digits and mod 11), R040 (0088: 13 digits and the GS1 check), all fatal; no rule on a GTIN's check digit (ICD 0160); read at commit 35f81dfd on 27 December 2026", "url": "https://github.com/OpenPEPPOL/peppol-bis-invoice-3/blob/35f81dfd97a01043af84e4c546686fd6ff824877/rules/sch/PEPPOL-EN16931-UBL.sch", "read": "spec", "unverified": false}
+  }
+}
