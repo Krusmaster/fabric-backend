@@ -144,6 +144,10 @@ docker build -t fabric-backend-server . && docker run -p 8000:8000 \
   -e FABRIC_TENANT_ID=... -e FABRIC_CLIENT_ID=... -e FABRIC_CLIENT_SECRET=... fabric-backend-server
 ```
 
+That line is for a local test: without the Entra settings there is no per-user sign-in. To run Krusgraph in your own
+Azure tenant with each person's own Microsoft sign-in, what exists today step by step and what is still missing:
+[docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
+
 Streamable HTTP at `/mcp`, fifty tools, every one with a `title` and a `readOnlyHint`/`destructiveHint`
 (the directory requires it): `list_workspaces`, `list_sources`, `list_tables`, `plan_backend` (nothing deployed; suggests
 composite keys), `sample_rows`, `validate_plan` (keys and relationships checked against the rows; by default a summary with every failing check in full, `detail="full"` for every check), `create_backend`

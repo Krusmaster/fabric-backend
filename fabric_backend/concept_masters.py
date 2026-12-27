@@ -123,7 +123,8 @@ def identifier_for(concept: str):
 
     def supplier(column: str) -> str | None:
         j = _joined(column)
-        for kind, names in identifiers().items():          # IDCHK1: LEI and IBAN with KRUSGRAPH_ID_CHECKS
+        from .id_checks import supplier_identifiers         # IDCHK2: bankgiro and plusgiro, suppliers only
+        for kind, names in {**identifiers(), **supplier_identifiers()}.items():   # IDCHK1: LEI, IBAN (switch on)
             names = names + SUPPLIER_EXTRA.get(kind, ())
             if j in names or any(j.endswith(n) and len(n) >= 4 for n in names):
                 return kind
