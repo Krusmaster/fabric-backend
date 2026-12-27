@@ -1279,7 +1279,7 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
     if before and str(source).lower() not in ("snowflake", "databricks"):   # DBPATH1: before may be the counting script's result
         from pathlib import Path
         from .migrate import dbcount
-        if Path(before).is_file() and dbcount.MARK.encode() in Path(before).read_bytes().replace(b"\0", b""):
+        if Path(before).is_file() and b"krusgraph-count-" in Path(before).read_bytes().replace(b"\0", b""):
             kw, before = {"counts": Path(before)}, None
     kw.update(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
     if fabric_schema and (_is_databricks() or _is_snowflake()):
