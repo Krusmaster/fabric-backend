@@ -916,6 +916,7 @@ SWITCHES = {
     "KRUSGRAPH_MARKETPLACE_CLIENT_SECRET": "lint-only-secret",
     "KRUSGRAPH_MATCH_RECORDS": "1", "KRUSGRAPH_CHECK_CHIPS": "1", "PARTNER_SIGNIN": "1",
     "KRUSGRAPH_CHANGES": "1", "KRUSGRAPH_REPO_HINTS": "1",        # DOCSFIX1: their tools' rows in the tool table link
+    "KRUSGRAPH_MIGRATION_TOOLS": "1",                                # MIGHOST1: the same, for migration_plan and migration_compare
     "KRUSGRAPH_SERVICE_NOTICE": "Planned work on the service tonight.",
     "KRUSGRAPH_ACTIVITY_DATES": "1", "KRUSGRAPH_LOG_RETENTION_DAYS": "30", "KRUSGRAPH_USAGE_SALT": "lint-only-salt",
     "KRUSGRAPH_TOKEN_SWEEP_TIMER": "1",
@@ -1127,8 +1128,9 @@ def check_site(client) -> list[Finding]:
 
 
 # LINKCHK2: pages that exist only with a switch on and that no page links in every state (the Marketplace landing page)
-IMPORT_SWITCHES = ("KRUSGRAPH_MATCH_RECORDS", "KRUSGRAPH_CHANGES", "KRUSGRAPH_REPO_HINTS")     # DOCSFIX1: + the last two
-IMPORT_SWITCH_TOOLS = ("match_records", "propose_change", "apply_change", "analyze_repo")
+IMPORT_SWITCHES = ("KRUSGRAPH_MATCH_RECORDS", "KRUSGRAPH_CHANGES", "KRUSGRAPH_REPO_HINTS",     # DOCSFIX1: + the last two
+                   "KRUSGRAPH_MIGRATION_TOOLS")                                                # MIGHOST1
+IMPORT_SWITCH_TOOLS = ("match_records", "propose_change", "apply_change", "analyze_repo", "migration_plan", "migration_compare")
 SWITCH_PAGES = ("/marketplace/landing", "/marketplace/welcome", "/welcome", "/welcome/admin-steps")
 
 

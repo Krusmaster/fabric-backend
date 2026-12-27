@@ -1285,8 +1285,8 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
         out = migrate.plan_migration(export, source, schema, target, **kw)
     r = dict(out["report"])
     if _evidence.pick_detail(detail) == "summary":
-        r["views"] = [{k: v[k] for k in ("view", "status", "why")} | {"constructs": [f"{c['construct']} (line {c['line']}): {c['status']}"
-                                                                                  for c in v["constructs"]]} for v in r["views"]]
+        from .migration_tools import summary_views                      # MIGHOST1: the hosted tools give the same summary
+        r["views"] = summary_views(r["views"])
         r["after_landing"] = {k: v for k, v in r["after_landing"].items() if not k.endswith("_sql")} | {
             "sql": "detail=\"full\" returns the two counting queries"}
         r.pop("report_markdown", None)
