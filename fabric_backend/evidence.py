@@ -388,6 +388,7 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
     not_done: dict[tuple, str] = {}                                  # item -> "not counted: ..." or NOT_CHECKED
     step_total, step_done = len(selected), [0]
     failures = {"in_a_row": 0, "last": None, "stopped": None}
+    fell_back_of: dict[int, tuple] = {}                              # FINDFIX2: entry -> (entry, its links, the error)
 
     def stepped(n: int = 1) -> None:
         # n223: on_step(done, total) after each key and relationship counted (the editor shows "3 of 7 ... counted")
@@ -495,8 +496,14 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
             if isinstance(e, _budget.TimeUp) or _budget.expired():
                 for i in idx:
                     not_done[("rel", i)] = _budget.NOT_CHECKED
-            entry["fell_back"] = (f"the combined statement failed ({type(e).__name__}); each relationship of {source} "
-                                  "was counted with its own statement instead")
+                # FINDFIX2: no own statement runs after the time is up, so the answer must not say they did
+                entry["fell_back"] = (f"the call's time ran out during the combined statement ({type(e).__name__}); the "
+                                      f"relationships of {source} were not counted, neither together nor one by one, and "
+                                      f"not_counted lists them as {_budget.NOT_CHECKED!r}")
+            else:
+                entry["fell_back"] = (f"the combined statement failed ({type(e).__name__}); each relationship of {source} "
+                                      "was counted with its own statement instead")
+                fell_back_of[id(entry)] = (entry, list(idx), type(e).__name__)
         combined.append(entry)
 
     def count_rel(i: int) -> None:
@@ -599,6 +606,13 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
     left = max_items - len(selected)
     levels = amounts.check(plan, execute if left > 0 and not _budget.expired() else None, max_items=min(20, max(left, 0)))
     out = {"summary": summary, "keys": keys, "relationships": rels, "amount_levels": levels}
+    for entry, idx, err in fell_back_of.values():
+        # FINDFIX2: the own statements ran after the combined one failed; say how many counted, not that all did
+        counted = sum(1 for i in idx if i in rel_out)
+        if counted < len(idx):
+            entry["fell_back"] = (f"the combined statement failed ({err}); {counted} of the {len(idx)} relationships of "
+                                  f"{entry['source']} were counted with their own statement instead, and not_counted "
+                                  "lists the rest")
     if combined:
         # Round n108: the statement that ran, once per source table with two or more relationships, and each of its
         # relationships' own statement (relationship_sql), which gives the same counts and can be run alone.

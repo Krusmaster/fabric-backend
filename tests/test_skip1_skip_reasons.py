@@ -306,9 +306,6 @@ ALLOWED: dict[str, list[Entry]] = {
         rx(r"TESTGAP2 finding: .*", "a test-only round found behaviour that differs from what the code intends and may "
            "not change production code; strict, so the fix makes the run fail until the mark is removed", 1,
            files=("tests/test_testgap2_privacy.py",)),
-        rx(r"TESTGAP3 finding: .*", "as above, round TESTGAP3: two source columns that get one GraphQL field, and "
-           "the combined statement's fall-back words when the time runs out; one strict mark in each file", 2,
-           files=("tests/test_testgap3_graphql.py", "tests/test_testgap3_validate.py")),
     ],
 }
 

@@ -461,9 +461,12 @@ def create_backend(workspace: str, source: str, name: str, schema: str = "dbo", 
                      confirmed=confirmed, tables=tables, writable=writable, token_provider=_token, dry_run=dry_run)
     if dry_run:
         return _backend_dry_run(out, workspace, writable, tables, confirmed)
-    return json.dumps({"summary": out["plan"].summary(), "dry_run": False, "source": out["source"],
-                       "result": out.get("result"), "card": out.get("card"),
-                       "skipped_relationships": out["definition"].get("skipped_relationships", [])}, indent=2)
+    answer = {"summary": out["plan"].summary(), "dry_run": False, "source": out["source"],
+              "result": out.get("result"), "card": out.get("card"),
+              "skipped_relationships": out["definition"].get("skipped_relationships", [])}
+    if out["definition"].get("renamed_fields"):            # FINDFIX2: which column got which field
+        answer["renamed_fields"] = out["definition"]["renamed_fields"]
+    return json.dumps(answer, indent=2)
 
 
 def _backend_dry_run(out: dict, workspace: str, writable: bool, tables, confirmed) -> str:
