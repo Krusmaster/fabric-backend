@@ -192,7 +192,7 @@ def repeated_amounts(plan: Plan, validation: dict | None = None) -> list[dict]:
             status = "not counted"
         for col in f["amount_columns"]:
             out.append({"kind": "header", "table": f["header"], "column": col, "lines": f["line"],
-                        "via": f"{f['line']}.{'+'.join(f['line_columns'])} -> {f['header']} (rule {plan.label(f['rule'])})",
+                        "via": f"{f['line']}.{'+'.join(f['line_columns'])} -> {f['header']} (rule {plan.label(f['rule'], f['line'])})",
                         "status": status, "is_price": amounts.is_price(col),
                         "instruction": (f"{f['header']}.{col} is one value per {f['header']} row; a join with {f['line']} repeats it "
                                         f"on every {f['line']} row. Never SUM({f['header']}.{col}) over {f['line']} rows: "
@@ -436,15 +436,15 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     for t in plan.schema:
         key, rule = plan.keys.get(t.name, ([], "K3"))
         cols = [c for c in t.column_names if (t.name, c) not in personal_data or c in key]
-        grain = (f"one row per {'+'.join(key)} (rule {plan.label(rule)})" if key else "no key found (rule K3): do not join to it as a dimension")
+        grain = (f"one row per {'+'.join(key)} (rule {plan.label(rule, t.name)})" if key else "no key found (rule K3): do not join to it as a dimension")
         head = f"- {_so(schema, t.name)} ({by_table[t.name]['entity']}): {grain}"
         tables_full.append(head + f"; columns {', '.join(cols)}")
         tables_short.append(head)
-    safe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} ({e['name']}, rule {plan.label(e['rule'])}, many-to-one; {e['checked']})"
+    safe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} ({e['name']}, rule {plan.label(e['rule'], e['source'])}, many-to-one; {e['checked']})"
                   for e in j["safe"]] or ["- None. " + ("No relationship held when counted." if j["validated"] else
                                                         "Nothing was counted (create_data_agent with validate=true counts the joins).")]
     path_lines = [f"- {' -> '.join(p)}" for p in safe_paths(j["safe"])]
-    unsafe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} (rule {plan.label(e['rule'])}): {e['why']}" for e in j["not_safe"]]
+    unsafe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} (rule {plan.label(e['rule'], e['source'])}): {e['why']}" for e in j["not_safe"]]
     if plan.ambiguous:
         unsafe_lines += [f"- {a['table']}.{a['column']} could point at {' or '.join(a['candidates'])}: ask which before joining"
                          for a in plan.ambiguous]

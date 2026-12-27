@@ -529,7 +529,7 @@ def counted_forest(plan: Plan, es: list[dict], counted: dict[int, dict], basis: 
         return 2 if declared(e) else 1 if matched(e) else 0
 
     def said(e: dict) -> str:
-        return (f"{_count_said(count(e))}; {plan.label(e['rule'])}; {SHAPES[shape(e)]}")
+        return (f"{_count_said(count(e))}; {plan.label(e['rule'], e['source'])}; {SHAPES[shape(e)]}")
 
     inactive: list[dict] = []
     left: list[dict] = []
@@ -673,7 +673,7 @@ def ambiguity(plan: Plan, es: list[dict], active: list[dict], inactive: list[dic
     for e in inactive:
         path = _forest_path(active, e["source"], e["target"])
         cycle = path if path[-1] == e["source"] or path[0] == e["source"] else path + [e["source"]]
-        cycles.append({"tables": path, "closed_by": f"{e['source']}.{'+'.join(e['columns'])} -> {e['target']} ({plan.label(e['rule'])})"})
+        cycles.append({"tables": path, "closed_by": f"{e['source']}.{'+'.join(e['columns'])} -> {e['target']} ({plan.label(e['rule'], e['source'])})"})
         for i in range(len(path)):
             for j in range(i + 1, len(path)):
                 pairs.add(tuple(sorted((path[i], path[j]))))

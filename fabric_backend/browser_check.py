@@ -253,9 +253,9 @@ def analyze(kind: str = "sample", files: list | None = None, text: str = "", emi
              notes=src.notes[:20])
         t = time.perf_counter()
         p = plan(src.schema)
-        tables = [{"name": x.name, "key": p.keys.get(x.name, ([], ""))[0], "key_rule": p.label(p.keys.get(x.name, ([], "K3"))[1] or "K3"),
+        tables = [{"name": x.name, "key": p.keys.get(x.name, ([], ""))[0], "key_rule": p.label(p.keys.get(x.name, ([], "K3"))[1] or "K3", x.name),
                    "columns": x.column_names} for x in p.schema]
-        rels = [{"source": r.source, "source_cols": r.source_cols, "target": r.target, "target_cols": r.target_cols, "rule": p.label(r.rule)}
+        rels = [{"source": r.source, "source_cols": r.source_cols, "target": r.target, "target_cols": r.target_cols, "rule": p.label(r.rule, r.source)}
                 for r in p.relationships]                                  # the page shows the rule: a pack by its own name (n79)
         ms_plan = round((time.perf_counter() - t) * 1000)
         by_rule = lambda items, key: ", ".join(f"{k} {n}" for k, n in sorted(_count(items, key).items()))
@@ -391,7 +391,7 @@ def decide(kind: str = "sample", files: list | None = None, text: str = "", acce
         else:
             suggestions = graphs.suggest(p, None)
         found = Session(src).findings(p, validation, suggestions)
-        rels = [{"source": r.source, "source_cols": r.source_cols, "target": r.target, "target_cols": r.target_cols, "rule": p.label(r.rule)}
+        rels = [{"source": r.source, "source_cols": r.source_cols, "target": r.target, "target_cols": r.target_cols, "rule": p.label(r.rule, r.source)}
                 for r in p.relationships]
         # review L11: an accepted relationship whose target key the rows show not unique is not built into the model
         # (browser_build, reason key_not_unique); the page's own status line says so instead of "in the model"
@@ -549,7 +549,7 @@ def _domains(p, src, validation: dict | None, notes: dict[str, list[dict]] | Non
         mine = set(d["tables"])
         d["keys"] = {t: list(p.keys.get(t, ([], ""))[0]) for t in d["tables"]}
         d["relationships"] = [{"source": r.source, "source_cols": r.source_cols, "target": r.target, "target_cols": r.target_cols,
-                               "rule": p.label(r.rule)} for r in p.relationships if r.source in mine and r.target in mine]
+                               "rule": p.label(r.rule, r.source)} for r in p.relationships if r.source in mine and r.target in mine]
         d["checks"] = ([{"what": f"key of {k['table']}", "verdict": k["verdict"]} for k in (validation or {}).get("keys", []) if k.get("table") in mine]
                        + [{"what": f"{r['source']}.{'+'.join(r['columns'])} → {r['target']}", "verdict": r["verdict"]}
                           for r in (validation or {}).get("relationships", []) if r.get("source") in mine])

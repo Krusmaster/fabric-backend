@@ -130,6 +130,15 @@ def _linked(p) -> set[tuple[str, str]]:
             for c in r.source_cols if c.upper() not in CLIENT}
 
 
+def _counter(s, table: str, c: str, own: list[str], linked: set[tuple[str, str]]) -> bool:
+    """E2E1: whether a whole-number column only counts the rows under a parent: the one part of the table's own composite
+    key that links nowhere, beside parts that do (a bank entry's ENTRY_NO inside its statement). Its values 1, 2, 3 ... are in
+    any numbered table, so finding them in a same-named key says nothing."""
+    rest = [x for x in own if x != c.lower()]
+    return (c.lower() in own and bool(rest) and all((table, x) in linked for x in rest)
+            and _family(next((x.data_type for x in s.tables[table].columns if x.name == c), "")) == _family("bigint"))
+
+
 def name_candidates(p) -> list[dict]:
     """X2 by the R1 and R2 shapes: every unlinked column whose name points at a single-key table of another schema."""
     from . import multi_schema
@@ -163,7 +172,8 @@ def name_candidates(p) -> list[dict]:
                     continue
                 why = (f"{c} is named after {b.split('.', 1)[1]}, whose key is {single[b]}" if shape == "R1"
                        else f"{c} has the same name as the key of {b}")
-                out.append(_cand(s, t.name, [c], b, [single[b]], shape, why))
+                extra = {"counter": True} if shape == "R2" and _counter(s, t.name, c, own, linked) else {}
+                out.append(_cand(s, t.name, [c], b, [single[b]], shape, why, **extra))
     return out
 
 
@@ -463,7 +473,12 @@ def count(p, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, weak_limit: i
             from .propose import error_text                             # SEC2: the driver's message without values
             out.append({**c, "not_counted": error_text(e, p.schema)})
             continue
-        out.append({**c, "counts": judge({f: _int(row.get(f)) for f in FIELDS}, c["shape"])})
+        k = judge({f: _int(row.get(f)) for f in FIELDS}, c["shape"])
+        if c.get("counter"):
+            k = {**k, "offer": "finding", "why_not": k["why_not"] + [
+                f"{c['from']['columns'][0]} only counts the rows inside its own parent (1, 2, 3 ...), and such numbers are found in "
+                "any numbered table: no link is shown. Confirm it yourself if you know it is one"]}
+        out.append({**c, "counts": k})
     out = _rivals(out)
     for c in out:
         if (c.get("counts") or {}).get("offer") == "accept" and c["rule"] == X2:
