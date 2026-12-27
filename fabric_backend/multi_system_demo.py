@@ -567,11 +567,74 @@ def generate_products(t):
         "sfdc": {"Case": (["Id", "CaseNumber", "AccountId", "Subject", "CreatedDate"], ["string"] * 5, cases)}}
 '''.strip("\n") + "\n"
 
+# SVC1 (27 December 2026): a `zendesk` schema, asked for by name (SERVICE), read only with KRUSGRAPH_SERVICE_DESKS on
+# (service_desks.py); the four schemas above are unchanged, row for row, and so is their notebook. The group's support
+# desk runs Zendesk. Its three tables have the Zendesk pack's names (gated_packs/zendesk: organizations, users, tickets;
+# the field names are read only from search summaries of Zendesk's API reference, unverified). The known answer and the
+# planted traps:
+# - external_id, the customer's own key: filled in for half the organizations (10 of 20), with M3's customer number in
+#   three spellings (as it is, without leading zeros, with a leading space). All ten are M3 customers, so M0 against
+#   M3's CUNO finds every one (offered for Accept). Seven of them are not in Dynamics 365 and three share a number with
+#   E-Business Suite's and Salesforce's own series by coincidence, so M0 against those finds 3 of 10 each: findings;
+# - the same name for different organizations: organization 95 is Kilo Tools AB, a Swedish company that is not Kilo
+#   Tools Oy (entity 10, an M3 and Dynamics 365 customer); after the legal form the names are equal (M5, review only,
+#   never offered), and no external_id says they are one;
+# - tickets without an organization: two users have none, and their three tickets reach no customer.
+# No random draw: the rows are a function of the entity numbers, so the four schemas' draws are untouched.
+ZENDESK_GENERATOR = r'''
+ZD_FILLED = [36, 37, 38, 39, 40, 42, 43, 0, 3, 6]  # external_id filled in: M3's customer number
+ZD_EMPTY = [9, 12, 15, 18, 21, 24, 92, 93, 94, 95]  # external_id empty
+ZD_NAMES = {92: "Papa Support AB", 93: "Quebec Support AB", 94: "Romeo Support AB", 95: "Kilo Tools AB"}
+ZD_NO_ORG_USERS = 2
+
+
+def zd_org_id(k):
+    return 361000 + k
+
+
+def generate_zendesk(seed=30):
+    """{"zendesk": {table: (columns, types, rows)}} and, apart, {"zendesk": {table: [entity per row]}}."""
+    orgs, oe, users, ue, tickets, te = [], [], [], [], [], []
+    for k, e in enumerate(ZD_FILLED + ZD_EMPTY):
+        if e in ZD_FILLED:
+            c = cuno(e)
+            ext = [c, c.lstrip("0"), " " + c.lstrip("0")][k % 3]
+        else:
+            ext = None
+        orgs.append((zd_org_id(k), ZD_NAMES.get(e) or legal(e), ext, f"2026-0{1 + k % 9}-1{k % 10}"))
+        oe.append(e)
+        for j in range(1 + k % 2):
+            n = len(users) + 1
+            users.append((420000 + n, f"Requester {n:04d}", f"requester{n:04d}@{slug(e) if e not in ZD_NAMES else 'zd' + str(e)}.example",
+                          zd_org_id(k), "end-user"))
+            ue.append(e)
+    for i in range(ZD_NO_ORG_USERS):
+        n = len(users) + 1
+        users.append((420000 + n, f"Requester {n:04d}", f"requester{n:04d}@mail.example", None, "end-user"))
+        ue.append(None)
+    status = ["new", "open", "pending", "hold", "solved", "closed"]
+    for u, e in zip(users, ue):
+        count = 2 if u[3] is None and u[0] % 2 else 1 if u[3] is None else 1 + u[0] % 3
+        for j in range(count):
+            n = len(tickets) + 1
+            tickets.append((700000 + n, f"Question {n}", status[n % 6], u[0], u[3],
+                            f"2026-{1 + n % 10:02d}-{1 + (n * 3) % 28:02d}"))
+            te.append(e)
+    B = "bigint"
+    t = {"organizations": (["id", "name", "external_id", "updated_at"], [B, "string", "string", "string"], orgs),
+         "users": (["id", "name", "email", "organization_id", "role"], [B, "string", "string", B, "string"], users),
+         "tickets": (["id", "subject", "status", "requester_id", "organization_id", "created_at"],
+                     [B, "string", "string", B, B, "string"], tickets)}
+    return {"zendesk": t}, {"zendesk": {"organizations": oe, "users": ue, "tickets": te}}
+'''.strip("\n") + "\n"
+SERVICE = SCHEMAS + ("zendesk",)
+
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
 exec(compile(FORTNOX_GENERATOR, "<multi_system_demo fortnox generator>", "exec"), _NS)
 exec(compile(SUPPLY_GENERATOR, "<multi_system_demo supply generator>", "exec"), _NS)
 exec(compile(PRODUCTS_GENERATOR, "<multi_system_demo products generator>", "exec"), _NS)
+exec(compile(ZENDESK_GENERATOR, "<multi_system_demo zendesk generator>", "exec"), _NS)
 
 
 def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
@@ -583,6 +646,9 @@ def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
         st, sw = _NS["generate_supply"](seed)
         t = {**t, "m3": {**t["m3"], **st["m3"]}, "sap": st["sap"], "bc": st["bc"]}
         w = {**w, "m3": {**w["m3"], **sw["m3"]}, "sap": sw["sap"], "bc": sw["bc"]}
+    if "zendesk" in schemas:                           # SVC1: the zendesk schema, nothing else changes
+        zt, zw = _NS["generate_zendesk"](seed)
+        t, w = {**t, **zt}, {**w, **zw}
     if products:                                       # XDP1: three tables added, nothing else changes
         t = {k: dict(v) for k, v in t.items()}
         for schema, ts in _NS["generate_products"](t).items():
@@ -593,7 +659,8 @@ def _generate(seed: int, schemas, products: bool = False) -> tuple[dict, dict]:
 def tables(seed: int = SEED, schemas=SCHEMAS, products: bool = False) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
     """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
     `schemas=FIVE` adds the fifth schema, fortnox (XSRC1); `schemas=SUPPLY` the schemas sap and bc and M3's CIDMAS
-    (XL1); `products=True` the extended demo's cases and invoices (XDP1: d365.incident, d365.invoice, sfdc.Case)."""
+    (XL1); `products=True` the extended demo's cases and invoices (XDP1: d365.incident, d365.invoice, sfdc.Case);
+    `schemas=SERVICE` the zendesk schema (SVC1: organizations, users, tickets)."""
     t = _generate(seed, schemas, products)[0]
     return {k: t[k] for k in schemas}
 
