@@ -6838,7 +6838,8 @@ tried live yet.
   once set. Applies a change `propose_change` showed: it updates in place the notebooks, the pipeline and the semantic model its diff marks, runs the pipeline once when rows change and
   refreshes the model. It changes Fabric: it answers with a dry run and changes Fabric only with `dry_run=false` and the
   proposal's `confirm`; it never deletes and writes only items {{PRODUCT}} made. Not served at `/mcp/read`.
-  **Not yet tried live.** Example: `apply_change(workspace="demo", source="shop_lh", schema="shop", change={"type": "add_link", "from": {"table": "orders", "columns": ["ship_to_id"]}, "to": {"table": "addresses", "columns": ["address_id"]}})`, a dry run.
+  **Not yet tried live.** Example:
+  `apply_change(workspace="demo", source="shop_lh", schema="shop", change={"type": "add_link", "from": {"table": "orders", "columns": ["ship_to_id"]}, "to": {"table": "addresses", "columns": ["address_id"]}})`, a dry run.
 {{/IF}}
 
 ### Example calls
