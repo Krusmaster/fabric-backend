@@ -1,0 +1,51 @@
+{
+  "card": "sie4",
+  "system": "SIE type 4 file (Swedish accounting export)",
+  "aliases": ["sie", "sie4", "sie 4", "sie-fil", "sie-filer", "sie file", "sie files", "sie-4", "sie typ 4"],
+  "category": "file",
+  "written": "2026-12-27, round SIE1",
+  "pack": "sie4",
+  "objects": [
+    {"id": "sie_company", "what": "the company that keeps the books: #FNAMN, #ORGNR and the file's identity", "covers": ["ledger"], "pack_table": "SIE_COMPANY"},
+    {"id": "sie_year", "what": "the financial years of the file (#RAR: 0 the current year, -1 the one before)", "covers": ["ledger"], "pack_table": "SIE_YEAR"},
+    {"id": "sie_account", "what": "the chart of accounts (#KONTO, #KTYP, #ENHET)", "covers": ["ledger"], "pack_table": "SIE_ACCOUNT"},
+    {"id": "sie_account_sru", "what": "the SRU codes of the accounts (#SRU), one row per code", "covers": ["ledger"], "pack_table": "SIE_ACCOUNT_SRU"},
+    {"id": "sie_dimension", "what": "the dimensions (#DIM, #UNDERDIM) and the reserved ones a file uses without declaring", "covers": ["ledger"], "pack_table": "SIE_DIMENSION"},
+    {"id": "sie_object", "what": "the objects within a dimension (#OBJEKT): cost centres, projects and the like", "covers": ["ledger"], "pack_table": "SIE_OBJECT"},
+    {"id": "sie_balance", "what": "opening and closing balances and results per account and year (#IB, #UB, #RES)", "covers": ["ledger"], "pack_table": "SIE_BALANCE"},
+    {"id": "sie_period_balance", "what": "the change per account and month (#PSALDO without an object)", "covers": ["ledger"], "pack_table": "SIE_PERIOD_BALANCE"},
+    {"id": "sie_object_balance", "what": "balances per object (#OIB, #OUB, #PSALDO with an object)", "covers": ["ledger"], "pack_table": "SIE_OBJECT_BALANCE"},
+    {"id": "sie_voucher", "what": "the vouchers (#VER)", "covers": ["ledger"], "pack_table": "SIE_VOUCHER"},
+    {"id": "sie_transaction", "what": "the rows of a voucher (#TRANS, #RTRANS, #BTRANS)", "covers": ["ledger"], "pack_table": "SIE_TRANSACTION"},
+    {"id": "sie_transaction_object", "what": "the objects a row names (its object list)", "covers": ["ledger"], "pack_table": "SIE_TRANSACTION_OBJECT"}
+  ],
+  "routes": [
+    {"route": "file_export", "rule": "I8", "status": "listed",
+     "what": "Export a SIE type 4 file from the accounting program and put it in a lakehouse's Files; the notebook draft reads it into tables",
+     "fact": "file_path"}
+  ],
+  "credentials": [
+    {"what": "none: a person exports the file from the accounting program and signs in to Fabric", "who": "workspace member", "where": "nowhere: no secret is made", "fact": "file_path"}
+  ],
+  "limits": [
+    {"what": "the record formats were read in an English copy of SIE 4B (2008); version 4C (2025-08-06) could not be opened from the session that wrote this card: read it before a pilot", "fact": "spec_4b"},
+    {"what": "which accounting programs export SIE type 4 is an estimate (S), not read in a source; SIE-gruppen keeps a list of approved programs, not read", "fact": "exported_by"},
+    {"what": "a file is one company's books as of the day it was exported; it goes stale unless someone exports again", "fact": "file_path"}
+  ],
+  "traps": [
+    {"what": "the file is codepage 437 (PC8); a file saved as UTF-8 shows å, ä and ö wrongly and the parse says so", "fact": "spec_4b"},
+    {"what": "an account belongs to one company: one account number can mean different things in two companies, so accounts are keyed by company and number and never linked across companies", "fact": "spec_4b"},
+    {"what": "a year number is relative to the file (0 is the current year when it was exported): two files of one company from different years use 0 for different years", "fact": "spec_4b"},
+    {"what": "an #RTRANS row is followed by an identical #TRANS for older readers: the pair counts once, and a #BTRANS (a removed row) does not count", "fact": "spec_4b"},
+    {"what": "for a sole trader (#FTYP E) the organisation number is the owner's personal identity number", "fact": "sole_trader"}
+  ],
+  "questions": [
+    {"ask": "Which companies, and one SIE type 4 file per company and financial year? A type 1, 2 or 3 file has balances but no vouchers.", "always": true}
+  ],
+  "facts": {
+    "spec_4b": {"says": "SIE file format version 4B (SIE-gruppen, 30 September 2008, English edition), read in a copy of SIE 4B (English, 2008-09-30) in a public GitHub repository at commit 2a4754f (PDF sha256 e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f); sie.se could not be opened from the session, and version 4C (2025-08-06) was not read", "url": "https://sie.se/wp-content/uploads/2020/05/SIE_filformat_ver_4B_080930.pdf", "read": "document", "unverified": true},
+    "exported_by": {"says": "Swedish accounting programs commonly export SIE (own estimate, S); SIE-gruppen's list of approved programs on sie.se was not read", "url": "https://sie.se/wp-content/uploads/2026/02/SIE_filformat_ver_4C_2025-08-06.pdf", "read": "general", "unverified": true},
+    "sole_trader": {"says": "a sole trader's organisation number is the owner's personal identity number (general knowledge, not read in this round)", "read": "general", "unverified": true},
+    "file_path": {"says": "a person puts the file in a lakehouse's Files; sie4.notebook_draft reads it into Delta tables (unit-tested, not run in Fabric)", "read": "repo", "unverified": false}
+  }
+}
