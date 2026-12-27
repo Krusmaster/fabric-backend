@@ -10,6 +10,7 @@ FIX = Path(__file__).parent / "fixtures"
 POSTGRES = (FIX / "dbpath1" / "count16.json").read_text(encoding="utf-8")
 COUNTS = (FIX / "dbpath1" / "counts16.txt").read_text(encoding="utf-8")
 SQLSERVER = (FIX / "dbexp1" / "sqlserver2022.json").read_text(encoding="utf-8")
+DBRUN3 = FIX / "dbrun3"                 # SQL Server 2022: exports and what the counting script printed there
 SWITCHES = {"KRUSGRAPH_OUTSIDE_FABRIC": "1", "KRUSGRAPH_DB_EXPORT": "1", "KRUSGRAPH_MIGRATION_TOOLS": "1"}
 MARKUP = '<img src=x onerror="window.pwned=1">'
 

@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
+from fabric_backend.migrate import dbcount  # noqa: E402
 import dbstart1_support as d  # noqa: E402
 from fabric_backend import guided_app, guided_outside as G, outside_fabric as O, pages, server  # noqa: E402
 from test_aud1_audit import ROOT, banned_in  # noqa: E402
@@ -127,7 +128,7 @@ def test_with_a_dependency_off_the_page_offers_the_ways_that_work(monkeypatch, k
 def test_the_postgresql_plan_with_and_without_the_count(app):
     p = _post(app, action="plan", system="postgres", export=d.POSTGRES).json()["plan"]
     assert p["counts"]["tables"] == 10 and p["result"] == "none" and p["state"]["not_counted"] == p["counts"]["keys"] + p["counts"]["links"]
-    assert p["count_script"]["sql"].count("krusgraph-count-1|") >= 1 and p["count_script"]["file"] in p["count_note"]["text"]
+    assert p["count_script"]["sql"].count(dbcount.MARK) >= 1 and p["count_script"]["file"] in p["count_note"]["text"]
     q = _post(app, action="plan", system="postgres", export=d.POSTGRES, counts=d.COUNTS).json()["plan"]
     assert (q["state"]["holds"], q["state"]["broken"], q["state"]["not_counted"]) == (11, 4, 3) and len(q["broken"]) == 4
 
@@ -137,6 +138,47 @@ def test_the_sql_server_file_asks_which_schema_first(app):
     assert [x["name"] for x in v["choose_schema"]] == ["Försäljning", "dbo", "hr", "sales"]
     p = _post(app, action="plan", system="sqlserver", export=d.SQLSERVER, schema="sales").json()["plan"]
     assert p["schema"] == "sales" and p["counts"]["tables"] == 13 and p["counts"]["views"] == 2
+
+
+def test_the_sql_server_count_from_a_real_run(app):
+    """The export and the result SQL Server 2022 printed for DBRUN3's schema; the table behind row-level security, of which
+    the login saw 10 of 30 rows, is not counted, and the note asks for the right that shows it."""
+    export, counts = ((d.DBRUN3 / n).read_text(encoding="utf-8") for n in ("count2022.json", "counts2022.txt"))
+    p = _post(app, action="plan", system="sqlserver", export=export, counts=counts).json()["plan"]
+    assert p["counts"]["tables"] == 19 and sum(p["state"].values()) == p["counts"]["keys"] + p["counts"]["links"]
+    assert p["state"]["holds"] == 18 and p["state"]["broken"] >= 6
+    notes = next(t for t in p["tables"] if t["name"] == "notes")
+    assert notes["key"]["state"] == "not_counted" and notes["key"]["says"].startswith("The schema has row-level security")
+    assert p["count_script"]["tried"] == "on SQL Server 2022"
+    note = p["count_note"]["text"]
+    assert "SELECT on the tables you let it count, and VIEW DEFINITION on the database" in note and "reported as not counted" in note
+    link = next(x for x in p["links"] if x["source"] == "orders")
+    assert link["state"] == "broken" and any("7 rows of 500" in x for x in p["broken"])
+
+
+def test_large_tables_have_a_script_a_line_and_a_result_of_their_own(app):
+    export, counts = ((d.DBRUN3 / n).read_text(encoding="utf-8") for n in ("count2022big.json", "counts2022big.txt"))
+    doc = json.loads(export)
+    p = _post(app, action="plan", system="sqlserver", export=export).json()["plan"]
+    if not p["count_script"]["apart"]:                        # the fixture's estimates are under the limit: raise them
+        for t in doc["tables"]:
+            t["row_count"] = 10 ** 9
+        p = _post(app, action="plan", system="sqlserver", export=json.dumps(doc)).json()["plan"]
+    apart = p["count_script"]["apart"]
+    assert apart and all(x["file"].endswith(".sql") and x["sql"] for x in apart)
+    assert all(f"-i {x['file']}" in p["count_note"]["text"] for x in apart)
+    lines = counts.splitlines()
+    whole = _post(app, action="plan", system="sqlserver", export=export, counts=counts).json()["plan"]
+    parts = _post(app, action="plan", system="sqlserver", export=export, counts="\n".join(lines[5:] + [""] + lines[:5])).json()["plan"]
+    assert whole["state"] == parts["state"] and whole["result"] != "none"
+
+
+def test_a_result_from_the_first_script_or_a_cut_one_is_explained(app):
+    old = "\n".join(x.replace("krusgraph-count-2|", "krusgraph-count-1|").removesuffix("|end=1") for x in d.COUNTS.splitlines())
+    v = _post(app, action="plan", system="postgres", export=d.POSTGRES, counts=old).json()
+    assert v["kind"] == "bad_input" and "earlier version of the counting script" in v["error"]
+    v = _post(app, action="plan", system="postgres", export=d.POSTGRES, counts=d.COUNTS.rstrip()[:-8]).json()
+    assert v["kind"] == "bad_input" and "cut" in v["error"]
 
 
 def test_the_report_is_two_files(app):

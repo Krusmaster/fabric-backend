@@ -269,21 +269,31 @@
     return x;
   }
   function checkCounts(x) {
-    return x.text.indexOf('krusgraph-count-1|') >= 0 ? x : { error: 'This is not the result of the counting script.', hint: 'Nothing was sent. Choose ' + COUNTS + ', unchanged.' };
+    if (x.text.indexOf('krusgraph-count-1|') >= 0) return { error: 'This result is from an earlier version of the counting script.', hint: 'Nothing was sent. Send the note and the script on this page again, and choose the new result.' };
+    return x.text.indexOf('krusgraph-count-') >= 0 ? x : { error: 'This is not the result of the counting script.', hint: 'Nothing was sent. Choose ' + COUNTS + ', unchanged.' };
   }
-  function pick(label, accept, max, check, taken) {
+  function together(all) {                       // several results as one text, one after the other
+    if (all.length < 2) return all[0];
+    return { name: all.map(function (x) { return x.name; }).join(', '), text: all.map(function (x) { return x.text; }).join('\n'),
+      size: all.reduce(function (n, x) { return n + x.size; }, 0) };
+  }
+  function pick(label, accept, max, check, taken, several) {
     var id = 'out-f' + (++ids), box = el('div', 'out-pick');
     var input = el('input', null, null, { type: 'file', id: id, accept: accept });
+    if (several) input.multiple = true;
     var said = el('div', 'out-said', null, { 'aria-live': 'polite' });
     input.addEventListener('change', function () {
-      var f = input.files && input.files[0];
+      var list = Array.prototype.slice.call(input.files || []), read = [];
       said.replaceChildren();
-      if (!f) { taken(null, said); return; }
-      readFile(f, max, function (x) {
-        x = x.error ? x : check(x);
-        if (x.error) { taken(null, said); add(said, problem(x)); return; }
-        taken(x, said);
-      });
+      if (!list.length) { taken(null, said); return; }
+      (function next() {
+        readFile(list[read.length], max, function (x) {
+          x = x.error ? x : check(x);
+          if (x.error) { taken(null, said); add(said, problem(x)); return; }
+          read.push(x);
+          if (read.length < list.length) next(); else taken(together(read), said);
+        });
+      })();
     });
     return add(box, el('label', null, label, { for: id }), input, said);
   }
@@ -370,12 +380,15 @@
       button(p.result === 'none' ? 'Count before the move' : 'Count again', '', function () { go('outside:' + system + ':count'); }, 'Optional; it reads the tables'),
       place ? button('Compare with the landed tables', '', compare) : null,
       file.schemas > 1 ? button('Plan another schema', '', function () { counts = null; schema = null; plan = null; keptDraw(); makePlan(); }) : null));
+    function why(x) {                             // once something is counted: why this one is not
+      return p.result !== 'none' && x.state === 'not_counted' && x.says ? el('small', 'out-why', x.says + '.') : null;
+    }
     // the tables
     var ul = el('ul', 'out-list');
     p.tables.forEach(function (t) {
       var li = el('li'), n = t.rows !== null ? many(t.rows, 'row counted', 'rows counted') : t.estimated !== null ? 'about ' + many(t.estimated, 'row', 'rows') + ', estimated' : '';
       add(li, add(el('p', 'out-n'), el('strong', null, t.name), el('small', null, ' ' + (t.kind === 'table' ? '' : t.kind + (n ? ', ' : '')) + n)));
-      if (t.key) add(li, add(el('p'), el('span', 'out-lab', 'Key: '), el('span', null, t.key.columns.join(' + ') + ' '), pill(t.key.state), el('small', null, ' ' + t.key.by)));
+      if (t.key) add(li, add(el('p'), el('span', 'out-lab', 'Key: '), el('span', null, t.key.columns.join(' + ') + ' '), pill(t.key.state), el('small', null, ' ' + t.key.by)), why(t.key));
       else if (t.kind === 'table') add(li, el('p', null, 'No key found: a person says what identifies a row.'));
       add(li, add(el('p'), el('span', 'out-lab', 'Into Fabric: '), el('span', null, t.lands.how)));
       var w = el('div');
@@ -392,7 +405,7 @@
       var ll = el('ul', 'out-list');
       p.links.forEach(function (x) {
         add(ll, add(el('li'), add(el('p', 'out-n'), el('strong', null, x.source), el('span', null, ' (' + x.source_cols.join(', ') + ') → '), el('strong', null, x.target)),
-          add(el('p'), pill(x.state), el('small', null, ' ' + x.by))));
+          add(el('p'), pill(x.state), el('small', null, ' ' + x.by)), why(x)));
       });
       if (p.more.links) add(ll, el('li', null, 'And ' + p.more.links + ' more in the report.'));
       add(card, details('How the tables connect: ' + many(p.counts.links, 'link', 'links'), ll));
@@ -428,7 +441,7 @@
     s.apart.forEach(function (x) { extra.push(save(x.file, x.sql)); });
     add(card, copyBox(plan.count_note.title, plan.count_note.text, 'Copy the note', extra));
     if (s.tried) add(card, el('p', 'muted tiny', 'Krusgraph has run this kind of script: ' + s.tried + '.'));
-    if (s.apart.length) add(card, el('p', null, 'The largest tables have a file each: run those only if you want to.'));
+    if (s.apart.length) add(card, el('p', null, 'The largest tables have a file each: each gives a result of its own, and you can choose all the results at once below.'));
     add(card, details('Read the script first', copyBox('The script: ' + s.file, s.sql, 'Copy the script')));
     add(card, el('h3', null, 'When you have the result'), sentAndKept('The export again, and the counting result: part numbers and whole numbers. No names and no values from a row.'));
     var chosen = null, send = button('Send both and plan again', 'primary', function () { counts = chosen; keptDraw(); makePlan(); });
@@ -436,7 +449,7 @@
     add(card, pick('The result, ' + COUNTS, '.txt,text/plain', MAX_COUNTS, checkCounts, function (x, said) {
       chosen = x; send.disabled = !x;
       if (x) add(said, el('p', null, '✓ ' + x.name + ', ' + size(x.size) + '. Not sent yet.'), peek(x));
-    }));
+    }, true));
     add(card, row(send, button('Skip the count: land the tables', '', function () { go('outside:' + system + ':land'); })), backRow());
   }
 

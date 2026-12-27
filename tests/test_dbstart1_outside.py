@@ -242,6 +242,8 @@ def test_the_count_note_says_that_it_reads_the_tables(on):
         a = _start(step=f"outside:{s}:count")
         note = a["note"]["text"]
         assert "READS THE TABLES" in note and "optional" in note and dbcount.RUN[s] in note and "SELECT on the tables" in note
+        assert ("VIEW DEFINITION" in note) == (s == "sqlserver") and "whole and unchanged" in note
+        assert "--count-sql" in a["then"]
         assert "script" not in a                                     # made from the export by migration_plan, not here
 
 

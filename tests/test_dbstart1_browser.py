@@ -46,6 +46,10 @@ def files(tmp_path_factory):
     (f / "latin1.json").write_bytes(b'{"format": "krusgraph-db-export", "database": "F\xf6rs"}')
     (f / "wrong.json").write_text('{"a": 1}', encoding="utf-8")
     (f / "counts.txt").write_text(d.COUNTS, encoding="utf-8")
+    (f / "counts-old.txt").write_text(d.COUNTS.replace("krusgraph-count-2|", "krusgraph-count-1|"), encoding="utf-8")
+    erp = (d.DBRUN3 / "counts2022erp.txt").read_text(encoding="utf-8").splitlines(keepends=True)
+    (f / "counts-erp-1.txt").write_text("".join(erp[:12]), encoding="utf-8")
+    (f / "counts-erp-2.txt").write_text("".join(erp[12:]), encoding="utf-8")
     (f / "markup.json").write_text(d.with_markup(), encoding="utf-8")
     mp = pytest.MonkeyPatch()
     mp.setenv(dbexport.ENV, "1")                                # the reader takes the PostgreSQL export only while it is on
@@ -115,6 +119,7 @@ def test_the_plan_says_what_holds_and_what_is_broken_in_words(run):
     assert "Not counted" in run["text"]["05b-tables"] and "✕ Broken" not in run["text"]["05b-tables"]
     assert "4 things to decide" in run["text"]["07-plan-counted"]
     t = run["text"]["07c-plan-open"]
+    assert "has no line in the result" in t                        # why one was not counted
     assert "Kund's Rader" in t and "✕ Broken" in t and "✓ Holds" in t
     assert len(run["reports"]) == 2 and run["script"] == {"name": dbexport.FILE_NAMES["postgres"], "text": dbexport.script("postgres")}
 
@@ -130,6 +135,10 @@ def test_after_landing_the_tables_are_compared_and_the_usual_path_goes_on(run):
 def test_the_sql_server_file_is_read_as_windows_saves_it_and_asks_for_a_schema(run):
     assert "in 4 schemas" in run["localRead"]
     assert "Försäljning" in run["text"]["21-schemas"] and "about" in run["text"]["22-sqlserver-plan"]
+    note, t = run["text"]["22b-sqlserver-count"], run["text"]["22c-sqlserver-counted"]
+    assert "VIEW DEFINITION on the database" in note and "on SQL Server 2022" in note
+    assert "Counted in the source" in t and "✓ Holds" in t
+    assert "Nothing was sent" in run["old"] and "earlier version" in run["old"]
     assert run["forgotten"] == {"kept": False, "send": True}
 
 

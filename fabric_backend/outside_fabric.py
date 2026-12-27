@@ -196,13 +196,16 @@ def export_note(system: str) -> dict:
     return {"title": "Note for the database administrator", "to": "your database administrator", "text": text}
 
 
-def count_note(system: str, files: list[str] | None = None) -> dict:
-    """The note for the optional count. The script itself is made from the export, by migration_plan."""
+def count_note(system: str, files: list[str] | None = None, runs: list[str] | None = None) -> dict:
+    """The note for the optional count. The script itself is made from the export, by migration_plan.
+    `files`: the script, then a file for each large part; `runs`: the line that runs each of those."""
     first = (files or [dbcount.FILE_NAMES[system]])[0]
-    wait = {"sqlserver": "Where READ_COMMITTED_SNAPSHOT is off, a long read can make writers wait. Management Studio does not stop a "
-                         "long query; sqlcmd's -t 300 does. Row-level security makes a count too low.",
-            "postgres": "A long part holds back VACUUM's clean-up while it runs. Row-level security makes a part fail: use a role that "
-                        "sees every row."}[system]
+    wait = {"sqlserver": "Where READ_COMMITTED_SNAPSHOT is off, a writer can wait for a moment. Do not change tables meanwhile: an ALTER "
+                         "TABLE waits until the part is done. Management Studio does not stop a long query; sqlcmd's -t 300 does. "
+                         "SQL Server may add statistics of its own on the counted columns, as for any query. Where row-level security "
+                         "hides rows from the login, the table is reported as not counted.",
+            "postgres": "A long part holds back VACUUM's clean-up while it runs, and an ALTER TABLE waits until the part is "
+                        "done. Row-level security makes a part fail: use a role that sees every row."}[system]
     text = "\n".join([
         "Hello,",
         "",
@@ -211,8 +214,10 @@ def count_note(system: str, files: list[str] | None = None) -> dict:
         "",
         "Unlike the first script, this one READS THE TABLES: each part reads a table from end to end. The size is in the "
         "comment above each part.",
-        "It writes nothing. The result is numbers only: no names and no values.",
-        "Right it needs: SELECT on the tables you let it count.",
+        "The script writes nothing. The result is numbers only: no names and no values.",
+        "Right it needs: SELECT on the tables you let it count" + (
+            ", and VIEW DEFINITION on the database. Without VIEW DEFINITION the script cannot see whether row-level security hides "
+            "rows, and those tables are reported as not counted." if system == "sqlserver" else "."),
         "",
         "Before you run it: choose a quiet hour, or a readable copy with the same database name. Delete any part you do not "
         "want to run, or run one part at a time.",
@@ -220,8 +225,10 @@ def count_note(system: str, files: list[str] | None = None) -> dict:
         "",
         "How to run it:",
         dbcount.RUN[system],
+        *([] if not runs else ["", f"The largest tables have a file each, {', '.join((files or [])[1:])}. Run those only if you want to:", *runs]),
         "",
-        f"What comes out: {COUNT_FILE}. Please read it before you send it back to me.",
+        f"What comes out: {COUNT_FILE}" + (", and one more for each of those files" if runs else "") + ". Please read it before you send it "
+        "back to me, whole and unchanged.",
         f"What it asks of the server and how to read the result: {EXPORT_DOC}#10-count-before-the-move-dbpath1",
         "",
         "Thank you.",
@@ -406,8 +413,10 @@ def _count(system: str, s: _Say) -> dict:
                  after={"tool": F.TOOL, "arguments": after, "label": "Next: land the tables",
                         "say": f"Next: land the tables (start with {F._shown(after)}).", "ask": "What does landing need?"},
                  then=("Show note.text, and count_before_move.script.sql from migration_plan's answer, in one copyable block each. When sql is "
-                       "null there, call migration_plan with detail=\"full\" to get it. With the "
-                       f"result, call migration_plan again with export={{\"{EXPORT_FILE}\": ..., \"{COUNT_FILE}\": ...}}."),
+                       "null there, call migration_plan with detail=\"full\" to get it. A script that is too long for that answer is "
+                       "written on the person's own computer with fabric-backend migrate --count-sql. With the "
+                       f"result, call migration_plan again with export={{\"{EXPORT_FILE}\": ..., \"{COUNT_FILE}\": ...}}. Several results (a large table "
+                       "has a script and a result of its own) go one after the other in that one text."),
                  system=system, note=count_note(system))
 
 

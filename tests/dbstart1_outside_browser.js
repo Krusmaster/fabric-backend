@@ -115,6 +115,9 @@ const [origin, width, height, scheme, scale, axePath, files, shot] = process.arg
     await at('Do the keys and links hold');
     await look('06-count', true);
     n = last();
+    await page.locator('.out-pick input').setInputFiles(f('counts-old.txt'));
+    await page.locator('.out-said .out-problem').waitFor();
+    out.old = await page.locator('.out-said').innerText();
     await page.locator('.out-pick input').setInputFiles(f('counts.txt'));
     await page.locator('.out-said', { hasText: 'Not sent yet' }).waitFor();
     out.sentBefore += last() - n;
@@ -185,6 +188,15 @@ const [origin, width, height, scheme, scale, axePath, files, shot] = process.arg
     await at('The plan for sales');
     await page.locator('summary', { hasText: 'Each table' }).click();
     await look('22-sqlserver-plan', true);
+    await chip('Count before the move').click();
+    await at('Do the keys and links hold');
+    await look('22b-sqlserver-count', true);
+    await page.locator('.out-pick input').setInputFiles([f('counts-erp-1.txt'), f('counts-erp-2.txt')]);      // two parts run apart
+    await page.locator('.out-said', { hasText: 'Not sent yet' }).waitFor();
+    await chip('Send both and plan again').click();
+    await at('The plan for sales');
+    await page.locator('summary', { hasText: 'Each table' }).click();
+    await look('22c-sqlserver-counted', true);
     await page.getByRole('button', { name: 'Forget the file' }).click();
     await at('Choose the file');
     out.forgotten = { kept: await page.locator('.out-kept').isVisible(), send: await chip('Send and plan').isDisabled() };

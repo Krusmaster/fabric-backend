@@ -21,7 +21,7 @@ from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
 from fabric_backend import (build_all, guided_agent, guided_app, guided_audit, guided_handoff, guided_studio,  # noqa: E402
-                            pages, sweep_readers)
+                            outside_fabric, pages, sweep_readers)
 
 ROOT = Path(__file__).resolve().parent.parent
 if "docs_lint" not in sys.modules:

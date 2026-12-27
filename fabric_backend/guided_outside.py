@@ -76,7 +76,7 @@ def _short(says: str) -> str:
     for start in ("counted and broken: ", "not counted yet: ", "not counted: "):
         if says.startswith(start):
             return _capital(says[len(start):])
-    return says
+    return _capital(says)
 
 
 def _lands(o: dict) -> dict:
@@ -112,11 +112,11 @@ def plan_view(r: dict, label: str) -> dict:
     for o in r["objects"]:
         n, k = o["object"], keys.get(o["object"])
         tables.append({"name": n, "kind": o["kind"], "rows": counted.get(n), "estimated": rows.get(n),
-                       "key": {"columns": k["columns"], "by": _found_by(k, label), "state": k["status"], "says": k["says"]} if k else None,
+                       "key": {"columns": k["columns"], "by": _found_by(k, label), "state": k["status"], "says": _short(k["says"])} if k else None,
                        "lands": _lands(o),
                        "notes": [f"{f['column']} ({f['type']}): {f['finding']}" for f in o.get("column_findings") or []][:20]})
     links = [{"source": x["source"], "source_cols": x["source_cols"], "target": x["target"], "target_cols": x["target_cols"],
-              "by": _found_by(x, label), "state": x["status"], "says": x["says"]} for x in c["links"]]
+              "by": _found_by(x, label), "state": x["status"], "says": _short(x["says"])} for x in c["links"]]
     s = c["script"]
     by_hand = [x for x in r["manual"] if not x.endswith("does not land as a plain column") and x not in c["broken"]
                and not any(x.startswith(o["object"] + ":") for o in r["objects"] if o["kind"] == "view")]
@@ -130,10 +130,10 @@ def plan_view(r: dict, label: str) -> dict:
             "more": {"tables": max(0, len(tables) - SHOWN), "links": max(0, len(links) - SHOWN)},
             "by_hand": by_hand[:SHOWN], "findings": findings[:40], **({"incomplete": True} if missing else {}),
             "count_script": {"file": s["file"], "sql": s["sql"], "run": s["run"], "parts": len(s["parts"]),
-                             "apart": [{"file": x.get("file") or f"part-{i + 1}.sql", "sql": x["sql"], "cost": x.get("cost") or ""}
-                                       for i, x in enumerate(s["apart"]) if x.get("sql")],
-                             "left_out": [str(x) for x in s["left_out"]][:40], "tried": re.sub(r" \(round \w+\)", "", s.get("run_by_krusgraph") or "")},
-            "count_note": O.count_note(r["source_status_engine"], [s["file"]] + [x["file"] for x in s["apart"] if x.get("file")]),
+                             "apart": [{"file": x["file"], "sql": x["sql"]} for x in s["apart"]],
+                             "left_out": [str(x) for x in s["left_out"]][:40], "tried": re.sub(r" \(rounds? [\w, ]+\)", "", s.get("run_by_krusgraph") or "")},
+            "count_note": O.count_note(r["source_status_engine"], [s["file"]] + [x["file"] for x in s["apart"]],
+                                       [x["run"] for x in s["apart"]]),
             "after_query": {"file": f"krusgraph-after-landing-{r['source_status_engine']}.sql", "sql": r["after_landing"]["source_sql"]}}
 
 
