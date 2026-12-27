@@ -103,13 +103,17 @@ def test_runtime_errors_by_message(text, kind):
     assert errors.explain(RuntimeError(text), WHERE)["kind"] == kind
 
 
-@pytest.mark.xfail(strict=True, reason="TESTGAP1 finding: KeyError is a subclass of LookupError, so explain() answers "
-                   "it as not_found before it reaches the KeyError branch (errors.py), and the 'was missing' answer "
-                   "with kind fabric_error is never given. Left for the founder to decide; production code unchanged.")
 def test_a_missing_key_in_fabrics_answer_is_fabric_error():
+    # ERRFIX1: KeyError is a LookupError, so explain() checks it first; a missing field is not a missing item
     out = errors.explain(KeyError("value"), WHERE)
     assert out["kind"] == "fabric_error"
     assert "was missing" in out["error"]
+
+
+def test_other_lookup_errors_still_answer_not_found():
+    for exc in (LookupError("no such item"), IndexError("no such item")):
+        assert errors.explain(exc, WHERE)["kind"] == "not_found", exc
+    assert errors.explain(errors.SchemaEmpty("no tables"), WHERE)["kind"] == "schema_not_found"
 
 
 def test_a_request_exception_that_is_neither_http_nor_connection_is_unreachable():
