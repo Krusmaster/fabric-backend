@@ -315,3 +315,57 @@ With five schemas a plan has 36 candidates, more than one Check counts (`MAX_COU
 - **The re-keyed order tables in the model** relate to `dim_customer` only; their links to other tables (products,
   contacts) are not in the model, and the systems' contacts lose their link to a customer master the model leaves out.
 - **Products and other shared entities** (only the customer is shared).
+
+## Products and suppliers across systems (round XL1, 27 December 2026)
+
+Behind the operator switch `KRUSGRAPH_CONCEPT_MASTERS` (off by default; off, every answer is the same as before), the
+match across systems has two more concepts besides the customer: the product and the supplier. They go through the
+customer's own code (`cross_match.sides`, `candidates`, `count`, `decide`, `gold_sql` with `concept="product"` or
+`"supplier"`), with the same rules (M0, M1, M2, M5, M6), the same bar (95 %) and the same rule for what Accept joins.
+The masters are listed in `fabric_backend/concept_masters.py`, with the knowledge packs' table and key names:
+
+| Concept | Masters |
+|---|---|
+| product | SAP `MARA`, Business Central `ITEM`, Infor M3 `MITMAS`, Salesforce `Product2`, Dataverse `product`; from the source cards Fortnox `articles`, HubSpot `products`, Finance and Supply Chain `InventTable` |
+| supplier | SAP `LFA1`, Business Central `VENDOR`, Infor M3 `CIDMAS` (no source card names a supplier object, Fortnox's included) |
+
+The M3 names (`MITMAS`, `CIDMAS` and their columns) are from [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md): general
+knowledge, unverified, since M3 has no pack.
+
+**GTIN under M1.** For products, M1 reads a column named as a GTIN (`GTIN`, `EAN11`, `UniversalProductCode`, `EAN`,
+`UPC`). The value is trimmed, spaces and dashes are removed, a GTIN-8, -12 or -13 is padded with zeros to 14 digits,
+and the GS1 check digit is checked (from the right, the digits before the check digit weighted 3, 1, 3, ...; the check
+digit makes the sum a multiple of 10). A value of another length, with a letter, or with a wrong check digit never
+pairs: it is counted on its side and shown on the card as a finding ("1 bc.ITEM value fails the GS1 check digit: a
+finding, never a match"). It still counts as a filled value, so many of them take the offer away.
+
+**Suppliers under M1** read the customer's identifiers (VAT id, organisation number, DUNS, GLN) and Business Central's
+`VAT_REGISTRATION_NO`. The customer's word list is not changed.
+
+**The demo's supply extension** (`multi_system_demo.SUPPLY`, asked for by name; the four schemas and their notebook are
+unchanged): M3's `CIDMAS` in `m3`, and two more schemas, `sap` (`LFA1`, `MARA`) and `bc` (`VENDOR`, `ITEM`). The known
+answer is in the generator's world, never written. What the count shows on it:
+
+| Candidate | Rule | Offer | Why |
+|---|---|---|---|
+| `m3.CIDMAS.VRNO` = `sap.LFA1.STCEG` | M1 | Accept | every M3 supplier is an SAP supplier by VAT id, in three spellings |
+| `CIDMAS.VRNO` = `VENDOR.VAT_REGISTRATION_NO`, `LFA1.STCEG` = `VENDOR.VAT_REGISTRATION_NO` | M1 | Accept | every Business Central supplier is in M3 and SAP |
+| `bc.VENDOR.OUR_ACCOUNT_NO` -> `m3.CIDMAS.SUNO` | M2 | finding | the number series overlap: 5 of 8 equal by coincidence, each two different companies |
+| `bc.VENDOR.OUR_ACCOUNT_NO` -> `sap.LFA1.LIFNR` | M2 | finding | 0 of 8 |
+| the three name pairs | M5 | review | Lima Steel AB (M3) and Lima Steel GmbH (SAP) are two companies with one name |
+| `sap.MARA.EAN11` = `bc.ITEM.GTIN` | M1 (GTIN) | Accept | 40 of 41 SAP products found; GTIN-8, -12, -13 and -14 and dashes compare equal |
+
+The duplicates are a warning and never joined: M3 has supplier 3 twice (one VAT id, two supplier numbers), and SAP has
+one GTIN on two material numbers. One Business Central item has a typo in its GTIN: the check digit fails, it is a
+finding, never a match.
+
+**What Accept builds.** As for the customer: `gold.xref_supplier` and `gold.dim_supplier` (`supplier_key`), and
+`gold.xref_product` and `gold.dim_product` (`product_key`), from the accepted links only, with the same three checks
+in the gold notebook (`gold.concept_cells`). No fact is re-keyed to them in this round. The ontology gets `Supplier`
+and `Product` as shared entity types bound to the dimension, only when a match of that concept is accepted, and not
+when the plan already has a table of that name (`ontology.with_concepts`). The Krusgraph item shows the cards beside the
+customer's in Check and Decide; Accept is the same tap. Tested on synthetic rows only
+(`tests/test_xl1_concept_masters.py`).
+
+SAP, Business Central, Infor M3, Salesforce, Dataverse, Fortnox and HubSpot are trademarks of their owners; Krusgraph
+is independent and has no partnership with any of them.
