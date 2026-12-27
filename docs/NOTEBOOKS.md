@@ -114,11 +114,13 @@ Activator by REST with `Item.ReadWrite.All`, but its sources are eventstreams, K
 not a lakehouse table, and Learn says to copy a rule's template from one made in the portal.
 
 The logic is the library's (`fabric_backend.monitor`, `lineage`, `drift`), installed in the notebook with
-`%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (`v0.8.0` today): by
+`%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (the version in `pyproject.toml`, `v0.8.1` today): by
 default the tag of the server's own version, so every night runs the code that drafted the notebook and saved its first plan, and nothing
 pushed later changes what the monitor does until you choose it. `library_ref` names another tag or a commit, or
 `main` to follow the main branch (which moves with every push). The tag is made with each release
-([PUBLISHING.md](PUBLISHING.md)); without it the `%pip` cell fails and the run stops there. The pipeline passes
+([PUBLISHING.md](PUBLISHING.md)); without it the `%pip` cell fails and the run stops there. **On 27 December 2026 the tag `v0.8.1` had
+not been made** (the newest is `v0.8.0`), so a notebook drafted by a 0.8.1 server needs `library_ref` set to a commit on
+`main` until it is. The pipeline passes
 `_inlineInstallationEnabled = true`, which a pipeline run needs for `%pip`.
 
 **No secret in the code.** The webhook address is a pipeline parameter with an empty default; you set it in Fabric

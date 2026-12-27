@@ -89,7 +89,12 @@ These steps use only what is in the code on `main` today. They follow what the m
 script in `deploy/` is written for the maintainer's own tenant and checks for it (section 4). **The commands below have
 not been run in a tenant other than the maintainer's.** The self-hosting switches (`KRUSGRAPH_TENANT_MODE`,
 `KRUSGRAPH_TENANT_ID`, `KRUSGRAPH_SELF_HOSTED`; [OPERATIONS.md](OPERATIONS.md) section 10) are on `main` since 27 December
-2026 and not in the tag `v0.8.0`: an image built from that tag ignores them. They have not been tried live.
+2026 and not in the tag `v0.8.0`. They have not been tried live.
+
+**Do not build from `v0.8.0` for these steps.** It is the newest tag (27 December 2026), and it is from 28 October: an
+image built from it ignores `KRUSGRAPH_READ_ONLY`, `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_CONFIRM_KEY`,
+`KRUSGRAPH_NO_ROW_VALUES`, `KRUSGRAPH_SERVER_KEY` and the self-hosting switches, without saying so. Until there is a later
+tag, build from a commit on `main` that you have chosen, and note which.
 
 Variables used below (choose your own):
 
@@ -101,11 +106,13 @@ TENANT=<your tenant id>
 
 ### 3.1 Build the image from source
 
-Pick a version tag (section 6) rather than whatever is on `main` at the moment, and build from it.
+Pick one commit and keep to it: a version tag later than `v0.8.0` when there is one (section 6), else a commit on `main`
+that you have read. The commands below name the image by that commit.
 
 ```bash
 git clone https://github.com/Krusmaster/fabric-backend && cd fabric-backend
-git checkout v0.8.0                     # or a later tag; `git tag` lists them
+git checkout <commit>                   # or a tag later than v0.8.0; `git tag` lists them
+REF=$(git rev-parse --short=12 HEAD)    # the image's tag
 ```
 
 Either build in your own Azure Container Registry (nothing is built on your machine):
@@ -113,13 +120,13 @@ Either build in your own Azure Container Registry (nothing is built on your mach
 ```bash
 az group create -n $RG -l $LOC
 az acr create -n $ACR -g $RG --sku Basic --admin-enabled false
-az acr build -r $ACR -t krusgraph:v0.8.0 --build-arg KRUSGRAPH_COMMIT=$(git rev-parse HEAD) .
+az acr build -r $ACR -t krusgraph:$REF --build-arg KRUSGRAPH_COMMIT=$(git rev-parse HEAD) .
 ```
 
 or locally, then push to the registry you use:
 
 ```bash
-docker build -t krusgraph:v0.8.0 --build-arg KRUSGRAPH_COMMIT=$(git rev-parse HEAD) .
+docker build -t krusgraph:$REF --build-arg KRUSGRAPH_COMMIT=$(git rev-parse HEAD) .
 ```
 
 The build needs Docker Hub (the `node` and `python` base images), the npm registry (about 712 packages for the editor;
@@ -211,7 +218,7 @@ az keyvault secret set --vault-name <vault name> -n entra-client-secret --file <
 
 az containerapp env create -n $ENV -g $RG -l $LOC      # add --logs-destination for your Log Analytics (below)
 az containerapp create -n $APP -g $RG --environment $ENV \
-  --image $ACR.azurecr.io/krusgraph:v0.8.0 --registry-server $ACR.azurecr.io --registry-identity $ID \
+  --image $ACR.azurecr.io/krusgraph:$REF --registry-server $ACR.azurecr.io --registry-identity $ID \
   --user-assigned $ID --ingress external --target-port 8000 \
   --min-replicas 1 --max-replicas 2 --cpu 0.5 --memory 1Gi \
   --env-vars MCP_PUBLIC_URL=https://$DOMAIN/mcp ENTRA_CLIENT_ID=<app id> ENTRA_REQUIRED=1 \
@@ -322,7 +329,7 @@ How it works today:
 - **The changelog**: `CHANGELOG.md`, newest first. Changes merged since the last section wait in `changelog.d/` until the
   maintainer collects them into the newest section. Most new behaviour arrives behind an operator switch that is off by
   default, so an update does not change answers until you turn the switch on; the changelog line names the switch.
-- **Updating your copy**: check out the new tag, build the image again (3.1) with a new tag name, then
+- **Updating your copy**: check out the new tag or commit, build the image again (3.1) with a new tag name, then
   `az containerapp update -n $APP -g $RG --image $ACR.azurecr.io/krusgraph:<new tag>` and check `/healthz` for the new
   commit. Container Apps keeps the previous revision, so you can go back to it.
 - The maintainer's own deployment is updated from `main` by its own workflow ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)); that
