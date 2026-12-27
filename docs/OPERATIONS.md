@@ -914,6 +914,35 @@ each line says where one lives.
    itself. The certificate is the managed one `--bind-domain` ordered from Azure Container Apps; whether Azure has
    renewed it is what the Certifikat row of `--doctor` shows. Both dates are the two rows after the server there.
 
+## 10. Self-hosting switches (round SELFHOST1, 27 December 2026; not yet tried live)
+
+Three settings let the same image run in a customer's own Azure tenant, with the customer's own Entra app. All are off
+by default; off, every answer, the tool listing, the metadata and the routes are as before. The guide for a customer is
+[SELF-HOSTING.md](SELF-HOSTING.md); this section is only what each switch does (`fabric_backend/self_host.py`).
+
+- `KRUSGRAPH_TENANT_MODE=single` with `KRUSGRAPH_TENANT_ID=<tenant id>`: the protected resource metadata names
+  `https://login.microsoftonline.com/<tenant id>/v2.0` as the authorization server instead of `/organizations`; a token
+  from any other tenant is refused on `/mcp`, `/mcp/read`, `/mcp/connect`, `/app` and `/workload/v1`; the admin consent
+  link and the sign-in of `/mcp/connect` and `/app` use the same tenant. The app registration is then for one
+  organisation (`AzureADMyOrg`) with access token version 2. Why the tenant's own endpoint: Microsoft Learn's error
+  reference lists AADSTS50194 for an app that is not multitenant on the `/common` endpoint and asks for a
+  tenant-specific endpoint ([error codes](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes));
+  it does not name `/organizations`, and this has not been tried with Krusgraph. Learn's page on national clouds gives
+  the same rule for single-tenant apps: the tenant id in place of `common`
+  ([national clouds](https://learn.microsoft.com/en-us/entra/identity-platform/authentication-national-cloud)).
+- `KRUSGRAPH_SELF_HOSTED=1`: the server answers only `/mcp`, `/mcp/read`, `/healthz`, `/health`, the protected
+  resource metadata and `/workload/v1/*` (with client registration on, also `/mcp/connect`, its metadata and `/oauth/*`);
+  every other path is a plain 404. The editor's own host (`KRUSGRAPH_WORKLOAD_HOST`) is served as before.
+- The start check: with any of the three set, the server logs one line `{"krusgraph":"server","event":"modes",...}`
+  and refuses to start when the settings contradict each other: single without a tenant id, a tenant id without
+  single, a second tenant in `ENTRA_ALLOWED_TENANTS` or `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS`, Marketplace, the trial or
+  the signup in single-tenant mode; and, self-hosted, Marketplace, the trial, the signup, e-mail, the paid-plan check,
+  invoiced organisations, `KRUSGRAPH_TENANT_ACCESS=table`, the founder's webhook, the demo capacity, `/app`'s tenant
+  list, or client registration without `KRUSGRAPH_REGISTRATION_CLIENT_DOMAINS`.
+
+The deployment script takes two keys in `deploy/krusgraph.json`: `"tenant_mode": "single"` (sets the first two settings
+from `tenant_id`, and `--check` then expects an app for one organisation) and `"self_hosted": true`.
+
 ## Invoiced organisations
 
 Round INV1 (22 December 2026). Besides Microsoft Marketplace, the publisher can invoice an organisation itself and open
@@ -1184,3 +1213,13 @@ All of these are off while `KRUSGRAPH_DEMO_CAPACITY_ID` is unset ([DEMO-CAPACITY
 | Variable | Default | Meaning |
 |---|---|---|
 | `KRUSGRAPH_SERVER_KEY` | unset (a fixed built-in string) | the key of the hashes that name who owns an operation and of the signed download links, a secret: a secret app setting, never a plain value |
+
+### Self-hosting
+
+Round SELFHOST1 (section 10). Off by default; not yet tried live.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KRUSGRAPH_TENANT_MODE` | unset (`multi`) | SELFHOST1: `single` signs in through one tenant only, `KRUSGRAPH_TENANT_ID`; tokens from any other tenant are refused (section 10) |
+| `KRUSGRAPH_TENANT_ID` | unset | SELFHOST1: the customer's tenant id (a GUID), required with `KRUSGRAPH_TENANT_MODE=single` and refused without it |
+| `KRUSGRAPH_SELF_HOSTED` | `0` | SELFHOST1: only `/mcp`, `/mcp/read`, `/healthz`, `/health`, the metadata and `/workload/v1/*` are served; Krusgraph's own services stop the start (section 10) |

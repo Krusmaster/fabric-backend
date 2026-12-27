@@ -82,6 +82,7 @@ import time
 from urllib.parse import urlencode, urlsplit
 
 from .entra import AUTHORITY, FABRIC_SCOPE, SQL_SCOPE, TenantNotAllowed, TokenError
+from .self_host import authority_tenant as _authority_tenant   # SELFHOST1: organizations, or the one tenant
 
 PATH = "/app"
 LOGIN = PATH + "/login"
@@ -1173,7 +1174,7 @@ class App:
 
     # -- Entra
     def _entra_post(self, data: dict) -> dict:
-        url = f"{AUTHORITY}/organizations/oauth2/v2.0/token"
+        url = f"{AUTHORITY}/{_authority_tenant()}/oauth2/v2.0/token"
         if self._post is not None:
             return self._post(url, data)
         import requests
@@ -1245,7 +1246,7 @@ class App:
             return self._redirect(PATH)
         state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
         TXNS.put(state, {"verifier": verifier, "nonce": _digest(nonce)}, time.time() + TXN_TTL)
-        url = f"{AUTHORITY}/organizations/oauth2/v2.0/authorize?" + urlencode({
+        url = f"{AUTHORITY}/{_authority_tenant()}/oauth2/v2.0/authorize?" + urlencode({
             "client_id": self.cfg.client_id, "response_type": "code", "redirect_uri": callback_url(self.cfg),
             "response_mode": "query", "scope": self.cfg.scope, "state": state, "prompt": "select_account",
             "code_challenge": s256(verifier), "code_challenge_method": "S256"})

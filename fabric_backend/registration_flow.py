@@ -19,6 +19,7 @@ import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import registration as reg
+from .self_host import authority_tenant as _authority_tenant   # SELFHOST1: organizations, or the one tenant
 from .entra import AUTHORITY, TokenError
 
 CSRF_COOKIE = "__Host-kg_csrf_"                 # + the first 16 hex characters of the CSRF value's SHA-256
@@ -134,7 +135,7 @@ class Layer:
 
     # ------------------------------------------------------------------ Entra ---------------------------------------
     def _entra_post(self, data: dict) -> dict:
-        url = f"{AUTHORITY}/organizations/oauth2/v2.0/token"
+        url = f"{AUTHORITY}/{_authority_tenant()}/oauth2/v2.0/token"
         if self._post is not None:
             status, body = self._post(url, data)
         else:
@@ -304,7 +305,7 @@ signed in). {memory}</p>
         state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
         self.store.put("txn", state, {"req": req, "verifier": verifier, "nonce": hashlib.sha256(nonce.encode()).hexdigest(),
                                       "consented": consented, "remembered": remembered}, ttl=reg.TXN_TTL)
-        url = f"{AUTHORITY}/organizations/oauth2/v2.0/authorize?" + urlencode({
+        url = f"{AUTHORITY}/{_authority_tenant()}/oauth2/v2.0/authorize?" + urlencode({
             "client_id": self.cfg.client_id, "response_type": "code", "redirect_uri": reg.callback_url(self.cfg),
             "response_mode": "query", "scope": f"{self.cfg.scope} offline_access", "state": state,
             "code_challenge": reg.s256(verifier), "code_challenge_method": "S256"})

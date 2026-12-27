@@ -5009,7 +5009,8 @@ def routes(cfg, validator=None, obo=None) -> list:
     from .errors import explain
     from .workload_host import same_host_origin       # n168: the hosted editor's own calls are same-origin, no CORS
     from .tenant_access import workload_answered       # AU1 + SU2: subscribed, or a signup with the auto-allow on
-    validator = validator or Validator(cfg, subscribed=workload_answered)
+    from .self_host import validator as _single_tenant    # SELFHOST1: single-tenant mode refuses every other tenant
+    validator = validator or _single_tenant(Validator(cfg, subscribed=workload_answered))
     obo = obo or OnBehalfOf(cfg)
     from . import workload_limits
     workload_limits.current()                         # SEC4a: a limit that cannot be read stops the server at startup

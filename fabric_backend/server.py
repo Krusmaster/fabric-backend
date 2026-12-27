@@ -233,14 +233,16 @@ class Auth:
         self.secret = os.environ.get("FABRIC_CLIENT_SECRET")
         self._cache: dict[str, tuple[str, float]] = {}
         from .entra import EntraConfig
-        self.entra = EntraConfig.from_env()
+        from . import self_host as _self_host            # SELFHOST1: single-tenant mode narrows the allowed tenants
+        self.entra = _self_host.entra_config(EntraConfig.from_env())
         self._validator = self._obo = None
 
     @property
     def validator(self):
         if self._validator is None:
             from .entra import Validator
-            self._validator = Validator(self.entra)
+            from . import self_host as _self_host        # SELFHOST1: single-tenant mode refuses every other tenant
+            self._validator = _self_host.validator(Validator(self.entra))
         return self._validator
 
     @property
@@ -6576,7 +6578,8 @@ def _execute_admin() -> dict:
     if not cfg:
         return {"app_id": None, "consent_url": None}
     from .entra import admin_consent_url
-    return {"app_id": cfg.client_id, "consent_url": admin_consent_url(cfg)}
+    from .self_host import authority_tenant                # SELFHOST1: the customer's own tenant in single-tenant mode
+    return {"app_id": cfg.client_id, "consent_url": admin_consent_url(cfg, authority_tenant())}
 
 
 def _execute_missing(ctx, name: str, workspace_id: str) -> dict | None:
@@ -8133,6 +8136,8 @@ def build_app(host: str = "0.0.0.0"):
     from starlette.responses import JSONResponse, PlainTextResponse, Response
     from starlette.routing import Route
 
+    from . import self_host as _self_host
+    _self_host.check()                            # SELFHOST1: logs the modes; a contradictory configuration stops the start
     app = mcp.streamable_http_app(stateless_http=True, host=host)
     _read_only_address(app, host)                 # MCPRO1: /mcp/read, the read-only address for agents (read_address.py)
     cfg = auth.entra
@@ -8717,12 +8722,12 @@ def build_app(host: str = "0.0.0.0"):
     from . import workload_host
 
     if not cfg:
-        return _with_security_headers(_usage_metrics.asgi(workload_host.wrap(app)))
+        return _with_security_headers(_usage_metrics.asgi(workload_host.wrap(_self_host.wrap(app))))
 
     from .entra import protected_resource_metadata, challenge, TokenError
 
     async def prm(_request):
-        return JSONResponse(protected_resource_metadata(cfg))
+        return JSONResponse(_self_host.metadata(protected_resource_metadata(cfg)))   # SELFHOST1: the tenant's own
     app.router.routes.append(Route("/.well-known/oauth-protected-resource", prm))
     app.router.routes.append(Route("/.well-known/oauth-protected-resource/mcp", prm))
     # MCPRO1: the read-only address has the same resource, audience and scopes as /mcp (RFC 9728's path-based address)
@@ -8792,6 +8797,7 @@ def build_app(host: str = "0.0.0.0"):
             return await resp(scope, receive, send)
         return await inner(scope, receive, send)
 
+    guarded = _self_host.wrap(guarded, registration=layer is not None)   # SELFHOST1: self-hosted, only /mcp and its kin
     return _with_security_headers(_usage_metrics.asgi(workload_host.wrap(guarded)))   # UM1: sessions and workload routes counted
 
 
