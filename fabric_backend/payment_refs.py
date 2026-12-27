@@ -14,7 +14,7 @@ I/O, no network) and can be called with the switch off, as tests do.
 D0 and D1 (document_links.py) link two systems' documents by a column; D3 and D4 link a payment to an invoice row by
 row. A reference whose check digit fails is a finding and never a match, also when D4 finds the invoice by its text.
 
-**The findings** (PR1-PR7, RULES below): the amount differs where the reference matches (a partial payment or a payment
+**The findings** (PR1-PR8, RULES below): the amount differs where the reference matches (a partial payment or a payment
 of the wrong invoice), one payment for several invoices, a reference whose check digit fails, payments matched to no
 invoice, invoices no payment reaches, the books and the bank disagreeing (a payment booked against another invoice than
 the one the bank's reference names; FNX2's demo case) and one reference on more than one invoice.
@@ -28,7 +28,7 @@ column names of FNX2's PAYMENT_REFERENCES, PR #690; this module does not import 
     reference_form(ref) / reference_check(ref) -> ("OCR" | "RF" | "other", "passed" | "failed" | "not_checked")
     payments(tables, direction)                -> the bank's payments with their references and texts
     match(tables, invoices, direction)         -> {"rows", "counts", "offer"}: one row per pair or finding (the view)
-    findings(result, invoices, bookings)       -> PR1-PR7 on the rows
+    findings(result, invoices, bookings)       -> PR1-PR8 on the rows
     view_sql(d, ...) / gold_view_draft(...)    -> the same rows as SQL (T-SQL and Spark SQL); a draft, nothing created
     demo()                                     -> synthetic files and invoices with planted cases, matched and checked
 
@@ -44,7 +44,7 @@ from . import id_checks
 
 SWITCH = "KRUSGRAPH_PAYMENT_REFS"
 _ON = {"1", "true", "yes", "on"}
-VERSION = "PAYREF1-1 (27 December 2026)"
+VERSION = "PAYREF1-2 (27 December 2026)"     # -2, E2E1: statement and notification read once, credit notes
 
 D3, D4 = "D3", "D4"
 RULE_NAMES = {D3: "structured reference", D4: "invoice number in free text (review only)"}
@@ -56,10 +56,11 @@ RULES = {
     "PR5": "an invoice no payment reaches",
     "PR6": "the books and the bank disagree: a payment booked against another invoice than the bank's reference names",
     "PR7": "one reference on more than one invoice: ambiguous, never linked",
+    "PR8": "a credit note: no payment is expected for it, and it can explain an invoice that is paid short",
 }
 STATUSES = ("matched", "paid_in_parts", "partly_paid", "amount_differs", "several_invoices",
             "several_invoices_amount_differs", "currency_differs", "amount_unknown", "ambiguous", "check_digit_fails",
-            "review", "unmatched", "unpaid")
+            "review", "unmatched", "unpaid", "credit_note")
 PR1_STATUSES = ("paid_in_parts", "partly_paid", "amount_differs", "several_invoices_amount_differs",
                 "currency_differs")
 
@@ -80,6 +81,8 @@ INVOICE_VIEW = "payment_invoice"
 # unverified (a third-party copy of Fortnox's OpenAPI document). The tests check them against that module.
 FORTNOX_INVOICES = {"table": "invoices", "key": "DocumentNumber", "number": "DocumentNumber", "reference": "OCR",
                     "amount": "Total", "currency": "Currency"}
+FORTNOX_SUPPLIER_INVOICES = {"table": "supplierinvoices", "key": "GivenNumber", "number": "InvoiceNumber", "reference": "OCR",
+                             "amount": "Total", "currency": "Currency"}          # E2E1: for direction="out"
 FORTNOX_BOOKINGS = {"table": "invoicepayments", "invoice": "InvoiceNumber", "amount": "Amount"}
 
 
@@ -155,11 +158,36 @@ def _dec(v) -> Decimal | None:
     return v if isinstance(v, Decimal) else Decimal(str(v))
 
 
+def read_twice(tables: dict[str, list[dict]], direction: str = "in") -> set[tuple]:
+    """E2E1: the camt.053 entries that a camt.054 file read beside it already gives: the same account, the bank's own
+    reference (AcctSvcrRef), booking date, currency and signed amount, on exactly one statement entry, and a
+    notification entry with at least as many transaction details. A bank sends one booking in both files; counted from
+    both, every such invoice would look paid twice. Without the bank's reference or a booking date nothing is left out."""
+    if not {"camt.053", "camt.054"} <= set(MESSAGES[direction]):
+        return set()
+    stmt = {s["STATEMENT_ID"]: s["MESSAGE_TYPE"] for s in tables.get("BANK_STATEMENT", [])}
+    n_tx: dict[tuple, int] = {}
+    for t in tables.get("BANK_TRANSACTION", []):
+        n_tx[(t["STATEMENT_ID"], t["ENTRY_NO"])] = n_tx.get((t["STATEMENT_ID"], t["ENTRY_NO"]), 0) + 1
+    groups: dict[tuple, dict[str, list[tuple]]] = {}
+    for e in tables.get("BANK_ENTRY", []):
+        kind, signed = stmt.get(e["STATEMENT_ID"]), _dec(e.get("SIGNED_AMOUNT"))
+        key = (e["STATEMENT_ID"], e["ENTRY_NO"])
+        if kind not in ("camt.053", "camt.054") or key not in n_tx or signed is None \
+                or not (e.get("ACCT_SVCR_REF") and e.get("BOOKING_DATE") and e.get("ACCOUNT_ID")):
+            continue
+        k = (e["ACCOUNT_ID"], e["ACCT_SVCR_REF"], e["BOOKING_DATE"], signed, e.get("CURRENCY") or "")
+        groups.setdefault(k, {}).setdefault(kind, []).append(key)
+    return {g["camt.053"][0] for g in groups.values() if len(g.get("camt.053", [])) == 1 and g.get("camt.054")
+            and max(n_tx[x] for x in g["camt.054"]) >= n_tx[g["camt.053"][0]]}
+
+
 def payments(tables: dict[str, list[dict]], direction: str = "in") -> list[dict]:
     """The bank's payments of one direction, one per transaction detail: incoming ("in": a positive signed amount in a
     camt.053, camt.054 or BgMax file) or outgoing ("out": a negative one in a camt.053 or camt.054; a pain.001 order is
     not a payment). The amount is the transaction's, or the entry's when the entry has one transaction detail."""
     kinds = MESSAGES[direction]
+    twice = read_twice(tables, direction)
     stmt = {s["STATEMENT_ID"]: s["MESSAGE_TYPE"] for s in tables.get("BANK_STATEMENT", [])}
     entries = {(e["STATEMENT_ID"], e["ENTRY_NO"]): e for e in tables.get("BANK_ENTRY", [])}
     n_tx: dict[tuple, int] = {}
@@ -173,6 +201,8 @@ def payments(tables: dict[str, list[dict]], direction: str = "in") -> list[dict]
         e = entries.get((t["STATEMENT_ID"], t["ENTRY_NO"]))
         kind = stmt.get(t["STATEMENT_ID"])
         signed = _dec(e.get("SIGNED_AMOUNT")) if e else None
+        if (t["STATEMENT_ID"], t["ENTRY_NO"]) in twice:
+            continue
         if e is None or kind not in kinds or signed is None or (signed <= 0 if direction == "in" else signed >= 0):
             continue
         amount = _dec(t.get("AMOUNT"))
@@ -213,10 +243,26 @@ def peppol_invoices(tables: dict[str, list[dict]]) -> list[dict]:
             for d in tables.get("PEPPOL_INVOICE", []) if d.get("DOCUMENT_KIND") == "invoice"]
 
 
-def fortnox_invoices(rows: list[dict], currency: str | None = None) -> list[dict]:
+def peppol_credit_notes(tables: dict[str, list[dict]]) -> list[dict]:
+    """E2E1: PEPPOL1's credit notes for PR8, the amount negative (SIGN), CREDITS the invoice BT-25 names, or None."""
+    return [{"INVOICE_SYSTEM": "Peppol",
+             "INVOICE_KEY": f"{d['SELLER_ENDPOINT_SCHEME']}:{d['SELLER_ENDPOINT_ID']}:{d['INVOICE_ID']}",
+             "AMOUNT": -abs(_dec(d["PAYABLE_AMOUNT"]) or Decimal(0)), "CURRENCY": d["CURRENCY"],
+             "CREDITS": (f"{d['SELLER_ENDPOINT_SCHEME']}:{d['SELLER_ENDPOINT_ID']}:{d['PRECEDING_INVOICE_ID']}"
+                         if d.get("PRECEDING_INVOICE_ID") else None)}
+            for d in tables.get("PEPPOL_INVOICE", []) if d.get("DOCUMENT_KIND") == "credit_note"]
+
+
+def fortnox_supplier_invoices(rows: list[dict], currency: str | None = None) -> list[dict]:
+    """E2E1: Fortnox's supplier invoices (`supplierinvoices`) as INVOICE_COLUMNS, for match(..., direction="out"). The key is
+    GivenNumber (Fortnox's own), the number InvoiceNumber (the supplier's). Two suppliers can use one OCR: PR7 then."""
+    return fortnox_invoices(rows, currency, FORTNOX_SUPPLIER_INVOICES)
+
+
+def fortnox_invoices(rows: list[dict], currency: str | None = None, columns: dict = FORTNOX_INVOICES) -> list[dict]:
     """Fortnox's customer invoices (`invoices`, FORTNOX_INVOICES' columns) as INVOICE_COLUMNS. `currency` is used when
     a row has no Currency (the person states the company's currency; it is never guessed)."""
-    c = FORTNOX_INVOICES
+    c = columns
     return [{"INVOICE_SYSTEM": "Fortnox", "INVOICE_KEY": str(r[c["key"]]), "INVOICE_NUMBER": str(r[c["number"]]),
              "PAYMENT_REFERENCE": r.get(c["reference"]), "AMOUNT": r.get(c["amount"]),
              "CURRENCY": r.get(c["currency"]) or currency} for r in rows]
@@ -336,7 +382,11 @@ def match(tables: dict[str, list[dict]], invoices: list[dict], direction: str = 
     for i in inv:
         if key(i) not in hit_invoices:
             rows.append(_row(INVOICE_SYSTEM=i["INVOICE_SYSTEM"], INVOICE_KEY=i["INVOICE_KEY"], INVOICE_AMOUNT=i["AMOUNT"],
-                             CURRENCY=i["CURRENCY"], STATUS="unpaid"))
+                             CURRENCY=i["CURRENCY"],
+                             STATUS="credit_note" if i["AMOUNT"] is not None and i["AMOUNT"] < 0 else "unpaid"))
+    twice = read_twice(tables, direction)
+    if twice:                                                        # E2E1: said only where it happened
+        counts["read_twice"] = len(twice)
     counts["invoices"] = len(inv)
     counts["invoices_with_reference"] = sum(1 for i in inv if i["REF"])
     counts["distinct_found"] = len({r["REFERENCE"] for _, r, _ in d3})
@@ -366,8 +416,45 @@ def sort_rows(rows: list[dict]) -> list[dict]:
 
 
 # ------------------------------------------------------------------ the findings ------------------------------------
-def findings(result: dict, invoices: list[dict] | None = None, bookings: list[dict] | None = None) -> list[dict]:
-    """PR1-PR7 on match()'s rows; PR3 also over the invoices' own references, PR6 over the bookings."""
+def credit_notes(result: dict, extra: list[dict] | None = None) -> dict | None:
+    """E2E1, PR8: the credit notes (an invoice row with a negative amount no payment reaches, and `extra`, for a source
+    whose mapping leaves them out: peppol_credit_notes), and the partly paid invoices short by exactly one of them."""
+    notes = [{"INVOICE_SYSTEM": r["INVOICE_SYSTEM"], "INVOICE_KEY": r["INVOICE_KEY"], "AMOUNT": r["INVOICE_AMOUNT"],
+              "CURRENCY": r["CURRENCY"], "CREDITS": None} for r in result["rows"] if r["STATUS"] == "credit_note"]
+    notes += [{**n, "AMOUNT": _dec(n["AMOUNT"])} for n in extra or []]
+    if not notes:
+        return None
+    where = [f"{n['INVOICE_SYSTEM']} {n['INVOICE_KEY']} ({n['AMOUNT']} {n['CURRENCY']})" for n in notes]
+    explains = []
+    for r in result["rows"]:
+        if r["STATUS"] != "partly_paid":
+            continue
+        fit = [n for n in notes if n["INVOICE_SYSTEM"] == r["INVOICE_SYSTEM"] and n["AMOUNT"] == r["AMOUNT_DIFFERENCE"]
+               and n["CURRENCY"] == r["CURRENCY"] and n["CREDITS"] in (None, r["INVOICE_KEY"])]
+        if len(fit) == 1:
+            how = "names it" if fit[0]["CREDITS"] else "has the same amount; ask whether it is for this invoice"
+            explains.append(f"{r['INVOICE_KEY']} is paid {-r['AMOUNT_DIFFERENCE']} short, and credit note {fit[0]['INVOICE_KEY']} {how}")
+    return {"rule": "PR8", "what": RULES["PR8"], "rows": len(notes), "where": where, "explains": explains,
+            "then": "A credit note is not an unpaid invoice: no payment is expected for it. An invoice paid short by exactly a "
+                    "credit note's amount is listed under `explains`; the amounts are compared, nothing is settled here."}
+
+
+def _moved(differ: list[tuple]) -> list[str]:
+    """PR6 in words, where exactly one invoice has too much booked and exactly one too little by the same amount."""
+    over = [(s, k, a - b) for (s, k), a, b in differ if a > b]
+    under = [(s, k, b - a) for (s, k), a, b in differ if b > a]
+    out = []
+    for s, k, d in over:
+        same, back = [u for u in under if u[0] == s and u[2] == d], [o for o in over if o[0] == s and o[2] == d]
+        if len(same) == 1 and len(back) == 1:
+            out.append(f"{d} is booked on invoice {k}; the bank's reference says it was paid for invoice {same[0][1]}")
+    return out
+
+
+def findings(result: dict, invoices: list[dict] | None = None, bookings: list[dict] | None = None,
+             credits: list[dict] | None = None) -> list[dict]:
+    """PR1-PR8 on match()'s rows; PR3 also over the invoices' own references, PR6 over the bookings, PR8 also over
+    `credits` (peppol_credit_notes)."""
     rows = result["rows"]
     out: list[dict] = []
 
@@ -427,6 +514,7 @@ def findings(result: dict, invoices: list[dict] | None = None, bookings: list[di
         if differ:
             out.append({"rule": "PR6", "what": RULES["PR6"], "rows": len(differ),
                         "where": [f"{s} {k}: booked {a}, by the bank's reference {b}" for (s, k), a, b in differ],
+                        "in_words": _moved(differ),
                         "then": "The booking points at an invoice that exists, so a link check on the ledger alone "
                                 "holds; the bank's reference shows the payment was for another invoice. For the "
                                 "person who keeps the books: nothing is rebooked here."})
@@ -436,6 +524,9 @@ def findings(result: dict, invoices: list[dict] | None = None, bookings: list[di
                     "rows": len(amb), "where": where(amb),
                     "then": "An OCR is unique per creditor, not across companies: read the invoices of the one company "
                             "that owns the bank account (one invoice view per company)."})
+    pr8 = credit_notes(result, credits)
+    if pr8:
+        out.append(pr8)
     return out
 
 
@@ -502,6 +593,16 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
     return f"""WITH ntx AS (
   SELECT {q('STATEMENT_ID')} AS STATEMENT_ID, {q('ENTRY_NO')} AS ENTRY_NO, COUNT(*) AS N
   FROM {t('bank_transaction')} GROUP BY {q('STATEMENT_ID')}, {q('ENTRY_NO')}
+), twice AS (
+  SELECT e.{q('ACCOUNT_ID')} AS ACCOUNT_ID, e.{q('ACCT_SVCR_REF')} AS SVC, e.{q('BOOKING_DATE')} AS BOOKED,
+         e.{q('SIGNED_AMOUNT')} AS SIGNED, COALESCE(e.{q('CURRENCY')}, '') AS CUR
+  FROM {t('bank_entry')} AS e
+  JOIN {t('bank_statement')} AS s ON s.{q('STATEMENT_ID')} = e.{q('STATEMENT_ID')}
+  JOIN ntx AS n ON n.STATEMENT_ID = e.{q('STATEMENT_ID')} AND n.ENTRY_NO = e.{q('ENTRY_NO')}
+  WHERE s.{q('MESSAGE_TYPE')} IN ('camt.053', 'camt.054') AND e.{q('ACCT_SVCR_REF')} <> '' AND e.{q('BOOKING_DATE')} IS NOT NULL
+  GROUP BY e.{q('ACCOUNT_ID')}, e.{q('ACCT_SVCR_REF')}, e.{q('BOOKING_DATE')}, e.{q('SIGNED_AMOUNT')}, COALESCE(e.{q('CURRENCY')}, '')
+  HAVING SUM(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.053' THEN 1 ELSE 0 END) = 1
+     AND MAX(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.054' THEN n.N ELSE 0 END) >= MAX(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.053' THEN n.N ELSE 0 END)
 ), pay AS (
   SELECT {key} AS PAYMENT_KEY, t.{q('STATEMENT_ID')} AS STATEMENT_ID, t.{q('ENTRY_NO')} AS ENTRY_NO, t.{q('TX_NO')} AS TX_NO,
          CAST(COALESCE(t.{q('AMOUNT')}, CASE WHEN n.N = 1 THEN e.{q('AMOUNT')} END) AS {dec}) AS AMOUNT,
@@ -511,7 +612,9 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
   JOIN {t('bank_entry')} AS e ON e.{q('STATEMENT_ID')} = t.{q('STATEMENT_ID')} AND e.{q('ENTRY_NO')} = t.{q('ENTRY_NO')}
   JOIN {t('bank_statement')} AS s ON s.{q('STATEMENT_ID')} = t.{q('STATEMENT_ID')}
   JOIN ntx AS n ON n.STATEMENT_ID = t.{q('STATEMENT_ID')} AND n.ENTRY_NO = t.{q('ENTRY_NO')}
-  WHERE s.{q('MESSAGE_TYPE')} IN ({kinds}) AND e.{q('SIGNED_AMOUNT')} {sign}
+  LEFT JOIN twice AS w ON w.ACCOUNT_ID = e.{q('ACCOUNT_ID')} AND w.SVC = e.{q('ACCT_SVCR_REF')} AND w.BOOKED = e.{q('BOOKING_DATE')}
+    AND w.SIGNED = e.{q('SIGNED_AMOUNT')} AND w.CUR = COALESCE(e.{q('CURRENCY')}, '') AND s.{q('MESSAGE_TYPE')} = 'camt.053'
+  WHERE s.{q('MESSAGE_TYPE')} IN ({kinds}) AND e.{q('SIGNED_AMOUNT')} {sign} AND w.SVC IS NULL
 ), ref AS (
   SELECT p.PAYMENT_KEY, br.{q('REF_NO')} AS REF_NO, {_norm_sql('br.' + q('REFERENCE'))} AS REF
   FROM pay AS p JOIN {t('bank_reference')} AS br ON br.{q('STATEMENT_ID')} = p.STATEMENT_ID
@@ -605,14 +708,16 @@ UNION ALL
 SELECT p.PAYMENT_KEY, NULL, NULL, NULL, NULL, NULL, NULL, NULL, p.AMOUNT, NULL, p.CURRENCY, NULL, 'unmatched'
 FROM pay AS p LEFT JOIN seen ON seen.PAYMENT_KEY = p.PAYMENT_KEY WHERE seen.PAYMENT_KEY IS NULL
 UNION ALL
-SELECT NULL, NULL, NULL, NULL, NULL, i.INVOICE_SYSTEM, i.INVOICE_KEY, NULL, NULL, i.AMOUNT, i.CURRENCY, NULL, 'unpaid'
+SELECT NULL, NULL, NULL, NULL, NULL, i.INVOICE_SYSTEM, i.INVOICE_KEY, NULL, NULL, i.AMOUNT, i.CURRENCY, NULL,
+       CASE WHEN i.AMOUNT < 0 THEN 'credit_note' ELSE 'unpaid' END
 FROM inv AS i LEFT JOIN reached AS x ON x.INVOICE_SYSTEM = i.INVOICE_SYSTEM AND x.INVOICE_KEY = i.INVOICE_KEY
 WHERE x.INVOICE_KEY IS NULL"""
 
 
 def invoice_sql(source: str, d=None, schema: str = "silver", currency: str | None = None) -> str:
-    """A drafted SELECT of INVOICE_COLUMNS from one invoice source: "peppol" (PEPPOL1's peppol_invoice, invoices only)
-    or "fortnox" (Fortnox's invoices, FORTNOX_INVOICES' columns; `currency` when the table has no Currency column)."""
+    """A drafted SELECT of INVOICE_COLUMNS from one invoice source: "peppol" (PEPPOL1's peppol_invoice, invoices only),
+    "fortnox" (Fortnox's invoices, FORTNOX_INVOICES' columns; `currency` when the table has no Currency column) or
+    "fortnox_supplier" (its supplier invoices, for direction="out")."""
     from .dialects import TSQL
     d = d or TSQL
     q = d.quote
@@ -621,8 +726,8 @@ def invoice_sql(source: str, d=None, schema: str = "silver", currency: str | Non
         return (f"SELECT 'Peppol' AS INVOICE_SYSTEM, {key} AS INVOICE_KEY, {q('INVOICE_ID')} AS INVOICE_NUMBER, "
                 f"{q('PAYMENT_ID')} AS PAYMENT_REFERENCE, {q('PAYABLE_AMOUNT')} AS AMOUNT, {q('CURRENCY')} AS CURRENCY\n"
                 f"FROM {d.table(schema, 'peppol_invoice')} WHERE {q('DOCUMENT_KIND')} = 'invoice'")
-    if source == "fortnox":
-        c = FORTNOX_INVOICES
+    if source in ("fortnox", "fortnox_supplier"):
+        c = FORTNOX_INVOICES if source == "fortnox" else FORTNOX_SUPPLIER_INVOICES
         cur = f"'{currency}'" if currency else q(c["currency"])
         return (f"SELECT 'Fortnox' AS INVOICE_SYSTEM, {_txt(q(c['key']), d)} AS INVOICE_KEY, "
                 f"{_txt(q(c['number']), d)} AS INVOICE_NUMBER, {q(c['reference'])} AS PAYMENT_REFERENCE, "
