@@ -1,13 +1,16 @@
 """TTLFIX1 (2026-12-27): the Turtle draft (ontology.ontology_ttl) minted `:Entity__<ident>` with no duplicate check, so
 columns `kund-nr` and `kund_nr`, or `__id` and `id`, got one IRI, and two tables or a table and a relationship could
-share a class IRI. It now takes its names from the same minting as the RDF/XML draft (ontology._minted_names): the first
-in order keeps the plain name, the others get `_2`, `_3`... Plans without collisions are byte for byte as before (the
+share a class IRI. Both ontology drafts now take their names from ontology._minted_names, by graphql.field_names'
+rule (FINDFIX2): the column (or table) already named as the result keeps it, else the first in order, the others get
+`_2`, `_3`... skipping names already given. Plans without collisions are byte for byte as before (the
 golden files hold the shop, TPC-H, Chinook and other drafts). The dbt project draft (dbt.project) had the same kind of
 collision on its mart names and on the reference tests over several columns; those now get `_2`, `_3`... too."""
 import re
 import sqlite3
 
-from fabric_backend import dbt, evidence, ontology
+import pytest
+
+from fabric_backend import dbt, evidence, graphql, ontology
 from fabric_backend.dialects import sqlite_sql
 from fabric_backend.infer import Plan, Relationship
 from fabric_backend.schema import Column, Schema, Table
@@ -39,13 +42,13 @@ def test_columns_that_normalise_to_one_name_get_their_own_property_iri():
     p = Plan(s, {"kunder": (["id"], "K1")}, [])
     ttl, rdf = _both(p)
     props = _ttl_subjects(ttl, "DatatypeProperty")
-    assert props == ["Kunder__kund_nr", "Kunder__kund_nr_2", "Kunder__id", "Kunder__id_2", "Kunder__namn"]
+    assert props == ["Kunder__kund_nr_2", "Kunder__kund_nr", "Kunder__id_2", "Kunder__id", "Kunder__namn"]
     assert len(set(props)) == len(props)
     assert props == _rdf_subjects(rdf, "DatatypeProperty")         # the same IRIs in both drafts
     # each property keeps its own column as its label, so the second is still told apart
     labels = dict(re.findall(r"^:(\S+) a owl:DatatypeProperty ;\n    rdfs:label \"([^\"]*)\"", ttl, re.M))
-    assert labels == {"Kunder__kund_nr": "kund-nr", "Kunder__kund_nr_2": "kund_nr", "Kunder__id": "__id",
-                      "Kunder__id_2": "id", "Kunder__namn": "namn"}
+    assert labels == {"Kunder__kund_nr_2": "kund-nr", "Kunder__kund_nr": "kund_nr", "Kunder__id_2": "__id",
+                      "Kunder__id": "id", "Kunder__namn": "namn"}
 
 
 def test_tables_that_normalise_to_one_class_and_a_relationship_named_like_a_class_stay_apart():
@@ -59,10 +62,10 @@ def test_tables_that_normalise_to_one_class_and_a_relationship_named_like_a_clas
                  "customers": (["customer_id"], "K1")}, rels)
     ttl, rdf = _both(p)
     classes = _ttl_subjects(ttl, "Class")
-    assert classes == ["OrderItems", "OrderItems_2", "Orders", "Customers", "OrdersHasCustomers", "Orders2"]
+    assert classes == ["OrderItems_2", "OrderItems", "Orders", "Customers", "OrdersHasCustomers", "Orders2"]
     assert classes == _rdf_subjects(rdf, "Class")
     objects = _ttl_subjects(ttl, "ObjectProperty")
-    assert objects == ["OrderItemsHasOrders", "OrdersHasCustomers_2"]   # the table took the plain name first
+    assert objects == ["OrderItemsHasOrders", "OrdersHasCustomers_2"]   # a table outranks a relationship
     assert objects == _rdf_subjects(rdf, "ObjectProperty")
     props = _ttl_subjects(ttl, "DatatypeProperty")
     assert "OrderItems_2__id" in props and len(set(props)) == len(props)
@@ -72,6 +75,33 @@ def test_tables_that_normalise_to_one_class_and_a_relationship_named_like_a_clas
     assert ":OrderItems_2__id a owl:DatatypeProperty ;" in ttl and "    rdfs:domain :OrderItems_2 ;" in ttl
     assert re.search(r"^:OrdersHasCustomers_2 a owl:ObjectProperty ;\n.*\n    rdfs:domain :Orders ;\n    rdfs:range :Customers ;",
                      ttl, re.M)
+
+
+CASES = [["kund-nr", "kund_nr"], ["kund_nr", "kund-nr"], ["__id", "id"], ["id", "__id"], ["a-b", "a_b", "a_b_2"],
+         ["a-b", "a b", "a_b"], ["x-y", "x_y", "x__y", "X_Y"], ["n", "n_2", "n-2", "_n"], ["namn", "id", "kund_nr"]]
+
+
+@pytest.mark.parametrize("cols", CASES)
+def test_ontology_properties_follow_the_graphql_field_rule(cols):
+    """One rule for both (FINDFIX2's graphql.field_names, unique_names here): on columns whose GraphQL name and
+    ontology part start the same, the same column keeps the plain name and the others get the same `_n`."""
+    t = Table("kunder", [Column(c, "int") for c in cols], schema="dbo")
+    fields = graphql.field_names(t)
+    p = Plan(_schema({"kunder": [(c, "int") for c in cols]}), {}, [])
+    ttl, rdf = _both(p)
+    props = _ttl_subjects(ttl, "DatatypeProperty")
+    assert props == _rdf_subjects(rdf, "DatatypeProperty")
+    assert [x[len("Kunder__"):] for x in props] == [fields[c] for c in cols]
+
+
+def test_unique_names_keeps_the_exact_one_else_the_first_and_skips_given_names():
+    u = ontology.unique_names
+    assert u([(1, "a", False), (2, "a", True)]) == {1: "a_2", 2: "a"}
+    assert u([(1, "a", False), (2, "a", False)]) == {1: "a", 2: "a_2"}
+    assert u([(1, "a", False), (2, "a", False), (3, "a_2", True)]) == {1: "a", 2: "a_3", 3: "a_2"}
+    assert u([(1, "a", False), (2, "a", False)], reserved={"a_2"}) == {1: "a", 2: "a_3"}
+    assert u([(1, "Order", False), (2, "order", False)]) == {1: "Order", 2: "order_2"}     # one graph id
+    assert u([(1, "a", False), (2, "b", False)]) == {1: "a", 2: "b"}
 
 
 def test_a_plan_without_collisions_keeps_its_names():

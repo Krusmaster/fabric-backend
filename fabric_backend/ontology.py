@@ -341,29 +341,50 @@ def envelope(name: str, parts: dict[str, str], description: str = "") -> dict:
                                      for p, text in parts.items()]}}
 
 
+def unique_names(items: list[tuple], reserved: set[str] = frozenset()) -> dict:
+    """TTLFIX1: graphql.field_names' rule (FINDFIX2) for any names. `items` is [(key, name, exact)] in order, `exact`
+    when the source object is already called `name` (a column `kund_nr`, a table `OrderItems`). Where several items give
+    one name, the exact one keeps it (else the first in order), and each other one gets `<name>_2`, `<name>_3`, ...
+    skipping every name an item gives and every name in `reserved`. Names are compared with the first letter
+    lower-cased, as Ontology Playground makes its graph ids. Returns {key: name}; items that share no name keep theirs."""
+    def k(n: str) -> str:
+        return n[:1].lower() + n[1:]
+    groups: dict[str, list[tuple]] = {}
+    for item in items:
+        groups.setdefault(k(item[1]), []).append(item)
+    out = {key: name for key, name, _ in items}
+    taken = {k(name) for _, name, _ in items} | {k(n) for n in reserved}
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        keeper = next((it for it in group if it[2]), group[0])
+        n = 2
+        for key, name, _ in group:
+            if key == keeper[0]:
+                continue
+            while k(f"{name}_{n}") in taken:
+                n += 1
+            out[key] = f"{name}_{n}"
+            taken.add(k(out[key]))
+    return out
+
+
 def _minted_names(plan: Plan, model) -> tuple[dict, dict, list]:
     """TTLFIX1: the local names the Turtle and the RDF/XML drafts give classes, datatype properties and object properties,
-    unique together. `local`, else `local_2`, `local_3`... until it is free, and for a class or relationship also its graph
-    id (the Playground's first letter lower-cased) is free; minted classes first, then each class's columns in order,
-    then the relationships in plan order, so the first in that order keeps the plain name. Returns ({table: class},
-    {(table, column): property}, [relationship or None per plan.relationships]); a plan without collisions gets the
-    names it always got."""
-    graph_ids: set[str] = set()
-    taken: set[str] = set()
-
-    def mint(local: str, in_graph: bool) -> str:
-        cand, n = local, 2
-        while cand in taken or (in_graph and graph_id("#" + cand) in graph_ids):
-            cand, n = f"{local}_{n}", n + 1
-        taken.add(cand)
-        if in_graph:
-            graph_ids.add(graph_id("#" + cand))
-        return cand
-
-    classes = {t.name: mint(entity_name(t.name), True) for t, *_ in model}
-    props = {(t.name, c.name): mint(f"{classes[t.name]}__{_ident(c.name)}", False) for t, *_ in model for c in t.columns}
-    rels = [mint(_entity_relationship_name(r, plan), True) if r.source in classes and r.target in classes else None
-            for r in plan.relationships]
+    unique together, by graphql.field_names' rule (unique_names): classes and relationships first (a table already named
+    as its class keeps the name, else the first table; a relationship never outranks a table), then each class's
+    columns (a column already named as its property's part keeps it, else the first in column order). Returns
+    ({table: class}, {(table, column): property}, [relationship or None per plan.relationships]); a plan without
+    collisions gets the names it always got."""
+    tables = {t.name for t, *_ in model}
+    graph = [(("t", t.name), entity_name(t.name), entity_name(t.name) == t.name) for t, *_ in model]
+    graph += [(("r", i), _entity_relationship_name(r, plan), False) for i, r in enumerate(plan.relationships)
+              if r.source in tables and r.target in tables]
+    named = unique_names(graph)
+    classes = {t.name: named[("t", t.name)] for t, *_ in model}
+    rels = [named.get(("r", i)) for i in range(len(plan.relationships))]
+    props_in = [((t.name, c.name), f"{classes[t.name]}__{_ident(c.name)}", _ident(c.name) == c.name) for t, *_ in model for c in t.columns]
+    props = unique_names(props_in, reserved=set(named.values()))
     return classes, props, rels
 
 
