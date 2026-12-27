@@ -102,6 +102,8 @@ confirm, with a receipt and Undo. The Krusgraph item has the same view as its Cl
 | After APLLM2 (the hand-over to your own assistant) | 33 | 2 | 0 | 1 |
 | After BLD1 (the build screen, behind a switch) | 33 | 2 | 0 | 1 |
 | After APPGAP1 PR 1 (the map on the sample shop, the stage marked Now) | 33 | 2 | 0 | 1 |
+| After APPGAP1 PR 2 (the drawn map of tables and links) | 33 | 2 | 0 | 1 |
+| After APPGAP1 PR 3 (Decide's answers in view, the tabs stay on a phone) | 33 | 2 | 0 | 1 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
@@ -117,6 +119,11 @@ APPGAP1 PR 1 (27 December 2026) fixes the live view on the sample shop, which st
 sample's Check, Decide and dry run while the chat counted; with `KRUSGRAPH_STUDIO_VIEW` on it now says what the chat
 says, and the map marks the stage the chat has reached with "Now" and scrolls it into view. The live view's tabs row
 stays partly (the live view has no tab of its own for the dry run), so no count changes; see [STUDIO-VIEW.md](STUDIO-VIEW.md).
+APPGAP1 PR 2 adds a drawing of the tables and links above the map's counts (the reference app's "Tables and links"
+row, already has, now also drawn), so no count changes.
+APPGAP1 PR 3: on a Decide card taller than the chat column, the waiting card's answers (Accept, Reject) are brought into
+view, where they were cut off at 1440 by 900; and on a phone the view's tabs stay in view in a long chat (the phone row,
+already has). No count changes.
 
 ## Create: /app and the MCP creating tools
 

@@ -273,4 +273,58 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 }
 @media (forced-colors: active) { .studio-kpi { border: 1px solid CanvasText } }
 
+.studio-graph[hidden] { display: none }
+/* APPGAP1: the drawn map of tables and links: boxes on the card colour, lines in the states' own tokens; a dashed line
+   waits for you, a dotted one was not counted, so the look never rests on colour alone */
+.studio-graph { margin: 0 0 14px; padding: 8px 14px 10px; border: 1px solid var(--studio-border); border-radius: var(--studio-radius); background: var(--studio-bg) }
+.studio-graph-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 6px }
+.studio-graph-h { font-family: var(--font-head); font-weight: 600; font-size: 16px; color: var(--studio-fg) }
+.studio-graph-sum { font-size: 14px; color: var(--studio-fg) }
+.studio-graph-hint { margin: 4px 0 0 }
+@media (min-width: 700px) { .studio-graph-hint { display: none } }
+.studio-graph-scroll { overflow-x: auto; overscroll-behavior-x: contain; max-width: 100% }
+.studio-graph-scroll:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.studio-graph-svg { display: block; max-width: none; height: auto }
+.studio-graph-svg .g-table rect { fill: var(--studio-card); stroke: var(--studio-fg); stroke-width: 1 }
+.studio-graph-svg .g-table.g-keyless rect { stroke-dasharray: 4 3 }
+.studio-graph-svg .g-table text { fill: var(--studio-fg); font: 600 13px var(--font-body) }
+.studio-graph-svg .g-edge { fill: none; stroke-width: 2 }
+.studio-graph-svg .g-edge.g-pass { stroke: var(--studio-success) }
+.studio-graph-svg .g-edge.g-fail { stroke: var(--coral-d) }
+.studio-graph-svg .g-edge.g-open { stroke: var(--studio-warning); stroke-dasharray: 6 4 }
+.studio-graph-svg .g-edge.g-open.is-asked { stroke-width: 4 }
+.studio-graph-svg .g-edge.g-not { stroke: var(--studio-muted); stroke-dasharray: 2 4 }
+.studio-graph-svg .g-end.g-pass { fill: var(--studio-success) }
+.studio-graph-svg .g-end.g-fail { fill: var(--coral-d) }
+.studio-graph-svg .g-end.g-open { fill: var(--studio-warning) }
+.studio-graph-svg .g-end.g-not { fill: var(--studio-muted) }
+.studio-graph-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--studio-fg) }
+.studio-graph-legend .studio-graph-key { display: flex; align-items: center; gap: 6px }
+.studio-graph-legend .g-swatch { width: 22px; height: 0; border-top: 2px solid var(--studio-success) }
+.studio-graph-legend .g-fail .g-swatch { border-top-color: var(--coral-d) }
+.studio-graph-legend .g-open .g-swatch { border-top: 2px dashed var(--studio-warning) }
+.studio-graph-legend .g-not .g-swatch { border-top: 2px dotted var(--studio-muted) }
+@media (forced-colors: active) {
+  .studio-graph { border: 1px solid CanvasText }
+  .studio-graph-svg .g-table rect { stroke: CanvasText }
+  .studio-graph-svg .g-edge { stroke: CanvasText }
+  .studio-graph-svg .g-end { fill: CanvasText }
+  .studio-graph-legend .g-swatch { border-top-color: CanvasText !important }
+}
+
+/* APPGAP1 PR 3: below the split width the view's tabs (Chat | Map, or the three with the agent pane) stay in view while
+   a long chat scrolls: sticky at the top, on a phone under the site's sticky header (80 px), and the chat's own sticky
+   head moves down by the bar's height (--studio-bar-h, measured by studio.js; 0 while the bar is hidden); the page's
+   scroll padding is the bar and the head together (--studio-pad-h), so a focused button never lands under either */
+@media (max-width: 1099px) {
+  .studio-bar:not([hidden]) { position: sticky; top: 0; z-index: 4; background: var(--studio-bg); padding: 6px 0 }
+  .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: var(--studio-bar-h, 0px) }
+  html:has(.studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
+}
+@media (max-width: 760px) {
+  .studio-bar:not([hidden]) { top: 80px }
+  .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }
+  html:has(.studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
+}
+
 .app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden] { display: none }

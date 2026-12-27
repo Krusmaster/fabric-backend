@@ -8,6 +8,10 @@ hold with 1 not counted (the proposed link), 1 waits for you, then 3 items in th
 builds nothing, and Lineage that there is no workspace to read. A step on your own data drops the shop from the map.
 With the switch off nothing is kept and the step's answer is as before.
 
+PR 2 adds the drawn map above the counts: one box per table and one line per link from the state's own graph, the
+line's look by its check (solid holds, dashed waits for you, dotted not counted, red fails), the open link thicker while
+Decide asks; a caption and the image's label say the same counts in words, and a legend names only the looks drawn.
+
 The map also marks the stage the chat has reached (the furthest started stage, by a fixed rule) with "Now" and
 aria-current="step", and scrolls it into view in the map's column when it changes.
 
@@ -162,6 +166,18 @@ def test_the_view_marks_the_current_stage_by_a_fixed_rule_and_says_the_sample():
     assert "#" not in rule and "rgb" not in rule                  # the stage's own tokens, no new colour
 
 
+def test_the_drawing_draws_names_as_text_and_counts_nothing():
+    js = STUDIO_JS.read_text(encoding="utf-8")
+    body = js[js.index("function drawGraph(st, cur)"):js.index("// APPGAP1: the stage the chat has reached")]
+    assert "innerHTML" not in body and "tx.textContent = " in body and "t.textContent = " in body
+    assert "e.review !== 'rejected'" in body and "GRAPH_MAX = 24" in js
+    assert "fetch(" not in body and "post(" not in body                     # draws the state it was given, reads nothing
+    css = STUDIO_CSS.read_text(encoding="utf-8")
+    part = css[css.index(".studio-graph { margin"):css.index("@media (forced-colors: active) {", css.index(".studio-graph { margin"))]
+    assert "#" not in part.replace("#studio", "") and "rgb" not in part     # the view's own tokens only
+    assert ".studio-graph-svg .g-edge.g-open { stroke: var(--studio-warning); stroke-dasharray: 6 4 }" in css
+
+
 # ------------------------------------------------------------------ in Chromium ----------------------------------------
 
 import test_vl4c_studio_view as vl4c  # noqa: E402
@@ -204,7 +220,7 @@ def served():
         guided_app.SESSIONS.clear()
 
 
-RUNS = [("1280", 1280, 900, "light"), ("390", 390, 844, "dark")]
+RUNS = [("1280", 1280, 900, "light"), ("1440", 1440, 900, "dark"), ("390", 390, 844, "dark")]
 
 
 @pytest.fixture(scope="module", params=RUNS, ids=[f"{r[0]}-{r[3]}" for r in RUNS])
@@ -240,7 +256,10 @@ def test_browser_the_stage_the_chat_reached_is_marked_now_and_in_view(run):
     for where, stage in want.items():
         got = run["stops"][where]
         assert (got["now"], got["nowCurrent"], got["nowTag"]) == (stage, "step", "Now"), where
-        assert got["nowVisible"] is True, where
+        if where == "dry run":
+            assert got["nowVisible"] is True, where
+        else:                                                       # PR 2: at Check and Decide the drawing comes into view
+            assert got["graphVisible"] is True, where
 
 
 def test_browser_your_own_fabric_empties_the_map(run):
@@ -251,3 +270,44 @@ def test_browser_your_own_fabric_empties_the_map(run):
 def test_browser_no_axe_violation_on_the_map_and_nothing_sideways(run):
     assert run["violations"] == []
     assert run["overflow"] <= 0
+
+
+def test_browser_the_drawn_map_has_a_box_per_table_and_a_line_per_link(run):
+    """APPGAP1 PR 2: one box per table, one line per link that is not rejected, each line's look by its check; the open
+    link is thicker while Decide asks about it, and holds no longer waits once accepted."""
+    check, decided = run["stops"]["check"]["graph"], run["stops"]["decided"]["graph"]
+    assert check["boxes"] == 7 and sorted(check["names"]) == sorted(
+        ["addresses", "audit_log", "categories", "customers", "order_items", "orders", "products"])
+    looks = sorted(c.replace("g-edge ", "") for c in check["edges"])
+    assert looks == ["g-open is-asked"] + ["g-pass"] * 6
+    assert check["caption"] == "Tables and links7 tables, 6 links that hold, 1 that waits for you."
+    assert check["label"] == "Drawn map: 7 tables, 6 links that hold, 1 that waits for you."
+    assert check["legend"] == ["holds", "waits for you"] and check["html"] == -1
+    assert sorted(c.replace("g-edge ", "") for c in decided["edges"]) == ["g-not"] + ["g-pass"] * 6   # accepted, not counted
+    assert run["stops"]["mine"]["graph"] is None                    # nothing read on your own data yet: no drawing
+    if run["width"] >= 1100:
+        assert check["scrolls"] is False                            # the shop fits beside the chat
+
+
+def test_browser_decides_answers_are_in_view_and_the_phone_keeps_its_tabs(run):
+    """APPGAP1 PR 3: the waiting card's Accept is inside the chat log's visible part (it was cut off at 1440x900); below
+    1100 px, scrolled down a long chat, the view's tabs stay under the site's header and the chat's head stays under
+    them, not over them."""
+    assert run["decideOpts"] == {"inLog": True, "aboveInput": True}
+    if run["width"] < 1100:
+        st = run["sticky"]
+        assert st["scrolled"] > 200
+        assert st["barTop"] == 80                                        # under the site's sticky header (site.css)
+        assert abs(st["headTop"] - st["barBottom"]) <= 1                 # the chat's head right under the tabs
+        assert run["mapFromBelow"] == {"below": True, "seen": True}      # a tab pressed far down shows its view's top
+
+
+def test_the_tabs_are_sticky_only_below_the_split_and_measured():
+    css = STUDIO_CSS.read_text(encoding="utf-8")
+    part = css[css.index("/* APPGAP1 PR 3"):css.index(".app-chat[hidden], .studio[hidden]")]
+    assert "@media (max-width: 1099px)" in part and ".studio-bar:not([hidden]) { position: sticky; top: 0;" in part
+    assert ".app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }" in part
+    js = STUDIO_JS.read_text(encoding="utf-8")
+    assert "setProperty('--studio-bar-h', b + 'px')" in js and "'--studio-pad-h'" in js
+    app = (ROOT / "fabric_backend" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "var opts = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');\n    if (opts) scrollDown(opts);" in app

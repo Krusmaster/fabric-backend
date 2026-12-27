@@ -52,9 +52,26 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
         const top = Math.max(b.top, 0), bottom = Math.min(b.bottom, window.innerHeight);
         visible = a.top >= top - 1 && a.top < bottom - 40;
       }
-      return { stages, now: now ? now.getAttribute('data-stage') : null, nowCurrent: now ? now.getAttribute('aria-current') : null,
+      const f = document.querySelector('#studio figure.studio-graph');
+      let graphVisible = false;
+      if (f && !f.hidden) {
+        const a = f.getBoundingClientRect(), b = sec.getBoundingClientRect();
+        graphVisible = a.top >= Math.max(b.top, 0) - 1 && a.top < Math.min(b.bottom, window.innerHeight) - 80;
+      }
+      return { graphVisible, stages, now: now ? now.getAttribute('data-stage') : null, nowCurrent: now ? now.getAttribute('aria-current') : null,
                nowTag: now ? (now.querySelector('.studio-now') || {}).textContent || '' : '', nowVisible: visible,
-               when: (document.querySelector('#studio .studio-when') || {}).textContent || '' };
+               when: (document.querySelector('#studio .studio-when') || {}).textContent || '',
+               graph: (() => {                                   // APPGAP1 PR 2: the drawn map
+                 const f = document.querySelector('#studio figure.studio-graph');
+                 if (!f || f.hidden) return null;
+                 const svg = f.querySelector('svg');
+                 const sc = f.querySelector('.studio-graph-scroll');
+                 return { boxes: f.querySelectorAll('.g-table').length, names: [...f.querySelectorAll('.g-table text')].map((t) => t.textContent),
+                          edges: [...f.querySelectorAll('path.g-edge')].map((p) => p.getAttribute('class')),
+                          caption: (f.querySelector('figcaption') || {}).textContent || '', label: svg ? svg.getAttribute('aria-label') : '',
+                          legend: [...f.querySelectorAll('.studio-graph-legend li')].map((l) => l.textContent),
+                          scrolls: sc ? sc.scrollWidth > sc.clientWidth + 1 : false, html: f.innerHTML.indexOf('<script') };
+               })() };
     });
   };
   const axe = async (where) => {
@@ -86,6 +103,36 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
     await chip('Next: Decide').click();
     await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(900);                    // PR 3: the smooth scroll to the waiting card's answers ends
+    out.decideOpts = await page.evaluate(() => {
+      const b = document.querySelector('#app-log li:last-child .app-dec:not(.folded) .app-dec-opts .app-chip');
+      const log = document.getElementById('app-log');
+      if (!b) return null;
+      const r = b.getBoundingClientRect(), l = log.getBoundingClientRect();
+      const top = Math.max(l.top, 0), bottom = Math.min(l.bottom, window.innerHeight);
+      const input = document.getElementById('app-input').getBoundingClientRect();
+      return { inLog: r.top >= top - 1 && r.bottom <= bottom + 1, aboveInput: r.bottom <= input.top + 1 || input.top >= window.innerHeight };
+    });
+    if (!(await split())) {                            // PR 3: scrolled down a long chat, the tabs stay in view above the chat's head
+      await page.evaluate(() => { const c = document.querySelector('.app-chat').getBoundingClientRect(); window.scrollTo({ top: c.bottom + window.scrollY - window.innerHeight, behavior: 'instant' }); });
+      await page.waitForTimeout(400);
+      out.sticky = await page.evaluate(() => {
+        const bar = document.querySelector('.studio-bar').getBoundingClientRect();
+        const head = document.querySelector('.app-chat > .app-head').getBoundingClientRect();
+        return { barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), headTop: Math.round(head.top), scrolled: window.scrollY };
+      });
+      await snap('decide-scrolled');
+      // a tab pressed from far down the chat: the view it shows starts in view, not under the sticky tabs and head
+      out.mapFromBelow = await page.evaluate(() => {    // measured in the click's own task, before the map is read and followed
+        const tab = [...document.querySelectorAll('.studio-tab')].filter((b) => b.offsetParent && b.textContent === 'Map')[0];
+        tab.click();
+        const h = document.getElementById('studio-h').getBoundingClientRect();
+        const bar = document.querySelector('.studio-bar').getBoundingClientRect();
+        const e = document.elementFromPoint(h.left + 10, h.top + h.height / 2);
+        return { below: h.top >= bar.bottom - 1, seen: !!e && !!e.closest('#studio-h') };
+      });
+      await page.locator('.studio-tab:visible').filter({ hasText: /^Chat$/ }).first().click();
+    }
     await page.locator('.app-dec-opts .app-chip', { hasText: /^Accept/ }).last().click();
     await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
     await openMap();

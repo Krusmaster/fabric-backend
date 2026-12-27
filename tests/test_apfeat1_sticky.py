@@ -82,7 +82,12 @@ def test_browser_the_head_stays_under_the_site_header_on_a_phone(run):
         pytest.skip("the split view: see the next test")
     assert run["longer"] and run["scrolled"] > 400                      # a long chat, scrolled to its end
     assert run["position"] == "sticky" and run["headVar"] == f"{run['headHeight']}px"
-    assert abs(run["head"]["top"] - run["siteHeader"]["bottom"]) <= 1, (run["head"], run["siteHeader"])
+    bar = run["studioBar"]                                              # APPGAP1 PR 3: the view's tabs stay too
+    if bar is None:
+        assert abs(run["head"]["top"] - run["siteHeader"]["bottom"]) <= 1, (run["head"], run["siteHeader"])
+    else:                                                               # the tabs under the site's header, the head under them
+        assert abs(bar["top"] - run["siteHeader"]["bottom"]) <= 1, (bar, run["siteHeader"])
+        assert abs(run["head"]["top"] - bar["bottom"]) <= 1, (run["head"], bar)
     assert not run["headCovered"]
     assert run["signOut"]["top"] >= run["head"]["top"] and run["signOut"]["bottom"] <= run["head"]["bottom"]
     if run["phase"] is not None:                                        # the status pill (APPAR1) is in the head

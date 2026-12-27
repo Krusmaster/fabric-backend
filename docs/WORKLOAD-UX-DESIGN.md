@@ -96,7 +96,7 @@ details. Read them before building (section 12).
 Details sit behind "Show …" (Fluent `Accordion`, collapsed by default). The full text the editor shows today is not
 removed. It moves behind Show.
 
-**Defaults let a first user click straight through.** With the shop sample, a first user goes from an empty item to
+**Defaults let a first user click straight through.** With the shop sample in a lakehouse (section 4), a first user goes from an empty item to
 eight items in Fabric with eight clicks:
 1. Find keys and links
 2. Keep it without a key
@@ -125,12 +125,17 @@ drawer open). No saved definition changes.
 
 ## 4. Each screen
 
-The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py`):
+The sample on every screen is the shop sample in a lakehouse: the rows of the synthetic shop schema
+(`fabric_backend/seed.py`) in `demo_lh / shop`, planned with the rows, as the item does with a real source:
 - **7 tables:** customers, categories, products, addresses, orders, order_items, audit_log
 - **6 keys:** order_items keyed on `order_id + line_no`
 - **7 links:** 6 by R1, and `orders.ship_to_id → addresses` by R5
 
 `docs/LIVE-TEST.md` rows 4 and 6 give the same counts.
+
+Sample mode (`start` with `sample=true`, "Try the sample") is another path with other figures. It reads the names
+only, so its map has 6 links, its check says 6 of 6 keys and 6 of 6 links, and `orders.ship_to_id → addresses` is
+left as 1 link to decide. The figures on these screens are the lakehouse path's.
 
 ### 4.1 Source (`01-source.html`)
 
@@ -153,7 +158,7 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
 
 ### 4.2 Map (`02-map.html`)
 
-- **Onto:** the totals in one sentence: *"7 tables, 6 keys and 7 links; each comes with the rule that found it."*
+- **Onto:** the totals in one sentence, for the shop sample in a lakehouse: *"7 tables, 6 keys and 7 links; each comes with the rule that found it."*
 - **Three stat tiles:** 7 tables, 6 keys, 7 links.
 - **Thinker's questions,** one card each. The suggested answer is the first button ("Keep it without a key").
   Answered questions fold away.
@@ -170,7 +175,8 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
   value, and nothing in Fabric changes."*
 - **Primary (before):** **Check against the rows.**
 - **After the check:**
-  - **Thinker:** *"Everything I checked holds: 6 of 6 keys are unique and 7 of 7 links find their row."*
+  - **Thinker,** for the shop sample in a lakehouse: *"Everything I checked holds: 6 of 6 keys are unique and 7 of 7
+    links find their row."*
   - **Tiles:** 13 passed, 0 failed, 0 not checked.
   - **Primary:** **Accept the 13 that passed**, which also starts the dry run.
 - **Behind "Show the 13, one by one":** today's `ReviewRow` list, with Accept and Reject on each row and the "it holds
@@ -424,7 +430,8 @@ dark), release.
   not checked yet.
 - **Whether the mascot toggle may move to the item's settings** (Learn 7.6, optional) or should stay visible.
 - **The mockups' card sentences are illustrative.** The real words come from the engine's dry run (`cardFacts`,
-  `previewLine`). The counts (7 tables, 6 keys, 7 links, 8 outputs) are the shop sample's.
+  `previewLine`). The counts (7 tables, 6 keys, 7 links, 8 outputs) are the shop sample's in a
+  lakehouse (section 4), not sample mode's.
 
 ## The mockups
 

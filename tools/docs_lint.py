@@ -13,7 +13,10 @@ and docs/*.md (public in the repository). The checks:
   #anchor in docs/*.md points at a file and a heading that exist, and every krusgraph.com link in docs/*.md answers on
   the site as rendered today. DOCS3: a link into this repository (github.com/Krusmaster/fabric-backend/blob/main/...,
   or {{GITHUB}}/blob/main/... in a template or in fabric_backend/*.py) names a file that exists, and its #anchor is a
-  heading of that Markdown file.
+  heading of that Markdown file. LINKCHK1: on a rendered page also srcset, poster, single-quoted attributes, relative
+  addresses (resolved against the page) and url(...) in an inline style, and the url(...) fonts and images of every
+  stylesheet a page loads; in docs/ also the Markdown in its folders, reference definitions ("[name]: target") and
+  raw HTML (<a href>, <img src>).
 - tools: a name in backticks that looks like a tool (a verb such as create_, list_, validate_ first, or _draft last) is
   a tool of the server (server.py, mcp_server.py, tool_status.STATUS). In docs/*.md a name that is some other identifier
   of the code (a Python function, say) passes; on the site it must be a tool.
@@ -340,6 +343,12 @@ def site_files() -> list[Path]:
 
 def doc_files() -> list[Path]:
     return sorted(DOCS.glob("*.md"))
+
+
+def doc_link_files() -> list[Path]:
+    """LINKCHK1: the files whose links are checked, docs/*.md and the Markdown in docs/'s folders (docs/design/...,
+    docs/spikes/...). The other checks read docs/*.md only."""
+    return doc_files() + sorted(p for p in DOCS.rglob("*.md") if p.parent != DOCS)
 
 
 def lines(p: Path) -> list[str]:
@@ -814,18 +823,25 @@ def md_anchors(p: Path) -> set[str]:
     return out
 
 
+# LINKCHK1: besides [text](target) and ![alt](target), a Markdown file links with a reference definition
+# ("[name]: target") and with raw HTML (<a href>, <img src>, <source src>, <video poster>).
+_MD_LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"
+                      r"|^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?"
+                      r"|<(?:a|img|source|video|audio|link)\b[^>]*?\s(?:href|src|poster)=\"([^\"]+)\"")
+
+
 def check_doc_links(client) -> list[Finding]:
     out = []
     cache: dict[str, int] = {}
-    for p in doc_files():
+    for p in doc_link_files():
         fence = False
         for i, ln in enumerate(lines(p), 1):
             if ln.startswith("```"):
                 fence = not fence
             if fence:
                 continue
-            for m in re.finditer(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", re.sub(r"`[^`]*`", "", ln)):
-                target = m.group(1)
+            for m in _MD_LINK.finditer(re.sub(r"`[^`]*`", "", ln)):
+                target = _html.unescape(next(g for g in m.groups() if g))
                 if target.startswith(("mailto:", "tel:")):
                     continue
                 if target.startswith(("http://", "https://")):
@@ -918,6 +934,56 @@ def site_link_problem(client, href: str, cache: dict | None = None) -> str:
     return ""
 
 
+_ATTR_REF = re.compile(r"""\s(href|src|poster|srcset)=(?:"([^"]*)"|'([^']*)')""")
+_CSS_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)""")
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
+
+
+def _resolve(ref: str, base: str) -> str:
+    """A reference as the site path a browser would ask for: an address on krusgraph.com as its path, a relative one
+    against the page (or stylesheet) it is on, a bare #anchor on that page. '' for an outside or a non-HTTP one."""
+    from urllib.parse import urljoin
+    ref = _html.unescape(ref.strip())
+    if not ref or ref.startswith("//") or ref.startswith("{{"):
+        return ""
+    if ref.startswith("#"):
+        return base.split("#")[0] + ref
+    if ref.startswith(tuple(f"https://{h}/" for h in SITE_HOSTS)):
+        return "/" + ref.split("/", 3)[3]
+    if _SCHEME.match(ref):
+        return ""
+    return ref if ref.startswith("/") else urljoin(base, ref)
+
+
+def page_refs(body: str, final: str, is_html: bool) -> list[str]:
+    """LINKCHK1: every internal reference on a rendered page, as site paths. On an HTML page: href, src, poster and
+    each candidate of srcset, in double or single quotes, relative ones resolved against the page, and url(...) in an
+    inline style; inside <script> only the double-quoted href and src (as before, so a script's own strings stay
+    out). On a Markdown or text page: [text](/path)."""
+    if not is_html:
+        return [_resolve(m.group(1), final) for m in re.finditer(r"\]\((/[^)\s]*)\)", body)]
+    out = [m.group(1) for m in re.finditer(r'\b(?:href|src)="([^"]+)"', body)]
+    markup = re.sub(r"<script\b[^>]*>.*?</script>", "", body, flags=re.S | re.I)
+    for m in _ATTR_REF.finditer(markup):
+        attr, val = m.group(1), m.group(2) if m.group(2) is not None else m.group(3)
+        if attr == "srcset":
+            out += [part.split()[0] for part in val.split(",") if part.strip()]
+        elif m.group(3) is not None or attr == "poster":          # the double-quoted href and src are read above
+            out.append(val)
+    for m in _CSS_URL.finditer(markup):
+        out.append(next(g for g in m.groups() if g is not None))
+    return [r for r in (_resolve(x, final) for x in out) if r]
+
+
+def css_refs(client, sheet: str) -> list[str]:
+    """LINKCHK1: the url(...) references of one of the site's stylesheets (fonts, images), resolved against it."""
+    status, final, body = fetch(client, sheet)
+    if status != 200:
+        return []
+    return [r for r in (_resolve(next(g for g in m.groups() if g is not None), final) for m in _CSS_URL.finditer(body))
+            if r and not r.startswith("data:")]
+
+
 def _locate(needle: str, files: list[Path]) -> tuple[str, int]:
     """The first file and line that holds the text; a phrase wrapped over two lines is found at its first line."""
     for p in files:
@@ -945,6 +1011,7 @@ def check_site(client) -> list[Finding]:
     leftovers: dict[str, set[str]] = {}
     no_alt: dict[str, set[str]] = {}
     claims: dict[Claim, set[str]] = {}
+    sheets: set[str] = set()
     while todo:
         page = todo.pop(0)
         if page in seen:
@@ -969,14 +1036,13 @@ def check_site(client) -> list[Finding]:
             extra = rendered_extra(body, is_html)                       # BANNED1: head, JSON-LD, attributes, footer
             for claim in page_claims(page, prose + (" | " + extra if extra else "")):
                 claims.setdefault(claim, set()).add(page)
-        for m in re.finditer(r'\b(?:href|src)="([^"]+)"' if is_html else r"\]\((/[^)\s]*)\)", body):
-            href = _html.unescape(m.group(1))
-            if href.startswith("#"):
-                href = final + href
-            elif href.startswith(tuple(f"https://{h}/" for h in SITE_HOSTS)):
-                href = "/" + href.split("/", 3)[3]
-            if not href.startswith("/") or href.startswith("//"):
-                continue
+        refs = page_refs(body, final, is_html)
+        for sheet in [r.split("?")[0] for r in refs if r.split("?")[0].endswith(".css")]:
+            if sheet not in sheets:                              # LINKCHK1: the fonts and images a stylesheet loads
+                sheets.add(sheet)
+                for ref in css_refs(client, sheet):
+                    links.setdefault(ref, set()).add(sheet)
+        for href in refs:
             if href.startswith(("/mcp", "/oauth", "/.well-known/oauth", "/consent", "/check/event", "/admin", "/metrics")):
                 continue
             # /app (APMKT1) needs the app's Entra sign-in, which the lint's server has not: it answers the site's 404 here

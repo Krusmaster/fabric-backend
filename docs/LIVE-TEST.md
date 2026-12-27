@@ -1038,6 +1038,12 @@ INTENT2 (26 December 2026, docs only): the docs page "Intent-driven design" has 
 
 APPGAP1 PR 1 (27 December 2026, tested locally only; not tried live): the studio view's map on the sample shop and the stage marked Now, with `KRUSGRAPH_STUDIO_VIEW` and `KRUSGRAPH_STUDIO_SPLIT` on, in Chromium against test doubles (`tests/test_appgap1_sample_map.py`). The sample reads no Fabric, so nothing is to be run there. Not confirmed on krusgraph.com behind the sign-in: that the map beside the chat follows the sample's Check, Decide and dry run there, and that "Use my own Fabric" empties it; both switches are off in production.
 
+APPGAP1 PR 2 (27 December 2026, tested locally only; not tried live): the drawn map of tables and links in the studio view, in Chromium against test doubles and the sample shop (`tests/test_appgap1_sample_map.py`). It draws from the state the server already answers and calls nothing. Not confirmed on krusgraph.com behind the sign-in, and not looked at on a real schema with many tables (only the sample's 7 and the tests' SAP demo).
+
+APPGAP1 PR 3 (27 December 2026, tested locally only; not tried live): Decide's answers brought into view in the chat column, and the view's tabs sticky below 1100 px, in Chromium at 1280, 1440 and 390 px against test doubles (`tests/test_appgap1_sample_map.py`). Nothing is called in Fabric. Not confirmed on krusgraph.com behind the sign-in or on a real phone (iOS Safari's sticky headers were not tried).
+
 COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabric data agent that the example "How many order items are there per customer?" (order_items -> orders -> customers, no addresses join) is Valid on the SQL analytics endpoint after create_data_agent writes it.
+
+LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads more kinds of internal links on the site as the test client renders it and in docs/. Nothing calls Fabric, so nothing is to be run there. Not checked: links in blocks shown only with an operator switch other than `KRUSGRAPH_CLIENT_REGISTRATION` (for example the link to /welcome on /start), and the pages behind the sign-in (/app).
 
 TESTGAP1 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/errors.py` and `fabric_backend/confirm_writes.py` on invented exceptions and dry-run shapes (`tests/test_testgap1_error_kinds.py`, `tests/test_testgap1_confirm_gates.py`). Not run in Fabric: that Fabric and the SQL analytics endpoint return these exact messages; no tool, answer or switch changes.
