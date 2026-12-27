@@ -152,3 +152,10 @@ def test_a_name_with_two_dollar_signs_stays_inside_the_quoted_yaml():
 @pytest.mark.parametrize("token", ["kgc1.\u00b2\u00b2.x", "kgc1.\u0661.x", "kgc1.1.\u00e5", "kgc1." + "9" * 5000 + ".x", "kgc1.1"])
 def test_a_malformed_token_does_not_match(token):
     assert confirm_writes.check_token(token, "t", "{}", "d") == "does_not_match"
+
+
+@pytest.mark.parametrize("value", ["9" * 5000, "1e999", float("inf"), float("nan")])
+def test_a_database_export_with_a_number_out_of_form_is_refused(value):
+    from fabric_backend.migrate import dbexport
+    with pytest.raises(dbexport.ExportError):
+        dbexport._int(value, "max_length")
