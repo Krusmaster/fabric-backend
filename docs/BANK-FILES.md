@@ -197,7 +197,8 @@ the customer restricts who reads `bank_counterparty`.
 ## 6. Safe XML
 
 The standard library has no defusedxml here, so `bank_parse.safe_root` refuses any file that declares a `DOCTYPE` or
-an `ENTITY`, before ElementTree reads a byte of it. Bank files need neither. No external entity, no DTD, no entity
+an `ENTITY`, before ElementTree reads a byte of it; it decodes the file as UTF-8, UTF-16 or UTF-32 before it looks.
+Bank files need neither. No external entity, no DTD, no entity
 expansion; a file over 50 MB is refused too. Refused files are listed with the reason and add no rows.
 
 ## 7. What PAYREF1 will connect (not built here)
