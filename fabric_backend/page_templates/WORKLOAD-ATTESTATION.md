@@ -316,7 +316,7 @@ The item exports no data; its Copy button copies generated code, never row value
 
 ## Extra Notes
 
-The workload is open source under the MIT licence: https://github.com/Krusmaster/fabric-backend. Every creating action is a dry run first and runs only when the person chooses Create. A pipeline is run or scheduled only when the person ticks Run once or Schedule.
+The workload's code is public and source-available under the Business Source License 1.1: https://github.com/Krusmaster/fabric-backend (versions published up to and including 24 December 2026 stay under the MIT licence; see docs/LICENSING.md). Every creating action is a dry run first and runs only when the person chooses Create. A pipeline is run or scheduled only when the person ticks Run once or Schedule.
 
 ## References
 
