@@ -1,5 +1,8 @@
 # From understanding to building: notebooks, the drift monitor and query suggestions
 
+This page is about notebooks Krusgraph drafts. To import the library into a notebook of your own:
+[USE-IN-A-NOTEBOOK.md](USE-IN-A-NOTEBOOK.md).
+
 Krusgraph's plan (keys and relationships with the rule behind each) has so far been turned into an API, a semantic
 model, an ontology, views and a data agent. This round adds three things a data engineer builds next, all from the
 same plan and all with a draft that creates nothing:

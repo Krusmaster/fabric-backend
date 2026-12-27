@@ -78,7 +78,7 @@ ManyToOne / OneToMany relationships, creates the item — or updates it in place
 exists — and prints the endpoint plus the two portal clicks the API cannot do yet.
 
 ```python
-%pip install git+https://github.com/Krusmaster/fabric-backend[deploy]
+%pip install "fabric-backend[deploy] @ git+https://github.com/Krusmaster/fabric-backend"
 import fabric_backend as fb
 
 out = fb.create(workspace="<workspace id>", source="my_lakehouse", name="shop_api", spark=spark,
@@ -97,6 +97,8 @@ Still to do in the Fabric portal (no API for these yet):
 ```
 
 Paste the endpoint, tenant id, client id and secret into Lovable's Fabric connector. Done.
+
+Step by step, from the first import to the dry run: [Use Krusgraph in your own Fabric notebook](docs/USE-IN-A-NOTEBOOK.md).
 
 ## Same thing from an agent (MCP)
 

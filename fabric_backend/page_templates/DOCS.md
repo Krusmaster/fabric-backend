@@ -1519,6 +1519,104 @@ Two more that a first-time user of the Krusgraph item in Fabric can meet:
 | Krusgraph keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
 | `schema_ambiguous` | Two schemas in the lakehouse differ only by case (`Shop` and `shop`) | Type the schema exactly as one of the names the answer lists. A schema typed in another case than the only one that exists is read under the lakehouse's spelling, and the answer says which name was used (`schema_used`). |
 
+### Use {{PRODUCT}} in your own notebook
+
+The other pages here ask {{PRODUCT}} in a chat. This page is for a data engineer who would rather write Python: you
+import the same engine in a Fabric notebook, read a plan of your lakehouse, count it on your rows and draft from it. You
+need no account with us, and no step here calls {{DOMAIN}}.
+
+**What has been run.** The code on this page ran on 27 December 2026 on a local Spark with synthetic tables, and a test
+runs it again on every change. It has not been run in a Fabric workspace yet.
+
+#### Choose the notebook
+
+The package needs Python 3.12 or later:
+
+| Notebook | Python | Can it install the package? |
+| --- | --- | --- |
+| PySpark, Fabric Runtime 2.0 (the default for new workspaces) | 3.13 | Yes |
+| Python notebook without Spark, kernel 3.12 (the default) | 3.12 | Yes. It reads through SQL: see the full guide |
+| PySpark, Fabric Runtime 1.3 | 3.11 | No. The installation stops |
+
+Microsoft Learn, read on 27 December 2026:
+[runtimes](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime) and
+[Python notebooks](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook).
+
+#### 1. Install
+
+Attach your lakehouse to the notebook, and put this in the first cell:
+
+```python
+%pip install "fabric-backend[deploy] @ https://github.com/Krusmaster/fabric-backend/archive/<commit>.zip"
+```
+
+Replace `<commit>` with the full id of a commit from the
+[list on GitHub](https://github.com/Krusmaster/fabric-backend/commits/main). The same id gives the same code each time.
+The package is not on PyPI, and the download is about 265 MB. For a pipeline or for several notebooks, install it in a
+Fabric environment instead; the full guide shows how.
+
+#### 2. Read a plan
+
+This reads the names and types of tables and columns, no rows, and creates nothing:
+
+```python
+import fabric_backend as fb
+
+p = fb.plan_from(spark=spark, schema="shop")
+print(p.summary())
+```
+
+On the synthetic shop it prints:
+
+```text
+7 tables, 6 with keys, 6 relationships
+no key (query only; can reference others, cannot be referenced): audit_log
+```
+
+Leave `schema` out for a lakehouse without schemas. The keys and relationships come from names, each with its rule
+([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A name can be wrong, so correct the
+plan, then count it.
+
+#### 3. Correct it
+
+Say what you know. Here a column that is named after no table points at the addresses:
+
+```python
+my_keys = {"order_items": ["order_id", "line_no"]}
+my_links = [{"source": "orders", "source_cols": ["ship_to_id"],
+             "target": "addresses", "target_cols": ["address_id"]}]
+
+p = fb.plan_from(spark=spark, schema="shop", keys=my_keys, confirmed=my_links)
+print(p.summary())
+```
+
+#### 4. Count it on your rows
+
+```python
+from fabric_backend import evidence, in_notebook
+
+run_sql = in_notebook.spark_sql(spark)
+checks = evidence.validate(p, run_sql)
+print(checks["summary"])
+for c in checks["keys"] + checks["relationships"]:
+    print(c.get("table") or f"{c['source']} -> {c['target']}", "|", " + ".join(c["columns"]), "|", c["verdict"])
+```
+
+The first line for the synthetic shop is `6 of 6 keys unique, 7 of 7 relationships hold without orphans`. An orphan is a
+row that points at something that is not there. The counts read whole tables, so on large ones they use capacity.
+
+#### What comes next
+
+The [full guide in the repository]({{GITHUB}}/blob/main/docs/USE-IN-A-NOTEBOOK.md) goes on with drafts of a semantic
+model, silver and gold code and an ontology, files in the lakehouse, the Python notebook without Spark, creating an API
+for GraphQL with a dry run first, permissions, what leaves the notebook, and what to do when something stops.
+
+Take the [hosted connector](/docs/get-started/connect) instead when you would rather ask in a chat, are on Runtime 1.3,
+or want the model, the report, the ontology and the pipeline created for you, each after a dry run. Both use the same
+rules.
+
+What the licence lets you do: [Licensing]({{GITHUB}}/blob/main/docs/LICENSING.md).
+
 ### Videos
 
 Short films on what {{PRODUCT}} does for you. We find the links between your systems, and from that you easily create items, artifacts and data products to use in Power BI.

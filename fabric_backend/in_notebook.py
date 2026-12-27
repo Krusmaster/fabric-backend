@@ -1,11 +1,11 @@
 """NBDOC1: the few pieces a person's own Fabric notebook needs around the library (docs/USE-IN-A-NOTEBOOK.md).
 
-    spark_sql(spark)     run the counting queries of evidence.validate on the notebook's Spark session
-    tsql(connection)     the same, and plan_from(execute=...), over `notebookutils.data.connect_to_artifact(...)`
-    save(files, folder)  write a draft's {path: text} under a folder, such as one in the lakehouse's Files
-    small_wheel(folder)  the installed package as a wheel without the website's films, for a Fabric environment
+    spark_sql(spark)            run the counting queries of evidence.validate on the notebook's Spark session
+    tsql(connection)            the same, and plan_from(execute=...), over `notebookutils.data.connect_to_artifact(...)`
+    write_files(files, folder)  write a draft's {path: text} under a folder, such as one in the lakehouse's Files
+    small_wheel(folder)         the installed package as a wheel without the website's films, for a Fabric environment
 
-Nothing here calls Fabric's REST API, and only `save` and `small_wheel` write: files, in the folder given."""
+Nothing here calls Fabric's REST API, and only `write_files` and `small_wheel` write: files, in the folder given."""
 from __future__ import annotations
 
 import base64
@@ -38,7 +38,7 @@ def tsql(connection):
     return execute
 
 
-def save(files: dict[str, str], folder) -> list[Path]:
+def write_files(files: dict[str, str], folder) -> list[Path]:
     """Write {relative path: text} under `folder` and return the paths. A file with the same name is replaced; a path that
     would land outside the folder is refused before anything is written."""
     root = Path(folder)
