@@ -115,6 +115,20 @@ waits for you."), and a legend names only the looks drawn. Above 24 tables nothi
 Plan stage lists every key and link. Wider than its column, the drawing scrolls sideways on its own (a focusable
 region), never the page. At the Plan and Decide stages the drawing is what comes into view. Names are drawn as text.
 
+## The chat column's start and the next step on a phone (built, experimental, off by default)
+
+Round APPGAP2 PR 2, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on.
+
+- **The start in the split view.** From 1100 px the conversation ends at the bottom of the chat column, right above the
+  buttons it asks about, as a chat does. At the first step Onto's question used to stand at the top with most of the
+  column empty between it and the buttons. A long conversation scrolls in its column as before and its top stays
+  reachable (`align-content: safe end`; a browser without the `safe` keyword keeps the start).
+- **Go to your next step.** Below 1100 px, while the chat is shown and the step's buttons are below the window (a long
+  Decide card, for example), a fixed button at the bottom says "Go to your next step" and names them: the waiting
+  card's answers ("Accept, Reject or Skip for now"), else the primary button ("Next: Dry run"), else the group's
+  legend. Pressing it brings them into view and focuses the first one; it takes no step itself. It is gone when the
+  buttons are in view, with Map or the agent pane shown, and in the split view.
+
 ## The tabs on a phone (built, experimental, off by default)
 
 Round APPGAP1 PR 3, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on. Below 1100 px the view's tabs (Chat | Map,
