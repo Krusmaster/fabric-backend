@@ -98,8 +98,10 @@ def _all() -> tuple[dict, dict]:
 
 
 def cards() -> dict[str, dict]:
-    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache."""
-    return json.loads(json.dumps(_all()[0]))
+    """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. FNX2: with
+    KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py)."""
+    from .fortnox_payments import extend
+    return extend(json.loads(json.dumps(_all()[0])))
 
 
 def routes() -> dict:
@@ -112,6 +114,8 @@ def problems() -> list[str]:
     out = []
     rt = routes()
     rules = {r["rule"]: r for r in rt["rules"]}
+    from .fortnox_payments import roles as _more_roles
+    known_roles = ROLES + _more_roles()        # FNX2: `supplier`, only with KRUSGRAPH_FORTNOX_PAYMENTS on
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
@@ -140,7 +144,7 @@ def problems() -> list[str]:
                 if w not in HAS:
                     out.append(f"{cid}: {w} is not a word of HAS")
         for o in c.get("objects") or []:
-            if any(x not in ROLES for x in o.get("covers") or []):
+            if any(x not in known_roles for x in o.get("covers") or []):
                 out.append(f"{cid}: object {o['id']} covers an unknown role")
             if not o.get("pack_table") and not o.get("key") and not o.get("personal_object"):
                 out.append(f"{cid}: object {o['id']} has no key")
