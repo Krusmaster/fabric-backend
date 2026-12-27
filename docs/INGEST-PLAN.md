@@ -94,6 +94,9 @@ those names: M0 (declared), M1 (the same identifier), M2 (key-shaped), M5 (the s
 Nothing is counted before landing. After landing, plan_backend over the schemas names the candidates on the real
 column names and validate_plan counts them; a person accepts a key candidate, and M5 and M6 always go to a person.
 When no key candidate is found by name, the plan asks which field holds the same number in both systems.
+With the operator switch `KRUSGRAPH_CARD_MASTERS` (round XSRC1, off by default), plan_backend over the landed schemas
+also reads the masters of the cards with a `match` (Fortnox, HubSpot, Finance and Supply Chain), so the candidates named
+before landing are named again after it (docs/MULTI-SYSTEM-DEMO.md).
 
 ## What is not built
 

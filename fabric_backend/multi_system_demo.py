@@ -366,26 +366,72 @@ def generate(seed=30):
     return t, w
 '''.strip("\n") + "\n"
 
+# XSRC1 (27 December 2026): a fifth schema, `fortnox`, asked for by name (FIVE); the four schemas above are unchanged,
+# row for row, and so is their notebook. A Swedish subsidiary keeps its books in Fortnox. Its `customers` table has only
+# the columns the Fortnox source card names (fabric_backend/sources/fortnox.json: CustomerNumber, Name,
+# OrganisationNumber, VATNumber, Email; the card marks the field names as not read again on Fortnox's page). It holds
+# the Swedish customers of M3 company 100, one of M3 company 200's and two customers no other system knows, and:
+# - the VAT id in three spellings (as it is, lower case, with spaces): M1 against M3's VRNO finds every one;
+# - customer 9 twice (a second customer card with the same organisation number and VAT id): one-to-many, never joined;
+# - its own customer numbers, a series that starts at 100100 like M3 company 100's but runs in its own order: Dynamics
+#   365's account numbers (M3's numbers) find some of them by coincidence, and none of those is the same company;
+# - Kilo Foods AB, whose name equals E-Business Suite's Kilo Foods Ltd after the legal form: M5, review only.
+# No random draw: the rows are a function of the entity numbers, so the four schemas' draws are untouched.
+FORTNOX_GENERATOR = r'''
+FORTNOX = [e for e in M3_100 if country(e) == "SE"] + [84, 90, 91]   # 90, 91: only in Fortnox
+FORTNOX_TWICE = [9]                                # a second customer card for the same company
+FORTNOX_NAMES = {90: "Quebec Labs", 91: "Romeo Labs"}
+
+
+def generate_fortnox(seed=30):
+    """{"fortnox": {table: (columns, types, rows)}} and, apart, {"fortnox": {table: [entity per row]}}."""
+    cust, ents = [], []
+    rows = FORTNOX + FORTNOX_TWICE
+    for i, e in enumerate(rows):
+        number = str(100100 + len(rows) - 1 - i)       # the subsidiary's own series, in its own order
+        if e in FORTNOX_NAMES:
+            name, org, v, mail = FORTNOX_NAMES[e] + " AB", f"559{e:03d}-{(e * 41) % 10000:04d}", None, None
+        else:
+            name, org, v = legal(e), orgnr(e)[:6] + "-" + orgnr(e)[6:], vat(e)
+            v = [v, v.lower(), v[:2] + " " + v[2:-2] + " " + v[-2:]][i % 3]
+            mail = None if i % 4 == 3 else f"ekonomi@{slug(e)}.example"
+        cust.append((number, name, org, v, mail))
+        ents.append(e)
+    t = {"customers": (["CustomerNumber", "Name", "OrganisationNumber", "VATNumber", "Email"], ["string"] * 5, cust)}
+    return {"fortnox": t}, {"fortnox": {"customers": ents}}
+'''.strip("\n") + "\n"
+FIVE = SCHEMAS + ("fortnox",)
+
 _NS: dict = {}
 exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
+exec(compile(FORTNOX_GENERATOR, "<multi_system_demo fortnox generator>", "exec"), _NS)
 
 
-def tables(seed: int = SEED) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
-    """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint."""
-    t = _NS["generate"](seed)[0]
-    return {k: t[k] for k in SCHEMAS}
+def _generate(seed: int, schemas) -> tuple[dict, dict]:
+    t, w = _NS["generate"](seed)
+    if "fortnox" in schemas:
+        ft, fw = _NS["generate_fortnox"](seed)
+        t, w = {**t, **ft}, {**w, **fw}
+    return t, w
 
 
-def world(seed: int = SEED) -> dict[str, dict[str, list]]:
+def tables(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
+    """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint.
+    `schemas=FIVE` adds the fifth schema, fortnox (XSRC1)."""
+    t = _generate(seed, schemas)[0]
+    return {k: t[k] for k in schemas}
+
+
+def world(seed: int = SEED, schemas=SCHEMAS) -> dict[str, dict[str, list]]:
     """{schema: {table: [the real-world customer (an entity number) of each row, or None]}}: the ground truth's source,
     row for row with tables(). Never written by the notebook."""
-    w = _NS["generate"](seed)[1]
-    return {k: w[k] for k in SCHEMAS}
+    w = _generate(seed, schemas)[1]
+    return {k: w[k] for k in schemas}
 
 
-def counts(seed: int = SEED) -> dict[str, int]:
+def counts(seed: int = SEED, schemas=SCHEMAS) -> dict[str, int]:
     """{"schema.table": rows}."""
-    return {f"{s}.{n}": len(v[2]) for s, ts in tables(seed).items() for n, v in ts.items()}
+    return {f"{s}.{n}": len(v[2]) for s, ts in tables(seed, schemas).items() for n, v in ts.items()}
 
 
 def _kind(k: str) -> str:
@@ -475,10 +521,13 @@ def _charindex(needle, text):
 
 # ------------------------------------------------------------------ the Fabric notebook --------------------------------
 
-def notebook_cells(seed: int = SEED) -> list[tuple[str, str]]:
+def notebook_cells(seed: int = SEED, schemas=SCHEMAS) -> list[tuple[str, str]]:
     """A markdown cell, the parameters (DRY_RUN = True: generate and count, write nothing), the generator (GENERATOR
     verbatim) and the write cell. It writes only the four schemas, refuses dbo and the silver and gold schemas, and
-    replaces a table only when this notebook wrote it (table property krusgraph.demo)."""
+    replaces a table only when this notebook wrote it (table property krusgraph.demo). `schemas=FIVE` (XSRC1) adds
+    FORTNOX_GENERATOR and writes the fortnox schema too; the four-schema notebook is unchanged."""
+    if tuple(schemas) == FIVE:
+        return _five(notebook_cells(seed))
     intro = ("# Krusgraph synthetic multi-system demo (four systems, one lakehouse)\n\n"
              "Synthetic, not data from any system: every company, person, number and address is made up (web sites and "
              "e-mail addresses under `.example`). Generated by `fabric_backend/multi_system_demo.py` (round MLC). Four "
@@ -547,14 +596,33 @@ def _py(v) -> str:
     return json.dumps(v)
 
 
-def notebook_source(seed: int = SEED, workspace_id: str = "", lakehouse_id: str = "", lakehouse_name: str = "") -> str:
+def _five(cells: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """XSRC1: the four-schema notebook with the fifth schema, fortnox: its words, its schema in SCHEMAS, its generator
+    after GENERATOR and its rows added to what the write cell writes."""
+    (_, intro), (_, params), (_, gen), (_, write) = cells
+    intro = intro.replace("(four systems, one lakehouse)", "(five systems, one lakehouse)").replace(
+        "Four schemas, one per system", "Five schemas, one per system").replace(
+        "`m3` (Infor M3) and `ebs` (Oracle E-Business Suite).", "`m3` (Infor M3), `ebs` (Oracle E-Business Suite) and "
+        "`fortnox` (Fortnox; only the columns the Fortnox source card names).").replace(
+        "the schemas d365, sfdc, m3 and ebs", "the schemas d365, sfdc, m3, ebs and fortnox").replace(
+        "in the four schemas only", "in the five schemas only").replace(
+        "Infor M3 and Oracle E-Business Suite are trademarks", "Infor M3, Oracle E-Business Suite and Fortnox are trademarks")
+    params = params.replace(_py(list(SCHEMAS)) + " ", _py(list(FIVE)))
+    gen = gen + FORTNOX_GENERATOR
+    write = write.replace("data, _truth_not_written = generate(SEED)\n",
+                          "data, _truth_not_written = generate(SEED)\ndata.update(generate_fortnox(SEED)[0])\n")
+    return [("markdown", intro), ("parameters", params), ("code", gen), ("code", write)]
+
+
+def notebook_source(seed: int = SEED, workspace_id: str = "", lakehouse_id: str = "", lakehouse_name: str = "",
+                    schemas=SCHEMAS) -> str:
     """notebook-content.py (fabricGitSource); with a lakehouse id, attached to it as the default lakehouse."""
-    return _nb.fabric_source(notebook_cells(seed), _nb.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
+    return _nb.fabric_source(notebook_cells(seed, schemas), _nb.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
 
 
-def notebook_ipynb(seed: int = SEED) -> dict:
+def notebook_ipynb(seed: int = SEED, schemas=SCHEMAS) -> dict:
     from .sap_demo36 import ipynb
-    return ipynb(notebook_cells(seed))
+    return ipynb(notebook_cells(seed, schemas))
 
 
 def main(argv: list[str] | None = None) -> None:

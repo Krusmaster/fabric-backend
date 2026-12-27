@@ -350,3 +350,200 @@ def test_the_docs_quote_the_measured_result_table(counted):
     assert table in DOC.read_text(encoding="utf-8"), "run: python -m pytest tests/test_mlc_cross_match.py -k table -s; " \
                                                      "paste the printed table into docs/MULTI-SYSTEM-DEMO.md\n" + table
     assert Counter(c["counts"]["offer"] for c in r["candidates"]) == {"accept": 4, "finding": 9, "review": 9}
+
+
+# ------------------------------------------------------------------------------------------------ XSRC1: the cards' masters
+# KRUSGRAPH_CARD_MASTERS (fabric_backend/card_masters.py): the masters the source cards name (Fortnox, HubSpot, Finance
+# and Supply Chain) take part once their tables have landed, and Business Central's orders are facts. The fifth schema,
+# fortnox, is asked for by name (demo.FIVE); the four schemas above are unchanged, with the switch on or off.
+from fabric_backend import card_masters as CM  # noqa: E402
+from fabric_backend import document_links as DL  # noqa: E402
+
+
+@pytest.fixture
+def cards_on(monkeypatch):
+    monkeypatch.setenv(CM.FLAG, "1")
+
+
+@pytest.fixture(scope="module")
+def five():
+    mp = pytest.MonkeyPatch()
+    mp.setenv(CM.FLAG, "1")
+    s, ex = demo.sqlite(data=demo.tables(schemas=demo.FIVE))
+    sd = X.sides(s)
+    r = X.count(s, ex, limit=100)              # 36 candidates: more than one Check counts (MAX_COUNTED)
+    mp.undo()
+    return s, ex, sd, r
+
+
+def _entity5() -> dict:
+    ent = dict(F.entity_of())
+    t, w = demo.tables(schemas=demo.FIVE), demo.world(schemas=demo.FIVE)
+    for row, e in zip(t["fortnox"]["customers"][2], w["fortnox"]["customers"]):
+        ent[("fortnox", (row[0],))] = e
+    return ent
+
+
+def _same5(ent, a, b) -> bool:
+    return ent.get(a) is not None and ent.get(a) == ent.get(b)
+
+
+def test_the_fifth_schema_is_asked_for_by_name_and_the_four_stay_as_they_were():
+    t = demo.tables(schemas=demo.FIVE)
+    assert list(t) == ["d365", "sfdc", "m3", "ebs", "fortnox"] and {k: t[k] for k in demo.SCHEMAS} == demo.tables()
+    assert t["fortnox"]["customers"][0] == ["CustomerNumber", "Name", "OrganisationNumber", "VATNumber", "Email"]
+    card = json.loads((Path(X.__file__).with_name("sources") / "fortnox.json").read_text(encoding="utf-8"))["match"]
+    assert set(t["fortnox"]["customers"][0]) == {*card["key"], card["name_column"], *card["identifier_columns"],
+                                                 *card["domain_columns"]}       # only the names the card gives
+    assert demo.counts(schemas=demo.FIVE)["fortnox.customers"] == 20
+    text = json.dumps(t["fortnox"], default=str).lower()
+    assert all(h.endswith(".example") for h in re.findall(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+\.[a-z]+", text))
+    cells = demo.notebook_cells(schemas=demo.FIVE)
+    assert demo.notebook_cells() == demo.notebook_cells(schemas=demo.SCHEMAS) and cells != demo.notebook_cells()
+    assert json.dumps(list(demo.FIVE)) in cells[1][1] and cells[2][1].endswith(demo.FORTNOX_GENERATOR)
+    assert "DRY_RUN = True" in cells[1][1] and "generate_fortnox(SEED)" in cells[3][1]
+    ns: dict = {}
+    exec(compile(cells[2][1], "g", "exec"), ns)
+    data = ns["generate"](demo.SEED)[0]
+    data.update(ns["generate_fortnox"](demo.SEED)[0])
+    assert data == t                                                       # the notebook writes what is counted
+
+
+def test_without_the_switch_fortnox_takes_no_part_and_the_four_count_the_same_either_way(monkeypatch, counted):
+    monkeypatch.delenv(CM.FLAG, raising=False)
+    s5, _ = demo.sqlite(data=demo.tables(schemas=demo.FIVE))
+    assert list(X.sides(s5)) == ["d365", "sfdc", "m3", "ebs"] and CM.masters() is X.MASTERS
+    s, ex = demo.sqlite()
+    docs, links = DL.documents(s), DL.candidates(s)
+    monkeypatch.setenv(CM.FLAG, "1")
+    assert X.count(s, ex) == counted[3] and X.sides(s) == counted[2]       # no card master, no BC: the same answer
+    assert (DL.documents(s), DL.candidates(s)) == (docs, links)
+
+
+def test_with_the_switch_the_card_master_is_a_side_with_the_same_rules(five):
+    _, _, sd, r = five
+    assert (sd["fortnox"]["table"], sd["fortnox"]["key"], sd["fortnox"]["number"], sd["fortnox"]["system"]) == \
+        ("fortnox.customers", ["CustomerNumber"], "CustomerNumber", "Fortnox")
+    assert sd["fortnox"]["facts"] == [] and [k for *_, k in sd["fortnox"]["identifiers"]] == ["organisation number", "vat id"]
+    ours = [c for c in r["candidates"] if "fortnox" in (c["from"]["schema"], c["to"]["schema"])]
+    assert Counter(c["rule"] for c in ours) == {"M1": 4, "M2": 3, "M5": 4, "M6": 3}
+    assert all(c["to"]["schema"] == "fortnox" for c in ours)                  # Fortnox is last in the plan's order
+
+
+def test_the_fifth_schema_has_a_known_answer(five):
+    """Right: Fortnox's VAT ids against M3's, offered and every joined pair the same company. Wrong: Fortnox's own
+    numbers equal Dynamics 365's (M3's) numbers by coincidence: a finding, never offered, no pair the same company.
+    Ambiguous: customer 9 twice in Fortnox (one-to-many, reported, never joined) and Kilo Foods AB against Kilo Foods
+    Ltd (a name, review only)."""
+    _, ex, sd, r = five
+    ent = _entity5()
+    offered = sorted(c["id"] for c in r["candidates"] if c["counts"]["offer"] == "accept")
+    assert offered == sorted([
+        "match:sfdc.Account.M3_Customer_No__c>m3.OCUSMA.CUNO", "match:sfdc.Account.VAT_Number__c>ebs.HZ_PARTIES.TAX_REFERENCE",
+        "match:d365.account.accountnumber>m3.OCUSMA.CUNO", "match:sfdc.Account.AccountNumber>ebs.HZ_CUST_ACCOUNTS.ACCOUNT_NUMBER",
+        "match:m3.OCUSMA.VRNO>fortnox.customers.VATNumber"])
+    for c in r["candidates"]:
+        if c["counts"]["offer"] == "accept":
+            joined = _pairs(ex, c, sd, joined=True)
+            assert len(joined) == c["counts"]["joined"] > 0 and all(_same5(ent, *p) for p in joined), c["id"]
+    vat = _by(r, "M1", "m3.VRNO", "fortnox.VATNumber")["counts"]
+    assert (vat["b_filled"], vat["b_found"], vat["one_to_one"], vat["one_to_many"], vat["joined"]) == (18, 18, 16, 2, 16)
+    assert any("more than one fortnox.customers" in w for w in vat["warnings"])
+    m2 = _by(r, "M2", "d365.accountnumber", "fortnox.CustomerNumber")
+    assert (m2["counts"]["a_found"], m2["counts"]["offer"]) == (22, "finding")
+    assert not any(_same5(ent, *p) for p in _pairs(ex, m2, sd))
+    kilo = _by(r, "M5", "ebs.PARTY_NAME", "fortnox.Name")
+    assert kilo["counts"]["pairs"] == 1 and not any(_same5(ent, *p) for p in _pairs(ex, kilo, sd))
+    d365_vat = _by(r, "M1", "d365.new_vatnumber", "fortnox.VATNumber")["counts"]     # the orgnr and the group VAT id
+    assert (d365_vat["a_filled"], d365_vat["a_found"], d365_vat["offer"]) == (13, 11, "finding")
+
+
+def test_recall_for_fortnox_every_pair_with_the_same_vat_id_is_found(five):
+    _, ex, sd, r = five
+    t, w = demo.tables(schemas=demo.FIVE), demo.world(schemas=demo.FIVE)
+    m3 = {F.ident(row[3]): (row[0], row[1]) for row in t["m3"]["OCUSMA"][2]}
+    want = {frozenset((("m3", m3[F.ident(row[3])]), ("fortnox", (row[0],))))
+            for row in t["fortnox"]["customers"][2] if row[3] and F.ident(row[3]) in m3}
+    got = {frozenset(p) for p in _pairs(ex, _by(r, "M1", "m3.VRNO", "fortnox.VATNumber"), sd)}
+    assert want and want == got and len(want) == 18
+
+
+def test_the_gold_over_five_schemas_holds_one_company_per_key(five, monkeypatch):
+    monkeypatch.setenv(CM.FLAG, "1")
+    s, ex, _, r = five
+    items = X.decide(X.merge([X.card(c) for c in r["candidates"]], None),
+                     [{"item": c["id"], "review": "accepted"} for c in r["candidates"] if c["counts"]["offer"] == "accept"])
+    sql = X.gold_sql(X.accepted(items), s)
+    assert "fact_fortnox_customers" not in sql and "'fortnox'" in sql["xref_customer"]
+    con = ex.connection
+    con.execute("ATTACH DATABASE ':memory:' AS gold")
+    try:
+        for q in sql.values():
+            con.execute(_lite(q))
+        rows = con.execute("SELECT source_system, source_key, customer_key FROM gold.xref_customer").fetchall()
+        ent = _entity5()
+        by_key: dict = {}
+        for sysname, key, ck in rows:
+            by_key.setdefault(ck, set()).add(ent[(sysname, tuple(key.split("|")))])
+        assert {k: v for k, v in by_key.items() if len(v - {None}) > 1 or (None in v and len(v) > 1)} == {}
+        assert sum(1 for x, *_ in rows if x == "fortnox") == 20
+    finally:
+        con.commit()
+        con.execute("DETACH DATABASE gold")
+
+
+# Business Central, invented rows (Alpha AB ...), the pack's names: Customer, SALES_HEADER, SALES_LINE,
+# SALES_INVOICE_HEADER; Salesforce's Account, Opportunity and Order.
+def _bc_data():
+    s = "string"
+    cust = [(f"C{i:04d}", f"{n} AB", f"info@{n.lower()}.example", None) for i, n in enumerate(("Alpha", "Bravo", "Charlie"))]
+    head = [("1", f"SO{i:05d}", f"C{i % 3:04d}") for i in range(12)] + [("0", "SO00000", "C0001")]   # a quote, same No.
+    line = [("1", f"SO{i:05d}", str(10 * k)) for i in range(12) for k in (1, 2)]
+    inv = [(f"PSI{i:05d}", f"C{i % 3:04d}") for i in range(12)]
+    acc = [(f"001{i:015d}", f"{n} AB", f"C{i:04d}") for i, n in enumerate(("Alpha", "Bravo", "Charlie"))]
+    order = [(f"801{i:015d}", acc[i % 3][0], f"{i:08d}", f"SO{i:05d}") for i in range(12)]
+    opp = [(f"006{i:015d}", acc[i % 3][0], f"SO{i:05d}", f"PSI{i:05d}") for i in range(12)]
+    return {"bc": {"Customer": (["No", "Name", "E_Mail", "Home_Page"], [s] * 4, cust),
+                   "SALES_HEADER": (["DOCUMENT_TYPE", "NO", "SELL_TO_CUSTOMER_NO"], [s] * 3, head),
+                   "SALES_LINE": (["DOCUMENT_TYPE", "DOCUMENT_NO", "LINE_NO"], [s] * 3, line),
+                   "SALES_INVOICE_HEADER": (["NO", "SELL_TO_CUSTOMER_NO"], [s] * 2, inv)},
+            "sfdc": {"Account": (["Id", "Name", "AccountNumber"], [s] * 3, acc),
+                     "Order": (["Id", "AccountId", "OrderNumber", "OrderReferenceNumber"], [s] * 4, order),
+                     "Opportunity": (["Id", "AccountId", "BC_Order_No__c", "BC_Invoice_No__c"], [s] * 4, opp)}}
+
+
+def test_business_central_orders_are_facts_and_its_headers_documents_only_with_the_switch(monkeypatch):
+    s, ex = demo.sqlite(data=_bc_data())
+    monkeypatch.delenv(CM.FLAG, raising=False)
+    assert X.sides(s)["bc"]["facts"] == [] and "bc" not in DL.documents(s)
+    monkeypatch.setenv(CM.FLAG, "1")
+    bc = X.sides(s)["bc"]
+    assert bc["facts"] == [{"table": "bc.SALES_HEADER", "cols": ["SELL_TO_CUSTOMER_NO"]}]
+    assert [ln["table"] for ln in bc["lines"]] == ["bc.SALES_LINE"]
+    assert [(d["table"], d["key"], d["concept"]) for d in DL.documents(s)["bc"]] == [
+        ("bc.SALES_HEADER", ["DOCUMENT_TYPE", "NO"], "order"), ("bc.SALES_INVOICE_HEADER", ["NO"], "invoice")]
+    links = {c["id"]: c["rule"] for c in DL.candidates(s)}
+    assert links["dlink:sfdc.Order.OrderReferenceNumber>bc.SALES_HEADER.NO"] == "D1"
+    assert links["dlink:sfdc.Opportunity.BC_Order_No__c>bc.SALES_HEADER.NO"] == "D0"
+    assert links["dlink:sfdc.Opportunity.BC_Invoice_No__c>bc.SALES_INVOICE_HEADER.NO"] == "D0"
+    r = DL.count(s, ex)
+    head = next(c for c in r["candidates"] if c["id"] == "dlink:sfdc.Opportunity.BC_Order_No__c>bc.SALES_HEADER.NO")
+    inv = next(c for c in r["candidates"] if c["id"] == "dlink:sfdc.Opportunity.BC_Invoice_No__c>bc.SALES_INVOICE_HEADER.NO")
+    assert head["counts"]["offer"] != "accept"          # a quote and an order share SO00000: a duplicated number
+    assert inv["counts"]["offer"] == "accept"           # 12 distinct values, every one found once: proposed, not assumed
+    m = X.count(s, ex)
+    acc = [c for c in m["candidates"] if c["counts"]["offer"] == "accept"]
+    assert [c["id"] for c in acc] == ["match:sfdc.Account.AccountNumber>bc.Customer.No"]
+    items = X.decide(X.merge([X.card(c) for c in m["candidates"]], None), [{"item": acc[0]["id"], "review": "accepted"}])
+    sql = X.gold_sql(X.accepted(items), s)
+    assert list(sql)[2:] == ["fact_bc_sales_header", "fact_bc_sales_line", "fact_sfdc_opportunity"]
+    con = ex.connection
+    con.execute("ATTACH DATABASE ':memory:' AS gold")
+    try:
+        for q in sql.values():
+            con.execute(_lite(q))
+        assert con.execute("SELECT COUNT(*), COUNT(customer_key) FROM gold.fact_bc_sales_header").fetchone() == (13, 13)
+        assert con.execute("SELECT COUNT(*) FROM gold.fact_bc_sales_line").fetchone() == (24,)   # no line doubles
+    finally:
+        con.commit()
+        con.execute("DETACH DATABASE gold")

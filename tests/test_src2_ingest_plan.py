@@ -7,6 +7,7 @@ create, and the tool registered only with KRUSGRAPH_INGEST_PLAN=1 (so the hosted
 
     KRUSGRAPH_UPDATE_GOLDEN=1 python -m pytest tests/test_src2_ingest_plan.py   # rewrites the golden answers
 """
+import itertools
 import json
 import os
 import re
@@ -167,6 +168,51 @@ def test_the_customer_across_systems_uses_cross_match():
     assert {c["rule"] for c in y["candidates"]} == {"M5", "M6"} and all(c["class"] == "review" for c in y["candidates"])
     assert any("organisation number" in q for q in y["questions"])
     assert ip.build(NEEDS["fortnox_finance"])["cross_system"] is None
+
+
+def _landed(ids):
+    """XSRC1: the cards' customer masters landed as the cards name them, one schema per card, as one combined plan."""
+    from fabric_backend.multi_schema import combine
+    from fabric_backend.schema import Schema
+    cs = ip.cards()
+    out = []
+    for cid in ids:
+        side = ip._side(cid, cs[cid])
+        out.append(Schema.from_information_schema(
+            [(cid, side["table"], c, "nvarchar", i) for i, c in enumerate(side["columns"], 1)], schema=cid))
+    return combine(out)
+
+
+def _before(ids):
+    return {(c["rule"], c["from"].split(": ", 1)[1], c["to"].split(": ", 1)[1])
+            for c in ip.cross_system(list(ids), ip.cards())["candidates"]}
+
+
+def _after(ids):
+    from fabric_backend import cross_match
+    return {(c["rule"], c["from"]["table"].split(".", 1)[1] + "." + c["from"]["column"],
+             c["to"]["table"].split(".", 1)[1] + "." + c["to"]["column"]) for c in cross_match.candidates(_landed(ids))}
+
+
+MATCHED = ("business_central", "dataverse", "finance_supply_chain", "fortnox", "hubspot", "salesforce", "sap")
+
+
+@pytest.mark.parametrize("ids", [*itertools.combinations(MATCHED, 2), MATCHED])
+def test_the_same_candidates_before_and_after_landing(ids, monkeypatch):
+    """XSRC1 (KRUSGRAPH_CARD_MASTERS): once the tables the cards name have landed, cross_match names the candidates
+    ingest_plan named on the cards, rule for rule and column for column; counting them is validate_plan's."""
+    from fabric_backend import card_masters
+    assert [c for c in sorted(ip.cards()) if ip._side(c, ip.cards()[c])] == list(MATCHED)
+    monkeypatch.setenv(card_masters.FLAG, "1")
+    assert _after(ids) == _before(ids)
+
+
+def test_without_the_switch_the_cards_masters_are_not_read_after_landing(monkeypatch):
+    from fabric_backend import card_masters, cross_match
+    monkeypatch.delenv(card_masters.FLAG, raising=False)
+    assert list(cross_match.sides(_landed(("fortnox", "hubspot")))) == [] and _before(("fortnox", "hubspot"))
+    monkeypatch.setenv(card_masters.FLAG, "1")
+    assert list(cross_match.sides(_landed(("fortnox", "hubspot")))) == ["fortnox", "hubspot"]
 
 
 def test_sales_means_two_things_and_salesforce_is_not_read_as_sales():

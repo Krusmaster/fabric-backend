@@ -138,14 +138,15 @@ def sides(s: Schema) -> dict[str, dict]:
         part = _schema_of(t.name)
         if part:
             by_schema.setdefault(part, {})[t.name.split(".", 1)[1].lower()] = t
+    from .card_masters import masters
     out: dict[str, dict] = {}
     for part, tables in by_schema.items():
-        for m in MASTERS:
+        for m in masters():                 # MASTERS; with KRUSGRAPH_CARD_MASTERS also the source cards' (XSRC1)
             t = tables.get(m["table"].lower())
             if t is None:
                 continue
             cols = _cols(t)
-            if not all(k.lower() in cols for k in (*m["key"], m["number"])):
+            if not all(k.lower() in cols for k in (*m["key"], m["number"], *m.get("require", ()))):
                 continue
             parent = None
             if m.get("parent"):
@@ -178,10 +179,12 @@ def sides(s: Schema) -> dict[str, dict]:
                     lines.append({"table": lf.name, "cols": [_cols(lf)[x.lower()] for x in lc], "header": hf.name,
                                   "header_cols": [_cols(hf)[x.lower()] for x in hc]})
             out[part] = {"schema": part, "system": m["system"], "system_name": m["name"], "table": t.name, "lines": lines,
-                         "key": [cols[k.lower()] for k in m["key"]], "number": cols[m["number"].lower()], "name": ref(m["name_column"]), "parent": parent,
+                         "key": [cols[k.lower()] for k in m["key"]], "number": cols[m["number"].lower()],
+                         "name": ref(m["name_column"]) if m["name_column"] else None, "parent": parent,
                          "domain": [r for d in m["domain"] if (r := ref(d))], "identifiers": idents, "facts": facts,
                          "words": sorted({w for w in (_words(part) + list(m["words"])) if len(w) >= 2}),
-                         "columns": [c.name for c in t.columns], "types": {c.name: c.data_type for c in t.columns}}
+                         "columns": [c.name for c in t.columns], "types": {c.name: c.data_type for c in t.columns},
+                         **({"number_is_row_id": True} if m.get("number_is_row_id") else {})}
             break
     from .multi_schema import parts
     rank = {x.lower(): i for i, x in enumerate(parts(s.schema))}
@@ -247,6 +250,9 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None) -> list[dict]
                     out.append(_cand("M6", pa, pa["domain"][0], pb, pb["domain"][0], "both are a web site or e-mail address"))
     seen, uniq = set(), []
     for x in sorted(out, key=lambda x: (ORDER.index(x["rule"]), names.index(x["from"]["schema"]), names.index(x["to"]["schema"]), x["id"])):
+        if x["class"] == "key" and sd[x["to"]["schema"]].get("number_is_row_id") \
+                and x["to"]["column"] == sd[x["to"]["schema"]]["number"]:
+            continue                        # XSRC1: a system's own row id (HubSpot) is no number another system holds
         if x["id"] not in seen:
             seen.add(x["id"])
             uniq.append(x)
