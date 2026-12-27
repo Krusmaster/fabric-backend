@@ -70,6 +70,10 @@ or the approval was declined. Nothing was shared.""") if lede is None else lede
 admin approves, and the page for your IT department.</p>
 <textarea class="oauth-note" readonly rows="12" aria-label="A note to your admin">{html.escape(note)}</textarea>
 <p>When your admin has approved {p}, {again}</p>
+<h2>While you wait</h2>
+<p>You can see what {p} finds without an approval or an account: <a href="/check">check your tables in the browser</a>
+with a list of column names or CSV and Excel exports, which are read there and not uploaded. Or see
+<a href="/check?example=sample&amp;guide=1">the guided demo</a> on synthetic data.</p>
 <div class="ctas">{ctas}</div>"""
 
 

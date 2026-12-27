@@ -31,6 +31,18 @@
         <label for="check-columns" class="check-paste-label">Or paste a list of columns</label>
         <textarea id="check-columns" rows="3" spellcheck="false" placeholder="orders.order_id&#10;orders.customer_id&#10;customers.customer_id"></textarea>
         <button type="button" class="btn secondary small" id="check-columns-run">Read the list</button>
+        <details class="check-fabric" id="check-fabric"><summary>Your tables are in Fabric? Get the list with one query</summary>
+          <ol>
+            <li>In Fabric, open the lakehouse’s SQL analytics endpoint or the warehouse, and choose <strong>New SQL query</strong>.</li>
+            <li>Run this. It reads the names and types of the columns, no rows.
+              <div class="copy-row"><pre tabindex="0" role="group" aria-label="The query"><code id="check-fabric-sql">SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, TABLE_SCHEMA
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA NOT IN ('sys', 'queryinsights')
+ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION</code></pre><button type="button" class="btn ghost small" data-copy="#check-fabric-sql">Copy the query</button></div></li>
+            <li>Above the result, open <strong>Copy</strong> and copy the results with column names. Paste them in the box above.</li>
+          </ol>
+          <p class="muted tiny">You run the query yourself, with your own access; this page needs no sign-in to {{PRODUCT}} and no approval by an admin. From names alone you get the proposed keys and links; to count them, export the tables or connect. Microsoft Learn: <a href="https://learn.microsoft.com/en-us/fabric/data-warehouse/sql-query-editor" rel="noopener">the SQL query editor</a>, <a href="https://learn.microsoft.com/en-us/sql/relational-databases/system-information-schema-views/columns-transact-sql" rel="noopener">INFORMATION_SCHEMA.COLUMNS</a>. A CREATE TABLE script works too.</p>
+        </details>
       </div>
     </div>
     <p class="check-private" id="check-private"><strong>Your files are read in this browser and are not uploaded.</strong> The page sends only two anonymous events to {{DOMAIN}}, that the engine has loaded and that a check is done (on an example or on your own input), with the campaign tags of this page's address if it has any, and no file contents, file names or table names.</p>
@@ -98,7 +110,7 @@
   </section>
   <div class="card soft check-live" id="check-live">
     <div><h3 class="h3">Run the same check on your live lakehouse</h3>
-    <p class="muted">It needs a Microsoft work account, and an admin approves {{PRODUCT}} once (<a href="/it">what the admin approves</a>).</p></div>
+    <p class="muted">It needs a Microsoft work account, and an admin approves {{PRODUCT}} once (<a href="/it">what the admin approves</a>). In your AI assistant, or in the browser with buttons: <a href="/ways">three ways in</a>.</p></div>
     <a class="btn primary" href="/start">{{LABEL_CONNECT}} →</a>
   </div>
   <p class="check-pilot" id="check-pilot" hidden><strong>Have a similar question in your own data?</strong> A total that is wrong, a customer link nobody is sure of, a report no one trusts: <a href="/partners">a pilot</a> starts from one question like that.</p>

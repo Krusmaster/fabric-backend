@@ -2044,3 +2044,9 @@ a.chip:hover{text-decoration:underline}
 .way-card .ctas{flex-wrap:wrap}
 .ways-same{max-width:74ch;margin:0 0 14px;padding-left:22px;line-height:1.6;text-align:left}
 .ways-same li{margin-bottom:6px}
+/* FIRST3: /check, the query that lists a Fabric item's columns */
+.check-fabric{font-size:15px}
+.check-fabric>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--sage-ink);font-weight:700}
+.check-fabric ol{margin:4px 0 10px;padding-left:20px;display:grid;gap:8px}
+.check-fabric .copy-row{margin-top:6px}
+.check-fabric pre{font-size:13px;padding:10px 12px}
