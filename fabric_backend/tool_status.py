@@ -246,6 +246,12 @@ if _changes_on():
                                              "runs the pipeline once when rows change and refreshes the model; never deletes",
                             "unit tests on the synthetic shop_lfd sample against a fake Fabric; not run against Fabric")
 STATUS: dict[str, ToolStatus] = {name: ToolStatus(*v, name=name) for name, v in _RAW.items()}
+# DOCSFIX1: the tools above whose status exists only with an operator switch, and that switch. A page that reads STATUS
+# must take them too: the tool table has their rows behind the same switch (pages._match_records_vars), and the
+# facts' lists of what each creating tool builds (answer_pages.built_live) leave them out.
+SWITCHED: dict[str, str] = {name: flag for name, flag in (
+    ("match_records", "KRUSGRAPH_MATCH_RECORDS"), ("analyze_repo", "KRUSGRAPH_REPO_HINTS"),
+    ("propose_change", "KRUSGRAPH_CHANGES"), ("apply_change", "KRUSGRAPH_CHANGES")) if name in STATUS}
 
 
 DRY_RUN = "tested end to end as a dry run"
