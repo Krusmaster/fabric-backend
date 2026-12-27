@@ -132,6 +132,14 @@ lines (the ledger is reconciled with a subledger only by sums per account and pe
   `sie4.orgnr_check` calls. A sound check digit says the number is well formed, not that it exists;
 - **L6** a key that repeats, and two files of one company.
 
+### The file against the ledger it came from (rule L7, round E2E1)
+
+L1-L6 cannot see a voucher the export left out whole: the file still balances. `sie_ledger.compare(tables, ledger)` sums
+the counting transactions per account in the file and in the ledger (Business Central's `G_L_ENTRY` by default; name the
+columns for another ledger) and gives **L7**: the accounts whose sums differ, with both sums, and the vouchers that are
+on one side only or have another amount. `sie_ledger.compare_sql` is the same as a query. Nothing is changed, and nothing
+in the ingest plan or the check runs it yet: it is called by name.
+
 ## 4. The demo
 
 `sie4.demo()` reads two synthetic files in codepage 437: Alpha AB (`012000-0005`) and Beta AB (`012000-0013`). The names

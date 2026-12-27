@@ -203,8 +203,50 @@ def count(s, execute, d=None, budget: int | None = None, environ=None) -> dict:
             continue
         r = X.count(s, execute, d or TSQL, limit=max(0, min(X.MAX_COUNTED, left)), concept=c)
         left -= r["queries"]
+        if c == "supplier":
+            r = changed_accounts(s, r, execute, d or TSQL)            # E2E1: only with KRUSGRAPH_ID_CHECKS
         out[c] = r
     return out
+
+
+def changed_accounts_sql(key: dict, giro: dict, sd: dict, d) -> str:
+    """E2E1: how many suppliers that an official identifier pairs one to one hold two different bankgiro (or plusgiro)
+    numbers, both well-formed. `key` is the M1 candidate the pairs come from, `giro` the payment account's candidate
+    between the same two systems."""
+    from . import cross_match as X
+    a, b = len(sd[key["from"]["schema"]]["key"]), len(sd[key["to"]["schema"]]["key"])
+    on = lambda t, k, n: " AND ".join(f"{t}.k{i} = p1.{k}{i}" for i in range(n))
+    ok = lambda t: f"{t}.v <> '' AND SUBSTRING({t}.v, 1, 1) <> '#'"
+    return ("WITH " + X._ctes(key, sd, d, "1") + ",\n" + X._ctes(giro, sd, d, "2") + "\n"
+            f"SELECT {d.count}(*) AS n FROM p1 JOIN a2 ON {on('a2', 'a', a)} JOIN b2 ON {on('b2', 'b', b)} "
+            f"WHERE p1.na = 1 AND p1.nb = 1 AND {ok('a2')} AND {ok('b2')} AND a2.v <> b2.v")
+
+
+def changed_accounts(s, r: dict, execute, d) -> dict:
+    """E2E1: a supplier with one bankgiro number in one system and another in the next: on the giro's card, where before it
+    could only be read as `4 of 5 found`. A review item: a new number is often right, and it is also what a false
+    invoice asks for. Counts only, never a number. Nothing is counted without a payment account candidate."""
+    from . import cross_match as X
+    from .id_checks import PAYMENT
+    sd, out, extra = X.sides(s, "supplier"), [], 0
+    for c in r["candidates"]:
+        word = {"bankgiro number": "bankgiro", "plusgiro number": "plusgiro"}.get(c.get("identifier"))
+        ends = (c["from"]["schema"], c["to"]["schema"])
+        key = next((k for k in r["candidates"] if k["rule"] == "M1" and k.get("identifier") not in PAYMENT and k["class"] == "key"
+                    and (k.get("counts") or {}).get("offer") == "accept" and (k["from"]["schema"], k["to"]["schema"]) == ends), None)
+        if word and key and c.get("counts"):
+            try:
+                n = int(next(iter(execute(changed_accounts_sql(key, c, sd, d))))["n"] or 0)
+                extra += 1
+            except Exception:                                          # noqa: BLE001 - the card stays as counted
+                n = 0
+            if n:
+                a, b = X.system_name(c["from"]), X.system_name(c["to"])
+                c = {**c, "counts": {**c["counts"], "changed": n, "warnings": c["counts"]["warnings"] + [
+                    f"{n} {X._pl('supplier', n)} with the same {key['identifier']} {X._v('has', n) if n == 1 else 'have'} one {word} number in {a} "
+                    f"and another in {b}: ask the supplier, on a telephone number you already had, which is right before you pay"]}}
+        out.append(c)
+    return {**r, "candidates": out, "queries": r["queries"] + extra}
 
 
 def cards(results: dict) -> list[dict]:

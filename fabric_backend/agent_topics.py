@@ -140,7 +140,7 @@ def _table_lines(plan: Plan, t, schema: str, refs: dict, names: dict, entries: d
     head = f"- `{_so(schema, t.name)}`"
     if entry.get("en"):
         head += f" ({names[t.name]}: {entry['en']})"
-    head += (f": one row per {' + '.join(key)} (key rule {plan.label(rule)})." if key else
+    head += (f": one row per {' + '.join(key)} (key rule {plan.label(rule, t.name)})." if key else
              ": no key found (rule K3); do not join to it as a dimension.")
     if entry.get("note"):
         head += f" {entry['note']}"
@@ -176,7 +176,7 @@ def topic(plan: Plan, area: dict, schema: str, joins: dict, validation: dict | N
     refs: dict[tuple[str, str], list[str]] = {}
     for r in plan.relationships:
         for c in r.source_cols:
-            ref = f"{r.target}.{'+'.join(r.target_cols)} (rule {plan.label(r.rule)})"
+            ref = f"{r.target}.{'+'.join(r.target_cols)} (rule {plan.label(r.rule, r.source)})"
             if ref not in refs.setdefault((r.source, c), []):
                 refs[(r.source, c)].append(ref)
     words = [(f"{names[t]} {entries[names[t]]['en']}" if entries.get(names.get(t, ""), {}).get("en") else _phrase(t))
@@ -200,7 +200,7 @@ def topic(plan: Plan, area: dict, schema: str, joins: dict, validation: dict | N
         for e in safe:
             v = by_count.get((e["source"], tuple(c.split(".")[-1].strip().lower() for c in _left_cols(e)), e["target"]))
             origin = "confirmed by you, " if e["rule"] == "confirmed" else ""
-            lines.append(f"- `{e['on']}`: {e['source']} to {e['target']}, many-to-one ({origin}rule {plan.label(e['rule'])}; "
+            lines.append(f"- `{e['on']}`: {e['source']} to {e['target']}, many-to-one ({origin}rule {plan.label(e['rule'], e['source'])}; "
                          f"{evidence_line(v, e['target'])}; the target key is unique).")
     else:
         lines.append("- None yet. " + ("No join of this area held when counted." if joins["validated"] else
@@ -211,7 +211,7 @@ def topic(plan: Plan, area: dict, schema: str, joins: dict, validation: dict | N
         for e in unsafe:
             v = by_count.get((e["source"], tuple(c.split(".")[-1].strip().lower() for c in _left_cols(e)), e["target"]))
             extra = f"; {evidence_line(v, e['target'])}" if v else ""
-            lines.append(f"- `{e['on']}` (rule {plan.label(e['rule'])}): {e['why']}{extra}.")
+            lines.append(f"- `{e['on']}` (rule {plan.label(e['rule'], e['source'])}): {e['why']}{extra}.")
     trap_lines = [f"- {a['instruction']}" for a in amounts_ if a["table"] in tables or a["lines"] in tables]
     trap_lines += [f"- `{a['table']}.{a['column']}` could point at {' or '.join(a['candidates'])}: ask which before joining."
                    for a in plan.ambiguous if a["table"] in tables]
@@ -301,7 +301,7 @@ def templates(plan: Plan, schema: str, safe: list[dict], validation: dict | None
         group = ", ".join(f"t.{qi(c)}" for c in r.target_cols)
         on = " AND ".join(f"s.{qi(a)} = t.{qi(b)}" for a, b in zip(r.source_cols, r.target_cols))
         delta = (entries.get(names.get(r.source, ""), {}) or {}).get("delta") or []
-        sql = "\n".join([f"-- Template from the checked join {e['on']} (rule {plan.label(r.rule)}; {evidence_line(v, r.target)}).",
+        sql = "\n".join([f"-- Template from the checked join {e['on']} (rule {plan.label(r.rule, r.source)}; {evidence_line(v, r.target)}).",
                          *_filter_comments(plan, r.source, "t", r.target, list(r.target_cols), safe, list(delta)),
                          f"SELECT TOP ({TOP}) {group}, COUNT_BIG(*) AS {count}",
                          f"FROM {_qt(schema, r.source, qi)} AS s",

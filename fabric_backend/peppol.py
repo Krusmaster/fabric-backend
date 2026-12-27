@@ -102,6 +102,68 @@ def concept_masters(concept: str, environ=None) -> tuple:
     return {"supplier": (SELLER,), "product": (ITEM,)}.get(concept, ())
 
 
+def own_company(s, sides: dict, execute, d) -> tuple[dict, list[str]]:
+    """E2E1: cross_match's sides without the company that owns the files, and what was left out, in words. Files a company
+    receives have many sellers and one buyer, itself; files it sends have one seller, itself. Read as a customer (or a
+    supplier) that one row gave a finding of 0 % against every other system. Counted, never guessed: a side is left
+    out only when it is one row and the other party more than one. Everything as it is with the switch off."""
+    if not on():
+        return sides, []
+    out, said = dict(sides), []
+    for schema, v in sides.items():
+        mine = v["table"].split(".", 1)[-1].upper()
+        other = {"PEPPOL_BUYER": "PEPPOL_SELLER", "PEPPOL_SELLER": "PEPPOL_BUYER"}.get(mine)
+        there = next((t.name for t in s if other and t.name.upper() == f"{schema}.{other}".upper()), None)
+        if there is None:
+            continue
+        try:
+            n = [int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {d.table('+', t)}")))["n"]) for t in (v["table"], there)]
+        except Exception:                                              # noqa: BLE001 - not counted: the side stays
+            continue
+        if n[0] == 1 and n[1] > 1:
+            del out[schema]
+            said.append("The Peppol files name one buyer, your own company, so they hold no customers." if other == "PEPPOL_SELLER"
+                        else "The Peppol files name one seller, your own company, so they hold no suppliers.")
+    return out, said
+
+
+# E2E1: what a sum over the document and its lines is multiplied by, and the columns that are no amount to add up.
+_NOT_SUMMED = {"SIGN", "PRECEDING_INVOICE_COUNT", "PAYMENT_MEANS_COUNT", "VAT_RATE"}
+_CREDITS = "A credit note's amounts are positive in the file, so they are multiplied by -1 here."
+
+
+def signed_measures(chosen, measures: list[dict]) -> list[dict]:
+    """The model's suggested sums with credit notes taken away instead of added (the pack's trap credit_note_sign): over
+    PEPPOL_INVOICE by its SIGN, over PEPPOL_INVOICE_LINE by its DOCUMENT_KIND. PEPPOL_VAT carries neither, so its sums are
+    left out (the document's TAX_AMOUNT is there). No sum of SIGN, of a count of references or of a VAT rate. As they are
+    with the switch off, and without a Peppol table."""
+    if not on():
+        return measures
+    from .semantic_model import _dax_column, _dax_table
+    by = {}
+    for t in chosen:
+        bare = next((b for b in ("PEPPOL_INVOICE_LINE", "PEPPOL_INVOICE", "PEPPOL_VAT") if t.name.upper().endswith(b)), None)
+        cols = {c.upper(): c for c in t.column_names}
+        if bare == "PEPPOL_INVOICE" and "SIGN" in cols:
+            by[t.name] = f"{_dax_table(t.name)}[{_dax_column(cols['SIGN'])}]"
+        elif bare == "PEPPOL_INVOICE_LINE" and "DOCUMENT_KIND" in cols:
+            by[t.name] = f"IF({_dax_table(t.name)}[{_dax_column(cols['DOCUMENT_KIND'])}] = \"credit_note\", -1, 1)"
+        elif bare == "PEPPOL_VAT":
+            by[t.name] = None
+    out = []
+    for m in measures:
+        c = m.get("column")
+        if m["table"] not in by or not c:
+            out.append(m)
+            continue
+        if by[m["table"]] is None or c.upper() in _NOT_SUMMED:
+            continue
+        ref = f"{_dax_table(m['table'])}[{_dax_column(c)}]"
+        out.append({**m, "expression": m["expression"].replace(f"SUM({ref})", f"SUMX({_dax_table(m['table'])}, {ref} * {by[m['table']]})"),
+                    "why": f"{m['why']}. {_CREDITS}"})
+    return out
+
+
 def extend_documents(documents: tuple, environ=None) -> tuple:
     """document_links' headers with PEPPOL_INVOICE added; as they are with the switch off."""
     return documents + (DOCUMENT,) if on(environ) else documents

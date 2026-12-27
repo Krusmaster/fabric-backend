@@ -160,3 +160,10 @@ marked, counted per side (`a_bad`) and never pairs, and it lowers the share (rul
    tables as personal?
 4. The document key leaves out `DOCUMENT_KIND`: an invoice and a credit note of one seller with one number are a
    repeated key. Keep it so?
+
+## Sums in the semantic model (round E2E1)
+
+A credit note's amounts are positive in the file. With the switch on, the suggested measures over `PEPPOL_INVOICE`
+multiply by `SIGN` and those over `PEPPOL_INVOICE_LINE` by -1 for a credit note. `SIGN`, the counts of references and
+payment means and the VAT rate get no sum, and `PEPPOL_VAT`, which carries no sign, gets none either.
+The company's own side (the buyer of its purchases) is left out of the customer match, and the answer says so.

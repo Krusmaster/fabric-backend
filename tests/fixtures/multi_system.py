@@ -180,16 +180,31 @@ def entity_of() -> dict[tuple, int | None]:
 
 
 # ------------------------------------------------------------------------------------------------ the fake Fabric
+def once(sql: str) -> str:
+    """The same statement with each CTE computed once. SQLite copies a CTE's text into every place that reads it, and the
+    check digits' expressions are long: without this the counts take most of a minute and gigabytes."""
+    return re.sub(r" AS \((?=\s*SELECT\b)", " AS MATERIALIZED (", sql)
+
+
+def _column(name: str, kind: str, typed: bool) -> str:
+    """A column of the SQLite copy. E2E1: `typed` declares its kind, so a whole number equals its own digits as text, as
+    T-SQL's implicit conversion makes it; the older companies' tables keep columns without a type."""
+    if not typed:
+        return f"[{name}]"
+    return f"[{name}] " + ("INTEGER" if kind.startswith(("bigint", "int")) else "NUMERIC" if kind.startswith("decimal") else "TEXT")
+
+
 class Workspace:
-    def __init__(self, products: bool = False):
+    def __init__(self, products: bool = False, data: dict | None = None):
         self._dir = tempfile.TemporaryDirectory(prefix="mlc_msys_")
         self.folder = Path(self._dir.name)
         self.connections: list[Connection] = []
-        self.data = demo.tables(products=products)          # XDP1: the extended demo's cases and invoices
+        self.typed = data is not None
+        self.data = data or demo.tables(products=products)  # XDP1: the extended demo; E2E1: another company's tables
         for schema, tables in self.data.items():
             con = sqlite3.connect(self.file(schema))
             for name_, (cols, kinds, rows) in tables.items():
-                con.execute(f"CREATE TABLE [{name_}] ({', '.join(f'[{c}]' for c in cols)})")
+                con.execute(f"CREATE TABLE [{name_}] ({', '.join(_column(c, k, data is not None) for c, k in zip(cols, kinds))})")
                 con.executemany(f"INSERT INTO [{name_}] VALUES ({','.join('?' * len(cols))})",
                                 [tuple(float(v) if isinstance(v, Decimal) else v for v in r) for r in rows])
             con.commit()
@@ -218,6 +233,7 @@ class Workspace:
 class Connection:
     def __init__(self, ws: Workspace):
         self.lakehouse = LAKEHOUSE
+        self._sql = (lambda sql: once(sqlite_sql(sql))) if ws.typed else sqlite_sql
         self.queries: list[str] = []
         self._lock = threading.Lock()
         self._con = sqlite3.connect(":memory:", check_same_thread=False)
@@ -229,7 +245,7 @@ class Connection:
     def __call__(self, sql: str, *a, **k):
         with self._lock:
             self.queries.append(sql)
-            cur = self._con.execute(sqlite_sql(sql))
+            cur = self._con.execute(self._sql(sql))
             names = [d[0] for d in cur.description or []]
             return [dict(zip(names, r)) for r in cur.fetchall()]
 
@@ -252,11 +268,12 @@ class _Response:
         return None
 
 
-def install(monkeypatch, products: bool = False) -> Workspace:
+def install(monkeypatch, products: bool = False, data: dict | None = None) -> Workspace:
     """The tools over the fixture. Returns the Workspace (its `connections` keep every query that ran). `products`
-    (XDP1): the extended demo, with Dataverse's cases and invoices and Salesforce's cases."""
+    (XDP1): the extended demo, with Dataverse's cases and invoices and Salesforce's cases. `data` (E2E1): {schema: {table: (columns, types,
+    rows)}} served instead of the demo (tests/fixtures/one_company.py)."""
     import requests
-    ws = Workspace(products)
+    ws = Workspace(products, data)
 
     def get(url, *a, **k):
         if str(url).rstrip("/").endswith(f"/workspaces/{WORKSPACE_ID}/items"):

@@ -87,7 +87,17 @@ def masters(environ=None) -> tuple[dict, ...]:
     if not on(environ):
         return extend_masters(peppol(service(MASTERS, environ), environ), environ)
     bc = tuple({**m, "facts": BC_FACTS, "lines": BC_LINES} if m["system"] == "Business Central" else m for m in MASTERS)
-    return extend_masters(peppol(service(bc + card_masters(), environ), environ), environ)
+    from .fortnox_payments import with_facts            # E2E1: Fortnox's invoices, only with KRUSGRAPH_FORTNOX_PAYMENTS
+    return extend_masters(peppol(service(bc + with_facts(card_masters(), environ), environ), environ), environ)
+
+
+def identifiers(base: dict, environ=None) -> dict:
+    """E2E1: M1's identifier names. The Business Central card names `VAT_Registration_No` as the customer's identifier, and
+    cross_match's word list does not hold it, so the VAT number was read as key-shaped and compared with the other
+    systems' customer numbers (M2, never found). With the switch on it is a VAT id, as XL1 reads it for vendors."""
+    if not on(environ):
+        return base
+    return {**base, "vat id": base.get("vat id", ()) + ("vatregistrationno",)}
 
 
 def documents(environ=None) -> tuple[dict, ...]:

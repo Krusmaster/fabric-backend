@@ -149,7 +149,12 @@ def summary(plan, validation: dict | None, *, tables=None, carried: dict | None 
           "extended": sum(1 for it in link_items if it["kind"] == "extended link")}
     lk["sentence"] = _sentence("links", lk)
     if lk["extended"]:
-        rule = str((getattr(plan, "pack", None) or {}).get("rule") or "")
+        pack = getattr(plan, "pack", None) or {}
+        rule = str(pack.get("rule") or "")
+        if len(set((pack.get("by_schema") or {}).values())) > 1:           # E2E1: several packs: the one whose joins these are, or none
+            from .infer import PACK_RULE
+            named = {plan.label(PACK_RULE, r.source) for r, ext in links if ext}
+            rule = named.pop() if len(named) == 1 else ""
         lk["sentence"] += (f" ({lk['in_plan']} in the plan, {lk['extended']} "
                            f"{'the ' + rule + ' lists' if rule.endswith(' pack') else 'other joins'} with a condition)")
     questions = [{"about": f"{a['table']}.{a['column']}", "kind": "ambiguous_target"} for a in getattr(plan, "ambiguous", []) or []

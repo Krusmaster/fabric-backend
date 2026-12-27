@@ -214,7 +214,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
         if full in sources:
             raise PlanInputError(f"the silver table for {t} would be {full}, which is a source table; choose another silver_schema")
 
-    label = getattr(plan, "label", None) or (lambda rule: rule)
+    label = getattr(plan, "label", None) or (lambda rule, table=None: rule)
     from . import combined_keys as _combined                           # n226: composite keys carried through
     combined = _combined.columns(plan, chosen)
     edges = [(r.target, r.source) for r in plan.relationships if r.source in chosen]
@@ -229,8 +229,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
             if r.source != t:
                 continue
             # n115: the rule as a person reads it (plan.label: a pack other than SAP by its own name), its text by the code
-            checks.append({"columns": list(r.source_cols), "parent": r.target, "parent_columns": list(r.target_cols), "rule": label(r.rule),
-                           **({"rule_text": _rule_text(r.rule)} if label(r.rule) != r.rule else {}),
+            checks.append({"columns": list(r.source_cols), "parent": r.target, "parent_columns": list(r.target_cols), "rule": label(r.rule, t),
+                           **({"rule_text": _rule_text(r.rule)} if label(r.rule, t) != r.rule else {}),
                            "parent_from": "silver" if (r.target in chosen and (order.index(r.target) < order.index(t) or r.target == t)) else
                                           ("source_cycle" if r.target in chosen else "source"),
                            "note": r.note, **_blank_rule(r)})
@@ -242,9 +242,9 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
         if counted:                                                          # LT1: say what the plan did count
             basis = basis.replace(", not checked against the rows", "; counted unique in the rows when the plan was made, "
                                   "not declared or given")
-        out_tables.append({"table": t, "target": target(t), "key": list(key), "key_rule": label(key_rule) if key else "K3",
+        out_tables.append({"table": t, "target": target(t), "key": list(key), "key_rule": label(key_rule, t) if key else "K3",
                            **({"key_counted_unique": True} if counted else {}),
-                           **({"key_rule_text": _rule_text(key_rule)} if key and label(key_rule) != key_rule else {}),
+                           **({"key_rule_text": _rule_text(key_rule)} if key and label(key_rule, t) != key_rule else {}),
                            "dedupe": dedupe, **({"key_basis": basis} if key else {}),
                            **({"key_checked": {"how": got.get("how"), "on": checked_on(got.get("checked_at"))}} if got else {}),
                            **_check_counts(plan, t, list(key)),

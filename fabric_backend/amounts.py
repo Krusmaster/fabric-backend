@@ -348,7 +348,7 @@ def flat_candidates(plan: Plan) -> list[dict]:
         for r in plan.relationships:
             if r.source == t.name and r.target != t.name and len(r.source_cols) == 1 and r.source_cols[0].lower() != own_key:
                 c = r.source_cols[0]
-                headers.setdefault(c.lower(), (c, f"relationship {t.name}.{c} → {r.target} (rule {plan.label(r.rule)})"))
+                headers.setdefault(c.lower(), (c, f"relationship {t.name}.{c} → {r.target} (rule {plan.label(r.rule, r.source)})"))
         for c in t.columns:
             w = _words(c.name)
             ent = _entity(w[:-1])
@@ -460,7 +460,7 @@ def check(plan: Plan, execute=None, max_items: int = 20) -> dict:
             except Exception as e:                                       # noqa: BLE001 - one failed count never hides the finding
                 f["count_error"] = readable_count_error(e)
         f["rows_per_header"] = counts if counts and counts["headers"] else "unknown"
-        f["explanation"] = _explain(f, counts, plan.label)
+        f["explanation"] = _explain(f, counts, lambda rule, table=f["line"]: plan.label(rule, table))
         f["do_instead"] = (f"Aggregate {', '.join(f['amount_columns'])} on {f['header']} (one row per {f['header']}) and join the "
                            f"result, or sum a {f['line']} amount; never SUM({f['header']}.{f['amount_columns'][0]}) over {f['line']} rows.")
     flat = flat_left = flat_errors = None
