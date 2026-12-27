@@ -3,7 +3,7 @@
 Written 27 December 2026 by round DBEXP1. Behind the operator switch `KRUSGRAPH_DB_EXPORT` (off by default; off, every
 plan, answer, command and the tools listing are as before). The PostgreSQL script was run on 27 December 2026 (round
 DBRUN1) on PostgreSQL 16.16 against a synthetic schema, and the SQL Server script the same day (round DBRUN2) on SQL Server 2022, both on throwaway
-local servers: section 9.
+local servers: section 9. The counting script was run on both as well (rounds DBPATH1 and DBRUN3): section 10.
 Round DBPATH1 (the same day) added the count before the move (section 10) and the landing rules for Azure SQL and PostgreSQL's keys.
 No customer database and nothing in Fabric; Not yet tried live ([LIVE-TEST.md](LIVE-TEST.md)).
 
@@ -53,7 +53,7 @@ spelling) to run when you accept that.
 ### SQL Server: `krusgraph-export-sqlserver.sql`
 
 ```sql
--- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2; format krusgraph-db-export, version 1)
+-- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2, DBRUN3; format krusgraph-db-export, version 1)
 -- Read-only. It reads catalog views only: sys.schemas, sys.objects, sys.tables, sys.columns, sys.types, sys.indexes,
 -- sys.index_columns, sys.key_constraints, sys.foreign_keys, sys.foreign_key_columns, and sys.partitions for the
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
@@ -81,7 +81,7 @@ SELECT
     DB_NAME() AS [database],
     CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) AS [server_version],
     CAST(SERVERPROPERTY('EngineEdition') AS int) AS [server_edition],
-    HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
+    HAS_PERMS_BY_NAME(QUOTENAME(DB_NAME()), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
     (SELECT s.name AS table_schema, o.name AS table_name,
             CASE o.type WHEN 'U' THEN 'BASE TABLE' ELSE 'VIEW' END AS table_type,
             (SELECT SUM(p.rows) FROM sys.partitions p
@@ -436,6 +436,11 @@ surface, table constraints, migration assistant and overview).
 | [SET LOCK_TIMEOUT](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-lock-timeout-transact-sql) | 2017-09-11 (2026-09-21) | error 1222 when a lock is not given in time |
 | [SET DEADLOCK_PRIORITY](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-deadlock-priority-transact-sql) | 2022-09-15 (2026-10-19) | LOW: the count gives way in a deadlock |
 | [SET TRANSACTION ISOLATION LEVEL](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql) | 2025-09-26 (2026-11-02) | shared locks under READ COMMITTED without row versioning |
+| [TRY...CATCH](https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql) | (2026-10-19) | an error that stops a statement from being compiled is not caught at its own level |
+| [sys.security_policies](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-security-policies-transact-sql) | (2026-08-24) | who may see that a table has a policy |
+| [Query hints](https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-query) | (2026-10-19) | `MAXDOP`, `MAX_GRANT_PERCENT` |
+| [Statistics](https://learn.microsoft.com/en-us/sql/relational-databases/statistics/statistics) | (2026-12-08) | the statistics SQL Server creates by itself (`_WA...`) |
+| [String comparison](https://learn.microsoft.com/en-us/sql/t-sql/language-elements/string-comparison-assignment) | (2026-10-19) | spaces at the end are ignored when two texts are compared |
 | [Row-level security](https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security) | 2025-09-11 (2026-07-20) | a filter predicate hides rows without an error |
 
 Where the sources disagree or are silent:
@@ -490,7 +495,7 @@ without columns; an unanalyzed partitioned table was given as 0 rows; the extra 
 
 ### SQL Server 2022
 
-Run on 27 December 2026 (round DBRUN2): the SQL Server script above (sha256 `022743214de3...`) on SQL Server 2022 RTM-CU28-GDR,
+Run on 27 December 2026 (round DBRUN2): the SQL Server script above (sha256 `022743214de3...`; today's text, sha256 `a5073da740f2...`, was run again the same day by round DBRUN3 and gave the same three files) on SQL Server 2022 RTM-CU28-GDR,
 16.0.4335.5, Developer Edition on Linux, from the image `mcr.microsoft.com/mssql/server:2022-latest` (digest
 `sha256:aa8b3d8c1fcf...`), in a throwaway local container, against an invented Alpha AB schema: 19 tables and views in four
 schemas, and a second database with a case-sensitive collation (`tests/fixtures/dbexp1/sqlserver2022.sql`). What it printed is
@@ -516,6 +521,9 @@ a UTF-16 file was not read. In the counting query, for both engines: a total of 
 T-SQL query, so it is now added as `bigint`; `money` is added with four decimals; totals of `float`, `real` and `double
 precision` are left out, with a finding, because two engines round them differently.
 
+Round DBRUN3 corrected one more: for a database with a dot in its name `sees_all_metadata` was 0 also for the administrator,
+so the plan warned of missing tables. `HAS_PERMS_BY_NAME` takes such a name in brackets only.
+
 Not listed by the script, and not a defect: synonyms, sequences and the unique index of an indexed view.
 
 ### Not run
@@ -527,8 +535,9 @@ Not listed by the script, and not a defect: synonyms, sequences and the unique i
   of 0 as not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
 - No customer database, no managed PostgreSQL service, no tool but psql.
 - Nothing is created in Fabric and no Fabric call is made; landing and counting are MG1's and MIGHOST1's, tried on mocks.
-- The counting script for SQL Server (section 10): not run on any version. Its statements are parsed by the tests only.
-- The counting script for PostgreSQL on any version but 16, and on a table of millions of rows: the largest had 1,500.
+- The counting script (section 10) on SQL Server other than 2022, on Windows, in Azure SQL or in Management Studio, with
+  Windows sign-in, or in a client that prints its messages in another language (the reader takes them, on invented lines).
+- The counting script for PostgreSQL on any version but 16. The largest table had 3 million rows; on SQL Server 6 million.
 - Oracle, MySQL and Db2 have no export or counting script; they have source cards ([INGEST-PLAN.md](INGEST-PLAN.md#the-source-cards)).
 
 ## 10. Count before the move (DBPATH1)
@@ -545,22 +554,26 @@ therefore comes with a counting script that you may run in your own database bef
 2. The database administrator reads it, deletes the parts they do not want, and runs it:
    - PostgreSQL: `psql -X -q -A -t -h <server> -U <role> -d <database> -f krusgraph-count-postgres.sql -o krusgraph-counts.txt`
    - SQL Server: the sqlcmd line at the top of `krusgraph-count-sqlserver.sql`. It is not the export's line: this result is short
-     plain lines, and `-t 300` stops a part after five minutes.
-3. Give the result with the export: `--counts krusgraph-counts.txt`, the local tool's `before`, or a second file in the hosted
+     plain lines, and `-t 300` stops a part after five minutes. The login needs SELECT on the tables, and VIEW DEFINITION on the
+     database (the export's right), or it does not see whether row-level security hides rows from it.
+   - A large part has a file and a line of its own, which writes a result of its own (`krusgraph-counts-t2.txt`).
+3. Give the result with the export: `--counts krusgraph-counts.txt` (once per file), the local tool's `before`, or a second file in the hosted
    tool's `export`: `{"krusgraph-export.json": "...", "krusgraph-counts.txt": "..."}`. Lines pasted from a query window read
    the same as the saved file.
 
 ### What it costs
 
 Unlike the export script, **this one reads the tables**. A part for a key reads its table from end to end once and groups it
-by the key; a part for a link reads both tables and joins them. Every part says in a comment what it reads and how large the
+by the key (SQL Server does not group a key it enforces); a part for a link reads both tables and joins them. Every part says in a comment what it reads and how large the
 engine estimates that to be.
 
-| Protection | PostgreSQL | SQL Server (not run) |
+| Protection | PostgreSQL | SQL Server |
 |---|---|---|
-| Writes | each part is a READ ONLY transaction | each part is one SELECT |
+| Writes | each part is a READ ONLY transaction | each part is one SELECT, given to `sp_executesql` as fixed text. SQL Server itself may add statistics (`_WA_Sys_...`) on the counted columns, as for any query, when AUTO_CREATE_STATISTICS is on |
 | Time | `statement_timeout` 5 minutes per part | sqlcmd's `-t 300`; Management Studio does not stop it |
-| Locks | waits at most 5 seconds; takes no lock that stops readers or writers | waits at most 5 seconds, gives way in a deadlock; without row versioning it takes shared locks, and a writer may wait |
+| Locks | waits at most 5 seconds; takes no lock that stops readers or writers | waits at most 5 seconds, gives way in a deadlock; without row versioning it takes shared locks page by page, and a writer may wait for a moment |
+| Changes to a table | an ALTER TABLE waits until the part is done, and those who come after it wait too | the same |
+| Memory | `work_mem`, then temporary files | at most 10 % of the workload group's memory grant, then tempdb |
 | Processors | no parallel workers | `MAXDOP 1` |
 | Side effect | a long part holds back VACUUM's clean-up while it runs | – |
 | Failure | a part that fails gives no line, and the next part runs | a part that fails gives a line with the error's number |
@@ -576,8 +589,11 @@ engine estimates that to be.
 One line per part: a part number and whole numbers. No name, and no value from a row.
 
 ```text
-krusgraph-count-1|b320ee2b-fb4335069a92|l5|db=1|at=1798401907|shape=1|filled=500|orphans=7
+krusgraph-count-2|b320ee2b-fb4335069a92|l5|db=1|at=1798407535|shape=1|filled=500|orphans=7|end=1
 ```
+
+`end=1` closes the line: a line cut inside its last number is refused. SQL Server's lines for a table also hold `kept`, the
+rows SQL Server itself keeps count of (`sys.partitions`).
 
 The reader takes these lines and what psql, sqlcmd or a query window prints around them, and refuses everything else by its
 line number, without repeating it: it could be a row from a table.
@@ -605,7 +621,9 @@ what each part counts.
 | The result is from an earlier export, and the schema has changed since | nothing is counted: write the script again |
 | A table's columns changed after the export | that table's parts are not counted, the others are; export again before landing |
 | A table was added or removed, or a type changed | a finding: export again |
-| Parts are missing | those are not counted, the others are |
+| Parts are missing, or stopped by the time limit | those are not counted, the others are |
+| The file is cut in the middle of a line | it is refused, with the line's number |
+| The result is from the first version of the script (`krusgraph-count-1`) | it is refused: write the script again |
 
 SQL Server compares the number of columns and the length of their names, not the names themselves: two columns that swapped
 names of the same length are not noticed. PostgreSQL compares a hash of the names.
@@ -616,16 +634,19 @@ names of the same length are not noticed. PostgreSQL compares a hash of the name
   (`migration_compare`, `validate_plan`).
 - **Letters.** SQL Server compares text by its own collation, often without regard to case. A Fabric warehouse and SQL
   analytics endpoint are case-sensitive by default, so a text key that holds in the source can break after landing. The plan
-  says so on each text key and link.
-- **Row-level security.** PostgreSQL's part fails instead of counting too little. SQL Server hides rows without an error; the
-  plan warns when the schema has such a policy.
+  says so on each text key and link. SQL Server also ignores spaces at the end when it compares (`A1` and `A1  ` are one value);
+  a client that compares byte by byte does not.
+- **Row-level security.** PostgreSQL's part fails instead of counting too little. SQL Server hides rows without an error,
+  and hides the policy too from a login without VIEW DEFINITION. So when the schema has a policy, or the login cannot see whether
+  it has, a table of which fewer rows were counted than SQL Server keeps is not counted, nor are its links.
 - A link of several columns counts only the rows where all of them have a value, as a foreign key does.
 
 ### What was run
 
-27 December 2026 (round DBPATH1), the script above (sha256 `d69800848fdd...`) with psql on PostgreSQL 16.16, on a throwaway
-server on this machine, against an invented Alpha AB schema with planted faults (`tests/fixtures/dbpath1/count16.sql`): 18 keys
-and links in ten tables. The export and the result are next to it.
+**PostgreSQL.** 27 December 2026 (round DBPATH1, and again by round DBRUN3 after the line got its `end=1`: the same numbers), the
+script (sha256 `db7d5b72449b...`) with psql on PostgreSQL 16.16, on a throwaway server on this machine, against an invented Alpha
+AB schema with planted faults (`tests/fixtures/dbpath1/count16.sql`): 18 keys and links in ten tables. The export and the result
+are next to it.
 
 | Planted | Counted |
 |---|---|
@@ -637,8 +658,54 @@ and links in ten tables. The export and the result are next to it.
 | A table with row-level security (its key and its link), and one the role may not read | not counted (3) |
 
 Also tried there: a table changed after the export, a new export with the old result, a result from another database, a
-locked table (that part gave up, the rest ran), a time limit of one millisecond (every part stopped), and DBEXP1's schema
-with partitioned and inherited tables, a materialized view, quotes and letters outside ASCII.
+locked table (that part gave up, the rest ran), a time limit of one millisecond (every part stopped), DBEXP1's schema
+with partitioned and inherited tables, a materialized view, quotes and letters outside ASCII, and a table of 3 million rows.
 
-**The SQL Server counting script has not been run.** It is parsed by the tests, and its reader is tested on invented lines.
-Try it on a test copy first.
+**SQL Server.** 27 December 2026 (round DBRUN3), the script (sha256 `7790c6982aa4...`) with the documented sqlcmd line (a SQL login
+and `-C` in place of `-E`) on SQL Server 2022 RTM-CU28-GDR, 16.0.4335.5, Developer Edition on Linux, image
+`mcr.microsoft.com/mssql/server:2022-latest` (digest `sha256:aa8b3d8c1fcf...`), in a throwaway local container, against an
+invented Alpha AB schema with planted faults (`tests/fixtures/dbrun3/count2022.sql`): 31 keys and links in 19 tables, and a second
+database with a case-sensitive collation. The login had SELECT on the tables and VIEW DEFINITION. The exports and the results
+are next to it, and the tests read them.
+
+| Planted | Counted |
+|---|---|
+| 7 orphans in a not trusted foreign key, 500 rows with a value | broken: 7 of 500 |
+| 3 orphans in a not trusted foreign key of two columns | broken: 3 of 190 |
+| 5 repeated and 2 missing values in an undeclared key, 300 rows | broken: 5 and 2 |
+| 1 row without a value in a UNIQUE column (SQL Server lets one in) | broken: 1 of 40 |
+| `A1`, `a1` and `A1  `; an empty text and two spaces; `É4` and `E4` | the first three are one value, the next two one, the last two are two: 3 repeated |
+| A price for `a1`, `A1 `, `c3   `; one for `X9` and one for ` A1` with a space before it | the first three find their article, the last two do not |
+| Masked columns, for a login without UNMASK | the real values are counted: 3 repeated |
+| The case-sensitive database: `A1` and `a1`; a price for `b2` | two values; it finds no `B2` |
+| Row-level security that shows 10 of 30 rows | not counted (the key and the link) |
+| A table the login may not read; two columns with different collations; an empty table | not counted (3), with the reason |
+| 18 keys and links without a fault | hold |
+
+| Looked at | What SQL Server 2022 showed |
+|---|---|
+| A login with SELECT only | the same numbers; it does not see the policy, so the table with 10 of 30 rows is not counted for that reason |
+| No right on a table (229) or a column (230) | that part has a line with the error's number, the rest is counted |
+| 6, 5, 3 and 2 million rows | 9 parts in 14 seconds on this machine: the longest 5 to 6 seconds (3 million text keys without an index). The plans read each table once per part, on one processor; a declared key was not grouped, a key without an index was hashed |
+| Memory | without a limit a 3 million row text key asked for 611 MB, a quarter of what queries had, and once still wrote 81 MB to tempdb. With `MAX_GRANT_PERCENT = 10` it asked for 60 MB and took about 40 % longer |
+| Writers, READ COMMITTED without row versioning | shared locks on a page at a time, never on the table. Of 58,000 single-row writes during three rounds one waited 0.1 second, the rest less |
+| Writers, READ_COMMITTED_SNAPSHOT on | no shared row or page locks; the longest write 0.03 seconds |
+| A row another transaction holds | without row versioning the parts that read the table gave up after 5 seconds (error 1222) and the rest ran; with it all were counted |
+| ALTER TABLE during a part | it waited until the part was done (5 seconds), and an INSERT that came after it waited too |
+| `-t 1` | "Timeout expired" for the parts over a second, and the next part ran |
+| After the export: a column added, one renamed, one of another type, a table dropped | the parts concerned are not counted, the others are |
+| Another database, an earlier export, parts missing, a cut file | as in the table above |
+| UTF-16 (`-u`) and sqlcmd's Go version 1.11.0 | the same lines |
+| Writes | none by the script: with the databases set READ_ONLY it gave the same lines. In a database that can be written, SQL Server had added its own statistics (29 on user tables in the four test databases) |
+
+The planted faults, the logins, the large tables, `-t 1`, UTF-16, the Go version, the changed schema, the wrong database and READ_ONLY were
+run with that exact text. The rows on memory, writers, held rows and ALTER TABLE, the large parts run from files of their own,
+and an earlier export were seen the same day with earlier texts of the script, whose counting SELECTs were the same but for
+the memory limit and the check for hidden rows.
+
+What was wrong before that run, and is corrected: a table with row-level security was said to hold in the 10 rows of 30 that the login
+was shown, and without VIEW DEFINITION nothing said that a policy was there; a missing table, a missing column or two collations gave
+sqlcmd's message and no line for the part; the file of a large part had no limit on waiting for a lock, and no line that says how to
+run it; the result of parts run apart could not be given together; a result cut inside its last number was read as a smaller
+number (both engines); a policy that only blocks writes was taken as one that hides rows; the note about letters was left out where
+a text key was broken.
