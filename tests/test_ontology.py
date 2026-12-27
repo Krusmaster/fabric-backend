@@ -77,8 +77,11 @@ def test_tables_filter_and_duplicate_entity_names_are_checked(shop_plan):
     s = Schema(schema="dbo")
     s.tables["order_items"] = Table("order_items", [Column("order_items_id", "int")], schema="dbo")
     s.tables["OrderItems"] = Table("OrderItems", [Column("OrderItems_id", "int")], schema="dbo")
-    with pytest.raises(ValueError, match="same entity name"):
-        ontology.ontology_parts(plan(s, None, None), "x", **ARGS)
+    # NAMEFIX3: no longer refused; the table already named as the entity keeps it, the other gets _2
+    # (tests/test_namefix3_unique_names.py)
+    two = ontology.ontology_parts(plan(s, None, None), "x", **ARGS)
+    assert {p for p in two if p.startswith("entities/")} == {"entities/OrderItems.tmdl", "entities/OrderItems_2.tmdl"}
+    assert "entityName: order_items" in two["tables/OrderItems_2.tmdl"] and "entityName: OrderItems" in two["tables/OrderItems.tmdl"]
 
 
 def test_envelope_is_the_rest_body_with_base64_parts(shop_plan):

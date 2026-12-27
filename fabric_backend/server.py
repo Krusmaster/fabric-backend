@@ -3042,8 +3042,10 @@ def ontology_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Ontology
     parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, **args)
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the proposal on the card
+    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, **args)   # NAMEFIX3
     out = {
         "summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]),
+        **({"renamed_names": renamed} if renamed else {}),      # NAMEFIX3: only when two names would collide
         "bindings": _ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
         "ttl": _ontology.ontology_ttl(p, name, schema, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"]),
         "definition_parts": parts,
@@ -3105,7 +3107,9 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
+    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=shared, **args)   # NAMEFIX3
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
+           **({"renamed_names": renamed} if renamed else {}),      # NAMEFIX3: only when two names would collide; not sent
            **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
@@ -5747,6 +5751,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                       + (f"; no fact table, so {len(spec['entity_views'])} entity view(s) instead, one per table with a key" if spec.get("entity_views") else "")
                       + "; source and silver tables are only read",
            **({"no_fact": spec["no_fact"]} if spec.get("no_fact") else {}),          # GOLD2: why no fact view, and what changes it
+           **({"renamed_views": _gold_mod.renamed_views(spec)} if _gold_mod.renamed_views(spec) else {}),   # NAMEFIX3: only on a collision
            **({"image_columns": spec["image_columns"]} if spec.get("image_columns") else {}),   # BIN2: only with the switch on
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
