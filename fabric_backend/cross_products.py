@@ -137,13 +137,17 @@ def extend_masters(masters: tuple, environ=None) -> tuple:
     """cross_match's masters with this module's facts added (EXTRA_FACTS); as they are with the switch off."""
     if not on(environ):
         return masters
-    return tuple({**m, "facts": tuple(m["facts"]) + EXTRA_FACTS[m["system"]]} if m["system"] in EXTRA_FACTS else m
+    from .service_desks import extra_facts               # SVC1: Zendesk tickets, only with KRUSGRAPH_SERVICE_DESKS too
+    extra = {**EXTRA_FACTS, **extra_facts(environ)}
+    return tuple({**m, "facts": tuple(m["facts"]) + extra[m["system"]]} if m["system"] in extra else m
                  for m in masters)
 
 
 def meaning(system: str, table: str) -> dict:
     """FACTS for a fact table (dotted or bare name); concept order and nothing else for a table it does not name."""
-    return FACTS.get((system, table.split(".", 1)[-1].lower()), {"concept": "order", "date": (), "where": ""})
+    from .service_desks import meaning as service        # SVC1: Zendesk tickets (no Zendesk side without its switch)
+    return (FACTS.get((system, table.split(".", 1)[-1].lower())) or service(system, table)
+            or {"concept": "order", "date": (), "where": ""})
 
 
 def concept(fact: dict, system: str = "") -> str:

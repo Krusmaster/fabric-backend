@@ -57,7 +57,7 @@ def card_master(cid: str, card: dict) -> dict | None:
     """A cross_match.MASTERS entry from a card's `match` (None for a card without one, or with `match_master`)."""
     from .combine import _words
     m = card.get("match")
-    if not m or card.get("match_master"):
+    if not m or card.get("match_master") or card.get("masters_from"):     # SVC1: service_desks gives Zendesk's master
         return None
     words = sorted({w for a in card["aliases"] for w in _words(a) if len(w) >= 2} | {cid.split("_")[0]})
     need = []
@@ -81,10 +81,11 @@ def masters(environ=None) -> tuple[dict, ...]:
     the cards' masters."""
     from .cross_match import MASTERS
     from .cross_products import extend_masters          # XDP1: cases and invoices as facts, only with its own switch
+    from .service_desks import extend_masters as service  # SVC1: Zendesk's organizations, only with its own switch
     if not on(environ):
-        return extend_masters(MASTERS, environ)
+        return extend_masters(service(MASTERS, environ), environ)
     bc = tuple({**m, "facts": BC_FACTS, "lines": BC_LINES} if m["system"] == "Business Central" else m for m in MASTERS)
-    return extend_masters(bc + card_masters(), environ)
+    return extend_masters(service(bc + card_masters(), environ), environ)
 
 
 def documents(environ=None) -> tuple[dict, ...]:

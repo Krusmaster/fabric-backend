@@ -1,0 +1,39 @@
+{
+  "card": "servicenow",
+  "system": "ServiceNow",
+  "aliases": ["servicenow", "service now"],
+  "category": "Service desk",
+  "written": "2026-12-27, round SVC1",
+  "pack": null,
+  "masters_from": "service_desks",
+  "fields_read": false,
+  "objects": [
+    {"id": "incident", "what": "incidents (the cases); field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "task", "what": "tasks (the parent table of incident); field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "core_company", "what": "companies; field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "customer_account", "what": "customer accounts; field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "cmdb_ci", "what": "configuration items; field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "sc_req_item", "what": "requested items; field names not read", "covers": [], "key": ["sys_id"], "fact": "sn_not_read"},
+    {"id": "sys_user", "what": "users: people; field names not read", "covers": [], "personal_object": true, "fact": "sn_not_read"}
+  ],
+  "routes": [
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job (full load) or a pipeline's copy activity with the ServiceNow connector (Basic sign-in; no gateway, an on-premises data gateway or a virtual network gateway)", "first": [{"what": "the actual value, not the displayed value, in what is copied", "fact": "sn_copy"}], "fact": "sn_overview"}
+  ],
+  "credentials": [
+    {"what": "a ServiceNow user with read access that the connection signs in with (Basic)", "who": "ServiceNow administrator", "where": "in the customer's own Fabric connection", "fact": "sn_overview"}
+  ],
+  "limits": [
+    {"what": "Copy job copies ServiceNow as a full load only: every run copies the tables again", "fact": "sn_overview"}
+  ],
+  "traps": [
+    {"what": "the table and field names below are not read from ServiceNow's documentation in this version: read them in your instance's dictionary before any key or link is built on them", "fact": "sn_not_read"}
+  ],
+  "questions": [
+    {"ask": "Which ServiceNow tables hold your customers (company or customer account), and which field of them holds the customer's number in your ERP or CRM?", "when_matching": true}
+  ],
+  "facts": {
+    "sn_overview": {"says": "ServiceNow connector in Fabric Data Factory: pipeline copy activity (source) and lookup activity, Copy job (source, full load); gateway none, on-premises or virtual network; authentication Basic (page updated 2026-04-29, read 27 December 2026). Not a Dataflow Gen2 connector and not on the mirroring overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-overview", "read": "learn", "unverified": false},
+    "sn_copy": {"says": "Use the actual value instead of the displayed value in ServiceNow; the source takes a table name and an optional query builder expression (page updated 2026-08-04, read 27 December 2026)", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-copy-activity", "read": "learn", "unverified": false},
+    "sn_not_read": {"says": "Not read: ServiceNow's documentation could not be opened from the session that wrote this card; the table names and sys_id come from search-engine summaries of forum and third-party pages, and the reference fields (caller_id, company, account) are not described here", "read": "search_summary", "unverified": true}
+  }
+}
