@@ -349,12 +349,13 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 @media (max-width: 1099px) {
   .studio-bar:not([hidden]) { position: sticky; top: 0; z-index: 4; background: var(--studio-bg); padding: 6px 0 }
   .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: var(--studio-bar-h, 0px) }
-  html:has(.studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
+  /* SWALL2: not while the audit is shown (KRUSGRAPH_AUDIT): the bar is hidden then, and the card ended below the screen */
+  html:has(.app-wrap:not(.audit-mode) .studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
 }
 @media (max-width: 760px) {
   .studio-bar:not([hidden]) { top: 80px }
   .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }
-  html:has(.studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
+  html:has(.app-wrap:not(.audit-mode) .studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
 }
 
 /* APPGAP2 (d10): the map's skeleton while its first state is read: grey blocks in the view's own tokens where the

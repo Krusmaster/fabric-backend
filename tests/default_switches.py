@@ -1,12 +1,13 @@
-"""SWALL2: tests about what Krusgraph does with every operator switch off, marked @pytest.mark.default_switches.
+"""SWALL2: tests about what Krusgraph does with every operator switch off, listed in tests/default_switches.json.
 
 The whole suite can be run with switches on (docs/SWITCHES.md, "Running the tests with switches on"). A test that checks
 the default itself (the tools the default listing holds, a golden answer, "off, the page is as before") then has to say
-so: the marker names the switches it is about, or none when it is about all of them. Many switches are read once, when
-fabric_backend.server is imported, so a fixture that clears the environment is too late for them.
+so. tests/default_switches.json lists those tests by what they take for granted, with the switches that change it; the
+marker @pytest.mark.default_switches says the same beside a test. Many switches are read once, when fabric_backend.server
+is imported, so a fixture that clears the environment is too late for them.
 
-- With no switch on (CI, and a plain local run) the marker does nothing: the test runs where it is, as before.
-- With a switch on, the marked tests of a file run in one child pytest process whose environment has none of the
+- With no switch on (CI, and a plain local run) nothing changes: the test runs where it is, as before.
+- With a switch on, the listed tests of a file run in one child pytest process whose environment has none of the
   switches, and each test's own reports are given here. Nothing is skipped: a test that fails there fails here, and one
   that the child did not run (its parameters exist only with a switch on) is a failure that says so.
 """
@@ -41,6 +42,12 @@ def turned_on(environ=None) -> list[str]:
     return [n for n in names() if n not in NOT_COUNTED and environ.get(n, "").strip().lower() in _TRUE]
 
 
+def listed() -> dict[str, tuple[str, ...]]:
+    """tests/default_switches.json as {"test_file.py::test_name": the switches it is about}."""
+    groups = json.loads((ROOT / "tests" / "default_switches.json").read_text(encoding="utf-8"))["groups"]
+    return {t: tuple(g["switches"]) for g in groups for t in g["tests"]}
+
+
 ON = turned_on()                           # as the run was started, before any test changes the environment
 _FILES: dict[str, dict[str, list]] = {}    # a test file -> {test id: its reports from the child}
 
@@ -62,7 +69,17 @@ def _child(path: str, config) -> dict[str, list]:
 
 
 class Reports:
-    """The two hooks; registered by tests/conftest.py."""
+    """The hooks; registered by tests/conftest.py."""
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_collection_modifyitems(self, items):
+        if not (ON or os.environ.get(OUT)):                              # a plain run: nothing to mark
+            return
+        about = listed()
+        for item in items:
+            names_ = about.get(item.nodeid.split("[")[0].removeprefix("tests/"))
+            if names_ is not None:
+                item.add_marker(getattr(pytest.mark, MARK)(*names_))
 
     @pytest.hookimpl(tryfirst=True)
     def pytest_runtest_protocol(self, item, nextitem):

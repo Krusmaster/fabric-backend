@@ -20,7 +20,7 @@ function boxes() {
     const b = n.getBoundingClientRect();
     return { top: b.top + window.scrollY, bottom: b.bottom + window.scrollY, left: b.left, right: b.right, height: b.height };
   };
-  return { modes: of('.audit-modes'), audit: of('.audit-root'), cleanup: of('.cleanup'), chat: of('.app-chat'), map: of('.studio'),
+  return { modes: of('.audit-modes'), audit: of('.audit-root'), cleanup: of('.cleanup'), footer: of('footer.site-footer'), chat: of('.app-chat'), map: of('.studio'),
     input: of('#app-input'), chip: of('#app-input .app-chip'), sideways: document.documentElement.scrollWidth > window.innerWidth };
 }
 
@@ -38,6 +38,13 @@ function boxes() {
   await page.locator('#app-input .app-chip').first().waitFor({ timeout: 30000 });
   await page.locator('.studio-stage').first().waitFor({ timeout: 30000 });
   out.split = await page.evaluate(boxes);
+  await page.setViewportSize({ width: 390, height: 800 });              // a phone: where the page scrolls a card to
+  const clear = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+  await page.waitForTimeout(300);
+  out.phoneChat = await clear();
+  await page.locator('.audit-modes button').first().click();
+  await page.locator('.audit-root h1').waitFor({ timeout: 30000 });
+  out.phoneAudit = await clear();
   await browser.close();
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

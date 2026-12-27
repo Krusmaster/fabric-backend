@@ -14,7 +14,7 @@ left to try there. "Not run in Fabric" is a gap, and turning the switch on in a 
 - **Many switches are read once, when the server starts.** Changing one needs a new revision or a restart. Those of `/app`
   are read on every request.
 - **Two stop the server at start, and say why**: `KRUSGRAPH_MARKETPLACE` without its own settings, and `KRUSGRAPH_SELF_HOSTED`
-  together with Krusgraph's own services.
+  without Entra sign-in or together with Krusgraph's own services.
 - **`KRUSGRAPH_TRIAL` needs a table.** Without `KRUSGRAPH_ENTITLEMENTS_TABLE` the server starts, and the engine's calls
   answer HTTP 500.
 - **`KRUSGRAPH_AUDIT` changes what `/app` opens on.** The page opens on the audit, and the chat is behind "Step by step".
@@ -160,7 +160,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_ACTIVITY_DATES` | Four activity days per customer organisation | `KRUSGRAPH_ENTITLEMENTS_TABLE` | Keeps more about an organisation; read the privacy text first | `rt1_activity_dates` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_ONBOARDING_FUNNEL` | The day of an organisation's first steps | `KRUSGRAPH_ENTITLEMENTS_TABLE` | As above | `onb1_onboarding` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_MARKETPLACE` | The Marketplace landing page, webhook and store | Its own identifiers and secret; the start stops without them | Stops the start in self-hosted mode | `marketplace` | A real purchase |
-| `KRUSGRAPH_SELF_HOSTED` | Only the MCP addresses and the item's engine are served | Nothing | Stops the start together with `KRUSGRAPH_MARKETPLACE`, `KRUSGRAPH_TRIAL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_MAIL`, `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_INVOICES`, `KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE` or `KRUSGRAPH_SIGNUP_AUTO_ALLOW`. `/app` and the website are not served | `selfhost1_self_hosting` | A customer's own installation |
+| `KRUSGRAPH_SELF_HOSTED` | Only the MCP addresses and the item's engine are served | Entra sign-in (`MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`); the start stops without them | Stops the start together with `KRUSGRAPH_MARKETPLACE`, `KRUSGRAPH_TRIAL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_MAIL`, `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_INVOICES`, `KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE` or `KRUSGRAPH_SIGNUP_AUTO_ALLOW`. `/app` and the website are not served | `selfhost1_self_hosting` | A customer's own installation |
 
 ## Which tools fit in the listing together
 

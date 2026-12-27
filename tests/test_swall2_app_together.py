@@ -39,6 +39,8 @@ def test_the_split_view_keeps_its_two_columns_beside_the_audit_and_the_clean_up_
     assert out["errors"] == []
     opens, split = out["opens"], out["split"]
     assert opens["chat"] is None and opens["map"] is None and opens["audit"]["bottom"] <= opens["cleanup"]["top"]
+    # the footer comes after them all: it lay over the audit's own buttons, which then could not be pressed
+    assert opens["cleanup"]["bottom"] <= opens["footer"]["top"] and split["cleanup"]["bottom"] <= split["footer"]["top"]
     assert split["audit"] is None and not split["sideways"] and not opens["sideways"]
     assert split["modes"]["height"] <= 60 and split["modes"]["bottom"] <= split["chat"]["top"]
     # the chat on the left and the map on the right, level and tall; the first choice is inside the chat's own box
@@ -46,3 +48,5 @@ def test_the_split_view_keeps_its_two_columns_beside_the_audit_and_the_clean_up_
     assert split["chat"]["height"] >= 548 and split["map"]["height"] >= 548
     assert split["input"]["top"] <= split["chip"]["top"] and split["chip"]["bottom"] <= split["input"]["bottom"] <= split["chat"]["bottom"] + 1
     assert split["cleanup"]["top"] >= split["chat"]["bottom"]
+    # on a phone the audit's card is scrolled to just under the site's header (80 px); the chat's also under the map's bar
+    assert out["phoneAudit"] == 80 < out["phoneChat"]
