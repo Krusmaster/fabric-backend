@@ -91,8 +91,9 @@ Round APPGAP1, 27 December 2026. Both come only while `KRUSGRAPH_STUDIO_VIEW` is
 - **The sample shop.** The sample's steps ("Try the sample") used to run outside the studio state, so the map stayed on
   "Not started" while the chat said "7 tables, 6 links, 1 needs you". Now each sample step keeps the decisions made on
   the sample and, after its dry run, the names of the items it names (`fabric_backend/studio_sample.py`), and the state
-  is made from the shop's review file as the sample's Check counted it on seed.py's rows: 6 of 6 keys, 6 of 7 links hold
-  and 1 not counted (the proposed link, which waits for a decision), then 3 items in the dry run. The state carries
+  is made from the shop's review file as the sample's Check counted it on seed.py's rows: 6 of 6 keys, 6 of 6 links hold
+  and 1 to decide (the proposed link; round MAPCOUNT1 says it apart, as the chat does, and once accepted as "accepted by
+  you" with R5's count, "60 of 60 found"), then 3 items in the dry run. The state carries
   `sample: true`; the Built stage says the sample builds nothing in place of offering Create, the Lineage stage says
   there is no workspace to read, and the head says "counted on its synthetic rows, not your Fabric". The plan's
   question about audit_log's key is left out, as the chat's sample does not ask it. No Fabric is read and nothing is

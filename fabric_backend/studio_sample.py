@@ -114,11 +114,13 @@ def _made() -> dict:
     p = plan(schema("shop"), keys=demo.DEMO_KEYS, confirmed=[x["confirmed"] for x in sugg])
     rv = review.build(p, plan(schema("shop")), {"platform": "sample", **SAMPLE_SOURCE},
                       checks=start_flow._sample_counted(), checked_at="")
-    ids = {f"rel:{x['table']}.{x['column']}>{x['target']}" for x in sugg}
+    ids = {f"rel:{x['table']}.{x['column']}>{x['target']}": x for x in sugg}
     for it in rv["items"]:
         if it["id"] in ids:
+            ev = ids[it["id"]].get("evidence") or {}         # MAPCOUNT1: R5's count, the one the chat's Decide says
             it.update({"rule": "R5", "review": "open", "reason": "",
-                       "check": {"status": "not_checked", "not_counted": NOT_COUNTED}})
+                       "check": {"status": "not_checked", "not_counted": NOT_COUNTED,
+                                 "proposed": {k: int(ev.get(k) or 0) for k in ("rows_with_value", "matched")}}})
     for o in (rv.get("counts") or {}).get("open") or []:
         if o.get("id") in ids:
             o["reason"] = NOT_COUNTED

@@ -314,16 +314,19 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 .studio-graph-svg .g-edge.g-open { stroke: var(--studio-warning); stroke-dasharray: 6 4 }
 .studio-graph-svg .g-edge.g-open.is-asked { stroke-width: 4 }
 .studio-graph-svg .g-edge.g-not { stroke: var(--studio-muted); stroke-dasharray: 2 4 }
+.studio-graph-svg .g-edge.g-decided { stroke: var(--studio-success); stroke-dasharray: 10 3 }
 .studio-graph-svg .g-end.g-pass { fill: var(--studio-success) }
 .studio-graph-svg .g-end.g-fail { fill: var(--coral-d) }
 .studio-graph-svg .g-end.g-open { fill: var(--studio-warning) }
 .studio-graph-svg .g-end.g-not { fill: var(--studio-muted) }
+.studio-graph-svg .g-end.g-decided { fill: var(--studio-success) }
 .studio-graph-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--studio-fg) }
 .studio-graph-legend .studio-graph-key { display: flex; align-items: center; gap: 6px }
 .studio-graph-legend .g-swatch { width: 22px; height: 0; border-top: 2px solid var(--studio-success) }
 .studio-graph-legend .g-fail .g-swatch { border-top-color: var(--coral-d) }
 .studio-graph-legend .g-open .g-swatch { border-top: 2px dashed var(--studio-warning) }
 .studio-graph-legend .g-not .g-swatch { border-top: 2px dotted var(--studio-muted) }
+.studio-graph-legend .g-decided .g-swatch { border-top: 2px dashed var(--studio-success) }
 @media (forced-colors: active) {
   .studio-graph { border: 1px solid CanvasText }
   .studio-graph-svg .g-table rect { stroke: CanvasText }

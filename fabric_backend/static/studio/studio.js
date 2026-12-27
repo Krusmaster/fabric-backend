@@ -554,10 +554,13 @@
         rule: n.key.rule, check: n.key.check, counted: n.key.counted ? counted(n.key.counted, true) : '' });
     });
     st.graph.edges.forEach(function (e) {
+      // MAPCOUNT1: a link proposed apart from the check is said as its decision, with the count the rule made
+      var dec = e.decision;
       if (e.type === 'relationship') rows.push({ id: e.id, kind: 'Link', name: tableName(e.from) + '.' + e.columns.join('+') + ' to ' + tableName(e.to),
-        rule: e.rule, check: e.check, counted: e.counted ? counted(e.counted, false) : '' });
+        rule: e.rule, check: dec ? (dec.state === 'to_decide' ? 'to_decide' : 'decided') : e.check, said: dec ? dec.said : '',
+        counted: e.counted ? counted(e.counted, false) : (dec && dec.count ? dec.count : '') });
     });
-    var order = { failed: 0, not_checked: 2, passed: 3 };
+    var order = { failed: 0, to_decide: 1, not_checked: 2, decided: 3, passed: 3 };
     return rows.sort(function (a, b) { return (order[a.check] === undefined ? 1 : order[a.check]) - (order[b.check] === undefined ? 1 : order[b.check]); });
   }
   function tally(c) {
@@ -566,6 +569,9 @@
     if (c.fails) rest.push(c.fails + ' fail');
     if (c.not_counted) rest.push(c.not_counted + ' not counted');
     if (c.no_rows) rest.push(c.no_rows + ' without rows');
+    if (c.to_decide) rest.push(c.to_decide + ' to decide');            // MAPCOUNT1: said apart, as the chat does
+    if (c.accepted) rest.push(c.accepted + ' accepted by you');
+    if (c.rejected) rest.push(c.rejected + ' rejected by you');
     return { big: c.holds + ' of ' + c.total, small: 'hold' + (rest.length ? '; ' + rest.join(', ') : ''), bad: !!c.fails };
   }
   // APFIX1: the counts as the map says them. With joins a pack lists with a condition the links come in two parts, the
@@ -573,7 +579,7 @@
   function tallies(c) {
     var out = [{ name: 'Keys', t: tally(c.keys), brief: null }];
     var parts = c.link_parts || [];
-    if (!parts.length) { out.push({ name: 'Links', t: tally(c.links), brief: null }); return out; }
+    if (!parts.length) { out.push({ name: 'Links', t: tally(c.links_counted || c.links), brief: null }); return out; }
     parts.forEach(function (p) {
       var big = p.holds + ' of ' + p.total;
       var said = String(p.said || '');
@@ -592,8 +598,8 @@
     var c = st.checks || {};
     var rows = checkRows(st);
     // open while a key or link fails or was not counted (or nothing was counted yet); closed when every one holds
-    var attention = !rows.length || rows.some(function (r) { return r.check !== 'passed'; }) ||
-      [c.keys, c.links].some(function (x) { return !!(x && (x.fails || x.not_counted || x.no_rows)); });
+    var attention = !rows.length || rows.some(function (r) { return r.check !== 'passed' && r.check !== 'decided'; }) ||
+      [c.keys, c.links_counted || c.links].some(function (x) { return !!(x && (x.fails || x.not_counted || x.no_rows || x.to_decide)); });
     if (userOpen && userOpen.attention !== attention) userOpen = null;
     var box = el('details', 'studio-counted-box');
     box.open = userOpen ? userOpen.open : attention;
@@ -626,7 +632,7 @@
       var t = table(caption, ['Key or link', 'Rule', 'Result'], rs.map(function (r) {
         var cell = add(el('div'), add(el('span', 'studio-ck-name'), el('span', 'studio-ck-kind', r.kind + ' '), el('span', null, r.name)),
                        r.counted ? el('span', 'studio-ck-counted', r.counted) : null);
-        return [cell, r.rule, CHECK_WORDS[r.check] || r.check];
+        return [cell, r.rule, r.said || CHECK_WORDS[r.check] || r.check];
       }));
       var trs = t.querySelectorAll('tbody tr');
       rs.forEach(function (r, i) {
@@ -634,8 +640,9 @@
       });
       return t;
     }
-    var needs = rows.filter(function (r) { return r.check !== 'passed'; });
-    if (needs.length) add(box, rowsTable('Fail or not counted (' + needs.length + ')', needs));
+    var needs = rows.filter(function (r) { return r.check !== 'passed' && r.check !== 'decided'; });
+    var asks = needs.some(function (r) { return r.check === 'to_decide'; });
+    if (needs.length) add(box, rowsTable((asks ? 'Fail, not counted or to decide (' : 'Fail or not counted (') + needs.length + ')', needs));
     else add(box, el('p', 'studio-ck-all', 'Every key and link that was counted holds.'));
     var all = el('details', 'studio-ck-every');
     all.open = everyOpen;
@@ -657,7 +664,8 @@
   // ---- APPGAP1: the drawn map. One box per table and one line per link, from the state's own graph (the view counts
   // nothing and guesses no link). A table that points at others stands left of the tables it points at (a fixed rule:
   // its column is how many links deep the chain beyond it goes). A line's look says its check: solid green holds, red
-  // fails, dashed amber waits for you (thicker while Decide asks), dotted grey not counted. Names are text, never markup.
+  // fails, dashed amber waits for you (thicker while Decide asks), long-dashed green accepted by you (MAPCOUNT1), dotted
+  // grey not counted. Names are text, never markup.
   var SVG = 'http://www.w3.org/2000/svg';
   var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 40, RG = 14, PAD = 8;
   function svg(tag, attrs) {
@@ -668,6 +676,7 @@
   function edgeLook(e) {
     if (e.check === 'failed') return 'fail';
     if (e.open) return 'open';
+    if (e.decision && e.decision.state === 'accepted') return 'decided';   // MAPCOUNT1: your decision, with its count
     if (e.check === 'passed') return 'pass';
     return 'not';
   }
@@ -678,13 +687,14 @@
     graphBox.hidden = !tables.length;
     if (!tables.length) return;
     var cap = el('figcaption', 'studio-graph-cap');
-    var looks = { pass: 0, fail: 0, open: 0, not: 0 };
+    var looks = { pass: 0, fail: 0, open: 0, decided: 0, not: 0 };
     edges.forEach(function (e) { looks[edgeLook(e)] += 1; });
     var said = [plural(tables.length, 'table')];
     function verb(n, one, many) { return n === 1 ? one : many; }
     if (looks.pass) said.push(plural(looks.pass, 'link') + ' that ' + verb(looks.pass, 'holds', 'hold'));
     if (looks.fail) said.push(looks.fail + ' that ' + verb(looks.fail, 'fails', 'fail'));
     if (looks.open) said.push(looks.open + ' that ' + verb(looks.open, 'waits', 'wait') + ' for you');
+    if (looks.decided) said.push(looks.decided + ' accepted by you');
     if (looks.not) said.push(looks.not + ' not counted');
     add(cap, el('span', 'studio-graph-h', 'Tables and links'), el('span', 'studio-graph-sum', said.join(', ') + '.'));
     if (tables.length > GRAPH_MAX) {
@@ -735,7 +745,8 @@
       var p = svg('path', { d: d, 'class': 'g-edge g-' + look + (look === 'open' && cur === 'decisions' ? ' is-asked' : '') });
       var t = svg('title');
       t.textContent = name[e.from] + '.' + (e.columns || []).join('+') + ' to ' + name[e.to] + ' (' + e.rule + ', ' +
-        (look === 'open' ? 'waits for you' : CHECK_WORDS[e.check] || e.check) + ')';
+        (look === 'open' ? 'waits for you' : look === 'decided' ? e.decision.said + (e.decision.count ? ', ' + e.decision.count : '')
+         : CHECK_WORDS[e.check] || e.check) + ')';
       p.appendChild(t);
       lines.appendChild(p);
       lines.appendChild(svg('circle', { cx: b.x > a.x ? b.x : b.x + BW, cy: y2, r: 3, 'class': 'g-end g-' + look }));
@@ -755,7 +766,7 @@
     });
     var legend = el('ul', 'studio-graph-legend');
     legend.setAttribute('aria-label', 'What the lines mean');
-    [['pass', 'holds'], ['fail', 'fails'], ['open', 'waits for you'], ['not', 'not counted']].forEach(function (x) {
+    [['pass', 'holds'], ['fail', 'fails'], ['open', 'waits for you'], ['decided', 'accepted by you'], ['not', 'not counted']].forEach(function (x) {
       if (!looks[x[0]]) return;
       var li = el('li', 'studio-graph-key g-' + x[0]);
       var sw = el('span', 'g-swatch');

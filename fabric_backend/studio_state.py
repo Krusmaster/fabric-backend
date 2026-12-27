@@ -41,7 +41,7 @@ import hashlib
 import json
 import re
 
-from . import graphs as _graphs, review as _review
+from . import graphs as _graphs, review as _review, studio_counts as _studio_counts
 from .infer import Plan
 
 FORMAT = "krusgraph-studio-state"
@@ -84,6 +84,7 @@ def graph(plan: Plan, review: dict, validation: dict | None = None, lineage: dic
             node["keyless"] = True
         nodes.append(node)
     edges = []
+    apart = {x["id"]: x for x in _studio_counts.apart(review)}
     for it in review["items"]:
         if it["type"] != "relationship":
             continue
@@ -96,6 +97,8 @@ def graph(plan: Plan, review: dict, validation: dict | None = None, lineage: dic
             edge["counted"] = c["result"]
         if _review.needs_decision(it):
             edge["open"] = True                               # drawn dashed: it waits for a person
+        if it["id"] in apart:                                 # MAPCOUNT1: proposed apart from the check, a decision
+            edge["decision"] = {k: apart[it["id"]][k] for k in ("state", "said", "count")}
         edges.append(edge)
     if lineage:
         seen = {n["id"] for n in nodes}
@@ -118,6 +121,9 @@ def checks(review: dict) -> dict:
            "checked_at": _checked_at(review)}
     if review.get("other_checks"):
         out["other"] = review["other_checks"]
+    counted = _studio_counts.links(review)                 # MAPCOUNT1: a link to decide is said apart, as the chat does
+    if counted is not None:
+        out["links_counted"] = counted
     return out
 
 
@@ -584,6 +590,8 @@ def stages(state: dict) -> list[dict]:
         out.append(_stage("plan", "not_started", "Nothing read yet", None, why="Choose the data first."))
     else:
         line = f"Keys {keys.get('sentence') or 'not counted'}. {links_line(links, chk.get('open') or [])}"
+        if chk.get("links_counted"):                       # MAPCOUNT1: the links the check counted, the rest said apart
+            line = f"Keys {keys.get('sentence') or 'not counted'}. Links {chk['links_counted']['sentence']}."
         total = (keys.get("total") or 0) + (links.get("total") or 0)
         counted = total - (keys.get("not_counted") or 0) - (links.get("not_counted") or 0)
         fails = (keys.get("fails") or 0) + (links.get("fails") or 0)

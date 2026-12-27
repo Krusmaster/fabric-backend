@@ -3,8 +3,8 @@
 Before: with KRUSGRAPH_STUDIO_VIEW and KRUSGRAPH_STUDIO_SPLIT on, the map beside the chat stayed on "Not started" through
 the sample's Check, Decide and dry run while the chat said "7 tables, 6 links, 1 needs you": the sample's steps ran
 outside the studio capture, so the state had nothing to build from. Now each sample step keeps its decisions and, after
-its dry run, its items (fabric_backend/studio_sample.py), and the state says what the chat says: 6 of 6 keys, 6 of 7 links
-hold with 1 not counted (the proposed link), 1 waits for you, then 3 items in the dry run. The Built stage says the sample
+its dry run, its items (fabric_backend/studio_sample.py), and the state says what the chat says: 6 of 6 keys, 6 of 6 links
+hold and 1 to decide (the proposed link; MAPCOUNT1), 1 waits for you, then 3 items in the dry run. The Built stage says the sample
 builds nothing, and Lineage that there is no workspace to read. A step on your own data drops the shop from the map.
 With the switch off nothing is kept and the step's answer is as before.
 
@@ -61,7 +61,7 @@ def test_the_sample_check_fills_the_map_with_the_chats_counts(on):
     st = guided_studio.state("sid-a", "who")
     by = _by_id(st)
     assert st["sample"] is True
-    assert by["plan"]["status"] == "checked" and by["plan"]["line"].startswith("Keys 6 of 6 hold. Links 6 of 7 hold")
+    assert by["plan"]["status"] == "checked" and by["plan"]["line"] == "Keys 6 of 6 hold. Links 6 of 6 hold, 1 to decide."   # MAPCOUNT1
     assert by["decisions"]["status"] == "waits" and by["decisions"]["line"].startswith("1 waits for you.")
     assert [d["id"] for d in st["decisions"]["open"]] == [PROPOSED] and st["decisions"]["questions"] == []
     assert by["dry_runs"]["status"] == "not_started"
@@ -283,7 +283,7 @@ def test_browser_the_drawn_map_has_a_box_per_table_and_a_line_per_link(run):
     assert check["caption"] == "Tables and links7 tables, 6 links that hold, 1 that waits for you."
     assert check["label"] == "Drawn map: 7 tables, 6 links that hold, 1 that waits for you."
     assert check["legend"] == ["holds", "waits for you"] and check["html"] == -1
-    assert sorted(c.replace("g-edge ", "") for c in decided["edges"]) == ["g-not"] + ["g-pass"] * 6   # accepted, not counted
+    assert sorted(c.replace("g-edge ", "") for c in decided["edges"]) == ["g-decided"] + ["g-pass"] * 6   # MAPCOUNT1: accepted by you
     assert run["stops"]["mine"]["graph"] is None                    # nothing read on your own data yet: no drawing
     if run["width"] >= 1100:
         assert check["scrolls"] is False                            # the shop fits beside the chat
