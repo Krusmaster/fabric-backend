@@ -16,8 +16,7 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 - [START-KRUSGRAPH.md](START-KRUSGRAPH.md): the guided path in the chat, step by step.
 - [LOCAL.md](LOCAL.md): the server on your own machine, against SQL Server or files.
 - [CLI.md](CLI.md): the command line `krusgraph`.
-- [The library in a notebook](NOTEBOOKS.md#use-the-library-in-a-notebook): which notebook can install it, and how to plan
-  without creating anything.
+- [The library in a notebook](NOTEBOOKS.md#use-the-library-in-a-notebook): which notebook can install it.
 - [TOOL-ERRORS.md](TOOL-ERRORS.md): what each error `kind` means and what fixes it.
 - [RULE-NAMES.md](RULE-NAMES.md): what a code such as K2, M1 or P4 stands for.
 

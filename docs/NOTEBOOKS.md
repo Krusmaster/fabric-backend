@@ -18,64 +18,11 @@ Fabric. The local stdio server has `answer_query_draft` (T-SQL) and
 
 ## Use the library in a notebook
 
-Krusgraph's engine is a Python library, `fabric_backend`, and a Fabric notebook can import it. Then you plan in the
-notebook itself, without the chat or a server.
-
-**It needs Python 3.12 or later** (`requires-python` in `pyproject.toml`). Which notebook has that, on Microsoft Learn as
-read on 27 December 2026:
-
-| Notebook | Python | Can it install the library? |
-| --- | --- | --- |
-| PySpark, Fabric Runtime 2.0 (the default for new workspaces) | 3.13 | yes |
-| PySpark, Fabric Runtime 1.3 | 3.11 | **no**: `%pip` stops with "requires a different Python" |
-| Python notebook (no Spark) | 3.12 by default; 3.10 and 3.11 can be chosen | with 3.12 only, and `spark=` below does not exist there |
-
-The pages: [Apache Spark runtimes in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime) and
-[Python notebooks](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook). A
-workspace on Runtime 1.3 changes runtime in its settings; check your other notebooks first, since they change with it.
-
-**1. Install**, in the first cell. It restarts Python, so variables from earlier cells are gone:
-
-```python
-%pip install "fabric-backend[deploy] @ git+https://github.com/Krusmaster/fabric-backend"
-```
-
-**2. Plan only.** In a PySpark notebook with the lakehouse attached. It reads the names of tables and columns from the
-Spark catalog, no rows, and creates nothing:
-
-```python
-import fabric_backend as fb
-
-p = fb.plan_from(spark=spark, schema="shop", database="shop")
-print(p.summary())
-for r in p.relationships:
-    print(r.rule, r.source, r.source_cols, "->", r.target)
-```
-
-In a lakehouse with schemas, give the schema's name twice, as here: `database` is what Spark reads, `schema` is what the
-plan calls it. With `schema` alone the library reads Spark's current schema, and the plan can come out empty. In a
-lakehouse without schemas, leave both out.
-
-The links come from names here; no row has been counted. `validate_plan` in the chat counts them.
-
-**3. See what would be created**, before anything is:
-
-```python
-out = fb.create(workspace="<workspace id>", source="shop_lh", name="shop_api",
-                spark=spark, schema="shop", database="shop", dry_run=True)
-print(out["plan"].summary())
-print(out["definition"]["displayName"])
-```
-
-`dry_run=True` looks the lakehouse up in Fabric's REST API as the person who runs the notebook, builds the definition of
-the API for GraphQL and stops. **The default is `dry_run=False`, which creates the item**, or updates the one that already
-has that name. Leave `dry_run=True` out only when you have read the plan.
-
-**What has been run.** On 27 December 2026 the code in steps 2 and 3 ran on a local Spark 4.0.1 with Python 3.13, on the
-synthetic shop, with Fabric's answers replaced by invented ones; `pip` refused the package on Python 3.11. **Not run in
-Fabric:** steps 2 and 3 as they stand here, and anything in a Python notebook. What Fabric has seen is older: version
-0.1.1 created and updated an API for GraphQL on 21 October 2026, and a notebook on Runtime 2.0 installed a published
-release with `%pip` on 7 November 2026 ([LIVE-TEST.md](LIVE-TEST.md)).
+The library `fabric_backend` needs **Python 3.12 or later** (`requires-python` in `pyproject.toml`). Fabric Runtime 2.0
+has Python 3.13 and can install it. Runtime 1.3 has Python 3.11, and `%pip` stops there with "requires a different
+Python" ([Apache Spark runtimes in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime), read 27
+December 2026). A [Python notebook](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook)
+has 3.12 by default, but no Spark.
 
 ## Silver tables (`silver_notebook_draft`, `create_silver_notebook`)
 

@@ -81,15 +81,13 @@ exists — and prints the endpoint plus the two portal clicks the API cannot do 
 %pip install "fabric-backend[deploy] @ git+https://github.com/Krusmaster/fabric-backend"
 import fabric_backend as fb
 
-what = dict(workspace="<workspace id>", source="my_lakehouse", name="shop_api", spark=spark,
-            keys={"order_items": ["order_id", "line_no"]})   # optional here: rule K5 infers this one; `keys` overrides
-print(fb.create(**what, dry_run=True)["plan"].summary())     # creates nothing: read the plan first
-out = fb.create(**what)                                      # creates the item, or updates the one with this name
+out = fb.create(workspace="<workspace id>", source="my_lakehouse", name="shop_api", spark=spark,
+                keys={"order_items": ["order_id", "line_no"]})   # optional here: rule K5 infers this one; `keys` overrides
+print(out["plan"].summary())
 print(out["card"])
 ```
 
-The notebook needs Python 3.12 or later: Fabric Runtime 2.0, not 1.3. Which notebook has what, how to name a lakehouse
-schema, and what has not been run in Fabric: [Use the library in a notebook](docs/NOTEBOOKS.md#use-the-library-in-a-notebook).
+The notebook needs [Python 3.12 or later](docs/NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
 
 ```
 7 tables, 6 with keys, 6 relationships

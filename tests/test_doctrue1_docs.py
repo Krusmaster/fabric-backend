@@ -2,13 +2,10 @@
 
 - docs/RULE-NAMES.md names the codes the code has: a rule added to a family, or taken away, needs its row;
 - docs/README.md, the way in to docs/, links only pages that exist, and the pages it says are kept up to date;
-- a page that installs the library in a Fabric notebook links the one place that says which notebook can (Python version),
-  and the calls shown there are ones the library has, with the dry run asked for;
+- a page that installs the library in a Fabric notebook links the one place that says which notebook can (Python version);
 - tools/docs_lint.py reads README, the examples, the plugin and the skills, and flags an install line pip cannot follow.
 """
-import ast
 import importlib.util
-import inspect
 import re
 import sys
 import tomllib
@@ -16,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-import fabric_backend
 from fabric_backend import analysis_plan, bank_files, cross_match, infer, peppol, privacy, sie4, sweep_readers
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,19 +100,4 @@ def _section() -> str:
 
 def test_the_notebook_section_says_the_python_the_package_asks_for():
     asks = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["requires-python"]
-    assert asks == ">=3.12" and "**It needs Python 3.12 or later**" in _section()
-
-
-def test_the_notebook_section_calls_what_the_library_has():
-    calls = {}
-    for code in re.findall(r"```python\n(.*?)```", _section(), re.S):
-        if code.startswith("%pip"):
-            continue
-        for node in ast.walk(ast.parse(code)):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and getattr(node.func.value, "id", "") == "fb":
-                calls[node.func.attr] = {k.arg: k.value for k in node.keywords}
-    assert set(calls) == {"plan_from", "create"}
-    for name, given in calls.items():
-        inspect.signature(getattr(fabric_backend, name)).bind(**given)
-    assert calls["create"]["dry_run"].value is True
-    assert inspect.signature(fabric_backend.create).parameters["dry_run"].default is False      # as the section says
+    assert asks == ">=3.12" and "**Python 3.12 or later**" in _section()
