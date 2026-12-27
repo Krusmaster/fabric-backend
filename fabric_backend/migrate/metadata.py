@@ -17,8 +17,9 @@ understood is listed in SourceModel.ignored, never guessed.
 
 A declared PRIMARY KEY, UNIQUE or FOREIGN KEY is read as what it is: a declaration. Snowflake does not enforce them on
 standard tables (Snowflake's page could not be opened from this session: Unverified) and Azure Databricks says they
-"are informational only and aren't enforced" (learn.microsoft.com/azure/databricks/tables/constraints, read 16 November
-2026). They become candidates with the provenance "declared by metadata (Snowflake|Databricks)" and are counted in the
+"are informational only and aren't enforced" (learn.microsoft.com/azure/databricks/tables/constraints, ms.date 15 December
+2026, read 27 December 2026, round MIGLEARN1; the same page says unique constraints are in Public Preview from Databricks
+Runtime 18.2). They become candidates with the provenance "declared by metadata (Snowflake|Databricks)" and are counted in the
 rows like any other key or link.
 """
 from __future__ import annotations
