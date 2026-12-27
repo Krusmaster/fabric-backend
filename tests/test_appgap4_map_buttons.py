@@ -164,6 +164,16 @@ def test_browser_the_dry_run_is_run_only_from_the_chat(run):
     assert d["inInput"] is True and d["words"] == "Next: Dry run" and d["chatShown"] is True
 
 
+def test_browser_a_map_drawn_again_keeps_the_keyboard_on_its_stage(run):
+    # FLAKE2: the map's read after Accept was held and its answer drawn while the focus was on the dry run's node. Before,
+    # the drawing dropped the focus, Tab started at the top of the map and reached the plan's "Count again", whose words
+    # matched the chat's "Back to the check" (CI, job 161079581282, 390-dark)
+    d = run["dry"]
+    assert d["held"] >= 1 and d["redrawn"] is True, d
+    assert d["kept"] == "studio-node-dry_runs", d
+    assert d["pressed"] == "dry_runs", d
+
+
 def test_browser_a_step_that_writes_is_only_pointed_at(run):
     c = run["create"]
     assert c["text"] == "Go to the chat: Create 3 items\u2026"
