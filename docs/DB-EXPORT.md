@@ -536,7 +536,8 @@ therefore comes with a counting script that you may run in your own database bef
    `detail="full"`, or use the command.
 2. The database administrator reads it, deletes the parts they do not want, and runs it:
    - PostgreSQL: `psql -X -q -A -t -h <server> -U <role> -d <database> -f krusgraph-count-postgres.sql -o krusgraph-counts.txt`
-   - SQL Server: `sqlcmd -S <server> -d <database> -E -x -h -1 -W -w 1000 -t 300 -i krusgraph-count-sqlserver.sql -o krusgraph-counts.txt`
+   - SQL Server: the sqlcmd line at the top of `krusgraph-count-sqlserver.sql`. It is not the export's line: this result is short
+     plain lines, and `-t 300` stops a part after five minutes.
 3. Give the result with the export: `--counts krusgraph-counts.txt`, the local tool's `before`, or a second file in the hosted
    tool's `export`: `{"krusgraph-export.json": "...", "krusgraph-counts.txt": "..."}`. Lines pasted from a query window read
    the same as the saved file.
