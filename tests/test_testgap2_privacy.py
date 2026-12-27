@@ -104,13 +104,10 @@ def test_the_first_generic_tag_in_name_order_is_the_one_named():
     assert privacy.classify_tags({"pii": "", "gdpr": ""})["tag"] == "gdpr"
 
 
-@pytest.mark.xfail(strict=True, reason="TESTGAP2 finding: classify_tags strips a prefix such as `class` or "
-                   "`classification` before it compares a tag with the kinds P1-P6, but not before the generic "
-                   "personal-data words, so a catalog tag `classification: pii` or `class.pii` flags nothing and "
-                   "sample_rows shows that column unmasked")
+# TESTGAP2 found these flagged nothing; round PRIVFIX1 reads past the prefix for the generic words too
 @pytest.mark.parametrize("tags", [{"classification": "pii"}, {"class.pii": ""}])
 def test_a_generic_personal_data_tag_under_a_classification_prefix_is_flagged(tags):
-    assert privacy.classify_tags(tags) is not None
+    assert privacy.classify_tags(tags)["rule"] == "tag"
 
 
 # ------------------------------------------------------------------ personal_columns -----------------------------------
