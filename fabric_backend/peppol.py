@@ -196,8 +196,9 @@ def findings(tables: dict[str, list[dict]]) -> list[dict]:
 
 # ------------------------------------------------------------------ the notebook draft ------------------------------
 def _check_source() -> str:
-    """The source of the check digits the parser uses (id_checks and concept_masters), for the notebook's own cell, so
-    no check digit is written twice. gln_valid's import of gtin_check_digit is the cell itself."""
+    """The source of the check digits the parser uses (id_checks and concept_masters) and of round BANK1's safe XML
+    reading (bank_parse.safe_root, as bank_safe_root), for the notebook's own cell, so neither is written twice.
+    gln_valid's import of gtin_check_digit is the cell itself; bank_safe_root raises the parser's Refused."""
     import inspect
 
     from . import concept_masters, id_checks
@@ -207,7 +208,12 @@ def _check_source() -> str:
                                              id_checks.se_orgnr, id_checks.se_orgnr_valid,
                                              id_checks.no_orgnr_check_digit, id_checks.no_orgnr_valid,
                                              concept_masters.gtin_check_digit)]
-    return "\n\n".join(parts + [gln])
+    from . import bank_parse
+    bank = inspect.getsource(bank_parse.safe_root).replace("def safe_root(", "def bank_safe_root(")
+    bank = bank.replace("_REFUSE", "_BANK_REFUSE").replace("MAX_BYTES", "_BANK_MAX_BYTES")
+    bank = (f"import re\nfrom xml.etree import ElementTree as ET\n\n_BANK_MAX_BYTES = {bank_parse.MAX_BYTES!r}\n"
+            f"_BANK_REFUSE = re.compile({bank_parse._REFUSE.pattern!r}, re.IGNORECASE)\n\n\n{bank}")
+    return "\n\n".join(parts + [gln, bank])
 
 
 def notebook_draft(files_folder: str = "Files/peppol", target_schema: str = "silver") -> dict:

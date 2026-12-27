@@ -22,9 +22,10 @@ Only the paths of the BIS syntax that docs/PEPPOL.md lists (each with its busine
 repository at a commit) are read; anything else in a file is left alone. Nothing is guessed: an element that is not
 there is None.
 
-XML is parsed with the standard library's ElementTree after a check that refuses a document type declaration or an
-entity declaration anywhere in the file (no DTD, no external or internal entities: nothing an XML bomb or an external
-entity needs). A file in UTF-16 or UTF-32 is decoded before that check. No network is opened.
+XML is read by round BANK1's safe reading (bank_parse.safe_root: the standard library's ElementTree after a check that
+refuses a document type declaration or an entity declaration anywhere in the file, so no DTD and no external or
+internal entity is read). Before it, this file decodes a UTF-16 or UTF-32 file and looks for the same declarations in
+the text, which a check on the bytes alone does not see. No network is opened.
 """
 from __future__ import annotations
 
@@ -73,13 +74,17 @@ TABLES = {
 INTEGER_COLUMNS = frozenset({"SIGN", "PRECEDING_INVOICE_COUNT", "PAYMENT_MEANS_COUNT", "VAT_NO"})
 DECIMAL_COLUMNS = frozenset({"QUANTITY", "LINE_EXTENSION_AMOUNT", "TAX_EXCLUSIVE_AMOUNT", "TAX_AMOUNT",
                              "TAX_INCLUSIVE_AMOUNT", "PAYABLE_AMOUNT", "TAXABLE_AMOUNT", "VAT_RATE"})
-_REFUSE = re.compile(r"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
+_REFUSE_TEXT = re.compile(r"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 try:                                    # the check digits are IDCHK1's and XL1's (fabric_backend/id_checks.py)
     from fabric_backend.id_checks import gln_valid as _gln, no_orgnr_valid as _no, se_orgnr_valid as _se
 except ImportError:                     # in the notebook draft the cell before this one carries their source
     _se, _no, _gln = globals()["se_orgnr_valid"], globals()["no_orgnr_valid"], globals()["gln_valid"]
 _CHECK = {"0007": _se, "0192": _no, "0088": _gln}
+try:                                    # the safe XML reading is round BANK1's (fabric_backend/bank_parse.py)
+    from fabric_backend import bank_parse as _bank
+except ImportError:                     # in the notebook draft the cell before this one carries bank_safe_root
+    _bank = None
 
 
 class Refused(ValueError):
@@ -134,17 +139,20 @@ def _decode_for_check(data: bytes) -> str:
 
 
 def safe_root(data: bytes):
-    """The root element of an XML file, or Refused: a DOCTYPE or ENTITY declaration anywhere, or more than MAX_BYTES."""
+    """The root element of an XML file, or Refused: a DOCTYPE or ENTITY declaration anywhere (in UTF-8, UTF-16 or
+    UTF-32), more than MAX_BYTES, or not well formed. The parsing itself is bank_parse.safe_root (round BANK1)."""
     if not isinstance(data, (bytes, bytearray)):
         raise Refused("not bytes")
     if len(data) > MAX_BYTES:
         raise Refused(f"larger than {MAX_BYTES} bytes")
-    if _REFUSE.search(_decode_for_check(bytes(data))):
+    if _REFUSE_TEXT.search(_decode_for_check(bytes(data))):
         raise Refused("a DOCTYPE or ENTITY declaration: refused (no DTD and no entities are read)")
+    if _bank is None:
+        return globals()["bank_safe_root"](bytes(data))
     try:
-        return ET.fromstring(bytes(data))
-    except ET.ParseError as e:
-        raise Refused(f"not well-formed XML: {e}") from None
+        return _bank.safe_root(bytes(data))
+    except _bank.Refused as e:
+        raise Refused(str(e)) from None
 
 
 def _q(ns: str, name: str) -> str:

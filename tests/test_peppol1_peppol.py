@@ -137,6 +137,15 @@ def test_a_doctype_or_entity_is_refused(data):
         PP.parse(data)
 
 
+def test_the_xml_is_read_by_bank1s_safe_reading(monkeypatch):
+    from fabric_backend import bank_parse
+    seen = []
+    real = bank_parse.safe_root
+    monkeypatch.setattr(bank_parse, "safe_root", lambda data: seen.append(len(data)) or real(data))
+    PP.parse(P.demo_files()["alpha-INV-1001.xml"])
+    assert seen and PP._bank is bank_parse
+
+
 def test_a_file_too_large_is_refused(monkeypatch):
     monkeypatch.setattr(PP, "MAX_BYTES", 10)
     with pytest.raises(PP.Refused, match="larger"):
