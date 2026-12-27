@@ -1,0 +1,98 @@
+/* DBSTART1 (27 December 2026): "My data is not in Fabric yet" on /app (outside.js), loaded only while
+   KRUSGRAPH_OUTSIDE_FABRIC is on. The site's tokens only, so light and dark follow the theme. A calm card, sage for the
+   step you are on and for what holds, coral only for a problem and always with a cross and its words. One column, 12 to
+   16 px from the edge on a phone; every button at least 44 px high. */
+.out-root[hidden] { display: none !important }
+.app-wrap:not(.out-mode) .out-root { display: none !important }
+.app-wrap.out-mode > :not(.out-root) { display: none !important }
+.out-bar { grid-column: 1 / -1; max-width: 760px; width: 100%; margin: 0 auto 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: flex-end }
+.out-bar-t { color: var(--muted); font-size: 14px }
+.out-bar .btn, .out-root .btn { min-height: 44px }
+.out-root { grid-column: 1 / -1; max-width: 760px; width: 100%; margin: 0 auto; display: grid; gap: 14px; min-width: 0; scroll-margin-top: 88px }
+.out-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: start; justify-content: space-between }
+.out-head > div { flex: 1 1 260px; min-width: 0 }
+.out-head h1 { font-size: 26px; line-height: 1.15; margin: 0 }
+.out-head p { margin: 4px 0 0 }
+
+.out-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+.out-path li { border-top: 4px solid var(--line-strong); padding-top: 6px; font-size: 14px; color: var(--muted) }
+.out-path li.done { border-color: var(--onto-d) }
+.out-path li.now { border-color: var(--onto-d); color: var(--ink); font-weight: 700 }
+.out-kept { background: var(--onto-soft); color: var(--ink); border-radius: var(--radius-s); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between }
+.out-kept[hidden] { display: none }
+.out-kept p { margin: 0; font-size: 14.5px; overflow-wrap: anywhere; flex: 1 1 240px }
+
+.out-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) }
+.out-card p, .out-card ul, .out-card h3, .out-card dl { margin: 0 }
+.out-card h2 { font-size: 21px; line-height: 1.25; margin: 0; overflow-wrap: anywhere }
+.out-card h2:focus { outline: none }
+.out-card h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 4px }
+.out-card h3 { font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere }
+.out-card small { color: var(--muted); font-size: 13.5px }
+.out-card li { overflow-wrap: anywhere }
+.out-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) }
+.out-choices .app-chip { border-radius: 14px; width: 100%; height: 100% }
+.out-links { list-style: none; padding: 0 }
+.out-links a, .out-route a, .out-more a { display: inline-block; padding: 8px 0 }
+.out-wait::after { content: " …" }
+.out-dry { color: var(--muted); font-weight: 700 }
+
+.out-copy { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0 }
+.out-copy pre, .out-peek { margin: 0; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.5; background: var(--bg); color: var(--ink) }
+.out-copy pre:focus-visible, .out-peek:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.out-acts { display: flex; flex-wrap: wrap; gap: 8px }
+.out-save { overflow-wrap: anywhere }
+.out-sha { overflow-wrap: anywhere }
+.out-more { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0; margin: 0; min-width: 0 }
+.out-more > summary { cursor: pointer; font-family: inherit; font-size: 16px; font-weight: 700; margin: 0; padding: 10px 0; min-height: 44px; overflow-wrap: anywhere }
+.out-more > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px }
+.out-more[open] > :not(summary) { margin-bottom: 8px }
+.out-more ul { padding-left: 20px; display: grid; gap: 6px }
+.out-more ul.out-list { padding-left: 0; gap: 0 }
+
+.out-route { background: var(--onto-soft); border-radius: var(--radius-s); padding: 14px 16px; display: grid; gap: 6px }
+.out-route ul { padding-left: 20px; display: grid; gap: 6px }
+.out-route small { display: block; color: var(--onto-ink); font-weight: 700 }
+.out-route a { color: var(--onto-ink) }
+.out-lab { font-weight: 700 }
+.out-from { font-weight: 700 }
+
+.out-dl { background: var(--onto-soft); border-radius: var(--radius-s); padding: 12px 16px; display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 6px 12px; font-size: 15px }
+.out-dl dt { font-weight: 700; color: var(--onto-ink) }
+.out-dl dd { margin: 0 }
+.out-pick { display: grid; gap: 8px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-s); padding: 12px 16px; min-width: 0 }
+.out-pick label { font-weight: 700; overflow-wrap: anywhere }
+.out-pick input { font: inherit; font-size: 15px; color: var(--ink); max-width: 100%; min-height: 44px; min-width: 0 }
+.out-pick input::file-selector-button { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 1.5px solid var(--line-strong); border-radius: 22px; padding: 0 16px; min-height: 42px; margin-right: 10px; cursor: pointer }
+.out-pick input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 22px }
+.out-said:empty { display: none }
+.out-said p { overflow-wrap: anywhere }
+
+.out-nums { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px }
+.out-nums:has(li:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.out-nums li { background: var(--onto-soft); border-radius: var(--radius-s); padding: 8px 12px; font-size: 14px; color: var(--onto-ink) }
+.out-nums strong { display: block; font-size: 22px; line-height: 1.2; color: var(--ink) }
+.out-sec { display: grid; gap: 6px; min-width: 0 }
+.out-list { list-style: none; padding: 0; min-width: 0 }
+.out-list > li { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px }
+.out-list > li:last-child { border-bottom: 1px solid var(--line) }
+.out-list .out-more { border-top: 0 }
+.out-list .out-more > summary { font-size: 14px; color: var(--muted) }
+.out-n { overflow-wrap: anywhere }
+.out-pill { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 13.5px; font-weight: 700; background: var(--card-2); color: var(--muted); border: 1px solid var(--line) }
+.out-pill.s-holds { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.out-pill.s-broken { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
+.out-problem { border-left: 4px solid var(--coral-d); background: var(--coral-soft); border-radius: var(--radius-s); padding: 12px 16px; display: grid; gap: 6px; color: var(--ink) }
+.out-problem h3, .out-problem > p:first-child { color: var(--coral-ink); font-weight: 700 }
+.out-problem ul { padding-left: 20px; display: grid; gap: 6px }
+.out-root.busy .app-chip { cursor: progress; opacity: .7 }
+
+@media (max-width: 520px) {
+  .out-bar { justify-content: flex-start }
+  .out-card { padding: 14px }
+  .out-head h1 { font-size: 23px }
+  .out-path li { font-size: 13px }
+  .out-dl { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  .out-dl dd { margin-bottom: 6px }
+  .out-choices { grid-template-columns: minmax(0, 1fr) }
+}

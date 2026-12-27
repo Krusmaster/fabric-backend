@@ -161,6 +161,18 @@ and its own Undo ([PIPELINE-CARE.md](PIPELINE-CARE.md), "Guided fixes"). The Kru
 the same actions on `/workload/v1/lifecycle`, and the view returns the cards in `report.fixes`; the tab's own panel
 for them is not drawn yet.
 
+## My data is not in Fabric yet (DBSTART1, off by default)
+
+Round DBSTART1 (27 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
+`KRUSGRAPH_OUTSIDE_FABRIC` on (off, `/app` is byte for byte as before), a button above the chat opens a path for tables in a
+database or in files. The words of each step are the start tool's own (`outside_fabric.py`):
+
+- **Which database, and which way.** The start tool: `step` `outside`. The page: the same choices.
+- **The plan from the export.** The start tool points to `migration_plan`. The page: the file is read in the browser, sent on
+  "Send and plan", and drawn with each key and link as holds, broken or not counted; the report is two files to download.
+- **After landing.** The start tool points to `migration_compare`. The page: the place is chosen with the start tool's own
+  steps, "Send and compare" counts the landed tables, and "Go on with these tables" opens the chat at that place.
+
 ## The data audit (AUD1, experimental, off by default)
 
 Round AUD1 (22 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
