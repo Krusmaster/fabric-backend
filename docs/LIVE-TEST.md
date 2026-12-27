@@ -1049,3 +1049,5 @@ COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabr
 LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads more kinds of internal links on the site as the test client renders it and in docs/. Nothing calls Fabric, so nothing is to be run there. Not checked: links in blocks shown only with an operator switch other than `KRUSGRAPH_CLIENT_REGISTRATION` (for example the link to /welcome on /start), and the pages behind the sign-in (/app).
 
 A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): axe-core over every served page in Chromium against a local server (`tests/test_a11y2_axe.py`). Nothing is called in Fabric. Not run against krusgraph.com itself, and not with a screen reader.
+
+TESTGAP1 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/errors.py` and `fabric_backend/confirm_writes.py` on invented exceptions and dry-run shapes (`tests/test_testgap1_error_kinds.py`, `tests/test_testgap1_confirm_gates.py`). Not run in Fabric: that Fabric and the SQL analytics endpoint return these exact messages; no tool, answer or switch changes.
