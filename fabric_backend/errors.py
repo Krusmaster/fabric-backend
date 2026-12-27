@@ -431,12 +431,12 @@ def explain(exc: BaseException, where: str = "the request") -> dict:
         if "fabric_odbc" in low:
             return _answer("server_config", text)
         return _answer("fabric_error", text)
+    if isinstance(exc, KeyError):                                     # ERRFIX1: before LookupError, its base class
+        return _answer("fabric_error", f"Fabric's answer for {where} was missing {text}.")
     if isinstance(exc, LookupError):
         return _answer("not_found", text)
     if isinstance(exc, ValueError) and "cannot expose item type" in low:
         return _answer("unsupported", text)
-    if isinstance(exc, KeyError):
-        return _answer("fabric_error", f"Fabric's answer for {where} was missing {text}.")
     return _answer("unexpected", f"{type(exc).__name__} while handling {where}: {text}" if text else f"{type(exc).__name__} while handling {where}.")
 
 

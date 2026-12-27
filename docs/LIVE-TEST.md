@@ -1051,3 +1051,5 @@ LINKCHK1 (27 December 2026, tests and lint only): `tools/docs_lint.py` reads mor
 A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): axe-core over every served page in Chromium against a local server (`tests/test_a11y2_axe.py`). Nothing is called in Fabric. Not run against krusgraph.com itself, and not with a screen reader.
 
 TESTGAP1 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/errors.py` and `fabric_backend/confirm_writes.py` on invented exceptions and dry-run shapes (`tests/test_testgap1_error_kinds.py`, `tests/test_testgap1_confirm_gates.py`). Not run in Fabric: that Fabric and the SQL analytics endpoint return these exact messages; no tool, answer or switch changes.
+
+ERRFIX1 (27 December 2026, tested locally only; not tried live): `errors.explain()` now checks `KeyError` before `LookupError`, so a field missing from an answer is reported as kind `fabric_error` ("was missing") instead of `not_found`. Tested on invented exceptions (`tests/test_testgap1_error_kinds.py`). Not run in Fabric: which real Fabric answers lack a field the code reads, and how often.
