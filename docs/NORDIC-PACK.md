@@ -82,9 +82,9 @@ Off by default; off, the card and every answer are as before. On, the Fortnox so
 
 **Where the names come from.** Fortnox's own hosts (api.fortnox.se, apps.fortnox.se, developer.fortnox.se,
 www.fortnox.se) could not be reached from the round's session on 27 December 2026. The paths and field names were read
-the same day in a public third-party copy of Fortnox's OpenAPI 3.0.3 document ("Fortnox API", 233 paths;
-`openapi.json` in the GitHub repository anikghosh256/fortnox-doc-mcp, sha256
-`e1bd2ea80e50d5c7bb5c764f72e6198e5d516ea50de17f57bf7c50618df87188`), not in Fortnox's own copy. Every new fact on the
+the same day in a public third-party copy of Fortnox's OpenAPI 3.0.3 document ("Fortnox API", `openapi.json`, 233
+paths, sha256 `e1bd2ea80e50d5c7bb5c764f72e6198e5d516ea50de17f57bf7c50618df87188`), read 2026-12-27, not in Fortnox's
+own copy. Every new fact on the
 card is therefore marked unverified, and is to be read on api.fortnox.se/apidocs before anything is built on it. The
 copy does not describe what a payment's `InvoiceNumber` holds; the link to the customer invoice is read from the list
 filter "filter by invoice number" and the payment's `InvoiceOCR` and `InvoiceCustomerNumber` fields.
