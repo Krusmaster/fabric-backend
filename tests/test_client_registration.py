@@ -801,7 +801,8 @@ def test_registered_client_ids_are_signed_and_carry_their_addresses():
 def test_keys_seal_bind_the_purpose_and_signatures_expire():
     k = reg.Keys(lambda: KEY)
     sealed = k.seal("code", {"a": 1})
-    assert k.open("code", sealed) == {"a": 1} and k.open("family:x", sealed) is None and k.open("code", sealed[:-2] + "AA") is None
+    tampered = sealed[:-2] + ("BB" if sealed.endswith("AA") else "AA")     # a seal can end in AA by chance (1 in 4096)
+    assert k.open("code", sealed) == {"a": 1} and k.open("family:x", sealed) is None and k.open("code", tampered) is None
     assert b'"a"' not in reg.unb64u(sealed)
     s = k.sign("user", {"u": "x"}, 60)
     assert k.verify("user", s) == {"u": "x", "exp": json.loads(reg.unb64u(s.split(".")[0]))["exp"]}
