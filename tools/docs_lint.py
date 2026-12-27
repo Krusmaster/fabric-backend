@@ -930,7 +930,7 @@ def fetch(client, path: str) -> tuple[int, str, str]:
     if path not in _PAGE_CACHE:
         r = client.get(path, follow_redirects=False)
         for _hop in range(10):              # LINKCHK2: redirects followed here, so a sign-in redirect stops at Microsoft
-            if not r.is_redirect:
+            if not (300 <= r.status_code < 400 and "location" in r.headers):     # any client with a status and headers
                 break
             from urllib.parse import urlsplit
             loc = urlsplit(r.headers["location"])
