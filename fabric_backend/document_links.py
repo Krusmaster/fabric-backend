@@ -149,10 +149,11 @@ def documents(s: Schema) -> dict[str, list[dict]]:
         part = _part(t.name)
         if part:
             by_schema.setdefault(part, {})[t.name.split(".", 1)[1].lower()] = t
+    from .card_masters import documents as _documents
     out: dict[str, list[dict]] = {}
     for part, tables in by_schema.items():
         found = []
-        for d in DOCUMENTS:
+        for d in _documents():              # DOCUMENTS; with KRUSGRAPH_CARD_MASTERS also Business Central's (XSRC1)
             t = tables.get(d["table"].lower())
             if t is None:
                 continue

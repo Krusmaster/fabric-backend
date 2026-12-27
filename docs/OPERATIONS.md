@@ -1069,6 +1069,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_CHANGES` | `0` | LFD5, LFD6: registers the change-by-chat tools `propose_change` and `apply_change` ([CHANGES.md](CHANGES.md)) |
 | `KRUSGRAPH_MATCH_RECORDS` | `0` | GR1, MR1: registers `match_records` (the same customer in two or three systems, matched on a key and counted on the rows) |
 | `KRUSGRAPH_INGEST_PLAN` | `0` | SRC2: registers `ingest_plan_draft`, a draft that reads nothing and creates nothing ([INGEST-PLAN.md](INGEST-PLAN.md)) |
+| `KRUSGRAPH_CARD_MASTERS` | `0` | XSRC1: the match across systems also reads the customer masters the source cards name (Fortnox, HubSpot, Finance and Supply Chain), and Business Central's sales headers and lines as order facts and document headers ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) |
 | `KRUSGRAPH_REPO_HINTS` | `0` | SCAN2: keys and links a team's dbt or TMDL files declare, as candidates: `repo_hints` on `plan_backend` and `validate_plan`, and `analyze_repo` on the local server ([REPO-HINTS.md](REPO-HINTS.md)) |
 | `KRUSGRAPH_SWEEP` | `0` | SW4, SWV1: registers `cost_sweep` (read-only) and shows the Clean up view in `/app` ([COST-SWEEP.md](COST-SWEEP.md)) |
 | `KRUSGRAPH_SWEEP_APPLY` | `0` | SW5: registers `sweep_apply`, which switches a schedule off after a dry run and a yes per item, and adds that step to the Clean up view; separate from `KRUSGRAPH_SWEEP` ([COST-SWEEP.md](COST-SWEEP.md)) |

@@ -261,6 +261,50 @@ too: `link_sfdc_order_m3_order.to_key` -> `m3_OOHEAD.CONO_ORNO_key` (many to one
 side was listed as not related, because `OOHEAD` had no plan key. Every other measure and relationship of the model is
 the same as without the bridge (`tests/test_dl2_bridge_model.py`).
 
+## The source cards' masters and a fifth schema (round XSRC1, 27 December 2026)
+
+Behind the operator switch `KRUSGRAPH_CARD_MASTERS` (off by default; off, every answer is the same as before):
+
+- **The cards' customer masters.** `cross_match.sides` also reads the customer master the source cards name in their
+  `match` (`fabric_backend/sources/*.json`): Fortnox `customers`, HubSpot `companies` and Dynamics 365 Finance and
+  Supply Chain `CustTable`, through `fabric_backend/card_masters.py`. A card's master is taken only when its table and
+  every column the card names for it are there. The rules are the same (M0, M1, M2, M5, M6) and so is the bar. HubSpot's
+  `hs_object_id` is HubSpot's own row id, so no key candidate points at it. ingest_plan_draft names the same candidates
+  on the cards before anything has landed (`tests/test_src2_ingest_plan.py` compares them, rule and column for each
+  pair of cards). A link is always proposed and counted, never assumed.
+- **Business Central's orders.** `SALES_HEADER` (through `SELL_TO_CUSTOMER_NO`) and its `SALES_LINE` are Business
+  Central's order facts, re-keyed to `customer_key` once a link is accepted. Sales Header holds quotes, orders,
+  invoices and credit memos told apart by `DOCUMENT_TYPE`; the re-keyed table keeps the column and nothing sums across it.
+- **Business Central's documents.** `SALES_HEADER` (an order, key `DOCUMENT_TYPE` + `NO`) and `SALES_INVOICE_HEADER`
+  (an invoice, key `NO`) are document headers for D0 and D1, with the same bar. `NO` is unique only within a document
+  type, so a quote and an order with one number are a duplicated number and take Accept away.
+
+The field names are on Learn's base application table reference (Sales Header (36), Sales Line (37), Sales Invoice
+Header (112), ms.date 2024-10-01, read 27 December 2026):
+https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-header,
+https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-line and
+https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-invoice-header.
+The table and column spelling (`SALES_HEADER`, `SELL_TO_CUSTOMER_NO`) and the keys are the Dynamics 365 pack's; the
+keys are from Microsoft's AL source, since the Learn pages do not show them. How Business Central's mirror names tables,
+columns and the company column is not documented on the pages read, so the company column is left out.
+
+**The fifth schema, `fortnox`,** is asked for by name: `multi_system_demo.tables(schemas=multi_system_demo.FIVE)` and
+`notebook_cells(schemas=FIVE)`. The four schemas, their rows and their notebook are unchanged. A Swedish subsidiary keeps
+its books in Fortnox; `fortnox.customers` has only the columns the Fortnox card names (`CustomerNumber`, `Name`,
+`OrganisationNumber`, `VATNumber`, `Email`; the card marks the field names as not read again on Fortnox's page). The
+known answer, measured by `tests/test_mlc_cross_match.py` with the switch on (20 rows, 14 candidates with Fortnox):
+
+| Planted | Candidate | What happens |
+|---|---|---|
+| The VAT id in three spellings | M1 `m3.OCUSMA.VRNO` -> `fortnox.customers.VATNumber` | 18 of 18 Fortnox values found: offered for Accept; 16 pairs joined, each the same company |
+| Customer 9 twice in Fortnox (one organisation number, two customer cards) | the same M1 | 2 one-to-many pairs, said as a warning, never joined |
+| Fortnox's own numbers start at 100100, like M3 company 100's, in another order | M2 `d365.account.accountnumber` -> `fortnox.customers.CustomerNumber` | 22 of 35 found (63 %): a finding, never offered; none of the pairs is the same company |
+| Kilo Foods AB in Fortnox, Kilo Foods Ltd in E-Business Suite | M5 `ebs.HZ_PARTIES.PARTY_NAME` ~ `fortnox.customers.Name` | 1 pair, review only; not the same company |
+| Dynamics 365's organisation number and group VAT id | M1 `d365.account.new_vatnumber` -> `fortnox.customers.VATNumber` | 11 of 13 found: a finding |
+
+With five schemas a plan has 36 candidates, more than one Check counts (`MAX_COUNTED`, 30): the last ones are named
+"not counted". The test counts all of them.
+
 ## Not done in this round
 
 - **Run in Fabric.** Nothing was run on Spark or on the SQL analytics endpoint: the SQL was run on SQLite, the
