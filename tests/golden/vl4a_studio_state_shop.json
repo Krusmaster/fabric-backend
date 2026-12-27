@@ -472,7 +472,7 @@
    "next": null,
    "of": 7,
    "status": "checked",
-   "why": "Not offered in /app yet: a requirements list is read by the source plan in your MCP client.",
+   "why": "Not needed for the next step: go on in the chat. A requirements list is not read in /app yet; to check one against the source, give it to your own AI assistant with Krusgraph added as a connector (an MCP client), whose source plan reads it.",
    "word": "Checked"
   },
   {
@@ -559,11 +559,11 @@
    "next": null,
    "of": 7,
    "status": "not_started",
-   "why": "Not offered in /app yet: lineage is read by the lineage tool in your MCP client.",
+   "why": "Not offered in /app yet: lineage is read by the lineage tool in your own AI assistant with Krusgraph added as a connector (an MCP client).",
    "word": "Not started"
   }
  ],
- "state_id": "state-0737de58153f2700",
+ "state_id": "state-372fbdc10e3bcd02",
  "verify": {
   "checked_by": "rules",
   "counts": {

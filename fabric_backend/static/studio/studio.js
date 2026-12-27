@@ -120,7 +120,21 @@
   if (countBox) countBox.setAttribute('aria-labelledby', 'studio-counted-h');
   var graphBox = el('figure', 'studio-graph');                              // APPGAP1: the drawn map of tables and links
   graphBox.hidden = true;
-  add(sec, head, live, note, graphBox, countBox, list);
+  // APPGAP2 (d10): while the first state is read, a skeleton of the map in place of a blank column: a block for the
+  // drawing, one for the counts and one card per stage, drawn from nothing (decoration, aria-hidden). The section says
+  // it is busy and the head says in words what it reads; any answer, or an error, takes the skeleton away.
+  var SKEL_STAGES = 7;
+  var skel = el('div', 'studio-skel');
+  skel.setAttribute('aria-hidden', 'true');
+  skel.hidden = true;
+  var skelStages = el('div', 'studio-skel-stages');
+  for (var k = 0; k < SKEL_STAGES; k++) skelStages.appendChild(el('div', 'studio-skel-b studio-skel-stage'));
+  add(skel, el('div', 'studio-skel-b studio-skel-graph'), el('div', 'studio-skel-b studio-skel-counted'), skelStages);
+  function loading(on) {
+    skel.hidden = !on;
+    if (on) { sec.setAttribute('aria-busy', 'true'); when.textContent = 'Reading the map\u2026'; } else sec.removeAttribute('aria-busy');
+  }
+  add(sec, head, live, note, skel, graphBox, countBox, list);
   root.appendChild(sec);
 
   function view(map) {
@@ -809,13 +823,16 @@
   function read() {
     note.hidden = true;
     bAgain.disabled = true;
+    if (!state) loading(true);                                             // APPGAP2: the first read shows the skeleton
     return post(state ? { action: 'state', since: state.state_id } : { action: 'state' }).then(function (j) {
       bAgain.disabled = false;
       if (j.error || (!j.unchanged && !j.stages)) throw new Error(j.error || 'no state');
+      loading(false);
       if (!j.unchanged) draw(j);
       return true;
     }).catch(function () {
       bAgain.disabled = false;
+      if (!skel.hidden) { loading(false); if (!state) when.textContent = ''; }
       if (!state) {
         if (splitNow()) { broken = true; layout(); }                       // VL6: back to the chat alone
         bars();

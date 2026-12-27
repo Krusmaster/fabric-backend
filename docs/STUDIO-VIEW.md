@@ -137,6 +137,21 @@ chat's own sticky head right under them (its offset is the bar's measured height
 the bar is hidden as before. A tab pressed from far down a long chat shows its view from the top, under the header, the
 tabs and the chat's head (a jump, not the site's smooth scroll).
 
+## The words for someone who has only /app, and the skeleton while the map is read (built, experimental, off by default)
+
+Round APPGAP2 PR 1, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on.
+
+- **Source without a requirements list.** Where the view takes no list (the sample shop, or a session that has not
+  chosen a workspace, source and schema), the Source stage says the list is not needed for the next step, to go on in
+  the chat, and that a list is checked against the source by your own AI assistant with Krusgraph added as a connector.
+  It said only that /app does not offer it yet.
+- **No bare "MCP client".** Where the Source and Lineage stages name the place a step is done outside /app, they say
+  "your own AI assistant with Krusgraph added as a connector (an MCP client)", not "your MCP client".
+- **A skeleton while the map is read.** Until the first state arrives, the map's column shows grey blocks where the
+  drawing, the counts and the seven stages will stand (decoration, hidden from screen readers), the section is
+  `aria-busy` and its head says "Reading the map…". The blocks pulse only when reduced motion is not asked for. Any
+  answer or error takes them away; a later read (after a step, or Read again) keeps the map as drawn.
+
 ## Preview answers and lineage in the view (built, experimental, off by default)
 
 Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_STUDIO_VIEW` is on.
