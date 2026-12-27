@@ -181,11 +181,11 @@ def entity_of() -> dict[tuple, int | None]:
 
 # ------------------------------------------------------------------------------------------------ the fake Fabric
 class Workspace:
-    def __init__(self):
+    def __init__(self, products: bool = False):
         self._dir = tempfile.TemporaryDirectory(prefix="mlc_msys_")
         self.folder = Path(self._dir.name)
         self.connections: list[Connection] = []
-        self.data = demo.tables()
+        self.data = demo.tables(products=products)          # XDP1: the extended demo's cases and invoices
         for schema, tables in self.data.items():
             con = sqlite3.connect(self.file(schema))
             for name_, (cols, kinds, rows) in tables.items():
@@ -252,10 +252,11 @@ class _Response:
         return None
 
 
-def install(monkeypatch) -> Workspace:
-    """The tools over the fixture. Returns the Workspace (its `connections` keep every query that ran)."""
+def install(monkeypatch, products: bool = False) -> Workspace:
+    """The tools over the fixture. Returns the Workspace (its `connections` keep every query that ran). `products`
+    (XDP1): the extended demo, with Dataverse's cases and invoices and Salesforce's cases."""
     import requests
-    ws = Workspace()
+    ws = Workspace(products)
 
     def get(url, *a, **k):
         if str(url).rstrip("/").endswith(f"/workspaces/{WORKSPACE_ID}/items"):

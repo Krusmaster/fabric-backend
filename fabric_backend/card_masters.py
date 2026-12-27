@@ -80,10 +80,11 @@ def masters(environ=None) -> tuple[dict, ...]:
     """cross_match's masters: MASTERS as it is with the switch off; with it on, Business Central with its orders, then
     the cards' masters."""
     from .cross_match import MASTERS
+    from .cross_products import extend_masters          # XDP1: cases and invoices as facts, only with its own switch
     if not on(environ):
-        return MASTERS
+        return extend_masters(MASTERS, environ)
     bc = tuple({**m, "facts": BC_FACTS, "lines": BC_LINES} if m["system"] == "Business Central" else m for m in MASTERS)
-    return bc + card_masters()
+    return extend_masters(bc + card_masters(), environ)
 
 
 def documents(environ=None) -> tuple[dict, ...]:

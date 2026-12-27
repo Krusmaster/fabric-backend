@@ -3156,15 +3156,18 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
         args = {**{k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
                 "schemas_enabled": at.get("schemas_enabled")}
     shared = shared_customer_spec(p, _shared_gold_schema())                        # MLC2: the accepted links' Customer
-    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=shared, **args)
+    concepts = shared_concepts_spec(p, _shared_gold_schema())                     # XL1: Product and Supplier
+    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=_ontology_shared(shared, concepts), **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
-    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=shared, **args)   # NAMEFIX3
+    renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=_ontology_shared(shared, concepts), **args)   # NAMEFIX3
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"], shared), "dry_run": dry_run,
            **({"renamed_names": renamed} if renamed else {}),      # NAMEFIX3: only when two names would collide; not sent
            **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
+           **({"shared_concepts": [f"{c['concept'].capitalize()} across {_X_and([c['names'].get(x, x) for x in c['systems']])}, "
+                                   f"bound to {c['gold_schema']}.dim_{c['concept']}" for c in concepts]} if concepts else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
                     "delegated_scope": "Item.ReadWrite.All", "workspace_role": "Contributor", "parts": list(parts),
@@ -5158,6 +5161,11 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         for v in spec.get("layers") or []:
             if v.get("layer") == "source":
                 v["fewshots"] = list(v.get("fewshots") or []) + extra
+    xp_text = _cross_products_agent(p)                               # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+    if xp_text:
+        spec["instructions"] = spec["instructions"] + "\n\n" + xp_text
+        for v in spec.get("layers") or []:
+            v["instructions"] = v["instructions"] + "\n\n" + xp_text
     guard = _data_agent.guard(spec, p, counted)                       # AG2: every example read against the plan
     out = {"summary": p.summary(), "dry_run": dry_run, "agent": {k: spec[k] for k in ("name", "instructions", "datasource", "datasource_instructions",
                                                                                       "datasource_description", "tables_to_select", "fewshots",
@@ -5735,8 +5743,31 @@ def shared_customer_spec(p, gold_schema: str = "gold") -> dict | None:
     return _X.build_spec(acc, s, gold_schema, combined=combined)
 
 
+def shared_concepts_spec(p, gold_schema: str = "gold") -> list[dict] | None:
+    """XL1: the shared products and suppliers this build makes (concept_masters.build_specs) from the accepted matches
+    the Krusgraph item's build handed over (SHARED_CUSTOMER's concept_matches), with KRUSGRAPH_CONCEPT_MASTERS on and on
+    a plan over several schemas; None otherwise."""
+    from . import concept_masters as _CM
+    got = SHARED_CUSTOMER.get()
+    if not got or not got.get("concept_matches") or not _CM.on() or not _multi_schema.is_multi(p.schema.schema):
+        return None
+    from . import cross_match as _X
+    return _CM.build_specs(got["concept_matches"], _X.dotted(p.schema), gold_schema) or None
+
+
+def _ontology_shared(shared: dict | None, concepts: list[dict] | None) -> dict | None:
+    """XL1: what ontology_parts reads as `shared`: the shared customer's spec as it is, with the shared products' and
+    suppliers' specs under "concepts" when there are any."""
+    return {**(shared or {}), "concepts": concepts} if concepts else shared
+
+
 def _shared_gold_schema() -> str:
     return (SHARED_CUSTOMER.get() or {}).get("gold_schema") or "gold"
+
+
+def _X_and(words: list[str]) -> str:
+    from . import cross_match as _X
+    return _X.and_list(words)
 
 
 def _shared_said(sc: dict, kind: str) -> dict:
@@ -5757,8 +5788,52 @@ def _with_shared(spec: dict, p) -> dict:
     with the accepted document links' bridges too (gold.link_cells, after the shared customer)."""
     sc = shared_customer_spec(p, spec["gold_schema"])
     out = {**spec, "shared_customer": sc} if sc else spec
+    cs = shared_concepts_spec(p, spec["gold_schema"])                  # XL1: the shared product and supplier
+    out = {**out, "shared_concepts": cs} if cs else out
     dl = document_links_spec(p, spec["gold_schema"])
-    return {**out, "document_links": dl} if dl else out
+    out = {**out, "document_links": dl} if dl else out
+    xp = cross_products_spec(p, sc, dl, spec["gold_schema"])           # XDP1: only with KRUSGRAPH_CROSS_PRODUCTS
+    return {**out, "cross_products": xp} if xp else out
+
+
+def cross_products_spec(p, sc: dict | None, dl: dict | None, gold_schema: str = "gold") -> dict | None:
+    """XDP1: the two data products across systems (cross_products.build_spec) over the shared customer and the bridges
+    this build makes; None with KRUSGRAPH_CROSS_PRODUCTS off or without a shared customer."""
+    from . import cross_products as _xp
+    if not _xp.on() or not sc:
+        return None
+    from . import cross_match as _X
+    return _xp.build_spec(sc, dl, _X.dotted(p.schema), gold_schema)
+
+
+def _cross_products_agent(p) -> str:
+    """XDP1: the data agent's section on the two products (which measures must not be added, row link or same
+    customer and period); '' with the switch off or without a shared customer in this build."""
+    from . import cross_products as _xp
+    if not _xp.on():
+        return ""
+    gold_schema = _shared_gold_schema()
+    sc = shared_customer_spec(p, gold_schema)
+    dl = document_links_spec(p, gold_schema)
+    xp = cross_products_spec(p, sc, dl, gold_schema)
+    counts = {n: (m.get("counts") or {}) for n, m in zip((dl or {}).get("tables", []),
+                                                         _accepted_links_for(dl, (DOCUMENT_LINKS.get() or {}).get("links")))}
+    return _xp.agent_text(xp, counts)
+
+
+def _accepted_links_for(dl: dict | None, links) -> list[dict]:
+    """The accepted document links in the order of the bridges dl builds (their counts, as the person accepted them)."""
+    by_id = {m.get("id"): m for m in links or [] if isinstance(m, dict)}
+    return [by_id.get(i, {}) for i in (dl or {}).get("links", [])]
+
+
+def _cross_products_said(xp: dict) -> dict:
+    """XDP1: what the gold answer says about the two products (names and the rules, never a row value)."""
+    from . import cross_products as _xp
+    dl_links = (DOCUMENT_LINKS.get() or {}).get("links")
+    by_id = {m.get("id"): m for m in dl_links or [] if isinstance(m, dict)}
+    w = _xp.said(xp, {b["table"]: (by_id.get(b.get("id")) or {}).get("counts") or {} for b in xp.get("bridges", [])})
+    return {"builds": [f"{xp['gold_schema']}.{t}" for t in xp["tables"]], **w}
 
 
 def document_links_spec(p, gold_schema: str = "gold") -> dict | None:
@@ -5891,6 +5966,8 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
     if spec.get("document_links"):                                 # DL1: the bridges, names only
         out["document_links"] = {"builds": [f"{spec['gold_schema']}.{t}" for t in spec["document_links"]["tables"]],
                                  "model": spec["document_links"]["model"]["line"]}
+    if spec.get("cross_products"):                                 # XDP1: the two data products, names and rules only
+        out["data_products"] = _cross_products_said(spec["cross_products"])
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
@@ -7184,7 +7261,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     parts = _shared_parts(workspace, source, schema, shown, ctx)        # ON2: the shared ontology's path
                     if parts is None:
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
-                                                         shared=shared_customer_spec(p, _shared_gold_schema()),   # MLC2
+                                                         shared=_ontology_shared(shared_customer_spec(p, _shared_gold_schema()),   # MLC2
+                                                                                 shared_concepts_spec(p, _shared_gold_schema())),   # XL1
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
                                                                                  "item_kind", "schema", "sql_endpoint")},
                                                          schemas_enabled=info.get("schemas_enabled"))
