@@ -451,11 +451,12 @@ def _int(v, what):
         raise ExportError(f"{what}: {v!r} is not a number")
     try:
         f = float(v)
-    except (TypeError, ValueError):
-        raise ExportError(f"{what}: {v!r} is not a number") from None
-    if f != int(f):
+        whole = int(f)
+    except (TypeError, ValueError, OverflowError):
+        raise ExportError(f"{what}: {str(v)[:40]!r} is not a number") from None
+    if f != whole:
         raise ExportError(f"{what}: {v!r} is not a whole number")
-    return int(f)
+    return whole
 
 
 def _name(v, what):
@@ -560,6 +561,8 @@ def read(export, engine: str, schema: str | None = None) -> ExportModel:
     if extra:
         raise ExportError(f"{where}: entries the script does not write: {extra}; run the script unchanged")
     tables, columns, cons = (_rows(doc, k, engine, where) for k in ("tables", "columns", "constraints"))
+    if why := md.too_many(tables, columns):
+        raise ExportError(why)
     if not tables:
         raise ExportError(f"{where}: no tables: the signed-in role sees no table" + (" (it needs VIEW DEFINITION on the database)"
                           if engine == "sqlserver" else "") + ", or only_schema names none")
@@ -755,9 +758,9 @@ def _constraints(m: ExportModel, rows: list[dict]) -> None:
             ref = m.table(fk["ref_table"])
             if ref is None:
                 continue
-            want = sorted(c.lower() for c in fk["ref_columns"])
+            want = sorted(str(c).lower() for c in fk["ref_columns"])
             keys = ([ref.primary_key] if ref.primary_key else []) + ref.uniques
-            if not any(sorted(c.lower() for c in k) == want for k in keys):
+            if not any(sorted(str(c).lower() for c in k) == want for k in keys):
                 m.findings.append(
                     f"{t.name}.{fk['name'] or '+'.join(fk['columns'])} -> {ref.name}({', '.join(fk['ref_columns'])}): the export shows "
                     f"no enforced PRIMARY KEY or UNIQUE on {ref.name}({', '.join(fk['ref_columns'])}); {LABEL[m.source]} needs one "

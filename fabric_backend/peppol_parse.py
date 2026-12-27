@@ -29,7 +29,7 @@ external or internal entity is read). No network is opened.
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from xml.etree import ElementTree as ET
 
 VERSION = "PEPPOL1-1 (27 December 2026)"
@@ -74,6 +74,10 @@ INTEGER_COLUMNS = frozenset({"SIGN", "PRECEDING_INVOICE_COUNT", "PAYMENT_MEANS_C
 DECIMAL_COLUMNS = frozenset({"QUANTITY", "LINE_EXTENSION_AMOUNT", "TAX_EXCLUSIVE_AMOUNT", "TAX_AMOUNT",
                              "TAX_INCLUSIVE_AMOUNT", "PAYABLE_AMOUNT", "TAXABLE_AMOUNT", "VAT_RATE"})
 
+# A decimal as the XML schemas write one: an optional sign, ASCII digits and one point. No exponent, no NaN or Infinity,
+# no digit grouping, and at most 30 digits on each side (the columns are DECIMAL(38)). Anything else is no amount.
+_NUMBER = re.compile(r"[+-]?(?:[0-9]{1,30}(?:\.[0-9]{0,30})?|\.[0-9]{1,30})")
+
 try:                                    # the check digits are IDCHK1's and XL1's (fabric_backend/id_checks.py)
     from fabric_backend.id_checks import gln_valid as _gln, no_orgnr_valid as _no, se_orgnr_valid as _se
 except ImportError:                     # in the notebook draft the cell before this one carries their source
@@ -100,10 +104,7 @@ def _row(table: str, **values) -> dict:
 def _decimal(text):
     if text is None or not str(text).strip():
         return None
-    try:
-        return Decimal(str(text).strip())
-    except InvalidOperation:
-        return None
+    return Decimal(str(text).strip()) if _NUMBER.fullmatch(str(text).strip()) else None
 
 
 def endpoint_check(scheme, value) -> tuple[str, str | None]:
@@ -118,7 +119,7 @@ def endpoint_check(scheme, value) -> tuple[str, str | None]:
     if s not in SCHEMES:
         return "unknown_scheme", None
     column, n, _ = SCHEMES[s]
-    if not (len(v) == n and v.isdigit()):
+    if not (len(v) == n and v.isascii() and v.isdigit()):
         return "shape", None
     return ("passed", column) if _CHECK[s](v) else ("failed", None)
 

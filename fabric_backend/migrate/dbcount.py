@@ -117,8 +117,11 @@ def parts(m: dbx.ExportModel, p) -> list[Part]:
 
     tables = sorted((t for t in m.tables.values() if t.kind != "view" and t.columns), key=lambda t: (t.name.lower(), t.name))
     out, more, links = [], [], []
+    planned: dict = {}
+    for x in p.keys:
+        planned.setdefault(x.lower(), x)
     for t in tables:
-        plan_name = next((x for x in p.keys if x.lower() == t.name.lower()), None)
+        plan_name = planned.get(t.name.lower())
         cols, rule = p.keys[plan_name] if plan_name else ([], None)
         c = constraint(t.name, cols) if cols else None
         used = c is not None and not str(c.get("used", "")).startswith("no: ")
@@ -141,9 +144,10 @@ def parts(m: dbx.ExportModel, p) -> list[Part]:
         links.append(Part("", "link", s.name, list(r.source_cols), "FOREIGN KEY" if c else None, r.rule, c["state"] if c else None,
                           t.name, list(r.target_cols), bool(k and k.get("enforced") and "inheritance parent" not in t.flags),
                           estimate=None if None in sizes else max(sizes)))
+    may_be_null = {t.name: {c.name.lower() for c in t.columns if c.nullable is not False} for t in m.tables.values()}
     for x in out + more + links:                   # an enforced UNIQUE lets rows without a value in; a parent's key does not bind its children
         t = m.table(x.table)
-        filled = x.kind != "key" or not any(c.nullable is not False for c in t.columns if c.name.lower() in {k.lower() for k in x.columns})
+        filled = x.kind != "key" or may_be_null[t.name].isdisjoint(k.lower() for k in x.columns)
         x.sure = x.state == "enforced" and "inheritance parent" not in t.flags and (filled or x.declared == "PRIMARY KEY")
     links.sort(key=lambda x: (x.table.lower(), [c.lower() for c in x.columns], x.target.lower()))
     for letter, group in (("t", out), ("k", more), ("l", links)):
@@ -202,12 +206,23 @@ def _u16(s: str) -> int:
     return len(s.encode("utf-16-le"))
 
 
-def _shape(m: dbx.ExportModel, names: list[str]) -> str:
+def _layouts(m: dbx.ExportModel) -> dict[str, list[dict]]:
+    out: dict = {}
+    for r in m.layout:
+        out.setdefault(r["table_name"], []).append(r)
+    return out
+
+
+def _shape(m: dbx.ExportModel, names: list[str], layouts: dict[str, list[dict]], done: dict[str, str]) -> str:
     """1 when each table a part reads still has the export's columns, else 0: PostgreSQL compares a hash of the column
-    names in order, SQL Server the number of columns and the length of their names."""
+    names in order, SQL Server the number of columns and the length of their names. done: the check of each table already
+    written, kept because a table can be in many parts."""
     out = []
     for n in names:
-        cols = [str(r["column_name"]) for r in sorted((r for r in m.layout if r["table_name"] == n), key=lambda r: int(r.get("ordinal_position") or 0))]
+        if n in done:
+            out.append(done[n])
+            continue
+        cols = [str(r["column_name"]) for r in sorted(layouts.get(n, []), key=lambda r: int(r.get("ordinal_position") or 0))]
         if m.source == "sqlserver":
             obj = _lit("sqlserver", f"{_Q['sqlserver'](m.schema)}.{_Q['sqlserver'](n)}")
             out.append(f"(SELECT CASE WHEN COUNT(*) = {len(cols)} AND SUM(DATALENGTH(c.name)) = {sum(map(_u16, cols))} THEN 1 ELSE 0 END "
@@ -218,6 +233,7 @@ def _shape(m: dbx.ExportModel, names: list[str]) -> str:
             out.append(f"(SELECT CASE WHEN left(encode(sha256(convert_to(string_agg(attname, chr(31) ORDER BY attnum), 'UTF8')), 'hex'), 16) = "
                        f"'{want}' THEN 1 ELSE 0 END FROM pg_catalog.pg_attribute WHERE attrelid = to_regclass({obj}) AND attnum > 0 "
                        "AND NOT attisdropped)")
+        done[n] = out[-1]
     return " * ".join(out)
 
 
@@ -266,7 +282,7 @@ def _header_sql(m: dbx.ExportModel, tag: str) -> str:
             ("rls", "(SELECT COUNT(*) FROM rels WHERE relrowsecurity)")]))
 
 
-def _part_sql(m: dbx.ExportModel, tag: str, x: Part) -> str:
+def _part_sql(m: dbx.ExportModel, tag: str, x: Part, layouts: dict[str, list[dict]], done: dict[str, str]) -> str:
     e, q = m.source, _Q[m.source]
     tab = lambda n: f"{q(m.schema)}.{q(n)}"
     count = "COUNT_BIG(*)" if e == "sqlserver" else "COUNT(*)"
@@ -291,7 +307,7 @@ def _part_sql(m: dbx.ExportModel, tag: str, x: Part) -> str:
                  f"    ON {' AND '.join(f's.{q(c)} = p.{k}' for c, k in zip(x.columns, keys))}\n"
                  f" WHERE {' AND '.join(f's.{q(c)} IS NOT NULL' for c in x.columns)}")
         metrics = [("filled", "c.n"), ("orphans", "c.o")]
-    head = _head(e, tag, x.id, [("db", _db(m)), ("at", _at(e)), ("shape", _shape(m, x.tables))] + metrics)
+    head = _head(e, tag, x.id, [("db", _db(m)), ("at", _at(e)), ("shape", _shape(m, x.tables, layouts, done))] + metrics)
     return f"SELECT {head}\nFROM (\n{inner}\n) c" + ("\nOPTION (MAXDOP 1)" if e == "sqlserver" else "")
 
 
@@ -358,6 +374,7 @@ def script(m: dbx.ExportModel, p, *, skip=(), max_rows: int | None = LARGE, skip
     if skip - names:
         raise CountError(f"tables to skip that the export does not have: {', '.join(sorted(skip - names))}")
     inside, apart, out = [], [], []
+    layouts, done = _layouts(m), {}
     for x in ps:
         why = x.left_out
         if why is None and skip & {t.lower() for t in x.tables}:
@@ -369,7 +386,7 @@ def script(m: dbx.ExportModel, p, *, skip=(), max_rows: int | None = LARGE, skip
         if why is not None:
             out.append({**e, "why": why})
             continue
-        sql = f"-- part {x.id}: {e['counts']} of {x.name}\n--   {e['cost']}\n" + _wrap(m.source, tag, x.id, _part_sql(m, tag, x))
+        sql = f"-- part {x.id}: {e['counts']} of {x.name}\n--   {e['cost']}\n" + _wrap(m.source, tag, x.id, _part_sql(m, tag, x, layouts, done))
         if max_rows is not None and x.estimate is not None and x.estimate > max_rows:
             apart.append({**e, "sql": sql})
         else:
@@ -547,6 +564,8 @@ def status(m: dbx.ExportModel, p, result=None) -> dict:
             return "not counted: the columns of " + " or ".join(x.tables) + " have changed since the export; export again", {}
         return None, v
 
+    types_of: dict = {}
+
     def entry(x: Part) -> dict:
         e = {"part": x.id, **({"table": x.table, "columns": x.columns} if x.kind == "key" else
                               {"source": x.table, "source_cols": x.columns, "target": x.target, "target_cols": x.target_columns}),
@@ -581,7 +600,9 @@ def status(m: dbx.ExportModel, p, result=None) -> dict:
                 e.update(status="holds", says=f"counted and holds: all {_rows(v['filled'])} with a value find a row in {x.target}")
         if when:
             e["counted_at"] = when
-        types = {c.name.lower(): dbx._base(c.data_type) for c in m.table(x.table).columns}
+        if x.table not in types_of:
+            types_of[x.table] = {c.name.lower(): dbx._base(c.data_type) for c in m.table(x.table).columns}
+        types = types_of[x.table]
         if m.source == "sqlserver" and e["status"] == "holds" and any(types.get(c.lower()) in _TEXT for c in x.columns):
             e["after_landing"] = COLLATION["says"]
         return e

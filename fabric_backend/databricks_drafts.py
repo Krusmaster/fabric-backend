@@ -350,7 +350,13 @@ def pipeline(plan: Plan, catalog: str, silver_schema: str = "silver", gold_schem
 # ------------------------------------------------------------------ metric views ----------------------------------
 
 def _yaml_str(text: str) -> str:
-    return json.dumps(str(text), ensure_ascii=False)              # a JSON string is a valid YAML double-quoted scalar
+    # A JSON string is a valid YAML double-quoted scalar; `$$` in a name is written `$\x24`, the same text to a YAML reader,
+    # so that it cannot end the dollar-quoted text the YAML stands in.
+    return json.dumps(str(text), ensure_ascii=False).replace("$$", "$\\x24")
+
+
+def _yaml_comment(text: str) -> str:
+    return _one_line(text).replace("$$", "$ $")
 
 
 _PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -408,8 +414,8 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
                 join_lines += ["    rely:", "      at_most_one_match: true"]
             else:
                 not_relied.append({"join": r.target, "why": why})
-            join_lines += [_one_line(f"    # {r.rule}: {fact}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} ({_rule_text(r.rule)})"),
-                           _one_line(f"    # rely.at_most_one_match because validate_plan: {why}" if rely else
+            join_lines += [_yaml_comment(f"    # {r.rule}: {fact}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)} ({_rule_text(r.rule)})"),
+                           _yaml_comment(f"    # rely.at_most_one_match because validate_plan: {why}" if rely else
                                      f"    # no rely.at_most_one_match: {why}; Databricks does not check it when the view is queried")]
         key = {c.lower() for c in plan.keys.get(fact, ([], ""))[0]}
         for c in t.column_names:

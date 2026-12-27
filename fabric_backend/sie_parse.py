@@ -53,6 +53,9 @@ from decimal import Decimal
 
 VERSION = "SIE1-1 (27 December 2026)"
 MAX_BYTES = 200_000_000
+MAX_LINES = 5_000_000
+MAX_LISTED = 10_000              # unknown records, lines off the format and notes listed per file; the rest are counted
+MAX_YEARS = 100                  # #RAR lines in one file
 ENCODING = "cp437"
 
 TABLES = {
@@ -107,11 +110,12 @@ KNOWN = frozenset({"#FLAGGA", "#FORMAT", "#SIETYP", "#PROGRAM", "#GEN", "#FTYP",
                    "#RAR", "#KPTYP", "#VALUTA", "#KONTO", "#KTYP", "#ENHET", "#SRU", "#DIM", "#UNDERDIM", "#OBJEKT",
                    "#IB", "#UB", "#RES", "#OIB", "#OUB", "#PSALDO", "#VER", "#KSUMMA", *TRANSACTION_LABELS, *NOT_READ})
 
-_AMOUNT = re.compile(r"-?\d+(\.\d{1,2})?")
-_QUANTITY = re.compile(r"-?\d+(\.\d+)?")
-_INT = re.compile(r"-?\d+")
-_DIGITS = re.compile(r"\d+")
-_ORGNR_FORM = re.compile(r"\d{6}-\d{4}")
+# ASCII digits, and as many as the columns hold: DECIMAL(38, 6) for an amount or a quantity, a 32-bit integer for a number.
+_AMOUNT = re.compile(r"-?[0-9]{1,30}(\.[0-9]{1,2})?")
+_QUANTITY = re.compile(r"-?[0-9]{1,30}(\.[0-9]{1,30})?")
+_INT = re.compile(r"-?[0-9]{1,9}")
+_DIGITS = re.compile(r"[0-9]+")
+_ORGNR_FORM = re.compile(r"[0-9]{6}-[0-9]{4}")
 _UTF8_BOM = b"\xef\xbb\xbf"
 
 
@@ -121,6 +125,23 @@ class Refused(ValueError):
 
 class _Bad(ValueError):
     """One line does not follow the format; the parse lists it and goes on."""
+
+
+class _Listed(list):
+    """A list that keeps the first MAX_LISTED entries and counts the rest; all() ends with one entry that says how many."""
+
+    def __init__(self, more):
+        super().__init__()
+        self._more, self._left = more, 0
+
+    def append(self, entry) -> None:
+        if len(self) < MAX_LISTED:
+            super().append(entry)
+        else:
+            self._left += 1
+
+    def all(self) -> list:
+        return list(self) + ([self._more(self._left)] if self._left else [])
 
 
 # ------------------------------------------------------------------ fields ------------------------------------------
@@ -196,6 +217,11 @@ def _text(toks: list, i: int) -> str | None:
     return t
 
 
+def _q(v: str) -> str:
+    """A value of the file as a message quotes it: its first 40 characters."""
+    return repr(v) if len(v) <= 40 else repr(v[:40]) + "..."
+
+
 def _need(toks: list, i: int, what: str) -> str:
     t = _text(toks, i)
     if t is None or t == "":
@@ -205,13 +231,14 @@ def _need(toks: list, i: int, what: str) -> str:
 
 def _int(v: str, what: str) -> int:
     if not _INT.fullmatch(v):
-        raise _Bad(f"{what} {v!r} is not a whole number")
+        raise _Bad(f"{what} {_q(v)} is not a whole number of at most nine digits")
     return int(v)
 
 
 def _amount(v: str, what: str = "the amount") -> Decimal:
     if not _AMOUNT.fullmatch(v):
-        raise _Bad(f"{what} {v!r} is not an amount as 4B 5.9 writes one (a point, at most two decimals, no plus sign)")
+        raise _Bad(f"{what} {_q(v)} is not an amount as 4B 5.9 writes one (a point, at most two decimals, no plus sign, at most 30 "
+                   "digits before the point)")
     return Decimal(v)
 
 
@@ -220,7 +247,7 @@ def _quantity(toks: list, i: int) -> Decimal | None:
     if v is None or v == "":
         return None
     if not _QUANTITY.fullmatch(v):
-        raise _Bad(f"the quantity {v!r} is not a number")
+        raise _Bad(f"the quantity {_q(v)} is not a number")
     return Decimal(v)
 
 
@@ -229,17 +256,17 @@ def _date(v: str | None, what: str, optional: bool = False) -> str | None:
         if optional:
             return None
         raise _Bad(f"{what} is missing")
-    if not (len(v) == 8 and v.isdigit()):
-        raise _Bad(f"{what} {v!r} is not a date YYYYMMDD")
+    if not (len(v) == 8 and v.isascii() and v.isdigit()):
+        raise _Bad(f"{what} {_q(v)} is not a date YYYYMMDD")
     try:
         return _dt.date(int(v[:4]), int(v[4:6]), int(v[6:])).isoformat()
     except ValueError:
-        raise _Bad(f"{what} {v!r} is not a date in the calendar") from None
+        raise _Bad(f"{what} {_q(v)} is not a date in the calendar") from None
 
 
 def _account(v: str) -> str:
     if not _DIGITS.fullmatch(v):
-        raise _Bad(f"the account number {v!r} is not numeric (4B #KONTO)")
+        raise _Bad(f"the account number {_q(v)} is not numeric (4B #KONTO)")
     return v
 
 
@@ -275,13 +302,17 @@ def parse(data: bytes, file_name: str = "") -> dict:
     """The tables of one SIE file, what was not recognised and what did not follow the format (each with its line)."""
     if len(data) > MAX_BYTES:
         raise Refused(f"the file is larger than {MAX_BYTES} bytes")
-    notes: list[dict] = []
+    if data.count(b"\n") > MAX_LINES:
+        raise Refused(f"the file has more than {MAX_LINES} lines")
+    notes: list[dict] = _Listed(lambda n: {"line": None, "what": f"{n} more notes, counted and not listed"})
     text = _decode(data, notes)
     t = {name: [] for name in TABLES}
     company: dict = {c: None for c in TABLES["SIE_COMPANY"]}
     company.update({"FILE_NAME": file_name, "CURRENCY": "SEK", "CURRENCY_STATED": False})
-    unknown: list[dict] = []
-    problems: list[dict] = []
+    unknown: list[dict] = _Listed(lambda n: {"line": None, "label": "(more)", "inside_voucher": False,
+                                             "text": f"{n} more unknown records, counted and not listed"})
+    problems: list[dict] = _Listed(lambda n: {"line": None, "record": None, "text": "",
+                                              "what": f"{n} more lines that do not follow the format, counted and not listed"})
     not_read: dict[str, int] = {}
     records: dict[str, int] = {}
     accounts: dict[str, dict] = {}
@@ -332,7 +363,7 @@ def parse(data: bytes, file_name: str = "") -> dict:
         try:
             toks = tokens(s)
         except _Bad as e:
-            bad(lineno, s.split()[0] if s.split() else None, str(e), line)
+            bad(lineno, s.split()[0][:80] if s.split() else None, str(e), line)
             if state == "wait_open":
                 close_voucher()
                 state = "out"
@@ -348,9 +379,10 @@ def parse(data: bytes, file_name: str = "") -> dict:
             state = "out"
         if ksum["started"] and not ksum["ended"] and label != "#KSUMMA":
             ksum["crc"] = zlib.crc32("".join(_flat(toks)).encode(ENCODING, "replace"), ksum["crc"])
-        records[label] = records.get(label, 0) + 1
+        counted = label if label in KNOWN or label in records or len(records) < MAX_LISTED else "(other)"
+        records[counted] = records.get(counted, 0) + 1
         if label not in KNOWN:
-            unknown.append({"line": lineno, "label": label, "text": line[:200],
+            unknown.append({"line": lineno, "label": label[:80], "text": line[:200],
                             "inside_voucher": state == "in"})
             continue
         if first and label != "#FLAGGA":
@@ -406,13 +438,13 @@ def parse(data: bytes, file_name: str = "") -> dict:
     if company["ORGNR"]:
         company["COMPANY_ID"] = company["ORGNR"] + (f"/{company['ORGNR_ACQ_NO']}" if company["ORGNR_ACQ_NO"] else "")
         if not _ORGNR_FORM.fullmatch(company["ORGNR"]):
-            notes.append({"line": None, "what": f"#ORGNR {company['ORGNR']!r} is not six digits, a hyphen and four "
+            notes.append({"line": None, "what": f"#ORGNR is not six digits, a hyphen and four "
                                                 "digits (4B #ORGNR: a hyphen after the sixth digit)"})
     else:
         company["COMPANY_ID"] = f"FILE:{file_name}"
         notes.append({"line": None, "what": "no #ORGNR: the company is keyed by its file name and cannot be matched "
                                             "to another system by organisation number"})
-    years = [(y["YEAR_NO"], y["START_DATE"], y["END_DATE"]) for y in t["SIE_YEAR"]]
+    years = sorted(((y["YEAR_NO"], y["START_DATE"], y["END_DATE"]) for y in t["SIE_YEAR"]), key=lambda y: -y[0])
     for name, rows in t.items():
         if name == "SIE_COMPANY":
             continue
@@ -442,13 +474,14 @@ def parse(data: bytes, file_name: str = "") -> dict:
                         "computed": str(computed), "file": ksum["file_value"],
                         "what": "CRC-32 over labels and fields as 4B 10.14 reads; not tried on a file with a known "
                                 "control total"}
-    return {"file": file_name, "sie_parse_version": VERSION, "tables": t, "unknown": unknown, "problems": problems,
-            "notes": notes, "not_read": dict(sorted(not_read.items())), "records": dict(sorted(records.items())),
+    return {"file": file_name, "sie_parse_version": VERSION, "tables": t, "unknown": unknown.all(), "problems": problems.all(),
+            "notes": notes.all(), "not_read": dict(sorted(not_read.items())), "records": dict(sorted(records.items())),
             "checksum": checksum}
 
 
 def _year_of(day: str | None, years: list) -> int | None:
-    for no, start, end in sorted(years, key=lambda y: -y[0]):
+    """The year whose dates hold `day`; `years` with the highest year number first."""
+    for no, start, end in years:
         if day and start and end and start <= day <= end:
             return no
     return None
@@ -459,12 +492,12 @@ def _head(label, toks, lineno, company, t, accounts, dims, used_dims) -> None:
     if label == "#FLAGGA":
         v = _need(toks, 1, "the flag")
         if v not in ("0", "1"):
-            raise _Bad(f"the flag {v!r} is neither 0 nor 1")
+            raise _Bad(f"the flag {_q(v)} is neither 0 nor 1")
         company["FLAG"] = v
     elif label == "#FORMAT":
         company["FORMAT"] = _need(toks, 1, "the character set")
         if company["FORMAT"] != "PC8":
-            raise _Bad(f"#FORMAT {company['FORMAT']!r}: 4B permits only PC8 (codepage 437); the file is read as "
+            raise _Bad(f"#FORMAT {_q(company['FORMAT'])}: 4B permits only PC8 (codepage 437); the file is read as "
                        "codepage 437")
     elif label == "#SIETYP":
         company["SIE_TYPE"] = _int(_need(toks, 1, "the file type"), "the file type")
@@ -491,6 +524,8 @@ def _head(label, toks, lineno, company, t, accounts, dims, used_dims) -> None:
         company["CURRENCY"] = _need(toks, 1, "the currency code")
         company["CURRENCY_STATED"] = True
     elif label == "#RAR":
+        if len(t["SIE_YEAR"]) >= MAX_YEARS:
+            raise _Bad(f"more than {MAX_YEARS} #RAR lines in one file")
         no = _int(_need(toks, 1, "the year number"), "the year number")
         start, end = _date(_text(toks, 2), "the start date"), _date(_text(toks, 3), "the end date")
         if end < start:
@@ -508,7 +543,7 @@ def _head(label, toks, lineno, company, t, accounts, dims, used_dims) -> None:
             raise _Bad(f"{label} for account {acc}, which no #KONTO before it declares")
         v = _need(toks, 2, "the account type" if label == "#KTYP" else "the unit")
         if label == "#KTYP" and v not in ACCOUNT_TYPES:
-            raise _Bad(f"the account type {v!r} is not T, S, K or I")
+            raise _Bad(f"the account type {_q(v)} is not T, S, K or I")
         accounts[acc]["ACCOUNT_TYPE" if label == "#KTYP" else "UNIT"] = v
     elif label == "#SRU":
         acc = _account(_need(toks, 1, "the account number"))
@@ -540,8 +575,8 @@ def _head(label, toks, lineno, company, t, accounts, dims, used_dims) -> None:
         period = ""
         if label == "#PSALDO":
             period = _need(toks, 2, "the period")
-            if not (len(period) == 6 and period.isdigit() and 1 <= int(period[4:]) <= 12):
-                raise _Bad(f"the period {period!r} is not YYYYMM")
+            if not (len(period) == 6 and period.isascii() and period.isdigit() and 1 <= int(period[4:]) <= 12):
+                raise _Bad(f"the period {_q(period)} is not YYYYMM")
             k = 3
         acc = _account(_need(toks, k, "the account number"))
         if k + 1 >= len(toks):
@@ -695,10 +730,12 @@ def checks(tables: dict) -> dict:
         kinds_of.setdefault((c, a), set()).update(v)
     ktype = {(a["COMPANY_ID"], a["ACCOUNT_NO"]): a["ACCOUNT_TYPE"] for a in tables.get("SIE_ACCOUNT", [])}
     years_with = {(r["COMPANY_ID"], r["YEAR_NO"]) for r in tables.get("SIE_VOUCHER", []) if r["YEAR_NO"] is not None}
+    accounts_of: dict[tuple, set] = {}
+    for cc, yy, a in [*move, *bal]:
+        accounts_of.setdefault((cc, yy), set()).add(a)
     checked, agree, differ, unclassified = 0, 0, [], []
     for c, y in sorted(years_with, key=lambda x: (str(x[0]), x[1])):
-        accs = sorted({a for (cc, yy, a) in list(move) + list(bal) if cc == c and yy == y})
-        for a in accs:
+        for a in sorted(accounts_of.get((c, y), ())):
             b = bal.get((c, y, a), {})
             m = move.get((c, y, a), Decimal(0))
             sheet = _balance_sheet(a, kinds_of.get((c, a), set()), ktype.get((c, a)))

@@ -192,8 +192,8 @@ def reference_sql(s, d=None) -> str | None:
 
             def col(name, cols=cols):
                 return text(d.quote(cols[name.lower()])) if name.lower() in cols else "NULL"
-            parts.append(d.select(f"'Fortnox' AS system, '{part}' AS schema_name, '{direction}' AS direction, "
-                                  f"'{t.name}' AS table_name, {col(doc)} AS document, {col(number)} AS invoice_number, "
+            parts.append(d.select(f"'Fortnox' AS system, {d.literal(part)} AS schema_name, '{direction}' AS direction, "
+                                  f"{d.literal(t.name)} AS table_name, {col(doc)} AS document, {col(number)} AS invoice_number, "
                                   f"{col(ocr)} AS ocr, {col(total)} AS total", f" FROM {d.table(s.schema, t.name)}"))
     return "\nUNION ALL\n".join(parts) if parts else None
 

@@ -78,11 +78,12 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         semantic.relabel(p_src, fd_src)
     sp = compare.spec(p_src, m)
     src_names, fab_names = {}, {}
+    find = plan.finder(p.schema)
     for t in m.tables.values():
         src_names[t.name.lower()] = t.name
         for c in t.columns:
             src_names[f"{t.name.lower()}.{c.name.lower()}"] = c.name
-        ft = plan._find(p.schema, t.name) if t.kind != "view" else None
+        ft = find(t.name) if t.kind != "view" else None
         if ft is not None:
             fab_names[t.name.lower()] = ft.name
             by_norm = {metadata.norm(c): c for c in ft.column_names}

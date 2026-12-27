@@ -32,6 +32,7 @@ call; an export over MAX_EXPORT_BYTES or a before-result over MAX_BEFORE_BYTES i
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
 
@@ -88,7 +89,7 @@ def check_export(export) -> dict:
             raise _bad(f"export: over {MAX_EXPORT_BYTES} bytes; export one schema, or fewer columns per file")
         try:
             export = json.loads(export)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}") from None
     if not isinstance(export, dict) or not export:
         raise _bad("export: give {file name: CSV text}, for example {\"tables.csv\": \"...\", \"columns.csv\": \"...\"}; "
@@ -115,7 +116,7 @@ def check_before(before) -> dict:
         raise _bad("before: CSV text with the columns metric,value")
     try:
         out = _cmp.parse_results(before)
-    except (KeyError, ValueError, TypeError, AttributeError):
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError, csv.Error):
         raise _bad("before: not read; it needs the columns metric and value, one row per count") from None
     if not out:
         raise _bad("before: no rows; it needs the columns metric and value, one row per count")
@@ -128,7 +129,10 @@ def _semantic(export) -> tuple[object, dict]:
     from .migrate import semantic
     if not semantic.on():
         return export, {}
-    rest, files = semantic.split(export)
+    try:
+        rest, files = semantic.split(export)
+    except RecursionError:
+        raise _bad("export: a semantic-layer file whose lists are nested too deeply") from None
     return rest, ({"semantic_files": files} if files else {})
 
 
@@ -198,7 +202,9 @@ def _plan(export: dict, source_system: str, source_schema, **kw) -> dict:
     from . import migrate
     try:
         return migrate.plan_migration(export, source_system, source_schema or None, **kw)
-    except (ValueError, KeyError, TypeError) as e:
+    except RecursionError:
+        raise _bad("export: its lists or objects are nested too deeply; give each file as CSV text or a flat list of rows") from None
+    except (ValueError, KeyError, TypeError, csv.Error) as e:
         if type(e).__name__ == "PlanInputError":
             raise
         raise _bad(f"export: {e}") from None
@@ -225,7 +231,7 @@ def check_report(report) -> dict:
     if isinstance(report, str):
         try:
             report = json.loads(report) if report.strip() else {}
-        except ValueError:
+        except (ValueError, RecursionError):
             raise _bad("report: give an object, {} or {\"date\": \"YYYY-MM-DD\", \"decisions\": [...], \"compare\": {...}, \"build\": {...}}") from None
     if report is True:
         report = {}

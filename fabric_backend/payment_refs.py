@@ -623,7 +623,7 @@ def invoice_sql(source: str, d=None, schema: str = "silver", currency: str | Non
                 f"FROM {d.table(schema, 'peppol_invoice')} WHERE {q('DOCUMENT_KIND')} = 'invoice'")
     if source == "fortnox":
         c = FORTNOX_INVOICES
-        cur = f"'{currency}'" if currency else q(c["currency"])
+        cur = d.literal(currency) if currency else q(c["currency"])
         return (f"SELECT 'Fortnox' AS INVOICE_SYSTEM, {_txt(q(c['key']), d)} AS INVOICE_KEY, "
                 f"{_txt(q(c['number']), d)} AS INVOICE_NUMBER, {q(c['reference'])} AS PAYMENT_REFERENCE, "
                 f"{q(c['amount'])} AS AMOUNT, {cur} AS CURRENCY\nFROM {d.table(schema, c['table'])}")

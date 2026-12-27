@@ -391,6 +391,11 @@ class _Rows:
     def load(self, *a):
         return self
 
+    def where(self, condition):
+        """binaryFile's length column, as the notebook filters it: "length > n" or "length <= n"."""
+        _, op, n = condition.split()
+        return _Rows([r for r in self.rows if (len(r["content"]) > int(n)) == (op == ">")])
+
     def select(self, *a):
         return self
 

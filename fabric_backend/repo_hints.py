@@ -341,6 +341,9 @@ def _key_split(content: str, line: int):
     return None
 
 
+MAX_JOINED = 2_000_000                 # characters read again in one file for values that go on over several lines
+
+
 class _Yaml:
     """The restricted reader. load(text) -> data whose maps and lists carry the line of every entry."""
 
@@ -364,6 +367,7 @@ class _Yaml:
                 raise YamlRefused(n, "a tab in the indentation")
             self.lines.append([n, len(lead), stripped])
         self.i = 0
+        self.left = MAX_JOINED               # characters this file may still have read again, value by value
 
     def load(self):
         if not self.lines:
@@ -402,8 +406,19 @@ class _Yaml:
                     return _Flow(text, n).parse() if text[:1] in "[{" else _scalar(text, n)
                 except YamlRefused:
                     if self.i < len(self.lines) and self.lines[self.i][1] > ind and len(text) < 100_000:
-                        text += " " + self.lines[self.i][2]
-                        self.i += 1
+                        # a line without the sign that can end the value cannot make it whole: joined, not tried
+                        ends = "]}" if text[:1] in "[{" else text[:1]
+                        more, size = [], len(text)
+                        while self.i < len(self.lines) and self.lines[self.i][1] > ind and size < 100_000:
+                            more.append(self.lines[self.i][2])
+                            size += len(more[-1]) + 1
+                            self.i += 1
+                            if any(c in more[-1] for c in ends):
+                                break
+                        text += " " + " ".join(more)
+                        self.left -= len(text)
+                        if self.left < 0:
+                            raise YamlRefused(n, "too many values over several lines")
                         continue
                     raise
         v = _scalar(rest, n)

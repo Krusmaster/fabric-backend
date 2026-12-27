@@ -283,7 +283,8 @@ COMMIT;
 One JSON object, `krusgraph-db-export` version 1. The reader refuses a file with any entry or field that is not listed
 here (so a file with row values added by hand is refused, not read), a file over 2 MiB (the migration tools' limit,
 `migration_tools.MAX_EXPORT_BYTES`; export one schema with the script's `only_schema`), and a file whose `engine` is not
-the source asked for. Each refusal names the reason. Round B2's CSV export for SQL Server
+the source asked for. It also refuses more than 3,000 tables and views, or more than 5,000 columns of one table. Each
+refusal names the reason. Round B2's CSV export for SQL Server
 (`connect_export.EXPORT_SQL`, INFORMATION_SCHEMA only) is read too, without unique indexes, constraint status or row
 estimates.
 
