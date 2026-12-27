@@ -939,6 +939,12 @@ by default; off, every answer, the tool listing, the metadata and the routes are
   the signup in single-tenant mode; and, self-hosted, Marketplace, the trial, the signup, e-mail, the paid-plan check,
   invoiced organisations, `KRUSGRAPH_TENANT_ACCESS=table`, the founder's webhook, the demo capacity, `/app`'s tenant
   list, or client registration without `KRUSGRAPH_REGISTRATION_CLIENT_DOMAINS`.
+- The sign-in must be complete (round SELFHOST5): in single-tenant or self-hosted mode the server also refuses to start
+  while `MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID` or the client secret (`ENTRA_CLIENT_SECRET` or
+  `ENTRA_CLIENT_SECRET_KEYVAULT_URI`) is missing or blank, and names the missing ones, never a value. In these modes it
+  therefore never answers with the service principal in `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID` and
+  `FABRIC_CLIENT_SECRET`. No setting turns this off. A server with both modes off, and `fabric-backend-server --stdio`,
+  start as before.
 
 The deployment script takes two keys in `deploy/krusgraph.json`: `"tenant_mode": "single"` (sets the first two settings
 from `tenant_id`, and `--check` then expects an app for one organisation) and `"self_hosted": true`.

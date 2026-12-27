@@ -234,7 +234,7 @@ class Auth:
         self._cache: dict[str, tuple[str, float]] = {}
         from .entra import EntraConfig
         from . import self_host as _self_host            # SELFHOST1: single-tenant mode narrows the allowed tenants
-        self.entra = _self_host.entra_config(EntraConfig.from_env())
+        self.entra = _self_host.entra_config(_self_host.read_sign_in(EntraConfig.from_env))   # SELFHOST5: names what is missing
         self._validator = self._obo = None
 
     @property

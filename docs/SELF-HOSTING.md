@@ -87,8 +87,9 @@ deletes an item. `KRUSGRAPH_READ_ONLY=1` registers no tool that creates or chang
 These steps use only what is in the code on `main` today. They follow what the maintainer's own deployment does
 (`deploy/azure_containerapp.py`, [OPERATIONS.md](OPERATIONS.md)), written out as plain `az` commands, because the deploy
 script in `deploy/` is written for the maintainer's own tenant and checks for it (section 4). **The commands below have
-not been run in a tenant other than the maintainer's.** Lines marked *coming with SELFHOST1 (not merged yet)* need
-switches that a separate change is adding; until it is merged they do not exist.
+not been run in a tenant other than the maintainer's.** The self-hosting switches (`KRUSGRAPH_TENANT_MODE`,
+`KRUSGRAPH_TENANT_ID`, `KRUSGRAPH_SELF_HOSTED`; [OPERATIONS.md](OPERATIONS.md) section 10) are on `main` since 27 December
+2026 and not in the tag `v0.8.0`: an image built from that tag ignores them. They have not been tried live.
 
 Variables used below (choose your own):
 
@@ -130,13 +131,13 @@ pinned to exact versions in `deploy/constraints.txt`. There is no published or s
 Create one app registration in your tenant for the server. What the code expects today (`fabric_backend/entra.py`,
 `deploy/azure_containerapp.py` `check_entra`):
 
-1. **Supported account types: "Accounts in any organizational directory" (multitenant).** Today the server names
+1. **Supported account types: "Accounts in any organizational directory" (multitenant).** Unless told otherwise the server names
    `https://login.microsoftonline.com/organizations/v2.0` as its authorization server (and `/oauth` signs in through
    `/organizations` too). Entra refuses that address for a single-tenant app (error AADSTS50194); this is Entra's
    documented behaviour, not tried with Krusgraph. To keep it to your own organisation, set `ENTRA_ALLOWED_TENANTS` to your
    tenant id (step 3.3): the server then refuses a token from any other tenant, even one whose administrator
-   consented to the app. *A single-tenant app (sign-in through your tenant's own address) is coming with SELFHOST1
-   (not merged yet).*
+   consented to the app. For a single-tenant app, set `KRUSGRAPH_TENANT_MODE=single` and `KRUSGRAPH_TENANT_ID=$TENANT`:
+   the sign-in then goes through your tenant's own address (not tried live).
 2. **Access token version 2** (`api.requestedAccessTokenVersion = 2` in the manifest).
 3. **Expose an API**: Application ID URI `https://$DOMAIN/mcp` (it must equal `MCP_PUBLIC_URL`, without a trailing
    slash), and a delegated scope `user_impersonation`, enabled. Entra accepts an `https` Application ID URI only under
@@ -176,10 +177,17 @@ back to the service principal in `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID` and `FAB
 that carries no token (the `docker run` line in the README): there is then no per-user sign-in, and anyone who can reach
 `/mcp` acts as that principal. That mode is for a local test only.
 
+The start check stops this for a self-hosted server: with `KRUSGRAPH_SELF_HOSTED=1` or `KRUSGRAPH_TENANT_MODE=single`
+(with `KRUSGRAPH_TENANT_ID`), the server refuses to start while `MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID` or the client secret
+(`ENTRA_CLIENT_SECRET` or `ENTRA_CLIENT_SECRET_KEYVAULT_URI`) is missing or blank, and the error names the missing
+settings, never a value. No setting turns the check off. It checks that the settings are there, not that Entra accepts
+them: a wrong client id or secret shows at the first sign-in. With neither mode set, `ENTRA_REQUIRED=1` is what makes
+the server refuse, so keep it. `fabric-backend-server --stdio`, for one person on their own computer, is not checked.
+
 Leave off what belongs to the hosted service; all of these are off unless set: `KRUSGRAPH_MARKETPLACE`,
 `KRUSGRAPH_TRIAL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_MAIL`, `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL`.
-*A self-hosted mode that refuses to start while any of them is on, and that serves only `/mcp`, `/healthz` and the
-editor, is coming with SELFHOST1 (not merged yet).*
+With `KRUSGRAPH_SELF_HOSTED=1` the server refuses to start while any of them is on, and serves only the MCP endpoints, the
+health checks, the sign-in metadata and the editor (not tried live).
 
 ### 3.4 Run it in Azure Container Apps (or another container host)
 
@@ -268,7 +276,7 @@ Not built, or not written down, for running Krusgraph in your own tenant (from t
 | --- | --- |
 | **A published, signed image** per version, with provenance and an SBOM attached to it | you build from source (3.1); CycloneDX SBOMs are made per push and per tag in CI and kept as workflow artifacts ([OPERATIONS.md](OPERATIONS.md) section 7); the image is not signed |
 | **An infrastructure template (Bicep)**: environment with a virtual network and internal ingress, the app, the identity, Key Vault, an existing Log Analytics workspace, optional private endpoints | `deploy/` is Python calling `az`, written for the maintainer's tenant: it checks that the selected directory is the one in its configuration, that the app is multitenant, and sets up the maintainer's website and domain |
-| **Single-tenant sign-in** and a **self-hosted mode** that serves only `/mcp`, `/healthz` and the editor | *coming with SELFHOST1 (not merged yet)*; today the server also serves the public website, whose pages (`/privacy` among them) describe the hosted service and its operator, not yours |
+| **A live run of single-tenant sign-in and the self-hosted mode** | the switches exist (3.2, 3.3) and are off by default; without `KRUSGRAPH_SELF_HOSTED=1` the server also serves the public website, whose pages (`/privacy` among them) describe the hosted service and its operator, not yours |
 | **A guide for a virtual network and private endpoints** (Fabric, Key Vault, Storage, the registry) and the DNS they need | not written; Fabric's private links apply within one tenant ([Private links for Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)), so a server in your own tenant is the shape they can apply to, but it has not been tried |
 | **Logging to your own Log Analytics, described for your SIEM**: which lines exist and what each holds | the Container Apps setting exists (3.4); the description is spread over `fabric_backend/usage.py` and [OPERATIONS.md](OPERATIONS.md) |
 | **A credential without a shared secret** (certificate, or a managed identity as a federated credential) | the on-behalf-of exchange sends a client secret |
@@ -298,8 +306,8 @@ Services for e-mail, Azure Resource Manager for the demo capacity, the Marketpla
 set, and you leave them off (3.3).
 
 **Krusgraph's own hosts.** The code reads no `krusgraph.com` address while it serves a call; the website pages it
-serves link to krusgraph.com. *With SELFHOST1's self-hosted mode (not merged yet), those pages are not served, and no
-Krusgraph host is needed at run time.* Building the image needs the hosts in 3.1.
+serves link to krusgraph.com. With `KRUSGRAPH_SELF_HOSTED=1` those pages are not served, and no Krusgraph host is needed
+at run time. Building the image needs the hosts in 3.1.
 
 **Incoming**: HTTPS to `/mcp` (and `/mcp/connect`, `/oauth` with client registration) from your MCP clients, and the
 Entra sign-in in the person's browser.
