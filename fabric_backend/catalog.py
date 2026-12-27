@@ -299,6 +299,7 @@ def pack_ids(p) -> list[str]:
     ids = {str(x.get("pack")) for x in (pack.get("by_schema") or {}).values() if isinstance(x, dict) and x.get("pack")}
     if pack.get("pack"):
         ids.add(str(pack["pack"]))
+    ids |= set(pack.get("also") or {})                                  # SWALL1: the packs read beside it
     return sorted(ids)
 
 

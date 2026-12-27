@@ -206,20 +206,22 @@ def _business(plan: Plan) -> dict[str, str]:
     pack = getattr(plan, "pack", None)
     if not pack or not pack.get("tables"):
         return {}
-    from . import sap_pack
-    known = sap_pack.load(pack["pack"])["tables"]
+    from . import packs_together, sap_pack
     out = {}
-    for t, n in pack["tables"].items():
-        name = (known.get(n) or {}).get("en")
-        if name:
-            out[t] = f"{n}: {name} ({pack['pack']} pack)"
+    for pack_name, tables in packs_together.every(pack):
+        known = sap_pack.load(pack_name)["tables"]
+        for t, n in tables.items():
+            name = (known.get(n) or {}).get("en")
+            if name:
+                out[t] = f"{n}: {name} ({pack_name} pack)"
     return out
 
 
 def _pack_delta(plan: Plan, table: str) -> list[str]:
     """The date columns a pack names for the table's delta loads (SAP VBAK: ERDAT, AEDAT) that the table has, in the
     pack's order."""
-    pack = getattr(plan, "pack", None)
+    from .packs_together import part_of
+    pack = part_of(getattr(plan, "pack", None), table)
     if not pack or table not in (pack.get("tables") or {}):
         return []
     from . import sap_pack

@@ -266,7 +266,8 @@ def weak_candidates(p, taken: set[tuple[str, str]]) -> list[dict]:
     from .schema import Schema
     s = p.schema
     one = Schema(tables=dict(s.tables), schema="__x4__")              # not "a+b": the name rules do not stop at a schema
-    pack = set(((p.pack or {}).get("tables") or {}).keys())
+    from .packs_together import every
+    pack = {t for _, tables in every(p.pack) for t in tables}
     linked = _linked(p)
     ambiguous = {(a.get("table"), str(a.get("column", "")).lower()) for a in p.ambiguous or [] if isinstance(a, dict)}
     inside = {(r.source, tuple(c.lower() for c in r.source_cols)) for r in list(p.relationships) + list(getattr(p, "extended", []) or [])}

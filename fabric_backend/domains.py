@@ -347,9 +347,12 @@ def _plan_areas(p) -> dict[str, str]:
     pack = getattr(p, "pack", None)
     if not pack or not pack.get("tables"):
         return {}
-    from . import sap_pack
-    known = sap_pack.load(pack["pack"])["tables"]
-    return {t: known[n]["area"] for t, n in pack["tables"].items() if n in known and known[n].get("area")}
+    from . import packs_together, sap_pack
+    out = {}
+    for name, tables in packs_together.every(pack):
+        known = sap_pack.load(name)["tables"]
+        out.update({t: known[n]["area"] for t, n in tables.items() if n in known and known[n].get("area")})
+    return out
 
 
 def propose_plan(p, validation: dict | None = None, gamma: float = RESOLUTION, areas: dict[str, str] | None = None) -> dict:
