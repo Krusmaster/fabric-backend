@@ -66,6 +66,55 @@ on your tables is that.
 | **Traps to know** (from the spike) | One resource per document type; voucher numbers restart per financial year (the key is series + number + year); one company per token |
 | **Status** | **Not built.** The spike read the public API description; a pack would describe API extracts, not database tables |
 
+#### Suppliers, supplier invoices and payments (FNX2, behind `KRUSGRAPH_FORTNOX_PAYMENTS`)
+
+Off by default; off, the card and every answer are as before. On, the Fortnox source card
+(`fabric_backend/sources/fortnox.json`, as `ingest_plan.cards()` returns it; the file is unchanged) gets, from
+`fabric_backend/fortnox_payments.py`:
+
+| Object | Key | Links and references |
+| --- | --- | --- |
+| `suppliers` | `SupplierNumber` | covers `supplier`; M1 reads `OrganisationNumber` (and `VATNumber`) |
+| `supplierinvoices` | `GivenNumber` (Fortnox's own number; `InvoiceNumber` is the supplier's) | `SupplierNumber` -> `suppliers`; `OCR` as payment reference |
+| `invoicepayments` | `Number` | `InvoiceNumber` -> `invoices.DocumentNumber` (a whole number on the payment, text on the invoice) |
+| `supplierinvoicepayments` | `Number` | no link: which supplier invoice number `InvoiceNumber` holds is **not read**; it is a question on the card |
+| `invoices` (already on the card) | `DocumentNumber` | `CustomerNumber` -> `customers`; `OCR` as payment reference |
+
+**Where the names come from.** Fortnox's own hosts (api.fortnox.se, apps.fortnox.se, developer.fortnox.se,
+www.fortnox.se) could not be reached from the round's session on 27 December 2026. The paths and field names were read
+the same day in a public third-party copy of Fortnox's OpenAPI 3.0.3 document ("Fortnox API", `openapi.json`, 233
+paths, sha256 `e1bd2ea80e50d5c7bb5c764f72e6198e5d516ea50de17f57bf7c50618df87188`), read 2026-12-27, not in Fortnox's
+own copy. Every new fact on the
+card is therefore marked unverified, and is to be read on api.fortnox.se/apidocs before anything is built on it. The
+copy does not describe what a payment's `InvoiceNumber` holds; the link to the customer invoice is read from the list
+filter "filter by invoice number" and the payment's `InvoiceOCR` and `InvoiceCustomerNumber` fields.
+
+**The supplier master.** With `KRUSGRAPH_CONCEPT_MASTERS` on as well, Fortnox `suppliers` is a supplier master next to
+M3 `CIDMAS`, SAP `LFA1` and Business Central `VENDOR` ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)), with the same
+rules and bar. With `KRUSGRAPH_ID_CHECKS` on too, M1 checks the organisation number's check digit first
+([ID-CHECKS.md](ID-CHECKS.md)).
+
+**The payment references (a seam, not a match).** `fortnox_payments.PAYMENT_REFERENCES` lists, per Fortnox table, the
+columns that tie a document to a payment (the OCR, the document numbers, the payments' `InvoiceNumber` and
+`InvoiceOCR`); `payment_references(schema)` says which have landed and `reference_sql(schema, dialect)` reads the
+customer and supplier invoices' references in one statement (direction, table, document, invoice number, OCR, total,
+as text). A bank-file round can match bank rows against these. Nothing here matches a bank row, checks an OCR check
+digit or marks anything paid.
+
+**The demo**, asked for by name: `multi_system_demo.tables(schemas=multi_system_demo.FORTNOX_PAYMENTS, payments=True)`.
+The `fortnox` schema gets suppliers, invoices with an OCR, invoice payments and supplier invoices; a second Fortnox
+company, `fortnox2` (one company per token, so one schema each), has six of the same suppliers under its own numbers.
+The organisation numbers are invented (a 9999 series with a Luhn digit). The known answer
+(`tests/test_fnx2_fortnox_payments.py`):
+
+| Trap | What Krusgraph says |
+| --- | --- |
+| One supplier's organisation number keyed with a wrong check digit in `fortnox` | Without the check: 5 of 6 `fortnox2` suppliers found, the sixth only unmatched. With `KRUSGRAPH_ID_CHECKS`: the same 5, and "1 fortnox.suppliers value fails the organisation number's check digit: a finding, never a match" |
+| A payment booked against invoice 1003 that was meant for 1004 | The link `invoicepayments` -> `invoices` holds for all 3 payments; the amount equals 1004's total, not 1003's. Only the bank file's OCR (1004's) can show which invoice was paid |
+
+The demo notebook does not write these tables. Fortnox's API is not called by anything in Krusgraph: the way into
+Fabric stays the card's route (a notebook or data-movement tool of the customer's own). Not yet tried live.
+
 ### Visma.net
 
 | | |

@@ -118,9 +118,10 @@ IDENTIFIERS = {                     # combine.IDENTIFIERS plus the systems' own 
 
 
 def identifiers() -> dict[str, tuple[str, ...]]:
-    """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS)."""
-    from . import id_checks
-    return {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS
+    """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS); CARD2: with
+    KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS)."""
+    from . import id_checks, source_cards2
+    return source_cards2.identifiers({**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS)
 
 
 def identifier_of(column: str) -> str | None:
@@ -507,8 +508,10 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, conce
         k = {f: _int(row.get(f)) for f in FIELDS + (("a_bad", "b_bad") if c["norm"] in checked() else ())}
         out.append({**c, "counts": judge(c, k)})
     out = _one_way(out)
-    return {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
-            "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
+    res = {"sides": {k: _public_side(v) for k, v in sd.items()}, "candidates": out, "queries": queries,
+           "wording": WORDING, **({"concept": concept} if concept != "customer" else {})}
+    from . import reference as _ref
+    return _ref.attach(res, s, execute, d) if _ref.on() else res     # REG1: a register as a reference (evidence only)
 
 
 def _one_way(out: list[dict]) -> list[dict]:
@@ -611,6 +614,7 @@ def evidence(c: dict) -> list[str]:
            f"{k['pairs']} {_pl('pair', k['pairs'])}: {k['one_to_one']} one-to-one, {k['many_to_one']} many-to-one, "
            f"{k['one_to_many']} one-to-many, {k['many_to_many']} many-to-many."]
     out += k["warnings"]
+    out += (c.get("reference") or {}).get("lines", [])                 # REG1: what a loaded register says (evidence only)
     if k["offer"] == "accept":
         out.append(f"Accept joins {k['joined']} {_pl('pair', k['joined'])}; nothing is joined until you accept.")
     elif k["offer"] == "finding":

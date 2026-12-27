@@ -1,0 +1,47 @@
+{
+  "card": "visma_business",
+  "system": "Visma Business (on premises, SQL Server)",
+  "aliases": ["visma business"],
+  "category": "ERP",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "third_party_names": true,
+  "objects": [
+    {"id": "Actor", "what": "customers and suppliers in one table (a customer has CustNo above zero, a supplier SupNo above zero)", "covers": ["customer"], "key": ["CustNo"], "change_columns": ["ChDt", "ChTm"], "fact": "vb_actor"},
+    {"id": "Ord", "what": "orders (a sales order has TrTp 1)", "covers": ["order"], "key": ["OrdNo"], "fact": "vb_ord"},
+    {"id": "OrdLn", "what": "order lines", "covers": ["order_line"], "key": ["OrdNo", "LnNo"], "fact": "vb_ord"}
+  ],
+  "links": [
+    {"from": "OrdLn", "to": "Ord", "how": "by OrdNo", "fact": "vb_ord"}
+  ],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "what": "Mirroring for SQL Server (2016-2022 with change data capture through a gateway; 2025 with Azure Arc)",
+     "first": [{"what": "change data capture turned on, and an on-premises or virtual network data gateway", "who": "database administrator", "fact": "sql_mirror"},
+               {"what": "the yes of whoever supports your Visma Business before change data capture is turned on in the ERP's database", "who": "the customer, with its Visma Business supplier", "fact": "vb_actor"}],
+     "fact": "sql_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job from SQL Server through the gateway", "fact": "copy_sql"}
+  ],
+  "credentials": [
+    {"what": "a SQL sign-in that may read the tables", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "a long-running transaction holds the transaction log while it is mirrored; the log is to be watched", "fact": "sql_mirror"}
+  ],
+  "traps": [
+    {"what": "customers and suppliers share Actor: rows with CustNo zero are suppliers, not customers", "fact": "vb_actor"},
+    {"what": "Ord holds more than sales orders: TrTp tells them apart, and a sum without it mixes them", "fact": "vb_ord"},
+    {"what": "every table and column name here is from third parties, not from the vendor: read your own schema before anything is built on it", "fact": "vb_actor"}
+  ],
+  "questions": [
+    {"ask": "Which column of Actor holds the organisation number in your database? Not read in a public source.", "when_matching": true},
+    {"ask": "Can you export the schema (tables, columns, keys) of your Visma Business database? The names on this card are from third parties.", "always": true}
+  ],
+  "match": {"table": "Actor", "key": ["CustNo"], "number": "CustNo", "name_column": "Nm", "identifier_columns": [], "domain_columns": [], "require_columns": ["SupNo"], "fact": "vb_actor"},
+  "facts": {
+    "sql_mirror": {"says": "SQL Server 2016-2022 mirrors with change data capture; SQL Server 2025 on premises with Azure Arc and the change feed; an on-premises or virtual network data gateway is set up; long-running transactions hold the log", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sql-server", "read": "learn", "unverified": false},
+    "copy_sql": {"says": "Copy job has SQL Server as source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "vb_actor": {"says": "Actor holds customers (CustNo above zero) and suppliers (SupNo above zero), Nm the name, ChDt and ChTm the change date and time. From a search engine's summary of a warehouse vendor's integration guide, 27 December 2026; the page itself was not reachable from this session, and no table reference from Visma was found", "url": "https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business", "read": "search_summary", "unverified": true},
+    "vb_ord": {"says": "Ord holds orders (a sales order has TrTp 1) with OrdNo; OrdLn the lines by OrdNo and LnNo. From the repository's notes (round SYS4) on the same third-party guide", "url": "https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business", "read": "general", "unverified": true}
+  }
+}

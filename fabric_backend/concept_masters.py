@@ -97,8 +97,9 @@ def card_concept_masters(concept: str) -> tuple[dict, ...]:
                 continue
             words = sorted({w for a in card["aliases"] for w in _words(a) if len(w) >= 2} | {cid.split("_")[0]})
             out.append({"system": card["system"], "name": card["system"], "words": tuple(words), "table": o["id"],
-                        "key": tuple(o["key"]), "number": o["key"][-1], "name_column": None, "domain": (),
-                        "card": cid, "number_is_row_id": o["key"] == ["hs_object_id"]})
+                        "key": tuple(o["key"]), "number": o.get("number") or o["key"][-1], "name_column": None, "domain": (),
+                        "card": cid, "number_is_row_id": o["key"] == ["hs_object_id"],
+                        **({"require": tuple(o["require_columns"])} if o.get("require_columns") else {})})   # CARD2
             break
     return tuple(out)
 
@@ -108,7 +109,8 @@ def masters(concept: str, environ=None) -> tuple[dict, ...]:
     the cards'."""
     if concept not in BUILT_IN or not on(environ):
         return ()
-    return BUILT_IN[concept] + card_concept_masters(concept)
+    from .peppol import concept_masters as peppol         # PEPPOL1: Peppol's sellers and items, only with KRUSGRAPH_PEPPOL
+    return BUILT_IN[concept] + card_concept_masters(concept) + peppol(concept, environ)
 
 
 def identifier_for(concept: str):

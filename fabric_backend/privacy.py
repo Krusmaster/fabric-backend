@@ -227,6 +227,9 @@ def personal_columns(schema, tables: list[str] | None = None) -> dict[tuple[str,
                 out[(t.name, c)] = f
     for key, f in _pack_columns(schema, wanted).items():                # SAP's names say nothing to the rules above
         out.setdefault(key, f)
+    from .source_cards2 import personal                                 # CARD2: the cards2 cards' names, switch on
+    for key, f in personal(schema, wanted).items():
+        out.setdefault(key, f)
     return out
 
 
