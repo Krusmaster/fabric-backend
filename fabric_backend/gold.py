@@ -99,7 +99,7 @@ def view_names(views: list[dict], reserved: set[str] = frozenset()) -> dict[str,
     names apart by case) would get one view. The table already named as its view (`orders`) keeps the name, else the
     first view in order, and each other one gets `_2`, `_3`, ... skipping names a view or `reserved` has. Views that
     share no name keep theirs."""
-    from .ontology import unique_names
+    from .unique_names import unique_names
     return unique_names([(v["fact"], v["name"], v["name"].split(".", 1)[1] == v["fact"]) for v in views], reserved, fold=str.lower)
 
 
@@ -123,7 +123,7 @@ def _unique_rule_names(rules: list[dict]) -> None:
     """NAMEFIX3: a view's constraints and join rules (filters) with names unique in any case, in place: the first keeps
     its name and each later one with the same name gets `_2`, `_3`, ... (ontology.unique_names). Two joins to tables
     whose names differ only in case, or a name cut at 120 characters, gave two rules one name."""
-    from .ontology import unique_names
+    from .unique_names import unique_names
     got = unique_names([(i, r["name"], False) for i, r in enumerate(rules)], fold=str.lower)
     for i, r in enumerate(rules):
         r["name"] = got[i]
