@@ -1,4 +1,4 @@
-Round OS2, 1 December 2026.
+Round OS2, 1 December 2026. Updated by round OSUP1, 27 December 2026.
 
 # A converter prepared for apache/ossie-converters
 
@@ -20,6 +20,6 @@ cd contrib/ossie-converters/fabric-semantic-view
 OSSIE_ROOT=/path/to/apache/ossie PYTHONPATH=src python -m pytest -q
 ```
 
-Without `OSSIE_ROOT`, the tests that need the schema or the TPC-DS example are skipped. The others still run. On 1
-December 2026, the schema the target repository pins (apache/ossie `31400fe`) still names dialect entries `dialects`.
-apache/ossie main renamed them to `nonportable_dialects` that day. Use the pinned commit, or see SUBMIT.md.
+Without `OSSIE_ROOT`, the tests that need the schema or the TPC-DS example are skipped. The others still run. The
+converter follows the schema that the target repository pins on 27 December 2026 (apache/ossie `7a4b084`, the same
+schema as apache/ossie main `f04ba81`). It writes `nonportable_dialects` and reads `dialects` too.

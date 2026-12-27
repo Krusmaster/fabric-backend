@@ -20,9 +20,14 @@
 import json
 
 import pytest
-
 from conftest import FIXTURES, fixture_body
-from ossie_fabric_semantic_view import ConversionError, dump_yaml, fabric_to_ossie, load_yaml
+
+from ossie_fabric_semantic_view import (
+    ConversionError,
+    dump_yaml,
+    fabric_to_ossie,
+    load_yaml,
+)
 
 RETAIL = FIXTURES / "retail"
 
@@ -65,7 +70,7 @@ def test_single_table_aggregations_become_dataset_metrics_with_portable_sql():
     sql = {m["name"]: m["expression"]["sql"] for m in sales["metrics"]}
     assert sql == {"Total Net Sales": "SUM(net_amount)", "Order Count": "COUNT(DISTINCT order_id)", "Sales Lines": "COUNT(*)"}
     # The DAX stays beside the SQL, so the export writes it back unchanged.
-    assert all(m["expression"]["dialects"][0]["dialect"] == "DAX" for m in sales["metrics"])
+    assert all(m["expression"]["nonportable_dialects"][0]["dialect"] == "DAX" for m in sales["metrics"])
     # DISTINCTCOUNT counts BLANK and SQL's COUNT(DISTINCT) skips NULL: no SQL is claimed.
     root = {m["name"]: m["expression"] for m in document["metrics"]}
     assert set(root) == {"Average Order Value", "Products Sold"}
@@ -134,7 +139,7 @@ def test_metric_without_dax_is_kept_and_reported():
     view["metrics"] = [{"name": "Rows", "expression": {"dialects": [{"dialect": "ANSI_SQL", "expression": "COUNT(*)"}]}}]
     result = fabric_to_ossie(view)
     assert result.document["metrics"] == [
-        {"name": "Rows", "expression": {"dialects": [{"dialect": "ANSI_SQL", "expression": "COUNT(*)"}]}}
+        {"name": "Rows", "expression": {"nonportable_dialects": [{"dialect": "ANSI_SQL", "expression": "COUNT(*)"}]}}
     ]
     assert result.codes == ["metric_without_dax"]
 
@@ -147,10 +152,23 @@ def test_unknown_properties_and_versions_are_reported_not_dropped_silently():
     assert result.codes == ["unexpected_version", "unknown_property"]
 
 
-def test_dialects_key_can_follow_the_renamed_schema():
-    document = fabric_to_ossie(retail_view(), dialects_key="nonportable_dialects").document
-    text = dump_yaml(document)
-    assert "nonportable_dialects:" in text and "\n      dialects:" not in text
+def test_dialect_entries_are_written_under_nonportable_dialects():
+    text = dump_yaml(fabric_to_ossie(retail_view()).document)
+    assert "nonportable_dialects:" in text
+    assert not any(line.strip() == "dialects:" for line in text.splitlines())
+
+
+def test_a_tagged_ossie_sql_entry_becomes_the_portable_sql():
+    view = retail_view()
+    view["metrics"] = [{"name": "Rows", "expression": {"dialects": [
+        {"dialect": "OSSIE_SQL_2026", "expression": "COUNT(*)"},
+        {"dialect": "DAX", "expression": "COUNTROWS(sales)"},
+    ]}}]
+    metric = fabric_to_ossie(view).document["metrics"][0]
+    assert metric["expression"] == {
+        "sql": "COUNT(*)",
+        "nonportable_dialects": [{"dialect": "DAX", "expression": "COUNTROWS(sales)"}],
+    }
 
 
 @pytest.mark.parametrize(
@@ -165,3 +183,13 @@ def test_dialects_key_can_follow_the_renamed_schema():
 def test_inputs_that_are_not_a_view_are_refused(document, message):
     with pytest.raises(ConversionError, match=message):
         fabric_to_ossie(document)
+
+
+def test_declared_field_dialects_are_written_under_nonportable_dialects(ossie_validator):
+    view = retail_view()
+    view["datasets"][0]["fields"] = [{"name": "region_code", "expression": {"dialects": [
+        {"dialect": "DAX", "expression": "'x'[region_code]"}]}}]
+    document = fabric_to_ossie(view).document
+    field = next(f for f in document["datasets"][0]["fields"] if f["name"] == "region_code")
+    assert field["expression"] == {"nonportable_dialects": [{"dialect": "DAX", "expression": "'x'[region_code]"}]}
+    assert [e.message for e in ossie_validator.iter_errors(document)] == []

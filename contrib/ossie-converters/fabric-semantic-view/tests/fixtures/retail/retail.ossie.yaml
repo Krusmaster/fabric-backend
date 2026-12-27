@@ -43,20 +43,20 @@ datasets:
   - name: Total Net Sales
     expression:
       sql: SUM(net_amount)
-      dialects:
+      nonportable_dialects:
       - dialect: DAX
         expression: SUM('sales'[net_amount])
     description: Sales value after discounts.
   - name: Order Count
     expression:
       sql: COUNT(DISTINCT order_id)
-      dialects:
+      nonportable_dialects:
       - dialect: DAX
         expression: DISTINCTCOUNTNOBLANK('sales'[order_id])
   - name: Sales Lines
     expression:
       sql: COUNT(*)
-      dialects:
+      nonportable_dialects:
       - dialect: DAX
         expression: COUNTROWS('sales')
 - name: customers
@@ -72,7 +72,7 @@ datasets:
   - name: Customer Count
     expression:
       sql: COUNT(*)
-      dialects:
+      nonportable_dialects:
       - dialect: DAX
         expression: COUNTROWS('customers')
 - name: products
@@ -117,12 +117,12 @@ relationships:
 metrics:
 - name: Average Order Value
   expression:
-    dialects:
+    nonportable_dialects:
     - dialect: DAX
       expression: DIVIDE([Total Net Sales], [Order Count])
 - name: Products Sold
   expression:
-    dialects:
+    nonportable_dialects:
     - dialect: DAX
       expression: DISTINCTCOUNT('sales'[product_id])
   description: DISTINCTCOUNT counts a blank product as one; kept as DAX only.
