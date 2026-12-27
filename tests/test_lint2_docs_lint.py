@@ -227,8 +227,11 @@ def real_run():
 def test_the_real_site_passes_with_client_registration_off_and_on(real_run):
     findings, _unused, crawled, _used = real_run
     assert not findings, "\n".join(map(str, findings))
-    assert set(crawled) == {"", "1"}                             # both modes were rendered
+    assert set(crawled) == {"", "1", lint.SWITCHED}              # every mode was rendered
     off, on = set(crawled[""]), set(crawled["1"])
+    switched = set(crawled[lint.SWITCHED])                       # LINKCHK2: the pages that exist only with a switch on
+    assert set(lint.SWITCH_PAGES) <= switched and not set(lint.SWITCH_PAGES) & (off | on), sorted(switched - on)
+    assert "/docs/explore-and-check/match-records-across-systems" in switched
     assert len([p for p in off if p.startswith("/docs")]) > 100
     only_on = sorted(p for p in on - off if p.startswith("/docs/") and not p.endswith(".md"))
     assert len(only_on) >= 8, only_on                            # QA3: the docs pages that exist only with registration on

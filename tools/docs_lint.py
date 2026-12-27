@@ -896,15 +896,48 @@ def check_repo_links() -> list[Finding]:
 
 _PAGE_CACHE: dict[str, tuple[int, str, str]] = {}
 REGISTRATION = "KRUSGRAPH_CLIENT_REGISTRATION"
-MODES = ("", "1")                 # LINT2: client registration off and on; production runs with it on
+SWITCHED = "switches"             # LINKCHK2: client registration on and every switch that adds a block to a public page
+MODES = ("", "1", SWITCHED)       # LINT2: client registration off and on; production runs with it on
+# LINKCHK2: the third mode turns on, besides client registration, the operator switches that add links or files to the
+# public pages, so the links in those blocks are read as the others are: Microsoft Marketplace (/welcome on /start,
+# the /marketplace and /welcome pages), match_records (its docs section and tool row), /check's chips (their CSS and
+# script), a service notice (on / and /support), the partners' sign-in note, and the switches that only change words
+# (activity dates, log retention, the usage hash, the token sweep's timer), so those pages are read for banned words
+# too. With an Entra sign-in, as in production, so /app may be linked and the sign-in pages redirect to Microsoft.
+# Invented ids and test values only; nothing reaches Microsoft or Fabric.
+SWITCHES = {
+    "MCP_PUBLIC_URL": "https://krusgraph.com/mcp", "ENTRA_CLIENT_ID": "cid-123", "ENTRA_CLIENT_SECRET": "lint-only-secret",
+    "CONTACT_EMAIL": "hello@krusgraph.test",
+    "KRUSGRAPH_REGISTRATION_KEY": "a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=",     # base64 of 32 times "k", as the tests
+    "KRUSGRAPH_REGISTRATION_STORE": "memory",
+    "KRUSGRAPH_MARKETPLACE": "1", "KRUSGRAPH_MARKETPLACE_STORE": "memory",
+    "KRUSGRAPH_MARKETPLACE_TENANT_ID": "00000000-0000-4000-8000-000000000001",
+    "KRUSGRAPH_MARKETPLACE_CLIENT_ID": "00000000-0000-4000-8000-000000000002",
+    "KRUSGRAPH_MARKETPLACE_CLIENT_SECRET": "lint-only-secret",
+    "KRUSGRAPH_MATCH_RECORDS": "1", "KRUSGRAPH_CHECK_CHIPS": "1", "PARTNER_SIGNIN": "1",
+    "KRUSGRAPH_SERVICE_NOTICE": "Planned work on the service tonight.",
+    "KRUSGRAPH_ACTIVITY_DATES": "1", "KRUSGRAPH_LOG_RETENTION_DAYS": "30", "KRUSGRAPH_USAGE_SALT": "lint-only-salt",
+    "KRUSGRAPH_TOKEN_SWEEP_TIMER": "1",
+}
+SIGN_IN_HOSTS = ("login.microsoftonline.com",)    # LINKCHK2: a link that redirects here is a sign-in; it is not followed
 CRAWLED: dict[str, list[str]] = {}          # per mode, the pages the last run read
+_MODE = [""]                                # the mode site_findings renders now
 RENDERED_USED: set[int] = set()             # the RENDERED_ALLOW entries (by place in the list) the last run needed
 
 
 def fetch(client, path: str) -> tuple[int, str, str]:
     """(status after redirects, final path, body) for a site path."""
     if path not in _PAGE_CACHE:
-        r = client.get(path, follow_redirects=True)
+        r = client.get(path, follow_redirects=False)
+        for _hop in range(10):              # LINKCHK2: redirects followed here, so a sign-in redirect stops at Microsoft
+            if not (300 <= r.status_code < 400 and "location" in r.headers):     # any client with a status and headers
+                break
+            from urllib.parse import urlsplit
+            loc = urlsplit(r.headers["location"])
+            if loc.hostname in SIGN_IN_HOSTS:
+                _PAGE_CACHE[path] = (200, f"https://{loc.hostname}{loc.path}", "")     # the link works; the page is theirs
+                return _PAGE_CACHE[path]
+            r = client.get(r.headers["location"], follow_redirects=False)
         ctype = r.headers.get("content-type", "")
         _PAGE_CACHE[path] = (r.status_code, r.url.path, r.text if "html" in ctype or "text" in ctype else "")
     return _PAGE_CACHE[path]
@@ -1002,9 +1035,12 @@ def _locate(needle: str, files: list[Path]) -> tuple[str, int]:
 def check_site(client) -> list[Finding]:
     """Crawl the rendered site from the sitemap and every docs page: links, ids, leftover {{VARIABLES}}, alt text."""
     from fabric_backend import pages
-    start = ["/", "/docs.md", "/llms.txt"] + [x["path"] for x in pages.docs_pages()]
+    switched = _MODE[0] == SWITCHED
+    docs = switched_docs_pages() if switched else [x["path"] for x in pages.docs_pages()]
+    start = ["/", "/docs.md", "/llms.txt"] + docs + (list(SWITCH_PAGES) if switched else [])
     sm = client.get("/sitemap.xml").text
-    start += [re.sub(r"^https?://[^/]+", "", u) or "/" for u in re.findall(r"<loc>([^<]+)</loc>", sm)]
+    start += [u for u in (re.sub(r"^https?://[^/]+", "", u) or "/" for u in re.findall(r"<loc>([^<]+)</loc>", sm))
+              if not (switched and u.startswith("/docs/"))]
     todo, seen = list(dict.fromkeys(start)), set()
     links: dict[str, set[str]] = {}                              # href -> pages it is on
     retired: dict[tuple[str, str], set[str]] = {}
@@ -1051,7 +1087,8 @@ def check_site(client) -> list[Finding]:
             links.setdefault(href, set()).add(page)
             target = href.split("#")[0].split("?")[0]
             if target not in seen and not re.search(r"\.(png|jpe?g|webp|svg|mp4|webm|vtt|zip|js|css|json|ico|woff2?|pdf|xml|txt)$", target) \
-                    and (target.startswith("/docs") or target.count("/") <= 3):
+                    and (target.startswith("/docs") or target.count("/") <= 3) \
+                    and not (switched and target.startswith("/docs/") and target not in docs):
                 todo.append(target)
     for page in JSON_PAGES:                                       # BANNED1: the JSON the site serves to clients
         r = client.get(page)
@@ -1084,8 +1121,34 @@ def check_site(client) -> list[Finding]:
     for tag, on in sorted(no_alt.items()):
         out.append(Finding("alt", f"<site {sorted(on)[0]}>", 0, f"<img> without alt: {tag}", tag))
     out += locate_claims(claims)
-    CRAWLED[os.environ.get(REGISTRATION, "")] = sorted(p for p in seen if _PAGE_CACHE.get(p, (0,))[0] == 200)
+    CRAWLED[_MODE[0]] = sorted(p for p in seen if _PAGE_CACHE.get(p, (0,))[0] == 200)
     return out
+
+
+# LINKCHK2: pages that exist only with a switch on and that no page links in every state (the Marketplace landing page)
+IMPORT_SWITCHES, IMPORT_SWITCH_TOOLS = ("KRUSGRAPH_MATCH_RECORDS",), ("match_records",)
+SWITCH_PAGES = ("/marketplace/landing", "/marketplace/welcome", "/welcome", "/welcome/admin-steps")
+
+
+def switched_docs_pages() -> list[str]:
+    """LINKCHK2: the docs pages the switches change: those whose Markdown differs from the same page with only client
+    registration on. The others are read in that mode already, so the third mode reads the site's other pages, these
+    docs pages and the links on them, and stays short."""
+    from fabric_backend import pages
+    now = {x["path"]: x["md"] for x in pages.docs_pages()}
+    saved = dict(os.environ)
+    try:
+        for k in SWITCHES:
+            if k not in ("MCP_PUBLIC_URL", "ENTRA_CLIENT_ID", "CONTACT_EMAIL") + IMPORT_SWITCHES:   # mode "1" sets these
+                os.environ.pop(k, None)
+        before = {x["path"]: x["md"] for x in pages.docs_pages()}
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    # a tool switch is read when the server is imported (its row in the tool table must match the registry), so it
+    # stays on above, and the pages that name the tool are read as changed
+    named = re.compile("|".join(r"\b%s\b" % t for t in IMPORT_SWITCH_TOOLS))
+    return [p for p, md in now.items() if before.get(p) != md or named.search(md)]
 
 
 def check_template_variables() -> list[Finding]:
@@ -1114,6 +1177,9 @@ QUIET_LOGGERS = ("httpx", "fabric_backend", "krusgraph", "mcp", "")
 
 def site_client(registration: str = ""):
     os.environ.setdefault("KRUSGRAPH_ADVANCED_TOOLS", "1")
+    if registration == SWITCHED:                            # LINKCHK2: before the import, which reads the sign-in and
+        os.environ.update(SWITCHES)                         # match_records' switch; in a process of its own (run())
+        registration = "1"
     from starlette.testclient import TestClient
     from fabric_backend import server                       # imported before the site's settings, as the tests do
     for name in QUIET_LOGGERS:
@@ -1135,6 +1201,7 @@ def site_findings(registration: str = "") -> list[Finding]:
     # ran first on its xdist worker.
     levels = {name: logging.getLogger(name).level for name in QUIET_LOGGERS}
     _PAGE_CACHE.clear()
+    _MODE[0] = registration
     try:
         with site_client(registration) as client:
             return check_site(client) + check_doc_links(client)
@@ -1146,6 +1213,8 @@ def site_findings(registration: str = "") -> list[Finding]:
 
 
 _MARK = "DOCS_LINT_SITE "
+MODE_NAMES = {"": "with client registration off", "1": "with client registration on",
+              SWITCHED: "with client registration and the site's other switches on"}
 
 
 def _start_site(registration: str) -> subprocess.Popen:
@@ -1157,7 +1226,7 @@ def _read_site(registration: str, proc: subprocess.Popen) -> list[Finding]:
     out, err = proc.communicate()
     line = next((x for x in reversed(out.splitlines()) if x.startswith(_MARK)), "")
     if proc.returncode != 0 or not line:
-        raise RuntimeError(f"docs_lint: the site with client registration {'on' if registration else 'off'} did not "
+        raise RuntimeError(f"docs_lint: the site {MODE_NAMES.get(registration, registration)} did not "
                            f"render (exit {proc.returncode}):\n{err[-3000:]}")
     got = json.loads(line[len(_MARK):])
     CRAWLED[registration] = got["pages"]
@@ -1175,7 +1244,7 @@ def _allows(rx: str, f: Finding) -> bool:
 
 
 def apply_allow(findings: list[Finding]) -> tuple[list[Finding], list[tuple[str, str, str, str]]]:
-    """The findings that no ALLOW entry covers (one that both modes of the site have, once), and the entries that
+    """The findings that no ALLOW entry covers (one that several modes of the site have, once), and the entries that
     covered nothing."""
     seen, once = set(), []
     for f in findings:
@@ -1197,7 +1266,7 @@ def apply_allow(findings: list[Finding]) -> tuple[list[Finding], list[tuple[str,
 
 def run(site: bool = True, modes: tuple[str, ...] = MODES) -> tuple[list[Finding], list[tuple[str, str, str, str]]]:
     """All findings not covered by ALLOW, and the ALLOW entries that matched nothing. LINT2: the site is rendered once
-    per mode, each in its own process next to the file checks here, and a finding both modes have is reported once."""
+    per mode, each in its own process next to the file checks here, and a finding several modes have is reported once."""
     CRAWLED.clear()
     RENDERED_USED.clear()
     procs = [(m, _start_site(m)) for m in modes] if site else []
