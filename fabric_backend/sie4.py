@@ -43,6 +43,7 @@ RULES = {
     "L4": "a record type the parser does not know, or a record that does not follow the format",
     "L5": "an organisation number that is missing, not in the form NNNNNN-NNNN, or whose check digit fails",
     "L6": "a key that repeats, or two files of one company",
+    "L7": "an account whose sum in the SIE file is not its sum in the ledger the file came from (sie_ledger.py)",
 }
 
 

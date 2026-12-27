@@ -431,15 +431,36 @@ def _side(cid: str, c: dict) -> dict | None:
             **({"declared": list(m["declared_columns"])} if m.get("declared_columns") else {})}   # SVC1: Zendesk external_id
 
 
+def shorten(plan: dict, limit: int) -> dict:
+    """E2E1: a plan too long for one answer without its longest drafts, so every system, route and object stays: first
+    the payment view's SQL, then the notebook drafts. Each draft taken out says so in its place. Before this the answer was
+    cut to its first list item, which for a bank file, an e-invoice and an accounting file together left one system."""
+    import json
+    size = lambda p: len(json.dumps(p, indent=2, ensure_ascii=False))
+    why = "Left out of this answer, which would be too long with it. "
+    out = {**plan, "systems": [dict(s) for s in plan.get("systems", [])]}
+    view = (out.get("payment_references") or {}).get("gold_view_draft")
+    if view and size(out) > limit:
+        out["payment_references"] = {**out["payment_references"], "gold_view_draft": {
+            **{k: v for k, v in view.items() if k != "sql"}, "sql": why + "docs/PAYMENT-REFERENCES.md says how to write it."}}
+    if size(out) > limit:
+        for s in out["systems"]:
+            if s.get("notebook_draft"):
+                s["notebook_draft"] = why + f"Ask for {s['system']} alone to get it."
+    if size(out) > limit:                                              # what is not read at the source stays under `unverified`
+        for s in out["systems"]:
+            s["facts"] = why + f"Ask for {s['system']} alone to get the {len(s['facts'])} facts with their pages."
+    return out
+
+
 def cross_system(ids: list[str], cs: dict[str, dict]) -> dict | None:
     """The same customer in the systems: cross_match's candidates (M0, M1, M2, M5, M6) on the cards' column names."""
-    from . import cross_match
+    from . import cross_match, plan_matches
     sides = {cid: s for cid in ids if (s := _side(cid, cs[cid])) is not None}
     if len(ids) < 2:
         return None
     out = {"rules": "cross_match M0-M6, on the column names the source cards give; nothing is counted before landing",
-           "after_landing": ("plan_backend over the landed schemas together names the same candidates on the real "
-                             "column names, and validate_plan counts each on the rows. A key candidate (M0-M2) is offered "
+           "after_landing": (plan_matches.AFTER_LANDING[plan_matches.on()] + " A key candidate (M0-M2) is offered "
                              "for a person to accept only when its values are found; M5 and M6 always go to a person."),
            "without_a_customer_master": [cs[c]["system"] for c in ids if c not in sides], "candidates": [],
            "questions": []}
@@ -554,6 +575,7 @@ def build(need, systems=None, has=None, landed=None) -> dict:
             unknown.append(str(s))
     if not systems:
         ids = detect(text)
+    over = ids[MAX_SYSTEMS:]                                           # E2E1: said, never cut in silence
     ids = ids[:MAX_SYSTEMS]
     landed_ids = set()
     for s in landed or []:
@@ -571,6 +593,10 @@ def build(need, systems=None, has=None, landed=None) -> dict:
     if not ids:
         questions.append("Which systems hold the data? Name them (for example SAP, Salesforce, HubSpot, Fortnox, "
                          "Business Central, Dataverse, Finance and Supply Chain, SQL Server or files).")
+    if over:
+        out["systems_left_out"] = [every[c]["system"] for c in over]
+        questions.append(f"A plan covers {MAX_SYSTEMS} systems. Left out: {', '.join(out['systems_left_out'])}. Ask for them in a "
+                         "second plan, and name one system from this plan in it to see the same customer across both.")
     for cid in ids:
         out["systems"].append(_system(cid, every[cid], n, _said(has, cid), cid in landed_ids))
     out["cross_system"] = cross_system(ids, every)
