@@ -297,6 +297,11 @@ NEXT_ACTIONS = {"choose_data": False, "check": False, "decide": False, "dry_run"
                 "choose_update": False, "verify": False, "update_in_place": True, "recheck": False,
                 "refresh_model": True, "run_pipeline": True, "read_lineage": False}
 NOT_IN_APP = "Not offered in /app yet: {what}."
+# APPGAP2 (d9): a first-time visitor does not know what an MCP client is; the words say what it is for them
+ASSISTANT = "your own AI assistant with Krusgraph added as a connector (an MCP client)"
+# APPGAP2 (d8): the source stage without a requirements list names what to do next in /app, and where a list is read
+NO_REQUIREMENTS = ("Not needed for the next step: go on in the chat. A requirements list is not read in /app yet; to "
+                   "check one against the source, give it to " + ASSISTANT + ", whose source plan reads it.")
 SAP_PACK_WORDS = "Krusgraph's list of known SAP keys and links (the SAP pack)"
 
 
@@ -571,7 +576,7 @@ def stages(state: dict) -> list[dict]:
         out.append(_stage("source", status, line, None, why=(
             ("Paste a requirements list under this stage: the source plan says which source objects it needs."
              if state.get("requirements_readable") else
-             NOT_IN_APP.format(what="a requirements list is read by the source plan in your MCP client"))
+             NO_REQUIREMENTS)
             if sp["status"] == "not_given" else "The source plan is read; land what is missing in Fabric."),
                           reason=reason))
     # 2 Plan
@@ -682,11 +687,11 @@ def stages(state: dict) -> list[dict]:
     elif items:
         uses = [e for e in state["graph"]["edges"] if e["type"] == "builds_on"]
         out.append(_stage("lineage", "checked", f"{_plural(len(items), 'item')} build on {_plural(len({e['from'] for e in uses}), 'table')}",
-                          None, why=NOT_IN_APP.format(what="lineage is read again by the lineage tool in your MCP client")))
+                          None, why=NOT_IN_APP.format(what="lineage is read again by the lineage tool in " + ASSISTANT)))
     elif has_plan and state.get("lineage_readable"):
         out.append(_stage("lineage", "not_started", "Not read yet", _next("read_lineage", "Read lineage")))
     else:
-        out.append(_stage("lineage", "not_started", "Not read yet", None, why=NOT_IN_APP.format(what="lineage is read by the lineage tool in your MCP client")))
+        out.append(_stage("lineage", "not_started", "Not read yet", None, why=NOT_IN_APP.format(what="lineage is read by the lineage tool in " + ASSISTANT)))
     for s in out:
         check_stage(s)
     return out

@@ -1042,4 +1042,6 @@ APPGAP1 PR 2 (27 December 2026, tested locally only; not tried live): the drawn 
 
 APPGAP1 PR 3 (27 December 2026, tested locally only; not tried live): Decide's answers brought into view in the chat column, and the view's tabs sticky below 1100 px, in Chromium at 1280, 1440 and 390 px against test doubles (`tests/test_appgap1_sample_map.py`). Nothing is called in Fabric. Not confirmed on krusgraph.com behind the sign-in or on a real phone (iOS Safari's sticky headers were not tried).
 
+APPGAP2 PR 1 (27 December 2026, tested locally only; not yet tried live): the studio view's skeleton while the map's first state is read, and the Source and Lineage stages' words for someone who has only /app, with `KRUSGRAPH_STUDIO_VIEW` and `KRUSGRAPH_STUDIO_SPLIT` on, in Chromium at 1280, 1440 and 390 px against test doubles and the sample shop (`tests/test_appgap2_map.py`). Nothing is called in Fabric and nothing new is read. Not confirmed on krusgraph.com behind the sign-in, where the first read is slower than on localhost; both switches are off in production.
+
 COPY1 (26 December 2026, unit-tested only; not tried live): to confirm in a Fabric data agent that the example "How many order items are there per customer?" (order_items -> orders -> customers, no addresses join) is Valid on the SQL analytics endpoint after create_data_agent writes it.

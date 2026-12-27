@@ -1508,11 +1508,11 @@
    "next": null,
    "of": 7,
    "status": "not_started",
-   "why": "Not offered in /app yet: lineage is read by the lineage tool in your MCP client.",
+   "why": "Not offered in /app yet: lineage is read by the lineage tool in your own AI assistant with Krusgraph added as a connector (an MCP client).",
    "word": "Not started"
   }
  ],
- "state_id": "state-38b8fa74ff3647f6",
+ "state_id": "state-beefe8ab82bbb787",
  "verify": {
   "checked_by": "rules",
   "items": [],
