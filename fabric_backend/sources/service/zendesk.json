@@ -1,0 +1,45 @@
+{
+  "card": "zendesk",
+  "system": "Zendesk",
+  "aliases": ["zendesk"],
+  "category": "Service desk",
+  "written": "2026-12-27, round SVC1",
+  "pack": "zendesk",
+  "masters_from": "service_desks",
+  "objects": [
+    {"id": "organizations", "what": "organizations (the customer companies)", "covers": ["customer"], "key": ["id"], "change_columns": ["updated_at"], "fact": "zd_objects"},
+    {"id": "tickets", "what": "tickets (the cases)", "covers": [], "key": ["id"], "change_columns": ["updated_at"], "fact": "zd_objects"},
+    {"id": "users", "what": "users (requesters and agents): people", "covers": [], "personal_object": true, "fact": "zd_users"}
+  ],
+  "links": [
+    {"from": "tickets", "to": "organizations", "how": "tickets.organization_id -> organizations.id (the requester's organization; empty for a ticket without one)", "fact": "zd_ticket_org"},
+    {"from": "tickets", "to": "users", "how": "tickets.requester_id -> users.id", "fact": "zd_ticket_org"},
+    {"from": "users", "to": "organizations", "how": "users.organization_id -> organizations.id (the user's default organization only; other memberships are in organization_memberships)", "fact": "zd_users"}
+  ],
+  "routes": [
+    {"route": "dataflow", "rule": "I6", "status": "listed", "what": "Dataflow Gen2 with the Zendesk Data connector, which Zendesk owns and provides (sign-in: Zendesk Auth)", "fact": "zd_dataflow"}
+  ],
+  "credentials": [
+    {"what": "a Zendesk account the Dataflow Gen2 connection signs in with (Zendesk Auth)", "who": "Zendesk administrator", "where": "in the customer's own Fabric connection", "fact": "zd_dataflow"}
+  ],
+  "limits": [
+    {"what": "Learn's page names the connector \"(Beta)\" in its title and \"General availability\" in its summary: read the page before you rely on it", "fact": "zd_dataflow"}
+  ],
+  "traps": [
+    {"what": "organizations.external_id is filled only where the customer has filled it in: an organization without it is linked to no other system by a key", "fact": "zd_external_id"},
+    {"what": "a ticket without an organization reaches no customer: it is counted apart, never put under a customer", "fact": "zd_ticket_org"},
+    {"what": "users.organization_id is the user's default organization; a user in several organizations has the others in organization_memberships", "fact": "zd_users"},
+    {"what": "the same name on two organizations is not the same customer: a name goes to a person for review, never to Accept", "fact": "zd_objects"}
+  ],
+  "questions": [
+    {"ask": "Is organizations.external_id filled with the customer's number in your ERP or CRM, and in which one?", "when_matching": true}
+  ],
+  "match": {"table": "organizations", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": "name", "identifier_columns": [], "domain_columns": [], "declared_columns": ["external_id"], "fact": "zd_external_id"},
+  "facts": {
+    "zd_dataflow": {"says": "Power Query Zendesk Data connector: owned and provided by Zendesk; products Power BI (semantic models) and Power Query Online; authentication Zendesk Auth; the title says (Beta), the summary says General availability (page updated 2026-12-02, read 27 December 2026). Fabric's connector overview lists Zendesk under Dataflow Gen2 only (updated 2026-11-25)", "url": "https://learn.microsoft.com/en-us/power-query/connectors/zendesk-data", "read": "learn", "unverified": false},
+    "zd_objects": {"says": "Support API objects tickets, organizations and users, each with id; organizations have name. How a dataflow names the landed tables and columns is the customer's choice", "url": "https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/", "read": "search_summary", "unverified": true},
+    "zd_external_id": {"says": "organizations.external_id: a unique external id to associate an organization with an external record; case-insensitive", "url": "https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/", "read": "search_summary", "unverified": true},
+    "zd_ticket_org": {"says": "tickets.organization_id is the requester's organization; tickets.requester_id is the requester user", "url": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/", "read": "search_summary", "unverified": true},
+    "zd_users": {"says": "users have name, email and organization_id, the user's default organization; further organizations through organization memberships", "url": "https://developer.zendesk.com/api-reference/ticketing/users/users/", "read": "search_summary", "unverified": true}
+  }
+}
