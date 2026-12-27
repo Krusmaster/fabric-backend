@@ -35,7 +35,7 @@ from . import privacy as _privacy
 from .infer import RULES, Plan, PlanInputError
 
 _PLAIN_UPPER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]{0,254}$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]{0,254}\Z")
 
 
 def _y(text) -> str:

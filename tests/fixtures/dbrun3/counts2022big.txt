@@ -1,0 +1,14 @@
+krusgraph-count-2|ada99eb6-3539c3ca9310|h|db=1|at=1798407715|version=16|tables=5|layout=1|rls=0|sees=1|end=1
+
+krusgraph-count-2|ada99eb6-3539c3ca9310|t1|db=1|at=1798407715|shape=1|kept=200000|rows=200000|nulls=0|distinct=200000|end=1
+
+krusgraph-count-2|ada99eb6-3539c3ca9310|t3|db=1|at=1798407715|shape=1|kept=2000000|rows=2000000|nulls=0|distinct=2000000|end=1
+
+krusgraph-count-2|ada99eb6-3539c3ca9310|l2|db=1|at=1798407715|shape=1|filled=2000000|orphans=20|end=1
+
+Timeout expired
+Timeout expired
+Timeout expired
+krusgraph-count-2|ada99eb6-3539c3ca9310|t2|db=1|at=1798407719|shape=1|kept=6000000|rows=6000000|nulls=0|distinct=6000000|end=1
+
+Timeout expired

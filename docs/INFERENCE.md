@@ -180,7 +180,8 @@ What each change does (all in `fabric_backend/infer.py`, each with a test in `te
 
 The name rules above run on names alone, and the numbers on this page are theirs: R5 needs rows, so it does not run
 in `tests/test_inference_quality.py` (no data) and changes none of the figures above. It runs when `plan()` is given
-`execute`; `plan_backend` and `/check` call `plan()` without it today, so they plan by names as before.
+`execute`. The hosted tools give it (since round n87: `plan_backend` and every tool that builds on its plan, over the
+call's open connection); `/check` plans by names alone.
 
 | Rule | Text (from `fabric_backend/infer.py`, `RULES["R5"]`) |
 | --- | --- |
@@ -262,7 +263,7 @@ counted: key:customers, ... Why: the counting query failed (PermissionError: ...
 link holds and the plan asks no question (`tests/test_bl3_counts.py` asserts this, and that the count equals what
 `evidence_report.report`, `validate_plan`'s summary and the review say on the shop and the SAP demo).
 
-Not yet switched (the chain's files today, for a round after it): `validate_plan`'s summary line in `evidence.py`
+Not yet switched when this was written on 21 November 2026: `validate_plan`'s summary line in `evidence.py`
 ("32 of 34 relationships hold without orphans"), the check card's own tallies (`mcp_apps_next.check_rows`,
 `mcp_apps_words`, `mcp_apps_pictures`, `mcp_apps.py`), the start card's proof tiles (`mcp_apps_start.py`,
 `start_flow.py`), `fix_plan.py`'s finding count (B14), and the Model editor's review view (`workload_api.py`).
@@ -560,8 +561,21 @@ its lists cut to the same number of leading items with a `truncated` note that s
 from the whole schema, so relationships into tables outside the filter are kept. The same switches exist on the local
 stdio server.
 
+Round HARDEN1 (27 December 2026): the rules read each table's names once (`fabric_backend/name_index.py`), so the work
+of `plan()` grows with the number of tables, also when many tables have no key (`tests/test_harden1_many_tables.py`
+counts calls, not seconds). The keys, links and notes are the same as before.
+
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
+
+## Names with control characters are refused (round HARDEN1, 27 December 2026; unit tests only, not run in Fabric)
+
+A table or column name can hold spaces, quotes, brackets and any letter. A name that holds a line break or another
+control character is not used: the column, or the table, is left out where the schema is read, and the rest is planned
+and built. A declared key or foreign key on such a column goes with it, and is never shortened to the columns that
+remain. The plan's summary says what was left out, and the answer of each tool that read the schema carries
+`names_left_out` (`note`, `count` and the first 20 names, the characters written as escapes). Rename the column in the
+source, or read it through a view that gives it another name. The code is `fabric_backend/refused_names.py`.
 
 ## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
 
@@ -1170,7 +1184,7 @@ These numbers are for the repository and this page only; the website does not qu
 
 ## How the tools describe themselves (round n18, 28 October 2026)
 
-Every parameter of the hosted tools (36 then, 39 today) has a description in tools/list (`inputSchema.properties.*.description`),
+Every parameter of the hosted tools (36 then) has a description in tools/list (`inputSchema.properties.*.description`),
 defined once per shared parameter in `fabric_backend/tool_params.py`; `tests/test_tool_descriptions.py` fails on a
 parameter without one and on an instructing phrase in a description. Size of the hosted tools/list: the tools array of
 `server.mcp.list_tools()` as compact JSON (`separators=(",", ":")`, `ensure_ascii=False`), in characters; "tool

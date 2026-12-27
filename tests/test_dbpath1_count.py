@@ -4,7 +4,8 @@ in test_dbexp1_db_export.py, which runs the same answers with the switch off and
 
 tests/fixtures/dbpath1/count16.sql is an invented schema with planted orphans, duplicates and NULLs; count16.json is what
 the export script printed for it and counts16.txt what the counting script printed, both on PostgreSQL 16.16. The tests
-run no SQL against a server. The SQL Server script is parsed only: it has not been run.
+run no SQL against a server. counts16.txt was recorded again by round DBRUN3, which changed the script's text; what SQL
+Server 2022 printed is in test_dbrun3_count.py.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures" / "dbpath1"
 EXPORT, COUNTS = FIX / "count16.json", FIX / "counts16.txt"
 MS = ROOT / "tests" / "fixtures" / "dbexp1" / "sqlserver2022.json"
-SCRIPT_SHA = "d69800848fdd91eaced31a884fd63c9457a8db742cd26f16673e71a276880db4"     # the script that was run
+SCRIPT_SHA = "db7d5b72449bc867a77d986d5accde5296e07762ef1d6bc3e96b1a97bd81f755"     # the script that was run
 # What count16.sql plants: (rows, NULLs, repeated rows) per key and (rows with a value, orphans) per link.
 KEYS = {"customers": (100, 0, 0), "orders": (520, 0, 0), "order_lines": (1500, 0, 0), "shipments": (200, 0, 0), "payments": (300, 2, 5),
         "suppliers": (40, 4, 0), "employees": (60, 0, 0), "Kund's Rader": (80, 0, 0)}
@@ -126,12 +127,13 @@ def _statements(engine: str, sql: str) -> list[str]:
         body = re.sub(r"^(BEGIN TRANSACTION READ ONLY;|COMMIT;)$", "", sql, flags=re.M)
         return [s.sql(dialect="postgres") for s in sqlglot.parse(body, read="postgres") if s and not isinstance(s, (exp.Set, exp.Command))]
     out = []
-    for batch in re.split(r"^GO$", sql, flags=re.M)[1:]:
+    for batch in re.split(r"^GO$", sql, flags=re.M):
         if not batch.strip():
             continue
-        g = re.fullmatch(r"\s*(?:--[^\n]*\n)*BEGIN TRY\n(.*);\nEND TRY\nBEGIN CATCH\n(.*);\nEND CATCH;\s*", batch, flags=re.S)
+        g = re.fullmatch(r"\s*(?:(?:--[^\n]*)?\n)*SET NOCOUNT ON; SET LOCK_TIMEOUT 5000; SET DEADLOCK_PRIORITY LOW;\nBEGIN TRY\n"
+                         r"EXEC sys\.sp_executesql N'((?:[^']|'')*);';\nEND TRY\nBEGIN CATCH\n(.*);\nEND CATCH;\s*", batch, flags=re.S)
         assert g, batch
-        out += [g.group(1), g.group(2)]
+        out += [g.group(1).replace("''", "'"), g.group(2)]
     return out
 
 
@@ -150,8 +152,8 @@ def test_each_part_is_one_select_that_returns_numbers_only(engine, path, schema)
         own = {c.name for c in tree.expressions[0].find_all(exp.Column) if c.table == "c"} - {"name", "max_length", "precision", "scale", "object_id"}
         assert own <= {"n", "nn", "d", "o"}
     if engine == "sqlserver":
-        assert "NOT YET RUN" in s["sql"] and "not yet" in s["run_by_krusgraph"]
-        for x in ("SET LOCK_TIMEOUT 5000;", "SET DEADLOCK_PRIORITY LOW;", "OPTION (MAXDOP 1)", "COUNT_BIG(*)"):
+        assert "on SQL Server 2022 only" in s["sql"] and s["run_by_krusgraph"].startswith("on SQL Server 2022")
+        for x in ("SET LOCK_TIMEOUT 5000;", "SET DEADLOCK_PRIORITY LOW;", "OPTION (MAXDOP 1, MAX_GRANT_PERCENT = 10)", "COUNT_BIG(*)"):
             assert x in s["sql"]
         assert "COUNT(*) AS n" not in s["sql"] and "NOLOCK" not in s["sql"]
     else:
@@ -214,14 +216,14 @@ def test_quotes_are_escaped_and_a_name_a_script_cannot_carry_is_left_out():
     (_text() + "SE556677-8899\n", "line 17: not a line"),
     (_text().replace("orphans=7", "orphans=7|name=Alpha"), "not a line"),
     (_text().replace("orphans=7", "orphans=-7"), "not a line"),
-    (_text().replace("|filled=500|orphans=7", "|filled=500"), "does not have the numbers"),
+    (_text().replace("|filled=500|orphans=7|end=1", "|filled=500|end=1"), "does not have the numbers"),
     (_text().replace("filled=500", "filled=5"), "more rows without a parent than rows with a value"),
     (_text().replace("rows=40|nulls=4", "rows=30|nulls=4"), "more NULLs and distinct values than rows"),
-    (_text().replace("shape=1|rows=40", "shape=9|rows=40"), "neither 1 nor 0"),
+    (_text().replace("shape=1|rows=40", "shape=9|rows=40"), "not 1, 0 or 2"),
     (_text() + _text().replace("orphans=7", "orphans=8"), "twice with different numbers"),
     ("krusgraph_count\n---\n", "no result line"),
     ("", "no result line"),
-    ("krusgraph-count-1|" + "x" * dc.MAX_BYTES, "over"),
+    ("krusgraph-count-2|" + "x" * dc.MAX_BYTES, "over"),
 ])
 def test_anything_else_than_the_result_is_refused_and_never_quoted(text, why):
     with pytest.raises(dc.CountError, match=why) as e:
@@ -294,7 +296,7 @@ def test_missing_parts_are_not_counted_and_said():
 
 def test_an_empty_table_and_a_link_without_values_prove_nothing():
     a, b = _line("t10"), _line("l1")
-    text = _text().replace(a, a.split("|rows=")[0] + "|rows=0|nulls=0|distinct=0").replace(b, b.replace("filled=59", "filled=0"))
+    text = _text().replace(a, a.split("|rows=")[0] + "|rows=0|nulls=0|distinct=0|end=1").replace(b, b.replace("filled=59", "filled=0"))
     c = _count(counts=text)
     for part in ("t10", "l1"):
         assert _part(c, part)["status"] == "not_counted" and "nothing shows whether" in _part(c, part)["says"]
@@ -303,7 +305,7 @@ def test_an_empty_table_and_a_link_without_values_prove_nothing():
 def test_sql_server_errors_are_a_line_of_their_own():
     doc = _doc(MS)
     c = _count(doc=doc, source="sqlserver", schema="sales")
-    tag = re.search(r"krusgraph-count-1\|([0-9a-f]{8}-[0-9a-f]{12})\|", c["script"]["sql"]).group(1)
+    tag = re.search(r"krusgraph-count-2\|([0-9a-f]{8}-[0-9a-f]{12})\|", c["script"]["sql"]).group(1)
     c = _count(doc=doc, source="sqlserver", schema="sales",
                counts=f"{dc.MARK}|{tag}|t1|error=1222\n{dc.MARK}|{tag}|l1|error=229\n{dc.MARK}|{tag}|t2|error=8115\n")
     says = {e["part"]: e["says"] for e in c["keys"] + c["links"]}

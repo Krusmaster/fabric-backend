@@ -35,7 +35,7 @@ SOURCES = {"https://learn.microsoft.com/en-us/fabric/mirroring/snowflake",
            "https://docs.snowflake.com/en/sql-reference/constraints-overview",
            "https://docs.snowflake.com/en/user-guide/views-semantic/overview",
            "https://docs.databricks.com/aws/en/tables/constraints",
-           "https://docs.databricks.com/aws/en/metric-views/"}
+           "https://docs.databricks.com/aws/en/uc-semantics/metric-views"}
 REPO_DOCS = {"https://github.com/Krusmaster/fabric-backend/blob/main/docs/SNOWFLAKE.md",
              "https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATABRICKS.md"}
 KEY_SENTENCES = [

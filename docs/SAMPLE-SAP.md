@@ -19,7 +19,8 @@ a few hundred rows per table, 6 964 rows in all (`sap_sd` 4 327, `sap_mm` 2 637)
   `%pip install git+https://github.com/Krusmaster/fabric-backend` and then
   `from fabric_backend.seed import seed; seed(spark, schema="shop", sap=True)`. It writes the shop as before and the two
   samples to the schemas `sap_sd` and `sap_mm` (existing tables of those names are replaced). It is off by default.
-  On a lakehouse without schemas the samples are not written, with a printed note.
+  On a lakehouse without schemas the samples are not written, with a printed note. The notebook needs
+  [Python 3.12 or later](USE-IN-A-NOTEBOOK.md#1-choose-the-notebook): Fabric Runtime 2.0, not 1.3.
 - **In the browser**: [/check](https://krusgraph.com/check) offers "SAP-shaped sample (synthetic)", order to invoice and
   purchase to pay, next to the shop and the manufacturing sample. Nothing is uploaded.
 - **In Python**: `fabric_backend.sap_sample.source("sap_sd")` is the sample in SQLite; `python -m fabric_backend.sap_sample`

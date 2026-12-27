@@ -1,10 +1,11 @@
 # Operations: limits, Key Vault, usage statistics, health, alerts, client sign-in, version tags, doctor, budget, backup and continuity
 
 Everything here is run by the maintainer in Azure Cloud Shell (Bash), from a checkout of this repository with
-`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). Nothing in this file has been run against Azure yet: the server code is
-unit-tested, and the `az` parameters below were checked against the source of azure-cli (commit 003e032) and the
-application-insights extension (commit 40c323a) on 26 October 2026, not against a live subscription. Run the steps
-in order; each one can be run again.
+`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). The hosted service
+itself deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). The steps you run by hand here were written on 26 October
+2026 from the source of azure-cli (commit 003e032) and the application-insights extension (commit 40c323a), not against
+a live subscription; the server code is unit-tested, and a section says so where a step has still not been run. Run the
+steps in order; each one can be run again.
 
 The variables used below (adjust to `deploy/krusgraph.json`):
 
@@ -711,14 +712,16 @@ A version tag `vX.Y.Z` marks a commit on `main` whose `pyproject.toml` version i
 `## X.Y.Z — <date>` section. Pushing the tag runs `.github/workflows/sbom.yml`: it fails if the tag and
 `pyproject.toml` disagree or the section is missing, writes the section to the run's summary, and keeps the CycloneDX
 SBOM (`sbom.cdx.json`) and the notes (`release-notes.md`) as an artifact for 90 days. It creates no GitHub release and
-deploys nothing; deployment stays `bash deploy/krusgraph.sh --update` (section 0). Tags are pushed by the maintainer,
-or by a round he asks to do it. Nothing has been tagged yet (30 October 2026).
+deploys nothing: the hosted service deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). Tags are pushed by the
+maintainer, or by a round the maintainer asks to do it. On 27 December 2026 the tags are `v0.7.0` and `v0.8.0`; `main`
+says 0.8.1 and has no tag yet, and a drift monitor notebook installs that tag by default ([NOTEBOOKS.md](NOTEBOOKS.md)).
+`CHANGELOG.md` has no `## 0.8.1` section either, so the workflow would fail on the tag until one is written.
 
-The first tag, for the version on `main` now (0.8.0):
+To tag the version on `main` (0.8.0 is the example):
 
 ```bash
 git checkout main && git pull --rebase
-grep '^version' pyproject.toml          # version = "0.8.0"
+grep '^version' pyproject.toml          # the version you tag, here version = "0.8.0"
 grep '^## 0.8.0' CHANGELOG.md           # ## 0.8.0 — 2026-10-28
 git tag -a v0.8.0 -m "Krusgraph 0.8.0"
 git push origin v0.8.0

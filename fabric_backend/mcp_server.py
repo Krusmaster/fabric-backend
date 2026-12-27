@@ -36,7 +36,7 @@ Databricks (round n13, Draft only): KRUSGRAPH_PLATFORM=databricks with DATABRICK
 DATABRICKS_WAREHOUSE_ID and DATABRICKS_CATALOG reads a Unity Catalog schema through platforms/databricks.py; the
 databricks_* tools draft constraints, a Lakeflow pipeline, metric views and a bundle. docs/DATABRICKS.md.
 
-Run:  fabric-backend-mcp            (stdio; `pip install fabric-backend[mcp]`)
+Run:  fabric-backend-mcp            (stdio; `pip install "fabric-backend[mcp] @ git+https://github.com/Krusmaster/fabric-backend"`)
 Auth: a Fabric token via `az login` (FABRIC_TOKEN env var overrides). The SQL side needs an ODBC
 connection string in FABRIC_ODBC, e.g.
   Driver={ODBC Driver 18 for SQL Server};Server=<sql endpoint>.datawarehouse.fabric.microsoft.com;
@@ -71,7 +71,7 @@ except ImportError:  # pragma: no cover
     try:
         from mcp.server.fastmcp import FastMCP as _Server          # mcp 1.x
     except ImportError as e:
-        raise SystemExit("pip install 'fabric-backend[mcp]'") from e
+        raise SystemExit("pip install 'fabric-backend[mcp] @ git+https://github.com/Krusmaster/fabric-backend'") from e
 
 INSTRUCTIONS = (
     "Tables in one source behind this local server: a Fabric SQL analytics endpoint, warehouse or SQL database, or a SQL "
@@ -151,7 +151,8 @@ LOCAL_SETUP_HINT = ("Add FABRIC_ODBC under \"env\" for this server in your MCP c
                     "(docs/LOCAL.md, section 3, has the full example), for instance Driver={ODBC Driver 18 for SQL Server};"
                     "Server=<server>;Database=<database>;Trusted_Connection=yes.")
 LOCAL_DRIVER_HINT = ("Install Microsoft ODBC Driver 18 for SQL Server and the Python package pyodbc "
-                     "(pip install \"fabric-backend[mcp]\"), then restart your MCP client (docs/LOCAL.md, section 1).")
+                     "(pip install \"fabric-backend[mcp] @ git+https://github.com/Krusmaster/fabric-backend\"), "
+                     "then restart your MCP client (docs/LOCAL.md, section 1).")
 USAGE = """fabric-backend-mcp: the local Krusgraph MCP server (stdio).
 
 An MCP client (Claude Desktop, Claude Code, ...) starts this command and talks to it over stdin and stdout; run by
@@ -1278,7 +1279,7 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
     if before and str(source).lower() not in ("snowflake", "databricks"):   # DBPATH1: before may be the counting script's result
         from pathlib import Path
         from .migrate import dbcount
-        if Path(before).is_file() and dbcount.MARK.encode() in Path(before).read_bytes().replace(b"\0", b""):
+        if Path(before).is_file() and b"krusgraph-count-" in Path(before).read_bytes().replace(b"\0", b""):
             kw, before = {"counts": Path(before)}, None
     kw.update(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
     if fabric_schema and (_is_databricks() or _is_snowflake()):

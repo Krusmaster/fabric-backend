@@ -1,0 +1,7 @@
+krusgraph-count-2|aee3a594-a87156125f5b|h|db=1|at=1798407685|version=16|tables=5|layout=1|rls=0|sees=1|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|t1|db=1|at=1798407685|shape=1|kept=3|rows=3|nulls=0|distinct=3|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|t4|db=1|at=1798407685|shape=1|kept=5|rows=5|nulls=0|distinct=5|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|l2|db=1|at=1798407685|shape=1|filled=4|orphans=1|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|t3|db=1|at=1798407685|shape=1|kept=10|rows=10|nulls=0|distinct=10|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|t2|db=1|at=1798407685|shape=1|kept=25|rows=25|nulls=0|distinct=25|end=1
+krusgraph-count-2|aee3a594-a87156125f5b|l1|db=1|at=1798407685|shape=1|filled=25|orphans=0|end=1

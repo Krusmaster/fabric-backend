@@ -64,7 +64,7 @@ def test_the_pip_lines_parse_and_name_the_extra():
 
 def test_the_page_says_the_python_the_package_asks_for():
     wants = re.search(r'requires-python = ">=([\d.]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")).group(1)
-    assert f"needs Python {wants} or later" in TEXT and f"not in '>={wants}'" in TEXT
+    assert f"needs **Python {wants} or later**" in TEXT and f"not in '>={wants}'" in TEXT
 
 
 def test_the_archive_a_notebook_installs_from_leaves_out_only_the_films():
@@ -213,6 +213,8 @@ def test_the_site_page_has_the_guides_own_cells(site):
     cells = [unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<pre[^>]*>(.*?)</pre>", art, re.S)]
     ours = [b["code"].strip() for b in guide.blocks()] + [b["output"].strip() for b in guide.blocks() if b["output"]]
     assert len(cells) == 5 and all(c in ours for c in cells), [c for c in cells if c not in ours]
+    wants = re.search(r'requires-python = ">=([\d.]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")).group(1)
+    assert f"needs Python {wants} or later" in art
     assert "blob/main/docs/USE-IN-A-NOTEBOOK.md" in art and "blob/main/docs/LICENSING.md" in art
     assert "It has not been run in a Fabric workspace yet." in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", art))
     assert f"{SITE}</loc>" in site.get("/sitemap.xml").text

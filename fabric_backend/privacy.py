@@ -23,10 +23,12 @@ reads a value: a column of e-mail addresses called `contact` is not found, and a
 table is not flagged. The answer always says which rule flagged what. For tables a knowledge pack recognises, the
 pack names the personal columns too (SAP's ADR6.SMTP_ADDR is an e-mail address, KNA1.TELF1 a telephone number; the
 Younium + Salesforce pack's Contact and account names, e-mail addresses and telephone numbers), under the same rules; the
-reason then names the pack.
+reason then names the pack. In a plan over several schemas ("sap+crm") the pack is read per schema, as the plan reads its
+keys and links (multi_schema.packs), so each schema's columns are flagged as they are when it is read alone.
 """
 from __future__ import annotations
 
+from . import multi_schema
 from .infer import SYNONYMS, _singulars, _words
 from .prefixed_names import plain
 
@@ -222,7 +224,7 @@ def personal_columns(schema, tables: list[str] | None = None) -> dict[tuple[str,
         tags = {k.lower(): v for k, v in (getattr(t, "tags", None) or {}).items()}
         for c in t.column_names:
             # TB3: the table's own TABLE~FIELD is classified as FIELD (KNA1~TELF1 is a telephone number); the finding keeps c
-            f = classify(t.name, plain(t.name, c)) or classify_tags(tags.get(c.lower()))
+            f = classify(t.name, plain(t.name, c)) or _own_part(schema, t.name, c) or classify_tags(tags.get(c.lower()))
             if f:
                 out[(t.name, c)] = f
     for key, f in _pack_columns(schema, wanted).items():                # SAP's names say nothing to the rules above
@@ -233,7 +235,37 @@ def personal_columns(schema, tables: list[str] | None = None) -> dict[tuple[str,
     return out
 
 
+def _own_part(schema, table: str, column: str) -> dict | None:
+    """HARDEN1: the name rules on a combined plan's table by its own name (KNA1 for sap.KNA1 or sap_KNA1); None for a
+    one-schema plan, whose table is already read by it."""
+    if not multi_schema.is_multi(schema.schema):
+        return None
+    own = multi_schema.unflat(schema.schema, table)[1]
+    return classify(own, plain(own, column)) if own != table else None
+
+
 def _pack_columns(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict]:
+    """The columns the knowledge packs name as personal data (_one_schema). HARDEN1: a combined plan is read per schema, each
+    schema's tables by their own names, as multi_schema.packs reads its keys and links; the findings keep the plan's
+    names (sap.KNA1, or sap_KNA1 in a flattened plan)."""
+    if not multi_schema.is_multi(schema.schema):
+        return _one_schema(schema, wanted)
+    from .schema import Schema, Table
+    subs: dict[str, tuple] = {}
+    for t in schema:
+        part, own = multi_schema.unflat(schema.schema, t.name)
+        sub, names = subs.setdefault(part, (Schema(schema=part if part != schema.schema else ""), {}))
+        sub.tables[own] = Table(own, list(t.columns), list(t.keys), [], schema=sub.schema, tags=dict(t.tags))
+        names[own] = t.name
+    out = {}
+    for sub, names in subs.values():
+        for (own, c), f in _one_schema(sub, None).items():
+            if wanted is None or names[own].lower() in wanted:
+                out[(names[own], c)] = f
+    return out
+
+
+def _one_schema(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict]:
     """The columns a knowledge pack names as personal data (ADR6.SMTP_ADDR, KNA1.TELF1; Contact.Email, Account.Phone), for
     the tables it recognises; empty for a schema without such tables. The pack is the one the engine reads
     (sap_pack.match_any: SAP, or Younium + Salesforce since round n79), and a column is compared as the pack compares it,
@@ -275,6 +307,15 @@ def _added_rule(rule: str) -> str:
     """A rule a switched-on module adds (BANK1: P7, a bank account number, named only by the bank_files pack)."""
     from . import bank_files
     return bank_files.rule_text(rule) or rule
+
+
+def quiet_keys(flagged: dict[tuple[str, str], dict]) -> set[tuple[str, str]]:
+    """HARDEN1: the flagged columns a drafted query never outputs, not even as the key that stands in for a column left
+    out: those a pack behind a switch names (SIE's COMPANY_ID repeats the organisation number in every table's key).
+    Joins, groups and sorts on them stay. Empty with the switches off, where a key column is output as before."""
+    from . import packs_together
+    said = tuple(f"the {p} pack names " for p in packs_together.gated_packs())
+    return {k for k, f in flagged.items() if said and str(f.get("why", "")).startswith(said)}
 
 
 def findings(flagged: dict[tuple[str, str], dict]) -> list[dict]:

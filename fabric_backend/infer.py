@@ -101,9 +101,12 @@ columns becomes a one-column link to the target's combined key, with the same ru
 from __future__ import annotations
 
 import re
+from collections import Counter
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+from .name_index import NameIndex
+from .refused_names import one_line, refused, shown
 from .schema import Schema, Table
 
 
@@ -257,6 +260,9 @@ class Plan:
         if self.name_prefix:                                           # NAMES1
             lines.append(f"the table names share the leading word {self.name_prefix['prefix']}; the name rules read each table "
                          "without it — see plan.name_prefix")
+        if self.schema.left_out:                                       # HARDEN1
+            from .refused_names import summary_line as _left_out_line
+            lines.append(_left_out_line(self.schema.left_out))
         if self.keyless:
             lines.append("no key (query only; can reference others, cannot be referenced): " + ", ".join(self.keyless))
         if self.ambiguous:
@@ -334,7 +340,7 @@ class Plan:
                 out.append(f"    {_m(in_schema(self.schema, t.name, c))} {_m(_type_word(t, c))}{mark}")
             out.append("  }")
         for r in self.relationships:
-            cols = "+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)
+            cols = one_line("+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)).replace('"', "#quot;")   # HARDEN1
             out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{cols} {self.label(r.rule, r.source)}"')
         return "\n".join(out)
 
@@ -676,26 +682,11 @@ def _abbreviates(stem: str, table: str) -> bool:
     return bool(canon) and canon != stem and canon in _singulars(first) | {_canon([first])}
 
 
-def _role_targets(stem: list[str], tables: dict[str, set[str]]) -> list[str]:
-    """`[ship, to, address]` ends with the base `address` on a word boundary, with a role before it -> [Address].
-    The longest base wins; two different tables with the same longest base are both returned (ambiguous)."""
-    best, hits = 0, []
-    for table, bases in tables.items():
-        for k in range(1, len(stem)):
-            tail = "".join(stem[k:])
-            if tail in bases:
-                if len(tail) > best:
-                    best, hits = len(tail), [table]
-                elif len(tail) == best and table not in hits:
-                    hits.append(table)
-                break
-    return hits
-
-
 def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: list[dict] | None = None,
                pack_keys: dict[str, list[str]] | None = None) -> dict[str, tuple[list[str], str]]:
     keys = {k.lower(): v for k, v in (keys or {}).items()}
     out: dict[str, tuple[list[str], str]] = {}
+    index: NameIndex | None = None                                         # HARDEN1: every table's names, read once
     for t in schema:
         if t.name.lower() in keys:
             out[t.name] = ([t.col(c) for c in keys[t.name.lower()]], "K1")
@@ -722,21 +713,21 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
                 hits.sort(key=len)
                 via = "synonym"
             if not hits:                                                   # abbreviation: cust_key in customer
-                others = set().union(*(_bases(o.name) | _canon_bases(o.name) for o in schema if o.name != t.name)) if len(schema) > 1 else set()
+                index = index or NameIndex(o.name for o in schema)
                 lined = any(_line_like(_strip_prefix(c, prefix)) for c in t.column_names)
                 for c in t.column_names:
                     stem, suf = _stem(_strip_prefix(c, prefix))
                     # ps_partkey in PARTSUPP names PART, another table: a reference, not an abbreviated key
-                    if suf and len(stem) == 1 and _abbreviates(stem[0], t.name) and stem[0] not in others:
+                    if suf and len(stem) == 1 and _abbreviates(stem[0], t.name) and not index.names_another(stem[0], t.name):
                         # NR1: ordernr in orderrader, next to a line number (radnr), where orderhuvud starts with the same
                         # word: the order the line belongs to, not the line's key (K5 makes that ordernr + radnr)
-                        if lined and any(_abbreviates(stem[0], o.name) for o in schema if o.name != t.name):
+                        if lined and any(o != t.name for o in index.abbreviated(stem[0])[:2]):
                             continue
                         hits.append(c)
                 hits.sort(key=len)
                 via = "abbreviation"
             if not hits:                                                   # LINK1: SalesTerritory keyed by TerritoryID
-                hits = _last_word_key(t, schema, bare)
+                hits = _last_word_key(t, index, bare)
             if hits:
                 out[t.name] = ([hits[0]], "K2")
                 if via == "synonym" and notes is not None:
@@ -744,7 +735,7 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
     return out
 
 
-def _last_word_key(t: Table, schema: Schema, bare: dict[str, str]) -> list[str]:
+def _last_word_key(t: Table, index: NameIndex, bare: dict[str, str]) -> list[str]:
     """K2, last word (round LINK1): a table whose name has two or more words and no column named after the whole name,
     keyed by a column named after its last word with a key suffix (`SalesTerritory.TerritoryID`). Only when no table of
     the schema is named after that last word (a `territories` table would own `TerritoryID`), when the words before it
@@ -755,12 +746,8 @@ def _last_word_key(t: Table, schema: Schema, bare: dict[str, str]) -> list[str]:
         return []
     last = {_norm(x) for x in _singulars(words[-1])}
     head = {_norm(x) for x in _singulars("".join(words[:-1]))} | {_norm(x) for w in words[:-1] for x in _singulars(w)}
-    for o in schema:
-        if o.name == t.name:
-            continue
-        ob = _bases(o.name)
-        if ob & last or ob & head:
-            return []
+    if any(index.names_another(w, t.name, synonyms=False) for w in last | head):
+        return []
     hits = [c for c in t.column_names if any(bare[c] == b + suf for b in last for suf in ("id", "key", "code", "no", "nr"))]
     if any(_line_like(c) for c in hits):                  # order_lines.line_no numbers the lines of an order: K5's, not a key
         return []
@@ -809,7 +796,7 @@ def _tn_forms(n: str) -> set[str]:
     return {_norm(x) for f in out for x in _singulars(f) if x}
 
 
-def _tn_targets(t: Table, c: str, n: str, by_table_name: dict[str, list[str]], tables: dict[str, Table],
+def _tn_targets(t: Table, c: str, n: str, by_table_name: dict[str, list[str]], types: dict[str, dict[str, str]],
                 single_key: dict[str, str]) -> list[str]:
     """R4, table name (round LINK1): the tables a column is named after without a reference suffix (`invoices.Customer`
     -> customers keyed by CustomerNo), when the column's type and the key's type are of the same kind (number, text,
@@ -820,13 +807,11 @@ def _tn_targets(t: Table, c: str, n: str, by_table_name: dict[str, list[str]], t
     own = {_norm(x) for w in _words(_own_name(t.name)) for x in _singulars(w)} | _bases(t.name)
     if _tn_forms(n) & own:                       # Account.AccountNumber, Z_CUST_ACCOUNTS.ACCOUNT_NUMBER: the table's own number
         return []
-    named = []
-    for f in _tn_forms(n):
-        named += [b for b in by_table_name.get(f, []) if b != t.name and b not in named]
-    mine = next((x.data_type for x in t.columns if x.name == c), "")
+    named = dict.fromkeys(b for f in _tn_forms(n) for b in by_table_name.get(f, []) if b != t.name)
+    mine = types[t.name].get(c, "")
     out = []
     for b in named:
-        theirs = next((x.data_type for x in tables[b].columns if x.name == single_key[b]), "")
+        theirs = types[b].get(single_key[b], "")
         if not (_type_known(mine) and _type_known(theirs)) or (_tn_family(mine) == _tn_family(theirs) and not _tn_family(mine).startswith("other:")):
             out.append(b)
     return out
@@ -858,9 +843,10 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
         if src and len(scols) == 1:
             pinned.add((src.name, scols[0]))
     pack_tables = pack_tables or set()
+    said = {(x.source, tuple(c.lower() for c in x.source_cols)) for x in rels if x.rule == "confirmed"}
     for r in pack or []:                                                  # SAP pack: after confirmed, before the name rules
         rel = Relationship(r["source"], list(r["source_cols"]), r["target"], list(r["target_cols"]), PACK_RULE, note=r.get("note", ""))
-        if (r["source"], tuple(c.lower() for c in r["source_cols"])) in {(x.source, tuple(c.lower() for c in x.source_cols)) for x in rels if x.rule == "confirmed"}:
+        if (r["source"], tuple(c.lower() for c in r["source_cols"])) in said:
             continue
         add(rel)
         pinned.update((r["source"], c) for c in r["source_cols"] if c.split("~")[-1].upper() not in _CLIENT)
@@ -874,7 +860,7 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
     by_key_name: dict[str, list[str]] = {}                                # R2 index: normalised key column -> tables
     by_syn_ref: dict[str, list[str]] = {}                                 # the same two indexes through the synonym table
     by_syn_key: dict[str, list[str]] = {}
-    bases_of: dict[str, set[str]] = {}
+    index = NameIndex(single_key)                                         # HARDEN1: the keyed tables' names, read once
     key_suffix: dict[str, str] = {}
     by_table_name: dict[str, list[str]] = {}                              # R4 table name: a table's own name -> tables keyed by <name><suffix>
     for t, k in single_key.items():
@@ -884,13 +870,21 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
             by_syn_ref.setdefault(cand, []).append(t)
         by_key_name.setdefault(bares.get(t, {}).get(k, _norm(k)), []).append(t)
         by_syn_key.setdefault(_canon_column(_strip_prefix(k, prefixes.get(t, ""))), []).append(t)
-        bases_of[t] = _bases(t) | _canon_bases(t)
         key_suffix[t] = _stem(_strip_prefix(k, prefixes.get(t, "")))[1]
         kb = bares.get(t, {}).get(k, _norm(k))                            # R4 table-name index (LINK1)
-        if any(kb == b + suf for b in _bases(t) for suf in _TN_KEY_SUFFIXES):
-            for b in _bases(t):
+        if any(kb == b + suf for b in index.bases(t) for suf in _TN_KEY_SUFFIXES):
+            for b in index.bases(t):
                 by_table_name.setdefault(b, []).append(t)
-    tables = {t.name: t for t in schema}
+    types: dict[str, dict[str, str]] = {}                                 # a table's column -> its type (the first of a name)
+    for t in schema:
+        types[t.name] = {}
+        for x in t.columns:
+            types[t.name].setdefault(x.name, x.data_type)
+    composite: dict[str, list[tuple[int, str, list[str], list[str]]]] = {}   # R3: by the key column fewest composite keys have
+    wide = [(i, b, bk, [bares[b].get(k, _norm(k)) for k in bk]) for i, (b, (bk, _)) in enumerate(keys.items()) if len(bk) > 1]
+    often = Counter(w for *_, wanted in wide for w in set(wanted))
+    for entry in wide:
+        composite.setdefault(min(entry[3], key=lambda w: often[w]), []).append(entry)
 
     for t in schema:
         own_key = set(x.lower() for x in keys.get(t.name, ([], ""))[0])
@@ -919,21 +913,22 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                     via = "synonym"
                     stem, suf = _stem(_strip_prefix(c, prefixes[t.name]))
                     if suf and len(stem) == 1:                           # prod_id with both products and producers: still ambiguous
-                        targets += [b for b in single_key if b != t.name and b not in targets and _abbreviates(stem[0], b)]
+                        have = set(targets)
+                        targets += [b for b in index.abbreviated(stem[0]) if b != t.name and b not in have]
             if not targets:                                               # R4: role before the name, or abbreviation
                 stem, suf = _stem(_strip_prefix(c, prefixes[t.name]))
                 if suf:
                     cstem = [SYNONYMS.get(w, w) for w in stem]
-                    targets = [b for b in _role_targets(stem, bases_of) if b != t.name] or [b for b in _role_targets(cstem, bases_of) if b != t.name]
+                    targets = [b for b in index.role_targets(stem) if b != t.name] or [b for b in index.role_targets(cstem) if b != t.name]
                     if not targets and len(stem) == 1:
-                        targets = [b for b in single_key if b != t.name and _abbreviates(stem[0], b)]
+                        targets = [b for b in index.abbreviated(stem[0]) if b != t.name]
                     # the weakest rule does not cross suffixes: `WWI Order ID` is not a reference to a table keyed by `Order Key`
                     targets = [b for b in targets if not key_suffix.get(b) or key_suffix[b] == suf or {key_suffix[b], suf} <= {"id", "key", "sk"} and key_suffix[b] == suf]
                     rule = "R4"
                     if targets and cstem != stem:
                         via = "synonym"
             if not targets and n != "id":                                 # R4 (c), LINK1: named after the table, no suffix
-                targets = _tn_targets(t, c, n, by_table_name, tables, single_key)
+                targets = _tn_targets(t, c, n, by_table_name, types, single_key)
                 rule = "R4"
                 if targets:
                     via = "table name"
@@ -959,19 +954,17 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                     if notes is not None:
                         notes.append({"table": t.name, "column": c, "target": b, "rule": rule, "via": _synonym_words(c, b)})
                 if via == "table name":                                  # LINK1: say what the link rests on, and what it does not
-                    mine = next((x.data_type for x in t.columns if x.name == c), "")
+                    mine = types[t.name].get(c, "")
                     r.note = (f"named after {b} without a key suffix, and {b} is keyed by {single_key[b]}"
                               + (", the same kind of type" if _type_known(mine) else "; the types are not known, so not compared")
                               + ": by name only until the rows are counted (validate_plan)")
                 add(r)
-        for b, (bk, _) in keys.items():                                  # R3
-            if b == t.name or len(bk) < 2 or (in_pack and b in pack_tables):
+        mine = {v: k for k, v in bare.items()}
+        for _, b, bk, wanted in sorted(e for w in mine for e in composite.get(w, ())):   # R3, in the order of the keys
+            if b == t.name or (in_pack and b in pack_tables):
                 continue
             if across and not multi_schema.same_part(schema.schema, t.name, b):
                 continue
-            bbare = bares[b]
-            wanted = [bbare.get(k, _norm(k)) for k in bk]
-            mine = {v: k for k, v in bare.items()}
             if all(w in mine for w in wanted) and set(x.lower() for x in bk) != own_key:
                 add(Relationship(t.name, [mine[w] for w in wanted], b, list(bk), "R3"))
 
@@ -998,6 +991,12 @@ def _r5_candidates(schema: Schema, keys: dict[str, tuple[list[str], str]], linke
     from . import budget
     from . import multi_schema
     single = {t: k[0] for t, (k, _) in keys.items() if len(k) == 1}
+    index = NameIndex(b.name for b in schema)                         # HARDEN1: the tables' names, read once
+    by_name = {b.name: b for b in schema}
+    prefixes = {b: _table_prefix(x) for b, x in by_name.items()}
+    persons: dict[int, list[tuple[str, str]]] = {}                    # a role's nouns -> the keyed tables named after one
+    bwords = {b: set(_content_words(b)) | {w for x in _singulars(b) for w in _words(x)} for b in single}
+    bare_named: dict[tuple[str, str], list[str]] = {}                 # (table, suffix) -> its columns named by the suffix alone
     if multi_schema.is_multi(schema.schema):                          # MLA: R5 never links across two schemas
         def apart(a: str, b: str) -> bool:
             return not multi_schema.same_part(schema.schema, a, b)
@@ -1020,32 +1019,29 @@ def _r5_candidates(schema: Schema, keys: dict[str, tuple[list[str], str]], linke
             kind = ""
             if len(words) >= 2 and words[-1] in _CODE_WORDS:          # <stem>_code / _no / _key
                 suf, stem = words[-1], words[:-1]
-                for b in schema:
-                    if b.name == t.name or (t.name in pack_tables and b.name in pack_tables) or apart(t.name, b.name):
+                for b in index.answering("".join(stem[k:]) for k in range(len(stem))):
+                    if b == t.name or (t.name in pack_tables and b in pack_tables) or apart(t.name, b):
                         continue
-                    bases = _bases(b.name)
-                    if not any("".join(stem[k:]) in bases for k in range(len(stem))):
-                        continue
-                    bprefix = _table_prefix(b)
-                    keyed = {_norm(x) + suf for x in bases} | {suf}
-                    if b.name in single:
-                        if _norm(_strip_prefix(single[b.name], bprefix)) in keyed:
-                            found.append((b.name, single[b.name], False))
-                    elif b.name not in keys:
-                        bare = [x for x in b.column_names if _norm(_strip_prefix(x, bprefix)) == suf]
-                        if len(bare) == 1:
-                            found.append((b.name, bare[0], True))
+                    keyed = {_norm(x) + suf for x in index.bases(b)} | {suf}
+                    if b in single:
+                        if _norm(_strip_prefix(single[b], prefixes[b])) in keyed:
+                            found.append((b, single[b], False))
+                    elif b not in keys:
+                        if (b, suf) not in bare_named:
+                            bare_named[(b, suf)] = [x for x in by_name[b].column_names if _norm(_strip_prefix(x, prefixes[b])) == suf]
+                        if len(bare_named[(b, suf)]) == 1:
+                            found.append((b, bare_named[(b, suf)][0], True))
                 kind = "code"
             if not found and len(words) >= 2 and words[-1] in _ROLE_END:  # role name: ship_to_id, created_by
-                for roles, nouns, _why in ROLE_WORDS:
+                for i, (roles, nouns, _why) in enumerate(ROLE_WORDS):
                     if not set(words[:-1]) & roles:
                         continue
-                    for b, k in single.items():
+                    if i not in persons:
+                        persons[i] = [(b, k) for b, k in single.items() if bwords[b] & nouns]
+                    for b, k in persons[i]:
                         if b == t.name or (t.name in pack_tables and b in pack_tables) or apart(t.name, b):
                             continue
-                        bwords = set(_content_words(b)) | {w for x in _singulars(b) for w in _words(x)}
-                        if bwords & nouns:
-                            found.append((b, k, False))
+                        found.append((b, k, False))
                     kind = "role"
                     break
             if found:
@@ -1181,15 +1177,20 @@ def composite_keys(schema: Schema, keys: dict[str, tuple[list[str], str]],
                    rels: list[Relationship]) -> dict[str, tuple[list[str], str]]:
     """K5 and K4 for the tables still without a key, from the single-column references already inferred or confirmed."""
     out: dict[str, tuple[list[str], str]] = {}
+    single: dict[str, list[Relationship]] = {}                              # HARDEN1: each table's references, read once
+    for r in rels:
+        if len(r.source_cols) == 1:
+            single.setdefault(r.source, []).append(r)
+    named: Counter | None = None                                            # a column's name -> how many tables have it
     for t in schema:
         if t.name in keys:
             continue
         prefix = _table_prefix(t)
         bare = _bare(t, prefix)
-        refs = [r for r in rels if r.source == t.name and len(r.source_cols) == 1]
+        refs = single.get(t.name)
         if not refs:
             continue
-        ref_cols = [r.source_cols[0] for r in refs]
+        ref_cols = {r.source_cols[0] for r in refs}
         lines = [c for c in t.column_names if c not in ref_cols and _line_like(_strip_prefix(c, prefix))]
         if lines:                                                                                          # K5
             stem = _first_word(t.name).rstrip("s")
@@ -1206,16 +1207,17 @@ def composite_keys(schema: Schema, keys: dict[str, tuple[list[str], str]],
                 leading.append(c)
             else:
                 break
-        if len(leading) >= 2 and not _referenced_by_name(t, schema):
-            out[t.name] = (leading, "K4")
+        if len(leading) >= 2:
+            named = named or Counter(v for o in schema for v in set(_bare(o, _table_prefix(o)).values()))
+            if not _referenced_by_name(t, set(bare.values()), named):
+                out[t.name] = (leading, "K4")
     return out
 
 
-def _referenced_by_name(t: Table, schema: Schema) -> bool:
+def _referenced_by_name(t: Table, own: set[str], named: Counter) -> bool:
     """LINK1: another table has a column named after this one with a reference suffix (`Store.SalesPersonID` for
     SalesPerson): the table is a thing others point at by one column, not a junction, so K4 does not key it by two."""
-    refs = _ref_candidates(t.name)
-    return any(o.name != t.name and any(v in refs for v in _bare(o, _table_prefix(o)).values()) for o in schema)
+    return any(named[v] > (v in own) for v in _ref_candidates(t.name) if v in named)
 
 
 _REF_SUFFIX = re.compile(r"(_?(id|key|code|nr|no))$", re.I)
@@ -1238,7 +1240,6 @@ def _name_fields(rels: list[Relationship], prefixes: dict[str, str] | None = Non
     """GraphQL field names: `customer` on orders, `orders` on customers. A column that names a role rather than the
     target (`ship_to_id` -> addresses) gives the field that role's name. Names given in `confirmed` are kept.
     Any remaining clash on the same table is disambiguated by column."""
-    from collections import Counter
     prefixes = prefixes or {}
     for r in rels:
         role = _role(r, prefixes.get(r.source, ""))
@@ -1286,6 +1287,8 @@ def check_input(schema: Schema, keys: dict[str, list[str]] | None, confirmed: li
         if not isinstance(c, dict) or not c.get("source") or not c.get("target") or not c.get("source_cols"):
             problems.append(f"confirmed[{i}]: each entry needs source, source_cols and target")
             continue
+        problems += [f"confirmed[{i}]: {k} {shown(c[k])!r} holds a control character" for k in ("field_name", "reverse_name")   # HARDEN1
+                     if refused(c.get(k) or "")]
         for side, cols in (("source", c["source_cols"]), ("target", c.get("target_cols") or c["source_cols"])):
             t = tables.get(str(c[side]).lower())
             if t is None:

@@ -34,7 +34,7 @@ Snowflake database, and from that plan three drafts:
 ## Set-up (local stdio server)
 
 ```
-pip install "fabric-backend[mcp]" cryptography
+pip install "fabric-backend[mcp] @ git+https://github.com/Krusmaster/fabric-backend" cryptography
 ```
 
 `cryptography` signs the key-pair JWT; it is not needed with an OAuth token. Then add the server to your MCP client with

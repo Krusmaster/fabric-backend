@@ -18,7 +18,7 @@ linked where it is used.
 
 ## 1. Choose the notebook
 
-The package needs Python 3.12 or later. The notebook decides which Python you have:
+The package needs **Python 3.12 or later** (`requires-python` in `pyproject.toml`). The notebook decides which Python you have:
 
 | Notebook | Python | Use this page? |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Put this in the first cell, and replace `<commit>`:
   [list of commits](https://github.com/Krusmaster/fabric-backend/commits/main), take the newest (an older one works from
   the commit that added this page), and copy its full 40-character id. The same id gives the same code each time, so your
   notebook changes only when you change the id.
-- **The package is not on PyPI**, so `%pip install fabric-backend` on its own does not find it.
+- **The package is not on PyPI**, so `%pip install` with the name alone does not find it.
 - **Keep the quotation marks.** The line has spaces and brackets in it.
 - **`[deploy]`** adds the `requests` package, which only step 9 uses.
 - **It is a large download**, about 265 MB, because the package also holds the website with its films.

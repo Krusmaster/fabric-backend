@@ -26,7 +26,7 @@ _LINE_WORDS = {"detail", "details", "line", "lines", "item", "items", "row", "ro
 _HEADER_WORDS = {"header", "headers", "hdr", "head"}
 
 DEFAULT_SCHEMA = "krusgraph"
-_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,119}$")
+_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,119}\Z")
 
 
 def schema_sql(target: str, dialect: Dialect = TSQL) -> str:

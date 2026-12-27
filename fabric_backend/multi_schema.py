@@ -37,7 +37,7 @@ from .schema import Schema, Table
 
 SEP = "+"
 MAX_PARTS = 10                                  # MLA: the editor's cap, the same as round B's shortcuts per OneLake path
-NAME = re.compile(r"^[A-Za-z0-9_]+$")           # Learn: lakehouse schema names hold letters, numbers and underscores
+NAME = re.compile(r"^[A-Za-z0-9_]+\Z")           # Learn: lakehouse schema names hold letters, numbers and underscores
 
 
 def parts(schema: str | None) -> list[str]:
@@ -66,7 +66,7 @@ def split(schema: str, table: str) -> tuple[str, str]:
 def combine(schemas: list[Schema]) -> Schema:
     """One Schema over several: tables keyed `schema.table`, foreign keys re-keyed inside their own schema."""
     name = SEP.join(s.schema for s in schemas)
-    out = Schema(schema=name)
+    out = Schema(schema=name, left_out=[x for s in schemas for x in s.left_out or []] or None)   # HARDEN1
     for s in schemas:
         for t in s:
             key = f"{s.schema}.{t.name}"
@@ -251,7 +251,7 @@ def flatten(p):
         if isinstance(out.get("candidates"), list):
             out["candidates"] = [m(c) for c in out["candidates"]]
         return out
-    s = Schema(schema=p.schema.schema, asked=p.schema.asked)
+    s = Schema(schema=p.schema.schema, asked=p.schema.asked, left_out=p.schema.left_out)
     for t in p.schema:
         s.tables[names[t.name]] = Table(names[t.name], list(t.columns), list(t.keys),
                                         [(list(c), m(target), list(tc)) for c, target, tc in t.foreign_keys],

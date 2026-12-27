@@ -5,8 +5,9 @@ stands at commit `7c2a2b3` (main). Every statement names the file that shows it.
 something, the row says **To confirm by the founder**. Nothing here claims a certification, an audit, compliance with a
 standard, or a partnership with or endorsement by Microsoft, Anthropic or anyone else.
 
-Krusgraph is published by Kruse Consulting AB, Sweden. It is open source under the MIT licence (`LICENSE`). It is run
-by one person (`SECURITY.md`).
+Krusgraph is published by Kruse Consulting AB, Sweden. Its code is public and source-available under the Business Source License 1.1 (`LICENSE`);
+versions published up to and including commit `1046e2e723ca726dfd7c2c0571dcfcdb72d3db31` (24 December 2026) stay
+under the MIT licence (`NOTICE`, `docs/LICENSING.md`). It is run by one person (`SECURITY.md`).
 
 Updated in round n212 (11 November 2026): a Standards table at the end of section 9, the same as on `/trust`, and the
 lines that still said no tool deletes anything (the data product page's Delete from Fabric came in round n198).
@@ -29,7 +30,7 @@ review), `docs/SCOPES.md` (permissions per tool), `docs/DPA-DRAFT.md`, `docs/ISO
 | Address | `https://workload.krusgraph.com` | `https://krusgraph.com/mcp` |
 | Entra app | `Krusgraph workload (dev)`, client id `853a0cf0-7d35-42b7-b384-26178755a72a` (`docs/WORKLOAD-PUBLISH.md`) | the Krusgraph app; its client id is set at deploy time and shown on `https://krusgraph.com/it` (`deploy/azure_containerapp.py`) |
 | AI model | None (`fabric_backend/offering.py`, `NO_AI`) | The person's own AI client (for example Claude) receives the tools' answers |
-| Status | Runs as `Org.Krusgraph` in Kruse Consulting's own tenant only. `Krusgraph.Modeler` for other tenants waits for Microsoft to register the name (`docs/WORKLOAD-PUBLISH.md`, step 1) | Live at krusgraph.com |
+| Status | Public preview. The name `Krusgraph.Modeler` was registered on 3 December 2026 and is published to an organisation's tenant on request; the listing in Fabric's Workload Hub is pending (`docs/PUBLISHING-READINESS.md`) | Live at krusgraph.com |
 
 Both run on the same engine (`fabric_backend/`) and the same hosted service.
 
@@ -75,8 +76,8 @@ TODO 8).
 - Fabric public cloud only. Customers in every Fabric region reach the same service in Sweden Central. For a tenant
   outside the EU, its names and counts are processed in Sweden in transit (`WORKLOAD-ATTESTATION.md`, "Data Residency").
 - Everything Krusgraph builds stays in the customer's workspace, in the customer's region.
-- A customer can run the same code in its own Azure subscription and region with the same script (`deploy/krusgraph.sh`,
-  `deploy/KRUSGRAPH-START.md`). Krusgraph for Fabric is not part of that self-hosted option today (`offering.py`).
+- A customer can run the same code in its own Azure subscription and region ([SELF-HOSTING.md](SELF-HOSTING.md); on
+  27 December 2026 nobody has run the steps outside the maintainer's tenant). Krusgraph for Fabric is not part of that self-hosted option today (`offering.py`).
 
 ## 4. How it signs in
 
