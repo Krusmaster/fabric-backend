@@ -37,7 +37,10 @@ def plan_from(spark=None, execute=None, schema: str = "dbo", database: str | Non
 
 def _nothing_read(spark, schema: str, database: str | None) -> str:
     """NBDOC1: what an empty plan says, instead of only "0 tables". Spark also names the schemas it can see."""
-    out = f"no tables were found in {database or schema!r}: check the schema's name (schema=\"...\")"
+    read = database or schema
+    if spark is not None and not database and schema.lower() == "dbo":         # Schema.from_spark reads the current one then
+        read = spark.catalog.currentDatabase()
+    out = f"no tables were found in {read!r}: check the schema's name (schema=\"...\")"
     if spark is None:
         return out + ", and that this sign-in may read its tables"
     try:

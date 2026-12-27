@@ -176,17 +176,17 @@ def test_a_schema_given_alone_is_read_and_a_database_may_have_parts():
 
 
 def test_an_empty_plan_says_what_to_try_and_create_stops_before_fabric(monkeypatch):
-    catalog = types.SimpleNamespace(currentDatabase=lambda: "dbo", listTables=lambda _db: [])
+    catalog = types.SimpleNamespace(currentDatabase=lambda: "default", listTables=lambda _db: [])
     spark = types.SimpleNamespace(catalog=catalog, sql=lambda _q: types.SimpleNamespace(collect=lambda: [("dbo",), ("lh.shop",)]))
     said = fb.plan_from(spark=spark).summary()
-    assert said.startswith("0 tables, 0 with keys, 0 relationships\nno tables were found in 'dbo'")
+    assert said.startswith("0 tables, 0 with keys, 0 relationships\nno tables were found in 'default'")
     assert "Spark sees these schemas: dbo, shop" in said
     over_sql = fb.plan_from(execute=in_notebook.tsql(guide.SqlEndpoint()), schema="nope").summary()
     assert "no tables were found in 'nope'" in over_sql and "Spark" not in over_sql
     assert "no tables were found" not in fb.plan_from(execute=in_notebook.tsql(guide.SqlEndpoint()), schema="shop").summary()
     fabric = guide.FakeFabric().install(monkeypatch)
     for dry_run in (True, False):
-        with pytest.raises(ValueError, match="nothing to create: no tables were found in 'dbo'"):
+        with pytest.raises(ValueError, match="nothing to create: no tables were found in 'default'"):
             fb.create("<workspace id>", "my_lakehouse", "shop_api", spark=spark, dry_run=dry_run)
     assert not fabric.calls
 
