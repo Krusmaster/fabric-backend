@@ -224,14 +224,18 @@ def with_shared(plan: Plan, shared: dict) -> tuple[Plan, dict[str, tuple[str, st
     from .schema import Column, Schema as _Schema, Table
     gold = shared.get("gold_schema") or "gold"
     acc = [{"from": {"schema": x}, "to": {"schema": x}} for x in shared.get("systems", [])]
-    made = _X.conformed_tables(acc, _X.dotted(plan.schema))
+    made = _X.conformed_tables(acc, _X.dotted(plan.schema), shared.get("combined"))   # M3KEY1: silver's combined columns too
     s = _Schema(schema=plan.schema.schema, asked=getattr(plan.schema, "asked", None))
     bound: dict[str, tuple[str, str, list]] = {}
     by_flat = {flat(f["table"]): n for n, f in shared.get("facts", {}).items()}
     for t in plan.schema:
         if t.name in by_flat:
             cols = [Column(c, ty) for c, ty in made[by_flat[t.name]][0]]
-            s.tables[t.name] = Table(t.name, cols, list(t.keys), list(t.foreign_keys), schema=t.schema, tags=dict(t.tags))
+            # M3KEY1: the combined columns are the gold table's (bound), not the plan's: _carry adds them to the plan with
+            # the silver step's names, which a column already there would turn into `_kg` names
+            own = {n.lower() for n, _ in (shared.get("combined") or {}).get(t.name, [])}
+            s.tables[t.name] = Table(t.name, [c for c in cols if c.name.lower() not in own], list(t.keys),
+                                     list(t.foreign_keys), schema=t.schema, tags=dict(t.tags))
             bound[t.name] = (gold, by_flat[t.name], cols)
         else:
             s.tables[t.name] = t

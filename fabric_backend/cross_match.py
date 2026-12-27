@@ -643,9 +643,12 @@ def _lit(text) -> str:
 
 
 def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRICKS,
-             iterations: int = ITERATIONS) -> dict[str, str]:
+             iterations: int = ITERATIONS, combined: dict | None = None) -> dict[str, str]:
     """{table: Spark SQL} of the conformed customer from the accepted links only: xref_customer, dim_customer and each
-    system's order headers re-keyed (fact_<schema>_<table>). Raises ValueError with nothing accepted."""
+    system's order headers re-keyed (fact_<schema>_<table>). Raises ValueError with nothing accepted. M3KEY1:
+    `combined` (gold_keys.carried) adds to each re-keyed table the combined key columns silver writes for its source
+    table; None or {}: exactly as before."""
+    from . import gold_keys as _gk
     if not acc:
         raise ValueError("no accepted link: nothing is combined")
     sd = sides(s)
@@ -705,7 +708,8 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
             one = (f"SELECT source_key, CASE WHEN {d.count}(DISTINCT customer_key) = 1 THEN MIN(customer_key) END AS customer_key "
                    f"FROM {g('xref_customer')} WHERE source_system = {_lit(f['schema'])} GROUP BY source_key")
             out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
-                         f"SELECT x.customer_key, f.* FROM {d.table('+', f['table'])} AS f\n"
+                         f"SELECT x.customer_key, f.*{_gk.select(_gk.of(combined, f['table']), 'f', q)} "
+                         f"FROM {d.table('+', f['table'])} AS f\n"
                          f"LEFT JOIN ({one}) AS x ON x.source_key = {fk}")
         else:
             hk = ", ".join(q(c) for c in f["header_cols"])
@@ -713,7 +717,8 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
                    f"FROM {g(f['header_fact'])} GROUP BY {hk}")
             on = " AND ".join(f"h.{q(b)} = l.{q(a)}" for a, b in zip(f["cols"], f["header_cols"]))
             out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
-                         f"SELECT h.customer_key, l.* FROM {d.table('+', f['table'])} AS l\n"
+                         f"SELECT h.customer_key, l.*{_gk.select(_gk.of(combined, f['table']), 'l', q)} "
+                         f"FROM {d.table('+', f['table'])} AS l\n"
                          f"LEFT JOIN ({one}) AS h ON {on}")
     return out
 
@@ -790,13 +795,17 @@ def checks(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRIC
     return out
 
 
-def build_spec(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
+def build_spec(acc: list[dict], s: Schema, gold: str = "gold", combined: dict | None = None) -> dict:
     """MLC2: what the gold notebook builds for the shared customer, as data: the statements in order (xref, dimension,
     each order header, then its lines), the checks that fail the run, and the source tables whose model and ontology
-    tables the conformed ones replace (flat names, `d365_salesorder`)."""
+    tables the conformed ones replace (flat names, `d365_salesorder`). M3KEY1: `combined` (gold_keys.carried) puts the
+    silver step's combined key columns into the re-keyed order tables, and the spec names those under "combined" (only
+    when an order table has one); None: exactly as before."""
+    from . import gold_keys as _gk
     from .multi_schema import flat
-    sql = gold_sql(acc, s, gold)
+    sql = gold_sql(acc, s, gold, combined=combined)
     f = facts_of(acc, s)
+    keyed = {flat(v["table"]): _gk.of(combined, v["table"]) for v in f.values() if _gk.of(combined, v["table"])}
     sd = sides(s)
     masters = [sd[x]["table"] for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     return {"statements": [[k, v] for k, v in sql.items()], "checks": checks(acc, s, gold), "gold_schema": gold,
@@ -804,21 +813,24 @@ def build_spec(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
             "replaces": {**{flat(v["table"]): k for k, v in f.items()}, **{flat(t): "dim_customer" for t in masters}},
             "links": [m["id"] for m in acc], "systems": (shared_entity(acc, list(sd)) or {}).get("systems", []),
             "names": (shared_entity(acc, list(sd)) or {}).get("names", {}), "survivorship": survivorship(acc, s),
-            "never_joined": never_joined(acc)}
+            "never_joined": never_joined(acc), **({"combined": keyed} if keyed else {})}
 
 
 DIM_COLUMNS = (("customer_key", "bigint"), ("source_system", "nvarchar"), ("customer_name", "nvarchar"), ("systems", "bigint"))
 
 
-def conformed_tables(acc: list[dict], s: Schema) -> dict[str, tuple[list[tuple[str, str]], list[str]]]:
+def conformed_tables(acc: list[dict], s: Schema, combined: dict | None = None) -> dict[str, tuple[list[tuple[str, str]], list[str]]]:
     """MLC2: {gold table: ([(column, type)], key)} of the conformed tables a model or an ontology reads: dim_customer
-    (key customer_key; one row count per system) and each re-keyed order table (customer_key, then its source columns)."""
+    (key customer_key; one row count per system) and each re-keyed order table (customer_key, then its source columns).
+    M3KEY1: with `combined` (build_spec's "combined"), then the combined key columns gold_sql adds to it (text)."""
+    from . import gold_keys as _gk
     sd = sides(s)
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     out = {"dim_customer": ([*DIM_COLUMNS, *((f"{x}_rows", "bigint") for x in order)], ["customer_key"])}
     for name, f in facts_of(acc, s, sd).items():
         t = s[f["table"]]
-        out[name] = ([("customer_key", "bigint"), *((c.name, c.data_type) for c in t.columns if c.name.lower() != "customer_key")], [])
+        out[name] = ([("customer_key", "bigint"), *((c.name, c.data_type) for c in t.columns if c.name.lower() != "customer_key"),
+                      *_gk.typed(_gk.of(combined, f["table"]))], [])
     return out
 
 
@@ -843,7 +855,7 @@ def ontology_entity(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
             "orders": [f"{gold}.{n}" for n, f in facts_of(acc, s).items() if f["kind"] == "header"]}
 
 
-def dry_run(matches: list[dict], s: Schema, gold: str = "gold") -> dict:
+def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict | None = None) -> dict:
     """What the build's dry run says about the shared customer: nothing without an accepted link; with one, the gold it
     would build (names and SQL), the model's tables and the ontology's entity type, all from the accepted links only,
     the survivorship rule by name and the rows that match several rows and so are never joined."""
@@ -853,7 +865,7 @@ def dry_run(matches: list[dict], s: Schema, gold: str = "gold") -> dict:
         return {"shared": None, "line": ("Each system is built apart: no link between them is accepted"
                                          + (f" ({found} can be accepted in Decide)." if found else "."))}
     se = shared_entity(acc, list(sides(s)))
-    sql = gold_sql(acc, s, gold)
+    sql = gold_sql(acc, s, gold, combined=combined)                     # M3KEY1: as build_spec, with the same columns
     facts = facts_of(acc, s)
     heads = sum(1 for f in facts.values() if f["kind"] == "header")
     lines = len(facts) - heads

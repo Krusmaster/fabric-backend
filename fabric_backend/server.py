@@ -5674,7 +5674,13 @@ def shared_customer_spec(p, gold_schema: str = "gold") -> dict | None:
     s = _X.dotted(p.schema)
     have = _X.sides(s)
     acc = [m for m in _X.accepted(got.get("matches")) if m["from"]["schema"] in have and m["to"]["schema"] in have]
-    return _X.build_spec(acc, s, gold_schema) if acc else None
+    if not acc:
+        return None
+    from . import gold_keys as _gk                         # M3KEY1: the re-keyed order tables carry silver's combined columns
+    combined = _gk.carried(p)
+    if combined:
+        got["combined"] = combined                         # the build's own dry run (shared_dry_run) shows the same SQL
+    return _X.build_spec(acc, s, gold_schema, combined=combined)
 
 
 def _shared_gold_schema() -> str:
