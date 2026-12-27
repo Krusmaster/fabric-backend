@@ -1052,6 +1052,8 @@ A11Y2 queue item 175 (27 December 2026, tested locally only; not tried live): ax
 
 LINKCHK2 (27 December 2026, tests and lint only): `tools/docs_lint.py` also renders the site with the switches that add links to public pages on, and the static links of /app's page are checked for a test user signed in through the test doubles. Nothing calls Fabric or Microsoft, so nothing is to be run there. Not checked: links built in JavaScript, and the pages Microsoft's sign-in leads to.
 
+TESTGAP2 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/tenant_access.py` and `fabric_backend/privacy.py` on invented tenant ids, rows in the in-memory store and invented schemas (`tests/test_testgap2_tenant_access.py`, `tests/test_testgap2_privacy.py`). Not run in Fabric or Azure: Azure Table Storage's answers under concurrent writes, and which column tags a real Unity Catalog returns; no tool, answer or switch changes.
+
 TESTGAP1 (27 December 2026, tests only; nothing to run live): new unit tests for `fabric_backend/errors.py` and `fabric_backend/confirm_writes.py` on invented exceptions and dry-run shapes (`tests/test_testgap1_error_kinds.py`, `tests/test_testgap1_confirm_gates.py`). Not run in Fabric: that Fabric and the SQL analytics endpoint return these exact messages; no tool, answer or switch changes.
 
 ERRFIX1 (27 December 2026, tested locally only; not tried live): `errors.explain()` now checks `KeyError` before `LookupError`, so a field missing from an answer is reported as kind `fabric_error` ("was missing") instead of `not_found`. Tested on invented exceptions (`tests/test_testgap1_error_kinds.py`). Not run in Fabric: which real Fabric answers lack a field the code reads, and how often.
