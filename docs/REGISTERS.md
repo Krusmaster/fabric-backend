@@ -22,6 +22,9 @@ before). Code: `fabric_backend/reference.py`, called at the end of `cross_match.
   - in Enhetsregisteret only values with the Norwegian shape (9 digits) are looked up: a Swedish number is outside that
     register, not missing from it. Its status is REGISTERED, BANKRUPT (`konkurs`), WINDING_UP (`underAvvikling`) or
     FORCED_DISSOLUTION (`underTvangsavviklingEllerTvangsopplosning`).
+  - the rows a finding is about are named by the row's own key, up to five per status ("BANKRUPT, 1 bc.CUSTOMER row by
+    key: NO 10010."), for BANKRUPT, FORCED_DISSOLUTION, WINDING_UP, RETIRED, ANNULLED, DUPLICATE and a number that is
+    not in the file. See Personal data below for what is masked and where the keys are shown.
 - **Nothing else changes.** The candidate's counts, offer, pairs and what Accept joins are the same as with the switch
   off. The register never adds a candidate and never links two of the customer's systems on its own.
 - **LEI candidates need IDCHK1.** LEI is an M1 identifier only with `KRUSGRAPH_ID_CHECKS` on; without it, the reference
@@ -87,7 +90,11 @@ loaded (CC0)"). GLEIF's name and logo are trade marks; Krusgraph uses the name o
 
 GLEIF's and Brønnøysund's files are about legal entities. Enhetsregisteret also holds sole proprietorships
 (enkeltpersonforetak), whose name can be a person's name: the card says to treat the name column as personal data.
-The reference and the group tree answer with counts only, never a name or a number.
+The reference and the group tree answer with counts, never a name or an organisation number. The one exception is the key
+of a row that the register marks (the customer number). It is shown as `***` when it can be personal data itself: the key
+column is personal data by name or holds a public identifier (an organisation number, an LEI), the key is the number that was looked up, or the key has
+the shape of a personal number (a sole trader's organisation number in Sweden is the person's own). The keys are in the
+answer of the Check step only; the review file keeps the counts.
 
 ## Not built, and why
 
