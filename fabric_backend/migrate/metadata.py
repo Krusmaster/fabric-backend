@@ -32,7 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SOURCES = ("snowflake", "databricks")
-LABEL = {"snowflake": "Snowflake", "databricks": "Databricks"}
+LABEL = {"snowflake": "Snowflake", "databricks": "Databricks",
+         "sqlserver": "SQL Server", "postgres": "PostgreSQL"}      # DBEXP1: read by dbexport.py (KRUSGRAPH_DB_EXPORT), not here
 
 
 def provenance(source: str) -> str:
