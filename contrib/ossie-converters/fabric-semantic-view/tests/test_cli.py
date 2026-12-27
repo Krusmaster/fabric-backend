@@ -20,6 +20,7 @@
 import json
 
 from conftest import FIXTURES, fixture_body
+
 from ossie_fabric_semantic_view import dump_yaml, load_yaml
 from ossie_fabric_semantic_view.cli import main
 

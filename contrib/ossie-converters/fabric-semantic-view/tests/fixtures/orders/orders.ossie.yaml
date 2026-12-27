@@ -153,7 +153,7 @@ metrics:
 - name: revenue_share
   expression:
     sql: SUM(order_lines.amount) / SUM(order_lines.amount)
-    dialects:
+    nonportable_dialects:
     - dialect: DAX
       expression: "DIVIDE([revenue], CALCULATE([revenue], ALL('order_lines')))"
 - name: Orders

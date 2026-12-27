@@ -29,14 +29,19 @@ OSSIE_VERSION = "0.3.0.dev0"
 # syntax reference", ms.date 2026-10-20).
 FABRIC_VERSION = "0.2.0.dev0"
 
-# The key under `expression` that holds dialect entries in the Ossie schema pinned by
-# this repository's `ossie` submodule. apache/ossie renamed it to `nonportable_dialects`
-# on 2026-12-01; both names are read, this one is written.
-DIALECTS_KEY = "dialects"
-DIALECTS_KEYS = ("dialects", "nonportable_dialects")
+# The key under `expression` that holds dialect entries in Ossie 0.3.0.dev0. Fabric's
+# own YAML (based on Ossie 0.2.0.dev0) and older Ossie documents use `dialects`; both
+# names are read, `nonportable_dialects` is written to Ossie.
+DIALECTS_KEY = "nonportable_dialects"
+LEGACY_DIALECTS_KEY = "dialects"
+DIALECTS_KEYS = (DIALECTS_KEY, LEGACY_DIALECTS_KEY)
 
 DAX = "DAX"
-PORTABLE_DIALECTS = ("OSSIE_SQL_2026", "ANSI_SQL")
+# The portable form is the top-level `sql`. An ANSI_SQL entry is read as portable SQL
+# when there is no `sql`. A tagged OSSIE_SQL_2026 entry is opaque under
+# `nonportable_dialects`, and read as portable only under the legacy `dialects` key.
+OSSIE_SQL = "OSSIE_SQL_2026"
+ANSI_SQL = "ANSI_SQL"
 DATATYPES = {"String", "Integer", "Decimal", "Float", "Boolean", "Date", "Time", "DateTime", "DateTimeTz", "Opaque"}
 
 
@@ -100,8 +105,21 @@ def _unquote(part: str) -> str:
     return part
 
 
-def split_source(source: str) -> list[str] | None:
-    """The unquoted parts of a dotted table reference, or None when it is not one (a query)."""
+def split_source(source: Any) -> list[str] | None:
+    """The unquoted parts of a table reference, or None when it is not one (a query).
+
+    Reads a dotted string and, from Ossie 0.3.0.dev0, a `{kind: table, identifier: [...]}`
+    object, whose parts are names as stored.
+    """
+    if isinstance(source, dict):
+        parts = source.get("identifier")
+        if source.get("kind") == "table" and isinstance(parts, list) and parts and all(
+            isinstance(p, str) and p for p in parts
+        ):
+            return list(parts)
+        return None
+    if not isinstance(source, str):
+        return None
     text = source.strip()
     parts: list[str] = []
     pos = 0
@@ -133,26 +151,35 @@ def _sql_name(token: str) -> str:
     return _unquote(token) if token.startswith('"') else token
 
 
-def expression_entries(expression: Any) -> list[dict]:
-    """Every dialect entry of an Ossie or Fabric expression, under either key name."""
+def _entries(expression: Any, keys: tuple[str, ...]) -> list[dict]:
     if not isinstance(expression, dict):
         return []
     entries: list[dict] = []
-    for key in DIALECTS_KEYS:
+    for key in keys:
         for entry in expression.get(key) or []:
             if isinstance(entry, dict) and isinstance(entry.get("expression"), str):
                 entries.append(entry)
     return entries
 
 
+def expression_entries(expression: Any) -> list[dict]:
+    """Every dialect entry of an Ossie or Fabric expression, under either key name."""
+    return _entries(expression, DIALECTS_KEYS)
+
+
 def portable_sql(expression: Any) -> str | None:
-    """The portable SQL of an expression: `sql`, else an OSSIE_SQL_2026 or ANSI_SQL entry."""
+    """The portable SQL of an expression.
+
+    `sql`, else an ANSI_SQL entry, else (legacy `dialects` only) an OSSIE_SQL_2026 entry.
+    """
     if isinstance(expression, dict) and isinstance(expression.get("sql"), str):
         return expression["sql"]
-    entries = {e.get("dialect"): e["expression"] for e in expression_entries(expression)}
-    for dialect in PORTABLE_DIALECTS:
-        if dialect in entries:
-            return entries[dialect]
+    for entry in expression_entries(expression):
+        if entry.get("dialect") == ANSI_SQL:
+            return entry["expression"]
+    for entry in _entries(expression, (LEGACY_DIALECTS_KEY,)):
+        if entry.get("dialect") == OSSIE_SQL:
+            return entry["expression"]
     return None
 
 
