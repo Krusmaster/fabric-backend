@@ -82,13 +82,15 @@ def masters(environ=None) -> tuple[dict, ...]:
     from .cross_match import MASTERS
     from .cross_products import extend_masters          # XDP1: cases and invoices as facts, only with its own switch
     from .service_desks import extend_masters as service  # SVC1: Zendesk's organizations, only with its own switch
+    from .peppol import extend_masters as peppol          # PEPPOL1: Peppol's buyers, only with KRUSGRAPH_PEPPOL
     if not on(environ):
-        return extend_masters(service(MASTERS, environ), environ)
+        return extend_masters(peppol(service(MASTERS, environ), environ), environ)
     bc = tuple({**m, "facts": BC_FACTS, "lines": BC_LINES} if m["system"] == "Business Central" else m for m in MASTERS)
-    return extend_masters(service(bc + card_masters(), environ), environ)
+    return extend_masters(peppol(service(bc + card_masters(), environ), environ), environ)
 
 
 def documents(environ=None) -> tuple[dict, ...]:
     """document_links' headers: DOCUMENTS as it is with the switch off; with it on, Business Central's two as well."""
     from .document_links import DOCUMENTS
-    return DOCUMENTS + BC_DOCUMENTS if on(environ) else DOCUMENTS
+    from .peppol import extend_documents                  # PEPPOL1: PEPPOL_INVOICE, only with KRUSGRAPH_PEPPOL
+    return extend_documents(DOCUMENTS + BC_DOCUMENTS if on(environ) else DOCUMENTS, environ)
