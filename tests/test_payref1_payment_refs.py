@@ -242,8 +242,8 @@ def _canon(rows):
     return sorted((tuple(c(col, r[col]) for col in P.VIEW_COLUMNS) for r in rows), key=lambda t: tuple(str(x) for x in t))
 
 
-def _run(con, d, direction="in"):
-    sql = P.view_sql(d, direction=direction).replace(" AS STRING)", " AS TEXT)")
+def _run(con, d, direction="in", once=lambda sql: sql):
+    sql = once(P.view_sql(d, direction=direction).replace(" AS STRING)", " AS TEXT)"))
     cur = con.execute(sql)
     names = [x[0] for x in cur.description]
     assert names == list(P.VIEW_COLUMNS)
@@ -305,7 +305,8 @@ def test_repamt1_the_short_check_gives_what_python_gives_at_every_length(d):
     tables = _camt([("1.00", "SEK", (r,), None) for r in refs])
     want = {P.normal(r): P.reference_check(r) for r in refs}
     con = _sqlite(tables, [_inv(str(9000 + i), "1.00", ref=r) for i, r in enumerate(sorted(want))])
-    rows = _run(con, d)
+    from fixtures.multi_system import once              # SQLite computes each step once: over 170 references in one bank file
+    rows = _run(con, d, once=once)
     assert _canon(rows) == _canon(P.match(tables, [_inv(str(9000 + i), "1.00", ref=r) for i, r in enumerate(sorted(want))])["rows"])
     got = {r["REFERENCE"]: (r["REFERENCE_FORM"], r["CHECK_RESULT"]) for r in rows if r["REFERENCE"] and r["CHECK_RESULT"]}
     assert got == {k: v for k, v in want.items() if v[1] != "not_checked"} and len(got) > 150
