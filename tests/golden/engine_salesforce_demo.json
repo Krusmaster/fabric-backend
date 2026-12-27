@@ -17,8 +17,8 @@
   "sha256": "2c4ead705b0a68c1c15a897e85ca5eafae65ba2a42d315247468870d3fff6139"
  },
  "gold": {
-  "bytes": 70994,
-  "sha256": "8ca59d4ca06457fac3802179484b7961209851e29718b8e3332d6aab828b6d5f"
+  "bytes": 71001,
+  "sha256": "eb575945c63581a3092f562ef13a90cf3a4952de5e6c908d362dd6fd146e60cf"
  },
  "graphql": {
   "bytes": 26461,
@@ -52,8 +52,8 @@
   "User": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [Id] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [Id] FROM [salesforce].[User] WHERE [Id] IS NOT NULL) AS d) AS distinct_keys FROM [salesforce].[User]"
  },
  "ontology_ttl": {
-  "bytes": 53264,
-  "sha256": "12a776f45f33ef10717fb65890023914c48c5cb31d13e45512709b9ef2ec3975"
+  "bytes": 53635,
+  "sha256": "9dd90ca2ee01decefc71b777f2a70ac6337d6968f9585db9f19b57159b02fb67"
  },
  "plan": {
   "bytes": 24205,
