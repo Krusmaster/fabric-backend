@@ -386,7 +386,7 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
             land = {**land, "mirroring": "beyond the first 1,000 tables: not mirrored with 'Mirror all data'",
                     **({"how": "Copy job (Snowflake source)", **cite("mirror_snowflake_limits")} if not eng else
                        {"how": eng._copy(m.source), "rule": "I5",
-                        **eng.cite("mirror_sqlserver_limits" if m.source == "sqlserver" else "mirror_postgres_limits")})}
+                        **eng.cite(eng.dbland.limits_doc(m))})}
         o = {"object": t.name, "kind": t.kind, "source_type": t.raw_type, **({"flags": t.flags} if t.flags else {}),
              **({"comment": t.comment} if t.comment else {}), **target(t, prefer), "landing": land,
              "columns": len(t.columns), "column_findings": eng.column_findings(m, t) if eng else column_findings(m.source, t)}
@@ -415,7 +415,7 @@ def build(m: md.SourceModel, prefer: str = "lakehouse", fabric_schema=None, keys
                   "comments": {t.name: {"table": t.comment, "columns": {c.name: c.comment for c in t.columns if c.comment}}
                                for t in m.tables.values() if t.comment or any(c.comment for c in t.columns)}},
         "plan_summary": p.summary(),
-        "mirroring": _cited(MIRRORING[m.source]) if not eng else [{**r, **eng.cite(r["doc"])} for r in eng.MIRRORING[m.source]],
+        "mirroring": _cited(MIRRORING[m.source]) if not eng else [{**r, **eng.cite(r["doc"])} for r in (eng.dbland.mirroring_rows(m) or eng.MIRRORING[m.source])],
         "microsoft_routes": _cited(ROUTES) if not eng else [{**r, **eng.cite(r["doc"])} for r in eng.ROUTES[m.source]],
         "docs": {k: dict(v) for k, v in DOCS.items()} if not eng else eng.docs(),
         "manual": manual_list(m, objects, views) if not eng else eng.manual_list(m, objects, views),

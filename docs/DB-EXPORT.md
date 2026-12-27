@@ -4,6 +4,7 @@ Written 27 December 2026 by round DBEXP1. Behind the operator switch `KRUSGRAPH_
 plan, answer, command and the tools listing are as before). The PostgreSQL script was run on 27 December 2026 (round
 DBRUN1) on PostgreSQL 16.16 against a synthetic schema, and the SQL Server script the same day (round DBRUN2) on SQL Server 2022, both on throwaway
 local servers: section 9.
+Round DBPATH1 (the same day) added the count before the move (section 10) and the landing rules for Azure SQL and PostgreSQL's keys.
 No customer database and nothing in Fabric; Not yet tried live ([LIVE-TEST.md](LIVE-TEST.md)).
 
 A SQL Server or PostgreSQL database that sits in no data platform yet is often where a customer's data starts. Krusgraph
@@ -17,8 +18,10 @@ on top, and per table how it can land in Fabric (I4 mirroring or I5 Copy job, th
 Code: `fabric_backend/migrate/dbexport.py` (the scripts, the reader, the landing rules for the two engines); the rest is
 MG1's code, reused as it is (`migrate/metadata.py`'s model, `migrate/plan.py`'s candidates and `infer.plan`,
 `migrate/declared.py`'s declared-against-counted status, `migrate/compare.py`'s counting query, `migrate/report.py`'s
-report, `migration_tools.py`'s size limits and hosted answer). Tests: `tests/test_dbexp1_db_export.py`, on
-`tests/fixtures/dbexp1/` (an invented Alpha AB).
+report, `migration_tools.py`'s size limits and hosted answer). `migrate/dbcount.py` is the count before the move and
+`migrate/dbland.py` the landing rules of DBPATH1. Tests: `tests/test_dbexp1_db_export.py`, `tests/test_dbpath1_count.py` and
+`tests/test_dbpath1_land.py`, on `tests/fixtures/dbexp1/` and `tests/fixtures/dbpath1/` (an invented Alpha AB). The same path
+for someone who is not a database administrator: [NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md).
 
 ## 1. The steps
 
@@ -36,7 +39,9 @@ report, `migration_tools.py`'s size limits and hosted answer). Tests: `tests/tes
      or the local MCP tool `plan_migration` with `source` = `sqlserver` or `postgres`;
    - hosted, with `KRUSGRAPH_MIGRATION_TOOLS` on as well: `migration_plan` with `source_system` = `sqlserver` or
      `postgres` and `export` = `{"krusgraph-export.json": "<the file's text>"}`. No new tool: section 6.
-5. Land the tables in Fabric as each table's `landing` says (a person sets up the mirroring or the Copy job), then count
+5. If you want to know before the move whether the keys and links hold, count them in the source: section 10. It is
+   optional, and it reads the tables.
+6. Land the tables in Fabric as each table's `landing` says (a person sets up the mirroring or the Copy job), then count
    them with `migration_compare` or `plan_migration` with `fabric_schema`, as for a Snowflake migration.
 
 ## 2. The scripts
@@ -410,16 +415,41 @@ surface, table constraints, migration assistant and overview).
 | [sqlcmd](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility) | 2026-10-10 (2026-10-20) | `-y 0` (default 256 characters for nvarchar(max)), `-f`, `-u`, `-i`, `-o`; not `-W` |
 | [HAS_PERMS_BY_NAME](https://learn.microsoft.com/en-us/sql/t-sql/functions/has-perms-by-name-transact-sql) | 2017-07-29 (2026-08-24) | 1, 0 or NULL for a permission on the database |
 | [Metadata visibility](https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration) | 2025-08-21 (2026-10-20) | what a login without permission sees; VIEW DEFINITION |
+| [Mirroring Azure SQL Database](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database) | 2026-10-08 (2026-11-06) | the tiers |
+| [Mirroring Azure SQL Database: limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database-limitations) | 2026-10-08 (2026-11-06) | which tables, keys and columns; what must be off at the source; the login's right |
+| [Mirroring Azure SQL Managed Instance](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance) | 2025-05-08 (2026-05-21) | the tiers |
+| [Mirroring Azure SQL Managed Instance: limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations) | 2026-04-03 (2026-07-06) | the update policy decides the method; which tables and columns; the login's right |
+| [Managed Instance update policy](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/update-policy) | 2026-12-10 (2026-12-10) | how to read the update policy |
+| [SERVERPROPERTY](https://learn.microsoft.com/en-us/sql/t-sql/functions/serverproperty-transact-sql) | 2026-01-08 (2026-11-19) | what `server_edition` in the export means |
+| [Mirroring Azure Database for PostgreSQL: troubleshooting](https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql-troubleshoot) | 2025-11-17 (2026-04-30) | tables without a primary key; names with a space; the list of types |
+| [Fabric mirroring in Azure Database for PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/integration/concepts-fabric-mirroring) | 2026-07-15 (2026-09-18) | what is switched on in Azure, and the restart |
+| [Warehouse collation](https://learn.microsoft.com/en-us/fabric/data-warehouse/collation) | 2025-08-14 (2026-02-17) | a Fabric warehouse and SQL analytics endpoint compare text case-sensitively by default |
+| [COUNT_BIG](https://learn.microsoft.com/en-us/sql/t-sql/functions/count-big-transact-sql) | 2026-01-19 (2026-11-02) | a count over 2 147 483 647 rows |
+| [SET LOCK_TIMEOUT](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-lock-timeout-transact-sql) | 2017-09-11 (2026-09-21) | error 1222 when a lock is not given in time |
+| [SET DEADLOCK_PRIORITY](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-deadlock-priority-transact-sql) | 2022-09-15 (2026-10-19) | LOW: the count gives way in a deadlock |
+| [SET TRANSACTION ISOLATION LEVEL](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql) | 2025-09-26 (2026-11-02) | shared locks under READ COMMITTED without row versioning |
+| [Row-level security](https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security) | 2025-09-11 (2026-07-20) | a filter predicate hides rows without an error |
 
 Where the sources disagree or are silent:
 
 - The PostgreSQL limitations page's metadata says 2026-02-27 (updated 2026-11-05); its footer says 2026-04-30.
-- The PostgreSQL mirroring pages do not say whether a table needs a primary key; the SQL Server page says it does on
-  2016-2022 and says nothing either way for 2025. The plan says "not stated" and does not guess.
+- PostgreSQL's column types: the limitations page lists json, jsonb, xml, interval, network, range and geometric columns as
+  not mirrored, the troubleshooting page has them in its list of types that are. The plan follows the stricter page, says so
+  on the table, and asks you to try that table first. The limitations page also leaves out only the column, while the
+  troubleshooting page gives an error for the table.
+- Without a primary key: PostgreSQL's troubleshooting page takes a unique index on NOT NULL columns, or REPLICA IDENTITY FULL
+  at a cost to the source. The SQL Server page needs a primary key on 2016-2022 and says nothing either way for 2025.
 - The mirroring pages name only Azure Database for PostgreSQL flexible server. A PostgreSQL elsewhere lands by Copy job;
   the export cannot tell where PostgreSQL runs, so the plan names both and says so.
-- Azure SQL Database and Managed Instance have their own mirroring pages, not read in this round: for an export whose
-  `server_edition` says Azure SQL, the plan offers Copy job and asks to read that page first.
+- Azure SQL Database and Managed Instance have pages of their own, read by round DBPATH1: for an export whose
+  `server_edition` is 5 or 8 the plan follows those. The two pages differ from the SQL Server page and from each other: no
+  primary key is needed on Azure SQL Database (since April 2025), or on Managed Instance (since May 2025) unless its update
+  policy is SQL Server 2022; a `vector` column keeps a table out on Azure SQL Database, and Managed Instance's page does not
+  mention it; `hierarchyid` columns are in the SQL Server page's list and not in the two others'.
+- The export does not say Managed Instance's update policy, a DTU tier, or whether change data capture is on. The plan
+  names each as a condition: `SELECT SERVERPROPERTY('ProductUpdateType')` answers the first.
+- An edition the SQL Server page does not list (Express, Azure SQL Edge, Synapse) takes a Copy job. `EngineEdition` 2 is
+  Standard and Web together, and the page lists only Standard: the plan says so.
 - PostgreSQL's own catalog documentation could not be opened from this session. What `convalidated`, `reltuples`,
   `indpred` and `indisvalid` show is therefore written from what PostgreSQL 16.16 showed (section 9), not from its pages.
 - The sqlcmd page says that `-W` "Can't be used with the -y or -Y options"; it does not say that `-h` and `-y 0` exclude each
@@ -489,4 +519,117 @@ Not listed by the script, and not a defect: synonyms, sequences and the unique i
   of 0 as not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
 - No customer database, no managed PostgreSQL service, no tool but psql.
 - Nothing is created in Fabric and no Fabric call is made; landing and counting are MG1's and MIGHOST1's, tried on mocks.
-- Oracle and MySQL are not covered.
+- The counting script for SQL Server (section 10): not run on any version. Its statements are parsed by the tests only.
+- The counting script for PostgreSQL on any version but 16, and on a table of millions of rows: the largest had 1,500.
+- Oracle, MySQL and Db2 have no export or counting script; they have source cards ([INGEST-PLAN.md](INGEST-PLAN.md#the-source-cards)).
+
+## 10. Count before the move (DBPATH1)
+
+The export says what the database declares. It does not say whether that holds: a disabled, not trusted or NOT VALID
+foreign key can have orphans, and a link that Krusgraph's rules found from the names was never checked by anyone. The plan
+therefore comes with a counting script that you may run in your own database before anything is moved. **It is optional.**
+
+### The steps
+
+1. Write the script: `fabric-backend migrate krusgraph-export.json --source postgres --count-sql out` (or `sqlserver`). On the
+   hosted server `migration_plan` returns it as `count_before_move.script`; when it does not fit the answer, ask with
+   `detail="full"`, or use the command.
+2. The database administrator reads it, deletes the parts they do not want, and runs it:
+   - PostgreSQL: `psql -X -q -A -t -h <server> -U <role> -d <database> -f krusgraph-count-postgres.sql -o krusgraph-counts.txt`
+   - SQL Server: `sqlcmd -S <server> -d <database> -E -x -h -1 -W -w 1000 -t 300 -i krusgraph-count-sqlserver.sql -o krusgraph-counts.txt`
+3. Give the result with the export: `--counts krusgraph-counts.txt`, the local tool's `before`, or a second file in the hosted
+   tool's `export`: `{"krusgraph-export.json": "...", "krusgraph-counts.txt": "..."}`. Lines pasted from a query window read
+   the same as the saved file.
+
+### What it costs
+
+Unlike the export script, **this one reads the tables**. A part for a key reads its table from end to end once and groups it
+by the key; a part for a link reads both tables and joins them. Every part says in a comment what it reads and how large the
+engine estimates that to be.
+
+| Protection | PostgreSQL | SQL Server (not run) |
+|---|---|---|
+| Writes | each part is a READ ONLY transaction | each part is one SELECT |
+| Time | `statement_timeout` 5 minutes per part | sqlcmd's `-t 300`; Management Studio does not stop it |
+| Locks | waits at most 5 seconds; takes no lock that stops readers or writers | waits at most 5 seconds, gives way in a deadlock; without row versioning it takes shared locks, and a writer may wait |
+| Processors | no parallel workers | `MAXDOP 1` |
+| Side effect | a long part holds back VACUUM's clean-up while it runs | – |
+| Failure | a part that fails gives no line, and the next part runs | a part that fails gives a line with the error's number |
+
+- **Run part of it.** Each part stands alone: delete it, or run them one at a time. A part without a line is "not counted".
+- **Large tables are apart.** A part over 10 000 000 estimated rows is written to a file of its own (`--count-max-rows N` moves
+  the limit, 0 removes it). `--count-skip TABLE` leaves a table out, and `--count-skip-enforced` leaves out what the engine
+  enforces itself for every row.
+- **A readable copy** of the same database is the better place, with the same database name. The result says when it was counted.
+
+### What comes back
+
+One line per part: a part number and whole numbers. No name, and no value from a row.
+
+```text
+krusgraph-count-1|b320ee2b-fb4335069a92|l5|db=1|at=1798401907|shape=1|filled=500|orphans=7
+```
+
+The reader takes these lines and what psql, sqlcmd or a query window prints around them, and refuses everything else by its
+line number, without repeating it: it could be a row from a table.
+
+The plan's `count_before_move` then says of each key and link one of three things:
+
+| Status | Example |
+|---|---|
+| `holds` | counted and holds: all 1 500 rows with a value find a row in orders |
+| `broken` | counted and broken: 7 rows of 500 with a value find no row in customers |
+| `not_counted` | with the reason: no line, no right to read the table, an empty table, changed columns |
+
+What is broken is also in the plan's list of things a person decides: repair it in the source, or land it as it is and leave
+the key or link out. `estimated_rows` is the engine's own estimate and stays apart from `counted_rows`; an estimate is never
+given as a count.
+
+### When the result does not belong to the plan
+
+The second field binds the line to its export: a short hash of the engine, database and schema, and one of the columns and of
+what each part counts.
+
+| What happened | What the plan says |
+|---|---|
+| The result is from another database or schema, or the script was run in another database | nothing is counted, and why |
+| The result is from an earlier export, and the schema has changed since | nothing is counted: write the script again |
+| A table's columns changed after the export | that table's parts are not counted, the others are; export again before landing |
+| A table was added or removed, or a type changed | a finding: export again |
+| Parts are missing | those are not counted, the others are |
+
+SQL Server compares the number of columns and the length of their names, not the names themselves: two columns that swapped
+names of the same length are not noticed. PostgreSQL compares a hash of the names.
+
+### What a count does not say
+
+- It holds for the moment it was made. Rows that arrive before or during the move are not in it: count again after landing
+  (`migration_compare`, `validate_plan`).
+- **Letters.** SQL Server compares text by its own collation, often without regard to case. A Fabric warehouse and SQL
+  analytics endpoint are case-sensitive by default, so a text key that holds in the source can break after landing. The plan
+  says so on each text key and link.
+- **Row-level security.** PostgreSQL's part fails instead of counting too little. SQL Server hides rows without an error; the
+  plan warns when the schema has such a policy.
+- A link of several columns counts only the rows where all of them have a value, as a foreign key does.
+
+### What was run
+
+27 December 2026 (round DBPATH1), the script above (sha256 `d69800848fdd...`) with psql on PostgreSQL 16.16, on a throwaway
+server on this machine, against an invented Alpha AB schema with planted faults (`tests/fixtures/dbpath1/count16.sql`): 18 keys
+and links in ten tables. The export and the result are next to it.
+
+| Planted | Counted |
+|---|---|
+| 7 orphans in a NOT VALID foreign key, 500 rows with a value | broken: 7 of 500 |
+| 3 orphans in a NOT VALID foreign key of two columns | broken: 3 of 190 |
+| 5 repeated and 2 missing values in an undeclared key, 300 rows | broken: 5 and 2 |
+| 4 rows without a value in a UNIQUE column | broken: 4 of 40 |
+| 11 keys and links without a fault | hold |
+| A table with row-level security (its key and its link), and one the role may not read | not counted (3) |
+
+Also tried there: a table changed after the export, a new export with the old result, a result from another database, a
+locked table (that part gave up, the rest ran), a time limit of one millisecond (every part stopped), and DBEXP1's schema
+with partitioned and inherited tables, a materialized view, quotes and letters outside ASCII.
+
+**The SQL Server counting script has not been run.** It is parsed by the tests, and its reader is tested on invented lines.
+Try it on a test copy first.
