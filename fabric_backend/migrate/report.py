@@ -162,6 +162,12 @@ def declared(r: dict) -> dict:
                           "no counted status in the plan's answer: each is not counted"}
     if isinstance(top, dict) and top.get("says"):
         out["says"] = str(top["says"])
+    if isinstance(top, dict) and ("offered" in top or "findings" in top or "undeclared" in top):
+        out["offered"] = top.get("offered") or {"keys": [], "links": []}          # MIGKEYS1: only what held is offered
+        out["findings"] = [str(x) for x in top.get("findings") or []]
+        out["undeclared"] = [{k: x.get(k) for k in ("kind", "table", "columns", "source", "source_cols", "target", "rule",
+                                                       "counted_status") if x.get(k) is not None}
+                             for x in top.get("undeclared") or [] if isinstance(x, dict)]
     if r.get("fabric_checks"):
         out["fabric_checks"] = (r.get("fabric_checks") or {}).get("summary")
     return out
@@ -310,6 +316,11 @@ def markdown(rep: dict) -> str:
           for x in d["links"]]
     if not d["keys"] and not d["links"]:
         L.append("| none declared | - | - | - |")
+    if d.get("findings"):
+        L += ["", "Findings (declared, and the count disagrees):", ""] + [f"- {_cell(x)}" for x in d["findings"]]
+    if d.get("undeclared"):
+        L += ["", f"Not declared by the source, found by Krusgraph's rules: {len(d['undeclared'])} "
+                  f"(listed in the JSON file under `declared.undeclared`)."]
     if d.get("fabric_checks"):
         L += ["", f"Checks on the Fabric side (validate_plan, said apart from the status above): {str(d['fabric_checks']).rstrip('.')}."]
     L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {x['what']}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")

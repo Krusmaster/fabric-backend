@@ -16,20 +16,21 @@ Databricks and Fabric are named only to say what is read and what is planned; Kr
 """
 from __future__ import annotations
 
-from . import compare, metadata, plan, sqlrules
+from . import compare, declared, metadata, plan, sqlrules
 
-__all__ = ["compare", "metadata", "plan", "sqlrules", "plan_migration"]
+__all__ = ["compare", "declared", "metadata", "plan", "sqlrules", "plan_migration"]
 
 
 def plan_migration(export, source: str, schema: str | None = None, target: str = "lakehouse", fabric_schema=None,
                    before=None, after=None, fabric_execute=None, fabric_schema_name: str | None = None,
-                   keys=None, confirmed=None, fabric_dialect: str = "tsql") -> dict:
+                   keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None) -> dict:
     """The whole answer as a dict.
 
     export          the folder (or JSON file) of the source's metadata exports
     fabric_schema   a Schema of the landed tables (their INFORMATION_SCHEMA.COLUMNS); None: plan on the source's names
     before / after  {metric: value} from the counting queries (compare.read_results of the saved CSVs)
     fabric_execute  a read-only connection to the Fabric side: runs validate_plan's checks and the 'after' query
+    not_landed      MIGKEYS1: the reason a declared key is not counted when there is no Fabric side (the caller's words)
     """
     from .. import evidence
     m = metadata.read(export, source, schema)
@@ -58,6 +59,7 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         "how": "run source_sql in the source and save the result (metric,value) as CSV; run fabric_sql on the Fabric SQL analytics "
                "endpoint or Warehouse after landing (or let the local server run it); then compare",
     }
+    v = None
     if fabric_execute is not None:
         v = evidence.validate(p, fabric_execute, max_items=200)
         report["fabric_checks"] = {"summary": v.get("summary"),
@@ -72,4 +74,8 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
         cmp = compare.compare(before, after, sp)
         report["comparison"] = cmp
         report["report_markdown"] = compare.markdown(cmp, metadata.LABEL[m.source], report.get("fabric_checks"))
+    if declared.on():                    # MIGKEYS1: declared, then counted (KRUSGRAPH_MIGRATION_KEYS, off by default)
+        report["declared_status"] = declared.status(
+            m, p, report["model"], v, sp=sp, before=before, landed=fabric_schema is not None,
+            not_landed=not_landed or declared.NOT_LANDED, item_kind="Warehouse" if report["prefer"] == "warehouse" else "Lakehouse")
     return {"plan": p, "report": report, "spec": sp}

@@ -222,7 +222,41 @@ Fabric's own refusals keep their kinds (`no_access`, `not_found`, `sign_in`, `ra
 Equal counts do not prove equal values; both answers say so. Tested with Fabric mocked (SQLite) on the synthetic
 exports in `tests/fixtures/mg1/` (`tests/test_mighost1_migration_tools.py`); not tried live.
 
-## 4b. The migration report (MIGREP1, behind `KRUSGRAPH_MIGRATION_TOOLS=1`)
+## 4b. Declared, then counted (MIGKEYS1, behind `KRUSGRAPH_MIGRATION_KEYS=1`)
+
+Round MIGKEYS1, 27 December 2026. With the operator switch `KRUSGRAPH_MIGRATION_KEYS=1` (off by default) the answers of
+`plan_migration` (local), `migration_plan` and `migration_compare` (hosted, with `KRUSGRAPH_MIGRATION_TOOLS=1`) carry
+`declared_status`: one entry per PRIMARY KEY, UNIQUE and FOREIGN KEY the export declares, with what the source declared
+and what Fabric counted kept apart (`fabric_backend/migrate/declared.py`). Off, every plan and answer is as before; the
+tool listing is the same with the switch on or off.
+
+| `declared_status` | When |
+|---|---|
+| `holds` | a key: unique and without NULLs in every landed row; a link: every row with a value finds its parent |
+| `duplicates` | a key with duplicate rows, with `duplicates` (the count) |
+| `nulls` | a key with NULLs in its columns, with `nulls` (the count) |
+| `orphans` | a link whose rows point at nothing, with `orphans` and `share` (orphans per row with a value) |
+| `not_counted` | with `reason`: not landed or not counted yet, the table or a column is missing in Fabric, a second UNIQUE (the plan takes one key per table), or the count failed |
+
+Each entry names the rule (`K0` declared key, `R0` declared foreign key; the plan's own rule `Snowflake metadata` or
+`Databricks metadata` as `plan_rule`) and where it was declared, for example "declared in Snowflake, not enforced"
+(section 3). Fabric's counts are `fabric_counted` and come from the same `validate_plan` call `migration_compare` and
+`plan_migration` with `fabric_schema` already make; nothing else is queried. With the source's before-counts the
+source's own duplicates and orphans are under `source_counted`. Only counts leave either side.
+
+Only a declared key or link that holds is listed under `offered`; every other counted status is a sentence under
+`findings` ("... declared in Snowflake, not enforced; Fabric counted 1 duplicate rows ...; not offered as a key").
+Keys and links Krusgraph's own rules find (K2 to K6, R1 to R6) that the source did not declare are under `undeclared`,
+with their rule and `counted_status`, never mixed with the declared ones. `migration_plan` reads no Fabric side, so
+there every declared entry is `not_counted` until `migration_compare` counts it.
+
+With `KRUSGRAPH_FK1=1` as well, `declared_status.ddl` holds the `NOT ENFORCED` statements of [CONSTRAINTS.md](CONSTRAINTS.md)
+for the declared keys and links that hold, and each entry's `ddl` names its statement (a link whose target key does
+not hold gets none, with `ddl_left_out`). It is a draft: Krusgraph runs none of the statements, and the tools stay dry
+runs. Tested with Fabric mocked (SQLite) on synthetic Snowflake and Databricks exports
+(`tests/test_migkeys1_declared_status.py`); not tried live.
+
+## 4c. The migration report (MIGREP1, behind `KRUSGRAPH_MIGRATION_TOOLS=1`)
 
 Round MIGREP1, 27 December 2026. One file for the delivery document, in the same form as `review_plan`'s: a JSON file
 (`krusgraph-migration.<source>.<schema>.json`, format `krusgraph-migration-report`) and a Markdown report next to it

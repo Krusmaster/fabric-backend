@@ -306,3 +306,28 @@ def test_no_customer_names_and_no_claims_in_the_report(counted):
     md = R.markdown(R.build(counted, demo.EXPORT, date=DATE)).lower()
     for word in ("verified", "certified", "integrated with", "seamless", "partner", "guarantee"):
         assert word not in md, word
+
+
+def test_with_migkeys1_on_the_report_reads_its_declared_status(monkeypatch):
+    """KRUSGRAPH_MIGRATION_KEYS on (migrate/declared.py): the real declared_status, counted on the synthetic landed side."""
+    from fabric_backend.migrate import declared as _declared
+    monkeypatch.setenv(_declared.ENV, "1")
+    out = demo.run()
+    assert "declared_status" in out["report"]
+    rep = R.build(out, demo.EXPORT, date=DATE)
+    st = {x["id"]: (x["status"], x["counted"]) for x in rep["declared"]["keys"] + rep["declared"]["links"]}
+    assert st["key:CUSTOMERS"][0] == "duplicates" and "duplicate" in st["key:CUSTOMERS"][1]
+    assert st["key:ORDERS"][0] == "holds"
+    assert st["rel:ORDERS.CUSTOMER_ID>CUSTOMERS"][0] == "orphans" and st["rel:ORDER_LINES.ORDER_ID>ORDERS"][0] == "orphans"
+    assert st["rel:ORDER_LINES.PRODUCT_ID>PRODUCTS"][0] == "holds"
+    d = rep["declared"]
+    assert d["status_from"] == "declared_status in the plan's answer" and d["says"].startswith("Snowflake declared 4 keys")
+    assert "CUSTOMERS" not in d["offered"]["keys"] and len(d["findings"]) == 3
+    md = R.markdown(rep)
+    assert "| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | duplicates | Fabric counted 1 duplicate" in md
+    assert "Findings (declared, and the count disagrees):" in md
+    assert R.dumps(rep) == R.dumps(R.build(demo.run(), demo.EXPORT, date=DATE))
+    # hosted, nothing landed: each declared item is not counted, with MIGKEYS1's reason
+    got = mt.plan_answer(SNOW, "snowflake", "SALES", report={"date": DATE})["report_json"]["declared"]
+    assert {x["status"] for x in got["keys"] + got["links"]} == {R.NOT_COUNTED}
+    assert all(x["counted"] == _declared.HOSTED_NOT_LANDED for x in got["keys"])
