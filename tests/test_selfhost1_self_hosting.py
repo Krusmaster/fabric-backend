@@ -64,7 +64,9 @@ def cfg():
 def single(monkeypatch, tid=OWN):
     monkeypatch.setenv("KRUSGRAPH_TENANT_MODE", "single")
     monkeypatch.setenv("KRUSGRAPH_TENANT_ID", tid)
+    monkeypatch.setenv("MCP_PUBLIC_URL", PUBLIC)              # SELFHOST5: the whole sign-in, not the client id alone
     monkeypatch.setenv("ENTRA_CLIENT_ID", CID)
+    monkeypatch.setenv("ENTRA_CLIENT_SECRET", "s3cret")
 
 
 def entra_server(monkeypatch, pub, wrap=True):

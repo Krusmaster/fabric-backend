@@ -21,6 +21,10 @@ engine need, and answers every other path with a plain 404:
 Start check (check()): with either switch on, the server logs one line naming the modes, and refuses to start when the
 configuration contradicts itself (single without a tenant id, a tenant id without single, a second tenant in an allow
 list, Marketplace, the trial or the signup in single-tenant mode, a Krusgraph-only service in self-hosted mode).
+SELFHOST5: in either mode it also refuses to start while a setting of the Entra sign-in is missing or blank
+(missing_sign_in()), and names it. Without that sign-in the server would answer with its own service principal
+(FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET) instead of the caller's rights. There is no setting that
+allows it: `fabric-backend-server --stdio` and a server with both modes off use the service principal as before.
 
 With both switches unset nothing here runs: every answer, the tool listing, the metadata and the routes are byte for byte
 as before (tests/test_selfhost1_self_hosting.py).
@@ -111,6 +115,40 @@ def authority_tenant(environ=None) -> str:
 
 # ------------------------------------------------------------------ the start check -----------------------------------
 
+def missing_sign_in(environ=None) -> list[str]:
+    """SELFHOST5: in single-tenant or self-hosted mode, the names (never the values) of the Entra sign-in settings that
+    are unset or blank; [] when they are all there, and with both modes off. The same settings entra.EntraConfig needs."""
+    if not (single_tenant(environ) or self_hosted(environ)):
+        return []
+    out = [name for name in ("MCP_PUBLIC_URL", "ENTRA_CLIENT_ID") if not _get(name, environ)]
+    if not (_get("ENTRA_CLIENT_SECRET", environ) or _get("ENTRA_CLIENT_SECRET_KEYVAULT_URI", environ)):
+        out.append("ENTRA_CLIENT_SECRET (or ENTRA_CLIENT_SECRET_KEYVAULT_URI)")
+    return out
+
+
+def _sign_in_problem(environ=None) -> str:
+    missing = missing_sign_in(environ)
+    if not missing:
+        return ""
+    on = [text for text, is_on in ((f"{TENANT_MODE}=single", single_tenant(environ)),
+                                   (f"{SELF_HOSTED}=1", self_hosted(environ))) if is_on]
+    return (f"{' with '.join(on)} needs Entra sign-in, so that each call runs with the caller's own rights; "
+            f"missing or empty: {', '.join(missing)}")
+
+
+def read_sign_in(from_env):
+    """entra.EntraConfig.from_env(), called when the server module loads, before check(). It already refuses a partly
+    filled configuration; in the two modes that refusal names the settings that are missing. Everything else is its own
+    answer or its own error, unchanged: with no setting at all it answers None, and check() then stops the HTTP server."""
+    try:
+        return from_env()
+    except ValueError:
+        problem = _sign_in_problem()
+        if not problem:
+            raise
+    raise ValueError("self-hosting configuration: " + problem)
+
+
 def _tenants(raw: str) -> set[str]:
     return {t.strip().lower() for t in (raw or "").split(",") if t.strip()}
 
@@ -127,8 +165,6 @@ def problems(environ=None) -> list[str]:
             out.append(f"{TENANT_MODE}=single needs {TENANT_ID}, the customer's own tenant id")
         elif not _GUID.match(raw_tid):
             out.append(f"{TENANT_ID} must be a tenant id (a GUID)")
-        if not _get("ENTRA_CLIENT_ID", environ):
-            out.append(f"{TENANT_MODE}=single needs Entra sign-in (MCP_PUBLIC_URL, ENTRA_CLIENT_ID and a client secret)")
         for name in ("ENTRA_ALLOWED_TENANTS", "KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS"):
             extra = _tenants(_get(name, environ)) - {raw_tid}
             if extra:
@@ -138,6 +174,8 @@ def problems(environ=None) -> list[str]:
                 out.append(f"{name} is on in single-tenant mode: {why}")
     elif raw_tid:
         out.append(f"{TENANT_ID} is set but {TENANT_MODE} is not single")
+    if sign_in := _sign_in_problem(environ):              # SELFHOST5: never the service principal in these two modes
+        out.append(sign_in)
     if self_hosted(environ):
         for name, why in KRUSGRAPH_ONLY:
             if _flag(name, environ) and not any(name in p for p in out):
