@@ -16,8 +16,8 @@ On, the switch adds:
     notebook_draft(...)  -> the notebook source (Fabric's notebook-content.py form)
     demo()               -> two synthetic companies with planted traps, read and checked
 
-The organisation number's check digit is round IDCHK1's: orgnr_check() calls fabric_backend.id_checks when that
-module is there and says `not_checked` otherwise. No check digit is computed here.
+The organisation number's check digit is round IDCHK1's: orgnr_check() calls fabric_backend.id_checks.se_orgnr_valid.
+No check digit is computed here.
 
 The organisation number from #ORGNR is not offered to cross_match as a customer master: #ORGNR names the company
 that keeps the books, not one of its customers (docs/SIE4.md, "Next steps").
@@ -68,18 +68,12 @@ def packs() -> dict[str, Path]:
 
 # ------------------------------------------------------------------ the organisation number -------------------------
 def orgnr_check(orgnr: str | None) -> str:
-    """"passed", "failed" or "not_checked": the Swedish organisation number check of round IDCHK1's module when it is
-    there (fabric_backend.id_checks.se_orgnr_valid). This module has no check digit of its own."""
+    """"passed", "failed" or "not_checked" (no number): round IDCHK1's check of a Swedish organisation number
+    (id_checks.se_orgnr_valid: ten digits, Luhn). This module computes no check digit of its own."""
+    from . import id_checks
     if not orgnr:
         return "not_checked"
-    try:
-        from . import id_checks                       # IDCHK1, when merged
-    except ImportError:
-        return "not_checked"
-    fn = getattr(id_checks, "se_orgnr_valid", None)
-    if fn is None:
-        return "not_checked"
-    return "passed" if fn(orgnr) else "failed"
+    return "passed" if id_checks.se_orgnr_valid(orgnr) else "failed"
 
 
 # ------------------------------------------------------------------ reading -----------------------------------------

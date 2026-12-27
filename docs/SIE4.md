@@ -128,9 +128,8 @@ lines (the ledger is reconciled with a subledger only by sums per account and pe
 - **L3** one account number named differently in two companies;
 - **L4** a record the parser does not know, or one that does not follow the format, with its file and line;
 - **L5** an organisation number that is missing, not six digits, a hyphen and four digits, or whose check digit fails.
-  The check digit is round IDCHK1's (`fabric_backend.id_checks.se_orgnr_valid`): `sie4.orgnr_check` calls it when that
-  module is there and says `not_checked` otherwise. A sound check digit says the number is well formed, not that it
-  exists;
+  The check digit is round IDCHK1's (`fabric_backend.id_checks.se_orgnr_valid`, [ID-CHECKS.md](ID-CHECKS.md)), which
+  `sie4.orgnr_check` calls. A sound check digit says the number is well formed, not that it exists;
 - **L6** a key that repeats, and two files of one company.
 
 ## 4. The demo

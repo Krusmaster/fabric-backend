@@ -319,21 +319,14 @@ def test_no_orgnr_and_a_badly_formed_one_are_l5():
 
 
 # ------------------------------------------------------------------ the IDCHK1 seam --------------------------------
-def test_the_orgnr_check_is_left_to_idchk1(monkeypatch):
-    try:
-        import fabric_backend.id_checks  # noqa: F401
-    except ImportError:
-        assert sie4.orgnr_check(sie4.ALPHA_ORGNR) == "not_checked"
-    else:
-        assert sie4.orgnr_check(sie4.ALPHA_ORGNR) == "passed"
-    fake = types.ModuleType("fabric_backend.id_checks")
-    fake.se_orgnr_valid = _luhn
-    monkeypatch.setitem(sys.modules, "fabric_backend.id_checks", fake)
-    import fabric_backend
-    monkeypatch.setattr(fabric_backend, "id_checks", fake, raising=False)
-    assert sie4.orgnr_check(sie4.ALPHA_ORGNR) == "passed" and sie4.orgnr_check("012000-0006") == "failed"
+def test_the_orgnr_check_is_idchk1s():
+    from fabric_backend import id_checks
+    assert sie4.orgnr_check(sie4.ALPHA_ORGNR) == "passed" == sie4.orgnr_check(sie4.BETA_ORGNR)
+    assert id_checks.se_orgnr_valid(sie4.ALPHA_ORGNR) and not id_checks.se_orgnr_valid("012000-0006")
+    assert sie4.orgnr_check("012000-0006") == "failed" and sie4.orgnr_check(None) == "not_checked"
     r = sie4.read({"z.se": _sie("#FLAGGA 0", "#ORGNR 012000-0006")})
     assert {x["rule"]: x for x in sie4.findings(r)}["L5"]["where"][0]["check"] == "failed"
+    assert "L5" not in {x["rule"] for x in sie4.demo()["findings"]}
 
 
 # ------------------------------------------------------------------ pack, card, ingest plan, notebook --------------
