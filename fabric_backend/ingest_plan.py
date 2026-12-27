@@ -108,10 +108,11 @@ def _bank() -> bool:
 def cards() -> dict[str, dict]:
     """{card id: card}, sorted by id. A copy, so a caller cannot change the cache. SVC1: with KRUSGRAPH_SERVICE_DESKS
     on, the service-desk cards (sources/service/) as well; with it off exactly the cards in sources/. BANK1: with
-    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. REG1: with KRUSGRAPH_REGISTERS on, the three
-    register cards (sources/registers/*.json; route I8, the customer loads the file)."""
-    from . import reference, service_desks
-    extra = {**service_desks.cards(), **(reference.cards() if reference.on() else {})}
+    KRUSGRAPH_BANK_FILES on, the bank cards (bank_data/cards/) too. SIE1: with KRUSGRAPH_SIE4 on, the sie4 card. REG1:
+    with KRUSGRAPH_REGISTERS on, the three register cards (sources/registers/*.json; route I8, the customer loads the
+    file)."""
+    from . import reference, service_desks, sie4
+    extra = {**service_desks.cards(), **sie4.cards(), **(reference.cards() if reference.on() else {})}
     base = _all(_bank())[0]
     if not extra:
         return json.loads(json.dumps(base))
@@ -131,7 +132,7 @@ def problems() -> list[str]:
     for cid, c in cards().items():
         facts = c.get("facts") or {}
         for fid, f in {**facts, **{f"_routes.{k}": v for k, v in rt["facts"].items()}}.items():
-            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "source_file"):   # BANK1: code read at a commit; REG1: source_file
+            if f.get("read") not in ("learn", "repo", "search_summary", "general", "code", "document", "source_file"):   # BANK1: code read at a commit; SIE1: a published spec read in a copy; REG1: source_file
                 out.append(f"{cid}: fact {fid} has no read")
             if f.get("read") in ("search_summary", "general") and f.get("unverified") is not True:
                 out.append(f"{cid}: fact {fid} is read {f['read']} and must be unverified")
@@ -512,6 +513,10 @@ def _system(cid: str, c: dict, need: dict, said: set[str], landed: bool) -> dict
     if c.get("pack") == "bank_files":          # BANK1: the files are flattened by a notebook draft in the customer's Fabric
         from . import bank_files
         s["notebook_draft"] = bank_files.notebook_draft()
+    if c.get("pack") == "sie4":                # SIE1: the files are read into tables by a notebook draft in the customer's Fabric
+        from . import sie4
+        s["card"] = "sie_data/cards/sie4.json"
+        s["notebook_draft"] = sie4.notebook_summary()
     return s
 
 
