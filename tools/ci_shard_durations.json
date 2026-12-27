@@ -370,6 +370,7 @@
 "tests/test_migdl1_directlake_move.py": 3.5,
 "tests/test_migdocs1_migration_page.py": 2.3,
 "tests/test_mighost1_migration_tools.py": 3.4,
+"tests/test_migkeys1_declared_status.py": 2.5,
 "tests/test_mill.py": 0.5,
 "tests/test_mirrordoc1_page.py": 3.6,
 "tests/test_mk2_unused_objects.py": 0.4,
