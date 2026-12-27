@@ -3017,9 +3017,11 @@ def _ontology_inputs(workspace, source, schema, keys, confirmed, ctx):
                "schemas_enabled": info.get("schemas_enabled")}             # LS1: a partition names its schema only with schemas
 
 
-def _ontology_summary(p, tables, lay: dict, schemas_enabled: bool | None = None) -> dict:
-    """The ontology's summary; WB2 (#54): when it reads the silver layer, which schema and where that came from."""
-    out = _ontology.summary(p, tables, silver_schema=lay["silver"], schemas_enabled=schemas_enabled)
+def _ontology_summary(p, tables, lay: dict, schemas_enabled: bool | None = None, shared: dict | None = None) -> dict:
+    """The ontology's summary; WB2 (#54): when it reads the silver layer, which schema and where that came from.
+    MLC2FIX1: with `shared` (MLC2), the summary of the definition create_ontology sends."""
+    out = _ontology.summary(p, tables, silver_schema=lay["silver"], schemas_enabled=schemas_enabled,
+                            **({"shared": shared} if shared else {}))
     if out.get("reads"):
         out["reads_schema"] = {"silver": lay["silver"], "from": lay["from"]["silver"], **({"note": lay["note"]} if lay.get("note") else {})}
     return out
@@ -3108,7 +3110,7 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
     renamed = _ontology.renamed_names(p, tables=tables, silver_schema=silver, shared=shared, **args)   # NAMEFIX3
-    out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
+    out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"], shared), "dry_run": dry_run,
            **({"renamed_names": renamed} if renamed else {}),      # NAMEFIX3: only when two names would collide; not sent
            **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
