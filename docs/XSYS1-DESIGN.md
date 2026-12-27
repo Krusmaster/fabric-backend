@@ -367,8 +367,8 @@ Currency, country, unit and date are the same in every system by construction, a
 as `SE` or `SWE` or a local code, units as ISO or local codes, M3 dates as numbers). The design in
 [SMOOTH/COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md) section 2 stands: a column whose values are all in a public
 list is bound to the conformed dimension without a decision, and a column with values outside the list is a finding.
-One change proposed: that document calls the rule "M3 conformed dimension", which now reads as the ERP's name. Rename
-it **C1** before anything is built.
+That document called the rule "M3 conformed dimension", which reads as the ERP's name; round XL4 renamed it **C1**
+and built the count ([CODE-LISTS.md](CODE-LISTS.md)).
 
 Currency needs more than a dimension: a Salesforce amount in the opportunity's currency and an M3 or SAP amount in
 document or local currency are comparable only after conversion with a rate and a date the person chooses

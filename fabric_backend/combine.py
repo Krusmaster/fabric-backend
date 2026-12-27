@@ -41,8 +41,9 @@ no source row ever has two keys and no total doubles), and one view per transact
 (`gold.fact_<source>_<product>`), re-keyed to `customer_key`, at its own grain. The model (`model_schema`) holds
 dim_customer and the facts, each fact related to dim_customer only, never to another fact.
 
-Not in SM7 (issue in the PR): creating the schema shortcuts (G5), the conformed code-list dimensions (M3), the pipeline
-step that runs the gold SQL, the ontology and agent over it, and the person's choice of master and properties.
+Not in SM7 (issue in the PR): creating the schema shortcuts (G5), the conformed code-list dimensions (C1: XL4's
+code_lists.py counts them, the gold does not build them yet), the pipeline step that runs the gold SQL, the ontology
+and agent over it, and the person's choice of master and properties.
 
 **ON2.** `gold_sql(..., apart=True)` is the gold the pipeline builds for the shared ontology (shared_gold.py): the
 ambiguous rows kept apart as `count` counts them (each in its own row, `ambiguous` true), one-to-one pairs merged, and
@@ -76,7 +77,7 @@ CONCEPTS = {"customer": PARTY, "product": ("product",)}   # ON1: what is matched
 FACT_KIND, FACT_ROLE = "transaction", "header"
 ID_WORDS = {"no", "nr", "number", "num", "id", "key"}
 TAIL_WORDS = ("number", "num", "nr", "no")      # ON1: the tails read off a lower-case compound name; never "id"
-CODE_WORDS = {"currency", "country", "iso", "language", "lang", "unit"}   # code lists are M3, never a customer match
+CODE_WORDS = {"currency", "country", "iso", "language", "lang", "unit"}   # code lists are C1, never a customer match
 IDENTIFIERS = {                                   # M1: official identifiers, by the column's name (words joined)
     "vat id": ("vat", "vatid", "vatno", "vatnumber", "stceg", "ustid", "vatregistrationnumber", "taxid"),
     "organisation number": ("orgnr", "orgno", "orgnumber", "organisationnumber", "organizationnumber", "regno",

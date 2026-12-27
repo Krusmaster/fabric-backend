@@ -13,7 +13,7 @@ source (`sap_LAND1`, `crm_Industry`); personal-data columns are left out.
 over the result (section 7). Built: the customer match (KNA1 against Dataverse `account` or Business Central
 `Customer`) and the product match (MARA against Dataverse `product` or Business Central `Item`), counted with the
 ambiguous rows apart; the shared ontology as a `create_ontology` dry run once a match is accepted. Unit tests on a
-synthetic SAP + Dataverse pair only; **not run against Fabric**. Not built yet (issue #152): schema shortcuts (G5), M3,
+synthetic SAP + Dataverse pair only; **not run against Fabric**. Not built yet (issue #152): schema shortcuts (G5), the C1 dimensions in the gold,
 the gold in the pipeline (so creating the shared ontology answers `not_yet`), the agent over the combined sources,
 catalog publish, survivorship choices, a matched or unioned Order and Invoice, and the Product decision on the start
 card (it is accepted from the ontology dry run's action).
@@ -78,8 +78,11 @@ proposes *candidate pairs*, for example `sap.KNA1` ↔ `crm.Account`, and *candi
 | **M0 declared** | A crosswalk the person already has (a mapping table, or an external-id field the CRM fills from SAP) | `crm.Account.SAP_Customer_No__c` → `sap.KNA1.KUNNR` | 1.0 after the overlap count |
 | **M1 same identifier** | A column on each side whose name and pattern say it is the same official identifier: VAT id (`KNA1.STCEG`, `Account.VAT__c`), organisation number, GLN, DUNS, IBAN prefix. Values normalised by fixed steps: trim, upper case, remove spaces and separators, add or remove the country prefix | `SE556677889901` = `556677-8899` after normalising | 0.9 when the overlap holds |
 | **M2 counted overlap** | Any pair of key-shaped columns with compatible types, where the share of distinct values found on the other side is high after the S1 normalisation (trim, case fold, leading zeros stripped) | `KNA1.KUNNR` `0000100023` = `Account.AccountNumber` `100023` | 0.6 → 0.9 with ≥ 95 % overlap and ≥ 50 distinct values |
-| **M3 conformed dimension** | Both sides hold a code from the same public list: currency (ISO 4217), country (ISO 3166-1), unit of measure (UN/ECE Rec. 20), calendar date | `VBAK.WAERK` and `Account.CurrencyIsoCode` → one `dim_currency`; dates → one `dim_date` | 1.0 when every value is in the list |
+| **C1 conformed dimension** (code lists) | Both sides hold a code from the same public list: currency (ISO 4217), country (ISO 3166-1), unit of measure (UN/ECE Rec. 20), calendar date | `VBAK.WAERK` and `Account.CurrencyIsoCode` → one `dim_currency`; dates → one `dim_date` | 1.0 when every filled value is in the list, counted on the rows; a value outside the list is a finding, never mapped |
 | **M4 name only** | Same column name, no overlap counted | `Name` ↔ `NAME1` | **never used for a match**; shown as "not a key: names are not identifiers" |
+
+C1 was called "M3 conformed dimension" until round XL4 (27 December 2026), which renamed it so it does not read as the
+ERP's name, and built the count behind the operator switch `KRUSGRAPH_CODE_LISTS`: [../CODE-LISTS.md](../CODE-LISTS.md).
 
 Every proposed match shows its counts and nothing else. The card says it in at most 25 words:
 
@@ -103,7 +106,7 @@ Each decision is one tap, with a default chosen for the person and Undo availabl
 | Which question it answers first | The requirement the person pasted (RQ1), otherwise "per customer: revenue, open opportunities, open cases" | The business question |
 
 What Krusgraph decides itself, without asking:
-- the conformed dimensions from public code lists (M3);
+- the conformed dimensions from public code lists (C1);
 - the surrogate keys;
 - the grain of each fact, from the per-source totals rules (header vs line amounts, WB1 and AP2);
 - naming;
@@ -116,7 +119,7 @@ What Krusgraph decides itself, without asking:
 | Schema shortcuts | One per source silver schema into the product lakehouse (section 1) |
 | `gold.xref_customer` | The crosswalk: `customer_key`, `sap_kunnr`, `crm_account_id`, `match_rule`, `matched_on` (column name, never a value), `only_in` |
 | `gold.dim_customer` | One row per conformed customer. Properties follow survivorship; each property's source is recorded as a column-level description |
-| `gold.dim_date`, `gold.dim_currency`, `gold.dim_country` | Conformed dimensions (M3) |
+| `gold.dim_date`, `gold.dim_currency`, `gold.dim_country` | Conformed dimensions (C1) |
 | `gold.fact_sales` (SAP), `gold.fact_opportunity` (CRM), ... | Per-source facts re-keyed to `customer_key`, at their own grain; never joined to each other row by row (no doubled totals across sources) |
 | Check notebook | The existing row checks, plus: crosswalk unique per side, every fact row finds its `customer_key` or is counted as "unmatched", the overlap counts again on each run (a drop is a health warning) |
 | Semantic model | One Direct Lake model over `gold`: facts from both sources share the conformed dimensions, measures per fact, no relationship between facts |
@@ -152,7 +155,7 @@ does not certify anything. It counts, proposes, builds what was approved, and ch
 |---|---|---|
 | Plan over several schemas of one item (G4) | M-L | |
 | Schema shortcuts as a build step (G5) | M | |
-| Match rules M0-M3 with counts, decisions in the flow state | M | G4 |
+| Match rules M0-M2 and C1 with counts, decisions in the flow state | M | G4 |
 | Conformed gold (xref, dims, re-keyed facts) in the pipeline | M-L | the match rules |
 | Model / ontology / agent over the conformed gold | S-M | the gold (one item, as today) |
 | Reference a shared entity from a second product | M | DOMAINS-DESIGN part 4 |
