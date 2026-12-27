@@ -4963,7 +4963,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
                                            "the page is left blank."}
     if drawn and drawn["visuals"]:
         body = _report.definition_payload(name, drawn["parts"], description)
-        report_out = {"name": name, "pages": 1, "visuals": drawn["visuals"],
+        report_out = {"name": name, "pages": drawn.get("pages", 1), "visuals": drawn["visuals"],
                       "bound_to": {"semantic_model": model_item["displayName"], "id": model_item["id"]},
                       "drawn_from": "the model's own measures and columns, read with getDefinition (TMDL)"}
         rest_body = {"displayName": body["displayName"], "description": body["description"],
@@ -4980,6 +4980,8 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if drawn and drawn["left_out"]:
         report_out["left_out"] = [{"measure": f"{m['table']}[{m['measure']}]", "why": m["why"]} for m in drawn["left_out"]]
+    if drawn and drawn.get("amounts"):                                 # REPAMT1: what the amounts page says about its figures
+        report_out["amounts"] = drawn["amounts"]
     if drawn and drawn.get("not_drawn"):                               # n151: a visual or a card the page goes without, and why
         report_out["not_drawn"] = drawn["not_drawn"]
     out = {"dry_run": dry_run, "report": report_out,

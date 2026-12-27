@@ -3963,11 +3963,13 @@ def _report_on_draft(model_answer: dict, model_name: str, name: str) -> dict:
     parts = model_answer.get("parts") or {}
     drawn = _report.definition_parts(_mc.from_tmdl(parts), "<the semantic model's id, filled in when it is created>",
                                      model_name=model_name)
-    rep = {"name": name, "pages": 1, "visuals": drawn["visuals"],
+    rep = {"name": name, "pages": drawn.get("pages", 1), "visuals": drawn["visuals"],
            "bound_to": {"semantic_model": model_name, "id": None, "built_in_this_build": True},
            "drawn_from": "the measures and columns of the semantic model in this dry run (its TMDL)"}
     if drawn.get("left_out"):
         rep["left_out"] = [{"measure": f"{m['table']}[{m['measure']}]", "why": m["why"]} for m in drawn["left_out"]]
+    if drawn.get("amounts"):                                           # REPAMT1
+        rep["amounts"] = drawn["amounts"]
     if model_answer.get("omitted"):
         rep["partial"] = "Some table definitions of the model did not fit in the dry run; Create draws from the whole model."
     return {"dry_run": True, "report": rep, "rest": {"method": "POST", "delegated_scope": _report.SCOPE, "spec": _report.DEFINITION_SPEC},
