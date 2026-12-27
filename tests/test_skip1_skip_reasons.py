@@ -302,6 +302,13 @@ ALLOWED: dict[str, list[Entry]] = {
         lit("<dynamic: pending[n]>", "strict xfail for the pages listed in PENDING of tests/test_n146_one_source.py; "
             "each has its reason there, and a page that starts passing fails the run", 1),
     ],
+    "GAP: a known finding in production code, left for the founder (strict xfail)": [
+        rx(r"TESTGAP3 finding: .*", "a test-only round found behaviour that differs from what the code intends and may "
+           "not change production code; strict, so the fix makes the run fail until the mark is removed. Round "
+           "TESTGAP3: two source columns that get one GraphQL field, and the combined statement's fall-back words "
+           "when the time runs out; one strict mark in each file", 2,
+           files=("tests/test_testgap3_graphql.py", "tests/test_testgap3_validate.py")),
+    ],
 }
 
 
