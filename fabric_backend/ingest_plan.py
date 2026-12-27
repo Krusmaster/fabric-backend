@@ -575,7 +575,8 @@ def build(need, systems=None, has=None, landed=None) -> dict:
                                                    "shortcut, mirrored database, Copy job, dataflow or notebook is "
                                                    "created, and no new permission is asked for."),
                       "after_landing": after}
-    return out
+    from . import payment_refs                 # PAYREF1: payments to invoices, only with KRUSGRAPH_PAYMENT_REFS and a bank card
+    return payment_refs.extend_plan(out)
 
 
 def dumps(plan: dict) -> str:
