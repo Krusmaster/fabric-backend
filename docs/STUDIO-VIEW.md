@@ -115,6 +115,13 @@ waits for you."), and a legend names only the looks drawn. Above 24 tables nothi
 Plan stage lists every key and link. Wider than its column, the drawing scrolls sideways on its own (a focusable
 region), never the page. At the Plan and Decide stages the drawing is what comes into view. Names are drawn as text.
 
+## The tabs on a phone (built, experimental, off by default)
+
+Round APPGAP1 PR 3, 27 December 2026, only while `KRUSGRAPH_STUDIO_VIEW` is on. Below 1100 px the view's tabs (Chat | Map,
+or the three with the agent pane) stay in view while a long chat scrolls: sticky under the site's header, with the
+chat's own sticky head right under them (its offset is the bar's measured height). From 1100 px, with the split view,
+the bar is hidden as before.
+
 ## Preview answers and lineage in the view (built, experimental, off by default)
 
 Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_STUDIO_VIEW` is on.
