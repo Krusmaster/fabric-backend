@@ -65,7 +65,7 @@ class ExportError(ValueError):
 
 # ------------------------------------------------------------------------------------------------------ the scripts
 
-SQLSERVER_SQL = """-- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2; format krusgraph-db-export, version 1)
+SQLSERVER_SQL = """-- Krusgraph database export for SQL Server (rounds DBEXP1, DBRUN2, DBRUN3; format krusgraph-db-export, version 1)
 -- Read-only. It reads catalog views only: sys.schemas, sys.objects, sys.tables, sys.columns, sys.types, sys.indexes,
 -- sys.index_columns, sys.key_constraints, sys.foreign_keys, sys.foreign_key_columns, and sys.partitions for the
 -- estimated row count SQL Server keeps per table. It reads no row of any table, writes nothing, creates nothing
@@ -93,7 +93,7 @@ SELECT
     DB_NAME() AS [database],
     CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) AS [server_version],
     CAST(SERVERPROPERTY('EngineEdition') AS int) AS [server_edition],
-    HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
+    HAS_PERMS_BY_NAME(QUOTENAME(DB_NAME()), 'DATABASE', 'VIEW DEFINITION') AS [sees_all_metadata],
     (SELECT s.name AS table_schema, o.name AS table_name,
             CASE o.type WHEN 'U' THEN 'BASE TABLE' ELSE 'VIEW' END AS table_type,
             (SELECT SUM(p.rows) FROM sys.partitions p

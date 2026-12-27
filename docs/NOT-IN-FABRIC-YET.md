@@ -69,12 +69,12 @@ send it. The details are in [DB-EXPORT.md](DB-EXPORT.md).
 | | The export script | The counting script |
 |---|---|---|
 | Reads | catalog views and the engine's own row estimates | **the tables themselves**, each part from end to end |
-| Writes | nothing | nothing |
-| Right it needs | SQL Server: VIEW DEFINITION. PostgreSQL: to connect | SELECT on the tables you let it count |
+| Writes | nothing | nothing. SQL Server may add statistics of its own on the counted columns, as for any query |
+| Right it needs | SQL Server: VIEW DEFINITION. PostgreSQL: to connect | SELECT on the tables you let it count; on SQL Server also VIEW DEFINITION |
 | Gives back | names, types, keys, estimates | a part number and whole numbers; no names, no values |
 | Load | small | one full read per table, and a join per link; see below |
 | Can be run in part | one schema at a time | yes: delete any part, or run one at a time |
-| Run by Krusgraph on | SQL Server 2022, PostgreSQL 16 | PostgreSQL 16 only; **not yet on SQL Server** |
+| Run by Krusgraph on | SQL Server 2022, PostgreSQL 16 | SQL Server 2022, PostgreSQL 16 |
 
 **Before you run the counting script**
 
@@ -83,9 +83,12 @@ send it. The details are in [DB-EXPORT.md](DB-EXPORT.md).
   only if you want to.
 - Each part has a limit of its own: five seconds of waiting for a lock and five minutes in all. On SQL Server the five minutes
   are sqlcmd's `-t 300`; Management Studio does not stop a long query.
-- On SQL Server without row versioning (READ_COMMITTED_SNAPSHOT off), a long read can make writers wait.
+- On SQL Server without row versioning (READ_COMMITTED_SNAPSHOT off), the script locks one page at a time while it reads, so a
+  writer can wait for a moment, and a part gives up when another transaction holds a row for more than five seconds.
+- An ALTER TABLE waits until the part that reads the table is done, and everyone after it waits too: do not change tables meanwhile.
 - On PostgreSQL a long part holds back VACUUM's clean-up while it runs.
-- Use a role that sees every row. Row-level security makes PostgreSQL's part fail; on SQL Server it makes a count too low.
+- Use a role that sees every row. Row-level security makes PostgreSQL's part fail; on SQL Server it hides rows
+  without an error, and the plan then says that the table is not counted.
 
 **What landing will ask of you.** These change the source or its server, so they are your decision, whatever a plan says:
 
