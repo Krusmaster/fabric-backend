@@ -82,9 +82,10 @@ Sources:
   https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/GDL/CH/App/DemoTool/Pictures/PostingExchangeDefinitions/SEPA%20CAMT%20054.xml (read 27 December 2026).
 - **C3** the same commit, XMLport `SEPA CT pain.001.001.09` (W1 and CH layers) and `SEPA CT pain.001.001.03` (W1),
   https://github.com/microsoft/BCApps/blob/37d70ff7fcd5cb420af4847fde981b3b84c10fcf/src/Layers/CH/BaseApp/Bank/DirectDebit/SEPACTpain00100109.XmlPort.al (read 27 December 2026).
-- **C4** two open-source BgMax parsers (MIT): https://github.com/fabhed/bgmax-parser/blob/379544899a1a5e97554bb5efa5a0c09c9a2ce90d/config.js
-  and https://github.com/Zimpler/bankgiro_inbetalningar/blob/4327ed18b7149f62c1d8d932f2baa7229603e553/lib/bankgiro_inbetalningar/parser.rb
-  (both read 27 December 2026). Their positions agree for every record type read here; both skip record types they do
+- **C4** two BgMax parsers: an MIT-licensed BgMax parser on GitHub, `bgmax-parser` (read 2026-12-27, commit
+  `379544899a1a5e97554bb5efa5a0c09c9a2ce90d`, file `config.js`), and an MIT-licensed BgMax parser on GitHub,
+  `bankgiro_inbetalningar` (read 2026-12-27, commit `4327ed18b7149f62c1d8d932f2baa7229603e553`, file
+  `lib/bankgiro_inbetalningar/parser.rb`). Their owners' names are left out here; the commit identifies each. Their positions agree for every record type read here; both skip record types they do
   not know. Unverified against the technical manual.
 - **O** not opened: iso20022.org's message definitions (https://www.iso20022.org/iso-20022-message-definitions), the
   Nordic banks' MIGs, Bankgirot's technical manual
