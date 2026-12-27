@@ -90,43 +90,81 @@ def _num(v) -> str | None:
     return format(d.normalize(), "f")
 
 
-def _status_word(v) -> str:
-    if isinstance(v, dict):
-        v = v.get("status") or v.get("state")
+def _low(cols) -> tuple:
+    return tuple(str(c).lower() for c in cols or [])
+
+
+def _word(v) -> str:
     return str(v).replace("_", " ") if v not in (None, "") else NOT_COUNTED
 
 
-def _declared_status(entry: dict, top, item_id: str) -> str:
-    """The counted status of a declared key or link, if the plan's answer carries one: the entry's own
-    `declared_status`, else the report's `declared_status` by item id ({id: status} or [{id, status}]). Else not counted."""
+def _from(x) -> tuple[str, str]:
+    """(status, what was counted) from one status: a word, or an entry {declared_status|status, says|reason}."""
+    if isinstance(x, dict):
+        return _word(x.get("declared_status") or x.get("status") or x.get("state")), str(x.get("says") or x.get("reason") or "")
+    return _word(x), ""
+
+
+def _in_lists(top: dict, kind: str, entry: dict):
+    """The plan's declared_status as {keys: [...], links: [...]}: the entry for this key (by table and columns, in the
+    source's or Fabric's spelling) or link (by both ends and the source columns)."""
+    if kind == "key":
+        for x in top.get("keys") or []:
+            names = {str(x.get(k, "")).lower() for k in ("table", "fabric_table") if x.get(k)}
+            if entry["table"].lower() in names and _low(x.get("columns")) == _low(entry["columns"]):
+                return x
+        return None
+    want = (entry["source"].lower(), _low(entry["source_cols"]), entry["target"].lower())
+    for x in top.get("links") or []:
+        for side in (x, x.get("fabric") or {}):
+            if (str(side.get("source", "")).lower(), _low(side.get("source_cols")), str(side.get("target", "")).lower()) == want:
+                return x
+    return None
+
+
+def _declared_status(entry: dict, top, item_id: str, kind: str) -> tuple[str, str]:
+    """The counted status of a declared key or link and what was counted, if the plan's answer carries it: the entry's
+    own `declared_status`; else the report's `declared_status`, as {keys: [...], links: [...]}, {id: status} or
+    [{id, status}]. Else not counted, with nothing said."""
     if entry.get("declared_status") not in (None, ""):
-        return _status_word(entry["declared_status"])
+        return _from(entry if isinstance(entry["declared_status"], str) else entry["declared_status"])
+    if isinstance(top, dict) and ("keys" in top or "links" in top):
+        hit = _in_lists(top, kind, entry)
+        return _from(hit) if hit is not None else (NOT_COUNTED, "")
     if isinstance(top, dict) and top.get(item_id) not in (None, ""):
-        return _status_word(top[item_id])
+        return _from(top[item_id])
     if isinstance(top, list):
         for x in top:
             if isinstance(x, dict) and x.get("id") == item_id:
-                return _status_word(x)
-    return NOT_COUNTED
+                return _from(x)
+    return NOT_COUNTED, ""
 
 
 def declared(r: dict) -> dict:
     from ..review import key_id, rel_id
     m, top = r["model"], r.get("declared_status")
-    keys = [{"id": key_id(t), "table": t, "columns": list(k["columns"]), "declared": k.get("declared", ""),
-             "rule": k.get("rule", m["rule"]), "status": _declared_status(k, top, key_id(t))}
-            for t, k in sorted(m["keys"].items(), key=lambda kv: kv[0].lower())]
-    links = [{"id": rel_id(x["source"], x["source_cols"], x["target"]), "source": x["source"], "columns": list(x["source_cols"]),
-              "target": x["target"], "target_columns": list(x["target_cols"]), "constraint": x.get("constraint") or "",
-              "rule": x.get("rule", m["rule"]),
-              "status": _declared_status(x, top, rel_id(x["source"], x["source_cols"], x["target"]))}
-             for x in sorted(m["links"], key=lambda x: (x["source"].lower(), [c.lower() for c in x["source_cols"]], x["target"].lower()))]
-    given = any(x["status"] != NOT_COUNTED for x in keys + links)
-    return {"provenance": m["provenance"], "keys": keys, "links": links,
-            "not_applied": [{"object": x["object"], "why": x["why"]} for x in m["not_applied"]],
-            "status_from": "declared_status in the plan's answer" if given else
-                           "no counted status in the plan's answer: each is not counted",
-            **({"fabric_checks": (r.get("fabric_checks") or {}).get("summary")} if r.get("fabric_checks") else {})}
+    keys, links = [], []
+    for t, k in sorted(m["keys"].items(), key=lambda kv: kv[0].lower()):
+        e = {"id": key_id(t), "table": t, "columns": list(k["columns"]), "declared": k.get("declared", ""),
+             "rule": k.get("rule", m["rule"])}
+        e["status"], e["counted"] = _declared_status({**k, **e}, top, e["id"], "key")
+        keys.append(e)
+    for x in sorted(m["links"], key=lambda x: (x["source"].lower(), [c.lower() for c in x["source_cols"]], x["target"].lower())):
+        e = {"id": rel_id(x["source"], x["source_cols"], x["target"]), "source": x["source"], "columns": list(x["source_cols"]),
+             "target": x["target"], "target_columns": list(x["target_cols"]), "constraint": x.get("constraint") or "",
+             "rule": x.get("rule", m["rule"])}
+        e["status"], e["counted"] = _declared_status(x, top, e["id"], "link")
+        links.append(e)
+    given = top is not None or any(x["status"] != NOT_COUNTED for x in keys + links)
+    out = {"provenance": m["provenance"], "keys": keys, "links": links,
+           "not_applied": [{"object": x["object"], "why": x["why"]} for x in m["not_applied"]],
+           "status_from": "declared_status in the plan's answer" if given else
+                          "no counted status in the plan's answer: each is not counted"}
+    if isinstance(top, dict) and top.get("says"):
+        out["says"] = str(top["says"])
+    if r.get("fabric_checks"):
+        out["fabric_checks"] = (r.get("fabric_checks") or {}).get("summary")
+    return out
 
 
 def decisions(out: dict, r: dict, given: list | None) -> tuple[dict, dict]:
@@ -263,12 +301,15 @@ def markdown(rep: dict) -> str:
                                                  for x in rep["microsoft_routes"]]
     L += ["", "## 4. Declared keys and relationships against what was counted", "",
           f"Provenance: {d['provenance']}; the source does not enforce them. Status: {d['status_from']}.", "",
-          "| Declared | Rule | Status |", "| --- | --- | --- |"]
-    L += [f"| key of {k['table']}: {' + '.join(k['columns'])} ({k['declared']}) | {k['rule']} | {k['status']} |" for k in d["keys"]]
+          *([d["says"], ""] if d.get("says") else []),
+          "| Declared | Rule | Status | Counted |", "| --- | --- | --- | --- |"]
+    L += [f"| key of {k['table']}: {' + '.join(k['columns'])} ({k['declared']}) | {k['rule']} | {k['status']} | {_cell(k['counted'])} |"
+          for k in d["keys"]]
     L += [f"| {x['source']}.{'+'.join(x['columns'])} → {x['target']}.{'+'.join(x['target_columns'])}"
-          f"{' (' + x['constraint'] + ')' if x['constraint'] else ''} | {x['rule']} | {x['status']} |" for x in d["links"]]
+          f"{' (' + x['constraint'] + ')' if x['constraint'] else ''} | {x['rule']} | {x['status']} | {_cell(x['counted'])} |"
+          for x in d["links"]]
     if not d["keys"] and not d["links"]:
-        L.append("| none declared | - | - |")
+        L.append("| none declared | - | - | - |")
     if d.get("fabric_checks"):
         L += ["", f"Checks on the Fabric side (validate_plan, said apart from the status above): {str(d['fabric_checks']).rstrip('.')}."]
     L += ["", "## 5. Decisions", "", "Made:", ""] + [f"- {x['what']}: {x['review']}" + (f" ({_cell(x['reason'])})" if x["reason"] else "")

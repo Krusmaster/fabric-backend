@@ -105,10 +105,36 @@ def test_a_declared_status_on_the_entries_or_by_id_is_shown_as_given(counted):
     assert list(st.values()).count("orphans") == 1
     assert rep["declared"]["status_from"] == "declared_status in the plan's answer"
     md = R.markdown(rep)
-    assert "| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | duplicates |" in md
+    assert "| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | duplicates | - |" in md
     out2 = copy.deepcopy(counted)
     out2["report"]["declared_status"] = [{"id": "key:ORDER_LINES", "status": "not_counted"}]
     assert {x["status"] for x in R.build(out2, demo.EXPORT)["declared"]["keys"]} == {R.NOT_COUNTED}
+
+
+def test_a_declared_status_as_lists_of_keys_and_links_is_matched_by_names(counted):
+    """The shape of declared_status as {says, keys: [...], links: [...]}: entries named by the source's tables (and the
+    Fabric side's under `fabric_table` / `fabric`), each with its status and what was counted or why not."""
+    out = copy.deepcopy(counted)
+    out["report"]["declared_status"] = {
+        "says": "Snowflake declared 4 keys and 3 links, and enforces none of them.",
+        "keys": [{"table": "CUSTOMERS", "fabric_table": "CUSTOMERS", "columns": ["CUSTOMER_ID"], "declared_status": "duplicates",
+                  "duplicates": 1, "says": "Fabric counted 1 duplicate rows (2 distinct values in 3 rows)"},
+                 {"table": "orders", "columns": ["order_id"], "declared_status": "holds", "says": "Fabric counted it unique in all 4 rows"}],
+        "links": [{"source": "ORDERS", "source_cols": ["CUSTOMER_ID"], "target": "CUSTOMERS", "target_cols": ["CUSTOMER_ID"],
+                   "declared_status": "orphans", "says": "Fabric counted 1 of 4 rows (25.0%) pointing at nothing",
+                   "fabric": {"source": "ORDERS", "source_cols": ["CUSTOMER_ID"], "target": "CUSTOMERS", "target_cols": ["CUSTOMER_ID"]}},
+                  {"source": "ORDER_LINES", "source_cols": ["PRODUCT_ID"], "target": "PRODUCTS", "target_cols": ["PRODUCT_ID"],
+                   "declared_status": "not_counted", "reason": "not counted: PRODUCTS is not in the Fabric schema"}]}
+    rep = R.build(out, demo.EXPORT, date=DATE)
+    st = {x["id"]: (x["status"], x["counted"]) for x in rep["declared"]["keys"] + rep["declared"]["links"]}
+    assert st["key:CUSTOMERS"] == ("duplicates", "Fabric counted 1 duplicate rows (2 distinct values in 3 rows)")
+    assert st["key:ORDERS"][0] == "holds" and st["key:ORDER_LINES"] == (R.NOT_COUNTED, "")
+    assert st["rel:ORDERS.CUSTOMER_ID>CUSTOMERS"][0] == "orphans"
+    assert st["rel:ORDER_LINES.PRODUCT_ID>PRODUCTS"] == ("not counted", "not counted: PRODUCTS is not in the Fabric schema")
+    md = R.markdown(rep)
+    assert "Snowflake declared 4 keys and 3 links, and enforces none of them." in md
+    assert ("| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | orphans | "
+            "Fabric counted 1 of 4 rows (25.0%) pointing at nothing |") in md
 
 
 def test_snowflake_without_counts_says_not_counted_and_nothing_built():
@@ -132,7 +158,7 @@ def test_databricks_with_and_without_a_status():
     out["report"]["model"]["keys"]["orders"]["declared_status"] = "holds"
     rep2 = R.build(out, FIX / "databricks", date=DATE)
     assert {x["id"]: x["status"] for x in rep2["declared"]["keys"]}["key:orders"] == "holds"
-    assert "| key of orders: order_id (PRIMARY KEY) | Databricks metadata | holds |" in R.markdown(rep2)
+    assert "| key of orders: order_id (PRIMARY KEY) | Databricks metadata | holds | - |" in R.markdown(rep2)
 
 
 def test_the_before_and_after_counts_with_the_note(counted):

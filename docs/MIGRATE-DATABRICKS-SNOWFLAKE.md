@@ -234,8 +234,9 @@ passes. Eight sections:
    Learn page and the day it was read.
 3. What mirroring does not carry (`mirroring` of section 3), each with its Learn page and read date, and Microsoft's
    own routes.
-4. The declared keys and links, each with its counted status when the plan's answer has one (`declared_status`);
-   otherwise "not counted". Nothing is guessed from other counts.
+4. The declared keys and links, each with its counted status and what was counted when the plan's answer has one
+   (`declared_status`, per entry or as its `keys` and `links` lists); otherwise "not counted". Nothing is guessed
+   from other counts.
 5. Decisions made (the Fabric target, a person's accept or reject, with review_plan's item ids) and still open
    (proposed, open questions, declared but not applied).
 6. Before and after: rows and totals per table, orphans per link, from the comparison (local) or from
@@ -258,10 +259,10 @@ An excerpt, from the synthetic Snowflake export and synthetic rows of section 4 
 ```
 ## 4. Declared keys and relationships against what was counted
 
-| Declared | Rule | Status |
-| --- | --- | --- |
-| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | not counted |
-| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | not counted |
+| Declared | Rule | Status | Counted |
+| --- | --- | --- | --- |
+| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | not counted | - |
 
 ## 6. Before and after
 

@@ -49,15 +49,15 @@ Microsoft's own routes:
 
 Provenance: declared by metadata (Snowflake); the source does not enforce them. Status: no counted status in the plan's answer: each is not counted.
 
-| Declared | Rule | Status |
-| --- | --- | --- |
-| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | not counted |
-| key of ORDER_LINES: ORDER_ID + LINE_NO (PRIMARY KEY) | Snowflake metadata | not counted |
-| key of ORDERS: ORDER_ID (PRIMARY KEY) | Snowflake metadata | not counted |
-| key of PRODUCTS: PRODUCT_ID (PRIMARY KEY) | Snowflake metadata | not counted |
-| ORDER_LINES.ORDER_ID → ORDERS.ORDER_ID (FK_LINES_ORDER) | Snowflake metadata | not counted |
-| ORDER_LINES.PRODUCT_ID → PRODUCTS.PRODUCT_ID (FK_LINES_PRODUCT) | Snowflake metadata | not counted |
-| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | not counted |
+| Declared | Rule | Status | Counted |
+| --- | --- | --- | --- |
+| key of CUSTOMERS: CUSTOMER_ID (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| key of ORDER_LINES: ORDER_ID + LINE_NO (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| key of ORDERS: ORDER_ID (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| key of PRODUCTS: PRODUCT_ID (PRIMARY KEY) | Snowflake metadata | not counted | - |
+| ORDER_LINES.ORDER_ID → ORDERS.ORDER_ID (FK_LINES_ORDER) | Snowflake metadata | not counted | - |
+| ORDER_LINES.PRODUCT_ID → PRODUCTS.PRODUCT_ID (FK_LINES_PRODUCT) | Snowflake metadata | not counted | - |
+| ORDERS.CUSTOMER_ID → CUSTOMERS.CUSTOMER_ID (FK_ORDERS_CUSTOMER) | Snowflake metadata | not counted | - |
 
 Checks on the Fabric side (validate_plan, said apart from the status above): 3 of 4 keys unique, 1 of 3 relationships hold without orphans.
 
