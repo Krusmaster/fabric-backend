@@ -176,18 +176,28 @@ _GENERIC_TAGS = {("pii",), ("personal", "data"), ("personaldata",), ("personal",
 _IP = {("ip", "address"), ("ipaddress",), ("ip",)}
 
 
+def _unprefixed(words: tuple[str, ...]) -> list[tuple[str, ...]]:
+    """The words, then each form with one more leading tag prefix removed (`classification pii` -> `pii`); the last word
+    is never removed. The words themselves come first, so `pii true` and `personal data` keep their own form."""
+    forms = [words]
+    while words and words[0] in _TAG_PREFIXES and len(words) > 1:
+        words = words[1:]
+        forms.append(words)
+    return forms
+
+
 def classify_tags(tags: dict[str, str] | None) -> dict | None:
     """A finding from a column's catalog tags ({tag: value}), or None: the first tag that names one of the kinds P1-P6
-    (`class.email_address`, `pii: phone`), else a tag that only says personal data (`pii`, `gdpr`)."""
+    (`class.email_address`, `pii: phone`), else a tag that only says personal data (`pii`, `gdpr`). A leading prefix
+    such as `class` or `classification` is read past for both (PRIVFIX1: `classification: pii` and `class.pii` are the
+    generic tag `pii`)."""
     if not tags:
         return None
     generic = None
     for name, value in sorted(tags.items()):
         label = f"{name}={value}" if value else name
         for text in (name, value or ""):
-            words = tuple(_words(text))
-            while words and words[0] in _TAG_PREFIXES and len(words) > 1:
-                words = words[1:]
+            words = _unprefixed(tuple(_words(text)))[-1]
             if not words or words in _IP or words in {("true",), ("yes",), ("1",)}:
                 continue
             forms = {words[i:] for i in range(len(words))} | {("".join(words),)}
@@ -196,7 +206,7 @@ def classify_tags(tags: dict[str, str] | None) -> dict | None:
                                    (_ADDRESS | _CITY | {("location",), ("street", "address"), ("postal", "address")}, "P5")):
                 if forms & patterns:
                     return {"rule": rule, "what": RULES[rule], "why": f"the catalog tags the column {label!r}", "tag": label}
-        if generic is None and ({tuple(_words(name))} | {tuple(_words(f"{name} {value}"))}) & _GENERIC_TAGS:
+        if generic is None and {f for text in (name, f"{name} {value}") for f in _unprefixed(tuple(_words(text)))} & _GENERIC_TAGS:
             generic = {"rule": "tag", "what": "personal data, by a catalog tag", "why": f"the catalog tags the column {label!r}", "tag": label}
     return generic
 
