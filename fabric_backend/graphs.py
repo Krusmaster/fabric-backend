@@ -81,24 +81,25 @@ def betweenness(nodes: list[str], und: dict[str, list[tuple[str, dict]]]) -> dic
     """Brandes' algorithm on the undirected, unweighted graph (how often a table sits on the shortest route between
     two others); normalised to [0, 1] by (n-1)(n-2)/2."""
     bc = {v: 0.0 for v in nodes}
+    near = {v: sorted(w for w, _ in und[v]) for v in nodes}   # HARDEN1: sorted once, and only what `s` reaches is held
     for s in nodes:
+        if not near[s]:
+            continue                                          # a table without a link is on no route
         stack: list[str] = []
-        pred: dict[str, list[str]] = {v: [] for v in nodes}
-        sigma = {v: 0.0 for v in nodes}
-        dist = {v: -1 for v in nodes}
-        sigma[s], dist[s] = 1.0, 0
+        pred: dict[str, list[str]] = {s: []}
+        sigma, dist = {s: 1.0}, {s: 0}
         q = deque([s])
         while q:
             v = q.popleft()
             stack.append(v)
-            for w, _ in sorted(und[v], key=lambda x: x[0]):
-                if dist[w] < 0:
-                    dist[w] = dist[v] + 1
+            for w in near[v]:
+                if w not in dist:
+                    dist[w], sigma[w], pred[w] = dist[v] + 1, 0.0, []
                     q.append(w)
                 if dist[w] == dist[v] + 1:
                     sigma[w] += sigma[v]
                     pred[w].append(v)
-        delta = {v: 0.0 for v in nodes}
+        delta = {v: 0.0 for v in stack}
         while stack:
             w = stack.pop()
             for v in pred[w]:

@@ -561,8 +561,21 @@ its lists cut to the same number of leading items with a `truncated` note that s
 from the whole schema, so relationships into tables outside the filter are kept. The same switches exist on the local
 stdio server.
 
+Round HARDEN1 (27 December 2026): the rules read each table's names once (`fabric_backend/name_index.py`), so the work
+of `plan()` grows with the number of tables, also when many tables have no key (`tests/test_harden1_many_tables.py`
+counts calls, not seconds). The keys, links and notes are the same as before.
+
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
+
+## Names with control characters are refused (round HARDEN1, 27 December 2026; unit tests only, not run in Fabric)
+
+A table or column name can hold spaces, quotes, brackets and any letter. A name that holds a line break or another
+control character is not used: the column, or the table, is left out where the schema is read, and the rest is planned
+and built. A declared key or foreign key on such a column goes with it, and is never shortened to the columns that
+remain. The plan's summary says what was left out, and the answer of each tool that read the schema carries
+`names_left_out` (`note`, `count` and the first 20 names, the characters written as escapes). Rename the column in the
+source, or read it through a view that gives it another name. The code is `fabric_backend/refused_names.py`.
 
 ## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
 

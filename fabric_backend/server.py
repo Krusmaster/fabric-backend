@@ -52,6 +52,7 @@ from . import lineage as _lineage, compact as _compact, sap_pack as _sap_pack
 from . import security_roles as _security_roles                   # BL46: role candidates in the model dry run
 from . import coverage as _coverage
 from . import multi_schema as _multi_schema  # SM5: a plan over several schemas of one item
+from . import refused_names as _refused_names  # HARDEN1: tables and columns left out for their names
 from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
 from . import combine as _combine  # SM7: several sources in one data product, matched by rules with counts
 from . import domains as _domains
@@ -525,6 +526,7 @@ def _plan(workspace: str, source: str, schema: str, keys, confirmed, ctx, rows: 
                                      scope["memo"][memo_key])
         else:
             _note_schema(schema, scope["memo"][memo_key][0].schema.schema)
+            _refused_names.note(scope["memo"][memo_key][0].schema.left_out)     # HARDEN1
         return scope["memo"][memo_key]
     return _plan_read(workspace, source, schema, keys, confirmed, ctx, **({"csn_path": csn_path} if csn_path else {}))
 
@@ -2590,7 +2592,7 @@ def match_records(sides: _p.MatchSides = None, workspace: _p.MatchWorkspace = ""
                     return json.dumps({"error": f"{sd['label']}: no table {sd['table']!r} in schema {sd['schema']!r} of {sd['source']!r}.",
                                        "kind": "table_not_found", "hint": "list_tables shows the tables in a schema."}, indent=2)
                 dd = d if len(distinct) == 1 else d.with_catalog(it.get("sql_db") or it.get("displayName"))
-                bound.append(_rm.bind(sd, t, dd.table(sch.schema, t.name)))
+                bound.append(_rm.bind(sd, t, dd.table(sch.schema, t.name), sch))
             out = _rm.match(_rm.align_rules(bound), execute, d, bool(show_personal_data), entity or "customer")
         finally:
             getattr(execute, "close", lambda: None)()

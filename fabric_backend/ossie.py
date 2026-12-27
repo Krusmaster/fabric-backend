@@ -67,7 +67,7 @@ READS = ("0.3.0.dev0", "0.2.0.dev0", "0.1.1", "0.1.0")
 # --------------------------------------------------------------------------------------------------------------------
 # the one YAML writer (Fabric's flavour in semantic_view.py writes through it too)
 
-_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*\Z")
 _RESERVED = {"yes", "no", "true", "false", "null", "on", "off", "y", "n"}
 
 
@@ -237,7 +237,7 @@ _SQL_RESERVED = {
     "outer", "over", "partition", "right", "rows", "select", "some", "table", "then", "time", "timestamp", "to", "true",
     "union", "user", "using", "value", "values", "when", "where", "window", "with", "year", "month", "day", "source",
 }
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def sql_identifier(column: str) -> str:

@@ -147,7 +147,7 @@ def odcs(doc: dict, about: dict) -> dict:
 # ------------------------------------------------------------------ the handover file -------------------------------
 
 def _cell(s) -> str:
-    return str(s).replace("|", "\\|").replace("\n", " ")
+    return str(s).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
 def about_lines(about: dict) -> list[str]:

@@ -65,12 +65,16 @@ def personal(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict]:
     that has every one of the card's key columns; empty with the switch off."""
     if not on():
         return {}
+    from . import multi_schema
     from .privacy import RULES, classify
     out = {}
     tables = {}
     for t in schema:                                   # a combined plan names its tables <schema>.<table>
         tables.setdefault(t.name.lower(), []).append(t)
-        if "." in t.name:
+        own = multi_schema.unflat(schema.schema, t.name)[1]           # HARDEN1: and <schema>_<table> where it is built
+        if own != t.name:
+            tables.setdefault(own.lower(), []).append(t)
+        elif "." in t.name:
             tables.setdefault(t.name.split(".", 1)[1].lower(), []).append(t)
     for cid, c in sorted(_load().items()):
         for o in c.get("objects") or []:
