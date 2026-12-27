@@ -97,27 +97,29 @@ def counting_sql(sp: dict, dialect: str, schema: str, names: dict | None = None)
     d = DIALECTS[dialect]
     q, text = d["q"], d["text"]
     names = {k.lower(): v for k, v in (names or {}).items()}
+    # DBPATH1: a quote in a table's or column's name must not end the metric's own text
+    m_ = lambda x: x.replace("\\", "\\\\").replace("'", "\\'") if dialect == "databricks" else x.replace("'", "''")
     tn = lambda t: f"{q(schema)}.{q(names.get(t, t))}" if schema else q(names.get(t, t))
     cn = lambda t, c: q(names.get(f"{t}.{c}", c))
     parts = []
     for t, v in sorted(sp["tables"].items()):
-        parts.append(f"SELECT 'rows|{t}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(t)}")
+        parts.append(f"SELECT 'rows|{m_(t)}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(t)}")
         if v["key"]:
             k = ", ".join(cn(t, c) for c in v["key"])
             notnull = " AND ".join(f"{cn(t, c)} IS NOT NULL" for c in v["key"])
             anynull = " OR ".join(f"{cn(t, c)} IS NULL" for c in v["key"])
-            parts.append(f"SELECT 'key_distinct|{t}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM "
+            parts.append(f"SELECT 'key_distinct|{m_(t)}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM "
                          f"(SELECT {k} FROM {tn(t)} WHERE {notnull} GROUP BY {k}) d")
-            parts.append(f"SELECT 'key_null|{t}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(t)} WHERE {anynull}")
+            parts.append(f"SELECT 'key_null|{m_(t)}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(t)} WHERE {anynull}")
         for c in v["amounts"]:
             to = _CAST.get(dialect, {}).get(v.get("kinds", {}).get(c))
             x = f"CAST({cn(t, c)} AS {to})" if to else cn(t, c)
-            parts.append(f"SELECT 'sum|{t}|{c}' AS metric, CAST(SUM({x}) AS {text}) AS value FROM {tn(t)}")
+            parts.append(f"SELECT 'sum|{m_(t)}|{m_(c)}' AS metric, CAST(SUM({x}) AS {text}) AS value FROM {tn(t)}")
     for link in sp["links"]:
         s, t = link["source"], link["target"]
         on = " AND ".join(f"s.{cn(s, a)} = r.{cn(t, b)}" for a, b in zip(link["cols"], link["target_cols"]))
         filled = " AND ".join(f"s.{cn(s, a)} IS NOT NULL" for a in link["cols"])
-        parts.append(f"SELECT 'orphans|{link_id(link)}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(s)} s "
+        parts.append(f"SELECT 'orphans|{m_(link_id(link))}' AS metric, CAST(COUNT(*) AS {text}) AS value FROM {tn(s)} s "
                      f"LEFT JOIN {tn(t)} r ON {on} WHERE {filled} AND r.{cn(t, link['target_cols'][0])} IS NULL")
     return "\nUNION ALL\n".join(parts)
 

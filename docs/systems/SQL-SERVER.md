@@ -2,9 +2,9 @@
 
 Written 27 December 2026 by round SYSDOC1. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor.
 
-**Category:** database. **Keys:** Declared keys, else from the names and the rows. **Switch:** –.
+**Category:** database. **Keys:** Declared keys, else from the names and the rows. **Switch:** `KRUSGRAPH_DB_EXPORT` (the export and the count before the move; the card needs none).
 
-**In depth:** [Source cards](../INGEST-PLAN.md#the-source-cards).
+**In depth:** [Source cards](../INGEST-PLAN.md#the-source-cards), [My data is not in Fabric yet](../NOT-IN-FABRIC-YET.md).
 
 ## What Krusgraph knows
 
@@ -17,9 +17,11 @@ Grade L: read on Microsoft Learn; O: another public page (second hand where it i
 | Option | What | Source | Grade | Read |
 |---|---|---|---|---|
 | Mirroring for SQL Server (I4) | 2016 to 2022 with change data capture; 2025 through Azure Arc; a gateway behind a firewall | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) | L | 27 Dec 2026 |
-| Mirroring for Azure SQL | Azure SQL Database and Managed Instance are on the mirroring list | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/overview) | L | 27 Dec 2026 |
+| Mirroring for Azure SQL Database | vCore tiers; not DTU Free, Basic or Standard under 100 DTU; a table without a primary key too, since April 2025; not with change data capture or Azure Synapse Link on | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database-limitations) | L | 27 Dec 2026 |
+| Mirroring for Azure SQL Managed Instance | depends on the instance's update policy: on SQL Server 2022 it uses change data capture and needs a primary key | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations) | L | 27 Dec 2026 |
 | Copy job or pipeline (I5) | SQL Server database as source and target | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
 | Metadata export (DBEXP1, behind `KRUSGRAPH_DB_EXPORT`) | a read-only script the database administrator runs; Krusgraph plans the move from its one JSON file without connecting | [DB-EXPORT.md](../DB-EXPORT.md) | repo | 27 Dec 2026 |
+| Count before the move (DBPATH1, behind `KRUSGRAPH_DB_EXPORT`) | a counting script in small parts, whole numbers only; not yet run on SQL Server | [DB-EXPORT.md](../DB-EXPORT.md#10-count-before-the-move-dbpath1) | repo | 27 Dec 2026 |
 | Dataflow Gen2 | the SQL Server database connector | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
 
 ## Data products

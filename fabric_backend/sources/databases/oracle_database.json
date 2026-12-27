@@ -1,0 +1,48 @@
+{
+  "card": "oracle_database",
+  "system": "Oracle Database",
+  "aliases": ["oracle database", "oracle db", "oracle exadata", "oracle"],
+  "category": "database",
+  "written": "2026-12-27, round DBPATH1",
+  "switch": "KRUSGRAPH_DB_EXPORT",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_said": ["oracle_log_mining"], "what": "Mirroring from Oracle (version 10 or later, with LogMiner)", "first": [{"what": "ARCHIVELOG mode, which takes a shutdown and restart when it is off, with archived logs kept long enough", "who": "database administrator", "fact": "ora_limits"}, {"what": "supplemental logging on the database and on each table", "who": "database administrator", "fact": "ora_limits"}, {"what": "an on-premises data gateway, version 3000.282.5 or later, with Oracle's client on it", "who": "Fabric administrator", "fact": "ora_limits"}, {"what": "a sign-in with the grants the page lists (among them SELECT ANY TABLE, FLASHBACK ANY TABLE and LOGMINING)", "who": "database administrator", "fact": "ora_limits"}, {"what": "a primary key or a unique index on each table", "who": "database administrator", "fact": "ora_limits"}], "fact": "ora_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job from Oracle (full load, watermark column, or change data capture)", "fact": "ora_copy"}
+  ],
+  "credentials": [
+    {"what": "a sign-in that may read the tables (mirroring and change data capture need more: see what comes first)", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "mirroring: at most 1,000 tables, and no table whose name is 30 characters or longer", "fact": "ora_limits"},
+    {"what": "mirroring: only the column types the page lists (VARCHAR2, NVARCHAR2, CHAR, NCHAR, NUMBER, FLOAT, BINARY_FLOAT, BINARY_DOUBLE, DATE, RAW, ROWID, TIMESTAMP WITH LOCAL TIME ZONE and the two INTERVAL types); CLOB, BLOB and plain TIMESTAMP are not in its list", "fact": "ora_limits"},
+    {"what": "mirroring reads a primary database in read and write mode, through an on-premises data gateway in every case", "fact": "ora_limits"},
+    {"what": "change data capture in a Copy job needs Oracle 11g or later, ARCHIVELOG mode, supplemental logging and gateway version 3000.310 or later", "fact": "ora_cdc"},
+    {"what": "no OneLake shortcut points at an Oracle database", "fact": "no_shortcut"}
+  ],
+  "traps": [
+    {"what": "the versions differ from page to page: mirroring says 10 and later, the copy activity 11g and later, Dataflow Gen2 12c (12.1.0.2) and later", "fact": "ora_versions"},
+    {"what": "NUMBER without a precision can hold more digits than a column in Fabric: read its largest value before you choose the type", "fact": "ora_number"},
+    {"what": "Krusgraph has no export script for Oracle yet: its declared keys and links are read or inferred after landing, not before", "fact": "no_export"}
+  ],
+  "questions": [
+    {"ask": "Is it the Oracle database itself you want to land, or a business system on Oracle (E-Business Suite, for example)? A business system's own tables have names Krusgraph may know.", "always": true},
+    {"ask": "Does the database administrator allow ARCHIVELOG mode and supplemental logging? Without them the route is a Copy job, in full or by a watermark column.", "unless": ["oracle_log_mining"]},
+    {"ask": "Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true}
+  ],
+  "facts": {
+    "ora_mirror": {"says": "Oracle versions 10 and above with LogMiner: on premises, in a virtual machine, on Oracle Cloud Infrastructure, Exadata and Oracle Database@Azure", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/oracle", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-05-21"},
+    "ora_limits": {"says": "on-premises data gateway 3000.282.5 or later; ARCHIVELOG mode; supplemental logging; the grants; at most 1,000 tables; the supported column types; no table name of 30 characters or more; a primary key or unique index", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/oracle-limitations", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-05-21"},
+    "ora_copy": {"says": "Oracle is a Copy job source and destination: full load, watermark incremental, and change data capture as a source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-09"},
+    "ora_cdc": {"says": "Oracle 11g or later, ARCHIVELOG, supplemental logging, on-premises data gateway 3000.310 or later", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job-oracle", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-09-10"},
+    "ora_versions": {"says": "the copy activity lists Oracle 11g, 12c, 18c and 19c 'and higher'; Power Query's page (power-query/connectors/oracle-database) lists 12c (12.1.0.2) and later and Autonomous Database", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-oracle-database-copy-activity", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-08-04"},
+    "ora_number": {"says": "NUMBER columns without a declared precision hold up to 38 to 40 digits in Oracle; how each route writes them was not read", "read": "general", "unverified": true},
+    "ora_connector": {"says": "Dataflow Gen2, pipeline and Copy job; gateway none or on-premises; basic authentication", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-oracle-database-overview", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-04-20"},
+    "no_shortcut": {"says": "OneLake shortcuts reach files and Delta tables in storage; the page names no PostgreSQL, Oracle, MySQL or Db2 database as a target", "url": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-08"},
+    "no_export": {"says": "fabric_backend/migrate/dbexport.py has export scripts for SQL Server and PostgreSQL only", "read": "repo", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: a vendor's database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false}
+  }
+}

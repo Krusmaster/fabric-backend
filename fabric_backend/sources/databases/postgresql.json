@@ -1,0 +1,45 @@
+{
+  "card": "postgresql",
+  "system": "PostgreSQL (a line-of-business database)",
+  "aliases": ["postgresql", "postgres", "postgre sql", "azure database for postgresql"],
+  "category": "database",
+  "written": "2026-12-27, round DBPATH1",
+  "switch": "KRUSGRAPH_DB_EXPORT",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_said": ["postgres_azure"], "what": "Mirroring from Azure Database for PostgreSQL flexible server (14 to 18, not the Burstable tier)", "first": [{"what": "logical write-ahead log and the azure_cdc extension turned on from the Azure portal, with a server restart", "who": "Azure administrator", "fact": "pg_setup"}, {"what": "the server's system-assigned managed identity turned on, as its primary identity", "who": "Azure administrator", "fact": "pg_limits"}, {"what": "a role with LOGIN, REPLICATION and azure_cdc_admin that owns the tables to mirror", "who": "database administrator", "fact": "pg_limits"}, {"what": "a primary key, or a unique index on NOT NULL columns, on each table (without one: REPLICA IDENTITY FULL, at a cost to the source)", "who": "database administrator", "fact": "pg_identity"}], "fact": "pg_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job from PostgreSQL (full load, or incremental with a watermark column), through a gateway where the server is behind a firewall", "fact": "pg_copy"}
+  ],
+  "credentials": [
+    {"what": "a role that may read the tables (for mirroring: that owns them)", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "mirroring takes only Azure Database for PostgreSQL flexible server; PostgreSQL anywhere else (on premises, in a virtual machine, another cloud) takes a Copy job", "fact": "pg_mirror"},
+    {"what": "mirroring: at most 1,000 tables; no views, materialized views, foreign or partitioned tables, or TimescaleDB hypertables", "fact": "pg_limits"},
+    {"what": "mirroring: json, jsonb, xml, bit, interval, range, network, geometric and text-search columns are on the limitations page's unsupported list; the troubleshooting page lists most of them as supported. Follow the stricter page and try one table first", "fact": "pg_limits"},
+    {"what": "Copy job reads PostgreSQL in full or by a watermark column, not by change data capture", "fact": "pg_copy"},
+    {"what": "no OneLake shortcut points at a PostgreSQL database", "fact": "no_shortcut"}
+  ],
+  "traps": [
+    {"what": "a declared key marked NOT VALID, or a link the names suggest, can be broken in the source: count it before the move (docs/DB-EXPORT.md section 10)", "fact": "export"},
+    {"what": "numeric without a declared precision: a value over precision 38 appears as NULL in the mirrored database", "fact": "pg_limits"}
+  ],
+  "questions": [
+    {"ask": "Where does PostgreSQL run: Azure Database for PostgreSQL flexible server, another cloud service, or your own server?", "unless": ["postgres_azure"]},
+    {"ask": "Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true}
+  ],
+  "facts": {
+    "pg_mirror": {"says": "the source is Azure Database for PostgreSQL flexible server, General Purpose or Memory Optimized; 'Burstable compute tier is not supported as source for mirroring'; a server not reachable from Azure services needs a virtual network data gateway", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-05-21"},
+    "pg_limits": {"says": "PostgreSQL 14 to 18; at most 1,000 tables; a writable primary; the unsupported table kinds and column types; the role needs LOGIN, REPLICATION and azure_cdc_admin and must own the tables; the server's managed identity must be its primary identity", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql-limitations", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-05"},
+    "pg_identity": {"says": "a table without a primary key uses 'a non-nullable unique index'; with neither, REPLICA IDENTITY FULL is needed, 'which can cause performance problems and additional WAL usage'", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql-troubleshoot", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-04-30"},
+    "pg_setup": {"says": "the Fabric mirroring page in the Azure portal sets wal_level to logical and the azure_cdc extension, and restarts the server", "url": "https://learn.microsoft.com/en-us/azure/postgresql/integration/concepts-fabric-mirroring", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-09-18"},
+    "pg_copy": {"says": "PostgreSQL and Azure PostgreSQL are Copy job sources: full load and watermark incremental; neither is in the page's change data capture table", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-09"},
+    "pg_connector": {"says": "Dataflow Gen2, pipeline and Copy job; gateway none, on-premises or virtual network; basic authentication", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-18"},
+    "no_shortcut": {"says": "OneLake shortcuts reach files and Delta tables in storage; the page names no PostgreSQL, Oracle, MySQL or Db2 database as a target", "url": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts", "read": "learn", "unverified": false, "read_on": "2026-12-27", "page_updated": "2026-11-08"},
+    "export": {"says": "docs/DB-EXPORT.md: with KRUSGRAPH_DB_EXPORT a database administrator runs a read-only script, and Krusgraph plans every table, key and link from its one file before anything lands", "read": "repo", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: a vendor's database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false}
+  }
+}
