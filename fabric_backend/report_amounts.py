@@ -126,9 +126,21 @@ def _is_balance(table: str, column: str) -> bool:
     return any(w in ("balance", "balances", "saldo", "saldon") for w in words)
 
 
+def _personal(model: dict) -> set[tuple[str, str]]:
+    """The model's personal data columns: by name, and the ones a pack names (SIE's COMPANY_ID and TEXT, the bank files' free
+    texts), read from the model's tables as validate_plan reads the source's."""
+    from .privacy import personal_columns
+    from .schema import Column, Schema, Table
+    s = Schema(schema="")
+    for t, x in model["tables"].items():
+        s.tables[t] = Table(t, [Column(c, y.get("data_type") or "string") for c, y in x["columns"].items()], schema="")
+    return set(personal_columns(s))
+
+
 def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     """[(table, column, why)] that keep an amount's rows apart: currency and guard | flag | type | sign."""
-    from . import amounts as A, privacy
+    from . import amounts as A
+    private = _personal(model)
     out = [(t, c, "currency" if A.is_currency_column(c) else "guard") for t, c in spec_guards]
     have = {(t, c) for t, c, _ in out}
     headers = [r["to_table"] for r in _ups(model, table)
@@ -137,7 +149,7 @@ def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) 
     for t in dict.fromkeys([table, *headers]):
         for c, col in _cols(model, t).items():
             j, w = _joined(c), _words(c)
-            if (t, c) in have or privacy.classify(t, c) is not None or not w:
+            if (t, c) in have or (t, c) in private or not w:
                 continue
             kind = ("flag" if set(w) & _FLAGS else
                     "sign" if j in _SIGNS else
@@ -154,10 +166,9 @@ def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) 
 def _dim_label(model: dict, table: str) -> tuple[str, bool] | None:
     """(column, is_a_name): what a dimension is shown by: a name, else its own key (a customer number). Never a public
     identifier, a check, a code of another kind or personal data; None when nothing is left."""
-    from . import privacy
     from .cross_match import identifier_of
-    cols = _cols(model, table)
-    fine = [c for c, x in cols.items() if x.get("data_type") == "string" and privacy.classify(table, c) is None
+    cols, private = _cols(model, table), _personal(model)
+    fine = [c for c, x in cols.items() if x.get("data_type") == "string" and (table, c) not in private
             and not identifier_of(c) and not any(n in _joined(c) for n in _NEVER)]
     for want in _LABELS:
         hit = next((c for c in fine if _joined(c) == want), None)
@@ -173,7 +184,7 @@ def _dim_label(model: dict, table: str) -> tuple[str, bool] | None:
             k = max(parts, key=len) if parts else None
         if k and k.lower().endswith("id"):                           # a system's own id: its number says more, when it has one
             k = next((c for c in fine if _joined(c) in ("number", "no", "nr") or _joined(c).endswith("number")), k)
-        if k and k in cols and privacy.classify(table, k) is None and not identifier_of(k) and not any(n in _joined(k) for n in ("orgn", "vat", "iban", "giro", "scheme", "endpoint")):
+        if k and k in cols and (table, k) not in private and not identifier_of(k) and not any(n in _joined(k) for n in ("orgn", "vat", "iban", "giro", "scheme", "endpoint")):
             return k, False
     return None
 

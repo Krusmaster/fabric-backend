@@ -131,12 +131,20 @@ def test_peppol_credit_notes_are_taken_away_and_five_amounts_are_not_ranked(alph
     assert not [v for v in RA.page(m)["visuals"] if "PEPPOL_INVOICE_LINE" in json.dumps(v["fields"])]
 
 
-def test_no_dimension_is_an_organisation_number_a_check_or_personal_data(alpha):
+def test_no_dimension_is_an_organisation_number_a_check_or_personal_data(alpha, monkeypatch):
     from fabric_backend import privacy
     from fabric_backend.cross_match import identifier_of
+    monkeypatch.setenv("KRUSGRAPH_SIE4", "1")
+    monkeypatch.setenv("KRUSGRAPH_BANK_FILES", "1")
+    pack = {("SIE_TRANSACTION", "COMPANY_ID"), ("SIE_TRANSACTION", "TEXT"), ("SIE_VOUCHER", "TEXT"), ("SIE_COMPANY", "ORGNR"),
+            ("BANK_COUNTERPARTY", "ORG_NUMBER"), ("BANK_TRANSACTION", "REMITTANCE_TEXT"), ("BANK_ENTRY", "ADDITIONAL_INFO")}
+    assert pack <= RA._personal(alpha["sie"][0]) | RA._personal(alpha["bank"][0])      # what the packs name (round HARDEN1)
     for m, _ev in alpha.values():
-        page = RA.page(m)
+        page, private = RA.page(m), RA._personal(m)
         for v in page["visuals"]:
+            for f in v["fields"]:
+                if f not in ("G_L_ACCOUNT[NAME]", "SIE_ACCOUNT[NAME]"):       # "account" + "name": the chart of accounts, not a person
+                    assert not any(f == f"{t}[{c}]" for t, c in private), f
             for t, c in [v["category"]] if v["type"] in ("clusteredBarChart",) else []:
                 assert not identifier_of(c) and privacy.classify(t, c) is None and "CHECK" not in c.upper(), (t, c)
 

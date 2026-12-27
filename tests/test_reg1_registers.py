@@ -287,3 +287,17 @@ def test_repamt1_the_review_file_keeps_the_counts_without_the_keys(on):
     assert W._with_row_keys(view, fresh["cards"])
     assert "K2004" in json.dumps(view) and "K2004" not in json.dumps(rv) and "row_keys" not in json.dumps(rv)
     assert not W._with_row_keys(W.match_view(rv), [{k: v for k, v in c.items() if k != "row_keys"} for c in fresh["cards"]])
+
+
+@pytest.mark.parametrize("switch,table,key", [("KRUSGRAPH_SIE4", "SIE_COMPANY", "COMPANY_ID"), ("KRUSGRAPH_BANK_FILES", "BANK_COUNTERPARTY", "ORG_NUMBER")])
+def test_repamt1_a_key_a_pack_names_as_personal_data_is_masked(monkeypatch, switch, table, key):
+    """Round HARDEN1's columns: the finding says which row, and never the number."""
+    from fabric_backend import bank_parse, privacy, sie_parse
+    from fabric_backend.schema import Column, Schema, Table
+    monkeypatch.setenv(switch, "1")
+    tables = (sie_parse if table.startswith("SIE") else bank_parse).TABLES
+    s = Schema(schema="x")
+    for t, cols in tables.items():
+        s.tables[t] = Table(t, [Column(c[0] if isinstance(c, (tuple, list)) else c, "varchar(50)") for c in cols], schema="x")
+    mine = {c.lower() for _t, c in privacy.personal_columns(s, [table])}
+    assert R._row_key({"key": [key, "SEQ"]}, {"k0": "A-77", "k1": 3, "v": "5560000001"}, mine) == f"{key} ***, SEQ 3"

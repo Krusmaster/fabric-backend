@@ -75,6 +75,16 @@ def test_companies_are_paired_by_name_or_not_at_all(on):
     assert c["compared"] is False and "not clear" in c["why"]
 
 
+def test_a_company_without_a_name_is_never_shown_by_its_number(on):
+    """COMPANY_ID repeats the organisation number, which for a sole trader is the person's own (round HARDEN1)."""
+    d = _alpha()
+    cols, k, rows = d["sie"]["SIE_COMPANY"]
+    number, i = str(rows[0][cols.index("COMPANY_ID")]), cols.index("NAME")
+    d["sie"]["SIE_COMPANY"] = (cols, k, [(*r[:i], None, *r[i + 1:]) for r in rows])
+    out = _run(d)
+    assert out["compared"][0]["sie_company"] == sie_ledger.NO_NAME and number not in json.dumps(out, default=str)
+
+
 def test_off_or_without_one_side_there_is_no_section_and_no_statement(on, monkeypatch):
     ran = []
     d = _alpha()

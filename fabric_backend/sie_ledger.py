@@ -104,6 +104,7 @@ def compare_sql(ledger_table: str, d=None, sie_schema: str = "sie", columns: dic
 MAX_ACCOUNTS, MAX_VOUCHERS, MAX_YEARS = 10, 10, 5
 NOTE = ("Per account and voucher, the SIE file's counting rows against the ledger's rows inside the SIE financial year. This "
         "part names accounts with their sums, and voucher numbers; no text and no name. Which side is right is not said.")
+NO_NAME = "a company without a name in the SIE file"   # its COMPANY_ID can be a sole trader's own number: never shown
 _SIE_NEED = ("COMPANY_ID", "YEAR_NO", "SERIES", "VOUCHER_NO", "COUNTS", "ACCOUNT_NO", "AMOUNT")
 
 
@@ -171,8 +172,8 @@ def _one(p, execute, d, at: dict, t, columns: dict, y: dict, company) -> dict:
         where += f" AND {q(columns['company'])} = {_lit(company)}"
     args = (d.table(p.schema.schema, tx.name), d.table(p.schema.schema, t.name), columns, d, y["year_no"], counts,
             f" AND {q(of['companyid'].name)} = {_lit(y['company'])}", where)
-    base = {"sie_company": y["name"] or y["company"], "financial_year": f"{y['start']} to {y['end']}", "ledger": t.name,
-            **({"ledger_company": company} if company is not None else {})}
+    base = {"sie_company": y["name"] or NO_NAME, "financial_year": f"{y['start']} to {y['end']}", "ledger": t.name,
+            **({"ledger_company": company} if company is not None and _joined(company) != _joined(y["company"]) else {})}
     accounts = [{"account": r["account"], **{k: Decimal(str(r[k])).quantize(Decimal("0.01")) for k in ("sie", "ledger", "difference")}}
                 for r in execute(_accounts_sql(*args))]
     accounts.sort(key=lambda x: (-abs(x["difference"]), str(x["account"])))
@@ -244,7 +245,7 @@ def section(p, execute) -> dict | None:
             else:
                 sides.append((t, columns, None))
         for y in years[:MAX_YEARS]:
-            who = {"sie_company": y["name"] or y["company"], "financial_year": f"{y['start']} to {y['end']}"}
+            who = {"sie_company": y["name"] or NO_NAME, "financial_year": f"{y['start']} to {y['end']}"}
             mine = [x for x in sides if x[2] is not None and _joined(x[2]) in {_joined(y["name"] or ""), _joined(y["company"])} - {""}]
             if len(companies) == 1 and len(sides) == 1:
                 mine = sides
