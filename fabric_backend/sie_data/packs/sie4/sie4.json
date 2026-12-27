@@ -10,7 +10,7 @@
     "sie4": "SIE type 4 (4E export, 4I import) as version 4B describes it"
   },
   "sources": {
-    "sie_4b": {"title": "SIE file format, version 4B, 30 September 2008 (English edition)", "url": "https://github.com/solidfox/sie-parser/blob/2a4754f294f445912d517170f3ab89408b3d7e94/SIE4%20spec/SIE_filformat_ver_4B_ENGLISH.pdf", "publisher": "SIE-gruppen", "fetched": true, "note": "Read 27 December 2026 in a copy kept in a public GitHub repository (sha256 e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f). sie.se was refused from the session; version 4C (2025-08-06, https://sie.se/wp-content/uploads/2026/02/SIE_filformat_ver_4C_2025-08-06.pdf) was not read."}
+    "sie_4b": {"title": "SIE file format, version 4B, 30 September 2008 (English edition)", "url": "https://sie.se/wp-content/uploads/2020/05/SIE_filformat_ver_4B_080930.pdf", "publisher": "SIE-gruppen", "fetched": true, "note": "Read 27 December 2026 in a copy of SIE 4B (English, 2008-09-30) in a public GitHub repository at commit 2a4754f (PDF sha256 e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f). The address here is the publisher's for 4B (Swedish edition, sie.se), which was refused from the session; version 4C (2025-08-06, https://sie.se/wp-content/uploads/2026/02/SIE_filformat_ver_4C_2025-08-06.pdf) was not read."}
   },
   "tables": [
     {"name": "SIE_COMPANY", "level": "organization", "area": "ledger", "en": "The company that keeps the books (#FNAMN, #ORGNR, #FTYP, #VALUTA)", "sv": "Bolaget som för böckerna",

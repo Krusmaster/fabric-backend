@@ -24,7 +24,7 @@ tested; that list was not read, and Krusgraph makes no claim about it.
 
 | Source | Read | What was read |
 |---|---|---|
-| SIE file format version 4B, 30 September 2008, English edition (SIE-gruppen) | 27 December 2026, in a copy kept in a public GitHub repository: [the PDF at commit 2a4754f](https://github.com/solidfox/sie-parser/blob/2a4754f294f445912d517170f3ab89408b3d7e94/SIE4%20spec/SIE_filformat_ver_4B_ENGLISH.pdf), sha256 `e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f` | Sections 5 to 12: the file format, the compulsory and optional items, reading rules, objects, quantities, the control total, and every record type |
+| SIE file format version 4B, 30 September 2008, English edition (SIE-gruppen) | 27 December 2026: a copy of SIE 4B (English, 2008-09-30) in a public GitHub repository, read at commit 2a4754f, PDF sha256 `e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f`. The publisher's own address for 4B is sie.se (the Swedish edition), which was refused from the session | Sections 5 to 12: the file format, the compulsory and optional items, reading rules, objects, quantities, the control total, and every record type |
 | SIE file format version 4C, 2025-08-06 (sie.se) | **not read**: sie.se was refused from the session, and no copy of 4C was found | Nothing. What 4C changes is not known here; read it before a pilot |
 | Microsoft Learn, "Explore the lakehouse data with a notebook" (updated 4 August 2026) | 27 December 2026 | A relative path in a notebook's code is served from the default lakehouse at run time |
 | Microsoft Learn, "How to use notebooks" (updated 4 August 2026) | 27 December 2026 | The default lakehouse is mounted to the notebook's working directory and can be read with a local path |
