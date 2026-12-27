@@ -1154,8 +1154,9 @@ switch whose default is `0` in this file):
 - The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS` and `KRUSGRAPH_SIE4` are read
   beside the pack a schema already had, never instead of it (`fabric_backend/packs_together.py`). `plan.pack` stays the
   SAP pack, for example, and the others are under `plan.pack.also` with their own tables. Two packs never read one table.
-- When an ingest plan is over 60 000 characters, a notebook draft's source is written once for the two bank cards, or
-  replaced by its digest and line count (as for SIE files), before any system is cut. A plan for five or six systems can
+- When an ingest plan is over 60 000 characters, its long drafts give way before any system is cut: a notebook that both
+  bank cards name is written once, the match view of `KRUSGRAPH_PAYMENT_REFS` is named by its digest, and then the
+  notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
   still be cut; the answer says so under `truncated` or `folded`.
 - The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
   the read-only tools take 92 795 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 288.

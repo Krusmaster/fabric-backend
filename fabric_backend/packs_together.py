@@ -14,9 +14,10 @@ are read side by side:
 With none of these switches on, gated_packs() is empty and infer._pack, multi_schema.packs and privacy take exactly the
 path they took before.
 
-fit(plan, limit): the ingest plan's notebook drafts when several systems carry one (both bank cards name the same
-notebook): the source is written once, and when the answer is still over the limit each source is replaced by its
-digest, so that the plan's systems are not cut to make room for a notebook's text.
+fit(plan, limit): the ingest plan's long drafts. Both bank cards name the same notebook: its source is written once.
+When the answer is still over the limit, first the drafted match view of KRUSGRAPH_PAYMENT_REFS (about 150 000 characters
+in each dialect) and then each notebook's source is replaced by its digest, so that the plan's systems are not cut to
+make room for a draft's text.
 """
 from __future__ import annotations
 
@@ -114,15 +115,23 @@ def part_of(pack: dict | None, table: str) -> dict | None:
     return pack
 
 
-# ------------------------------------------------------------------ the ingest plan's notebook drafts ---------------
+# ------------------------------------------------------------------ the ingest plan's long drafts ------------------
+LONG_SQL = 1_500              # a drafted statement longer than this is replaced; a short one stays
+
+
 def _size(plan: dict) -> int:
     return len(json.dumps(plan, indent=2, ensure_ascii=False))
 
 
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def fit(plan: dict, limit: int) -> dict:
-    """The plan with its notebook sources fitted: untouched while it fits `limit`, or when no system carries one."""
+    """The plan with its long drafts fitted: untouched while it fits `limit`, or when it carries none."""
     drafts = [(s["id"], s["notebook_draft"]) for s in plan["systems"] if (s.get("notebook_draft") or {}).get("source")]
-    if not drafts or _size(plan) <= limit:
+    view = (plan.get("payment_references") or {}).get("gold_view_draft") or {}
+    if not (drafts or view.get("sql")) or _size(plan) <= limit:
         return plan
     first: dict[str, str] = {}
     for sid, d in drafts:                          # both bank cards name one notebook: its source once
@@ -130,12 +139,17 @@ def fit(plan: dict, limit: int) -> dict:
             d["same_as"] = first[d.pop("source")]
         else:
             first[d["source"]] = sid
+    if view.get("sql") and _size(plan) > limit:
+        view["sql"] = {name: [x if len(x) <= LONG_SQL else {"view": v, "characters": len(x), "sha256": _digest(x)}
+                              for v, x in zip(view["views"], statements)] for name, statements in view["sql"].items()}
+        view["sql_note"] = ("A long statement is left out so that the plan's systems fit in one answer. It is "
+                            "payment_refs.gold_view_draft() in the Krusgraph package.")
     if _size(plan) <= limit:
         return plan
     for _, d in drafts:
         if "source" in d:
             src = d.pop("source")
-            d["source_sha256"] = hashlib.sha256(src.encode("utf-8")).hexdigest()
+            d["source_sha256"] = _digest(src)
             d["source_lines"] = src.count("\n")
             d["source_note"] = ("Left out so that the plan's systems fit in one answer. It is notebook_draft() of the "
                                 "system's module in the Krusgraph package.")

@@ -8,6 +8,7 @@ and lists its tools. The list of switches is read from docs/OPERATIONS.md, so a 
 network, no Fabric."""
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import os
@@ -192,6 +193,25 @@ def test_the_two_bank_cards_carry_their_one_notebook_once(all_on):
     assert "def parse(" in first["source"] and "source" not in second and second["same_as"] == "bank_iso20022"
     small = ingest_plan.build(NEED, systems=["bgmax"])
     assert packs_together.fit(json.loads(json.dumps(small)), 10**6) == small
+
+
+@pytest.mark.parametrize("other,sources", [("fortnox", ("fortnox",)), ("peppol_bis3", ("peppol",)), ("sap", ("peppol",))])
+def test_the_payment_match_draft_reads_the_plans_invoices_and_leaves_room_for_the_systems(monkeypatch, all_off, other, sources):
+    """KRUSGRAPH_PAYMENT_REFS (D3, D4) with only the switches the pair needs: its drafted view is some 150 000 characters
+    in each dialect, so it is named by its digest in the answer and every system is still there."""
+    from fabric_backend import payment_refs, server
+    for name in ("KRUSGRAPH_PAYMENT_REFS", "KRUSGRAPH_BANK_FILES", "KRUSGRAPH_PEPPOL", "KRUSGRAPH_FORTNOX_PAYMENTS"):
+        monkeypatch.setenv(name, "1")
+    whole = ingest_plan.build(NEED, systems=[other, "bank_iso20022"])["payment_references"]["gold_view_draft"]
+    assert whole["sql"] == payment_refs.gold_view_draft(sources=sources)["sql"]
+    out = json.loads(server.ingest_plan_draft(NEED, systems=[other, "bank_iso20022"]))
+    assert [s["id"] for s in out["systems"]] == [other, "bank_iso20022"] and "truncated" not in out
+    draft = out["payment_references"]["gold_view_draft"]
+    for name in ("tsql", "spark"):
+        assert draft["sql"][name][0] == whole["sql"][name][0]
+        assert draft["sql"][name][1] == {"view": "gold.payment_invoice_match", "characters": len(whole["sql"][name][1]),
+                                         "sha256": hashlib.sha256(whole["sql"][name][1].encode()).hexdigest()}
+    assert set(out["payment_references"]["rules"]) == {"D3", "D4"} and "review only" in out["payment_references"]["rules"]["D4"]
 
 
 # ------------------------------------------------------------------ the match across systems ------------------------
