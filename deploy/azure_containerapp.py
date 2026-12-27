@@ -143,7 +143,8 @@ class Azure:
     def check_context(self):
         account = self.run("account", "show")
         if account.get("tenantId", "").lower() != self.config["tenant_id"].lower():
-            raise DeploymentError("Fel Entra-katalog är vald. Byt till Krusgraphs katalog i Azure och öppna Cloud Shell där.")
+            where = "katalogen med tenant_id i deploy/krusgraph.json" if self.config.get("self_hosted") is True else "Krusgraphs katalog"
+            raise DeploymentError(f"Fel Entra-katalog är vald. Byt till {where} i Azure och öppna Cloud Shell där.")   # SELFHOST1
         if account.get("id", "").lower() != self.config["subscription_id"].lower():
             raise DeploymentError("Fel prenumeration är vald. Kör: az account set --subscription " + self.config["subscription_id"])
         if account.get("state") != "Enabled":
@@ -154,7 +155,10 @@ def check_entra(az, config):
     """Read the registration and grants before creating billable resources."""
     app = az.run("ad", "app", "show", "--id", config["client_id"])
     api = app.get("api") or {}
-    if app.get("signInAudience") != "AzureADMultipleOrgs" or api.get("requestedAccessTokenVersion") != 2:
+    if config.get("tenant_mode") == "single":       # SELFHOST1: the customer's own app, for one organisation
+        if app.get("signInAudience") != "AzureADMyOrg" or api.get("requestedAccessTokenVersion") != 2:
+            raise DeploymentError("Appen behöver en enda organisation (AzureADMyOrg) och tokenversion 2.")
+    elif app.get("signInAudience") != "AzureADMultipleOrgs" or api.get("requestedAccessTokenVersion") != 2:
         raise DeploymentError("Appen behöver flera Entra-klientorganisationer och tokenversion 2.")
     if f"https://{config['domain']}/mcp" not in app.get("identifierUris", []):
         raise DeploymentError("Appens program-ID-URI stämmer inte med MCP-adressen.")
@@ -525,6 +529,15 @@ def bind_workload_host(az, config, host: str, app: dict) -> bool:
     return True
 
 
+def self_host_env(config) -> dict:
+    """SELFHOST1 (fabric_backend/self_host.py): "tenant_mode": "single" sets KRUSGRAPH_TENANT_MODE and KRUSGRAPH_TENANT_ID
+    (the config's tenant_id); "self_hosted": true sets KRUSGRAPH_SELF_HOSTED. Neither key: nothing."""
+    env = {"KRUSGRAPH_TENANT_MODE": "single", "KRUSGRAPH_TENANT_ID": config["tenant_id"]} if config.get("tenant_mode") == "single" else {}
+    if config.get("self_hosted") is True:
+        env["KRUSGRAPH_SELF_HOSTED"] = "1"
+    return env
+
+
 def plain_env(config, build=None):
     """The non-secret environment of the container, from the config. Both the full run and --update set these.
     `build` is the source tag of the image being deployed; the server reports it on /healthz so the check below
@@ -552,6 +565,7 @@ def plain_env(config, build=None):
         env["KRUSGRAPH_ONTOLOGY_WRITE"] = "1"
     env.update(workload_env(config))          # n168: the hosted editor and its engine API (workload_client_id, ...)
     env.update(marketplace_env(config))       # n171: Microsoft Marketplace and the licence check (marketplace, entitlements, ...)
+    env.update(self_host_env(config))         # SELFHOST1: a customer's own tenant
     days = int(config.get("log_retention_days") or 0)
     if days:                                  # console logs are kept in Log Analytics: say so on /privacy, keep no IP addresses
         env["KRUSGRAPH_LOG_RETENTION_DAYS"] = str(days)

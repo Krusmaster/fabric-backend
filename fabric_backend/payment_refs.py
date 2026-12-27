@@ -77,7 +77,7 @@ VIEW = "payment_invoice_match"
 INVOICE_VIEW = "payment_invoice"
 
 # Fortnox's names, as FNX2 (PR #690, fortnox_payments.PAYMENT_REFERENCES and DOCUMENTS) lists them; read there as
-# unverified (a third-party copy of Fortnox's OpenAPI document). Checked against that module once it is on main.
+# unverified (a third-party copy of Fortnox's OpenAPI document). The tests check them against that module.
 FORTNOX_INVOICES = {"table": "invoices", "key": "DocumentNumber", "number": "DocumentNumber", "reference": "OCR",
                     "amount": "Total", "currency": "Currency"}
 FORTNOX_BOOKINGS = {"table": "invoicepayments", "invoice": "InvoiceNumber", "amount": "Amount"}

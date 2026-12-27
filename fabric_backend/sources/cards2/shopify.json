@@ -1,0 +1,34 @@
+{
+  "card": "shopify",
+  "system": "Shopify",
+  "aliases": ["shopify"],
+  "category": "e-commerce",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "objects": [
+    {"id": "variants", "what": "product variants (where the SKU and the barcode are)", "covers": ["product"], "key": ["id"], "number": "sku", "change_columns": ["updated_at"], "require_columns": ["product_id", "barcode", "inventory_item_id"], "fact": "sh_variant"},
+    {"id": "products", "what": "products", "covers": ["product"], "key": ["id"], "change_columns": ["updated_at"], "fact": "sh_product"},
+    {"id": "customers", "what": "customers (mostly people in a web shop)", "covers": ["customer"], "key": ["id"], "change_columns": ["updated_at"], "personal_columns": ["email", "first_name", "last_name", "phone", "addresses", "default_address"], "personal_rules": {"addresses": "P5"}, "fact": "sh_customer"}
+  ],
+  "links": [
+    {"from": "variants", "to": "products", "how": "variants.product_id is the product's id", "fact": "sh_variant"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Shopify's Admin API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "traps": [
+    {"what": "a web shop's customers are mostly people: their names, e-mail addresses, telephone numbers and addresses are personal data, and Krusgraph does not match people across systems", "fact": "sh_customer"},
+    {"what": "the barcode is on the variant, not on the product, and its name does not say GTIN: rule M1 does not read it as one", "fact": "sh_variant"}
+  ],
+  "questions": [
+    {"ask": "Does the barcode on your variants hold GTINs (EAN or UPC)? Shopify's field is free text.", "when_role": "product"},
+    {"ask": "How is API access to your shop given (the app, its scopes, limits)? Not read in this round.", "always": true}
+  ],
+  "match": {"table": "customers", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": null, "identifier_columns": [], "domain_columns": [], "require_columns": ["orders_count", "verified_email", "tax_exempt"], "fact": "sh_customer"},
+  "facts": {
+    "no_connector": {"says": "Shopify is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "sh_customer": {"says": "Admin REST resource Customer (API version 2026-07): id, email, first_name, last_name, phone, addresses, default_address, note, orders_count, tax_exempt, verified_email, updated_at. Read on 27 December 2026 in the vendor's own API library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/customer.ts", "read": "vendor_file", "unverified": false},
+    "sh_product": {"says": "Admin REST resource Product (2026-07): id, title, handle, product_type, vendor, status, variants, updated_at. Same library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/product.ts", "read": "vendor_file", "unverified": false},
+    "sh_variant": {"says": "Admin REST resource Variant (2026-07): id, product_id, sku, barcode, inventory_item_id, price, title, updated_at. Same library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/variant.ts", "read": "vendor_file", "unverified": false}
+  }
+}

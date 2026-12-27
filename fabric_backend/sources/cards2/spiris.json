@@ -1,0 +1,28 @@
+{
+  "card": "spiris",
+  "system": "Spiris (Visma eEkonomi / eAccounting)",
+  "aliases": ["spiris", "visma eekonomi", "eekonomi", "visma eaccounting", "eaccounting", "visma spcs"],
+  "category": "ERP",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "objects": [
+    {"id": "customers", "what": "customers", "covers": ["customer"], "key": ["Id"], "change_columns": ["ChangedUtc"], "personal_columns": ["ContactPersonEmail", "ContactPersonMobile", "ContactPersonName", "ContactPersonPhone", "EmailAddress", "MobilePhone", "Telephone", "InvoiceAddress1", "InvoiceAddress2", "InvoicePostalCode", "DeliveryAddress1", "DeliveryAddress2", "DeliveryPostalCode"], "personal_rules": {"ContactPersonName": "P1"}, "fact": "sp_customer"},
+    {"id": "articles", "what": "articles (products)", "covers": ["product"], "key": ["Id"], "number": "Number", "change_columns": ["ChangedUtc"], "require_columns": ["Number", "NameEnglish", "IsStock"], "fact": "sp_article"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Spiris's REST API (eAccounting API v2), read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "traps": [
+    {"what": "a customer with IsPrivatePerson true is a person: the Name and the CorporateIdentityNumber are then personal data", "fact": "sp_customer"},
+    {"what": "Id is a row id of the API; the number the customer sees is CustomerNumber", "fact": "sp_customer"}
+  ],
+  "questions": [
+    {"ask": "How is API access to your Spiris given (the app, its scopes, limits)? Not read in this round.", "always": true}
+  ],
+  "match": {"table": "customers", "key": ["Id"], "number": "CustomerNumber", "name_column": "Name", "identifier_columns": ["CorporateIdentityNumber", "VatNumber", "GLN"], "domain_columns": ["WwwAddress"], "require_columns": ["IsPrivatePerson"], "fact": "sp_customer"},
+  "facts": {
+    "no_connector": {"says": "Spiris and Visma eEkonomi are not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "sp_customer": {"says": "eAccounting API v2 CustomerApi: Id, CustomerNumber, CorporateIdentityNumber, VatNumber, GLN, Name, WwwAddress, EmailAddress, ContactPerson*, Invoice* and Delivery* address parts, MobilePhone, Telephone, IsPrivatePerson, ChangedUtc. Read on 27 December 2026 at commit 5e553d9574b11077e0b693ff1a04c5dce6262187 in a third-party client generated from the Spiris Swagger (spec version v2); the Swagger at this address was not reachable from this session", "url": "https://eaccountingapi.vismaonline.com/swagger/docs/v2", "read": "third_party_file", "unverified": true},
+    "sp_article": {"says": "ArticleApi: Id, Number, Name, NameEnglish, IsStock, Barcodes, ChangedUtc. Same client and commit as above", "url": "https://eaccountingapi.vismaonline.com/swagger/docs/v2", "read": "third_party_file", "unverified": true}
+  }
+}

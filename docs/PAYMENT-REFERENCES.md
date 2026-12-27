@@ -132,8 +132,8 @@ payment with that OCR is ambiguous and links to none of them.
 ## Not yet tried live
 
 No step has run in Fabric. These are untried: the views in a warehouse or the SQL analytics endpoint, the views in
-Spark on Fabric, real bank files, a real Peppol PaymentID, and Fortnox's real column names. The Fortnox mapping is
-checked against FNX2's `PAYMENT_REFERENCES` once that round is on main; until then that test is skipped.
+Spark on Fabric, real bank files, a real Peppol PaymentID, and Fortnox's real column names. The test checks the
+Fortnox mapping against FNX2's `PAYMENT_REFERENCES` and its demo.
 
 ## Open questions
 

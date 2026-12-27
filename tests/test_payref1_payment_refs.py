@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from fabric_backend import bank_files, bank_parse, concept_masters, id_checks, ingest_plan, peppol
+from fabric_backend import bank_files, bank_parse, concept_masters, fortnox_payments, id_checks, ingest_plan, peppol
 from fabric_backend import payment_refs as P
 from fabric_backend.dialects import DATABRICKS, TSQL
 
@@ -112,26 +112,11 @@ def test_a_payment_against_the_wrong_invoice_is_found_by_the_bank_reference(demo
                             "Fortnox 1004: booked 0, by the bank's reference 5000.00"]
 
 
-# FNX2 (PR #690, not on main when this round was written): what this round reads of it, recorded from that pull
-# request's fortnox_payments.py (head 59564eb9). Once the module is on main the test reads the module itself.
-FNX2_REFERENCES = (("invoices", "OCR"), ("invoices", "DocumentNumber"), ("invoicepayments", "InvoiceNumber"))
-FNX2_INVOICES = [{"DocumentNumber": str(1001 + i), "OCR": P.ocr(str(1001 + i)), "Total": f"{(i + 1) * 1250}.00"}
-                 for i in range(6)]
-FNX2_PAYMENTS = [{"Number": "1", "InvoiceNumber": 1001, "Amount": Decimal("1250.00")},
-                 {"Number": "2", "InvoiceNumber": 1002, "Amount": Decimal("2500.00")},
-                 {"Number": "3", "InvoiceNumber": 1003, "Amount": Decimal("5000.00")}]
-FNX2_MEANT_FOR = {"1": "1001", "2": "1002", "3": "1004"}
-
-
 def _fnx2():
-    """FNX2's references, invoices, payments and known answer: from its module when on main, else as recorded."""
-    try:
-        from fabric_backend import fortnox_payments as F
-    except ImportError:
-        return FNX2_REFERENCES, FNX2_INVOICES, FNX2_PAYMENTS, FNX2_MEANT_FOR
-    t, truth = F.demo([(str(n),) for n in range(1, 7)])
+    """FNX2's references, demo invoices, demo payments and known answer, from its own module."""
+    t, truth = fortnox_payments.demo([(str(n),) for n in range(1, 7)])
     rows = lambda name: [dict(zip(t["fortnox"][name][0], r)) for r in t["fortnox"][name][2]]
-    refs = tuple((r["table"], r["column"]) for r in F.PAYMENT_REFERENCES)
+    refs = tuple((r["table"], r["column"]) for r in fortnox_payments.PAYMENT_REFERENCES)
     return refs, rows("invoices"), rows("invoicepayments"), truth["payment_meant_for"]
 
 

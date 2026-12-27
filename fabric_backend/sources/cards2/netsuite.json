@@ -1,0 +1,24 @@
+{
+  "card": "netsuite",
+  "system": "Oracle NetSuite",
+  "aliases": ["netsuite", "oracle netsuite"],
+  "category": "ERP",
+  "written": "2026-12-27, round CARD2",
+  "pack": null,
+  "third_party_only": true,
+  "objects": [],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "requires_any": ["data_movement_tool"], "what": "Third party only: a data-movement tool you already have. Fabric has no connector or mirroring for NetSuite; Learn's page on the open mirroring ecosystem names a third-party tool that reads NetSuite", "fact": "ns_ecosystem"}
+  ],
+  "traps": [
+    {"what": "no record or field name of NetSuite is on this card: none was read in a public source in this round", "fact": "ns_not_read"}
+  ],
+  "questions": [
+    {"ask": "Which records and fields does the need read? Name them, or land them with your own tool and let plan_backend read the tables.", "always": true}
+  ],
+  "facts": {
+    "no_connector": {"says": "NetSuite is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "ns_ecosystem": {"says": "the open mirroring ecosystem page says a third-party tool's open mirroring reflects changes from sources such as SAP, NetSuite, Salesforce and SQL Server into Fabric", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem", "read": "learn", "unverified": false},
+    "ns_not_read": {"says": "NetSuite's Records Catalog is on docs.oracle.com and was not reachable from this session; no field names are given", "url": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1527577905.html", "read": "general", "unverified": true}
+  }
+}
