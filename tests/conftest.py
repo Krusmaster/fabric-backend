@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+import default_switches                    # SWALL2: read before anything below changes the environment
+
 # SM4: modules that read the listing when they are imported see every tool (see _every_tool_listed below)
 os.environ["KRUSGRAPH_ADVANCED_TOOLS"] = "1"
 
@@ -92,6 +94,10 @@ http.client.HTTPConnection.set_tunnel = _guarded_set_tunnel
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "network: the test may reach hosts other than this machine (NET1; no test needs it)")
+    config.addinivalue_line("markers", "default_switches(*names): the test is about Krusgraph with the operator switches off "
+                                       "(the ones named, or all); with a switch on it runs in a child process without them "
+                                       "(tests/default_switches.py)")
+    config.pluginmanager.register(default_switches.Reports(config), "krusgraph-default-switches")
 
 
 @pytest.fixture(autouse=True)

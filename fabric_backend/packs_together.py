@@ -26,9 +26,12 @@ import json
 
 
 def gated_packs() -> list[str]:
-    """The packs that are read only because their switch is on, in alphabetical order; empty with the switches off."""
-    from . import bank_files, peppol, service_desks, sie4
-    return sorted({*service_desks.packs(), *bank_files.packs(), *sie4.packs(), *peppol.packs()})
+    """The packs that are read only because their switch is on, in alphabetical order; empty with the switches off.
+    SWALL2: every pack that is neither in packs/ nor from a private package, not a list kept here. The Fortnox pack
+    (KRUSGRAPH_FORTNOX_PAYMENTS), added later, was missing from that list and took SAP's keys and links away."""
+    from . import private_ext, sap_pack
+    own = {p.name for p in sap_pack.PACKS.iterdir() if p.is_dir()}
+    return [p for p in sap_pack.available() if p not in own | set(private_ext.plugin_packs())]
 
 
 def ungated_packs() -> list[str]:
@@ -127,11 +130,12 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def fit(plan: dict, limit: int) -> dict:
-    """The plan with its long drafts fitted: untouched while it fits `limit`, or when it carries none."""
+def fit(plan: dict, limit: int, size=_size) -> dict:
+    """The plan with its long drafts fitted: untouched while it fits `limit`, or when it carries none. `size` measures it as
+    it will be written."""
     drafts = [(s["id"], s["notebook_draft"]) for s in plan["systems"] if (s.get("notebook_draft") or {}).get("source")]
     view = (plan.get("payment_references") or {}).get("gold_view_draft") or {}
-    if not (drafts or view.get("sql")) or _size(plan) <= limit:
+    if not (drafts or view.get("sql")) or size(plan) <= limit:
         return plan
     first: dict[str, str] = {}
     for sid, d in drafts:                          # both bank cards name one notebook: its source once
@@ -139,12 +143,12 @@ def fit(plan: dict, limit: int) -> dict:
             d["same_as"] = first[d.pop("source")]
         else:
             first[d["source"]] = sid
-    if view.get("sql") and _size(plan) > limit:
+    if view.get("sql") and size(plan) > limit:
         view["sql"] = {name: [x if len(x) <= LONG_SQL else {"view": v, "characters": len(x), "sha256": _digest(x)}
                               for v, x in zip(view["views"], statements)] for name, statements in view["sql"].items()}
         view["sql_note"] = ("A long statement is left out so that the plan's systems fit in one answer. It is "
                             "payment_refs.gold_view_draft() in the Krusgraph package.")
-    if _size(plan) <= limit:
+    if size(plan) <= limit:
         return plan
     for _, d in drafts:
         if "source" in d:

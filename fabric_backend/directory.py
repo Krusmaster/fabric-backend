@@ -46,6 +46,30 @@ ANSWER_MAX = 40_000      # characters of an answer's JSON text; about 10,000 tok
 FOLD_MIN = 1_500         # a text shorter than this is never shortened
 FOLD_KEEP = 600          # the characters a shortened text keeps
 FOLD_MARK = "\n… [shortened by Krusgraph: {n} characters in all; the same call with fewer `tables` returns it whole]"
+# SWALL2 (27 December 2026): a tool that takes no `tables` cannot be called with fewer of them. Such a tool's folded answer
+# names the argument it does take (NARROWS), or says that the rest is not in the answer.
+NARROWS = {"ingest_plan_draft": "systems"}
+FOLD_MARK_NOT = "\n… [shortened by Krusgraph: {n} characters in all; this tool cannot return it whole]"
+# A drafted notebook cut in the middle does not run: these tools' answers are written without indentation when that is
+# what makes them fit whole, and else name the notebook by its digest, as in an answer with several systems.
+WHOLE = ("ingest_plan_draft",)
+
+
+def takes(fn) -> tuple[str, ...]:
+    """The names of a tool's own arguments, for bounded()."""
+    import inspect
+    try:
+        return tuple(inspect.signature(fn).parameters)
+    except (TypeError, ValueError):
+        return ("tables",)
+
+
+def _narrowing(name: str | None, params: tuple[str, ...] | None) -> str | None:
+    """The argument that gets a folded answer whole: `tables` where the tool takes it (or is not known), the one NARROWS
+    names, else None."""
+    if params is None or "tables" in params:
+        return "tables"
+    return NARROWS.get(name or "")
 
 
 def neutral(text: str) -> str:
@@ -104,6 +128,10 @@ def _size(value) -> int:
     return len(json.dumps(value, indent=2, default=str))         # as bounded() writes it (\\u escapes count)
 
 
+def _tight(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+
+
 def _lists(value, keep: int, path=()):
     """(path, items, characters) of every list of more than `keep` items."""
     if isinstance(value, list):
@@ -121,12 +149,13 @@ STAGES = ((FOLD_MIN, 25), (800, 10), (400, 5))
 LIST_KEEP = STAGES[0][1]
 
 
-def fold(answer: dict, limit: int = ANSWER_MAX) -> dict:
+def fold(answer: dict, limit: int = ANSWER_MAX, narrow: str | None = "tables") -> dict:
     """The answer, fitted into `limit` characters of JSON, in passes from gentlest to firmest (STAGES): in each, the
     longest texts (file contents first) are shortened to their first lines, then the largest lists are cut to their
     first items, until the answer fits. A text is shortened only by as much as the answer is over the limit. The
     answer's `folded` says what was shortened and how long it was; the summary, the error and the counts that the
-    answer states are untouched."""
+    answer states are untouched. `narrow` is the argument that returns it whole when there are fewer of them, or None."""
+    mark = FOLD_MARK_NOT if narrow is None else FOLD_MARK.replace("`tables`", f"`{narrow}`")
     if not isinstance(answer, dict) or _size(answer) <= limit:
         return answer
     out = json.loads(json.dumps(answer, default=str))
@@ -137,12 +166,12 @@ def fold(answer: dict, limit: int = ANSWER_MAX) -> dict:
                 break
             if not path or path[0] in ("summary", "error", "kind", "hint"):
                 continue
-            excess = _size(out) - limit + len(FOLD_MARK) + 50
+            excess = _size(out) - limit + len(mark) + 50
             cut = max(min(FOLD_KEEP, least // 2), n - excess)      # only as much as the answer is over, at a line end
             text = _get(out, path)[:cut]
             if "\n" in text[cut // 2:]:
                 text = text[:text.rindex("\n")]
-            _set(out, path, text + FOLD_MARK.format(n=n))
+            _set(out, path, text + mark.format(n=n))
             texts.append({"path": ".".join(str(p) for p in path), "characters": n})
         for _ in range(500):
             if _size(out) <= limit:
@@ -161,14 +190,17 @@ def fold(answer: dict, limit: int = ANSWER_MAX) -> dict:
                                   + (f"{len(texts)} long texts are shortened to their first lines" if texts else "")
                                   + (" and " if texts and lists else "")
                                   + (f"{len(lists)} long lists keep their first items" if lists else "")
-                                  + ". The summary and its counts cover everything. The same call with fewer `tables` "
-                                    "returns it whole; shortening changed nothing in Fabric.")}
+                                  + ". The summary and its counts cover everything. "
+                                  + ("This tool cannot return it whole" if narrow is None else
+                                     f"The same call with fewer `{narrow}` returns it whole")
+                                  + "; shortening changed nothing in Fabric.")}
     return out
 
 
-def bounded(text: str) -> str:
+def bounded(text: str, name: str | None = None, params: tuple[str, ...] | None = None) -> str:
     """The last pass over a tool's text answer: instructions to call a tool said as options, and an answer longer than
-    ANSWER_MAX folded. A text that is not a JSON object is only made neutral."""
+    ANSWER_MAX folded. A text that is not a JSON object is only made neutral. `name` and `params` are the tool's own
+    (takes()), so that a folded answer names an argument the tool has."""
     if not isinstance(text, str):
         return text
     try:
@@ -177,7 +209,13 @@ def bounded(text: str) -> str:
         return neutral(text)
     if not isinstance(data, dict):
         return neutral(text)
-    small = fold(neutral_value(data))
+    whole = neutral_value(data)
+    if name in WHOLE and isinstance(whole.get("systems"), list) and _size(whole) > ANSWER_MAX:
+        from . import packs_together
+        whole = packs_together.fit(whole, ANSWER_MAX, size=lambda v: len(_tight(v)))
+        if len(_tight(whole)) <= ANSWER_MAX:
+            return _tight(whole)
+    small = fold(whole, narrow=_narrowing(name, params))
     if small == data:
         return text
     return json.dumps(small, indent=2, default=str)

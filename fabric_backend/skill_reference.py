@@ -21,6 +21,9 @@ files (a plugin cannot point outside its own directory).
     python -m fabric_backend.skill_reference           lists what is stale; exit 1 when anything is
     python -m fabric_backend.skill_reference --write   writes the files
 
+A pack that is read only because its operator switch is on (packs_together.gated_packs()) is not part of the skill: the
+files are the same whichever switches are on.
+
 It reads sap_pack.load(pack) and pack_manifest.load(pack) only. Nothing here connects to anything, and nothing in the
 skill is executable.
 """
@@ -30,7 +33,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import pack_manifest, sap_pack
+from . import pack_manifest, packs_together, sap_pack
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "krusgraph-data-architecture"
@@ -77,7 +80,7 @@ def files() -> list[dict]:
     FILES does not name."""
     out = [{"file": f, "pack": p, "modules": list(ms), "system": s, "covers": c} for f, p, ms, s, c in FILES]
     named = {(e["pack"], m) for e in out for m in e["modules"]}
-    for pack in sap_pack.available():
+    for pack in packs_together.ungated_packs():
         merged = sap_pack.load(pack)
         for m in _own_modules(pack, merged):
             if (pack, m) not in named:
@@ -250,7 +253,7 @@ def system_file(entry: dict) -> str:
 
 def cross_part() -> str:
     lines = []
-    for pack in sap_pack.available():
+    for pack in packs_together.ungated_packs():
         merged = sap_pack.load(pack)
         rels = [r for r in merged["relationships"] if _cross(pack, r)]
         if not rels:
@@ -282,7 +285,7 @@ def systems_part() -> str:
 
 def packs_part() -> str:
     lines = ["| Pack | Version | Status | Tables | Relationships | Traps | Sources opened |", "| --- | --- | --- | --- | --- | --- | --- |"]
-    for pack in sap_pack.available():
+    for pack in packs_together.ungated_packs():
         merged = sap_pack.load(pack)
         own = set(_own_modules(pack, merged))
         man = pack_manifest.load(pack)

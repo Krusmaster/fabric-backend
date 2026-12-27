@@ -435,6 +435,7 @@ def with_actions(name: str, fn, item_names, workspace_id):
     """The registered form of a tool in ACTION_TOOLS when the flag is on: the tool's answer plus `actions` (and
     `actions_note`). `item_names(workspace, ctx)` gives the workspace's item names or raises; `workspace_id(workspace,
     ctx)` its id. Neither runs for an answer that gets no buttons; a failure in either never changes the answer."""
+    from .confirm_writes import ADDED                                # SWALL2: not the tool's own arguments
     sig = inspect.signature(fn)
     defaults = {k: p.default for k, p in sig.parameters.items()
                 if k != "ctx" and p.default is not inspect.Parameter.empty and isinstance(p.default, (str, int, float, bool))}
@@ -459,7 +460,7 @@ def with_actions(name: str, fn, item_names, workspace_id):
         # where a direct call has only what was given. The buttons are built from what the call changed: an argument
         # equal to the tool's own default, or null, is left out, so a Create carries the dry run's arguments as the
         # card sent them (founder, 8 November 2026: the dry run drew no Create in Claude).
-        call = {k: v for k, v in bound.items() if k != "ctx" and v is not None
+        call = {k: v for k, v in bound.items() if k != "ctx" and k not in ADDED and v is not None
                 and not (k in defaults and k != "dry_run" and v == defaults[k])}
         was_check = bool(call.pop("check", None))                    # n227: a status check: its answer is drawn as the create's
         if "workspace" not in call:
@@ -484,6 +485,8 @@ def with_actions(name: str, fn, item_names, workspace_id):
         for a in acts:                                               # the card compares a Create's arguments modulo these
             if a.get("kind") == "create":
                 a["defaults"] = {k: v for k, v in defaults.items() if k != "dry_run"}
+                if isinstance(data.get("confirm_token"), str):       # SWALL2: the person's second click on Create is the yes
+                    a["confirm_token"] = data["confirm_token"]       # that KRUSGRAPH_CONFIRM_WRITES asks for
         if not acts and not note:
             return out
         if acts:
@@ -577,7 +580,7 @@ ACTIONS_JS = r"""
     if (a.kind === "link") { linkView(a, out); return; }
     if (a.kind === "say") { viaChat(a, out, button); return; }       // n229: a sentence for the chat; the card runs nothing
     var args = a.kind === "create" ? JSON.parse(JSON.stringify(dryArgs)) : JSON.parse(JSON.stringify(a.arguments));
-    if (a.kind === "create") args.dry_run = false;
+    if (a.kind === "create") { args.dry_run = false; if (typeof a.confirm_token === "string") args.confirm_token = a.confirm_token; }
     button.disabled = true;
     if (!canCallTools()) { viaChat(a, out, button); return; }
     var wait = waitView(a);                                           // n227 (11): who is working, on what, for how long

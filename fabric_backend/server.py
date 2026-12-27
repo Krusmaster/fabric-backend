@@ -847,14 +847,15 @@ def _with_flow(fn, name: str, sig, args, kwargs):
     return json.dumps(data, indent=2)
 
 
-def _directory_bounded(fn):
+def _directory_bounded(fn, name=None):
     """DIR1: what the host receives from a tool without a card: the same text, with each instruction to call a tool said
     as an option and an answer past directory.ANSWER_MAX folded (directory.py). The module's function is unchanged."""
     import functools
+    params = _directory.takes(fn)
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
-        return _directory.bounded(fn(*args, **kwargs))
+        return _directory.bounded(fn(*args, **kwargs), name, params)
     return wrapper
 
 
@@ -889,7 +890,7 @@ def _titled_tool(register):
                 kw = {**kwargs, **extra}
                 register(*args, title=title, annotations=annotations, **kw)(_tool_result.registered(_mcp_apps.structured(shown, name)))
                 return guarded                                  # the module's function still answers text
-            register(*args, title=title, annotations=annotations, **kwargs)(_tool_result.registered(_directory_bounded(served)))
+            register(*args, title=title, annotations=annotations, **kwargs)(_tool_result.registered(_directory_bounded(served, name)))
             return guarded
         return wrap
     return tool
@@ -2516,8 +2517,8 @@ _CROSS_HOST_HINT = ("These sources have different SQL endpoint hosts (a Fabric S
 @safe
 def match_records(sides: _p.MatchSides = None, workspace: _p.MatchWorkspace = "", entity: _p.MatchEntity = "customer",
                   sample: _p.MatchSample = False, show_personal_data: _p.ShowPersonalData = False, ctx: Context = None) -> str:
-    """Counts the same records (customers) in 2-3 systems on a key normalised by rules N1-N4: matched, only in one,
-    duplicated, conflicts on compare columns, per pair and for all; masked example keys and each count's SQL. Never
+    """Returns counts of the same records (customers) in 2-3 systems on a key normalised by rules N1-N4: matched, only in
+    one, duplicated, conflicts on compare columns, per pair and for all; masked example keys and each count's SQL. Never
     merges or fuzzy-matches. Read-only. Errors: {error, kind, hint}."""
     from . import record_match as _rm
     from .dialects import TSQL, of as _dialect_of
@@ -2644,7 +2645,7 @@ if _repo_hints.on():
 def migration_plan(export: _p.MigExport, source_system: _p.MigSourceSystem, source_schema: _p.MigSourceSchema = None,
                    target: _p.MigTarget = "lakehouse", detail: _p.MigDetail = "summary", report: _p.MigReport = None,
                    ctx: Context = None) -> str:
-    """Plans a Snowflake or Databricks schema's move to Fabric from its metadata export: per object the target and
+    """Returns a plan of a Snowflake or Databricks schema's move to Fabric from its metadata export: per object the target and
     landing, what does not carry over, view SQL by fixed rules, the declared keys and links as candidates (not
     counted), the source's counting query for migration_compare. Reads nothing in Fabric; creates nothing.
     Errors: {error, kind, hint}."""
@@ -2689,7 +2690,7 @@ if _migration_tools.on():
 @safe
 def ingest_plan_draft(need: _p.IngestNeed, systems: _p.IngestSystems = None, has: _p.IngestHas = None,
                       landed: _p.IngestLanded = None, ctx: Context = None) -> str:
-    """A plan to get the data a need reads into Fabric: per system the objects and keys, the route by rules I1-I8 with
+    """Returns a plan to get the data a need reads into Fabric: per system the objects and keys, the route by rules I1-I8 with
     its reason, who does what first, credentials the customer creates (never Krusgraph), API limits, cost notes; the
     same customer across systems. Draft: reads and creates nothing. Errors: {error, kind, hint}."""
     from . import ingest_plan as _ip
@@ -3385,8 +3386,8 @@ class _SweepReader:
 
 @safe
 def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource = "", days: _p.SweepDays = 30, ctx: Context = None) -> str:
-    """What runs in a workspace for no use Krusgraph can see, as one list ranked by evidence: schedules, runs, refreshes,
-    who queries its SQL endpoints; with source, that one endpoint in detail. Read-only. Errors: {error, kind, hint}."""
+    """Returns what runs in a workspace for no use Krusgraph can see, as one list ranked by evidence: schedules, runs,
+    refreshes, who queries its SQL endpoints; with source, that one endpoint in detail. Read-only. Errors: {error, kind, hint}."""
     from . import sweep_readers as _sweep
     from .errors import explain as _explain_error
     headers = _headers(ctx)
@@ -3487,7 +3488,7 @@ def sweep_apply(workspace: _p.Workspace, switch_off: _p.SweepSwitchOff = None, s
                 dry_run: _p.DryRun = True, confirmed: _p.SweepConfirmed = None, ctx: Context = None) -> str:
     """Switches off a schedule cost_sweep found (a pipeline's or notebook's schedule, a model's scheduled refresh), or
     back on from its receipt. Dry run by default; changes only items whose confirm code is in confirmed. Never deletes.
-    Errors: {error, kind, hint}."""
+    Returns each item's change and a receipt to undo it. Errors: {error, kind, hint}."""
     from . import sweep_apply as _apply
     headers = _headers(ctx)
     workspace_id = _workspace_id(workspace, headers)
@@ -3968,7 +3969,7 @@ if _tool_listing.changes_on():
     @safe
     def propose_change(workspace: _p.Workspace, source: _p.Source, change: _p.Change, schema: _p.Schema = "dbo",
                        applied: _p.AppliedChanges = None, confirmed: _p.Confirmed = None, ctx: Context = None) -> str:
-        """Checks one change to a data product by rules. Answers a question, a denial, or the diff (plan, items with
+        """Checks one change to a data product by rules. Returns a question, a denial, or the diff (plan, items with
         unified diffs, numbers) and a confirm value. Writes nothing. Errors: {error, kind, hint}."""
         return _propose_change(workspace, source, change, schema, applied, confirmed, ctx)
 
@@ -4244,7 +4245,7 @@ if _tool_listing.changes_on():
                      dry_run: _p.DryRun = True, ctx: Context = None) -> str:
         """Applies a change propose_change showed. Proposes it again; with dry_run=false and its confirm, updates in place
         only the items its diff marks: notebooks, a pipeline run when rows change, the semantic model, a refresh. Then
-        verifies by rules. Never deletes; writes only items Krusgraph made. Errors: {error, kind, hint}."""
+        verifies by rules. Never deletes; writes only items Krusgraph made. Returns each step's outcome. Errors: {error, kind, hint}."""
         return _apply_change(workspace, source, change, schema, applied, confirmed, confirm, dry_run, ctx)
 
 
