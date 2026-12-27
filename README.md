@@ -805,6 +805,8 @@ Security, data and what is and is not in place: [krusgraph.com/trust](https://kr
 
 ## Development
 
+Where each page of `docs/` fits, and which are kept up to date: [docs/README.md](docs/README.md).
+
 ```
 pip install -e ".[server,test]" && pytest -q
 PRODUCT_NAME=Krusgraph MCP_PUBLIC_URL=https://krusgraph.com/mcp ENTRA_CLIENT_ID=x ENTRA_CLIENT_SECRET=x fabric-backend-server

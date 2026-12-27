@@ -6681,7 +6681,7 @@ tool or item without a word below is available; otherwise one of these plain wor
 - **available when enabled by the operator**: needs a permission the hosted app does not request. No tool has this
   today: the app has every permission the tools use ([What it accesses](#what-it-accesses)), except the drift
   monitor's schedule (`DataPipeline.Execute.All`), which is why `create_drift_monitor` has `schedule=false` by default.
-- **planned**: not available yet, such as the Claude plugin (see *For agents*).
+- **planned**: not available yet, such as the Claude plugin's listing in Anthropic's directory (see *For agents*).
 
 Krusgraph for Fabric, the Krusgraph item, is in public preview: it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
@@ -6850,8 +6850,9 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
 A Claude plugin that bundles this connector with a skill for the whole workflow and the commands `/krusgraph:plan`,
-`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`); it is
-planned and not published yet.
+`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`). In
+Claude Code it can be added from there: `/plugin marketplace add Krusmaster/fabric-backend`, then
+`/plugin install krusgraph@krusgraph`. A listing in Anthropic's plugin directory is planned and not published yet.
 
 ### With Microsoft's Fabric MCP servers
 
@@ -7090,7 +7091,7 @@ it. The source files named are in the [repository]({{GITHUB}}).
   [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
 - **The status of each MCP client** (tested end to end or experimental) is in
   [Overview: tools, functions and clients](/docs/reference/overview-tools-functions-and-clients).
-- **The Claude plugin** is planned and not published. [For agents](/docs/reference/for-agents)
+- **The Claude plugin** is not in Anthropic's plugin directory; Claude Code can add it from the repository. [For agents](/docs/reference/for-agents)
 
 ### When a call fails
 
