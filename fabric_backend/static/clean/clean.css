@@ -1,0 +1,248 @@
+/* CLEAN1 (28 December 2026, experimental): the calm /app page, loaded only while KRUSGRAPH_APP_CLEAN is on
+   (guided_clean.py). The site's own tokens (site.css) only: no colour, font or figure of its own. The frame is a slim bar
+   and, under it, the chat and the map, each filling the window and each with one scrollbar at most; the page itself does
+   not scroll. A window lower than 480 px (a phone on its side, a page zoomed to 400%) scrolls as an ordinary page.
+   A target is 44 px high on a touch screen and at least 32 px with a mouse. Every rule starts at body.clean, so nothing
+   here reaches another page. */
+body.clean { --clean-read: 760px; --clean-hit: 34px }
+@media (pointer: coarse), (max-width: 1099px) { body.clean { --clean-hit: 44px } }
+body.clean > .deco { display: none }
+
+/* ---- the bar */
+body.clean .clean-bar { display: flex; align-items: center; gap: 6px 14px; padding: 6px 16px; border-bottom: 1px solid var(--line);
+  background: var(--bg); position: relative; z-index: 6; flex: none; min-height: 53px }
+body.clean .clean-logo { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); text-decoration: none; flex: none; border-radius: 8px }
+body.clean .clean-logo .logo-mark { width: 28px; height: 28px }
+body.clean .clean-logo .wordmark { font-size: 20px; line-height: 1 }
+body.clean .app-phase-row { display: flex; flex-wrap: wrap; gap: 6px; flex: none }
+body.clean .clean-note { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); min-width: 0 }
+body.clean .clean-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none }
+body.clean .clean-help { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 15px;
+  text-decoration: none; color: var(--ink) }
+body.clean .clean-help:hover { background: var(--card-2); color: var(--ink) }
+body.clean .theme-toggle { width: 40px; height: 40px; border: 0; background: transparent }
+body.clean .theme-toggle:hover { background: var(--card-2); color: var(--ink) }
+body.clean .clean-menu { position: relative; margin: 0; padding: 0; background: none; border: 0; border-radius: 0 }
+body.clean .clean-menu > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50% }
+body.clean .clean-menu > summary::-webkit-details-marker { display: none }
+body.clean .clean-menu > summary::before { content: none }
+body.clean .clean-face { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--onto-soft); color: var(--onto-ink);
+  font: 600 14px/1 var(--font-head) }
+body.clean .clean-face svg { width: 22px; height: 22px }
+body.clean .clean-logo:focus-visible, body.clean .clean-help:focus-visible, body.clean .theme-toggle:focus-visible, body.clean .clean-menu > summary:focus-visible,
+body.clean .clean-panel a:focus-visible, body.clean .clean-map:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+body.clean .clean-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow-y: auto; box-sizing: border-box;
+  padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); font-size: 15px; display: grid; gap: 10px }
+body.clean .clean-who { margin: 0; display: grid; line-height: 1.4; overflow-wrap: anywhere }
+body.clean .clean-panel form { margin: 0 }
+body.clean .clean-panel .btn { min-height: 40px }
+body.clean .clean-panel ul { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid }
+body.clean .clean-panel li a { display: flex; align-items: center; min-height: 40px; text-decoration: none; font-weight: 700; border-radius: 8px }
+body.clean .clean-panel li a:hover { text-decoration: underline }
+body.clean .clean-panel .clean-legal { display: flex; flex-wrap: wrap; gap: 0 14px }
+body.clean .clean-panel .clean-legal a { font-weight: 600; font-size: 14px; min-height: 36px; color: var(--muted) }
+body.clean .clean-set { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line) }
+body.clean .clean-set .btn { font-size: 14px }
+body.clean .clean-set .cookie-panel { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+body.clean .clean-small { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 4px 0 0; margin: 0 }
+body.clean .clean-small > summary { min-height: 40px; display: flex; align-items: center; margin: 0; padding: 0; font: 600 14px/1.3 var(--font-body); color: var(--muted); cursor: pointer }
+body.clean .clean-small > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+@media (min-width: 761px) { body.clean .clean-help-too { display: none } }                /* Help stands in the bar then */
+body.clean .clean-small p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45 }
+body.clean .clean-small a { overflow-wrap: anywhere }
+
+/* ---- the frame */
+body.clean .app-wrap { max-width: none; width: 100%; margin: 0; padding: 0; box-sizing: border-box; display: flex; flex-direction: column }
+body.clean .app-chat { max-width: none; width: 100%; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 0;
+  display: flex; flex-direction: column; overflow: visible }
+body.clean .clean-head { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); background: none }
+body.clean .clean-talk { min-width: 0; display: flex; flex-direction: column; position: relative }
+body.clean .app-wrap.kg-split { display: grid; grid-template-columns: minmax(420px, 5fr) minmax(0, 7fr); gap: 0; max-width: none }
+body.clean .app-wrap.kg-split.clean-nomap { grid-template-columns: minmax(0, 1fr) }
+body.clean .kg-split.clean-nomap > .studio-root { display: none }
+body.clean .kg-split > .studio-root { padding: 12px 12px 12px 0; box-sizing: border-box }
+@media (min-height: 481px) {
+  body.clean-fit { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column }
+  body.clean-fit > main { flex: 1 1 auto; min-height: 0 }
+  body.clean-fit .app-wrap, body.clean-fit .app-wrap.kg-split { height: 100%; min-height: 0 }
+  body.clean-fit .app-chat, body.clean-fit .kg-split > .app-chat { flex: 1 1 auto; height: 100%; min-height: 0 }
+  body.clean-fit .clean-talk { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 12px 0 }
+  body.clean-fit .app-wrap:not(.kg-split) > .studio-root:has(> .studio:not([hidden])) { flex: 1 1 auto; min-height: 0 }
+  body.clean-fit .app-wrap:not(.kg-split) .studio { height: 100%; overflow-y: auto; box-sizing: border-box; border: 0; border-radius: 0; box-shadow: none }
+  body.clean-fit .app-wrap:not(.kg-split) > .studio-root:has(> .studio:not([hidden])) ~ *, body.clean-fit .app-chat[hidden] { display: none }
+}
+/* the audit, the Clean up view or "My data is not in Fabric yet" is on too: the page scrolls, the chat keeps a window's height */
+body.clean:not(.clean-fit) .app-wrap.kg-split { height: auto }
+body.clean:not(.clean-fit) .kg-split > .app-chat, body.clean:not(.clean-fit) .kg-split > .studio-root { height: calc(100vh - 16px); min-height: 560px }
+body.clean:not(.clean-fit) .kg-split .clean-talk { flex: 1 1 auto; min-height: 0; overflow-y: auto }
+
+/* ---- the thin row: two small tabs and the map's button */
+body.clean .clean-row { display: flex; align-items: center; gap: 8px; padding: 8px 16px 6px; flex: none }
+body.clean .app-wrap:not(.kg-split) .clean-row { padding: 0 }
+body.clean .agent-tabs, body.clean .studio-bar:not([hidden]) { display: inline-flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border: 0; border-radius: 12px; background: var(--card-2);
+  box-shadow: inset 0 0 0 1px var(--line); margin: 0; position: static }
+body.clean .agent-tabs[hidden] { display: none }
+body.clean .studio-bar:not([hidden]) { margin: 8px 12px 0; flex: none; display: flex; justify-content: stretch; align-self: stretch }
+body.clean .agent-tab, body.clean .studio-bar .studio-tab { min-height: var(--clean-hit); padding: 2px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+  font: 700 14px/1.2 var(--font-body); transform: none }
+body.clean .studio-bar .studio-tab { flex: 1 1 auto; padding: 2px 6px }
+body.clean .agent-tab:hover, body.clean .studio-bar .studio-tab:hover { color: var(--ink) }
+body.clean .agent-tab[aria-pressed="true"], body.clean .studio-bar .studio-tab[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong) }
+body.clean .clean-map { display: none; margin-left: auto; min-height: var(--clean-hit); padding: 2px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer;
+  font: 700 14px/1.2 var(--font-body) }
+body.clean .kg-split .clean-map { display: inline-flex; align-items: center }
+body.clean .clean-map:hover { background: var(--card-2); color: var(--ink) }
+
+/* what scrolls under the row fades out instead of being cut */
+body.clean .clean-talk { -webkit-mask-image: linear-gradient(transparent, black 18px); mask-image: linear-gradient(transparent, black 18px) }
+
+/* ---- the conversation: no frame round a message, a small figure and name, text at 16 px */
+body.clean .app-log { flex: none; overflow: visible; min-height: 0; width: 100%; max-width: var(--clean-read); margin: auto auto 0; box-sizing: border-box; padding: 20px 20px 4px; gap: 22px; font-size: 16px; line-height: 1.55 }
+body.clean .app-msg { grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px }
+body.clean .app-face { width: 28px; height: 28px }
+body.clean .app-bub { background: none; border: 0 !important; border-radius: 0; padding: 0; gap: 8px }
+body.clean .app-who { font-size: 13px; line-height: 28px; height: 26px }
+body.clean .app-line { font-weight: 700 }
+body.clean .app-line + .app-line { font-weight: 400 }                                /* a paragraph right after the answer's own line */
+body.clean .app-you { font-weight: 600; font-size: 15px; padding: 6px 14px; border-radius: 16px }
+body.clean .app-bub .check-kpis { gap: 8px }
+body.clean .app-def { max-height: none }
+body.clean .app-dec, body.clean .app-item { background: var(--card) }
+body.clean .app-bub details > summary { min-height: var(--clean-hit); padding: 6px 0; font-size: 15px }
+body.clean .app-dec.folded { padding: 2px 12px }
+body.clean .app-dec-opts .app-chip { border-radius: 12px }
+/* the questions about an answer: quiet links in a row */
+body.clean .app-ask { gap: 0 18px; margin: 0 }
+body.clean .app-ask-q { border: 0; border-radius: 6px; padding: 4px 0; min-height: var(--clean-hit); font-size: 14px; font-weight: 600; color: var(--muted);
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px }
+body.clean .app-ask-q[hidden] { display: none }
+body.clean .app-ask-q:hover { color: var(--ink); text-decoration-color: currentColor }
+
+/* ---- the next choices, right under the latest answer: one filled button, the others small and quiet */
+body.clean .app-input { flex: none; max-height: none; overflow: visible; width: 100%; max-width: var(--clean-read); margin: 0 auto; box-sizing: border-box; padding: 12px 20px 16px 58px; border: 0; background: none; gap: 8px }
+body.clean .app-input:empty, body.clean .app-input[hidden], body.clean .app-input[aria-busy="true"] { display: none }
+body.clean .app-input .app-type { display: none }                                   /* the box at the bottom sends it (app_say.js) */
+body.clean .app-input .app-chips, body.clean .app-dec-opts { gap: 8px; align-items: stretch }          /* one height in a row */
+body.clean .app-input .app-chips legend { font-size: 13px; font-weight: 600; margin-bottom: 6px }
+body.clean .app-input .app-chip { border-width: 1px; border-radius: 12px; min-height: var(--clean-hit); padding: 5px 12px; font-size: 14.5px; font-weight: 600; background: transparent; line-height: 1.35 }
+body.clean .app-input .app-chip small { font-size: 12.5px; font-weight: 500 }
+body.clean .app-input .app-chip:hover { background: var(--card) }
+body.clean .app-input .app-chip.primary { background: var(--onto-ink); border-color: var(--onto-ink); color: var(--card); font-weight: 700; padding: 8px 18px; min-height: 44px; font-size: 15.5px }
+body.clean .app-input .app-chip.primary small { color: inherit }
+body.clean .app-input .app-chip.primary:hover { filter: brightness(1.08) }
+body.clean .app-input .app-chip.primary ~ .app-chip.primary { background: transparent; border-color: var(--line-strong); color: var(--ink); font-weight: 600; font-size: 14.5px; padding: 5px 12px; min-height: var(--clean-hit) }
+body.clean .app-sofar { flex: none; width: 100%; max-width: var(--clean-read); margin: 0 auto; box-sizing: border-box; padding: 0 20px 8px 58px; border: 0; background: none }
+body.clean .app-sofar > summary { min-height: var(--clean-hit); padding: 6px 0; font-weight: 600; color: var(--muted); width: fit-content }
+
+/* ---- one box at the bottom, with Send in it */
+body.clean .app-say, body.clean .kg-split > .app-chat > .app-say { flex: none; display: block; width: 100%; max-width: var(--clean-read); margin: 0 auto; box-sizing: border-box; padding: 4px 20px 14px; background: none }
+body.clean .app-say[hidden] { display: none }
+body.clean .app-say label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+body.clean .app-say-row { gap: 6px; padding: 5px 5px 5px 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); box-shadow: 0 2px 10px -6px rgba(0, 0, 0, .25) }
+body.clean .app-say-row:focus-within { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0 }
+body.clean .app-say input, body.clean .app-say input:focus-visible { border: 0; outline: none; background: transparent; padding: 0; min-height: 42px; font-size: 16px; text-overflow: ellipsis }
+body.clean .app-say input::placeholder { color: var(--muted); opacity: 1 }
+body.clean .app-say-row .app-chip { min-height: 42px; border: 0; border-radius: 13px; background: var(--onto-soft); color: var(--onto-ink); font-size: 15px; padding: 6px 16px }
+body.clean .app-say-row .app-chip:focus-visible { border-radius: 13px }
+body.clean .app-say-row .app-chip[disabled] { opacity: .6 }
+body.clean .app-say-note { padding: 6px 4px 0; max-height: 30vh; overflow-y: auto }
+
+/* ---- the agent pane in the same frame: its question at the bottom, one scrollbar */
+body.clean .agent-pane { flex: 1 0 auto; width: 100%; max-width: var(--clean-read); margin: 0 auto; box-sizing: border-box; padding: 20px 20px 14px; display: flex; flex-direction: column; gap: 12px; overflow: visible }
+body.clean .agent-pane[hidden] { display: none }
+body.clean .agent-pane > .agent-form { margin-top: auto; border-top: 0 }
+body.clean .agent-pane > .agent-form[hidden] { display: none }
+body.clean .agent-q { min-height: 52px; height: 52px; border-radius: 16px; padding: 12px 14px }
+body.clean .agent-answers:not(:empty) ~ .agent-form { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 8px }
+body.clean .agent-answers:not(:empty) ~ .agent-form .agent-suggest { display: none }
+body.clean .agent-top h2 { font-size: 18px }
+
+/* ---- the map: the drawing first and large, the stages as one slim row, then what was counted */
+body.clean .studio { container-type: inline-size; padding: 14px 18px 18px; border-radius: 18px; box-shadow: none; max-width: none }
+body.clean .studio-head { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; border: 0; padding: 0; margin: 0 0 10px; align-items: center }
+body.clean .studio-head h2 { font-size: 18px; line-height: 1.35; margin: 0 0 2px }
+body.clean .studio-head > p { grid-column: 1; font-size: 13px; line-height: 1.4 }
+body.clean .studio-tools { grid-column: 2; grid-row: 1 / span 3; margin: 0; gap: 4px; align-self: start; flex-wrap: nowrap }
+body.clean .studio-tools .btn { min-height: var(--clean-hit); padding: 2px 10px; border: 0; border-radius: 9px; font: 700 14px/1.2 var(--font-body); color: var(--muted); transform: none }
+body.clean .studio-tools .btn:hover { background: var(--card-2); color: var(--ink) }
+body.clean .studio-tools .btn[aria-pressed="true"] { background: var(--studio-accent); color: var(--studio-accent-fg) }
+body.clean .studio-graph { border: 0; padding: 0; background: none; margin: 0 0 16px }
+body.clean .studio-graph-h { font-size: 15px }
+body.clean .studio-graph-scroll { padding: 6px 0 }
+body.clean .studio-graph-svg { width: 100% !important; min-width: 560px; max-width: 1040px; margin: 0 auto }
+body.clean .studio-graph-svg .g-table rect { stroke: var(--line-strong) }
+body.clean .studio-graph-svg .g-table.g-keyless rect { stroke: var(--muted) }
+body.clean .studio-graph-hint { display: none }
+@container (max-width: 559px) { body.clean .studio-graph-hint { display: block } }
+body.clean .studio-counted { border: 0; border-top: 1px solid var(--studio-border); border-radius: 0; background: none; padding: 4px 0 0; margin: 0 }
+body.clean .studio-counted-h { font-size: 15px }
+body.clean .studio-counted-box details { background: none; border: 0; border-top: 1px solid var(--studio-border); border-radius: 0; padding: 0 }
+body.clean .studio-counted-box > details + details { margin-top: 0 }
+body.clean .studio-def { max-height: none }
+body.clean .studio-stages, body.clean .kg-split .studio:not(.as-list) .studio-stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 4px; margin: 0 0 12px; align-items: start }
+body.clean .studio-stage { display: contents }
+body.clean .studio-stage::after { content: none !important }
+body.clean .studio-h3 { grid-row: 1; min-width: 0; height: 100% }
+body.clean .studio-node { width: 100%; height: 100%; margin: 0; padding: 7px 8px; gap: 1px; align-content: start; border-radius: 10px; border-top: 3px solid var(--clean-state, var(--line-strong)); border-top-left-radius: 3px; border-top-right-radius: 3px; min-height: 44px }
+body.clean .studio-node:hover { background: var(--card-2) }
+body.clean .st-checked, body.clean .st-verified { --clean-state: var(--studio-success) }
+body.clean .st-waits, body.clean .st-dry_run_ready, body.clean .st-proposed { --clean-state: var(--studio-warning) }
+body.clean .st-failed, body.clean .st-drift, body.clean .st-needs_permission { --clean-state: var(--coral-d) }
+body.clean .st-built, body.clean .st-started { --clean-state: var(--lav-d) }
+body.clean .is-current .studio-node { background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line-strong) }
+body.clean .studio-name { font-size: 14px; line-height: 1.3 }
+body.clean .studio-stage .studio-n { background: none; color: var(--muted); padding: 0; margin: 0 4px 0 0; min-width: 0; font-weight: 600 }
+body.clean .studio-now { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+body.clean .studio-state, body.clean .st-waits .studio-state, body.clean .st-dry_run_ready .studio-state, body.clean .st-proposed .studio-state { font: 600 12.5px/1.3 var(--font-body); color: var(--muted);
+  background: none; padding: 0; white-space: normal }
+body.clean .is-current .studio-state { color: var(--ink) }
+body.clean .studio-mark { min-width: 0; margin-right: 3px }
+body.clean .studio-mark:empty { display: none }
+/* closed, a stage is its name and its state; open, everything it says stands under the row */
+body.clean .studio-node .studio-line { display: none }                              /* clean.js says it in the opened part */
+body.clean .studio-node[aria-expanded="true"] { background: var(--studio-accent) }
+body.clean .studio-stage > :not(.studio-h3) { grid-column: 1 / -1; margin: 0; padding: 4px 8px; font-size: 14px }
+body.clean .studio-stage:not(:has(.studio-node[aria-expanded="true"])) > :not(.studio-h3) { display: none }
+body.clean .studio-owner { padding-top: 12px }
+body.clean .studio-ev { border: 0 }
+@container (min-width: 560px) and (max-width: 699px) {                              /* seven names in a row that is tight */
+  body.clean .studio:not(.as-list) .studio-node { padding: 6px 4px }
+  body.clean .studio:not(.as-list) .studio-name { font-size: 13px }
+  body.clean .studio:not(.as-list) .studio-state { font-size: 12px }
+  body.clean .studio:not(.as-list) .studio-stage .studio-n { display: none }
+}
+@media (forced-colors: active) {
+  body.clean .is-current .studio-node { outline: 2px solid Highlight }
+  body.clean .app-input .app-chip.primary { border: 2px solid ButtonText }
+  body.clean .agent-tab[aria-pressed="true"], body.clean .studio-tab[aria-pressed="true"] { outline: 2px solid Highlight }
+}
+body.clean .studio-jump { display: none }                                           /* the chat scrolls to its choices by itself */
+
+/* ---- narrow: the bar in two rows, the stages one under the other */
+@media (max-width: 1099px) {
+  body.clean .clean-bar { padding: 6px 12px }
+}
+@media (max-width: 760px) {
+  body.clean .clean-bar { flex-wrap: wrap; gap: 0 8px; padding: 4px 10px 6px }
+  body.clean .clean-logo .wordmark, body.clean .clean-help { display: none }
+  body.clean .clean-logo { min-width: 44px; min-height: 44px; justify-content: center }
+  body.clean .app-phase-row { flex: 1 1 0; min-width: 0 }
+  body.clean .clean-note { order: 5; flex: 1 0 100%; font-size: 12.5px; padding-left: 6px }
+  body.clean .clean-menu > summary, body.clean .theme-toggle { width: 44px; height: 44px }
+  body.clean .clean-panel li a, body.clean .clean-panel .btn { min-height: 44px }
+  body.clean .app-log { padding: 14px 14px 4px; gap: 18px }
+  body.clean .app-input { padding: 10px 14px 14px }
+  body.clean .app-sofar { padding: 0 14px 8px }
+  body.clean .app-say, body.clean .kg-split > .app-chat > .app-say { padding: 4px 12px calc(10px + env(safe-area-inset-bottom, 0px)) }
+  body.clean .studio { padding: 12px 14px 16px }
+}
+@container (max-width: 559px) {
+  body.clean .studio .studio-stages { grid-template-columns: minmax(0, 1fr) !important; gap: 4px }
+  body.clean .studio .studio-h3 { grid-row: auto }
+  body.clean .studio .studio-node { grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; border-top: 0; border-left: 4px solid var(--clean-state, var(--line-strong)); border-radius: 4px 10px 10px 4px }
+}
+/* "As list": the same, at every width */
+body.clean .studio.as-list .studio-stages { grid-template-columns: minmax(0, 1fr) !important; gap: 4px }
+body.clean .studio.as-list .studio-h3 { grid-row: auto }
+body.clean .studio.as-list .studio-node { grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; border-top: 0; border-left: 4px solid var(--clean-state, var(--line-strong)); border-radius: 4px 10px 10px 4px }
+@media print { body.clean-fit { height: auto; overflow: visible; display: block } body.clean .clean-bar, body.clean .app-say, body.clean .clean-row { display: none } }

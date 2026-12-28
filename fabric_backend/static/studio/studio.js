@@ -725,7 +725,7 @@
   // fails, dashed amber waits for you (thicker while Decide asks), long-dashed green accepted by you (MAPCOUNT1), dotted
   // grey not counted. Names are text, never markup.
   var SVG = 'http://www.w3.org/2000/svg';
-  var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 40, RG = 14, PAD = 8;
+  var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 48, RG = 14, PAD = 8, LANE = 11;
   function svg(tag, attrs) {
     var n = document.createElementNS(SVG, tag);
     Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
@@ -737,6 +737,134 @@
     if (e.decision && e.decision.state === 'accepted') return 'decided';   // MAPCOUNT1: your decision, with its count
     if (e.check === 'passed') return 'pass';
     return 'not';
+  }
+  // CLEAN1: where each table stands and how each link runs, so that no link passes behind a table it does not touch. (A
+  // link over several columns was one curve from end to end, drawn behind whatever stood between: in the sample shop
+  // orders to customers looked as if it belonged to addresses and audit_log.) The column is the table's depth, as before.
+  // A link that crosses a column gets a lane of its own there, between two tables; it bends only in the empty space
+  // between two columns and runs straight through a lane. The rows are ordered so that few links cross (a fixed number
+  // of passes, the names first, so the same plan always gives the same drawing), and the links of one table leave and
+  // arrive a few pixels apart.
+  function arrange(tables, edges, depth, maxD) {
+    var cols = [], item = {}, chains = [];
+    for (var c = 0; c <= maxD; c++) cols.push([]);
+    tables.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (n) {
+      var c = maxD - depth[n.id];
+      cols[c].push(item[n.id] = { c: c, h: BH, y: 0, near: [[], []], ports: [[], []] });      // near and ports: left, right
+    });
+    edges.forEach(function (e) {
+      var a = item[e.from], b = item[e.to];
+      if (!a || !b || a === b) return;
+      var one = { e: e, to: b };
+      if (a.c === b.c) { one.stops = [a, b]; one.loop = true; chains.push(one); return; }
+      var stops = a.c < b.c ? [a] : [b], last = a.c < b.c ? b : a;
+      for (var c = stops[0].c + 1; c < last.c; c++) {
+        var lane = { c: c, h: 0, y: 0, lane: true, near: [[], []] };
+        cols[c].push(lane);
+        stops.push(lane);
+      }
+      stops.push(last);
+      for (var i = 1; i < stops.length; i++) { stops[i - 1].near[1].push(stops[i]); stops[i].near[0].push(stops[i - 1]); }
+      one.stops = stops;
+      chains.push(one);
+    });
+    function number() { cols.forEach(function (col) { col.forEach(function (x, i) { x.i = i; }); }); }
+    function mean(list, key) { return list.reduce(function (t, x) { return t + x[key]; }, 0) / list.length; }
+    function crossings() {
+      var n = 0;
+      cols.forEach(function (col) {
+        var seg = [];
+        col.forEach(function (x) { x.near[1].forEach(function (y) { seg.push([x.i, y.i]); }); });
+        for (var i = 0; i < seg.length; i++) for (var j = 0; j < i; j++) if ((seg[i][0] - seg[j][0]) * (seg[i][1] - seg[j][1]) < 0) n++;
+      });
+      return n;
+    }
+    number();
+    var best = null, fewest = Infinity;
+    for (var pass = 0; pass <= 8; pass++) {
+      if (pass) {
+        var side = pass % 2 ? 0 : 1;
+        (side ? cols.slice().reverse() : cols).forEach(function (col) {
+          col.forEach(function (x) { x.want = x.near[side].length ? mean(x.near[side], 'i') : x.i; });
+          col.sort(function (a, b) { return a.want - b.want || a.i - b.i; });
+          col.forEach(function (x, i) { x.i = i; });
+        });
+      }
+      var now = crossings();
+      if (now < fewest) { fewest = now; best = cols.map(function (col) { return col.slice(); }); }
+    }
+    cols = best;
+    number();
+    // the heights: each row as near its neighbours' middle as the order and the distances allow
+    function apart(a, b) { return a.lane && b.lane ? LANE : (a.h + b.h) / 2 + (a.lane || b.lane ? LANE : RG); }
+    function settle(col) {
+      var off = 0, runs = [];
+      col.forEach(function (x, i) {
+        if (i) off += apart(col[i - 1], x);
+        x.off = off;
+        var run = { sum: x.want - off, n: 1, last: i };
+        while (runs.length && runs[runs.length - 1].sum / runs[runs.length - 1].n > run.sum / run.n) {
+          var up = runs.pop();
+          run.sum += up.sum;
+          run.n += up.n;
+        }
+        runs.push(run);
+      });
+      var at = 0;
+      runs.forEach(function (run) { for (; at <= run.last; at++) col[at].y = run.sum / run.n + col[at].off; });
+    }
+    cols.forEach(function (col) { col.forEach(function (x) { x.want = 0; }); settle(col); });
+    for (var k = 0; k < 16; k++) {
+      (k % 2 ? cols.slice().reverse() : cols).forEach(function (col) {
+        col.forEach(function (x) { var by = x.near[0].concat(x.near[1]); x.want = by.length ? mean(by, 'y') : x.y; });
+        settle(col);
+      });
+    }
+    var top = Infinity, bottom = -Infinity, right = false;
+    cols.forEach(function (col) { col.forEach(function (x) { top = Math.min(top, x.y - x.h / 2); bottom = Math.max(bottom, x.y + x.h / 2); }); });
+    cols.forEach(function (col, c) { col.forEach(function (x) { x.y = Math.round((x.y - top + PAD) * 10) / 10; x.x = PAD + c * (BW + CG); }); });
+    // the links of one side of a table, in the order of where they go, a few pixels apart
+    function port(x, side, one, other) { x.ports[side].push({ one: one, y: other.y, x: x }); }
+    chains.forEach(function (one) {
+      var s = one.stops, n = s.length - 1;
+      if (one.loop) { port(s[0], 1, one, s[1]); port(s[1], 1, one, s[0]); right = right || s[0].c === maxD; return; }
+      port(s[0], 1, one, s[1]);
+      port(s[n], 0, one, s[n - 1]);
+    });
+    Object.keys(item).forEach(function (id) {
+      item[id].ports.forEach(function (list) {
+        list.sort(function (a, b) { return a.y - b.y; });
+        var step = list.length > 1 ? Math.min(7, (BH - 10) / (list.length - 1)) : 0;
+        list.forEach(function (p, i) { p.at = p.x.y + (i - (list.length - 1) / 2) * step; });
+      });
+    });
+    function portOf(x, side, one) { return x.ports[side].filter(function (p) { return p.one === one; })[0].at; }
+    function xy(x, y) { return Math.round(x * 10) / 10 + ' ' + Math.round(y * 10) / 10; }
+    var at = {};
+    Object.keys(item).forEach(function (id) { at[id] = { x: item[id].x, y: item[id].y - BH / 2 }; });
+    return {
+      at: at,
+      W: PAD * 2 + cols.length * BW + (cols.length - 1) * CG + (right ? CG / 2 : 0),
+      H: Math.round(bottom - top) + PAD * 2,
+      route: function (e) {
+        var one = chains.filter(function (x) { return x.e === e; })[0];
+        if (!one) return null;
+        var s = one.stops, n = s.length - 1, y1 = portOf(s[0], 1, one), x1 = s[0].x + BW;
+        if (one.loop) {                                        // the same column: round the right side
+          var y2 = portOf(s[1], 1, one), bend = x1 + CG / 2;
+          return { d: 'M' + xy(x1, y1) + ' C' + xy(bend, y1) + ' ' + xy(bend, y2) + ' ' + xy(x1, y2), end: { x: x1, y: y2 } };
+        }
+        var d = 'M' + xy(x1, y1), y = y1, first = { x: x1, y: y1 };
+        for (var i = 1; i <= n; i++) {
+          var to = i < n ? s[i].y : portOf(s[n], 0, one), x2 = s[i].x, mx = (x1 + x2) / 2;
+          d += ' C' + xy(mx, y) + ' ' + xy(mx, to) + ' ' + xy(x2, to);
+          y = to;
+          x1 = x2 + BW;
+          if (i < n) d += ' H' + x1;                           // straight through its lane
+        }
+        return { d: d, end: one.to === s[n] ? { x: s[n].x, y: y } : first };
+      }
+    };
   }
   function drawGraph(st, cur) {
     graphBox.textContent = '';
@@ -775,31 +903,15 @@
     }
     var maxD = 0;
     tables.forEach(function (n) { maxD = Math.max(maxD, deep(n.id, {})); });
-    var cols = [];
-    tables.forEach(function (n) { var c = maxD - depth[n.id]; (cols[c] = cols[c] || []).push(n); });
-    var at = {}, rows = 0;
-    cols.forEach(function (col, c) {
-      col.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
-      col.forEach(function (n, r) { at[n.id] = { x: PAD + c * (BW + CG), y: PAD + r * (BH + RG) }; });
-      rows = Math.max(rows, col.length);
-    });
-    var W = PAD * 2 + cols.length * BW + (cols.length - 1) * CG, H = PAD * 2 + rows * BH + (rows - 1) * RG;
+    var plan = arrange(tables, edges, depth, maxD), at = plan.at, W = plan.W, H = plan.H;
     var pic = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'studio-graph-svg', role: 'img',
                            'aria-label': 'Drawn map: ' + said.join(', ') + '.', focusable: 'false' });
     pic.style.width = W + 'px';
     var lines = svg('g', { 'class': 'g-lines' });
     edges.forEach(function (e) {
-      var a = at[e.from], b = at[e.to];
-      if (!a || !b || e.from === e.to) return;
-      var look = edgeLook(e), d;
-      var y1 = a.y + BH / 2, y2 = b.y + BH / 2;
-      if (b.x > a.x) {
-        var x1 = a.x + BW, x2 = b.x, mx = (x1 + x2) / 2;
-        d = 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2;
-      } else {                                                 // the same column or to the left: round the right side
-        var xr = Math.max(a.x, b.x) + BW, bend = xr + CG / 2;
-        d = 'M' + (a.x + BW) + ' ' + y1 + ' C' + bend + ' ' + y1 + ' ' + bend + ' ' + y2 + ' ' + (b.x + BW) + ' ' + y2;
-      }
+      var route = plan.route(e);
+      if (!route) return;
+      var look = edgeLook(e), d = route.d;
       var p = svg('path', { d: d, 'class': 'g-edge g-' + look + (look === 'open' && cur === 'decisions' ? ' is-asked' : '') });
       var t = svg('title');
       t.textContent = name[e.from] + '.' + (e.columns || []).join('+') + ' to ' + name[e.to] + ' (' + e.rule + ', ' +
@@ -807,7 +919,7 @@
          : CHECK_WORDS[e.check] || e.check) + ')';
       p.appendChild(t);
       lines.appendChild(p);
-      lines.appendChild(svg('circle', { cx: b.x > a.x ? b.x : b.x + BW, cy: y2, r: 3, 'class': 'g-end g-' + look }));
+      lines.appendChild(svg('circle', { cx: route.end.x, cy: route.end.y, r: 3, 'class': 'g-end g-' + look }));
     });
     pic.appendChild(lines);
     tables.forEach(function (n) {
@@ -848,6 +960,7 @@
   }
   function follow(li) {
     if (!li || sec.hidden) return;
+    if (document.body.classList.contains('clean')) return;   // CLEAN1: the drawing and the slim row of stages stand at the map's top
     var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (splitNow()) {
       var top = li.getBoundingClientRect().top - sec.getBoundingClientRect().top + sec.scrollTop - 8;
