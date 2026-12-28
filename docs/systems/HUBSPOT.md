@@ -1,41 +1,136 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/hubspot.md: edit that file -->
 # HubSpot
 
-Written 27 December 2026 by round SYSDOC1. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor.
+In HubSpot a deal does not carry its company. The two are tied by an association, and a deal can have several. Load the
+associations as tables of their own, or the deals reach Fabric without customers.
 
-**Category:** CRM. **Keys:** `companies`: `hs_object_id`. **Switch:** `KRUSGRAPH_CARD_MASTERS`.
+**Kind:** CRM. **Keys:** `companies`: `hs_object_id`, HubSpot's own row id. **Switch:** `KRUSGRAPH_CARD_MASTERS`.
 
-**In depth:** [Source cards](../INGEST-PLAN.md#the-source-cards).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/hubspot](https://krusgraph.com/docs/systems/hubspot).
 
-## What Krusgraph knows
-
-A source card, no pack; `companies` is a customer master in the match with the switch. `hs_object_id` is HubSpot's own row id, so no other system points at it.
-
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Connector | HubSpot is in neither Fabric's connector overview nor Power Query's list | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-| A notebook or tool over the CRM API v3 (I7) | a notebook in your Fabric, or a data-movement tool you already have (third party) | [developers.hubspot.com](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines) | O (search result) | 22 Dec 2026 (round SRC2, in the source card) |
-| REST connector | Copy job and pipelines have a generic REST source; whether it fits HubSpot's paging and sign-in is not read | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-| File export (I8) | exported tables uploaded or put in a lakehouse's Files | Krusgraph's file path | repo | 27 Dec 2026 |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- **The shared customer** (`customer_key` across systems, from the customer links a person accepts) ([MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md)), with `KRUSGRAPH_CARD_MASTERS`
-- **Products and suppliers across systems**, behind `KRUSGRAPH_CONCEPT_MASTERS`: `products`
-
-## Flow sketch
+## From the system to Fabric items
 
 ```mermaid
 flowchart LR
-  S["HubSpot"] --> P["Notebook or tool over the API"]
-  P --> L["OneLake: lakehouse or mirrored database"]
+  S["HubSpot"] --> P["A notebook or tool over the API, or a file export"]
+  P --> L["OneLake: tables in a lakehouse, named by whoever loads them"]
   L --> K["Krusgraph: plan, check, decisions"]
   K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
 ```
+
+## The way into Fabric
+
+- **No connector.** HubSpot is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor Power Query's list.
+- **The CRM API** (rule I7), read by a notebook in your own Fabric or a data-movement tool you already have, with a private
+  app's token: [HubSpot, usage guidelines](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines) (seen in search results only).
+- **The generic REST source** in Copy job and pipelines may do. Whether it fits HubSpot's paging and sign-in was not read.
+- **A file export** (I8) for a first try.
+
+## Keys to expect
+
+- `companies`, `contacts`, `deals`, `line_items` and `products`: `hs_object_id`. It is HubSpot's own, so no other system has it.
+- An association table: the two ids together, for example `deal_id` + `company_id`.
+- There is no standard property for an organisation number. If your company keeps one, it is in a property you made; the card
+  asks which.
+
+## What Krusgraph knows
+
+A source card with the objects, the associations, the routes and the limits. With `KRUSGRAPH_CARD_MASTERS` on, `companies` is
+read as customers in the match across systems. There is no pack: `hs_object_id` in every table tells the general rules
+nothing, so you give the keys.
+
+## Traps
+
+- **A deal under two companies counts twice.** A sum of deals per company is larger than the sum of deals. Pick one company
+  per deal, or say on the report that they overlap.
+- **Two amounts.** `amount` on the deal and the amounts on its line items are two numbers. Use one.
+- **A web domain is a hint.** Krusgraph shows a match on `domain` to a person, and never accepts it by rule: two companies in a
+  group can share one.
+- **The daily limit is shared** by every app in the account, so a full load can stop something else.
+
+## Data products
+
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) once the plan is checked. What these objects carry: the pipeline, by
+company, contact and product.
+
+With other systems:
+
+- **One customer**, with `KRUSGRAPH_CARD_MASTERS`: the match needs a property with the customer number or the organisation
+  number. A name or a domain goes to a person.
+- **Products**, behind `KRUSGRAPH_CONCEPT_MASTERS`: `products`.
+
+## A first step
+
+Deal 7001 belongs to two companies. Save the three files:
+
+`data/companies.csv`:
+
+```csv data/companies.csv
+hs_object_id,name
+9001,Alpha AB
+9002,Bravo AB
+9003,Charlie AS
+```
+
+`data/deals.csv`:
+
+```csv data/deals.csv
+hs_object_id,dealname,amount
+7001,Pumps,1000
+7002,Service,400
+7003,Valves,300
+```
+
+`data/deal_company_associations.csv`:
+
+```csv data/deal_company_associations.csv
+deal_id,company_id
+7001,9001
+7001,9002
+7002,9001
+7003,9003
+```
+
+[Install the command](https://krusgraph.com/local) and ask what the names alone give:
+
+```bash
+krusgraph relationships --folder data --human
+```
+
+```text
+source: 3 table(s) from data (schema data, 3 tables)
+3 tables, 0 with keys, 0 relationships
+next: krusgraph plan with the same source checks these against the rows
+```
+
+Give `plan_backend` the keys:
+
+```json plan_backend
+{"keys": {"companies": ["hs_object_id"], "deals": ["hs_object_id"], "deal_company_associations": ["deal_id", "company_id"]}}
+```
+
+```text
+3 tables, 3 with keys, 2 relationships
+  key companies(hs_object_id)  [K1]
+  key deal_company_associations(deal_id, company_id)  [K1]
+  key deals(hs_object_id)  [K1]
+  deal_company_associations.deal_id -> deals.hs_object_id  [R1]
+  deal_company_associations.company_id -> companies.hs_object_id  [R1]
+```
+
+The association table is now a bridge. The deals sum to 1,700; summed per company through the bridge they come to 2,700,
+because deal 7001 is there twice. [When a many-to-many relationship needs a bridge
+table](https://krusgraph.com/docs/answers/bridge-table-many-to-many) says what to do about it.
+
+## Not read, not tried
+
+- The object and property names are from general knowledge and marked unverified in the card.
+- The limits (100 or 190 calls per 10 seconds for each app, and a daily number by subscription) were seen in search results.
+- Not yet tried live.
+
+## Sources
+
+- Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
+- HubSpot: [usage guidelines](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines), search result, 22 December 2026.
+- The card: [source cards](../INGEST-PLAN.md#the-source-cards).
+- Krusgraph is independent and not affiliated with HubSpot.
