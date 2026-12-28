@@ -12,7 +12,7 @@ import requests
 from skill_jobs_fake import WHERE, call, fabric
 from test_plugin import PLUGIN, ROOT, frontmatter
 
-from fabric_backend import errors, server, tool_listing
+from fabric_backend import errors, multi_schema, server, tool_listing
 
 JOBS = ("wrong-total", "connect-tables", "what-can-i-answer", "review-power-bi-model", "suggest-data-products",
         "prepare-data-meeting", "prepare-report-tables", "explain-model", "what-changed", "match-customers",
@@ -77,7 +77,7 @@ def test_every_job_carries_the_same_ground_rules_and_the_shared_file_exists():
     assert len(blocks) == 1
     block = blocks.pop()
     assert "${CLAUDE_PLUGIN_ROOT}/reference/ground-rules.md" in block and RULES.is_file()
-    for words in ("Read only", "own sign-in", "dry run", "names the item", "row values only when the user asks", "was not counted",
+    for words in ("Read only", "own sign-in", "before a dry run", "names the item", "row values only when the user asks", "was not counted",
                   "one next step"):
         assert words in block.replace("\n  ", " "), words
     for name in JOBS:
@@ -308,16 +308,26 @@ def test_check_before_create():
 
 
 @pytest.mark.parametrize("tool,extra", [("validate_plan", {}), ("review_plan", {"validate": True}), ("plan_backend", {})])
-def test_a_paused_capacity_is_said_and_nothing_is_counted(tool, extra, monkeypatch):
-    with fabric("shop") as f:
-        def paused(execute, name):
-            answer = requests.models.Response()
-            answer.status_code = 403
-            answer._content = b'{"errorCode": "CapacityNotActive", "message": "Capacity is not active"}'
-            raise requests.exceptions.HTTPError(response=answer)
-        monkeypatch.setattr(server._fabric.PLATFORM, "read_schema", paused)
+def test_a_paused_capacity_is_said_and_nothing_is_counted(tool, extra):
+    def paused(execute, name):
+        answer = requests.models.Response()
+        answer.status_code = 403
+        answer._content = b'{"errorCode": "CapacityNotActive", "message": "Capacity is not active"}'
+        raise requests.exceptions.HTTPError(response=answer)
+    with fabric("shop", read_schema=paused) as f:
         a = call(tool, **SHOP, **extra)
         assert a["kind"] == "capacity" and a["fixes"] and "summary" not in a and not f.writes()
+
+
+def test_the_demo_leaves_the_server_as_it_was():
+    def seams():
+        return (server._fabric.PLATFORM.read_schema, server._execute_factory, server.R5_MAX_QUERIES, server._workspace_id,
+                multi_schema.read, requests.get, requests.post)
+    before = seams()
+    for kind in ("shop", "sap", "multi"):
+        with fabric(kind):
+            assert seams() != before
+        assert seams() == before, kind
 
 
 def test_when_no_check_could_be_counted_the_answer_says_so():

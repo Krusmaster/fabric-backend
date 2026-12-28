@@ -14,8 +14,10 @@ WHERE = {k: {"workspace": "demo", "source": "lh", "schema": v} for k, v in SCHEM
 
 
 @contextlib.contextmanager
-def fabric(kind: str, schema=None, execute=None):
-    """The tools read the demo `kind`; yields the FakeFabric, whose .writes() must stay empty for a skill's read path."""
+def fabric(kind: str, schema=None, execute=None, read_schema=None):
+    """The tools read the demo `kind`; yields the FakeFabric, whose .writes() must stay empty for a skill's read path.
+    Replace a seam through the arguments, never with pytest's monkeypatch inside the block: that is undone after the block
+    has put the server back, and would leave the demo's schema in the server for every later test."""
     if kind == "shop":
         s, ex = seed.schema("shop"), demo._demo_db()
     else:
@@ -36,7 +38,7 @@ def fabric(kind: str, schema=None, execute=None):
 
         fake._route = with_apis
         patches = [(server, "_execute_factory", lambda item, token: ex), (server, "R5_MAX_QUERIES", 20),
-                   (server._fabric.PLATFORM, "read_schema", lambda e, name: s)]
+                   (server._fabric.PLATFORM, "read_schema", read_schema or (lambda e, name: s))]
         if kind == "multi":
             patches.append((multi_schema, "read", lambda reader, e, name: s))
         saved = [(o, n, getattr(o, n)) for o, n, _ in patches]

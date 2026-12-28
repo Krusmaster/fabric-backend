@@ -12,7 +12,7 @@ A short tour in plain words, for someone who has never seen the tables.
 Read `${CLAUDE_PLUGIN_ROOT}/reference/ground-rules.md` once per conversation if you can open it: errors, a paused
 capacity, a failed sign-in, and how to report counts. The four that always hold:
 
-- Read only, with the user's own sign-in. Create nothing without a dry run and then a yes that names the item.
+- Read only, with the user's own sign-in. Create nothing before a dry run and a yes that names the item.
 - Show names and counts. Show row values only when the user asks for them.
 - Say what was counted and what was not. A check that was not counted has no result: never call it fine.
 - End with one clear answer in plain words and one next step, in the user's language.
