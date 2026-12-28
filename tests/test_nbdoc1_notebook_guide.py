@@ -220,6 +220,12 @@ def test_the_site_page_has_the_guides_own_cells(site):
     assert f"{SITE}</loc>" in site.get("/sitemap.xml").text
 
 
+def test_the_site_page_is_linked_from_the_pages_a_reader_starts_on(site):
+    for page in ("/ways", "/support", "/getting-started"):
+        assert f'href="{SITE}"' in site.get(page).text, page
+    assert f"]({SITE})" in (ROOT / "docs" / "GETTING-STARTED.md").read_text(encoding="utf-8")
+
+
 def test_the_guide_is_linked_from_the_other_pages_and_the_live_check():
     for page in ("README.md", "docs/NOTEBOOKS.md", "docs/LIVE-TEST.md"):
         assert "USE-IN-A-NOTEBOOK.md)" in (ROOT / page).read_text(encoding="utf-8"), page

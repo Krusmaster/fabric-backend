@@ -109,6 +109,31 @@ The check digits are computed in the SQL itself, with the same position-in-an-al
 in SQLite on the demo and on two other sets, and the rows equal what `match()` gives in Python. It is a draft: nothing
 is created and nothing runs. PR6 (the bookings) is computed in Python only, with no SQL yet.
 
+### How long the statement is, and which limits are documented
+
+The match view is about 14,500 characters in each dialect (155,000 before round REPAMT1, when the check digits had one
+branch per length). The reference is now written as one string of digits, right-aligned with leading zeros to a fixed
+width, so each position has one fixed weight; leading zeros change neither a Luhn sum nor a remainder mod 97. The rows
+are the same (`tests/test_payref1_payment_refs.py`, with references of every length against Python's own check).
+
+What Microsoft Learn says (read 27 December 2026):
+
+- [Limitations of Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/limitations) and
+  [T-SQL surface area](https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area), which cover the
+  warehouse and the SQL analytics endpoint, name no limit on the length of a statement or a view.
+- [SQL Server's maximum capacity](https://learn.microsoft.com/en-us/sql/sql-server/maximum-capacity-specifications-for-sql-server)
+  is 65,536 times the network packet size for one batch (4 KB by default, so 256 MB), and 32 nested subqueries.
+  [Synapse dedicated SQL pool](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/sql-data-warehouse-service-capacity-limits)
+  has the same batch size. Neither page says that it applies to Fabric.
+- One expression can hold 65,535 constants and identifiers, counted after views and derived columns are expanded
+  ([error 8632](https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-8632-database-engine-error)).
+  Counted from the text, the check digit's expression has 400 of them (13,400 before), and about 17,000 if every
+  derived column in it is expanded (21,800 before).
+
+So the length was within the limits that are documented, for SQL Server and Synapse. What it did not fit was one answer
+of the hosted server (60,000 characters), which named the view by its digest instead. Now the ingest plan carries the
+T-SQL in full, and the Spark SQL too when there is room. The views have not been created in Fabric.
+
 ## The demo
 
 `demo()` reads one synthetic camt.054 file of an invented company's account (Alpha AB, with a fictitious IBAN under

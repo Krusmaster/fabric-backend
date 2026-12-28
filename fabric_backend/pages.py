@@ -1621,6 +1621,10 @@ def static_file(path: str) -> Path | None:
         from .guided_audit import on as audit_on
         if not audit_on():
             return None
+    if path.split("/")[0] == "outside":                    # DBSTART1: that path's files, only while KRUSGRAPH_OUTSIDE_FABRIC is on
+        from .outside_fabric import on as outside_on
+        if not outside_on():
+            return None
     try:
         p = (STATIC_DIR / path).resolve()
         p.relative_to(STATIC_DIR.resolve())
@@ -2515,7 +2519,7 @@ organisation's tenant on request; once it is published to yours, choose <strong>
 {claude_add}
 <blockquote class="consent-question"><p>{q}</p></blockquote>
 <div class="ctas"><a class="btn primary" href="/start#step-3">{CONNECT_LABEL}</a><button type="button" class="btn secondary" data-copy-text="{q}">Copy the question</button></div>
-<p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. The steps are on <a href="/start#step-3">the set-up page</a>; the permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
+<p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. No AI client? <a href="/ways">Three ways in</a> has the others, one of them in the browser. The steps are on <a href="/start#step-3">the set-up page</a>; the permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
 {tenant_line}"""
         pose = "celebrate"
     elif code or desc or get("admin_consent"):

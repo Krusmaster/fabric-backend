@@ -1099,6 +1099,9 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     the next start call. Changes nothing. Errors: {error, kind, hint}."""
     if (step or "").strip().lower() == _start_flow.LATEST:  # BL47 (#104): the card asks whether it is still the latest
         return json.dumps(_start_latest(workspace, source, schema, bool(sample), ctx))
+    from . import outside_fabric as _outside                # DBSTART1: data not in Fabric yet; off, a step like any other
+    if _outside.on() and not sample and _outside.is_step(step):
+        return json.dumps(_outside.answer(step, workspace, source, schema, plan), indent=2)
     plan = dict(plan) if isinstance(plan, dict) else {}
     kept = {"seq": 0}
     if not sample:                                         # WB15 (E, G): the shared state; the latest tap wins
@@ -1154,6 +1157,8 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     out["seq"] = kept.get("seq") or 0
     if at_check and out.get("stage") == "check":                # TBL1: what the endpoint did not show, and the sync
         _start_gap(out, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
+    if _outside.on():
+        _outside.offer(out, plan)
     return json.dumps(out, indent=2)
 
 
@@ -2037,6 +2042,7 @@ def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
 
 
 from . import plan_matches as _plan_matches  # noqa: E402  (E2E1)
+from . import sie_ledger as _sie_ledger  # noqa: E402  (REPAMT1)
 
 
 def _document_links(p, execute=None) -> dict | None:
@@ -2299,6 +2305,7 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         same = _plan_matches.section(p, execute) if not resume_from else None   # E2E1: only with KRUSGRAPH_PLAN_MATCHES
+        books = _sie_ledger.section(p, execute) if not resume_from else None    # REPAMT1: L7, only with KRUSGRAPH_SIE4
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
@@ -2319,7 +2326,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
     flagged = [f for f in _privacy.findings(_privacy.personal_columns(p.schema)) if (f["table"], f["column"].lower()) in checked]
     if flagged or label:
         out["personal_data"] = {"columns": flagged, "sensitivity_label": label,
-                                "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."}
+                                "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."
+                                        + (" The exception is sie_and_ledger: account sums and voucher numbers." if books else "")}
     out["summary"] = _one_count_summary(p, out, keep)                  # BL39: the numbers are counts.summary's
     full_checks = out
     if query:                                                           # AG1: the query against the plan and these counts
@@ -2338,6 +2346,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["document_links"] = docs
     if same:
         out["same_across_systems"] = same
+    if books:
+        out["sie_and_ledger"] = books
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
@@ -4961,7 +4971,7 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
                                            "the page is left blank."}
     if drawn and drawn["visuals"]:
         body = _report.definition_payload(name, drawn["parts"], description)
-        report_out = {"name": name, "pages": 1, "visuals": drawn["visuals"],
+        report_out = {"name": name, "pages": drawn.get("pages", 1), "visuals": drawn["visuals"],
                       "bound_to": {"semantic_model": model_item["displayName"], "id": model_item["id"]},
                       "drawn_from": "the model's own measures and columns, read with getDefinition (TMDL)"}
         rest_body = {"displayName": body["displayName"], "description": body["description"],
@@ -4978,6 +4988,8 @@ def create_report(workspace: _p.Workspace, model: _p.ReportModel, name: _p.Repor
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)  # FOLLOW1
     if drawn and drawn["left_out"]:
         report_out["left_out"] = [{"measure": f"{m['table']}[{m['measure']}]", "why": m["why"]} for m in drawn["left_out"]]
+    if drawn and drawn.get("amounts"):                                 # REPAMT1: what the amounts page says about its figures
+        report_out["amounts"] = drawn["amounts"]
     if drawn and drawn.get("not_drawn"):                               # n151: a visual or a card the page goes without, and why
         report_out["not_drawn"] = drawn["not_drawn"]
     out = {"dry_run": dry_run, "report": report_out,

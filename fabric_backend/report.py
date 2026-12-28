@@ -649,8 +649,10 @@ def definition_parts(model: dict, model_id: str, page_name: str = "Overview", mo
         if "measure" in v:
             entry["format"] = _format_of(model, v["measure"])
         listed.append(entry)
-    return {"parts": {k: json.dumps(val, indent=2) for k, val in parts.items()}, "visuals": listed, "left_out": chosen["left_out"],
-            "not_drawn": chosen["not_drawn"]}
+    out = {"parts": {k: json.dumps(val, indent=2) for k, val in parts.items()}, "visuals": listed, "left_out": chosen["left_out"],
+           "not_drawn": chosen["not_drawn"]}
+    from . import report_amounts as _amounts                          # REPAMT1: a page with the amounts, only with its switch
+    return _amounts.add_page(out, model, model_id, label, created) if _amounts.on() else out
 
 
 def definition_payload(name: str, parts: dict[str, str], description: str = "") -> dict:

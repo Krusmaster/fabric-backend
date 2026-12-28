@@ -239,3 +239,65 @@ def test_on_answers_without_a_register_are_as_before(monkeypatch):
     off = X.count(s, ex)
     monkeypatch.setenv(FLAG, "1")
     assert X.count(s, ex) == off                                       # no register table in the plan: nothing changes
+
+
+# ------------------------------------------------------------------------------------------------ REPAMT1: which rows
+def _with_customers(*rows, key="NO"):
+    t = R.demo_tables()
+    cols, kinds, old = t["bc"]["CUSTOMER"]
+    t["bc"]["CUSTOMER"] = (cols, kinds, old + list(rows))
+    return demo.sqlite(data=t)
+
+
+def test_repamt1_a_finding_names_its_row_by_key_and_never_the_number(on):
+    s, ex = _demo()
+    by = _by_id(X.count(s, ex))
+    lines = by[ORG]["reference"]["row_lines"]
+    assert lines == ["BANKRUPT, 1 sap.KNA1 row by key: MANDT 100, KUNNR 0000030004.",
+                     "Not in the register file, 1 sap.KNA1 row by key: MANDT 100, KUNNR 0000030005.",
+                     "BANKRUPT, 1 bc.CUSTOMER row by key: NO K2004.",
+                     "Not in the register file, 1 bc.CUSTOMER row by key: NO K2005."]
+    text = json.dumps([by[ORG]["reference"], by[LEI]["reference"]], default=str)
+    assert R.demo_no(4) not in text and R.demo_lei("E") not in text and "Echo" not in text
+
+
+def test_repamt1_a_key_that_can_be_personal_data_is_masked(on):
+    bad = R.demo_no(90)                                                  # a well-formed number that is not in the file
+    s, ex = _with_customers((bad, "Kilo Consulting", bad, None), ("19811218-9876", "Lima Consulting", R.demo_no(91), None),
+                            ("K9001", "Mike Consulting", R.demo_no(92), None))
+    lines = _by_id(X.count(s, ex))[ORG]["reference"]["row_lines"]
+    mine = next(x for x in lines if x.startswith("Not in the register file, 4 bc.CUSTOMER"))
+    assert sorted(mine[:-1].split("by key: ")[1].split("; ")) == ["NO ***", "NO ***", "NO K2005", "NO K9001"]
+    assert bad not in json.dumps(lines) and "9876" not in json.dumps(lines) and lines[-1].startswith("*** is a key")
+
+
+def test_repamt1_more_rows_than_five_are_counted_not_listed(on):
+    s, ex = _with_customers(*((f"K91{i:02d}", f"November {i}", R.demo_no(60 + i), None) for i in range(8)))
+    lines = _by_id(X.count(s, ex))[ORG]["reference"]["row_lines"]
+    mine = next(x for x in lines if x.startswith("Not in the register file, 9 bc.CUSTOMER"))
+    assert mine.count(";") == R.MAX_NAMED - 1 and mine.endswith("and 4 more.")
+
+
+def test_repamt1_the_review_file_keeps_the_counts_without_the_keys(on):
+    from fabric_backend import workload_api as W
+    s, ex = _demo()
+    fresh = {"cards": [X.card(c) for c in X.count(s, ex)["candidates"]]}
+    rv = W.with_matches({"source": {"schema": "sap+bc+ref"}}, None, [], fresh=fresh)
+    view = W.match_view(rv)
+    assert W._with_row_keys(view, fresh["cards"])
+    assert "K2004" in json.dumps(view) and "K2004" not in json.dumps(rv) and "row_keys" not in json.dumps(rv)
+    assert not W._with_row_keys(W.match_view(rv), [{k: v for k, v in c.items() if k != "row_keys"} for c in fresh["cards"]])
+
+
+@pytest.mark.parametrize("switch,table,key", [("KRUSGRAPH_SIE4", "SIE_COMPANY", "COMPANY_ID"), ("KRUSGRAPH_BANK_FILES", "BANK_COUNTERPARTY", "ORG_NUMBER")])
+def test_repamt1_a_key_a_pack_names_as_personal_data_is_masked(monkeypatch, switch, table, key):
+    """Round HARDEN1's columns: the finding says which row, and never the number."""
+    from fabric_backend import bank_parse, privacy, sie_parse
+    from fabric_backend.schema import Column, Schema, Table
+    monkeypatch.setenv(switch, "1")
+    tables = (sie_parse if table.startswith("SIE") else bank_parse).TABLES
+    s = Schema(schema="x")
+    for t, cols in tables.items():
+        s.tables[t] = Table(t, [Column(c[0] if isinstance(c, (tuple, list)) else c, "varchar(50)") for c in cols], schema="x")
+    mine = {c.lower() for _t, c in privacy.personal_columns(s, [table])}
+    assert R._row_key({"key": [key, "SEQ"]}, {"k0": "A-77", "k1": 3, "v": "5560000001"}, mine) == f"{key} ***, SEQ 3"

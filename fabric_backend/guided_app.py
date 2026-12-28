@@ -93,6 +93,7 @@ BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
 AUDIT = PATH + "/api/audit"               # AUD1: the data audit (guided_audit.py), behind KRUSGRAPH_AUDIT
+OUTSIDE = PATH + "/api/outside"           # DBSTART1: data not in Fabric yet (guided_outside.py), behind KRUSGRAPH_OUTSIDE_FABRIC
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
 CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
@@ -967,6 +968,11 @@ def page_html(name: str = "") -> str:
     if audit is not None:
         body = body.replace('\n  <noscript>', "\n" + audit["body"] + '\n  <noscript>', 1) + audit["script"]
         head += audit["head"]
+    from .guided_outside import page_parts as outside_parts
+    outside = outside_parts()                # DBSTART1: None while KRUSGRAPH_OUTSIDE_FABRIC is off, and the page is as before
+    if outside is not None:
+        body = body.replace('\n  <noscript>', "\n" + outside["body"] + '\n  <noscript>', 1) + outside["script"]
+        head += outside["head"]
     return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
                   nav="", noindex=True, head=head)
 
@@ -1759,6 +1765,12 @@ class App:
         from .guided_audit import endpoint
         return endpoint(self, request, body)
 
+    def outside(self, request, body: bytes):
+        """POST /app/api/outside (DBSTART1, guided_outside.py): the path for data that is not in Fabric yet, with the
+        data audit's locks, and only while KRUSGRAPH_OUTSIDE_FABRIC is on (else the site's 404)."""
+        from .guided_outside import endpoint
+        return endpoint(self, request, body)
+
     def agent(self, request, body: bytes):
         """POST /app/api/agent {action, ...} (VL6, guided_agent.py): the agent pane, with exactly the studio endpoint's
         locks, and only while KRUSGRAPH_AGENT_PANE is on (else the site's 404). Actions:
@@ -1957,6 +1969,7 @@ class App:
                 route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
                 route(AUDIT, "POST", self.audit, threaded=True, body=True, api=True),             # AUD1
+                route(OUTSIDE, "POST", self.outside, threaded=True, body=True, api=True),         # DBSTART1
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
                 route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]

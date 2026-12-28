@@ -19,6 +19,7 @@ import hashlib
 import inspect
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -241,8 +242,8 @@ def _canon(rows):
     return sorted((tuple(c(col, r[col]) for col in P.VIEW_COLUMNS) for r in rows), key=lambda t: tuple(str(x) for x in t))
 
 
-def _run(con, d, direction="in"):
-    sql = P.view_sql(d, direction=direction).replace(" AS STRING)", " AS TEXT)")
+def _run(con, d, direction="in", once=lambda sql: sql):
+    sql = once(P.view_sql(d, direction=direction).replace(" AS STRING)", " AS TEXT)"))
     cur = con.execute(sql)
     names = [x[0] for x in cur.description]
     assert names == list(P.VIEW_COLUMNS)
@@ -281,6 +282,43 @@ def test_the_sql_view_out_and_the_peppol_invoice_view():
     want = P.peppol_invoices(pt)
     assert sorted(json.dumps(g, default=str) for g in got) == sorted(json.dumps({k: str(v) if isinstance(v, Decimal) else v
                                                                                   for k, v in w.items()}) for w in want)
+
+
+def _refs():
+    """References of every length and form around the rules' edges, each with its right and a wrong check digit."""
+    out = ["", "1", "18", "RF", "RF1", "RF18", "RF1A5", "RF185", "rf 18 5390 0754 7034", "RF18539007547034X", "12 34", "12-34", "1234|", "A1234",
+           "0000", "00", "RFAB12345", "RF00" + "Z" * 21, "RF00" + "Z" * 22, "\u00b22", "RF\u00c51234567", "1" * 26, "9" * 40, "RF" + "9" * 24]
+    for n in range(1, 25):
+        body = ("7390512846" * 3)[:n]
+        good = P.ocr(body)
+        out += [good, P.wrong(good), body + "x"]
+    for n in range(1, 22):
+        for body in (("A1Z9M5" * 4)[:n], ("9" * n), ("Z" * n)):
+            good = P.rf_make(body)
+            out += [good, good[:2] + f"{(int(good[2:4]) + 1) % 100:02d}" + good[4:], good + "Q"]
+    return out
+
+
+@pytest.mark.parametrize("d", [TSQL, DATABRICKS], ids=["tsql", "spark"])
+def test_repamt1_the_short_check_gives_what_python_gives_at_every_length(d):
+    refs = [r for r in _refs() if r]
+    tables = _camt([("1.00", "SEK", (r,), None) for r in refs])
+    want = {P.normal(r): P.reference_check(r) for r in refs}
+    con = _sqlite(tables, [_inv(str(9000 + i), "1.00", ref=r) for i, r in enumerate(sorted(want))])
+    from fixtures.multi_system import once              # SQLite computes each step once: over 170 references in one bank file
+    rows = _run(con, d, once=once)
+    assert _canon(rows) == _canon(P.match(tables, [_inv(str(9000 + i), "1.00", ref=r) for i, r in enumerate(sorted(want))])["rows"])
+    got = {r["REFERENCE"]: (r["REFERENCE_FORM"], r["CHECK_RESULT"]) for r in rows if r["REFERENCE"] and r["CHECK_RESULT"]}
+    assert got == {k: v for k, v in want.items() if v[1] != "not_checked"} and len(got) > 150
+
+
+def test_repamt1_the_statement_is_short_and_far_below_the_documented_limits():
+    """Microsoft Learn: 65,535 constants and identifiers in one expression, counted after views are expanded (error 8632),
+    and 32 nested subqueries. The largest expression is the check digit's. docs/PAYMENT-REFERENCES.md has the sources."""
+    for d in (TSQL, DATABRICKS):
+        assert len(P.view_sql(d)) < 16_000
+        chk = P._check_sql("x.REF", "x.FORM", "x.NUM", "x.Z", d)
+        assert len(re.findall(r"'[^']*'|\b\d+\b|\b[a-z]\.\w+", chk)) < 500
 
 
 def test_the_gold_view_draft_creates_nothing():
