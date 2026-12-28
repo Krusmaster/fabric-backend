@@ -836,3 +836,51 @@ def test_guid1_silver_reads_binary_uniqueidentifier_columns_as_text_in_pyspark(t
         assert [r["note_id"] for r in spark.read.table("silver.notes").collect()] == [str(ids[0])]
     finally:
         spark.stop()
+
+
+def test_goldsum1_kept_rows_and_signed_totals_run_in_pyspark(tmp_path, monkeypatch):
+    """GOLDSUM1 (KRUSGRAPH_TRUE_TOTALS=1): the second example company's SAP and Dynamics 365 rows through the generated silver
+    notebook, the gold views' SELECTs and the generated check notebook. The bill without an accounting document stays and is
+    noted, the billed and won totals are the known ones, and the check passes with the kept rows."""
+    pytest.importorskip("pyspark")
+    from fabric_backend import gold, notebook, pipeline
+    from fabric_backend.schema import Schema
+    from fixtures import second_company as Z
+    monkeypatch.setenv("KRUSGRAPH_TRUE_TOTALS", "1")
+    spark = _spark(tmp_path, "krusgraph-goldsum1")
+    try:
+        for sc in ("sap", "crm"):
+            tables = Z.data((sc,))[sc]
+            schema = Schema.from_information_schema([(sc, t, c, k, i) for t, (cols, kinds, _) in tables.items()
+                                                     for i, (c, k) in enumerate(zip(cols, kinds), 1)], schema=sc)
+            spark.sql(f"CREATE SCHEMA IF NOT EXISTS {sc}")
+            for t, (cols, kinds, rows) in tables.items():
+                spark.createDataFrame([tuple(r) for r in rows], ", ".join(f"`{c}` {k}" for c, k in zip(cols, kinds))) \
+                    .write.format("parquet").mode("overwrite").saveAsTable(f"{sc}.{t}")
+            p = plan(schema)
+            info = dict(INFO, item_name="zulu_lh", schema=sc)
+            s = silver.spec(p, info, silver_schema=f"{sc}_silver")
+            _run_cells(spark, silver.cells(s), 'TABLE_FORMAT = "parquet"')
+            g = gold.spec(p, info, silver_schema=f"{sc}_silver", gold_schema=f"{sc}_gold")
+            spark.sql(f"CREATE SCHEMA IF NOT EXISTS {sc}_gold")
+            for v in g["views"]:
+                spark.sql(f"SELECT * FROM ({gold.select_sql(v, g['silver_schema'])}) AS v WHERE "
+                          + (" AND ".join(f"({c['check']})" for c in v["constraints"]) or "1 = 1")).write.format("parquet").saveAsTable(v["name"])
+            for v in g["true_totals"]["views"]:
+                for sql in v["counts"].values():
+                    spark.sql(sql).collect()
+            nb = _run_cells(spark, notebook.parse(pipeline.check_source(pipeline.check_spec(p, s, g), f"zulu_lh.{sc}")),
+                            f'SILVER_SCHEMA = "{sc}_silver"; GOLD_SCHEMA = "{sc}_gold"; TABLE_FORMAT = "parquet"; RUN_ID = "{sc}-1"')
+            assert nb["result"]["passed"], nb["result"]["lines"]
+        truth = Z.truth()
+        billed = spark.sql("SELECT BUKRS, WAERK, SUM(NETWR_signed) AS total FROM sap_gold.vbrk GROUP BY BUKRS, WAERK").collect()
+        assert {(r["BUKRS"], r["WAERK"]): r["total"] for r in billed} == truth["invoiced"]
+        won = spark.sql("SELECT transactioncurrency_isocurrencycode AS iso, SUM(actualvalue) AS total FROM crm_gold.opportunity "
+                        "WHERE statecode = 1 GROUP BY transactioncurrency_isocurrencycode").collect()
+        assert {r["iso"]: r["total"] for r in won} == truth["won"]
+        noted = spark.table("sap_silver.krusgraph_quarantine").filter("source_table = 'VBRK'").collect()
+        assert len(noted) == 1 and noted[0]["reason"].endswith("kept in silver as it is")
+        status = {r["status"] for r in spark.table("krusgraph.health").filter("run_id = 'sap-1' AND `check` = 'orphans'").collect()}
+        assert status == {"pass", "warn"}
+    finally:
+        spark.stop()

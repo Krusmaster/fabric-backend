@@ -136,7 +136,7 @@ def check_spec(plan, silver_spec: dict, gold_spec: dict, plan_mark: dict | None 
     from . import gold_totals as _totals                         # GOLDSUM1: links that keep their row, rows left out on purpose
     from .silver import _blank_rule                              # AP2: SAP's blank (and an optional field's zeros) is no reference
     rels = [{"source": r.source, "columns": list(r.source_cols), "target": r.target, "target_columns": list(r.target_cols), "rule": r.rule,
-             **_blank_rule(r), **({"kept": True} if _totals.keeps(plan, r) else {})}
+             **_blank_rule(r), **({"kept": 1} if _totals.keeps(plan, r) else {})}
             for r in plan.relationships if r.source in tables and r.target in tables]
     views = [{"view": v["name"].split(".", 1)[1], "fact": v["fact"], "sums": _sum_columns(plan, v),
               **({"live": w} if gold_spec.get("true_totals") and (w := _totals.live_where(plan, v["fact"])) else {})}

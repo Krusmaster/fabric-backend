@@ -130,6 +130,10 @@ def test_the_pipelines_check_passes_over_kept_rows_and_fails_over_lost_ones():
     code = pipeline.code_of(checks)
     assert code != pipeline.CHECK_CODE
     compile(code, "check", "exec")
+    data = next(c for _, c in pipeline.check_cells(checks, "lh.sap") if "\nCHECK = " in c or c.startswith("CHECK = "))
+    ns = {"SILVER_SCHEMA": "silver", "GOLD_SCHEMA": "gold"}
+    exec(data[data.index("CHECK = "):], ns)                      # the literal is Python: a JSON true is a NameError on Spark
+    assert any(r.get("kept") for r in ns["CHECK"]["relationships"])
     result = pipeline.run(checks, p.schema, run)
     assert result["passed"], result["failures"]
     run("DELETE FROM gold.[vbrk] WHERE rowid = 1")

@@ -171,7 +171,8 @@ These were drafted and read, not opened in Fabric or Power BI.
 ## What the example does not show
 
 - It is small, and made by the same people who make the rules. Your own data is the better test.
-- It has not been run in Fabric, on Spark or on the SQL analytics endpoint.
+- It has not been run in Fabric or on the SQL analytics endpoint. With `KRUSGRAPH_TRUE_TOTALS` on, the silver notebook, the
+  gold SQL and the check for SAP and Dynamics 365 are run on a local Spark by the tests.
 - The links between the portal's orders and SAP's orders are not found. `Bestellungen.SapAuftrag` holds the number, but
   the rows are too few and the portal has no document table that Krusgraph knows.
 - Several totals are still not adjusted: the shared customer views keep deleted rows, an SAP order that is a credit memo
