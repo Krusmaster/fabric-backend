@@ -366,11 +366,16 @@ RUNS = [("375", 375, 812, "light"), ("375", 375, 812, "dark"), ("1280", 1280, 90
 
 @pytest.fixture(scope="module")
 def served():
-    for ready, what in ((vl4c._browser_ready, "Chromium (playwright)"), (vl4c.AXE_JS.is_file, "the pinned axe-core")):
-        if not ready():
+    if not vl4c._browser_ready():
+        if os.environ.get("CI"):
+            pytest.fail("APPDL1: Chromium did not start in CI")
+        pytest.skip("Chromium (playwright) is not available here; CI runs this test")
+    if not vl4c.AXE_JS.is_file():
+        r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, text=True, timeout=300)
+        if not vl4c.AXE_JS.is_file():
             if os.environ.get("CI"):
-                pytest.fail(f"APPDL1: {what} is missing in CI")
-            pytest.skip(f"{what} is not available here; CI runs this test")
+                pytest.fail(f"APPDL1: the pinned axe-core is not installed ({r.stderr[-500:]})")
+            pytest.skip("the pinned axe-core is not installed")
     mp = pytest.MonkeyPatch()
     mp.setenv(D.ENV, "1")
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
