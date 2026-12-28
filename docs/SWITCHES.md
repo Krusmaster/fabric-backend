@@ -63,10 +63,13 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_GUID2` | A GUID column named after its table can be the key | Nothing | Changes keys in the plan of a source that has such columns; a product already built from the old plan shows drift | `guid2_keys` | All of it |
 | `KRUSGRAPH_GUID1` | Silver and views keep a uniqueidentifier as text | Nothing | Changes the drafted silver notebook and views | `guid1_guid_columns`, `spark_notebooks` | Run on a local PySpark only |
+| `KRUSGRAPH_LINK_CHECK` | A link read from names alone is counted before it is used, and two more kinds of names are read | Rows to count: at most 40 statements more per plan | Changes links in the plan; a product already built from the old plan shows drift | `e2e2_second_company` | All of it |
 | `KRUSGRAPH_BIN2` | Gold adds a text column for a picture in a binary column | Nothing | Mark only your own columns with `KRUSGRAPH_BIN2_OWN` | `bin2_image_columns`, `spark_notebooks` | Run on a local PySpark only |
 | `KRUSGRAPH_BIN2_OWN` | Only the picture columns gold added are marked as images | `KRUSGRAPH_BIN2` | Does nothing alone | `sec4c_hardening` | All of it |
 | `KRUSGRAPH_DLK1` | Says whether a model runs in Direct Lake | Nothing | None found | `dlk1_direct_lake` | All of it |
 | `KRUSGRAPH_BIND1` | Says whether a model and a report point at their own workspace | Nothing | None found | `bind1_model_binding` | All of it |
+| `KRUSGRAPH_ROW_CHECKS` | `validate_plan` counts rows marked deleted and records with several current rows, and a drafted sum names several currencies | Nothing | None found; one statement more per table that has such a column | `e2e2_second_company` | All of it |
+| `KRUSGRAPH_REPORT_AMOUNTS` | A page "Amounts" on the report draft | Nothing | None found | `repamt1_report_amounts`, `dl1_document_links` | The two-page report in Power BI |
 
 ## Sources and the match across systems
 
@@ -74,9 +77,10 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_INGEST_PLAN` | Registers `ingest_plan_draft` | Nothing; the card switches below add systems to it | Not served at `/mcp/read` (no status in `tool_status.py`). +1 598 characters | `src2_ingest_plan` | It reads and creates nothing |
 | `KRUSGRAPH_CARD_MASTERS` | The match reads the customer masters the source cards name | Two or more schemas | None found | `card2_source_cards`, `mlc_cross_match` | All of it |
+| `KRUSGRAPH_OWN_MASTERS` | The match takes in a database without a pack or card | Two or more schemas, and one customer, product or supplier table by name | None found | `e2e2_second_company` | All of it |
 | `KRUSGRAPH_CONCEPT_MASTERS` | The match also counts products and suppliers | Two or more schemas | Adds suppliers from `KRUSGRAPH_FORTNOX_PAYMENTS` and `KRUSGRAPH_PEPPOL` | `xl1_concept_masters` | All of it |
 | `KRUSGRAPH_PLAN_MATCHES` | `plan_backend` and `validate_plan` name the same record across systems | Several schemas in one call | Uses the masters of the two switches above | `e2e1_one_company` | All of it |
-| `KRUSGRAPH_ID_CHECKS` | Check digits of organisation numbers, VAT ids, LEI, IBAN and GLN | Nothing | A number whose check fails no longer pairs, so a match can have fewer candidates | `idchk1_id_checks` | All of it |
+| `KRUSGRAPH_ID_CHECKS` | Check digits of organisation numbers, VAT ids, LEI, IBAN and GLN | Nothing | A number whose check fails no longer pairs. The multi-system demo's VAT ids are invented and fail, so the demo pairs fewer | `idchk1_id_checks` | All of it |
 | `KRUSGRAPH_REGISTERS` | A loaded register file confirms an organisation number or an LEI | The register file, loaded by the customer | An LEI is read only with `KRUSGRAPH_ID_CHECKS` | `reg1_registers` | All of it |
 | `KRUSGRAPH_SOURCE_CARDS2` | Seven more source cards | `KRUSGRAPH_INGEST_PLAN` for the tool | Their masters are read with `KRUSGRAPH_CARD_MASTERS` and `KRUSGRAPH_CONCEPT_MASTERS` | `card2_source_cards` | All of it |
 | `KRUSGRAPH_CAS_GENESISWORLD` | The CAS genesisWorld source card | `KRUSGRAPH_INGEST_PLAN` for the tool | None found | `sysdoc1_systems` | All of it |
@@ -114,6 +118,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_STUDIO_VIEW` | The read-only map beside the chat | Nothing | Create in `/app` offers two more items (the API for GraphQL and the ontology) | `vl4c_studio_view` | All of it |
 | `KRUSGRAPH_STUDIO_SPLIT` | Chat and map side by side from 1 100 pixels | `KRUSGRAPH_STUDIO_VIEW` | With `KRUSGRAPH_AUDIT` or `KRUSGRAPH_SWEEP` the chat was cut to about 200 pixels; corrected by SWALL2 | `vl6_split_agent`, `swall2_app_together` | All of it |
+| `KRUSGRAPH_OUTSIDE_FABRIC` | "My data is not in Fabric yet" in the start tool and `/app` | Nothing; the export way also needs `KRUSGRAPH_DB_EXPORT` and `KRUSGRAPH_MIGRATION_TOOLS` | Adds 37 characters to the listing | `dbstart1_outside`, `dbstart1_app` | All of it |
 | `KRUSGRAPH_AGENT_PANE` | Ask a Fabric data agent from `/app` | A data agent in the workspace | None found | `vl6_split_agent`, `appol3_pane_browser` | The call to a data agent |
 | `KRUSGRAPH_APP_HANDOFF` | A card with a prompt for the person's own assistant | Nothing | None found | `apllm2_handoff` | All of it |
 | `KRUSGRAPH_AUDIT` | The data audit in `/app` | Nothing | `/app` then opens on the audit; the chat and the map are behind "Step by step" | `aud1_audit`, `aud1_audit_browser` | All of it |
@@ -151,7 +156,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_ENTITLEMENTS` | The paid-plan check | Entitlements in the environment or a table | `KRUSGRAPH_TRIAL` takes its place when both are on. Stops the start in self-hosted mode | `marketplace`, `inv1_invoiced_entitlements` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_TRIAL` | The 30-day trial per organisation | `KRUSGRAPH_ENTITLEMENTS_TABLE`; without it the engine's calls answer HTTP 500 | Stops the start in self-hosted mode | `n213_trial` | Nothing in it is a Fabric call |
-| `KRUSGRAPH_INVOICES` | Invoiced organisations open Create | `KRUSGRAPH_ENTITLEMENTS_TABLE` | Stops the start in self-hosted mode | `inv1_invoiced_entitlements` | Nothing in it is a Fabric call |
+| `KRUSGRAPH_INVOICES` | Invoiced organisations open Create | `KRUSGRAPH_ENTITLEMENTS_TABLE`; without it, or while it cannot be read, a create answers that Krusgraph is turned off for the organisation | Stops the start in self-hosted mode | `inv1_invoiced_entitlements` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE` | A trial started from `/app` without Marketplace | `KRUSGRAPH_ENTITLEMENTS_TABLE` | Stops the start in self-hosted mode | `apbuy1_app_trial` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_TENANT_AUTO_TRIAL` | A first opening of the item starts a trial | `KRUSGRAPH_TENANT_ACCESS=table` | Does nothing alone | `onb1_onboarding`, `testgap2_tenant_access` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_SIGNUP` | The website's form for a free trial | `KRUSGRAPH_ENTITLEMENTS_TABLE` | Stops the start in self-hosted mode | `su1_signup` | Nothing in it is a Fabric call |
@@ -166,12 +171,13 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 
 `tools/list` for the read-only tools has a ceiling of 86 250 characters in the tests
 (`tests/test_tool_descriptions.py`), measured with `KRUSGRAPH_ADVANCED_TOOLS=1`. Without that switch the listing is the guided
-path's: 21 257 characters with the others off and 24 578 with everything on, far under the ceiling. The figures below are
+path's: 21 257 characters with the others off and 24 615 with everything on, far under the ceiling. The figures below are
 for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 27 December 2026.
 
 | Turned on | Read-only tools | `/mcp/read` |
 | --- | --- | --- |
 | nothing more | 85 747 | 80 756 |
+| `KRUSGRAPH_OUTSIDE_FABRIC` | 85 784 | 80 793 |
 | `KRUSGRAPH_JOIN_TREE` | 85 982 | 80 991 |
 | `KRUSGRAPH_SWEEP` | 86 760, over | 80 756 |
 | `KRUSGRAPH_INGEST_PLAN` | 87 353, over | 80 756 |
@@ -180,9 +186,9 @@ for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 27 December 2026.
 | `KRUSGRAPH_REPO_HINTS` | 87 973, over | 82 982 |
 | `KRUSGRAPH_MIGRATION_TOOLS` | 89 711, over | 84 720 |
 | `KRUSGRAPH_MCP_APPS` | 81 136 | 76 431 |
-| everything | 92 880, over | 85 367 |
+| everything | 92 927, over | 85 414 |
 
-So without `KRUSGRAPH_MCP_APPS`, only `KRUSGRAPH_JOIN_TREE` fits. `KRUSGRAPH_MCP_APPS` leaves out the output schemas and makes room.
+So without `KRUSGRAPH_MCP_APPS`, only `KRUSGRAPH_JOIN_TREE` and `KRUSGRAPH_OUTSIDE_FABRIC` fit. `KRUSGRAPH_MCP_APPS` leaves out the output schemas and makes room.
 With it on, these are the largest sets that fit; a smaller set of the same switches fits too:
 
 | With `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_JOIN_TREE` | Read-only tools |
@@ -196,7 +202,8 @@ With it on, these are the largest sets that fit; a smaller set of the same switc
 | `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 967 |
 | `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 784 |
 
-`KRUSGRAPH_INGEST_PLAN` with `KRUSGRAPH_MIGRATION_TOOLS` is 15 characters over (86 265). `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_SWEEP_APPLY` and
+`KRUSGRAPH_OUTSIDE_FABRIC` adds 37 characters to any of these, and each still fits with it. `KRUSGRAPH_INGEST_PLAN` with
+`KRUSGRAPH_MIGRATION_TOOLS` is 15 characters over (86 265). `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_SWEEP_APPLY` and
 `KRUSGRAPH_IGNITE` lengthen only the creating tools, which this ceiling does not count. No other switch changes the
 listing's length.
 
@@ -212,7 +219,8 @@ are not served at `/mcp/read` because `fabric_backend/tool_status.py` gives them
 env KRUSGRAPH_SIE4=1 python -m pytest -q tests/test_sie1_sie4.py
 ```
 
-A test about what holds with a switch off carries the marker `@pytest.mark.default_switches("KRUSGRAPH_...")`
-(`tests/default_switches.py`). With no switch on the marker does nothing. With one on, the marked tests of a file run in one
-child process without the switches, because many are read when the server is imported. Nothing is skipped: a marked test
-that fails there fails the run.
+A test about what holds with every switch off is named in `tests/default_switches.json`, grouped by what it takes for granted
+and with the switches that change it; the marker `@pytest.mark.default_switches("KRUSGRAPH_...")` says the same beside a
+test (`tests/default_switches.py`). With no switch on, neither does anything. With one on, those tests of a file run in
+one child process without the switches, because many are read when the server is imported. Nothing is skipped: a test
+that fails there fails the run. So a run with switches on shows what a switch breaks, not what it was built to change.
