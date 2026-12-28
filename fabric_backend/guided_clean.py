@@ -79,6 +79,8 @@ def bar_html(name: str, pills: str, small: str) -> str:
     who = html.escape(name[:80])
     face = html.escape(initials(name)) or ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.8" '
                                            'fill="currentColor"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0z" fill="currentColor"/></svg>')
+    letters = html.escape(initials(name))        # what is seen stands in the name too, for a person who speaks it
+    label = (letters + ", account and links" if letters else "Account and links") + (": " + who if who else "")
     v = _vars()
     return f"""<header class="clean-bar">
   <a class="clean-logo" href="/" aria-label="{html.escape(v['PRODUCT_LOWER'])}, the start page">{_LOGO}<span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span></a>
@@ -87,7 +89,7 @@ def bar_html(name: str, pills: str, small: str) -> str:
   <div class="clean-tools">
     <a class="clean-help" href="/docs"{NEW_TAB}>Help{NEW_TAB_WORDS}</a>
     {_THEME_BUTTON}
-    <details class="clean-menu" id="clean-menu"><summary aria-label="Account and links{': ' + who if who else ''}"><span class="clean-face" aria-hidden="true">{face}</span></summary>
+    <details class="clean-menu" id="clean-menu"><summary aria-label="{label}"><span class="clean-face" aria-hidden="true">{face}</span></summary>
       <div class="clean-panel">
         <p class="clean-who"><span class="muted tiny">Signed in{' as' if who else ''}</span>{f'<strong>{who}</strong>' if who else ''}</p>
         <form method="post" action="{LOGOUT}"><button type="submit" class="btn ghost small">Sign out</button></form>

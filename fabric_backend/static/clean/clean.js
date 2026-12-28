@@ -103,9 +103,10 @@
     var lis = Array.prototype.filter.call(log.children, function (li) { return li.classList.contains('app-msg'); });
     var li = lis[lis.length - 1];
     if (!li) return;
-    // a question that says what a disclosure in the same answer says: the disclosure stays
-    var said = all(li, '.app-bub details > summary').map(function (x) { return x.textContent.trim(); });
-    all(li, '.app-ask-q').forEach(function (b) { if (said.indexOf(b.textContent.trim()) >= 0) b.hidden = true; });
+    lis.forEach(function (x) {                               // one answer can be two bubbles, so each is read
+      var said = all(x, '.app-bub details > summary').map(function (d) { return d.textContent.trim(); });
+      all(x, '.app-ask-q').forEach(function (q) { if (said.indexOf(q.textContent.trim()) >= 0) q.hidden = true; });
+    });
     var whats = all(li, '.app-dec').map(function (d) { return d.getAttribute('data-what'); });
     lis.slice(0, -1).forEach(function (old) {
       if (!whats.length) return;
