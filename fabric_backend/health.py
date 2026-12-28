@@ -587,10 +587,16 @@ def _live_by_path(d: dict) -> str:
             "live_tables = []      # a read-only source: new tables are not listed here\n")
 
 
+def _kept_health() -> str:
+    """HEALTH_CODE where a missing link whose row is kept warns (GOLDSUM1)."""
+    from .gold_totals import HEALTH_EDIT, edited
+    return edited(HEALTH_CODE, (HEALTH_EDIT,))
+
+
 def check_health_cells(spec: dict, label: str) -> list[tuple[str, str]]:
     """The check notebook's health code cell and its run cell (they replace the plain count cell)."""
     code = ("# n200: health over time. One row per check in the health table; the alert when a check fails.\n"
-            + ALERT_CODE + "\n" + HEALTH_CODE)
+            + ALERT_CODE + "\n" + (HEALTH_CODE if not any(r.get("kept") for r in spec.get("relationships", [])) else _kept_health()))
     run = ("# 1. Count in the silver tables and the gold views, and keep one row per check in the health table.\n"
            + RUN_CONTEXT + "\n\n"
            "def execute(sql):\n    return [r.asDict() for r in spark.sql(sql).collect()]\n\n"

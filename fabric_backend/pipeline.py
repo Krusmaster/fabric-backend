@@ -133,11 +133,14 @@ def check_spec(plan, silver_spec: dict, gold_spec: dict, plan_mark: dict | None 
     keys = [{"table": t["table"], "columns": list(t["key"]), "rule": t["key_rule"],
              **({} if t.get("dedupe", True) or t.get("fix_key") else {"not_enforced": NOT_ENFORCED})}
             for t in silver_spec["tables"] if t["key"]]
+    from . import gold_totals as _totals                         # GOLDSUM1: links that keep their row, rows left out on purpose
     from .silver import _blank_rule                              # AP2: SAP's blank (and an optional field's zeros) is no reference
     rels = [{"source": r.source, "columns": list(r.source_cols), "target": r.target, "target_columns": list(r.target_cols), "rule": r.rule,
-             **_blank_rule(r)}
+             **_blank_rule(r), **({"kept": 1} if _totals.keeps(plan, r) else {})}
             for r in plan.relationships if r.source in tables and r.target in tables]
-    views = [{"view": v["name"].split(".", 1)[1], "fact": v["fact"], "sums": _sum_columns(plan, v)} for v in gold_spec["views"]]
+    views = [{"view": v["name"].split(".", 1)[1], "fact": v["fact"], "sums": _sum_columns(plan, v),
+              **({"live": w} if gold_spec.get("true_totals") and (w := _totals.live_where(plan, v["fact"])) else {})}
+             for v in gold_spec["views"]]
     from .health import health_spec
     return {"silver_schema": silver_spec["silver_schema"], "gold_schema": gold_spec["gold_schema"], "keys": keys,
             "relationships": rels, "views": views,
@@ -293,6 +296,14 @@ CheckFailed = _CHECK["CheckFailed"]
 raise_if_failed = _CHECK["raise_if_failed"]
 
 
+def code_of(spec: dict) -> str:
+    """CHECK_CODE; with the links and rows of GOLDSUM1 in the spec, the same code that reads them."""
+    if not any(r.get("kept") for r in spec["relationships"]) and not any(v.get("live") for v in spec["views"]):
+        return CHECK_CODE
+    from .gold_totals import CHECK_EDITS, edited
+    return edited(CHECK_CODE, CHECK_EDITS)
+
+
 def run(spec: dict, schema, execute) -> dict:
     """The check notebook's code (CHECK_CODE) through `execute(sql) -> rows as dicts`; `schema` (a Schema read from the
     catalog) holds the silver tables, and a gold view exists when it can be read. Returns {passed, keys, relationships,
@@ -307,7 +318,13 @@ def run(spec: dict, schema, execute) -> dict:
             return True
         except Exception:  # noqa: BLE001 — the engine's error for a table that is not there
             return False
-    return _CHECK["check"](spec, execute, exists)
+    code = code_of(spec)
+    ns = _CHECK
+    if code != CHECK_CODE:                                          # GOLDSUM1
+        ns = {}
+        exec(compile(code, "<krusgraph check notebook>", "exec"), ns)
+        ns["CheckFailed"] = CheckFailed                             # the one class callers catch
+    return ns["check"](spec, execute, exists)
 
 
 # ------------------------------------------------------------------ the check notebook and the pipeline --------------
@@ -333,6 +350,9 @@ def check_cells(spec: dict, label: str) -> list[tuple[str, str]]:
              "Self-contained: plain PySpark and Python, nothing is installed and no library is imported; only the alert, when "
              "one is set, reaches the internet.")
     from . import health as _health
+    if code_of(spec) != CHECK_CODE:                                 # GOLDSUM1
+        intro += ("\n\nA reference that finds nothing is reported and does not fail the run where its row is kept (the gold view names the "
+                  "link); the rows the gold views leave out on purpose are left out of the count before the join too.")
     params = (f"SILVER_SCHEMA = {_py_literal(spec['silver_schema'])}   # where the silver notebook wrote the silver tables\n"
               f"GOLD_SCHEMA = {_py_literal(spec['gold_schema'])}       # where the gold notebook created the views\n"
               + _health.HEALTH_PARAMS_TEXT
@@ -346,7 +366,7 @@ def check_cells(spec: dict, label: str) -> list[tuple[str, str]]:
              f"CHECK = {_py(data)}\n"
              "CHECK.update(silver_schema=SILVER_SCHEMA, gold_schema=GOLD_SCHEMA)\n"
              "HEALTH = CHECK['health']")
-    code = "# The check: keys, orphans, and rows and sums before and after each gold view's join, as plain Spark SQL.\n" + CHECK_CODE
+    code = "# The check: keys, orphans, and rows and sums before and after each gold view's join, as plain Spark SQL.\n" + code_of(spec)
     stop = ("# 2. Stop here when anything does not hold: the error fails this notebook, its Notebook activity and the pipeline run.\n"
             "raise_if_failed(result)\n"
             "try:\n    notebookutils.notebook.exit(json.dumps({'passed': True, 'lines': result['lines']}))\n"

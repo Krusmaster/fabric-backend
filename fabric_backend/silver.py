@@ -217,6 +217,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
     label = getattr(plan, "label", None) or (lambda rule, table=None: rule)
     from . import combined_keys as _combined                           # n226: composite keys carried through
     combined = _combined.columns(plan, chosen)
+    from . import gold_totals as _totals                               # GOLDSUM1: a row with a missing parent is kept
     edges = [(r.target, r.source) for r in plan.relationships if r.source in chosen]
     order = _topological(chosen, [(p, c) for p, c in edges if p in chosen])
     out_tables = []
@@ -233,7 +234,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
                            **({"rule_text": _rule_text(r.rule)} if label(r.rule, t) != r.rule else {}),
                            "parent_from": "silver" if (r.target in chosen and (order.index(r.target) < order.index(t) or r.target == t)) else
                                           ("source_cycle" if r.target in chosen else "source"),
-                           "note": r.note, **_blank_rule(r)})
+                           "note": r.note, **_blank_rule(r), **({"keep": True} if _totals.keeps(plan, r) else {})})
         dedupe = bool(key) and key_rule in CHECKED_KEY_RULES                 # n208: only a key the rows or a person stand behind
         got = _checked(plan, t, list(key)) if key and not dedupe else None   # n221: the editor's row check or the review
         dedupe = dedupe or got is not None
@@ -861,6 +862,8 @@ def _ref_call(c: dict, parent: str, name: str, reason: str) -> str:
         kw = f", blank={_py(c['blank'])}" + (f", initial={_py(c['initial'])}" if c.get("initial") else "")
     if c.get("fix_id"):                                                  # n115: the orphans' choice, made in ORPHANS
         return f"resolve_reference(df, {args}, ORPHANS[{_py(c['fix_id'])}]{kw})"
+    if c.get("keep"):                                                    # GOLDSUM1: the row stays, a copy says why
+        return f"note_reference(df, {args}{kw})"
     return f"check_reference(df, {args}{kw})"
 
 
@@ -1097,7 +1100,12 @@ def cells(s: dict) -> list[tuple[str, str]]:
     if multi_schema.is_multi(src["schema"]):                             # MLA: several schemas, each table read in its own
         source_def = _multi_source(src, source_def)
     changed = bool(s.get("changes"))                                     # LFD3: the change list's filters
-    setup = (SETUP + (FIX_HELPERS if fixed else "") + (CHANGE_HELPERS if changed else "")).format(source_schema=_py(src["schema"] if src["schemas_enabled"] or rf else None),
+    from .gold_totals import NOTE_REFERENCE
+    kept = any(c.get("keep") for t in s["tables"] for c in t["checks"])   # GOLDSUM1
+    if kept:
+        intro += (" A row whose reference finds no parent stays in its silver table, and a copy says why in the quarantine; a line whose "
+                  "document is missing is left out.")
+    setup = (SETUP + (FIX_HELPERS if fixed else "") + (NOTE_REFERENCE if kept else "") + (CHANGE_HELPERS if changed else "")).format(source_schema=_py(src["schema"] if src["schemas_enabled"] or rf else None),
                          source_def=source_def,
                          schemas_enabled="True" if src["schemas_enabled"] else "False",
                          source_tables=_py(src["tables"]), writes=_py(writes), owner=_py(src["owner"]),
@@ -1361,6 +1369,9 @@ def simulate(s: dict, data: dict[str, list[dict]], given: dict | None = None) ->
                 for r in rows:
                     ref = tuple(r.get(x) for x in c["columns"])
                     if _no_reference(r, c) or ref in keys:
+                        keep.append(r)
+                    elif c.get("keep") and not c.get("fix_id"):      # GOLDSUM1: as note_reference
+                        quarantine.append({"source_table": name, "rule": c["rule"], "row": r, "reason": f"{reason}; kept in silver as it is"})
                         keep.append(r)
                     elif set_null:                                   # n115: kept with the reference NULL, a copy in quarantine
                         dropped += 1

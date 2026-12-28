@@ -323,7 +323,9 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                               "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views + dims for t in v["tables"]}})}}
     out = apply_changes(out, changes) if changes else out
     from . import image_columns as _images
-    return _images.apply_to_gold(out, plan) if _images.on() else out     # BIN2: off by default, the spec as before
+    out = _images.apply_to_gold(out, plan) if _images.on() else out      # BIN2: off by default, the spec as before
+    from . import gold_totals as _totals
+    return _totals.apply_to_gold(out, plan) if _totals.on() else out     # GOLDSUM1: off by default, the spec as before
 
 
 def no_fact_reason(plan: Plan, roles: dict, inside: set[str] | None = None, entity: list[str] | None = None,
@@ -530,6 +532,9 @@ def all_views(s: dict) -> list[dict]:
 def filter_sql(fl: dict, quote=q) -> str:
     """n209: one join's rule as a predicate on the aliases of the SELECT: `(f.ref IS NULL) OR (d1.key IS NOT NULL)`.
     WB1: for a SAP pack join, SAP's blank (and an optional field's zeros) counts as no reference, like NULL (AP2)."""
+    if fl.get("kind"):                                             # GOLDSUM1: a deleted row, another SAP client
+        from .gold_totals import filter_sql as _special
+        return _special(fl, quote)
     none = [f"{a}.{quote(c)} IS NULL" for a, c in fl["ref"]]
     none += [f"TRIM({a}.{quote(c)}) = ''" for a, c in fl.get("blank", [])]
     none += [f"REPLACE(TRIM({a}.{quote(c)}), '0', '') = ''" for a, c in fl.get("initial", [])]
@@ -555,11 +560,15 @@ def select_sql(view: dict, silver_schema: str, quote=q, comments: bool = False, 
     if view.get("images"):                                         # BIN2: a data URI per picture in a binary column
         from .image_columns import spark_sql
         cols += "".join(f",\n    {spark_sql(i['alias'] + '.' + quote(i['column']))} AS {quote(i['as'])}" for i in view["images"])
+    if view.get("signed") or view.get("kept_links"):               # GOLDSUM1: the signed amounts and the missing links
+        from .gold_totals import computed_sql
+        cols += "".join(f",\n    {e} AS {quote(n)}" for e, n in computed_sql(view, quote))
     at = f"{quote(silver_lakehouse)}.{quote(silver_schema)}" if silver_lakehouse else quote(silver_schema)
+    where = where_sql(view, quote, comments).replace("{SILVER}", f"{at}.")
     joins = "".join(f"\n    LEFT JOIN {at}.{quote(j['to'])} AS {j['alias']} ON "
                     + " AND ".join(f"{j['from_alias']}.{quote(a)} = {j['alias']}.{quote(b)}" for a, b in zip(j["source_cols"], j["target_cols"]))
                     for j in view["joins"])
-    return f"SELECT\n    {cols}\nFROM {at}.{quote(view['fact'])} AS f{joins}{where_sql(view, quote, comments)}"
+    return f"SELECT\n    {cols}\nFROM {at}.{quote(view['fact'])} AS f{joins}{where}"
 
 
 def create_sql(view: dict, s: dict) -> str:
@@ -574,6 +583,9 @@ def create_sql(view: dict, s: dict) -> str:
     lines += [_sql_comment(f"{i['as']}: the picture in {i['table']}.{i['column']} as a data URI for Power BI (JPEG, PNG, GIF or BMP, "
                            f"read from the first bytes); NULL for anything else or above the length limit (BIN2)")
               for i in view.get("images") or []]
+    lines += [_sql_comment(f"{x['as']}: {x['from']} with SAP's sign: credit memos and cancellations minus, pro forma and invoice lists 0 (GOLDSUM1)")
+              for x in view.get("signed") or []]
+    lines += [_sql_comment(f"{view['missing_links']}: names the link when {k['said']}; {k['why']}") for k in view.get("kept_links") or []]
     lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
     if view["constraints"]:
         lines.append("(")
@@ -665,6 +677,9 @@ def cells(s: dict) -> list[tuple[str, str]]:
         intro += "\n\n" + s["no_fact"]["words"]
     if (s.get("image_columns") or {}).get("said"):     # BIN2
         intro += "\n\n" + s["image_columns"]["said"]
+    if s.get("true_totals"):                           # GOLDSUM1
+        from .gold_totals import INTRO_NEW, INTRO_OLD
+        intro = intro.replace(INTRO_OLD, INTRO_NEW) + "".join(f"\n\n{n}." for n in s["true_totals"].get("notes") or [])
     if s["personal_data"]["omitted"]:
         intro += ("\n\nLeft out because the column name looks like personal data: "
                   + ", ".join(f"{o['table']}.{o['column']} ({o['rule']})" for o in s["personal_data"]["omitted"])

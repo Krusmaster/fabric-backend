@@ -297,12 +297,16 @@ def _gold_cells(s: dict, catalog: str) -> list[str]:
         lines.append("COMMENT " + DATABRICKS.literal(f"Krusgraph gold view of {v['fact']} from {s['silver_schema']}, generated from the plan; "
                                                       "rules in the expectation and WHERE comments"))
         cols = ",\n    ".join(f"{c['alias']}.{Q(c['column'])} AS {Q(c['as'])}" for c in v["columns"])
+        if v.get("signed") or v.get("kept_links"):                       # GOLDSUM1
+            from .gold_totals import computed_sql
+            cols += "".join(f",\n    {e} AS {Q(n)}" for e, n in computed_sql(v, Q))
+        where = _gold.where_sql(v, Q, comments=True).replace("{SILVER}", f"{Q(catalog)}.{Q(s['silver_schema'])}.")
         joins = "".join(f"\n    LEFT JOIN {_full(catalog, s['silver_schema'], j['to'])} AS {j['alias']} ON "
                         + " AND ".join(f"{j['from_alias']}.{Q(a)} = {j['alias']}.{Q(b)}" for a, b in zip(j["source_cols"], j["target_cols"]))
                         for j in v["joins"])
         # n209: the join rules are the WHERE of the SELECT (an expectation sees only the view's columns, and the joined key
         # column is no longer one of them: it equals the referencing column)
-        lines.append(f"AS SELECT\n    {cols}\nFROM {_full(catalog, s['silver_schema'], v['fact'])} AS f{joins}{_gold.where_sql(v, Q, comments=True)}")
+        lines.append(f"AS SELECT\n    {cols}\nFROM {_full(catalog, s['silver_schema'], v['fact'])} AS f{joins}{where}")
         cells.append("\n".join(lines) + ";")
     return cells
 
