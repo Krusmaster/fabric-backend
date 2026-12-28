@@ -167,6 +167,8 @@ named "Amounts". Its figures, worked out from the drafted DAX over Alpha AB's ro
 ## What the example does not show
 
 - It is one small company with tidy data. Real data has more spellings, missing numbers and old rows.
+- It is only one example. [A second company](EXAMPLE-SECOND-COMPANY.md), built to be different, shows where the rules did
+  not hold.
 - It has not been run in Fabric, on Spark or on the SQL analytics endpoint.
 - The Fortnox field names come from a third-party copy of its API description
   ([NORDIC-PACK.md](NORDIC-PACK.md)).

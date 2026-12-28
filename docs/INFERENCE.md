@@ -206,7 +206,8 @@ call's open connection); `/check` plans by names alone.
   says which table. `confirmed=[...]` is the way to add them; `suggest_relationships` finds them from the data, and
   R5 links those whose role word names what the target holds when the rows are given and support it.
 - **Self-references** (`Orders.BackorderOrderID → Orders`, `Customers.BillToCustomerID → Customers`,
-  `employees.ManagerId → employees`): a table is never linked to itself by name; a self-join is a `confirmed` entry.
+  `employees.ManagerId → employees`): by default a table is never linked to itself by name; a self-join is a `confirmed`
+  entry. `KRUSGRAPH_LINK_CHECK` reads `ParentId`, `ManagerId` and a role before the key's own name.
 - **Subtype chains** (AdventureWorks `Person`, `Employee`, `SalesPerson`, `Vendor`, `Store` are all keyed by
   `BusinessEntityID`): no column is named after the table, so these tables get no key, and every `BusinessEntityID`
   column points at `BusinessEntity` rather than the nearest subtype the DDL declares. That accounts for 12 of the
@@ -234,6 +235,29 @@ call's open connection); `/check` plans by names alone.
 The synonym table is a list of assumptions, not knowledge of the schema: `land` means country in both Swedish and
 German and is mapped so; a schema that uses `land` for something else gets a wrong suggestion, which the `note` on the
 relationship and `plan.synonyms` make visible and `validate_plan` would count against the rows.
+
+## A link by name that the rows contradict (round E2E2, 27 December 2026; unit tests only, not run in Fabric)
+
+Names propose a link; the rows say whether it can be one. A gold view keeps only the rows whose reference is found, so
+one wrong link by name can empty it.
+
+**By default.** A table's own single key is no reference to another table. That held for keys found by name; it now also
+holds for a key found in the rows (K6). `PolicyVersions.PolicyKey`, a row number, is no longer linked to `Policies` when
+the two columns have different kinds of type or none of its values is there. It is listed under `proposed`. A key whose
+values are found stays linked: the table then extends the other.
+
+**With `KRUSGRAPH_LINK_CHECK` on.**
+
+- Each link by R1, R2 or R4 over one column is counted. With two or more distinct values and none in a target that has
+  rows, it moves to `proposed` with the kind `not in the rows`; confirm it if the target is only partly loaded. One value
+  found keeps the link. Declared, confirmed and pack links are never moved.
+- `OrderDateKey` and `ShipDateKey` link to the table whose key is `DateKey` (R4), when the key's name has two words or
+  more. `ParentCategoryId` and `ParentId` link to their own table, and so do `ManagerId` and `SupervisorId` in a table of
+  people.
+- The counts have 40 statements of their own per plan. What they did not reach is in `plan.profile.links_not_counted`.
+
+On the synthetic portal of [EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md), 13 links: 9 right, 2 wrong and 4 missed
+before; 13 right, 0 wrong and 0 missed after.
 
 ## One count: holds, fails, no rows to check, not counted (round BL3, 21 November 2026; unit tests only)
 

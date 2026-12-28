@@ -51,7 +51,10 @@ The code is in `fabric_backend/amounts.py` (the names) and `fabric_backend/level
 - The benchmark fixtures: the sums of prices per unit (`UnitPrice`, `ListPrice`, `RecommendedRetailPrice`,
   `LastCostPrice`, `P_RETAILPRICE`) are gone. The Salesforce demo's amounts are guarded by `CurrencyIsoCode`. The
   goldens in `tests/golden/` were updated for exactly these changes.
-
+- German names are read too since round E2E2: `Betrag`, `Umsatz` and `Summe` are amounts, `Einzelpreis` and `Stueckpreis`
+  are prices per unit, and `Waehrung` or `Währung` is a currency column. In the same round the drafts stopped summing a
+  number whose name says it is a flag, a version, a code or a line number (`IsDelete`, `versionnumber`, `statecode`,
+  `L_LINENUMBER`), and a price per unit whose name ends in the unit (`priceperunit`, `ExpectedUnitPricePerOuter`).
 - Business Central's order lines (round REPAMT1): `Total AMOUNT` on `SALES_LINE` was a plain `SUM`, because the order's
   key is `NO` there and `DOCUMENT_NO` on the line. It is now guarded by `SALES_HEADER.CURRENCY_CODE`.
 - With the bank file pack or the SIE 4 pack switched on, `level_measures.pack_rules` adds what those tables need: a bank

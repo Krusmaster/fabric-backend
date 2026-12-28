@@ -296,11 +296,15 @@ def _understand(question: str, plan: Plan, tables: list[str]) -> dict:
             break
     measure = None
     if aggregate in ("sum", "avg"):
-        said = set(_norm(w) for w in _words(q))
-        for t in tables:
-            for c in plan.schema[t].column_names:
-                if _type(plan.schema[t], c) in NUMERIC and (_norm(c) in said or _norm(SYNONYMS.get(c.lower(), c)) in said):
-                    measure = (t, c)
+        ws = _words(q)
+        pairs = set(_norm(a + b) for a, b in zip(ws, ws[1:]))    # E2E2: "actual value" names actualvalue; before one word alone
+        for said in (pairs, set(_norm(w) for w in ws)):
+            for t in tables:
+                for c in plan.schema[t].column_names:
+                    if _type(plan.schema[t], c) in NUMERIC and (_norm(c) in said or _norm(SYNONYMS.get(c.lower(), c)) in said):
+                        measure = (t, c)
+                        break
+                if measure:
                     break
             if measure:
                 break
@@ -379,11 +383,10 @@ def _value_source(plan: Plan, tables: list[str], u: dict) -> dict:
     from . import amounts
     pack_amounts = {a["column"].lower() for a in ((getattr(plan, "pack", None) or {}).get("amounts") or []) if isinstance(a, dict) and a.get("column")}
     line_first = sorted(tables, key=lambda t: 0 if t == _grain(plan, tables) else 1)
-    for t in line_first:
-        for c in plan.schema[t].column_names:
-            typ = _type(plan.schema[t], c)
-            if typ in NUMERIC and (amounts.looks_like_amount(c, typ) or c.lower() in pack_amounts):
-                return {"amount": (t, c)}
+    found = [(t, c) for t in line_first for c in plan.schema[t].column_names if (typ := _type(plan.schema[t], c)) in NUMERIC
+             and (amounts.looks_like_amount(c, typ) or c.lower() in pack_amounts)]
+    if found:                                                 # E2E2: line_amount before unit_price, whichever column comes first
+        return {"amount": next((x for x in found if not amounts.is_unit_price(x[1])), found[0])}
     for m in amounts.order_amount_measures(plan)["measures"]:
         if m["table"] in tables:
             said = (f"no value column: none of {', '.join(tables)} has an amount, and summing {m['table']}.{m['column']} would add "
@@ -670,6 +673,9 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         assumptions.append("no grouping read from the question: one total")
     if u["count_assumed"]:
         assumptions.append("no count, sum or average named: the rows are counted per group")
+    if measure and u["aggregate"] == "sum":                    # E2E2: only with KRUSGRAPH_ROW_CHECKS on
+        from . import row_checks
+        assumptions += row_checks.currencies(plan, measure, group, alias)
     if u["not_used"]:
         assumptions.append(f"not applied: {', '.join(u['not_used'])} — conditions (dates, amounts, filters) are not read from the "
                            "question; add a WHERE to the query")

@@ -2310,6 +2310,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
             _with_path_agreement(p, execute, out, tables=keep, max_items=max_items)
+        from . import row_checks as _row_checks
+        marks = _row_checks.check(p, execute, keep) if not resume_from else None   # E2E2: only with KRUSGRAPH_ROW_CHECKS
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -2342,6 +2344,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
     _with_products(out, products)
     if cross:
         out["cross_schema"] = cross
+    if marks:
+        out["row_checks"] = marks
     if docs:
         out["document_links"] = docs
     if same:

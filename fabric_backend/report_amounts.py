@@ -140,6 +140,7 @@ def _personal(model: dict) -> set[tuple[str, str]]:
 def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     """[(table, column, why)] that keep an amount's rows apart: currency and guard | flag | type | sign."""
     from . import amounts as A
+    from .row_checks import DELETED                              # E2E2: one list of the names of a deletion mark (IsDelete, IstGeloescht)
     private = _personal(model)
     out = [(t, c, "currency" if A.is_currency_column(c) else "guard") for t, c in spec_guards]
     have = {(t, c) for t, c, _ in out}
@@ -151,7 +152,7 @@ def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) 
             j, w = _joined(c), _words(c)
             if (t, c) in have or (t, c) in private or not w:
                 continue
-            kind = ("flag" if set(w) & _FLAGS else
+            kind = ("flag" if set(w) & _FLAGS or j in DELETED else
                     "sign" if j in _SIGNS else
                     "type" if (w[-1] in _TYPE_WORDS or j in _SAP_TYPES or j == "stagename" or w[-2:] == ["stage", "name"])
                     and col.get("data_type") in ("string", "boolean", "int64") else None)
