@@ -27,6 +27,7 @@ import re
 from .evidence import qi
 from .multi_schema import qt as _qt
 from .graphql import field as _field
+from .prefixed_names import plain                                  # LEFT1: a question says NETWR for VBAK~NETWR
 from .infer import SYNONYMS, Plan, PlanInputError, _TRANSLIT, _bases, _canon_bases, _norm, _singulars
 
 # Markers are whole words (\b is Unicode-aware, so "beräkna" does not contain "räkna"); \w* lets an inflected form match
@@ -164,7 +165,7 @@ def _column_for(word: str, plan: Plan, tables: list[str]) -> tuple[str, str] | N
     syn = SYNONYMS.get(word.lower().translate(_TRANSLIT))
     if syn:
         forms.add(_norm(syn))
-    return next(((t, c) for t in tables for c in plan.schema[t].column_names if _norm(c) in forms), None)
+    return next(((t, c) for t in tables for c in plan.schema[t].column_names if _norm(plain(t, c)) in forms), None)
 
 
 def _after(text: str, markers: tuple[str, ...]) -> list[list[str]]:
@@ -301,7 +302,7 @@ def _understand(question: str, plan: Plan, tables: list[str]) -> dict:
         for said in (pairs, set(_norm(w) for w in ws)):
             for t in tables:
                 for c in plan.schema[t].column_names:
-                    if _type(plan.schema[t], c) in NUMERIC and (_norm(c) in said or _norm(SYNONYMS.get(c.lower(), c)) in said):
+                    if _type(plan.schema[t], c) in NUMERIC and (_norm(f := plain(t, c)) in said or _norm(SYNONYMS.get(f.lower(), f)) in said):
                         measure = (t, c)
                         break
                 if measure:
@@ -335,7 +336,7 @@ def _label(plan: Plan, t: str) -> str:
     cols = plan.schema[t].column_names
     singular = {_norm(x) for x in _singulars(t)}
     for c in cols:
-        n = _norm(c)
+        n = _norm(plain(t, c))
         if n in LABELS or any(n == s + "name" for s in singular):
             return c
     key = plan.keys.get(t, ([], ""))[0]
@@ -386,7 +387,7 @@ def _value_source(plan: Plan, tables: list[str], u: dict) -> dict:
     found = [(t, c) for t in line_first for c in plan.schema[t].column_names if (typ := _type(plan.schema[t], c)) in NUMERIC
              and (amounts.looks_like_amount(c, typ) or c.lower() in pack_amounts)]
     if found:                                                 # E2E2: line_amount before unit_price, whichever column comes first
-        return {"amount": next((x for x in found if not amounts.is_unit_price(x[1])), found[0])}
+        return {"amount": next((x for x in found if not amounts.is_unit_price(plain(*x))), found[0])}
     for m in amounts.order_amount_measures(plan)["measures"]:
         if m["table"] in tables:
             said = (f"no value column: none of {', '.join(tables)} has an amount, and summing {m['table']}.{m['column']} would add "
@@ -410,7 +411,7 @@ def _own_column(plan: Plan, u: dict) -> tuple[str, str] | None:
     (mt, mc), g = u["measure"], u["group_table"]
     if mt == g:
         return None
-    col = next((c for c in plan.schema[g].column_names if c.lower() == mc.lower()), None)
+    col = next((c for c in plan.schema[g].column_names if plain(g, c).lower() == plain(mt, mc).lower()), None)
     path = safest_path(plan, mt, g)
     if not col or _type(plan.schema[g], col) not in NUMERIC or path is None or not all(s["forward"] for s in path):
         return None
@@ -493,7 +494,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
                         f"the {own[0]} row's own value, is used. Name {was[0]}.{was[1]} to sum that one instead")
         elif u.get("measure") and u.get("aggregate") in ("sum", "average", "avg"):
             mt0, mc0 = u["measure"]                               # F1 B1: the same column name on another of the tables: say which
-            twins = [t for t in tables if t != mt0 and any(c.lower() == mc0.lower() for c in plan.schema[t].column_names)]
+            twins = [t for t in tables if t != mt0 and any(plain(t, c).lower() == plain(mt0, mc0).lower() for c in plan.schema[t].column_names)]
             if twins:
                 own_note = (f"{mc0} is a column of {mt0} and of {', '.join(twins)}; {mt0}.{mc0} is used. Name "
                             f"{twins[0]}.{mc0} in the question to use that one instead")
@@ -604,7 +605,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
                     raise PlanInputError(f"no numeric column in {root} to {'sum' if u['aggregate'] == 'sum' else 'average'}; name the column in the question")
                 assumptions.append(f"the question names no column to {'sum' if u['aggregate'] == 'sum' else 'average'}: {root}.{mc} is the first numeric column that is neither key nor reference")
             measure = [mt, mc]
-            name = f"{'total' if u['aggregate'] == 'sum' else 'average'}_{mc}"
+            name = f"{'total' if u['aggregate'] == 'sum' else 'average'}_{plain(mt, mc)}"
             expr = f"SUM({alias[mt]}.{qi(mc)})" if u["aggregate"] == "sum" else f"AVG(CAST({alias[mt]}.{qi(mc)} AS float))"
             mkey = plan.keys.get(mt, ([], ""))[0]
             if (mt != root or fans_out) and mkey:

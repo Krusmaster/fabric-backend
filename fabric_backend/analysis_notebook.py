@@ -21,6 +21,7 @@ import json
 
 from . import notebook as _nb
 from .infer import PlanInputError
+from .prefixed_names import field as _tilde_field
 
 ANALYSES = ("A7", "A8", "A3")
 OUTPUT = {"A7": "forecast_monthly", "A8": "rfm_segments", "A3": "abc_xyz"}
@@ -116,7 +117,7 @@ def _read(s: dict) -> str:
     at = lambda t: "(" + " ".join(live[t].split()) + ")" if t in live else f"{{source({_py(t)})}}"      # noqa: E731
     if ds.get("signed"):
         cols["amount"] = alias({**f["amount"], "column": ds["signed"]})
-    doc_cols = [c for c in ds["join"]["target_cols"] if c.upper() not in ("MANDT", "RCLNT", "CLIENT")] if ds["join"] else []
+    doc_cols = [c for c in ds["join"]["target_cols"] if _tilde_field(c).upper() not in ("MANDT", "RCLNT", "CLIENT")] if ds["join"] else []
     doc = ("h.`" + doc_cols[-1] + "`") if doc_cols else "NULL"
     if ds["join"]:
         on = " AND ".join(f"i.`{a}` = h.`{b}`" for a, b in zip(ds["join"]["source_cols"], ds["join"]["target_cols"]))

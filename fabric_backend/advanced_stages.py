@@ -45,6 +45,8 @@ import json
 import re
 from pathlib import Path
 
+from .prefixed_names import field as _tilde_field
+
 ANALYSES = ("forecast", "segments", "drivers")
 STAGES = ("features", "model", "predictions")
 
@@ -89,7 +91,7 @@ def customer_link(grain: dict, links: list[dict]) -> dict | None:
     if not hits:
         return None
     l = hits[0]
-    cols = [c for c in l["columns"] if c.upper() not in ("MANDT", "RCLNT", "CLIENT")] or l["columns"]
+    cols = [c for c in l["columns"] if _tilde_field(c).upper() not in ("MANDT", "RCLNT", "CLIENT")] or l["columns"]
     tall = l.get("target_columns") or l["columns"]
     # one column: the key's own name; several (SAP's client + customer): the combined key column gold relates on
     # (combined_keys.py: the target's key columns joined by _ plus _key, the values joined by U+001F)

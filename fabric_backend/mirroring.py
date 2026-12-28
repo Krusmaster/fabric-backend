@@ -44,6 +44,8 @@ from __future__ import annotations
 
 import re
 
+from .prefixed_names import field as _tilde_field
+
 # The editor's source picker (Fabric's OneLake catalog dialog takes these item type names); the same types list_sources
 # lists (deploy.SOURCE_ITEM_TYPES), minus the catalogs the workload has not been tried on.
 SOURCE_TYPES = ("Lakehouse", "Warehouse", "SQLDatabase", "MirroredDatabase")
@@ -198,7 +200,7 @@ def sap_fields(plan, pack: dict, tables: dict) -> dict:
         key = [c.upper() for c in pack["tables"][ptab].get("key", [])]
         rows = []
         for col in t.columns:
-            u = col.name.upper()
+            u = _tilde_field(col.name).upper()
             said = []
             if u in sap_pack.CLIENT_COLUMNS and u in key:
                 said.append(CLIENT_WORDS)
@@ -234,7 +236,7 @@ def sap_offer(plan) -> dict | None:
         if rule != PACK_RULE or table not in tables:
             continue
         t = p["tables"][tables[table]]
-        client = [c for c in cols if c.upper() in sap_pack.CLIENT_COLUMNS]
+        client = [c for c in cols if _tilde_field(c).upper() in sap_pack.CLIENT_COLUMNS]
         items[key_id(table)] = {"from": SAP_FROM, "pack_table": t["name"], "text": t.get("en", ""),
                                 **({"client": client[0]} if client else {}), "sources": cite(t["sources"])}
     by_pair = {}
@@ -245,7 +247,7 @@ def sap_offer(plan) -> dict | None:
             continue
         src, tgt = tables.get(r.source), tables.get(r.target)
         cands = by_pair.get((src, tgt), [])
-        plain = lambda cols: [x.upper() for x in cols if x.upper() not in sap_pack.CLIENT_COLUMNS]  # noqa: E731
+        plain = lambda cols: [_tilde_field(x).upper() for x in cols if _tilde_field(x).upper() not in sap_pack.CLIENT_COLUMNS]  # noqa: E731
         hit = next((c for c in cands if plain(c["source_cols"]) == plain(r.source_cols)), None)
         hit = hit or (cands[0] if cands else None)
         if hit is None:

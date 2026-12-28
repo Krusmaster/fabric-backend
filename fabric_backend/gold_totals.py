@@ -178,7 +178,7 @@ def currency_lookup(plan, table: str) -> dict | None:
         for r in plan.relationships:
             if r.source == t and r.target != t and r.target in plan.schema and (code := _currency_table(plan, r.target)):
                 key = {c.lower() for c in plan.keys.get(r.target, ([], ""))[0]}
-                own = [a for a, b in zip(r.source_cols, r.target_cols) if a.upper() not in ("MANDT", "RCLNT") and b.lower() in key]
+                own = [a for a, b in zip(r.source_cols, r.target_cols) if _field(a).upper() not in ("MANDT", "RCLNT") and b.lower() in key]
                 if len(own) == 1:
                     return {"reference": (t, own[0]), "code": (r.target, code)}
     return None
@@ -364,6 +364,7 @@ def _is_amount(plan, table: str, column: str) -> bool:
     from .amounts import is_unit_price, looks_like_amount
     from .report_amounts import _SAP_AMOUNTS
     t = next((c.data_type for c in plan.schema[table].columns if c.name == column), "unknown")
+    column = _field(column)                                    # LEFT1: VBRK~MWSBK is MWSBK
     return not is_unit_price(column, t) and (column.lower() in _SAP_AMOUNTS or looks_like_amount(column, t))
 
 

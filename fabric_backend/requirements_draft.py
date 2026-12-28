@@ -232,7 +232,8 @@ class _Plan:
             found = sap_pack.pack_table(t.name)
             if found and found not in self.by_pack:
                 self.by_pack[found] = t.name
-        self.cols = {t.name: {c.upper(): c for c in t.column_names} for t in plan.schema}
+        from .prefixed_names import plain                          # LEFT1: VBAK~KUNNR in VBAK is KUNNR
+        self.cols = {t.name: {plain(t.name, c).upper(): c for c in t.column_names} for t in plan.schema}
         self.personal = {(t.lower(), c.lower()) for t, c in privacy.personal_columns(plan.schema)}
         self.validation = validation
         self.links = {}
@@ -255,12 +256,13 @@ class _Plan:
         return c
 
     def relationship(self, src_pack: str, tgt_pack: str, first: str | None = None):
+        from .prefixed_names import plain
         s, t = self.table(src_pack), self.table(tgt_pack)
         if not s or not t:
             return None
         found = [r for r in self.plan.relationships if r.source == s and r.target == t]
         if first:
-            found = [r for r in found if any(c.upper() == first.upper() for c in r.source_cols)] or found
+            found = [r for r in found if any(plain(s, c).upper() == first.upper() for c in r.source_cols)] or found
         return found[0] if found else None
 
     def link_evidence(self, r) -> dict:
@@ -631,9 +633,10 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
 def _total_notes(plan, fact: str, header: str, u: dict, ds: dict, m: str) -> list[str]:
     """DRAFTSUM1: what this total still counts, in answer_query_draft's words; [] with KRUSGRAPH_TRUE_TOTALS off."""
     from . import gold_totals
+    from .prefixed_names import plain
     if not gold_totals.on():
         return []
-    amt = next((c for c in plan.schema[fact].column_names if c.upper() == ds["amount"].upper()), None) if m in ("revenue", "order_value") else None
+    amt = next((c for c in plan.schema[fact].column_names if plain(fact, c).upper() == ds["amount"].upper()), None) if m in ("revenue", "order_value") else None
     out = gold_totals.assumptions(plan, fact, (fact, amt) if amt else None, "sum") + gold_totals.sign_notes(plan, [fact])
     return [x[0].upper() + x[1:] + "." for x in out]
 

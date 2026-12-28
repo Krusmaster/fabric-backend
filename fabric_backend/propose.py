@@ -58,6 +58,7 @@ from functools import lru_cache
 from . import budget as _time
 from .dialects import Dialect, TSQL
 from .dialects import of as dialect_of
+from .prefixed_names import field as _tilde_field
 
 KEY_RULE = "K6"
 LINK_RULE = "R6"
@@ -191,7 +192,7 @@ def recount_sql(schema: str, source: str, source_cols: list[str], target: str, t
         sums += f", {count}(n{n}.k0) AS {step}"
     has = " AND ".join(f"s.{q(c)} IS NOT NULL" for c in source_cols)
     if blank_is_none:
-        has += "".join(f" AND LTRIM(RTRIM(s.{q(c)})) <> ''" for c in source_cols if c.upper() not in ("MANDT", "RCLNT", "CLIENT"))
+        has += "".join(f" AND LTRIM(RTRIM(s.{q(c)})) <> ''" for c in source_cols if _tilde_field(c).upper() not in ("MANDT", "RCLNT", "CLIENT"))
     has += "".join(f" AND REPLACE(LTRIM(RTRIM(s.{q(c)})), '0', '') <> ''" for c in (initial or []))   # AP2: an optional SAP field's zeros
     return f"SELECT {count}(*) AS with_value{sums} FROM {src} AS s{joins} WHERE {has}"
 

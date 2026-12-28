@@ -24,7 +24,7 @@ from collections import deque
 
 from .dialects import TSQL, Dialect
 from .infer import ExtendedRelationship, Plan, Relationship, _ref_candidates, _norm, _stem, _words
-from .prefixed_names import in_schema
+from .prefixed_names import field as _tilde_field, in_schema
 
 CANDIDATES = 50                        # equally short paths enumerated before they are ranked and cut to `limit`
 CLIENT_COLUMNS = frozenset({"mandt", "client", "rclnt"})
@@ -209,7 +209,7 @@ def _pack_roles(plan: Plan) -> dict[tuple, str]:
 
 
 def _role_of(r: Relationship, roles: dict[tuple, str]) -> str:
-    return roles.get((r.source, r.target, tuple(c.upper() for c in r.source_cols if c.lower() not in CLIENT_COLUMNS)), "")
+    return roles.get((r.source, r.target, tuple(x.upper() for x in map(_tilde_field, r.source_cols) if x.lower() not in CLIENT_COLUMNS)), "")
 
 
 def _same_word(a: str, b: str) -> bool:
@@ -237,8 +237,8 @@ def _features(tables: list[str], chain: list[tuple[Relationship, bool]], roles: 
         out.update(_words(t))
     for r, _fwd in chain:
         for c in r.source_cols:
-            if c.lower() not in CLIENT_COLUMNS:
-                out.update(_words(c))
+            if _tilde_field(c).lower() not in CLIENT_COLUMNS:
+                out.update(_words(_tilde_field(c)))
         out.update(_words(_role_of(r, roles)))
     return out - {"id", "key", "no", "nr"}
 

@@ -625,26 +625,30 @@ def is_quantity_like(column: str, sql_type: str = "decimal") -> bool:
 
 def sign_column(plan: Plan, table: str) -> str | None:
     """The debit/credit indicator of a table (SHKZG, DRCRK, debit_credit), if it has one."""
+    from .prefixed_names import plain
     t = plan.schema.tables.get(table)
     for c in (t.columns if t else []):
-        if c.name.lower() in _SIGN:
+        if plain(table, c.name).lower() in _SIGN:
             return c.name
     return None
 
 
 def _labels(plan: Plan, table: str, test) -> list[str]:
+    """The table's columns of that kind under their own names; LEFT1: VBRK~WAERK in VBRK is read as WAERK (prefixed_names)."""
+    from .prefixed_names import plain
     t = plan.schema.tables.get(table)
-    return [c.name for c in (t.columns if t else []) if test(c.name, c.data_type)]
+    return [c.name for c in (t.columns if t else []) if test(plain(table, c.name), c.data_type)]
 
 
 def _parts(plan: Plan, table: str, cols) -> list[str]:
     """Key columns in lower case, a combined key column (MANDT_VBELN_key, combined_keys.py) read back as its parts when
-    every part is a column of the table."""
+    every part is a column of the table. LEFT1: the table's own TABLE~FIELD is its field here too."""
+    from .prefixed_names import plain
     t = plan.schema.tables.get(table)
-    have = {c.name.lower() for c in (t.columns if t else [])}
+    have = {plain(table, c.name).lower() for c in (t.columns if t else [])}
     out: list[str] = []
     for c in cols:
-        low = c.lower()
+        low = plain(table, c).lower()
         parts = low[:-4].split("_") if low.endswith("_key") else []
         if parts and not all(x in have for x in parts):
             parts = _spelled(parts, have)              # REPAMT1: DOCUMENT_TYPE_DOCUMENT_NO_key is two columns, not four
@@ -707,11 +711,12 @@ def label_columns(plan: Plan, table: str, column: str, kind: str) -> dict:
     - "missing": a fixed SAP pair whose currency is in no table here (EKBE.DMBTR is in the company code's currency);
     - "none": no such column anywhere near; nothing to keep apart."""
     test = is_currency_column if kind == "currency" else is_unit_column
-    pair = _SAP_PAIR.get(column.lower()) if kind == "currency" else None
+    from .prefixed_names import plain
+    pair = _SAP_PAIR.get(plain(table, column).lower()) if kind == "currency" else None
     for where, t in [("own", table)] + [("header", h) for h in document_headers(plan, table)]:
         found = _labels(plan, t, test)
         if pair:
-            hit = [c for c in found if c.lower() == pair]
+            hit = [c for c in found if plain(t, c).lower() == pair]
             if hit:
                 return {"columns": [(t, hit[0])], "where": where, "why": f"{table}.{column} is in the currency of {t}.{hit[0]}"}
             continue
@@ -743,7 +748,7 @@ def unit_counts(plan: Plan, execute, max_items: int = 20) -> dict:
     out: dict[str, int] = {}
     asked = 0
     for t in plan.schema:
-        cols = [c.name for c in t.columns if is_currency_column(c.name, c.data_type) or is_unit_column(c.name, c.data_type)]
+        cols = _labels(plan, t.name, lambda c, typ: is_currency_column(c, typ) or is_unit_column(c, typ))
         if not cols:
             continue
         if asked >= max_items:

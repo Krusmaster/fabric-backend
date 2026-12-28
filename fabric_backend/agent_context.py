@@ -286,6 +286,7 @@ def _direct_paths(safe: list[dict]) -> list[list[str]]:
 def _candidates(plan: Plan, safe: list[dict], amounts_: list[dict]) -> list[tuple[str, str, list[str], dict]]:
     """(group, question, tables, expectation) in order of preference; answer_query_draft decides whether each holds."""
     from . import amounts
+    from .prefixed_names import plain                              # LEFT1: the question says NETWR for VBAK~NETWR
     out = []
     paths = _direct_paths(safe)
     for path in paths:
@@ -296,12 +297,12 @@ def _candidates(plan: Plan, safe: list[dict], amounts_: list[dict]) -> list[tupl
         for col in la["amounts"] + la["quantities"]:
             for path in [p for p in paths if p[0] == la["line"]] + \
                         [[e["source"], e["target"]] for e in safe if e["source"] == la["line"]]:
-                out.append(("line_amount", f"What is the total {' '.join(_words(col))} per {_singular(path[-1])}?", path,
+                out.append(("line_amount", f"What is the total {' '.join(_words(plain(la['line'], col)))} per {_singular(path[-1])}?", path,
                             {"measure": [la["line"], col], "group_table": path[-1]}))
     header = {(a["table"], a["column"]) for a in amounts_ if a["kind"] == "header" and not a["is_price"]}
     for table, col in sorted(header):
         for e in [e for e in safe if e["source"] == table]:
-            out.append(("header_amount", f"What is the total {' '.join(_words(col))} per {_singular(e['target'])}?",
+            out.append(("header_amount", f"What is the total {' '.join(_words(plain(table, col)))} per {_singular(e['target'])}?",
                         [table, e["target"]], {"measure": [table, col], "group_table": e["target"]}))
     for e in safe:
         out.append(("join", f"How many {_phrase(e['source'])} are there per {_singular(e['target'])}?", [e["source"], e["target"]],

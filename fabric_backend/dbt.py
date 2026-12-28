@@ -226,7 +226,8 @@ def _pack_delta(plan: Plan, table: str) -> list[str]:
         return []
     from . import sap_pack
     entry = sap_pack.load(pack["pack"])["tables"].get(pack["tables"][table]) or {}
-    cols = {c.lower(): c for c in plan.schema[table].column_names}
+    from .prefixed_names import plain                              # LEFT1: VBAK~ERDAT in VBAK is ERDAT
+    cols = {plain(table, c).lower(): c for c in plan.schema[table].column_names}
     return [cols[d.lower()] for d in entry.get("delta", []) if d.lower() in cols]
 
 
