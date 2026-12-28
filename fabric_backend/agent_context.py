@@ -249,9 +249,9 @@ def _safe_steps(safe: list[dict], plan: Plan) -> set[tuple]:
 
 
 def _totals_note(answer: dict) -> str:
-    """DRAFTSUM1: what an example's total still counts (answer_query_draft's own words); "" with KRUSGRAPH_TRUE_TOTALS off."""
+    """DRAFTSUM1: what an example's total leaves out or still counts (answer_query_draft's own words); "" with KRUSGRAPH_TRUE_TOTALS off."""
     from . import draft_totals
-    said = [x for x in answer.get("assumptions") or [] if x.startswith(("rows marked deleted", "the rows of every SAP client", "a row whose reference", "not in the total"))
+    said = [x for x in answer.get("assumptions") or [] if x.startswith(("left out of the total", "SAP stores a credit posting", "a row whose reference", "not in the total"))
             or "has no sign" in x] if draft_totals.on() else []
     return "".join(f"\n-- {x}" for x in said)
 

@@ -618,11 +618,26 @@ def shown_currency(model: dict, table: str, column: str) -> tuple[str, str, str]
 
 
 # ------------------------------------------------------------------------------------------------ a drafted query
-def assumptions(plan, root: str, measure, aggregate: str | None) -> list[str]:
-    """What a drafted total does not leave out or subtract; the query is not changed. [] with the switch off."""
+def assumptions(plan, root: str, measure, aggregate: str | None, live: dict | None = None) -> list[str]:
+    """What a drafted total does with deleted rows, other SAP clients and credit memos. LEFT1: `live` is {table:
+    draft_totals.source_sql's answer} of the tables the query filters: the lines then say what is left out; without it
+    the query is not changed and they say what is still in. [] with the switch off."""
     if not on() or not aggregate or root not in plan.schema:
         return []
     t = measure[0] if measure else root
+    if live is not None:
+        out = [f"left out of the total: {r['why']}" for x in live.values() if x for r in x["rules"]]
+        if measure and measure[1].lower() in {c.lower() for c in signed_amounts(plan, t)}:
+            s, (minus, zero) = sign_of(plan, t), codes(plan, t)
+            if s and aggregate == "sum":
+                out.append(f"SAP stores a credit posting without a sign, so {t}.{measure[1]} counts as minus where {s[0]}.{s[1]} is {', '.join(minus)}"
+                           + (f", and as nothing where it is {', '.join(zero)} (pro forma, invoice lists)" if zero else ""))
+            elif s:
+                out.append(f"{t}.{measure[1]} is averaged as stored: SAP writes a credit posting ({s[0]}.{s[1]} {', '.join(minus)}) without a sign")
+            else:
+                out.append(f"{t}.{measure[1]} has no sign: credit memos and cancellations are added")
+            out += no_sign(plan, t) if s else []
+        return list(dict.fromkeys(out))
     out = [f"rows marked deleted ({a}.{b}) are included; leave them out in the WHERE" for a, b in marks(plan, t if t in plan.schema else root)]
     if (cl := client(plan, t)):
         out.append(f"the rows of every SAP client in {t} are included; keep those whose {cl['column']} is in {cl['organisation']}.{cl['organisation_column']}")

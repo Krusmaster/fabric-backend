@@ -528,8 +528,19 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         left, right = (r.source_cols, r.target_cols) if s["forward"] else (r.target_cols, r.source_cols)
         return " AND ".join(f"{a}.{qi(x)} = {b}.{qi(y)}" for x, y in zip(left, right))
     from . import draft_totals as _draft                      # DRAFTSUM1: a total keeps a row whose link finds nothing
+    live: dict[str, dict | None] = {}                         # LEFT1: and the counted tables' rows are the ones the other drafts count
+
+    def table_sql(t: str, counted: bool) -> str:
+        """The table in a FROM: its rows that count in a total (draft_totals.source_sql), or the table itself."""
+        if not (counted and u["aggregate"]):
+            return _qt(schema, t, qi)
+        if t not in live:
+            live[t] = _draft.source_sql(plan, t, lambda x: _qt(schema, x, qi), qi, tsql=True)
+        return f"({live[t]['sql']})" if live[t] else _qt(schema, t, qi)
+    # what a many-to-one step reaches is looked up, not counted, unless the measure is on it
+    measured = (u["measure"] or [None])[0] if not computed else None
     kept = _draft.kept_joins(plan, root, steps, u["aggregate"]) if not (negation or u["with"]) else set()
-    joins = [f"{'LEFT ' if i in kept else ''}JOIN {_qt(schema, s['to'], qi)} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}"
+    joins = [f"{'LEFT ' if i in kept else ''}JOIN {table_sql(s['to'], not s['forward'] or s['to'] == measured)} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}"
              for i, s in enumerate(steps)]
     if negation or u["with"]:
         from .graphs import safest_path
@@ -538,8 +549,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
             if path is None:
                 raise PlanInputError(f"tables: no chain of relationships connects {root} and {t}; join_path suggests the missing one")
             names = [f"n{k}_{i}" for i in range(len(path))]
-            inner = f"SELECT 1 FROM {_qt(schema, path[0]['to'], qi)} AS {names[0]}"
-            inner += "".join(f" JOIN {_qt(schema, s['to'], qi)} AS {names[i]} ON {on(s, names[i - 1], names[i])}"
+            inner = f"SELECT 1 FROM {table_sql(path[0]['to'], not path[0]['forward'])} AS {names[0]}"
+            inner += "".join(f" JOIN {table_sql(s['to'], not s['forward'])} AS {names[i]} ON {on(s, names[i - 1], names[i])}"
                              for i, s in enumerate(path) if i)
             inner += f" WHERE {on(path[0], 't0', names[0])}"
             conditions.append(f"{'' if exists else 'NOT '}EXISTS ({inner})")
@@ -606,12 +617,15 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
                 assumptions.append(f"the question names no column to {'sum' if u['aggregate'] == 'sum' else 'average'}: {root}.{mc} is the first numeric column that is neither key nor reference")
             measure = [mt, mc]
             name = f"{'total' if u['aggregate'] == 'sum' else 'average'}_{plain(mt, mc)}"
-            expr = f"SUM({alias[mt]}.{qi(mc)})" if u["aggregate"] == "sum" else f"AVG(CAST({alias[mt]}.{qi(mc)} AS float))"
+            table_sql(mt, True)                               # LEFT1: the amount with SAP's sign, where the table gives it one
+            signed = ((live.get(mt) or {}).get("signed") or {}).get(mc) if u["aggregate"] == "sum" else None
+            sc = _draft.signed_as(mc, mc, signed) if signed else mc
+            expr = f"SUM({alias[mt]}.{qi(sc)})" if u["aggregate"] == "sum" else f"AVG(CAST({alias[mt]}.{qi(mc)} AS float))"
             mkey = plan.keys.get(mt, ([], ""))[0]
             if (mt != root or fans_out) and mkey:
                 # the total that doubles (amounts.py): mt's rows repeat once per root row, so take each mt row once
                 level = (mt, mkey)
-                expr = f"SUM(x.{qi(mc)})" if u["aggregate"] == "sum" else f"AVG(CAST(x.{qi(mc)} AS float))"
+                expr = f"SUM(x.{qi(sc)})" if u["aggregate"] == "sum" else f"AVG(CAST(x.{qi(mc)} AS float))"
                 assumptions.append(f"{mt}.{mc} is a value on {mt}, and the joined rows repeat each {mt} row (once per {root} row): it is "
                                    f"{'summed' if u['aggregate'] == 'sum' else 'averaged'} once per {mt} row (DISTINCT on its key "
                                    f"{' + '.join(mkey)}), never over the {root} rows: an amount on {mt} and one on {root} are different levels")
@@ -649,20 +663,19 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         select = [x for x in select if x not in gone]
     if level:
         mt, mkey = level
-        mc = measure[1]
         outer = [g.split(".", 1)[1] for g in group]           # the grouping columns by their own names
-        inner = list(dict.fromkeys(group + [f"{alias[mt]}.{qi(c)}" for c in mkey] + [f"{alias[mt]}.{qi(mc)}"]))
+        inner = list(dict.fromkeys(group + [f"{alias[mt]}.{qi(c)}" for c in mkey] + [f"{alias[mt]}.{qi(sc)}"]))
         names_in = []
         for i, e in enumerate(inner):
             n = e.split(".", 1)[1]
             names_in.append(f"{e} AS {n}" if n not in [x.split(" AS ")[-1] for x in names_in] else f"{e} AS {qi('c' + str(i))}")
         sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join([f"x.{c}" for c, g in zip(outer, group) if not quiet or g not in gone] + [select[-1]])
-               + "\nFROM (SELECT DISTINCT " + ", ".join(names_in) + f"\n      FROM {_qt(schema, root, qi)} AS t0"
+               + "\nFROM (SELECT DISTINCT " + ", ".join(names_in) + f"\n      FROM {table_sql(root, True)} AS t0"
                + "".join("\n      " + j for j in joins) + where.replace("\n", "\n      ") + ") AS x"
                + (("\nGROUP BY " + ", ".join(f"x.{c}" for c in outer)) if outer else "")
                + (("\nORDER BY " + ", ".join(order)) if order and group else ""))
     else:
-        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join(select) + f"\nFROM {_qt(schema, root, qi)} AS t0"
+        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join(select) + f"\nFROM {table_sql(root, True)} AS t0"
                + "".join("\n" + j for j in joins) + where + (("\nGROUP BY " + ", ".join(group)) if group else "")
                + (("\nORDER BY " + ", ".join(order)) if order and (group or not u["aggregate"]) else ""))
     if not u["aggregate"] and not u["top"]:
@@ -681,7 +694,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         from . import row_checks
         assumptions += row_checks.currencies(plan, measure, group, alias)
     from . import gold_totals                                  # GOLDSUM1: only with KRUSGRAPH_TRUE_TOTALS on
-    assumptions += gold_totals.assumptions(plan, root, measure, u["aggregate"])
+    assumptions += gold_totals.assumptions(plan, root, measure, u["aggregate"], live)
     if not (negation or u["with"]):
         assumptions += _draft.join_note(plan, root, steps, u["aggregate"])
     if u["not_used"]:
@@ -692,6 +705,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
     return {"understood": u, "root": root, "tables": involved, "measure": measure,
             "path": [{k: v for k, v in s.items() if k not in ("rel", "cost")} for s in steps], "sql": sql, "assumptions": assumptions,
             "_steps": steps, "personal_left_out": left_out, "_personal": personal, "not_understood": not_understood,
+            "_rows_that_count": [t for t, x in live.items() if x], "_alias": alias, "_once_per_row": bool(level),
+            "_kept": sorted(kept),
             "value_column": ({"found": False, "said": computed["said"], "offered": computed["offered"]} if computed else
                              {"found": True, "column": ".".join(value["amount"])} if value and value.get("amount") else None)}
 
@@ -713,6 +728,9 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
                                 f"by whether related rows exist ({cond}: an anti-join or semi-join, NOT EXISTS / EXISTS). This "
                                 "question has no GraphQL form on this API, and a list without that condition would answer a "
                                 "different question; the T-SQL answers it"}
+    if answer.get("_rows_that_count"):                        # LEFT1: an aggregation of the API reads every row of a type
+        return {"not_possible": f"the total leaves out rows of {', '.join(answer['_rows_that_count'])} that do not count (see assumptions) or gives an "
+                                "amount its sign, and Fabric's API for GraphQL would add every row as stored; the T-SQL answers it"}
     if (answer.get("value_column") or {}).get("found") is False:
         return {"not_possible": "the value is computed (quantity × a price on another table), and Fabric's GraphQL aggregations "
                                 "sum one column of one type; the T-SQL answers it"}
