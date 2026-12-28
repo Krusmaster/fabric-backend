@@ -241,7 +241,7 @@ Each later upload needs a version never uploaded before [P6]; the build numbers 
   property" [P3], but neither the workload manifest page [P4] nor the starter kit's `WorkloadDefinition.xsd` (commit
   `dacab1b`) has such an element, and adding one would break the schema. So we fill the field the review reads and put
   no `AttestationUrl` element in `WorkloadManifest.xml` (**Unverified**: whether the form's "Attestation URL that must
-  also be in the manifest" means this field; ask in the review if it is questioned). Since n201 both names point here.
+  also be in the manifest" means this field; ask in the review if it is questioned). `Org.Krusgraph` keeps `/it`.
 - **Final**: when every point is answered, delete the paragraph that starts with `**Draft.**` in the source file and
   redeploy. The page then drops `noindex`. **Done 9 December 2026 (round AT1):** the page is dated "Last updated 9
   December 2026" and lists what is not done yet; the points it marks Not yet or To confirm stay open. Template rule: tell Microsoft before releasing a change that materially
