@@ -969,6 +969,8 @@
     wrap.classList.toggle('kg-split', on);
     bar.hidden = on;
     bars();
+    if (chatLog && on) chatLog.tabIndex = 0;                 // SWALL2: beside the map the log scrolls in its own box, also from the keyboard
+    else if (chatLog) chatLog.removeAttribute('tabindex');
     if (on) {
       height();
       view(true);

@@ -48,6 +48,8 @@ def test_the_split_view_keeps_its_two_columns_beside_the_audit_and_the_clean_up_
     assert split["chat"]["height"] >= 548 and split["map"]["height"] >= 548
     assert split["input"]["top"] <= split["chip"]["top"] and split["chip"]["bottom"] <= split["input"]["bottom"] <= split["chat"]["bottom"] + 1
     assert split["cleanup"]["top"] >= split["chat"]["bottom"]
+    # the chat's log scrolls in its own box beside the map, so the keyboard reaches it there (WCAG 2.1.1), and only there
+    assert out["logTab"] == ["0", None]
     # on a phone the audit's card is scrolled to just under the site's header (80 px); the chat's also under the map's bar
     assert out["phoneAudit"] == 80 < out["phoneChat"]
 

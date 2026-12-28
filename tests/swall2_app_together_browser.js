@@ -38,11 +38,14 @@ function boxes() {
   await page.locator('#app-input .app-chip').first().waitFor({ timeout: 30000 });
   await page.locator('.studio-stage').first().waitFor({ timeout: 30000 });
   out.split = await page.evaluate(boxes);
+  const logTab = () => page.evaluate(() => document.getElementById('app-log').getAttribute('tabindex'));
+  out.logTab = [await logTab()];
   await page.setViewportSize({ width: 390, height: 800 });              // a phone: where the page scrolls a card to
   const clear = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) > 80, null,
     { timeout: 10000 }).catch(() => {});
   out.phoneChat = await clear();
+  out.logTab.push(await logTab());
   await page.locator('.audit-modes button').first().click();
   await page.locator('.app-wrap.audit-mode .audit-root h1').waitFor({ timeout: 30000 });
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) === 80, null,
