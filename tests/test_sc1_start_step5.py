@@ -278,7 +278,7 @@ def test_the_verify_card_lists_what_differs_first_and_the_fixes():
     assert w["lines"][0].startswith("shop_model (semantic model): differs.") and "orders.customer_id" in w["lines"][0]
     assert w["lines"][1].startswith("shop_report (report): not checked.")
     assert "Fix for shop_model: Update the model in place" in w["lines"]
-    assert not any("verified" in x.split(".")[0] for x in w["lines"])               # the verified ones are behind Show
+    assert not any("matches the dry run" in x.split(".")[0] for x in w["lines"])               # the verified ones are behind Show
     assert len(w["notes"][0]["items"]) == 3 and w["notes"][0]["items"][-1].startswith("shop_api_2")
 
 
@@ -307,7 +307,7 @@ def test_the_verify_card_shows_each_item_not_a_key_dump_at_390(tmp_path, scheme)
     assert rows.index("shop_model") < rows.index("1 difference from the plan") < rows.index("shop_report") < rows.index("shop_api_2")
     assert "Fix for shop_model: Update the model in place" in text[:text.rindex("Show details")]
     det = text[text.rindex("Show details"):]
-    assert det.index("Differs: shop_model") < det.index("Not checked: shop_report") < det.index("Verified: shop_api_2")
+    assert det.index("Differs: shop_model") < det.index("Not checked: shop_report") < det.index("Matches: shop_api_2")
     assert "Fix: shop_model: Update the model in place" in det
     for dump in ("Counts: ", "Lines: ", "Result lines: ", "Sql: "):
         assert dump not in det

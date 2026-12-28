@@ -1,8 +1,8 @@
 """Round WORD2: the read-back's states in plain words, behind the operator setting KRUSGRAPH_PLAIN_STATES.
 
-Off (the default): verify_build's summary, lines and card are byte for byte as before the round
+Off (KRUSGRAPH_PLAIN_STATES=0; the default until round APPDL1, 28 December 2026): verify_build's summary, lines and card are byte for byte as before the round
 (tests/fixtures/word2_verify_off.json was recorded from the code before the change, commit 41d93602, with the fixture
-below). On: the shown text says "matches the dry run" and "agrees with the rows"; `state`, `counts.verified` and every
+below). On (the default): the shown text says "matches the dry run" and "agrees with the rows"; `state`, `counts.verified` and every
 other field are as with the setting off. No golden file changes: the studio state's golden holds with the setting off,
 and with it on the state differs from that golden in the one line verify_build says and in the state's id (a hash
 of the content).
@@ -57,12 +57,12 @@ def _all_ok() -> dict:
 
 @pytest.fixture
 def plain(monkeypatch):
-    monkeypatch.setenv(SWITCH, "1")
+    monkeypatch.delenv(SWITCH)                  # the default is on
 
 
 @pytest.fixture(autouse=True)
 def _off_unless_asked(monkeypatch):
-    monkeypatch.delenv(SWITCH, raising=False)
+    monkeypatch.setenv(SWITCH, "0")
 
 
 def _strings(x):
@@ -78,13 +78,15 @@ def _strings(x):
 
 # ------------------------------------------------------------------ 1. off: as before, byte for byte ------------------
 
-def test_the_setting_is_off_by_default_and_read_at_every_call(monkeypatch):
+def test_the_setting_is_on_by_default_and_read_at_every_call(monkeypatch):
     assert switches.PLAIN_STATES == SWITCH and not switches.plain_states() and not plain_states.on()
     assert vb.word("verified") == "verified" and vb.word("verified", "figure", 3) == "verified"
-    for value, want in (("1", True), ("true", True), ("on", True), ("0", False), ("", False), ("plain", False)):
+    for value, want in (("1", True), ("true", True), ("on", True), ("", True), ("plain", True), ("0", False), (" OFF ", False), ("false", False), ("no", False)):
         monkeypatch.setenv(SWITCH, value)
         assert plain_states.on() is want
-    assert plain_states.on({SWITCH: "yes"}) and not plain_states.on({})
+    monkeypatch.delenv(SWITCH)
+    assert switches.plain_states() and plain_states.on() and vb.word("verified") == "matches the dry run"     # not set
+    assert plain_states.on({SWITCH: "yes"}) and plain_states.on({}) and not plain_states.on({SWITCH: "0"})
     assert switches.mode({SWITCH: "1"}) == "default"                  # /healthz's mode names the two listing settings only
 
 
@@ -258,14 +260,14 @@ def test_none_of_the_barred_words_is_in_the_new_sentences():
 
 def test_the_setting_and_the_two_names_are_documented():
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
-    assert "`KRUSGRAPH_PLAIN_STATES=1`" in ops and "byte for byte" in ops and "`state` is still `verified`" in ops
+    assert "`KRUSGRAPH_PLAIN_STATES=0`" in ops and "| `KRUSGRAPH_PLAIN_STATES` | `1` |" in ops and "byte for byte" in ops and "`state` is still `verified`" in ops
     docs = (ROOT / "fabric_backend" / "page_templates" / "DOCS.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for text in (docs, readme):
         flat = " ".join(text.split())
         assert "`validate_plan` counts: whether each key is unique and filled" in flat and "It does not say that the data is right." in flat
         assert ("The state `verified` means no difference was found in what it read; it does not say that the data or the plan is right.") in flat
-    assert "`KRUSGRAPH_PLAIN_STATES=1` (off by default)" in docs
+    assert "`KRUSGRAPH_PLAIN_STATES=0`" in docs and "`KRUSGRAPH_PLAIN_STATES=1`" not in docs
     assert "KRUSGRAPH_PLAIN_STATES" in (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
     for page in sorted((ROOT / "fabric_backend" / "page_templates").glob("sources*.html")):
         assert "What is verified, and what is not" not in page.read_text(encoding="utf-8")

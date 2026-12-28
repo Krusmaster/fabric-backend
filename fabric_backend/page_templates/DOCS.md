@@ -6889,9 +6889,9 @@ JSON with every list cut to its first items and a `truncated` note saying so; pa
 find no target. It does not say that the data is right. `verify_build` reads back what was built and compares it with
 the dry run. The state `verified` means no difference was found in what it read; it does not say that the data or the
 plan is right.
-With the operator setting `KRUSGRAPH_PLAIN_STATES=1` (off by default) the text a person reads says "matches the dry
-run" for an item and "agrees with the rows" for a figure in place of that state's name. The fields stay as they are:
-`state` is still `verified` and `counts.verified` still counts it.
+In the text a person reads, that state is said as "matches the dry run" for an item and "agrees with the rows" for a
+figure. The fields a program reads keep its name: `state` is `verified` and `counts.verified` counts it. An operator who
+sets `KRUSGRAPH_PLAIN_STATES=0` gets the state's name in the text too.
 
 #### Tools an operator switch registers
 
@@ -7042,7 +7042,7 @@ The words these docs use, each in one or two plain sentences, with the page that
 - **Bridge table:** a table with one row for each pair of two other tables, such as which product is on which order.
   Rule K4 finds one when no column names a key and the table starts with two or more reference columns. [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many)
 - **Read-back (`verify_build`):** after a create, each built item is read back and compared with its dry run, by rules,
-  not by AI. Each line ends as `verified`, `differs` or `not checked`. [Tools](/docs/reference/tools)
+  not by AI. Each line says that the item matches the dry run, differs, or was not checked. [Tools](/docs/reference/tools)
 - **Drift:** what happens when the source's tables or columns change after something was built from the plan, so the
   built item no longer fits. `plan_drift` compares today's plan with an existing API, and the drift monitor compares
   each night's plan with the last one. [Drift monitor](/docs/items/drift-monitor)
@@ -7059,7 +7059,7 @@ The words these docs use, each in one or two plain sentences, with the page that
   (what happened, in plain words) and `hint` (what fixes it). How a client treats each kind is in
   [Tool errors in the repository]({{GITHUB}}/blob/main/docs/TOOL-ERRORS.md). [When a call fails](/docs/reference/when-a-call-fails)
 - **Switch (operator setting):** a setting named `KRUSGRAPH_…` that the person who runs the server sets. Each one below
-  changes nothing until it is set. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+  changes nothing until it is set, except where its line says that it is on by default. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
 
 #### The rules, one by one
 
@@ -7075,7 +7075,7 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
 | `KRUSGRAPH_READ_ONLY` | leaves out the tools that create or change something in Fabric | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_NO_ROW_VALUES` | leaves out `sample_rows` and removes row values from the other answers, keeping names and counts | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_ADVANCED_TOOLS` | the MCP client lists the tools outside the guided path as well | [Tools](/docs/reference/tools) |
-| `KRUSGRAPH_PLAIN_STATES` | `verify_build`'s text says "matches the dry run" and "agrees with the rows" in place of the state's name; the fields stay as they are | [Tools](/docs/reference/tools) |
+| `KRUSGRAPH_PLAIN_STATES` | on by default: `verify_build`'s text says "matches the dry run" and "agrees with the rows"; `0` says the state's name in their place, and the fields are the same | [Tools](/docs/reference/tools) |
 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | the honest check: `verify_build` reports an ontology with no graph item, or a graph matched on its name alone, as `not checked` | [Shared ontology](/docs/build-from-a-plan/shared-ontology) |
 | `KRUSGRAPH_DLK1` | the dry run and `verify_build` also say whether a semantic model still runs in Direct Lake | [Power BI semantic model (Direct Lake)](/docs/items/power-bi-semantic-model-direct-lake) |
 | `KRUSGRAPH_MATCH_RECORDS` | registers the tool `match_records`, which reads and counts only | [Match records across systems](/docs/explore-and-check/match-records-across-systems) |
@@ -8159,8 +8159,18 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 What changed in the docs, the guided app, the tools and on the site, one week per section, with the newest week first.
 
 Each week lists what a reader or a user can see in the changes merged that week. A line that names an operator switch is
-about something that is off by default; an operator turns it on. Each line links the change on GitHub. What is live on
+about something that is off by default, unless the line says otherwise; an operator turns it on. Each line links the change on GitHub. What is live on
 {{DOMAIN}}, month by month, is on [What's new](/docs/reference/what-s-new).
+
+#### 28 December 2026
+
+**The guided app and the tools**
+
+- What `verify_build` and its cards say about an item with no difference is "matches the dry run", and about a figure
+  that is the same in the model and in the source rows "agrees with the rows". Until now the text said the state's name.
+  The words say what was compared, and with what; they do not say that the data or the plan is right. The fields a
+  program reads are the same: `state`, `counts` and their values. `KRUSGRAPH_PLAIN_STATES=0` gives the earlier text
+  ([#PRNUM](https://github.com/Krusmaster/fabric-backend/pull/PRNUM)).
 
 #### 26 December 2026
 
@@ -8339,7 +8349,7 @@ that refers to another table to the key it points at. That page describes it in 
 - `join_path` over three or more tables, the smallest join tree, behind `KRUSGRAPH_JOIN_TREE`: off by default; an
   operator turns it on ([#569](https://github.com/Krusmaster/fabric-backend/pull/569)).
 - `verify_build`'s states in plain words, such as "matches the dry run", behind `KRUSGRAPH_PLAIN_STATES`: off by
-  default; an operator turns it on ([#587](https://github.com/Krusmaster/fabric-backend/pull/587)).
+  default that week, on by default since [28 December](#28-december-2026) ([#587](https://github.com/Krusmaster/fabric-backend/pull/587)).
 
 **The read-only address /mcp/read**
 

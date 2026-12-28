@@ -1,8 +1,9 @@
 """Plain words for the three states of a read-back (round WORD2), behind the operator setting KRUSGRAPH_PLAIN_STATES.
+On by default since round APPDL1 (28 December 2026).
 
-Off (the default), nothing changes: every answer, card and line is byte for byte as before.
+Off (0, false, no or off), every answer, card and line is byte for byte as before WORD2: the state's name is the word.
 
-On, only the text a person reads changes. The state of an item that had no difference from the dry run is said as
+On, only the text a person reads differs from that. The state of an item that had no difference from the dry run is said as
 "matches the dry run", and the state of a figure that is the same in the model and in the source rows as "agrees
 with the rows". The two other states keep their words (differs, not checked). What a program reads stays as it is:
 the value of `state`, the keys of `counts` (`counts.verified` included), `checks.words`' keys, the cards' data-state
