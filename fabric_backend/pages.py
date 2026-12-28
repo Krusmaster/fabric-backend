@@ -2416,8 +2416,10 @@ def algorithms_md() -> str:
 
 
 def docs_md() -> str:
-    from . import concepts
-    md = _read("DOCS.md").replace("{{WHICH_KRUSGRAPH}}", _offering().decide_md())   # n188: first on the docs start page
+    from . import concepts, system_pages
+    md = _read("DOCS.md").replace("{{SYSTEMS_TABLE}}", system_pages.table_md())     # SYSPAGE1: a file per system, first so its
+    md = md.replace("{{SYSTEM_PAGES}}", system_pages.pages_md())                    # text is filled in like the rest
+    md = md.replace("{{WHICH_KRUSGRAPH}}", _offering().decide_md())   # n188: first on the docs start page
     from . import claims                                                     # n194: What you can build (n190's grid)
     md = md.replace("{{CLAIMS_INTRO}}", claims.INTRO).replace("{{CLAIMS_TABLE}}", claims.markdown())
     from . import why                                                        # W8: /docs/why-krusgraph, one source with the home page
@@ -2753,7 +2755,7 @@ DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs
                        "how-it-works": "/docs/concepts/the-short-version",   # the page "How it works" is "The short version"
                        "what-the-krusgraph-model-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}   # IR1
 # DS1: a group page that lists no "Pages in this part" under its text (the menu has them)
-DOCS_NO_CHILD_LIST = {"/docs/why"}
+DOCS_NO_CHILD_LIST = {"/docs/why", "/docs/systems"}                          # SYSPAGE1: the tables on it link every page
 
 
 def docs_redirects() -> dict[str, str]:
@@ -2786,7 +2788,9 @@ def _heading_ids(md: str) -> tuple[str, ...]:
 
 def docs_pages() -> list[dict]:
     """The docs as pages in reading order: path, title, group, group path, depth (0 overview, 1 group, 2 page), md."""
+    from . import system_pages
     md = docs_md()
+    own = {system_pages.GROUP: {_slug(name): path for name, path in system_pages.paths().items()}}   # SYSPAGE1
     chunks: list[list[str]] = [[]]
     kinds: list[str] = ["intro"]
     fence = False
@@ -2814,7 +2818,7 @@ def docs_pages() -> list[dict]:
             if parent["depth"] == 0:
                 raise ValueError("a ### before the first group in DOCS.md")
             slug = _slug(lines[0][4:])
-            pages.append(dict(path=DOCS_PAGE_PATHS.get(slug, parent["gpath"] + "/" + slug), title=head, group=parent["group"],
+            pages.append(dict(path=own.get(parent["group"], DOCS_PAGE_PATHS).get(slug, parent["gpath"] + "/" + slug), title=head, group=parent["group"],
                               gpath=parent["gpath"], depth=2, md=text))
     if gi != len(DOCS_GROUPS):
         raise ValueError(f"DOCS.md has {gi} groups, the menu {len(DOCS_GROUPS)}")
@@ -2845,7 +2849,24 @@ def docs_anchors(pages: list[dict] | None = None) -> dict[str, str]:
     return where
 
 
+def _system_items(kids: list[dict], current: str) -> str:
+    """SYSPAGE1: the pages under "Systems", by kind of system: each kind is a <details>, open when the page shown is
+    in it, so 40 systems take a line per kind."""
+    from . import system_pages
+    kind = system_pages.menu()
+    cur = lambda path: ' aria-current="page"' if path == current else ""
+    out = []
+    for label in dict.fromkeys(kind[y["path"]][0] for y in kids):
+        mine = [y for y in kids if kind[y["path"]][0] == label]
+        items = "".join(f'<li><a href="{y["path"]}"{cur(y["path"])}>{html.escape(kind[y["path"]][1])}</a></li>' for y in mine)
+        opened = " open" if any(y["path"] == current for y in mine) else ""
+        out.append(f'<li><details class="docs-kind"{opened}><summary>{html.escape(label)} <span class="docs-kind-n">'
+                   f'{len(mine)}</span></summary><ul>{items}</ul></details></li>')
+    return "".join(out)
+
+
 def _docs_tree(pages: list[dict], current: str) -> str:
+    from . import system_pages
     cur = lambda path: ' aria-current="page"' if path == current else ""
     part_of = {g: part for part, gs in DOCS_PARTS.items() for g in gs}
     out: list[str] = []
@@ -2854,7 +2875,8 @@ def _docs_tree(pages: list[dict], current: str) -> str:
         if x["depth"] <= 1:
             kids = [y for y in pages if y["depth"] == 2 and y["gpath"] == x["path"]]
             links = "".join(f'<li><a href="{h}">{html.escape(t)}</a></li>' for h, t in DOCS_GROUP_LINKS.get(x["group"], []))
-            sub = links + "".join(f'<li><a href="{y["path"]}"{cur(y["path"])}>{html.escape(y["title"])}</a></li>' for y in kids)
+            sub = links + (_system_items(kids, current) if x["group"] == system_pages.GROUP else "".join(
+                f'<li><a href="{y["path"]}"{cur(y["path"])}>{html.escape(y["title"])}</a></li>' for y in kids))
             part = part_of.get(x["group"])
             if part != open_part:
                 if open_part:
@@ -3317,6 +3339,8 @@ def docs_page_html(path: str) -> str:
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
     figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer
     figs["cj-film"] = lambda _rendered: cj_film_html()                       # DOC-CJ: the film under the opening
+    from . import system_pages
+    figs["system-flow"] = system_pages.flow_html                             # SYSPAGE1: from the system to the Fabric items
     figs["replay"] = lambda _rendered: replay_html()                         # YT1: the home page's former replay
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
@@ -3324,8 +3348,10 @@ def docs_page_html(path: str) -> str:
                   else m.group(0), body)
     if pg["depth"]:                                                         # the page's own heading is its h1
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
-    if pg["depth"] == 2:                                                    # DOCV2: a #### under that h1 is its h2
+    if pg["depth"] == 2 or path == system_pages.BASE:                      # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    if path == system_pages.BASE:
+        body = system_pages.table_html(body)                                # SYSPAGE1: the tables' own column widths
     from . import heading_order
     body = heading_order.film_heading_levels(body)                          # HEAD2: a film under the h1 has an h2, not an h3
     body = _tool_logo(path, body)                                           # AGT1: a tool's logo beside its page's heading

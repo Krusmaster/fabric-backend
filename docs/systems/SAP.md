@@ -1,43 +1,113 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/sap.md: edit that file -->
 # SAP S/4HANA or SAP ECC
 
-Written 27 December 2026 by round SYSDOC1. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor.
+SAP's tables have German abbreviations for names and a client number first in every key, so a tool that reads names alone
+finds little in them. Krusgraph has a pack for them: it knows `VBAK` as the order header, what `VBAP` hangs on, and which
+sums go wrong when the two are joined.
 
-**Category:** ERP. **Keys:** `KNA1`: `MANDT` + `KUNNR`; the pack's keys. **Switch:** –.
+**Kind:** Business systems. **Keys:** `KNA1`: `MANDT` + `KUNNR`; `VBAK`: `MANDT` + `VBELN`; the pack has the rest. **Switch:** –.
 
-**In depth:** [SAP pack](../SAP.md), [SAP CSN](../SAP-CSN.md), [SAP CDS views](../SAP-CDS.md), [SAP mirroring](../SAP-MIRRORING.md).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/sap](https://krusgraph.com/docs/systems/sap).
 
-## What Krusgraph knows
-
-The SAP pack (keys with `MANDT`, the order-to-cash, procure-to-pay and finance links, variants and traps), the released CDS views and SAP CSN; `KNA1` is a customer master in the match.
-
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Mirroring through SAP Datasphere (I4) | S/4HANA, ECC and BW through SAP Datasphere with Premium Outbound Integration | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/sap) | L | 22 Dec 2026 (round SRC2, in the source card) |
-| Copy job or pipeline (I5) | SAP Table (application or message server) and SAP HANA as sources; SAP BW Open Hub | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-| Dataflow Gen2 | SAP HANA, SAP BW Application and Message Server | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-| Gateway | a source on premises is reached through an on-premises data gateway | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management) | L | 22 Dec 2026 (round SRC2, in the source card) |
-| Third party | extraction tools from other vendors; which routes a licence allows is decided by SAP's terms | – | – | not read |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- **The shared customer** (`customer_key` across systems, from the customer links a person accepts) ([MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md)): orders (`VBAK`) under the customer
-- **Customer 360 and Quote to cash** (`gold.customer_360`, `gold.q2c_won`, `gold.q2c_ordered`, `gold.q2c_invoiced`), behind `KRUSGRAPH_CROSS_PRODUCTS`, over the shared customer ([DATA-PRODUCTS-ACROSS-SYSTEMS.md](../DATA-PRODUCTS-ACROSS-SYSTEMS.md)): billing documents (`VBRK`)
-- **Products and suppliers across systems**, behind `KRUSGRAPH_CONCEPT_MASTERS`: `MARA` (products), `LFA1` (suppliers)
-
-## Flow sketch
+## From the system to Fabric items
 
 ```mermaid
 flowchart LR
-  S["SAP S/4HANA or SAP ECC"] --> P["Mirroring via Datasphere, or Copy job"]
-  P --> L["OneLake: lakehouse or mirrored database"]
+  S["SAP S/4HANA or SAP ECC"] --> P["Mirroring through SAP Datasphere, or a Copy job"]
+  P --> L["OneLake: a mirrored database, or tables in a lakehouse"]
   L --> K["Krusgraph: plan, check, decisions"]
   K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
 ```
+
+## The way into Fabric
+
+- **Mirroring through SAP Datasphere** (rule I4) covers S/4HANA, ECC and BW. It needs SAP Datasphere with Premium Outbound
+  Integration, so ask for that first: [Learn, mirroring for SAP](https://learn.microsoft.com/en-us/fabric/mirroring/sap).
+- **Copy job or pipeline** (I5) reads through the SAP Table connector (application or message server), SAP HANA or SAP BW
+  Open Hub: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview). This is what the card proposes until you say you have Datasphere.
+- **Dataflow Gen2** has connectors for SAP HANA and for SAP BW's application and message servers: [the connector
+  overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
+- **A gateway.** An SAP system on premises is reached through [an on-premises data gateway](https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management).
+- **Your licence.** Which of these ways SAP's terms allow for your licence is for you and SAP to settle; the terms were not
+  read here.
+
+The films, the routes and what to ask for are on [SAP on Fabric](https://krusgraph.com/docs/concepts/sap-on-fabric).
+
+## Keys to expect
+
+- Customer `KNA1`: `MANDT` + `KUNNR`. Material `MARA`: `MANDT` + `MATNR`. Supplier `LFA1`: `MANDT` + `LIFNR`.
+- Order `VBAK`: `MANDT` + `VBELN`, and its items `VBAP`: `MANDT` + `VBELN` + `POSNR`.
+- Accounting document `BKPF`: `MANDT` + `BUKRS` + `BELNR` + `GJAHR`. The number starts again each year in each company code,
+  so all four columns are needed.
+- The client column has other names in some tables: `CLIENT` in the address and business master tables (`ADRC`, `BUT000`), and
+  `RCLNT` in `ACDOCA`.
+
+## What Krusgraph knows
+
+The SAP pack holds the keys and links for order to cash, procure to pay, finance, pricing, addresses and the business
+master, plus SAP's released CDS views (`I_SalesDocument` and its relatives) and CSN files. It needs no switch. Every table, key
+and link is listed on [SAP on Fabric](https://krusgraph.com/docs/concepts/sap-on-fabric), and [the SAP source page](https://krusgraph.com/sources/sap) shows what it
+reads from each. For rules that live in SAP's configuration and not in its tables, see
+[SAP business rules](https://krusgraph.com/docs/concepts/sap-business-rules).
+
+## Traps
+
+- **The header total repeats on the items.** `VBAK.NETWR` is the whole order and `VBAP.NETWR` one item. Join them and sum the
+  header, and each order counts once per item.
+- **A join without the client mixes clients.** One database can hold several, so `VBELN` alone can pair one client's order
+  with another's item. The pack keeps `MANDT` in every join.
+- **Leading zeros.** `VBELN` is stored as `0000012345`. A system that keeps 12345 as a whole number finds nothing until one
+  side is padded or stripped.
+- **"The customer" is a choice.** `VBAK.KUNNR` is the sold-to party. The ship-to party and the payer are rows of `VBPA`, so
+  revenue per customer depends on which one you mean.
+- **Currency differs by document.** `NETWR` is in `WAERK`. A sum over documents in two currencies is not a number.
+
+## Data products
+
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. What SAP's tables carry: orders, deliveries,
+invoices, open items, the general ledger, purchase orders and supplier invoices.
+
+With other systems, once a person has accepted the customer links:
+
+- **One customer.** `KNA1` is matched with the customers of your other systems, and the SAP orders (`VBAK`) follow it.
+- **Customer 360 and Quote to cash**, behind `KRUSGRAPH_CROSS_PRODUCTS`: billing documents (`VBRK`) are the invoiced side.
+- **Products and suppliers**, behind `KRUSGRAPH_CONCEPT_MASTERS`: `MARA` and `LFA1`.
+
+## A first step
+
+The package has a small SAP-shaped sample with errors planted in it. [Install the command](https://krusgraph.com/local) and run:
+
+```bash
+krusgraph plan --sample sap --human
+```
+
+It counts every key and link and shows which do not hold:
+
+```text
+…
+NEEDS A LOOK: 17 of 17 keys unique, 32 of 34 relationships hold without orphans
+…
+  key sap_vbak(MANDT, VBELN): unique in all 3 rows
+  key sap_vbap(MANDT, VBELN, POSNR): unique in all 6 rows
+…
+  sap_vbap.MANDT+VBELN -> sap_vbak: 1 of 6 rows (16.7%) point at nothing
+…
+```
+
+One order item has no order. That is the kind of row a join drops without a word. The same sample is worked through table by
+table in [the worked example on SAP tables](https://krusgraph.com/docs/concepts/sap-worked-example).
+
+## Not read, not tried
+
+- Not yet tried live on a customer's SAP tables. The keys and links come from public documentation, and the counts above from
+  invented rows.
+- SAP's licence terms and the authorisations an extract user needs were not read.
+- Employee data, exchange rates, material documents and budgets are not in the pack.
+
+## Sources
+
+- Microsoft Learn: [mirroring for SAP](https://learn.microsoft.com/en-us/fabric/mirroring/sap) and [data source management](https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management), read
+  22 December 2026; [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
+- The pack cites a public page per table and link: [the SAP pack](../SAP.md), [CDS views](../SAP-CDS.md),
+  [CSN](../SAP-CSN.md), [mirroring](../SAP-MIRRORING.md).
+- Krusgraph is independent and not affiliated with SAP.
