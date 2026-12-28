@@ -735,6 +735,10 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
     dec = "DECIMAL(38, 2)"
     key = (f"CONCAT(t.{q('STATEMENT_ID')}, '|', {_txt('t.' + q('ENTRY_NO'), d)}, '|', {_txt('t.' + q('TX_NO'), d)})")
     pad = lambda x: f"CONCAT(' ', {x}, ' ')"
+    # DRAFTSUM1: Z is read at 73 places, and Spark writes a derived column out at each of them when it moves a filter on CHK
+    # below it, once more per use of the CTE; its planner then ran out of memory. A filter does not pass a window's own
+    # value, so the digits are worked out once per reference. MAX over equal values is the value: no row is added or lost
+    once = "PARTITION BY n.PAYMENT_KEY, n.REF_NO, n.REF"
     bg = bgj = bgw = ""
     if "bgmax" in MESSAGES[direction]:                               # DRAFTSUM1: in_bgmax
         bg = f"""), bg AS (
@@ -779,7 +783,7 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
   WHERE br.{q('REFERENCE_KIND')} <> 'document_number' AND br.{q('REFERENCE')} IS NOT NULL
 ), refc AS (
   SELECT x.PAYMENT_KEY, x.REF_NO, x.REF, x.FORM, {_check_sql('x.REF', 'x.FORM', 'x.NUM', 'x.Z', d)} AS CHK
-  FROM (SELECT n.*, {_aligned_sql('n.NUM', d)} AS Z
+  FROM (SELECT n.PAYMENT_KEY, n.REF_NO, n.REF, n.FORM, MAX(n.NUM) OVER ({once}) AS NUM, MAX({_aligned_sql('n.NUM', d)}) OVER ({once}) AS Z
         FROM (SELECT f.*, {_number_sql('f.REF', 'f.FORM')} AS NUM
               FROM (SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, {_form_sql('r.REF')} AS FORM FROM ref AS r) AS f) AS n) AS x
 ), inv AS (
@@ -787,41 +791,32 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
          CAST({q('AMOUNT')} AS {dec}) AS AMOUNT, {q('CURRENCY')} AS CURRENCY, {_norm_sql(q('PAYMENT_REFERENCE'))} AS REF
   FROM {inv_table}
 ), hit AS (
-  SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, r.FORM, i.INVOICE_SYSTEM, i.INVOICE_KEY
+  SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, r.FORM, i.INVOICE_SYSTEM, i.INVOICE_KEY, COUNT(*) OVER (PARTITION BY r.PAYMENT_KEY, r.REF_NO) AS N
   FROM refc AS r JOIN inv AS i ON i.REF = r.REF WHERE r.CHK = 'passed'
-), nhit AS (
-  SELECT PAYMENT_KEY, REF_NO, COUNT(*) AS N FROM hit GROUP BY PAYMENT_KEY, REF_NO
 ), d3 AS (
-  SELECT h.* FROM hit AS h JOIN nhit AS n ON n.PAYMENT_KEY = h.PAYMENT_KEY AND n.REF_NO = h.REF_NO WHERE n.N = 1
-), pinv AS (
-  SELECT d3.PAYMENT_KEY, COUNT(*) AS NINV, SUM(i.AMOUNT) AS INV_SUM
-  FROM d3 JOIN inv AS i ON i.INVOICE_SYSTEM = d3.INVOICE_SYSTEM AND i.INVOICE_KEY = d3.INVOICE_KEY
-  GROUP BY d3.PAYMENT_KEY
-), ipay AS (
-  SELECT d3.INVOICE_SYSTEM, d3.INVOICE_KEY, COUNT(DISTINCT d3.PAYMENT_KEY) AS NPAY, SUM(p.AMOUNT) AS PAY_SUM
+  SELECT h.* FROM hit AS h WHERE h.N = 1
+), paid AS (
+  SELECT d3.PAYMENT_KEY, d3.REF_NO, d3.REF, d3.FORM, d3.INVOICE_SYSTEM, d3.INVOICE_KEY, p.AMOUNT AS PAY, i.AMOUNT AS INV,
+         COALESCE(p.CURRENCY, i.CURRENCY) AS CURRENCY, CASE WHEN COALESCE(p.CURRENCY, '') = COALESCE(i.CURRENCY, '') THEN 1 ELSE 0 END AS SAME,
+         COUNT(*) OVER (PARTITION BY d3.PAYMENT_KEY) AS NINV, SUM(i.AMOUNT) OVER (PARTITION BY d3.PAYMENT_KEY) AS INV_SUM
   FROM d3 JOIN pay AS p ON p.PAYMENT_KEY = d3.PAYMENT_KEY
-  JOIN pinv ON pinv.PAYMENT_KEY = d3.PAYMENT_KEY
   JOIN inv AS i ON i.INVOICE_SYSTEM = d3.INVOICE_SYSTEM AND i.INVOICE_KEY = d3.INVOICE_KEY
-  WHERE pinv.NINV = 1 AND p.AMOUNT IS NOT NULL AND COALESCE(p.CURRENCY, '') = COALESCE(i.CURRENCY, '')
-  GROUP BY d3.INVOICE_SYSTEM, d3.INVOICE_KEY
+), sums AS (
+  SELECT x.*, SUM(CASE WHEN x.NINV = 1 AND x.SAME = 1 AND x.PAY IS NOT NULL THEN 1 ELSE 0 END) OVER (PARTITION BY x.INVOICE_SYSTEM, x.INVOICE_KEY) AS NPAY,
+         SUM(CASE WHEN x.NINV = 1 AND x.SAME = 1 THEN x.PAY END) OVER (PARTITION BY x.INVOICE_SYSTEM, x.INVOICE_KEY) AS PAY_SUM
+  FROM paid AS x
 ), d3rows AS (
-  SELECT d3.PAYMENT_KEY, d3.REF_NO, d3.REF, d3.FORM, d3.INVOICE_SYSTEM, d3.INVOICE_KEY, p.AMOUNT AS PAYMENT_AMOUNT,
-         i.AMOUNT AS INVOICE_AMOUNT, COALESCE(p.CURRENCY, i.CURRENCY) AS CURRENCY,
-         CASE WHEN p.AMOUNT IS NULL OR COALESCE(p.CURRENCY, '') <> COALESCE(i.CURRENCY, '') THEN NULL
-              WHEN pinv.NINV > 1 THEN p.AMOUNT - pinv.INV_SUM
-              ELSE ip.PAY_SUM - i.AMOUNT END AS AMOUNT_DIFFERENCE,
-         CASE WHEN p.AMOUNT IS NULL THEN 'amount_unknown'
-              WHEN COALESCE(p.CURRENCY, '') <> COALESCE(i.CURRENCY, '') THEN 'currency_differs'
-              WHEN pinv.NINV > 1 THEN CASE WHEN p.AMOUNT = pinv.INV_SUM THEN 'several_invoices'
-                                           ELSE 'several_invoices_amount_differs' END
-              WHEN i.AMOUNT IS NULL THEN 'amount_unknown'
-              WHEN ip.PAY_SUM = i.AMOUNT THEN CASE WHEN ip.NPAY = 1 THEN 'matched' ELSE 'paid_in_parts' END
-              WHEN ip.PAY_SUM < i.AMOUNT THEN 'partly_paid'
+  SELECT PAYMENT_KEY, REF_NO, REF, FORM, INVOICE_SYSTEM, INVOICE_KEY, PAY AS PAYMENT_AMOUNT, INV AS INVOICE_AMOUNT, CURRENCY,
+         CASE WHEN PAY IS NULL OR SAME = 0 THEN NULL WHEN NINV > 1 THEN PAY - INV_SUM ELSE PAY_SUM - INV END AS AMOUNT_DIFFERENCE,
+         CASE WHEN PAY IS NULL THEN 'amount_unknown'
+              WHEN SAME = 0 THEN 'currency_differs'
+              WHEN NINV > 1 THEN CASE WHEN PAY = INV_SUM THEN 'several_invoices'
+                                      ELSE 'several_invoices_amount_differs' END
+              WHEN INV IS NULL THEN 'amount_unknown'
+              WHEN PAY_SUM = INV THEN CASE WHEN NPAY = 1 THEN 'matched' ELSE 'paid_in_parts' END
+              WHEN PAY_SUM < INV THEN 'partly_paid'
               ELSE 'amount_differs' END AS STATUS
-  FROM d3 JOIN pay AS p ON p.PAYMENT_KEY = d3.PAYMENT_KEY
-  JOIN inv AS i ON i.INVOICE_SYSTEM = d3.INVOICE_SYSTEM AND i.INVOICE_KEY = d3.INVOICE_KEY
-  JOIN pinv ON pinv.PAYMENT_KEY = d3.PAYMENT_KEY
-  LEFT JOIN ipay AS ip ON ip.INVOICE_SYSTEM = d3.INVOICE_SYSTEM AND ip.INVOICE_KEY = d3.INVOICE_KEY
+  FROM sums
 ), txt AS (
   SELECT PAYMENT_KEY, PTEXT AS T FROM pay WHERE PTEXT IS NOT NULL
   UNION ALL
@@ -849,10 +844,10 @@ FROM d3rows
 UNION ALL
 SELECT h.PAYMENT_KEY, h.REF_NO, h.REF, h.FORM, 'passed', h.INVOICE_SYSTEM, h.INVOICE_KEY, 'D3', p.AMOUNT, i.AMOUNT,
        COALESCE(p.CURRENCY, i.CURRENCY), NULL, 'ambiguous'
-FROM hit AS h JOIN nhit AS n ON n.PAYMENT_KEY = h.PAYMENT_KEY AND n.REF_NO = h.REF_NO
+FROM hit AS h
 JOIN pay AS p ON p.PAYMENT_KEY = h.PAYMENT_KEY
 JOIN inv AS i ON i.INVOICE_SYSTEM = h.INVOICE_SYSTEM AND i.INVOICE_KEY = h.INVOICE_KEY
-WHERE n.N > 1
+WHERE h.N > 1
 UNION ALL
 SELECT r.PAYMENT_KEY, r.REF_NO, r.REF, r.FORM, 'failed', NULL, NULL, NULL, p.AMOUNT, NULL, p.CURRENCY, NULL,
        'check_digit_fails'
