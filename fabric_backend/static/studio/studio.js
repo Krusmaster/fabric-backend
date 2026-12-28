@@ -725,7 +725,7 @@
   // fails, dashed amber waits for you (thicker while Decide asks), long-dashed green accepted by you (MAPCOUNT1), dotted
   // grey not counted. Names are text, never markup.
   var SVG = 'http://www.w3.org/2000/svg';
-  var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 48, RG = 14, PAD = 8, LANE = 11;
+  var GRAPH_MAX = 24, BW = 120, BH = 30, CG = 40, RG = 14, PAD = 8, LANE = 11;
   function svg(tag, attrs) {
     var n = document.createElementNS(SVG, tag);
     Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });

@@ -1,6 +1,10 @@
 // CLEAN1: the calm /app page in Chromium. argv: origin, width, height, scheme, axe.min.js, mode, shots folder.
 // It only looks and presses; the numbers and sentences go to the Python test as JSON.
 //   mode "sample"  the sample path (Check, Decide, Accept, Dry run), measured at each stop
+//   mode "low"     the sample's Check in a window too low for the frame
+//   mode "own"     a person's own (invented) Fabric: a paused capacity at Decide, Try again, the dry run, Create with its
+//                  confirmation, the read-back, then many tables and long names on the map
+//   mode "long"    the sample with a very long table and column name put into every answer
 //   mode "plans"   invented plans (from stdin) drawn into the map: which lines cross a table they do not touch
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -20,6 +24,7 @@ function measure() {
   const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; };
   const scrolls = (e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1;
   const inside = (root) => (seen(root) ? [root, ...root.querySelectorAll('*')].filter((e) => seen(e) && scrolls(e)).map((e) => e.id || String(e.className)) : []);
+  const own = (e) => { for (let a = e.parentElement; a && a.id !== 'clean-talk'; a = a.parentElement) if (/(auto|scroll)/.test(getComputedStyle(a).overflowX)) return true; return false; };   // in a sideways scroller of its own
   const chat = q('.app-chat'), talk = q('#clean-talk'), chips = [...document.querySelectorAll('#app-input .app-chip')].filter(seen);
   const t = seen(talk) ? box(talk) : null;
   return {
@@ -35,6 +40,7 @@ function measure() {
     lines: [...document.querySelectorAll('#app-log .app-bub > p')].filter(seen).map((p) => p.textContent),
     card: (() => { const c = [...document.querySelectorAll('#app-log li:last-child .app-dec')].find((x) => x.querySelector('.app-dec-opts button:not([disabled])'));
       return c && t ? { top: c.getBoundingClientRect().top - t.top, bottom: t.bottom - c.querySelector('.app-dec-opts').getBoundingClientRect().bottom } : null; })(),
+    wide: [...document.querySelectorAll('.app-chat *')].filter((e) => seen(e) && e.checkVisibility() && !e.closest('.visually-hidden, label, .clean-head') && !own(e)).filter((e) => { const r = e.getBoundingClientRect(); return r.right > (seen(chat) ? box(chat).right : innerWidth) + 1; }).map((e) => e.className || e.tagName).slice(0, 5),
     asks: [...document.querySelectorAll('#app-log .app-ask-q, #app-log summary')].filter(seen).map((b) => b.textContent.trim()),
     header: seen(q('.site-header')), footer: seen(q('.site-footer')), note: seen(q('.clean-note')) && q('.clean-note').textContent,
     svg: seen(q('.studio-graph-svg')) ? box(q('.studio-graph-svg')) : null,
@@ -78,8 +84,62 @@ function crossings() {
     out['axe_' + name] = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
       .map((v) => v.id + ': ' + v.nodes.slice(0, 4).map((n) => n.target.join(' ') + ' ' + n.failureSummary.slice(0, 200)).join(' | ')));
   };
+  if (mode === 'long') {
+    const names = JSON.parse(fs.readFileSync(0, 'utf8'));
+    await page.route('**/app/api/**', async (route) => {
+      let sent = route.request().postData() || '';
+      names.forEach(([a, b]) => { sent = sent.split(b).join(a); });
+      const r = await route.fetch(sent ? { postData: sent } : {});
+      let text = await r.text();
+      names.forEach(([a, b]) => { text = text.split(a).join(b); });
+      await route.fulfill({ response: r, body: text });
+    });
+  }
   await enter(ctx, page);
   await chip('Try the sample').waitFor();
+  if (mode === 'long') {
+    await chip('Try the sample').click(); await chip('Next: Decide').waitFor(); await stop('check');
+    await chip('Next: Decide').click(); await page.locator('.app-dec-opts button').first().waitFor(); await stop('decide'); await check('decide');
+    await page.locator('.app-dec-opts button', { hasText: 'Accept' }).first().click(); await chip('Next: Dry run').waitFor(); await stop('answered');
+    await browser.close(); process.stdout.write(JSON.stringify(out)); return;
+  }
+  if (mode === 'own') {
+    const end = () => page.evaluate(() => { const t = document.getElementById('clean-talk').getBoundingClientRect(), b = [...document.querySelectorAll('#app-log > li')].pop().querySelector('.app-bub'), r = b.getBoundingClientRect();
+      return { text: b.innerText, seen: r.top < t.bottom && r.bottom > t.top, whole: r.top >= t.top - 1 && r.bottom <= t.bottom + 1, phase: document.getElementById('app-phase').innerText }; });
+    const own = async (name) => { await stop(name); out.stops[name].end = await end(); };
+    await chip('demo').click(); await chip('Next: Check').waitFor(); await own('data');
+    await chip('Next: Check').click(); await chip('Next: Decide').waitFor({ timeout: 60000 }); await own('check');
+    await chip('Next: Decide').click(); await page.locator('#app-log > li:last-child .app-dec-opts button').first().waitFor(); await own('decide');
+    let once = false;
+    await page.route('**/app/api/step', (route) => { const b = JSON.parse(route.request().postData() || '{}');
+      if (once || !b.decide) return route.continue();
+      once = true;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'The capacity is paused.', kind: 'capacity', hint: 'Resume the capacity in Fabric, then try again.' }) }); });
+    await page.locator('#app-log > li:last-child .app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).first().click();
+    await chip('Try again').waitFor(); await own('paused'); await check('paused');
+    await chip('Try again').click(); await page.locator('#app-log > li:last-child .app-badge.mine').first().waitFor(); await own('decided');
+    await chip('Next: Dry run').click(); await chip('Create these').waitFor({ timeout: 60000 }); await own('dryrun');
+    out.gap = await page.evaluate(() => [...document.querySelectorAll("#app-log > li:last-child .app-bub > *")].map((e) => { const r = e.getBoundingClientRect(); return [e.tagName, e.className, Math.round(r.top), Math.round(r.height), e.innerText.slice(0, 30)]; }));
+    await chip('Create these').click(); await page.locator('dialog.app-dialog[open]').waitFor(); await page.waitForTimeout(400);
+    out.dialog = await page.evaluate(() => { const d = document.querySelector('dialog.app-dialog[open]'), r = d.getBoundingClientRect();
+      return { text: d.innerText, top: r.top, bottom: r.bottom, left: r.left, right: r.right, inner: d.contains(document.activeElement), w: innerWidth, h: innerHeight,
+        buttons: [...d.querySelectorAll('button')].map((b) => { const x = b.getBoundingClientRect(); return x.top >= 0 && x.bottom <= innerHeight; }) }; });
+    await check('dialog'); await shot('dialog');
+    await page.locator('dialog.app-dialog .app-chip', { hasText: 'Yes, create them' }).click();
+    await page.locator('.app-msg.verify').waitFor({ timeout: 120000 }); await chip('Start over').waitFor({ timeout: 60000 }); await own('built'); await check('built');
+    const tabm = page.locator('.studio-tab', { hasText: 'Map' });
+    if (await tabm.isVisible()) await tabm.click();
+    await page.waitForTimeout(600); await stop('map'); out.graph = await page.evaluate(crossings);
+    const many = JSON.parse(fs.readFileSync(0, 'utf8')); out.many = {};
+    for (const [name, st] of Object.entries(many)) {
+      await page.evaluate((x) => window.KrusgraphStudio.draw(Object.assign(JSON.parse(JSON.stringify(window.KrusgraphStudio.state())), x)), st);
+      await stop('map ' + name); out.many[name] = await page.evaluate(crossings);
+      out.many[name].said = await page.evaluate(() => document.querySelector('.studio-graph').innerText);
+      out.many[name].over = await page.evaluate(() => [...document.querySelectorAll('.g-table')].filter((g) => g.querySelector('text').getBBox().width > +g.querySelector('rect').getAttribute('width') - 11).length);
+    }
+    await check('many');
+    await browser.close(); process.stdout.write(JSON.stringify(out)); return;
+  }
   if (mode === 'plans') {
     out.plans = {};
     await chip('Try the sample').click(); await chip('Next: Decide').waitFor(); await settle();

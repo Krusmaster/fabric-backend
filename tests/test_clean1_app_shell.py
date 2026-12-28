@@ -223,6 +223,17 @@ def test_a_low_window_scrolls_as_a_page_and_shows_the_next_choice(served, w, h):
     assert got["low"]["y"] > 0 and 0 <= got["low"]["top"] and got["low"]["bottom"] <= h, got["low"]
 
 
+@pytest.mark.parametrize("w,h", [(1440, 900), (390, 844)])
+def test_long_names_wrap_and_nothing_goes_sideways(served, w, h):
+    names = [["ship_to_id", "ship_to_party_address_identifier_of_the_ordering_company"], ["addresses", "customer_delivery_addresses_with_history_and_country"]]
+    got = _node(served, w, h, "light", "long", json.dumps(names))
+    assert got["errors"] == [] and got["axe_decide"] == []
+    for name, m in got["stops"].items():
+        assert m["page"]["x"] <= 0 and m["page"]["y"] <= 0 and m["wide"] == [], (name, m["wide"])
+        assert m["talk"]["height"] >= 0.75 * m["chat"]["height"], name
+    assert any(names[1][1] in x for x in got["stops"]["decide"]["cards"])
+
+
 # ------------------------------------------------------------------ the map's lines ---------------------------------------
 
 def _plan(links: list[tuple[str, str]], alone: tuple[str, ...] = ()) -> dict:
