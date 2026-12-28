@@ -62,9 +62,9 @@ With other systems, once a person has accepted the links:
 Two charges, one of them failed, and a refund of a charge that was never loaded. Save the four files:
 
 ```csv data/customers.csv
-id,name,email,metadata
-cus_A1,Alpha AB,info@alpha.example,{}
-cus_B2,Bravo AB,info@bravo.example,{}
+id,name,metadata
+cus_A1,Alpha AB,{}
+cus_B2,Bravo AB,{}
 ```
 
 ```csv data/payment_intents.csv

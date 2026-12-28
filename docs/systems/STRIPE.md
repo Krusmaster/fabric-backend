@@ -70,9 +70,9 @@ Two charges, one of them failed, and a refund of a charge that was never loaded.
 `data/customers.csv`:
 
 ```csv data/customers.csv
-id,name,email,metadata
-cus_A1,Alpha AB,info@alpha.example,{}
-cus_B2,Bravo AB,info@bravo.example,{}
+id,name,metadata
+cus_A1,Alpha AB,{}
+cus_B2,Bravo AB,{}
 ```
 
 `data/payment_intents.csv`:
