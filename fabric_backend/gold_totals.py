@@ -54,7 +54,14 @@ def _joined(name: str) -> str:
 
 
 def _col(t, name: str) -> str | None:
-    return next((c.name for c in t.columns if c.name.lower() == name.lower()), None) if t is not None else None
+    """The table's column of that SAP name; SWALL3: also written TABLE~FIELD (VBRK~VBTYP, prefixed_names)."""
+    from .prefixed_names import plain
+    return next((c.name for c in t.columns if plain(t.name, c.name).lower() == name.lower()), None) if t is not None else None
+
+
+def _field(column: str) -> str:
+    """NETWR of VBRP~NETWR, for a name the view writes (no `~` in it, prefixed_names); any other name as it is."""
+    return column.rpartition("~")[2]
 
 
 def _type(plan, table: str, column: str) -> str:
@@ -65,12 +72,22 @@ def _type(plan, table: str, column: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ what the plan says
+def _tilde_headers(plan, table: str, found: list[str]) -> list[str]:
+    """SWALL3: document_headers matches a key by the columns' names, and VBEP~VBELN is not VBAP~VBELN; the same rule by field,
+    for a table with such columns. `found` as it is for any other."""
+    key = lambda t: {_field(c).lower() for c in plan.keys.get(t, ([], ""))[0]}
+    if not any("~" in c for c in plan.keys.get(table, ([], ""))[0]):
+        return list(found)
+    return list(dict.fromkeys(r.target for r in plan.relationships if r.source == table and r.target != table and (
+        r.target in found or (key(r.target) and key(r.target) < key(table) and {_field(c).lower() for c in r.source_cols} == key(r.target)))))
+
+
 def documents(plan, table: str) -> list[str]:
     """The tables whose row a row of `table` is a part of: the document headers by key (amounts.document_headers), and a
     many-to-one parent the table is named after when the line has a key of its own (opportunityproduct -> opportunity,
     SalesOrderDetail -> SalesOrder)."""
     from .amounts import document_headers
-    out = list(document_headers(plan, table))
+    out = _tilde_headers(plan, table, document_headers(plan, table))
     child = _joined(table.split(".")[-1])
     for r in plan.relationships:
         p = _joined(r.target.split(".")[-1])
@@ -111,8 +128,8 @@ def signed_amounts(plan, table: str) -> list[str]:
     if table not in billing(plan):
         return []
     named = {a["column"].lower() for a in (plan.pack or {}).get("amounts") or [] if a.get("table") == table}
-    return [c.name for c in plan.schema[table].columns if not is_unit_price(c.name, c.data_type)
-            and (c.name.lower() in named | _SAP_AMOUNTS or looks_like_amount(c.name, c.data_type))]
+    return [c.name for c in plan.schema[table].columns if not is_unit_price(_field(c.name), c.data_type)
+            and (c.name.lower() in named or _field(c.name).lower() in _SAP_AMOUNTS or looks_like_amount(_field(c.name), c.data_type))]
 
 
 def client(plan, table: str) -> dict | None:
@@ -231,6 +248,7 @@ def computed_sql(view: dict, quote) -> list[tuple[str, str]]:
 
 
 def _free(name: str, taken: set[str]) -> str:
+    name = _field(name)
     n, i = name, 2
     while n.lower() in taken:
         n, i = f"{name}_{i}", i + 1
@@ -261,13 +279,13 @@ def apply_to_gold(s: dict, plan) -> dict:
         gone = []
         for t, c in marks(plan, fact):
             if t in alias:
-                gone.append({"name": _constraint_name(base, *([] if t == fact else [t]), c, "not", "set"), "kind": "not_deleted",
+                gone.append({"name": _constraint_name(base, *([] if t == fact else [t]), _field(c), "not", "set"), "kind": "not_deleted",
                              "ref": [[alias[t], c]], "found": [], "type": _type(plan, t, c),
                              "why": f"{t}.{c} marks a row the source has deleted"
                                     + (f"; the {fact} rows of a deleted {t} go with it" if t != fact else "") + "; it is in no total"})
         cl = client(plan, fact)
         if cl:
-            gone.append({"name": _constraint_name(base, cl["column"], "in", cl["organisation"]), "kind": "client", "ref": [["f", cl["column"]]], "found": [],
+            gone.append({"name": _constraint_name(base, _field(cl["column"]), "in", cl["organisation"]), "kind": "client", "ref": [["f", cl["column"]]], "found": [],
                          "organisation": {"table": cl["organisation"], "column": cl["organisation_column"]},
                          "why": f"a SAP client with no company code in {cl['organisation']} is not in this extract's organisation (a test client, "
                                 "say); its rows are left out"})
