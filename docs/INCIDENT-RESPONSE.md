@@ -64,7 +64,7 @@ The switches that exist today, from the narrowest to the widest. All are in the 
 | Rotate the Entra client secret | A leaked secret stops working | Entra → App registrations → Certificates & secrets; update Key Vault or the setting (`docs/OPERATIONS.md` §2) |
 | Unpublish the workload | Fabric hides the workload | Fabric's Publish tab (`docs/WORKLOAD-PUBLISH.md`) |
 | Take the service off the internet | Nothing answers; customers' own Fabric items keep running | `az containerapp ingress disable -n $APP -g $RG` (enable again with `ingress enable`) |
-| Roll back | Run the previous code | Check out the last good commit of `main` and run `bash deploy/krusgraph.sh --update` (`docs/OPERATIONS.md` §0); no version has been tagged yet (§7) |
+| Roll back | Run the previous code | Check out the last good commit of `main` and run `bash deploy/krusgraph.sh --update` (`docs/OPERATIONS.md` §0). The tagged versions are in §7 there; `main` moves on between them |
 
 A customer can always act on its own side as well: remove admin consent or delete the app in Entra; tokens already
 issued expire within 60 to 90 minutes (`docs/TRUST-PACK.md` §8). Say so in the notice when it helps.

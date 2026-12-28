@@ -14,9 +14,10 @@ over the result (section 7). Built: the customer match (KNA1 against Dataverse `
 `Customer`) and the product match (MARA against Dataverse `product` or Business Central `Item`), counted with the
 ambiguous rows apart; the shared ontology as a `create_ontology` dry run once a match is accepted. Unit tests on a
 synthetic SAP + Dataverse pair only; **not run against Fabric**. Not built yet (issue #152): schema shortcuts (G5), the C1 dimensions in the gold,
-the gold in the pipeline (so creating the shared ontology answers `not_yet`), the agent over the combined sources,
+the agent over the combined sources,
 catalog publish, survivorship choices, a matched or unioned Order and Invoice, and the Product decision on the start
-card (it is accepted from the ontology dry run's action).
+card (it is accepted from the ontology dry run's action). The gold in the pipeline and creating the shared ontology are
+built since ON2 (section 8).
 
 **Status (MLC, 2 December 2026).** The same rules for any number of systems in the workload editor, with two review
 rules (M5 name, M6 domain) and the overlap counted both ways: `fabric_backend/cross_match.py`, measured on a four-system

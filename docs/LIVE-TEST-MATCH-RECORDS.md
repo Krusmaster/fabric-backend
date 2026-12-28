@@ -228,7 +228,7 @@ Only after a run in which the steps above were done and recorded, in a round of 
   as SQL text only, and nothing has run against Fabric" becomes what the run shows. The **Availability** line follows
   the switch by itself and needs no edit.
 - **If it stays on**: the counts that name the hosted server's tools in text that is not generated from the server
-  (`deploy/SUBMISSION.md` "49 tools, 38 read-only", `docs/MCP-REGISTRY.md` and `docs/DIRECTORY-SUBMISSION.md` "49
-  tools") become 50 and 39, and "lists 16 of them" becomes 17. The site's own counts and the tool table follow
-  `tool_status` and `tool_listing` and change by themselves; the tests that pin 49 count with the switch off.
+  (`deploy/SUBMISSION.md` "50 tools, 39 read-only", `docs/MCP-REGISTRY.md` and `docs/DIRECTORY-SUBMISSION.md` "50
+  tools") become 51 and 40, and "lists 16 of them" becomes 17. The site's own counts and the tool table follow
+  `tool_status` and `tool_listing` and change by themselves; the tests that pin 50 count with the switch off.
 - Nothing about the run's workspace or tenant ids, and no screenshots with them.
