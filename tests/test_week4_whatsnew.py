@@ -59,7 +59,7 @@ def test_the_fixed_list_is_whole():
 
 def test_the_day_is_the_first_section_and_the_older_ones_follow():
     md = next(x for x in pages.docs_pages() if x["path"] == PATH)["md"]
-    assert re.findall(r"^#### (.+)$", md, flags=re.M) == [DAY, DAY_BEFORE, FIRST_WEEK]
+    assert re.findall(r"^#### (.+)$", md, flags=re.M)[-3:] == [DAY, DAY_BEFORE, FIRST_WEEK]      # APPDL1: newer days stand above it
 
 
 def test_every_change_merged_on_the_day_is_linked_once_in_the_section(sections):

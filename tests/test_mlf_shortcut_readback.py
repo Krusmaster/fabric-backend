@@ -79,7 +79,7 @@ def test_present_with_the_same_target_is_verified_ids_and_path_without_regard_to
     got = _fabric_says(A, {"oneLake": {"workspaceId": WS.upper(), "itemId": SAP.upper(), "path": "/Tables/sap_silver/"}})
     ln = V.shortcut_line(rec, got)
     assert ln["state"] == V.VERIFIED and ln["presence"] == "present" and ln["kind"] == "shortcut" and ln["type"] == "Shortcut"
-    assert ln["said"].startswith(f"{A} (schema shortcut): verified. Present, pointing at workspace {WS}")
+    assert ln["said"].startswith(f"{A} (schema shortcut): matches the dry run. Present, pointing at workspace {WS}")
 
 
 def test_missing_differs_and_names_what_the_dry_run_made():
@@ -156,7 +156,7 @@ def test_with_only_shortcuts_built_the_route_verifies_them(monkeypatch):
     assert out["label"].startswith("A check by rules, not a review by AI") and "review_by_ai" not in out
     assert [(x["item"], x["state"]) for x in out["lines"]] == [(A, "verified"), (B, "differs")]
     assert out["counts"] == {"verified": 1, "differs": 1, "not_checked": 0, "items": 2}
-    assert out["summary"].startswith("2 items: 1 verified, 1 differs") and out["writes"] == "nothing: every call is a read"
+    assert out["summary"].startswith("2 items: 1 matches the dry run, 1 differs") and out["writes"] == "nothing: every call is a read"
     assert out["next_steps"] == [] and out["note"].startswith(W.NOTHING_CHANGED)
     # without shortcuts the answer is as before
     empty = W.run_verify(W.verify_request(_verify_body()))
@@ -172,7 +172,7 @@ def test_the_shortcuts_come_first_beside_what_was_built(fabric, monkeypatch):
             "created": created, "shortcuts": [_record(A, SAP, "sap_silver")]}
     out = W.run_verify(W.verify_request(body))
     assert [x["item"] for x in out["lines"]] == [A, "shop_model"] and out["counts"]["items"] == 2
-    assert out["lines"][0]["state"] == "verified" and out["result_lines"][0].startswith(f"{A} (schema shortcut): verified")
+    assert out["lines"][0]["state"] == "verified" and out["result_lines"][0].startswith(f"{A} (schema shortcut): matches the dry run")
     assert out["next_steps"]                                     # the items' next steps are kept
 
 

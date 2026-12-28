@@ -4,7 +4,7 @@
  *
  * Krusgraph for Fabric uses no AI model, so this is a check by rules and the view says so: the engine reads back what
  * this Krusgraph item built (POST /workload/v1/verify, fabric_backend/verify_build.py), compares each item with its dry run,
- * counts the report's cards again from the rows and says what was never refreshed or run. One line per item: verified,
+ * counts the report's cards again from the rows and says what was never refreshed or run. One line per item: matches the dry run,
  * differs, or not checked with the reason. Under it, the next steps of the data product in the order of what it still
  * lacks, each with one sentence of reason; what is already built is listed as built, not suggested again.
  *
@@ -79,6 +79,12 @@ export const BY_RULES = "A check by rules, not a review by AI.";
 const WHO: Record<string, string> = { builder: "Builder", thinker: "Thinker", onto: "Onto" };
 const STATE_WORD: Record<VerifyState, string> = { verified: "Verified", differs: "Differs", "not checked": "Not checked" };
 
+/** The label beside a line. The engine words the state in the line itself: "matches the dry run", or "verified" with
+ * KRUSGRAPH_PLAIN_STATES=0 (fabric_backend/plain_states.py), so the label follows the line. */
+export function stateWord(l: Pick<VerifyLine, "state" | "said">): string {
+  return l.state === "verified" && l.said.includes("matches the dry run") ? "Matches" : STATE_WORD[l.state] ?? l.state;
+}
+
 /** The states in the order a person should read them: what differs first, then what was not checked, then what holds. */
 export function sortLines(lines: VerifyLine[]): VerifyLine[] {
   const rank: Record<string, number> = { differs: 0, "not checked": 1, verified: 2 };
@@ -132,7 +138,7 @@ export function VerifyResult(props: { answer: VerifyAnswer }) {
       <ul className="krusgraph-verify-lines">
         {sortLines(a.lines).map((l) => (
           <li key={`${l.kind}:${l.item}`} data-state={l.state}>
-            <span className={`kg-state kg-state-${l.state.replace(" ", "-")}`}>{STATE_WORD[l.state] ?? l.state}</span> {l.said}
+            <span className={`kg-state kg-state-${l.state.replace(" ", "-")}`}>{stateWord(l)}</span> {l.said}
             {(l.differences ?? []).length > 1 && (
               <ul>
                 {(l.differences ?? []).map((d, i) => (

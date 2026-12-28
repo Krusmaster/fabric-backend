@@ -163,8 +163,8 @@ When the names are right, say yes. Krusgraph creates, in your workspace and with
 3. a report on that model.
 
 None of the tools deletes an item; an item of the same name is updated in place. Then ask Krusgraph to verify the
-build (`verify_build`). It reads back what was created and compares it with the dry run, item by item: verified,
-differs, or not checked with the reason.
+build (`verify_build`). It reads back what was created and compares it with the dry run, item by item: matches
+the dry run, differs, or not checked with the reason.
 
 > **TODO screenshot 7:** the semantic model's model view with the relationships drawn.
 

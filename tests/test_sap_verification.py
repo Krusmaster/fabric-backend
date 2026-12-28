@@ -81,7 +81,7 @@ def test_the_command_prints_the_report(answer, tmp_path, capsys):
     path = tmp_path / "validation.json"
     path.write_text(json.dumps(answer), encoding="utf-8")
     assert cli.main(["sap-verify", str(path), "--where", "synthetic SQLite rows", "--when", "2026-10-28"]) == 0
-    assert "| verified | VBAK.MANDT+KUNNR → KNA1 |" in capsys.readouterr().out
+    assert "| held on the rows | VBAK.MANDT+KUNNR → KNA1 |" in capsys.readouterr().out
 
 
 def test_synthetic_runs_are_refused(answer):
