@@ -1,0 +1,271 @@
+{
+  "card": "woocommerce",
+  "system": "WooCommerce",
+  "aliases": [
+    "woocommerce",
+    "woo commerce"
+  ],
+  "category": "e-commerce",
+  "written": "2026-12-28, round SYS5",
+  "pack": "woocommerce",
+  "objects": [
+    {
+      "id": "wp_wc_orders",
+      "what": "orders and refunds",
+      "covers": [
+        "order"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "id",
+      "change_columns": [
+        "date_updated_gmt"
+      ],
+      "fact": "orders"
+    },
+    {
+      "id": "wp_wc_order_product_lookup",
+      "what": "products per order, with revenue",
+      "covers": [
+        "order_line"
+      ],
+      "key": [
+        "order_item_id",
+        "order_id"
+      ],
+      "fact": "lookup"
+    },
+    {
+      "id": "wp_wc_order_stats",
+      "what": "one row per order for the shop's reports",
+      "covers": [
+        "order"
+      ],
+      "key": [
+        "order_id"
+      ],
+      "fact": "stats"
+    },
+    {
+      "id": "wp_wc_customer_lookup",
+      "what": "customers, guests too (mostly people)",
+      "covers": [
+        "customer"
+      ],
+      "key": [
+        "customer_id"
+      ],
+      "fact": "customers"
+    },
+    {
+      "id": "wp_wc_product_meta_lookup",
+      "what": "products and variations with their SKU",
+      "covers": [
+        "product"
+      ],
+      "key": [
+        "product_id"
+      ],
+      "number": "sku",
+      "gtin_columns": [
+        "global_unique_id"
+      ],
+      "fact": "products"
+    }
+  ],
+  "links": [
+    {
+      "from": "wp_wc_orders",
+      "to": "wp_wc_customer_lookup",
+      "how": "wp_wc_orders.customer_id is the WordPress user: it equals user_id there, not customer_id",
+      "fact": "customers"
+    },
+    {
+      "from": "wp_wc_order_stats",
+      "to": "wp_wc_customer_lookup",
+      "how": "customer_id is the lookup's own customer_id",
+      "fact": "stats"
+    },
+    {
+      "from": "wp_wc_order_product_lookup",
+      "to": "wp_wc_orders",
+      "how": "order_id is the order's id",
+      "fact": "lookup"
+    },
+    {
+      "from": "wp_wc_order_product_lookup",
+      "to": "wp_wc_product_meta_lookup",
+      "how": "product_id is the product's id",
+      "fact": "lookup"
+    }
+  ],
+  "routes": [
+    {
+      "route": "copy_job",
+      "rule": "I5",
+      "status": "listed",
+      "what": "Copy job from the shop's MySQL or MariaDB database, through a gateway where the server is behind a firewall",
+      "fact": "my_overview"
+    },
+    {
+      "route": "notebook_draft",
+      "rule": "I7",
+      "status": "listed",
+      "what": "WooCommerce's REST API, read by a notebook in your Fabric or by a data-movement tool you have, where the database cannot be reached",
+      "fact": "no_connector"
+    }
+  ],
+  "credentials": [
+    {
+      "what": "a database sign-in that may read the wp_wc_ tables, not the whole WordPress database",
+      "who": "whoever hosts the shop",
+      "where": "in a Fabric connection created by the customer",
+      "fact": "my_overview"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Learn's pages disagree on incremental copy from MySQL: the Copy job connector table lists it, the MySQL connector's own page says full load only",
+      "fact": "copy_connectors"
+    },
+    {
+      "what": "a shop that still keeps its orders as WordPress posts has no rows in wp_wc_orders: ask before anything is landed",
+      "fact": "orders"
+    }
+  ],
+  "traps": [
+    {
+      "what": "customer_id means two things: in wp_wc_orders the WordPress user (0 for a guest), in the lookup and stats tables the shop's own customer number. The series overlap, so a join by name finds rows and gives the wrong person",
+      "fact": "customers"
+    },
+    {
+      "what": "a refund is a row of its own in wp_wc_orders, with type shop_order_refund, a negative total_amount and parent_order_id: the sum is net, the count of rows is not the number of orders",
+      "fact": "orders"
+    },
+    {
+      "what": "pending, failed and cancelled orders keep their total_amount; WooCommerce's own reports leave them out",
+      "fact": "statuses"
+    },
+    {
+      "what": "wp_wc_order_stats repeats the orders: use it or wp_wc_orders, never both in one total",
+      "fact": "stats"
+    },
+    {
+      "what": "the prefix wp_ can be another in your installation: the names here are the default ones",
+      "fact": "prefix"
+    },
+    {
+      "what": "transaction_id is written by the payment extension: which of the provider's ids it holds is counted, not assumed",
+      "fact": "orders"
+    },
+    {
+      "what": "a shop's customers are mostly people: names, e-mail addresses and postal addresses are personal data, and Krusgraph does not match people across systems",
+      "fact": "customers"
+    }
+  ],
+  "questions": [
+    {
+      "ask": "Are orders kept in WooCommerce's own tables or as WordPress posts?",
+      "always": true
+    },
+    {
+      "ask": "Which payment extension takes the money, and what does it write in transaction_id?",
+      "always": true
+    },
+    {
+      "ask": "Is global_unique_id filled in with GTINs?",
+      "when_role": "product"
+    }
+  ],
+  "match": {
+    "table": "wp_wc_customer_lookup",
+    "key": [
+      "customer_id"
+    ],
+    "number": "customer_id",
+    "number_is_row_id": true,
+    "name_column": null,
+    "identifier_columns": [],
+    "domain_columns": [],
+    "require_columns": [
+      "user_id"
+    ],
+    "fact": "customers"
+  },
+  "facts": {
+    "no_connector": {
+      "says": "WooCommerce is not in Fabric's connector overview",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-25"
+    },
+    "my_overview": {
+      "says": "MySQL connector: Copy job with full load only; gateway none, on-premises or virtual network; basic authentication",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-mysql-database-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-03-13"
+    },
+    "copy_connectors": {
+      "says": "the Copy job connector table has PostgreSQL, MySQL and MariaDB as sources, full load and incremental load by a watermark column",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-09"
+    },
+    "orders": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: wp_wc_orders has id, status, currency, type (shop_order, shop_order_refund), tax_amount, total_amount, customer_id, billing_email, date_created_gmt, date_updated_gmt, parent_order_id, payment_method, transaction_id; a refund's total_amount is negative",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "stats": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: wp_wc_order_stats has order_id, parent_id, total_sales, net_total, status, customer_id",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "lookup": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: wp_wc_order_product_lookup has the key order_item_id, order_id and product_id, variation_id, customer_id, product_qty, product_net_revenue, product_gross_revenue",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "customers": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: wp_wc_customer_lookup has customer_id, user_id (unique, empty for a guest), first_name, last_name, email, country; user_id is filled from the order's customer_id",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "products": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: wp_wc_product_meta_lookup has product_id, sku, global_unique_id",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "statuses": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: its reports leave out pending, failed and cancelled orders by default, and auto-draft and trash always",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "prefix": {
+      "says": "WooCommerce 11.4.1 (GPL-3.0), read on 28 December 2026: every table name is written with WordPress's own prefix in front, which the installation sets",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    }
+  }
+}

@@ -361,37 +361,38 @@ item's editor in Fabric show the proposed domains only, not these suggestions.
 
 **Which systems give which product.** From the packs and from the tables the source cards name. A system in the
 middle column has a table for every part the product needs. The table names come from the packs and the source
-cards. The bank, SIE, Peppol, Zendesk and Fortnox packs each have an operator switch of their own. Nothing here
+cards. The bank, SIE, Peppol, Zendesk and Fortnox packs each have an operator switch of their own; Odoo,
+Stripe, WooCommerce and Dolibarr share `KRUSGRAPH_SOURCE_CARDS3`. Nothing here
 connects to a system: the tables have to be in Fabric already.
 
 <!-- systems:start -->
 | Product | Systems with every table it needs | Systems with some of them |
 | --- | --- | --- |
-| Customer | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | – |
-| Supplier | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Peppol BIS Billing 3.0 invoices, Fortnox, Infor M3 | – |
-| Product or material | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain, HubSpot, Visma.net, Infor M3 | – |
+| Customer | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Odoo, Stripe, WooCommerce, Dolibarr, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | – |
+| Supplier | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Peppol BIS Billing 3.0 invoices, Fortnox, Odoo, Dolibarr, Infor M3 | – |
+| Product or material | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Odoo, Stripe, WooCommerce, Dolibarr, Dynamics 365 Finance and Supply Chain, HubSpot, Visma.net, Infor M3 | – |
 | Employee or user | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, ServiceNow | – |
-| Organisation and company | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), SIE type 4 files (bookkeeping) | – |
-| Chart of accounts (G/L accounts) | SAP ERP and S/4HANA tables, SIE type 4 files (bookkeeping), Fortnox | – |
+| Organisation and company | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), SIE type 4 files (bookkeeping), Odoo | – |
+| Chart of accounts (G/L accounts) | SAP ERP and S/4HANA tables, SIE type 4 files (bookkeeping), Fortnox, Odoo | – |
 | Cost centre and profit centre | SAP ERP and S/4HANA tables, SIE type 4 files (bookkeeping) | – |
 | Currency and exchange rate | Dynamics 365 Sales and Customer Service (Dataverse) | – |
-| Sales order (header and line) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | Fortnox (no line) |
+| Sales order (header and line) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Odoo, WooCommerce, Dolibarr, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | Fortnox (no line) |
 | Delivery (outbound shipment) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views | – |
-| Customer invoice (billing) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain | – |
-| Receivables and payables (open and cleared items) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central, Dynamics 365 Finance and Supply Chain | – |
-| Payment | Younium with Salesforce, Bank files (camt.053, camt.054, BgMax), Fortnox | SAP ERP and S/4HANA tables (no header), Dynamics 365 Business Central (no header) |
-| General ledger journal entry | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, SIE type 4 files (bookkeeping), Dynamics 365 Finance and Supply Chain | Fortnox (no line) |
+| Customer invoice (billing) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Odoo, Stripe, Dolibarr, Dynamics 365 Finance and Supply Chain | – |
+| Receivables and payables (open and cleared items) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central, Odoo, Dynamics 365 Finance and Supply Chain | – |
+| Payment | Younium with Salesforce, Bank files (camt.053, camt.054, BgMax), Fortnox, Odoo, Stripe, Dolibarr | SAP ERP and S/4HANA tables (no header), Dynamics 365 Business Central (no header) |
+| General ledger journal entry | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, SIE type 4 files (bookkeeping), Odoo, Dynamics 365 Finance and Supply Chain | Fortnox (no line) |
 | Budget and plan | – | – |
-| Purchase order (header and line) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central | – |
+| Purchase order (header and line) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central, Odoo | – |
 | Goods receipt | – | SAP ERP and S/4HANA tables (no header), Dynamics 365 Business Central (no header) |
-| Supplier invoice | SAP ERP and S/4HANA tables, Peppol BIS Billing 3.0 invoices | Fortnox (no line) |
+| Supplier invoice | SAP ERP and S/4HANA tables, Peppol BIS Billing 3.0 invoices, Odoo | Fortnox (no line), Dolibarr (no line) |
 | Inventory movement and stock | Dynamics 365 Business Central | – |
-| Price and condition | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce | SAP ERP and S/4HANA tables (no master) |
+| Price and condition | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, Stripe | SAP ERP and S/4HANA tables (no master) |
 | Account (CRM) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, Zendesk, HubSpot, ServiceNow | – |
 | Contact | SAP ERP and S/4HANA tables, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, Zendesk, HubSpot | – |
 | Lead | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse) | – |
 | Opportunity (pipeline) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, HubSpot | – |
-| Quote | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central | – |
+| Quote | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Odoo | – |
 | Case or ticket (customer service) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Zendesk, ServiceNow | – |
 | Marketing campaign | Salesforce standard objects | – |
 | Activity (calls, meetings, tasks, e-mails) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse) | – |

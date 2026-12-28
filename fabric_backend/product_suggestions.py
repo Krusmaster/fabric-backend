@@ -284,7 +284,8 @@ class Link:
 
 
 _MASTERS = ("customer", "supplier", "product", "crm_account")
-_ANY_KEY = {"id", "no", "nr", "number", "key", "code", "recid", "sysid", "hsobjectid", "name"}
+_ANY_KEY = {"id", "no", "nr", "number", "key", "code", "recid", "sysid", "hsobjectid", "name", "rowid", "rownumber", "oid",
+            "pk", "guid", "uuid", "uid", "recordid", "entryid", "objectid"}
 _TENANT = {"mandt", "client", "rclnt", "company", "companyid", "cono", "dataareaid", "tenantid"}      # not a key's own part
 
 
@@ -569,7 +570,7 @@ def together(plan, good: dict[str, list[dict]], rows, known: list[Link], execute
     # what is still open: invoices less the payments booked on them, when no table of open items is there
     if not good.get("open_item"):
         for r in known:
-            if r.source in of("payment") and r.target in of("invoice") and r.source != r.target:
+            if r.source in of("payment") + of("payment", "bridge") and r.target in of("invoice") and r.source != r.target:
                 how, said = _count(rows, r)
                 if how in ("failed", "empty"):
                     none.append(f"Open receivables from invoices and payments: {said}.")

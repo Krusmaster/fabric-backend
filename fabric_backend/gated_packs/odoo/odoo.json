@@ -1,0 +1,958 @@
+{
+  "pack": "odoo",
+  "module": "odoo",
+  "format_version": 1,
+  "title": "Odoo: contacts, products, sales, purchases, journal entries (invoices, credit notes, bills) and payment transactions",
+  "rule": "Odoo pack",
+  "status": "documented",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Table, field and reference names were read in the models of Odoo 19.0 Community; a table is the model's name with underscores (account.move is ACCOUNT_MOVE). Fields a customer or another module adds (x_ fields, a localisation) and the Enterprise modules were not read. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "variants": {
+    "community19": "Odoo 19.0 Community, the tables of its PostgreSQL database"
+  },
+  "sources": {
+    "odoo_source": {
+      "title": "Odoo 19.0 source, as packaged by Ubuntu (19.0.0+dfsg-2)",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "publisher": "Odoo S.A. (LGPL-3), packaged by Debian and Ubuntu",
+      "fetched": true,
+      "note": "Read 2026-12-28. Facts only (model, field and reference names, selection values, what a computed amount's sign is); no text or code is copied."
+    }
+  },
+  "tables": [
+    {
+      "name": "RES_COMPANY",
+      "level": "organization",
+      "area": "organisation",
+      "en": "Companies in the database",
+      "sv": "Bolag i databasen",
+      "key": [
+        "ID"
+      ],
+      "note": "One database holds several companies; almost every document carries COMPANY_ID. CURRENCY_ID is the currency of every amount the documents keep in company currency.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "RES_CURRENCY",
+      "level": "master",
+      "area": "organisation",
+      "en": "Currencies",
+      "sv": "Valutor",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NAME"
+      ],
+      "note": "NAME is the ISO code. DECIMAL_PLACES and ROUNDING say how many decimals the currency has here.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "RES_PARTNER",
+      "level": "master",
+      "area": "contacts",
+      "en": "Contacts: customers, suppliers, companies and people in one table",
+      "sv": "Kontakter: kunder, leverantörer, företag och personer i en tabell",
+      "key": [
+        "ID"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "personal": [
+        {
+          "column": "NAME",
+          "rule": "P1"
+        },
+        {
+          "column": "COMPLETE_NAME",
+          "rule": "P1"
+        },
+        {
+          "column": "EMAIL",
+          "rule": "P2"
+        },
+        {
+          "column": "PHONE",
+          "rule": "P3"
+        },
+        {
+          "column": "STREET",
+          "rule": "P5"
+        }
+      ],
+      "note": "CUSTOMER_RANK and SUPPLIER_RANK above 0 say that the contact has been used as a customer or a supplier; one row can be both. COMMERCIAL_PARTNER_ID is the company a contact person or an address belongs to: group by it. VAT can hold '/' for not subject to tax.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "PRODUCT_TEMPLATE",
+      "level": "master",
+      "area": "products",
+      "en": "Products (the template)",
+      "sv": "Produkter (mallen)",
+      "key": [
+        "ID"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "note": "The order and invoice lines point at the variant, not here. NAME is translated text kept as JSON. DEFAULT_CODE is empty when the product has several variants.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "PRODUCT_PRODUCT",
+      "level": "master",
+      "area": "products",
+      "en": "Product variants: what is sold, with the internal reference and the barcode",
+      "sv": "Produktvarianter: det som säljs, med artikelnummer och streckkod",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "DEFAULT_CODE"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "note": "DEFAULT_CODE is the internal reference; nothing in the table makes it unique.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "SALE_ORDER",
+      "common_name": true,
+      "level": "header",
+      "area": "sales",
+      "en": "Quotations and sales orders",
+      "sv": "Offerter och säljorder",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NAME"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT_UNTAXED",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "AMOUNT_TAX",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "AMOUNT_TOTAL",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY_ID"
+      ],
+      "note": "STATE tells a quotation (draft, sent) from an order (sale) and a cancelled one (cancel); all are rows here.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "SALE_ORDER_LINE",
+      "common_name": true,
+      "level": "item",
+      "area": "sales",
+      "en": "Sales order lines",
+      "sv": "Säljorderrader",
+      "key": [
+        "ID"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "amounts": [
+        {
+          "column": "PRICE_SUBTOTAL",
+          "level": "item",
+          "currency": "CURRENCY_ID (the document's currency)"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY_ID"
+      ],
+      "note": "A row with DISPLAY_TYPE set is a heading or a note without a product.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "PURCHASE_ORDER",
+      "common_name": true,
+      "level": "header",
+      "area": "purchase",
+      "en": "Requests for quotation and purchase orders",
+      "sv": "Inköpsorder",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NAME"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "PURCHASE_ORDER_LINE",
+      "common_name": true,
+      "level": "item",
+      "area": "purchase",
+      "en": "Purchase order lines",
+      "sv": "Inköpsorderrader",
+      "key": [
+        "ID"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "ACCOUNT_JOURNAL",
+      "level": "master",
+      "area": "accounting",
+      "en": "Journals",
+      "sv": "Journaler",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "CODE"
+      ],
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "ACCOUNT_ACCOUNT",
+      "level": "master",
+      "area": "accounting",
+      "en": "Accounts",
+      "sv": "Konton",
+      "key": [
+        "ID"
+      ],
+      "note": "The account number is kept per company as JSON (CODE_STORE); ACCOUNT_TYPE (income, asset_receivable, ...) is a plain column.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "ACCOUNT_MOVE",
+      "level": "header",
+      "area": "accounting",
+      "en": "Journal entries: customer invoices, credit notes, supplier bills, receipts and plain entries in one table",
+      "sv": "Verifikationer: kundfakturor, kreditfakturor, leverantörsfakturor, kvitton och övriga verifikationer i en tabell",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NAME"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT_UNTAXED",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "AMOUNT_TAX",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "AMOUNT_TOTAL",
+          "level": "header",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "AMOUNT_UNTAXED_SIGNED",
+          "level": "header",
+          "currency": "the company's currency (RES_COMPANY.CURRENCY_ID)"
+        },
+        {
+          "column": "AMOUNT_TOTAL_SIGNED",
+          "level": "header",
+          "currency": "the company's currency (RES_COMPANY.CURRENCY_ID)"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY_ID"
+      ],
+      "note": "MOVE_TYPE says which: out_invoice, out_refund, out_receipt, in_invoice, in_refund, in_receipt, entry. STATE is draft, posted or cancel. NAME is unique per journal among posted moves, not in the table: two companies can hold the same invoice number. INVOICE_ORIGIN is text with the order's name; several orders are joined with a comma.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "ACCOUNT_MOVE_LINE",
+      "level": "item",
+      "area": "accounting",
+      "en": "Journal items: product, tax, receivable and payable lines of every move",
+      "sv": "Konteringsrader: produkt-, moms- och reskontrarader för varje verifikation",
+      "key": [
+        "ID"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "amounts": [
+        {
+          "column": "PRICE_SUBTOTAL",
+          "level": "item",
+          "currency": "CURRENCY_ID (the document's currency)"
+        },
+        {
+          "column": "DEBIT",
+          "level": "item",
+          "currency": "the company's currency (RES_COMPANY.CURRENCY_ID)"
+        },
+        {
+          "column": "CREDIT",
+          "level": "item",
+          "currency": "the company's currency (RES_COMPANY.CURRENCY_ID)"
+        },
+        {
+          "column": "BALANCE",
+          "level": "item",
+          "currency": "the company's currency (RES_COMPANY.CURRENCY_ID)"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY_ID"
+      ],
+      "note": "DISPLAY_TYPE product is an invoice line; tax, payment_term, rounding and the rest are the entry's other sides. BALANCE is DEBIT minus CREDIT in the company's currency and is zero per move. PARENT_STATE is the move's state.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "ACCOUNT_PAYMENT",
+      "level": "header",
+      "area": "cash",
+      "en": "Payments registered in Odoo",
+      "sv": "Registrerade betalningar",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NAME"
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "note": "AMOUNT is never negative; PAYMENT_TYPE says inbound or outbound.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "PAYMENT_TRANSACTION",
+      "level": "header",
+      "area": "cash",
+      "en": "Online payment transactions, per payment provider",
+      "sv": "Nätbetalningar per betaltjänst",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "REFERENCE"
+      ],
+      "unique_keys": [
+        [
+          "REFERENCE"
+        ]
+      ],
+      "delta": [
+        "WRITE_DATE"
+      ],
+      "note": "PROVIDER_REFERENCE is the provider's own id: a Stripe payment intent or refund, an Adyen PSP reference.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "name": "SALE_ORDER_LINE_INVOICE_REL",
+      "level": "document_flow",
+      "area": "sales",
+      "en": "Which invoice line came from which order line",
+      "sv": "Vilken fakturarad som kom från vilken orderrad",
+      "key": [
+        "ORDER_LINE_ID",
+        "INVOICE_LINE_ID"
+      ],
+      "note": "Many to many: an order line invoiced twice is two rows. Joining order lines to invoice lines through it repeats amounts.",
+      "sources": [
+        "odoo_source"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "RES_COMPANY",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "own_contact",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "RES_COMPANY",
+      "source_cols": [
+        "CURRENCY_ID"
+      ],
+      "target": "RES_CURRENCY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "currency",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "RES_COMPANY",
+      "source_cols": [
+        "PARENT_ID"
+      ],
+      "target": "RES_COMPANY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "parent_company",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "RES_PARTNER",
+      "source_cols": [
+        "PARENT_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "parent",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "RES_PARTNER",
+      "source_cols": [
+        "COMMERCIAL_PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "commercial_partner",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PRODUCT_PRODUCT",
+      "source_cols": [
+        "PRODUCT_TMPL_ID"
+      ],
+      "target": "PRODUCT_TEMPLATE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "template",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER",
+      "source_cols": [
+        "COMPANY_ID"
+      ],
+      "target": "RES_COMPANY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "company",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER",
+      "source_cols": [
+        "CURRENCY_ID"
+      ],
+      "target": "RES_CURRENCY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "currency",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER_LINE",
+      "source_cols": [
+        "ORDER_ID"
+      ],
+      "target": "SALE_ORDER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER_LINE",
+      "source_cols": [
+        "PRODUCT_ID"
+      ],
+      "target": "PRODUCT_PRODUCT",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PURCHASE_ORDER",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "supplier",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PURCHASE_ORDER",
+      "source_cols": [
+        "COMPANY_ID"
+      ],
+      "target": "RES_COMPANY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "company",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PURCHASE_ORDER_LINE",
+      "source_cols": [
+        "ORDER_ID"
+      ],
+      "target": "PURCHASE_ORDER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PURCHASE_ORDER_LINE",
+      "source_cols": [
+        "PRODUCT_ID"
+      ],
+      "target": "PRODUCT_PRODUCT",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_JOURNAL",
+      "source_cols": [
+        "COMPANY_ID"
+      ],
+      "target": "RES_COMPANY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "company",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "partner",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE",
+      "source_cols": [
+        "COMPANY_ID"
+      ],
+      "target": "RES_COMPANY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "company",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE",
+      "source_cols": [
+        "JOURNAL_ID"
+      ],
+      "target": "ACCOUNT_JOURNAL",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "journal",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE",
+      "source_cols": [
+        "CURRENCY_ID"
+      ],
+      "target": "RES_CURRENCY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "currency",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE",
+      "source_cols": [
+        "REVERSED_ENTRY_ID"
+      ],
+      "target": "ACCOUNT_MOVE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "reversed_entry",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE_LINE",
+      "source_cols": [
+        "MOVE_ID"
+      ],
+      "target": "ACCOUNT_MOVE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "move",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE_LINE",
+      "source_cols": [
+        "ACCOUNT_ID"
+      ],
+      "target": "ACCOUNT_ACCOUNT",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "account",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE_LINE",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "partner",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_MOVE_LINE",
+      "source_cols": [
+        "PRODUCT_ID"
+      ],
+      "target": "PRODUCT_PRODUCT",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_PAYMENT",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "partner",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_PAYMENT",
+      "source_cols": [
+        "MOVE_ID"
+      ],
+      "target": "ACCOUNT_MOVE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "move",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "ACCOUNT_PAYMENT",
+      "source_cols": [
+        "PAYMENT_TRANSACTION_ID"
+      ],
+      "target": "PAYMENT_TRANSACTION",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "transaction",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PAYMENT_TRANSACTION",
+      "source_cols": [
+        "PARTNER_ID"
+      ],
+      "target": "RES_PARTNER",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "PAYMENT_TRANSACTION",
+      "source_cols": [
+        "CURRENCY_ID"
+      ],
+      "target": "RES_CURRENCY",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "currency",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER_LINE_INVOICE_REL",
+      "source_cols": [
+        "ORDER_LINE_ID"
+      ],
+      "target": "SALE_ORDER_LINE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order_line",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "source": "SALE_ORDER_LINE_INVOICE_REL",
+      "source_cols": [
+        "INVOICE_LINE_ID"
+      ],
+      "target": "ACCOUNT_MOVE_LINE",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice_line",
+      "sources": [
+        "odoo_source"
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "odoo_move_types",
+      "title": "One table for invoices, credit notes, bills and entries",
+      "text": "ACCOUNT_MOVE holds customer invoices, supplier bills, credit notes of both, receipts and plain journal entries, drafts and cancelled ones too. A sum over it without MOVE_TYPE and STATE adds sales to purchases and drafts to posted invoices.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_credit_note_sign",
+      "title": "A credit note is stored positive",
+      "text": "AMOUNT_UNTAXED, AMOUNT_TAX and AMOUNT_TOTAL of a credit note are positive, so a sum counts it as revenue. AMOUNT_UNTAXED_SIGNED and AMOUNT_TOTAL_SIGNED are negative for a customer credit note, in the company's currency; for a plain entry AMOUNT_TOTAL_SIGNED has no sign.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_lines_balance",
+      "title": "The lines hold both sides of the entry",
+      "text": "ACCOUNT_MOVE_LINE has the tax and the receivable lines beside the products, so DEBIT adds an invoice up several times over, BALANCE is zero per move, and AMOUNT_TOTAL of the header joined to the lines repeats once per line. Revenue per product is PRICE_SUBTOTAL of the rows with DISPLAY_TYPE product, with the move's sign.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_companies",
+      "title": "Several companies in one database",
+      "text": "Amounts ending in _SIGNED, DEBIT, CREDIT and BALANCE are in each company's own currency. Two companies with different currencies are never added, and the same invoice number can occur in both.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_partner_both",
+      "title": "Customer and supplier in one table",
+      "text": "RES_PARTNER also holds suppliers, contact persons, delivery addresses and the companies themselves. A count of rows is not a count of customers: use CUSTOMER_RANK above 0 and COMMERCIAL_PARTNER_ID.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_variant_template",
+      "title": "The lines point at the variant",
+      "text": "PRODUCT_ID on order and invoice lines is PRODUCT_PRODUCT.ID, never PRODUCT_TEMPLATE.ID. The two number series overlap, so a join to the template finds rows and gives the wrong product.",
+      "sources": [
+        "odoo_source"
+      ]
+    },
+    {
+      "id": "odoo_json_columns",
+      "title": "Some names are JSON",
+      "text": "Translated names (product, account, journal) and values kept per company (the account number) are jsonb columns. Follow the PostgreSQL page's note on jsonb before choosing the way in, and pick the language in silver.",
+      "sources": [
+        "odoo_source"
+      ]
+    }
+  ]
+}

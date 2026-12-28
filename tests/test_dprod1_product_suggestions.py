@@ -19,7 +19,8 @@ from fabric_backend.infer import plan
 from fabric_backend.schema import Schema
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK_SWITCHES = ("KRUSGRAPH_BANK_FILES", "KRUSGRAPH_FORTNOX_PAYMENTS", "KRUSGRAPH_PEPPOL", "KRUSGRAPH_SERVICE_DESKS", "KRUSGRAPH_SIE4")
+PACK_SWITCHES = ("KRUSGRAPH_BANK_FILES", "KRUSGRAPH_FORTNOX_PAYMENTS", "KRUSGRAPH_PEPPOL", "KRUSGRAPH_SERVICE_DESKS", "KRUSGRAPH_SIE4",
+                 "KRUSGRAPH_SOURCE_CARDS3")
 MORE = (dpc.HERE / "catalog_more.yaml", dpc.HERE / "mapping_more.yaml")
 BUILD, GAP = PS.BUILD, PS.GAP
 
@@ -219,6 +220,13 @@ PACK_KEY = {
     "peppol_bis3": {"customer": BUILD, "supplier": BUILD, "product": BUILD, "invoice": BUILD, "supplier_invoice": BUILD},
     "zendesk": {"case": BUILD, "crm_account": BUILD, "contact": BUILD},
     "fortnox": {"customer": BUILD, "supplier": BUILD, "payment": BUILD, "invoice": GAP, "supplier_invoice": GAP},
+    # one table of moves and one of its lines are invoices, bills, entries and open items; the demo's payments name no invoice
+    "odoo": {**{k: BUILD for k in ("customer", "supplier", "product", "organisation", "chart_of_accounts", "sales_order", "quote", "invoice",
+                                   "supplier_invoice", "gl_journal_entry", "open_item")}, "payment": GAP},
+    # charges, refunds, payouts and the balance are no payments of their own, and an intent names no invoice
+    "stripe": {"customer": BUILD, "invoice": BUILD, "payment": GAP},
+    "woocommerce": {"customer": BUILD, "product": BUILD, "sales_order": BUILD},
+    "dolibarr": {k: BUILD for k in ("customer", "supplier", "product", "sales_order", "invoice", "payment")},
 }
 
 
@@ -226,6 +234,14 @@ PACK_KEY = {
 def test_each_switched_pack_gives_its_products(packs, pack):
     a = suggested(getattr(gated_pack_demos, f"{pack}_sqlite")())[2]
     assert {k: s["state"] for k, s in by_id(a).items()} == PACK_KEY[pack]
+
+
+def test_one_name_for_every_tables_own_number_links_nothing(packs):
+    """Dolibarr calls every table's own number rowid. Equal numbers meet by accident; the payments reach their invoices
+    through the table that says how much went where."""
+    a = suggested(gated_pack_demos.dolibarr_sqlite())[2]
+    assert [s["to_confirm"] for s in a["products"]] == [[]] * 6 and "rowid" not in json.dumps([s["watch"] for s in a["products"]])
+    assert [x["link"] for x in a["together"]] == ["llx_paiement_facture.fk_facture to llx_facture: each of 10 rows finds its row"]
 
 
 def test_every_pack_table_has_a_place(packs):

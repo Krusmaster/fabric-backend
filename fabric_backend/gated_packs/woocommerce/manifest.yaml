@@ -1,0 +1,50 @@
+# Knowledge pack manifest (woocommerce). Format: docs/PACKS.md; schema: packs/manifest.schema.json.
+# sources, entities, candidate_relationships and traps are derived from the module files in this directory;
+# regenerate them with: python -m fabric_backend.pack_manifest woocommerce --write
+# Hand-kept: id, version, title, source_systems, scope, sharing, fixtures, review_status, reviewed_by, reviewed_at, and check per trap.
+id: woocommerce
+version: "0.1.0"
+title: "WooCommerce: orders, refunds, customers and products"
+source_systems: ["WooCommerce 11.4"]
+scope: ["order-to-cash"]
+sharing: public-synthetic
+rule: "WooCommerce pack"
+variants:
+  orders_tables: "Orders in WooCommerce's own tables (wc_orders)"
+modules:
+  - {"module": "woocommerce", "title": "WooCommerce: orders, refunds, order lines, the analytics tables, customers and products", "status": "documented", "file": "packs/woocommerce/woocommerce.json"}
+sources:
+  - {"id": "woo_source", "title": "WooCommerce 11.4.1", "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/", "publisher": "Automattic (GPL-3.0), mirrored by SourceForge", "accessed": null, "verified": true, "note": "Read 2026-12-28. Facts only (table and column names, keys, what a column refers to, statuses its reports leave out); no text or code is copied."}
+entities:
+  - {"name": "WP_WC_CUSTOMER_LOOKUP", "module": "woocommerce", "level": "master", "title": "Customers, guests too", "key": ["CUSTOMER_ID"], "unique_keys": [["USER_ID"]], "area": "customers", "aliases": ["WC_CUSTOMER_LOOKUP"], "note": "CUSTOMER_ID is this table's own number; USER_ID is the WordPress user, empty for a guest.", "sources": ["woo_source"]}
+  - {"name": "WP_WC_ORDERS", "module": "woocommerce", "level": "header", "title": "Orders and refunds", "key": ["ID"], "amounts": [{"column": "TOTAL_AMOUNT", "level": "header", "currency": "CURRENCY"}, {"column": "TAX_AMOUNT", "level": "header", "currency": "CURRENCY"}], "area": "sales", "aliases": ["WC_ORDERS"], "note": "TYPE is shop_order or shop_order_refund; a refund is a row of its own with a negative TOTAL_AMOUNT and PARENT_ORDER_ID. CUSTOMER_ID is the WordPress user, 0 for a guest.", "sources": ["woo_source"]}
+  - {"name": "WP_WC_ORDER_PRODUCT_LOOKUP", "module": "woocommerce", "level": "item", "title": "Products per order, with net and gross revenue", "key": ["ORDER_ITEM_ID", "ORDER_ID"], "amounts": [{"column": "PRODUCT_NET_REVENUE", "level": "item", "currency": "the shop's"}, {"column": "PRODUCT_GROSS_REVENUE", "level": "item", "currency": "the shop's"}], "area": "analytics", "aliases": ["WC_ORDER_PRODUCT_LOOKUP"], "sources": ["woo_source"]}
+  - {"name": "WP_WC_ORDER_STATS", "module": "woocommerce", "level": "header", "title": "One row per order or refund, made for WooCommerce's reports", "key": ["ORDER_ID"], "amounts": [{"column": "TOTAL_SALES", "level": "header", "currency": "the shop's"}, {"column": "NET_TOTAL", "level": "header", "currency": "the shop's"}, {"column": "TAX_TOTAL", "level": "header", "currency": "the shop's"}, {"column": "SHIPPING_TOTAL", "level": "header", "currency": "the shop's"}], "area": "analytics", "aliases": ["WC_ORDER_STATS"], "note": "The same sales as WP_WC_ORDERS, once more: use one of the two. CUSTOMER_ID here is WP_WC_CUSTOMER_LOOKUP's own number.", "sources": ["woo_source"]}
+  - {"name": "WP_WC_PRODUCT_META_LOOKUP", "module": "woocommerce", "level": "master", "title": "Products and variations with their SKU", "key": ["PRODUCT_ID"], "area": "products", "aliases": ["WC_PRODUCT_META_LOOKUP"], "note": "GLOBAL_UNIQUE_ID is where a GTIN, UPC, EAN or ISBN is kept.", "sources": ["woo_source"]}
+  - {"name": "WP_WOOCOMMERCE_ORDER_ITEMS", "module": "woocommerce", "level": "item", "title": "Order items: products, shipping, fees, taxes and coupons", "key": ["ORDER_ITEM_ID"], "area": "sales", "aliases": ["WOOCOMMERCE_ORDER_ITEMS"], "note": "ORDER_ITEM_TYPE says which kind. The amounts are in the item meta table, not here.", "sources": ["woo_source"]}
+candidate_relationships:
+  - {"from": "WP_WC_ORDERS.CUSTOMER_ID", "to": "WP_WC_CUSTOMER_LOOKUP.USER_ID", "cardinality": "many-to-one", "kind": "unique", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "customer", "condition": "The WordPress user, never the customer number: 0 is a guest and finds no row.", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDERS.PARENT_ORDER_ID", "to": "WP_WC_ORDERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "refunded_order", "condition": "Set on a refund; 0 on an order.", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["woo_source"]}
+  - {"from": "WP_WOOCOMMERCE_ORDER_ITEMS.ORDER_ID", "to": "WP_WC_ORDERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "order", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_STATS.ORDER_ID", "to": "WP_WC_ORDERS.ID", "cardinality": "one-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "order", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_STATS.CUSTOMER_ID", "to": "WP_WC_CUSTOMER_LOOKUP.CUSTOMER_ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_PRODUCT_LOOKUP.ORDER_ID", "to": "WP_WC_ORDERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "order", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_PRODUCT_LOOKUP.CUSTOMER_ID", "to": "WP_WC_CUSTOMER_LOOKUP.CUSTOMER_ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_PRODUCT_LOOKUP.PRODUCT_ID", "to": "WP_WC_PRODUCT_META_LOOKUP.PRODUCT_ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "product", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+  - {"from": "WP_WC_ORDER_PRODUCT_LOOKUP.ORDER_ITEM_ID", "to": "WP_WOOCOMMERCE_ORDER_ITEMS.ORDER_ITEM_ID", "cardinality": "many-to-one", "kind": "key", "module": "woocommerce", "rule": "WooCommerce pack", "applied": true, "role": "order_item", "validation": ["referential_integrity", "cardinality"], "sources": ["woo_source"]}
+traps:
+  - {"name": "woo_customer_id", "title": "CUSTOMER_ID means two things", "description": "In WP_WC_ORDERS it is the WordPress user; in WP_WC_ORDER_STATS, WP_WC_ORDER_PRODUCT_LOOKUP and WP_WC_CUSTOMER_LOOKUP it is the analytics customer. The two number series overlap, so joining them by name finds rows and gives other people's orders.", "module": "woocommerce", "sources": ["woo_source"], "check": "manual"}
+  - {"name": "woo_refund_row", "title": "A refund is a row of its own", "description": "A refund has its own ID and a negative total, dated when it was made. The sum over all rows is net of refunds; a count of rows is not a count of orders.", "module": "woocommerce", "sources": ["woo_source"], "check": "manual"}
+  - {"name": "woo_status", "title": "Unpaid and cancelled orders keep their total", "description": "WooCommerce's own reports leave out pending, failed and cancelled orders by default, and drafts and trash always. A plain sum of TOTAL_AMOUNT does not.", "module": "woocommerce", "sources": ["woo_source"], "check": "manual"}
+  - {"name": "woo_twice", "title": "The analytics tables repeat the orders", "description": "WP_WC_ORDER_STATS and WP_WC_ORDERS are the same sales. Adding them doubles the revenue.", "module": "woocommerce", "sources": ["woo_source"], "check": "manual"}
+  - {"name": "woo_transaction_id", "title": "TRANSACTION_ID is the payment provider's", "description": "The payment extension writes it. Which of the provider's ids it holds depends on the extension: count it against the provider's rows before it is used.", "module": "woocommerce", "sources": ["woo_source"], "check": "manual"}
+fixtures:
+  module: "fabric_backend.gated_pack_demos"
+  tables: woocommerce_tables
+  sqlite: woocommerce_sqlite
+  expected: WOOCOMMERCE_EXPECTED
+  facit: "tests/fixtures/swall3/facit.json"
+  facit_set: woocommerce
+review_status: proposed
+reviewed_by: ""
+reviewed_at: ""

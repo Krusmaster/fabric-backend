@@ -2849,11 +2849,11 @@ systems whose tables hold what they need:
 
 | Data product | It answers | Systems whose tables give it |
 | --- | --- | --- |
-| Sales order | What is the order intake per customer and month? | SAP, Salesforce, Dynamics 365, Infor M3, Oracle E-Business Suite |
-| Customer invoice | What is the revenue per customer and month? | SAP, Dynamics 365, Fortnox, Peppol invoices |
-| Open receivables | Which invoices are not fully paid, and how much is left? | SAP, Dynamics 365; or worked out from invoices and payments |
-| Payment and bank transaction | Which payments are not matched to an invoice? | Bank files, with the invoices from another system |
-| Ledger and account balance | What was the balance per account at the end of the period? | SAP, SIE files |
+| Sales order | What is the order intake per customer and month? | SAP, Salesforce, Dynamics 365, Infor M3, Oracle E-Business Suite, Odoo, WooCommerce, Dolibarr |
+| Customer invoice | What is the revenue per customer and month? | SAP, Dynamics 365, Fortnox, Peppol invoices, Odoo, Stripe, Dolibarr |
+| Open receivables | Which invoices are not fully paid, and how much is left? | SAP, Dynamics 365, Odoo; or worked out from invoices and payments |
+| Payment and bank transaction | Which payments are not matched to an invoice? | Fortnox, Dolibarr; bank files and Stripe, with the invoices from another system |
+| Ledger and account balance | What was the balance per account at the end of the period? | Ledger: SAP, Dynamics 365, Odoo; both: SIE files |
 | Case | Which customers open the most cases? | Salesforce, Dynamics 365, Zendesk, ServiceNow |
 
 The tables have to be in Fabric already: {{PRODUCT}} reads them there and connects to none of these systems. The

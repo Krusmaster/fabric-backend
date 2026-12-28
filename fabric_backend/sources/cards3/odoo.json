@@ -1,0 +1,367 @@
+{
+  "card": "odoo",
+  "system": "Odoo",
+  "aliases": [
+    "odoo",
+    "openerp"
+  ],
+  "category": "ERP",
+  "written": "2026-12-28, round SYS5",
+  "pack": "odoo",
+  "objects": [
+    {
+      "id": "res_partner",
+      "what": "contacts: customers, suppliers, companies and people in one table",
+      "covers": [
+        "customer"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "ref",
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "partner"
+    },
+    {
+      "id": "product_product",
+      "what": "product variants: what the order and invoice lines point at",
+      "covers": [
+        "product"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "default_code",
+      "change_columns": [
+        "write_date"
+      ],
+      "require_columns": [
+        "product_tmpl_id"
+      ],
+      "gtin_columns": [
+        "barcode"
+      ],
+      "fact": "product"
+    },
+    {
+      "id": "product_template",
+      "what": "products, with the name",
+      "covers": [
+        "product"
+      ],
+      "key": [
+        "id"
+      ],
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "product"
+    },
+    {
+      "id": "sale_order",
+      "what": "quotations and sales orders",
+      "covers": [
+        "order"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "name",
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "order"
+    },
+    {
+      "id": "sale_order_line",
+      "what": "sales order lines",
+      "covers": [
+        "order_line"
+      ],
+      "key": [
+        "id"
+      ],
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "order"
+    },
+    {
+      "id": "account_move",
+      "what": "customer invoices, credit notes, supplier bills and journal entries in one table",
+      "covers": [
+        "invoice"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "name",
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "move"
+    },
+    {
+      "id": "account_move_line",
+      "what": "invoice lines, tax lines and receivable lines",
+      "covers": [
+        "invoice_line",
+        "ledger"
+      ],
+      "key": [
+        "id"
+      ],
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "line"
+    },
+    {
+      "id": "payment_transaction",
+      "what": "online payments with the provider's reference",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "reference",
+      "change_columns": [
+        "write_date"
+      ],
+      "fact": "transaction"
+    }
+  ],
+  "links": [
+    {
+      "from": "sale_order",
+      "to": "res_partner",
+      "how": "sale_order.partner_id is the customer's id",
+      "fact": "order"
+    },
+    {
+      "from": "sale_order_line",
+      "to": "sale_order",
+      "how": "sale_order_line.order_id is the order's id",
+      "fact": "order"
+    },
+    {
+      "from": "sale_order_line",
+      "to": "product_product",
+      "how": "product_id is the variant's id, not the template's",
+      "fact": "order"
+    },
+    {
+      "from": "product_product",
+      "to": "product_template",
+      "how": "product_tmpl_id is the template's id",
+      "fact": "product"
+    },
+    {
+      "from": "account_move",
+      "to": "res_partner",
+      "how": "account_move.partner_id is the customer or supplier",
+      "fact": "move"
+    },
+    {
+      "from": "account_move_line",
+      "to": "account_move",
+      "how": "move_id is the entry's id",
+      "fact": "line"
+    },
+    {
+      "from": "payment_transaction",
+      "to": "res_partner",
+      "how": "partner_id is the customer",
+      "fact": "transaction"
+    }
+  ],
+  "routes": [
+    {
+      "route": "copy_job",
+      "rule": "I5",
+      "status": "listed",
+      "what": "Copy job from Odoo's PostgreSQL database, full load or incremental on write_date, through a gateway where the server is behind a firewall",
+      "fact": "pg_overview"
+    },
+    {
+      "route": "notebook_draft",
+      "rule": "I7",
+      "status": "listed",
+      "what": "Odoo's external API, read by a notebook in your Fabric or by a data-movement tool you have, where the database cannot be reached",
+      "fact": "no_connector"
+    }
+  ],
+  "credentials": [
+    {
+      "what": "a PostgreSQL role that may read the tables",
+      "who": "whoever runs the Odoo server",
+      "where": "in a Fabric connection created by the customer",
+      "fact": "pg_overview"
+    }
+  ],
+  "limits": [
+    {
+      "what": "mirroring from Azure Database for PostgreSQL leaves out jsonb columns, and Odoo keeps product, account and journal names and the account number in jsonb: Copy job is named first",
+      "fact": "pg_types"
+    },
+    {
+      "what": "a deleted row leaves no trace for an incremental copy on write_date: plan a full load now and then",
+      "fact": "partner"
+    }
+  ],
+  "traps": [
+    {
+      "what": "account_move holds supplier bills, plain journal entries, drafts and cancelled invoices beside the customer invoices: filter move_type and state before anything is summed",
+      "fact": "move"
+    },
+    {
+      "what": "amount_untaxed, amount_tax and amount_total of a credit note are positive, so a plain sum counts it as revenue; the columns ending in _signed are negative for it, in the company's currency",
+      "fact": "move"
+    },
+    {
+      "what": "account_move_line has the tax and receivable lines too: balance is zero per entry, and the invoice's total joined to its lines repeats per line",
+      "fact": "line"
+    },
+    {
+      "what": "several companies share the tables, each with its own currency and its own invoice numbers: keep company_id in every total",
+      "fact": "company"
+    },
+    {
+      "what": "res_partner is customers, suppliers, contact persons and addresses: customer_rank and supplier_rank say which, commercial_partner_id the company behind",
+      "fact": "partner"
+    },
+    {
+      "what": "the lines point at product_product, and its ids overlap with product_template's: joining to the template gives the wrong product",
+      "fact": "product"
+    },
+    {
+      "what": "payment_transaction.provider_reference is the provider's own id (a Stripe payment intent, an Adyen PSP reference): it links the payment, and through the invoice the sale, to the provider's rows",
+      "fact": "transaction"
+    }
+  ],
+  "questions": [
+    {
+      "ask": "Who runs the Odoo database: you, a hosting company or Odoo itself? Without database access the API is the way in.",
+      "always": true
+    },
+    {
+      "ask": "How many companies are in the database, and do they share currency and customers?",
+      "always": true
+    },
+    {
+      "ask": "Which modules and own fields (x_ names) are installed? Only the Community modules were read.",
+      "always": true
+    },
+    {
+      "ask": "Is ref on the contact your customer number? Odoo does not require it.",
+      "when_role": "customer"
+    }
+  ],
+  "match": {
+    "table": "res_partner",
+    "key": [
+      "id"
+    ],
+    "number": "ref",
+    "name_column": "name",
+    "identifier_columns": [
+      "vat",
+      "company_registry"
+    ],
+    "domain_columns": [
+      "website",
+      "email"
+    ],
+    "require_columns": [
+      "commercial_partner_id",
+      "customer_rank"
+    ],
+    "fact": "partner"
+  },
+  "facts": {
+    "no_connector": {
+      "says": "Odoo is not in Fabric's connector overview",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-25"
+    },
+    "pg_overview": {
+      "says": "PostgreSQL connector: Copy job with full load and incremental load; gateway none, on-premises or virtual network; basic authentication",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-18"
+    },
+    "copy_connectors": {
+      "says": "the Copy job connector table has PostgreSQL, MySQL and MariaDB as sources, full load and incremental load by a watermark column",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-09"
+    },
+    "pg_types": {
+      "says": "mirroring from Azure Database for PostgreSQL leaves out json and jsonb columns",
+      "url": "https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql-limitations",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-05"
+    },
+    "partner": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: res_partner has id, name, ref, vat, company_registry, website, email, phone, street, is_company, parent_id, commercial_partner_id, customer_rank, supplier_rank, company_id, write_date; vat may be '/'",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "company": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: res_company has id, name, partner_id, currency_id, parent_id; documents carry company_id, and account_move is unique on name per journal among posted entries only",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "product": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: product_product has id, product_tmpl_id, default_code, barcode, active, write_date; product_template has id, name (translated, jsonb), default_code (empty with several variants), list_price, write_date",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "order": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: sale_order has id, name, company_id, partner_id, state (draft, sent, sale, cancel), client_order_ref, date_order, currency_id, amount_untaxed, amount_total, write_date; sale_order_line has order_id, product_id, product_uom_qty, price_subtotal, display_type",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "move": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: account_move has id, name, state (draft, posted, cancel), move_type (entry, out_invoice, out_refund, in_invoice, in_refund, out_receipt, in_receipt), partner_id, company_id, currency_id, amount_untaxed, amount_total, amount_untaxed_signed, amount_total_signed, payment_reference, invoice_origin, reversed_entry_id, write_date",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "line": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: account_move_line has id, move_id, account_id, partner_id, product_id, display_type (product, tax, payment_term, ...), parent_state, price_subtotal, debit, credit, balance in the company's currency, write_date",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "transaction": {
+      "says": "Odoo 19.0 source as packaged by Ubuntu (19.0.0+dfsg-2, LGPL-3), read on 28 December 2026: payment_transaction has id, reference (unique), provider_reference, amount, currency_id, partner_id, state (draft, pending, authorized, done, cancel, error), write_date; the Stripe and Adyen modules write the provider's id in provider_reference",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    }
+  }
+}

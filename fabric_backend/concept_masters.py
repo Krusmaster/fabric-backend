@@ -99,7 +99,8 @@ def card_concept_masters(concept: str) -> tuple[dict, ...]:
             out.append({"system": card["system"], "name": card["system"], "words": tuple(words), "table": o["id"],
                         "key": tuple(o["key"]), "number": o.get("number") or o["key"][-1], "name_column": None, "domain": (),
                         "card": cid, "number_is_row_id": o["key"] == ["hs_object_id"],
-                        **({"require": tuple(o["require_columns"])} if o.get("require_columns") else {})})   # CARD2
+                        **({"require": tuple(o["require_columns"])} if o.get("require_columns") else {}),   # CARD2
+                        **({"gtin": tuple(o["gtin_columns"])} if o.get("gtin_columns") else {})})                # SYS5
             break
     return tuple(out)
 
