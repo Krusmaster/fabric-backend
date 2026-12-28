@@ -1,0 +1,535 @@
+{
+  "pack": "stripe",
+  "module": "stripe",
+  "format_version": 1,
+  "title": "Stripe: customers, payments, refunds, balance transactions, payouts, invoices and credit notes, as the API names them",
+  "rule": "Stripe pack",
+  "status": "documented",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Object, field and reference names were read in Stripe's Python library, API version 2026-12-16.endive. The table names are the API's list names (customers, payment_intents); what Stripe's own export calls its tables was not read, since docs.stripe.com was refused from the session. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "variants": {
+    "api": "The API's objects landed one table each"
+  },
+  "sources": {
+    "stripe_sdk": {
+      "title": "stripe 17.2.0 (Python library)",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "publisher": "Stripe (MIT licence)",
+      "fetched": true,
+      "note": "Read 2026-12-28. Facts only (object and field names, what a field refers to, units); no text or code is copied."
+    }
+  },
+  "tables": [
+    {
+      "name": "CUSTOMERS",
+      "common_name": true,
+      "level": "master",
+      "area": "customers",
+      "en": "Customers",
+      "sv": "Kunder",
+      "key": [
+        "ID"
+      ],
+      "personal": [
+        {
+          "column": "NAME",
+          "rule": "P1"
+        },
+        {
+          "column": "EMAIL",
+          "rule": "P2"
+        },
+        {
+          "column": "PHONE",
+          "rule": "P3"
+        },
+        {
+          "column": "ADDRESS",
+          "rule": "P5"
+        }
+      ],
+      "note": "A customer can be a person or a company. METADATA is where another system's number is usually written.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "PRODUCTS",
+      "common_name": true,
+      "level": "master",
+      "area": "products",
+      "en": "Products",
+      "sv": "Produkter",
+      "key": [
+        "ID"
+      ],
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "PRICES",
+      "common_name": true,
+      "level": "master",
+      "area": "products",
+      "en": "Prices of a product",
+      "sv": "Priser",
+      "key": [
+        "ID"
+      ],
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "PAYMENT_INTENTS",
+      "level": "header",
+      "area": "payments",
+      "en": "Payment intents: one per payment a customer is asked for",
+      "sv": "Betalningsavsikter",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        },
+        {
+          "column": "AMOUNT_RECEIVED",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "A row exists before anything is paid; STATUS succeeded is a payment.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "CHARGES",
+      "common_name": true,
+      "level": "header",
+      "area": "payments",
+      "en": "Charges: the attempts to take the money",
+      "sv": "Debiteringar",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        },
+        {
+          "column": "AMOUNT_REFUNDED",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "A failed attempt is a row with its full AMOUNT.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "REFUNDS",
+      "common_name": true,
+      "level": "header",
+      "area": "payments",
+      "en": "Refunds",
+      "sv": "Återbetalningar",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "AMOUNT is positive; it is money back.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "BALANCE_TRANSACTIONS",
+      "level": "header",
+      "area": "settlement",
+      "en": "Balance transactions: everything that moves the balance, with fee and net",
+      "sv": "Saldotransaktioner med avgift och netto",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        },
+        {
+          "column": "FEE",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        },
+        {
+          "column": "NET",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "NET is AMOUNT less FEE. A payout is a row too, with the money leaving. SOURCE names the charge, refund or payout. The currency is the balance's, not the customer's.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "PAYOUTS",
+      "common_name": true,
+      "level": "header",
+      "area": "settlement",
+      "en": "Payouts to the bank account",
+      "sv": "Utbetalningar till bankkontot",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "One amount for many payments, after fees and refunds. The balance transaction object has no field for its payout; the API lists them per payout, for automatic payouts only.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "INVOICES",
+      "common_name": true,
+      "level": "header",
+      "area": "invoicing",
+      "en": "Stripe's invoices",
+      "sv": "Stripes fakturor",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NUMBER"
+      ],
+      "amounts": [
+        {
+          "column": "SUBTOTAL",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        },
+        {
+          "column": "TOTAL",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "STATUS is draft, open, paid, uncollectible or void. NUMBER is Stripe's own number series.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "INVOICE_LINE_ITEMS",
+      "level": "item",
+      "area": "invoicing",
+      "en": "Lines of Stripe's invoices",
+      "sv": "Fakturarader",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "item",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "name": "CREDIT_NOTES",
+      "common_name": true,
+      "level": "header",
+      "area": "invoicing",
+      "en": "Credit notes on Stripe's invoices",
+      "sv": "Kreditfakturor",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "NUMBER"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "TOTAL is positive, and the invoice's TOTAL is not lowered.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "PRICES",
+      "source_cols": [
+        "PRODUCT"
+      ],
+      "target": "PRODUCTS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "PAYMENT_INTENTS",
+      "source_cols": [
+        "CUSTOMER"
+      ],
+      "target": "CUSTOMERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "CHARGES",
+      "source_cols": [
+        "PAYMENT_INTENT"
+      ],
+      "target": "PAYMENT_INTENTS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "payment_intent",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "CHARGES",
+      "source_cols": [
+        "CUSTOMER"
+      ],
+      "target": "CUSTOMERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "CHARGES",
+      "source_cols": [
+        "BALANCE_TRANSACTION"
+      ],
+      "target": "BALANCE_TRANSACTIONS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "balance_transaction",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "REFUNDS",
+      "source_cols": [
+        "CHARGE"
+      ],
+      "target": "CHARGES",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "charge",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "REFUNDS",
+      "source_cols": [
+        "BALANCE_TRANSACTION"
+      ],
+      "target": "BALANCE_TRANSACTIONS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "balance_transaction",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "PAYOUTS",
+      "source_cols": [
+        "BALANCE_TRANSACTION"
+      ],
+      "target": "BALANCE_TRANSACTIONS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "balance_transaction",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "INVOICES",
+      "source_cols": [
+        "CUSTOMER"
+      ],
+      "target": "CUSTOMERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "INVOICE_LINE_ITEMS",
+      "source_cols": [
+        "INVOICE"
+      ],
+      "target": "INVOICES",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "CREDIT_NOTES",
+      "source_cols": [
+        "INVOICE"
+      ],
+      "target": "INVOICES",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "source": "CREDIT_NOTES",
+      "source_cols": [
+        "CUSTOMER"
+      ],
+      "target": "CUSTOMERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "stripe_sdk"
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "stripe_minor_units",
+      "title": "Amounts are in the smallest currency unit",
+      "text": "An amount of 125000 in SEK is 1,250.00 and in JPY it is 125,000. Divide by the currency's own factor, never by 100 everywhere, and never add two currencies.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "id": "stripe_status",
+      "title": "An attempt is not a payment",
+      "text": "CHARGES with STATUS failed and PAYMENT_INTENTS that never succeeded keep their amount. Drafts and void invoices keep theirs too.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "id": "stripe_payout_net",
+      "title": "A payout is net",
+      "text": "A payout is the sum of NET over its balance transactions: charges less fees, refunds and other fees. It matches the bank line and no single invoice. Fees are a cost of their own, not a lower revenue.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "id": "stripe_credit_note",
+      "title": "A credit note is positive and apart",
+      "text": "CREDIT_NOTES.TOTAL is positive and a void one keeps its amount; subtract the issued ones from the invoices.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    },
+    {
+      "id": "stripe_two_series",
+      "title": "Two sets of invoices",
+      "text": "Stripe's own INVOICES and the ERP's invoices of the same sales are two copies. Count revenue in one of them; the payment intent's id in the ERP links the payment.",
+      "sources": [
+        "stripe_sdk"
+      ]
+    }
+  ]
+}

@@ -82,7 +82,7 @@ def test_the_sources_say_what_was_read_and_nothing_is_reviewed_yet(pack):
     assert m["version"].startswith("0.")
     unread = [s["id"] for s in m["sources"] if not s["verified"]]
     # SWALL3: the three file formats' sources were read too (sie4, bank_files, peppol_bis3)
-    assert unread or pack in ("dynamics365", "sie4", "bank_files", "peppol_bis3"), "every source read and checked: the manifest should say so, not this test"
+    assert unread or pack in ("dynamics365", "sie4", "bank_files", "peppol_bis3", "odoo", "stripe", "woocommerce", "dolibarr"), "every source read and checked: the manifest should say so, not this test"
     if pack == "younium_salesforce":                                      # n72: none of the Younium pages could be opened;
         assert unread == [s["id"] for s in m["sources"] if s["publisher"] == "Younium"]   # PK1: the Salesforce ones were read
     elif pack == "dynamics365":                                           # PK2: every page was opened (17 November 2026); what

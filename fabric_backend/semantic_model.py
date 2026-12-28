@@ -1029,6 +1029,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     measures += more
     from .peppol import signed_measures                          # E2E1: a credit note credits; only with KRUSGRAPH_PEPPOL
     measures = signed_measures(chosen, measures)
+    from .source_cards3 import card_measures                     # SYS5: credit notes, drafts, smallest units; only with its switch
+    measures = card_measures(plan, chosen, measures, active)
     measures = _levels.pack_rules(chosen, measures)              # REPAMT1: bank files and SIE 4, only with their switches
     from . import gold_totals as _totals                         # GOLDSUM1: only with KRUSGRAPH_TRUE_TOTALS
     measures, true_totals = _totals.measures(plan, measures, active, (on_gold or {}).get("kinds"))

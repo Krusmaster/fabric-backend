@@ -1,0 +1,309 @@
+{
+  "card": "stripe",
+  "system": "Stripe",
+  "aliases": [
+    "stripe"
+  ],
+  "category": "payments",
+  "written": "2026-12-28, round SYS5",
+  "pack": "stripe",
+  "objects": [
+    {
+      "id": "customers",
+      "what": "customers, people or companies",
+      "covers": [
+        "customer"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "customer"
+    },
+    {
+      "id": "products",
+      "what": "products sold through Stripe",
+      "covers": [
+        "product"
+      ],
+      "key": [
+        "id"
+      ],
+      "require_columns": [
+        "default_price"
+      ],
+      "fact": "product"
+    },
+    {
+      "id": "payment_intents",
+      "what": "one row per payment asked for",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "intent"
+    },
+    {
+      "id": "charges",
+      "what": "the attempts to take the money",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "charge"
+    },
+    {
+      "id": "refunds",
+      "what": "money back",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "refund"
+    },
+    {
+      "id": "balance_transactions",
+      "what": "everything that moves the balance, with fee and net",
+      "covers": [
+        "ledger"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "balance"
+    },
+    {
+      "id": "payouts",
+      "what": "transfers to the bank account",
+      "covers": [
+        "ledger"
+      ],
+      "key": [
+        "id"
+      ],
+      "fact": "payout"
+    },
+    {
+      "id": "invoices",
+      "what": "Stripe's own invoices",
+      "covers": [
+        "invoice"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "number",
+      "fact": "invoice"
+    },
+    {
+      "id": "credit_notes",
+      "what": "credit notes on Stripe's invoices",
+      "covers": [
+        "invoice"
+      ],
+      "key": [
+        "id"
+      ],
+      "number": "number",
+      "fact": "credit"
+    }
+  ],
+  "links": [
+    {
+      "from": "payment_intents",
+      "to": "customers",
+      "how": "payment_intents.customer is the customer's id",
+      "fact": "intent"
+    },
+    {
+      "from": "charges",
+      "to": "payment_intents",
+      "how": "charges.payment_intent is the payment intent's id",
+      "fact": "charge"
+    },
+    {
+      "from": "charges",
+      "to": "balance_transactions",
+      "how": "charges.balance_transaction is the balance transaction's id",
+      "fact": "charge"
+    },
+    {
+      "from": "refunds",
+      "to": "charges",
+      "how": "refunds.charge is the charge's id",
+      "fact": "refund"
+    },
+    {
+      "from": "payouts",
+      "to": "balance_transactions",
+      "how": "payouts.balance_transaction is the row that takes the payout off the balance",
+      "fact": "payout"
+    },
+    {
+      "from": "invoices",
+      "to": "customers",
+      "how": "invoices.customer is the customer's id",
+      "fact": "invoice"
+    },
+    {
+      "from": "credit_notes",
+      "to": "invoices",
+      "how": "credit_notes.invoice is the invoice's id",
+      "fact": "credit"
+    }
+  ],
+  "routes": [
+    {
+      "route": "notebook_draft",
+      "rule": "I7",
+      "status": "listed",
+      "what": "Stripe's API, read by a notebook in your Fabric or by a data-movement tool you have",
+      "fact": "no_connector"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Stripe sells its own export to a warehouse or a storage account; which places it writes to and what its tables are called was not read (docs.stripe.com was refused). If it writes to storage a OneLake shortcut can reach, that is the shorter way",
+      "fact": "no_connector"
+    }
+  ],
+  "traps": [
+    {
+      "what": "amounts are whole numbers in the smallest currency unit: 125000 is 1,250.00 in SEK and 125,000 in JPY, which has no decimals. Divide per currency, never by 100 everywhere",
+      "fact": "charge"
+    },
+    {
+      "what": "a failed charge and a payment intent that never succeeded keep their amount: filter status",
+      "fact": "intent"
+    },
+    {
+      "what": "a payout is the sum of net over its balance transactions, after fees and refunds: it matches one bank line and no single invoice",
+      "fact": "payout"
+    },
+    {
+      "what": "the balance transaction object has no field that says which payout it went into; the API lists them per payout, for automatic payouts only",
+      "fact": "payout"
+    },
+    {
+      "what": "a credit note's total is positive and the invoice's total stays as it was; a void credit note keeps its amount",
+      "fact": "credit"
+    },
+    {
+      "what": "Stripe's invoices and the ERP's invoices can be the same sales: count revenue in one place",
+      "fact": "invoice"
+    },
+    {
+      "what": "customers can be people: name, email, phone and address are personal data",
+      "fact": "customer"
+    }
+  ],
+  "questions": [
+    {
+      "ask": "Where is another system's number written: in metadata on the customer or the payment, or is the payment intent's id kept in the ERP?",
+      "always": true
+    },
+    {
+      "ask": "Are payouts automatic, and in which currencies?",
+      "always": true
+    },
+    {
+      "ask": "Do you invoice in Stripe, in the ERP or in both?",
+      "when_role": "invoice"
+    }
+  ],
+  "match": {
+    "table": "customers",
+    "key": [
+      "id"
+    ],
+    "number": "id",
+    "number_is_row_id": true,
+    "name_column": "name",
+    "identifier_columns": [],
+    "domain_columns": [
+      "email"
+    ],
+    "require_columns": [
+      "metadata"
+    ],
+    "fact": "customer"
+  },
+  "facts": {
+    "no_connector": {
+      "says": "Stripe is not in Fabric's connector overview",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-25"
+    },
+    "customer": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: customer has id, name, email, phone, address, metadata, currency",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "product": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: product has id, name, default_price; price has product, unit_amount, currency",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "intent": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: payment_intent has id, amount, amount_received, currency, customer, latest_charge, metadata, status",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "charge": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: charge has id, amount in the smallest currency unit (100 is 100 yen in JPY, a currency without decimals), amount_refunded, balance_transaction, currency, customer, payment_intent, status",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "refund": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: refund has id, amount, charge, payment_intent, balance_transaction, currency, status",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "balance": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: balance_transaction has id, amount, fee, net (amount less fee), currency, source, type (charge, refund, stripe_fee, payout, ...), available_on",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "payout": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: payout has id, amount, arrival_date, currency, status, balance_transaction, automatic; balance transactions can be listed by payout for automatic payouts",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "invoice": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: invoice has id, number, customer, currency, status (draft, open, paid, uncollectible, void), subtotal, total, created",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "credit": {
+      "says": "Stripe's Python library 17.2.0 (API version 2026-12-16.endive, MIT licence), read on 28 December 2026: credit_note has id, number, invoice, customer, total, status (issued, void)",
+      "url": "https://pypi.org/project/stripe/17.2.0/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    }
+  }
+}
