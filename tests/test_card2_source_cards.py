@@ -88,13 +88,14 @@ def test_each_card_loads_and_is_sound(env):
     assert ip.problems() == []
     for cid in NEW:
         c = cs[cid]
-        assert c["written"] == "2026-12-27, round CARD2" and c["card_path"] == f"sources/cards2/{cid}.json"
+        assert c["written"] == "2026-12-27, round CARD2" and c.get("updated", "2026-12-28, round SYSPAGE2") == "2026-12-28, round SYSPAGE2"
+        assert c["card_path"] == f"sources/cards2/{cid}.json"
         for f in c["facts"].values():
             assert f["url"].startswith("https://")
             if f["read"] in ("third_party_file", "search_summary", "general"):
                 assert f["unverified"] is True
             if f["read"] in ("vendor_file", "third_party_file"):
-                assert "27 December 2026" in f["says"] or "Same " in f["says"]
+                assert re.search(r"2[78] December 2026", f["says"]) or "Same " in f["says"]
 
 
 def test_a_third_party_read_must_be_unverified(env, monkeypatch):
@@ -123,8 +124,8 @@ def _named(c: dict) -> set[str]:
     for o in c.get("objects") or []:
         out |= {*o.get("key", []), *o.get("change_columns", []), *o.get("personal_columns", []),
                 *o.get("require_columns", []), *([o["number"]] if o.get("number") else [])}
-    if c.get("match"):
-        out |= set(_match_columns(c["match"]))
+    for m in filter(None, (c.get("match"), *c.get("match_also", []))):
+        out |= set(_match_columns(m))
     return out
 
 
@@ -211,7 +212,7 @@ def test_no_key_candidate_points_at_a_row_id(env):
     assert not any(c["class"] == "key" and c["to"].split(": ")[0] in ("Pipedrive", "Shopify") for c in x["candidates"])
 
 
-PRODUCTS = {"shopify": ("variants", "sku"), "spiris": ("articles", "Number"), "visma_net": ("inventory", "inventoryNumber")}
+PRODUCTS = {"shopify": ("variants", "sku"), "pipedrive": ("products", "code"), "spiris": ("articles", "Number"), "visma_net": ("inventory", "inventoryNumber")}
 
 
 @pytest.mark.parametrize("cid", sorted(PRODUCTS))

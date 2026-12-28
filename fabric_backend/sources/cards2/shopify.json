@@ -4,13 +4,17 @@
   "aliases": ["shopify"],
   "category": "e-commerce",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "objects": [
     {"id": "variants", "what": "product variants (where the SKU and the barcode are)", "covers": ["product"], "key": ["id"], "number": "sku", "change_columns": ["updated_at"], "require_columns": ["product_id", "barcode", "inventory_item_id"], "fact": "sh_variant"},
     {"id": "products", "what": "products", "covers": ["product"], "key": ["id"], "change_columns": ["updated_at"], "fact": "sh_product"},
-    {"id": "customers", "what": "customers (mostly people in a web shop)", "covers": ["customer"], "key": ["id"], "change_columns": ["updated_at"], "personal_columns": ["email", "first_name", "last_name", "phone", "addresses", "default_address"], "personal_rules": {"addresses": "P5"}, "fact": "sh_customer"}
+    {"id": "customers", "what": "customers (mostly people in a web shop)", "covers": ["customer"], "key": ["id"], "change_columns": ["updated_at"], "personal_columns": ["email", "first_name", "last_name", "phone", "addresses", "default_address"], "personal_rules": {"addresses": "P5"}, "fact": "sh_customer"},
+    {"id": "orders", "what": "orders: the sale of a web shop (Shopify has no invoice of its own in these resources)", "covers": ["order"], "key": ["id"], "change_columns": ["updated_at"], "personal_columns": ["email", "phone", "billing_address", "shipping_address"], "fact": "sh_order"},
+    {"id": "line_items", "what": "order lines: a list inside the order, split into a table when it is landed", "covers": ["order_line"], "key": ["id"], "fact": "sh_line"}
   ],
   "links": [
+    {"from": "line_items", "to": "orders", "how": "the lines lie inside their order: keep the order's id as order_id when the list is split", "fact": "sh_line"},
     {"from": "variants", "to": "products", "how": "variants.product_id is the product's id", "fact": "sh_variant"}
   ],
   "routes": [
@@ -18,10 +22,19 @@
   ],
   "traps": [
     {"what": "a web shop's customers are mostly people: their names, e-mail addresses, telephone numbers and addresses are personal data, and Krusgraph does not match people across systems", "fact": "sh_customer"},
-    {"what": "the barcode is on the variant, not on the product, and its name does not say GTIN: rule M1 does not read it as one", "fact": "sh_variant"}
+    {"what": "the barcode is on the variant, not on the product, and its name does not say GTIN: rule M1 does not read it as one", "fact": "sh_variant"},
+    {"what": "an order has three totals: total_price (as placed, before returns), current_total_price (after returns, removals and edits) and what was paid; choose one and name it", "fact": "sh_totals"},
+    {"what": "taxes_included says whether the prices hold the tax: in a shop that sells to several countries both kinds can be in one table, so sum the total and the tax apart", "fact": "sh_order"},
+    {"what": "a test order (test) and a cancelled order (cancelled_at) are rows of orders like any other", "fact": "sh_order"},
+    {"what": "a payment can be two transactions of one amount, an AUTHORIZATION and its CAPTURE: a sum over transactions counts it twice", "fact": "sh_transaction"},
+    {"what": "an order's name (#1001) is unique in one shop only: with two shops the key needs the shop", "fact": "sh_totals"},
+    {"what": "a line's quantity counts units that were later refunded or removed; currentQuantity does not", "fact": "sh_line"},
+    {"what": "the single barcode is deprecated in the Admin GraphQL API 2026-10 for a list, barcodes: a landing on that version has another column", "fact": "sh_barcodes"}
   ],
   "questions": [
     {"ask": "Does the barcode on your variants hold GTINs (EAN or UPC)? Shopify's field is free text.", "when_role": "product"},
+    {"ask": "Which total is a sale in your reports: as placed, or after returns and edits? With tax or without?", "when_role": "order"},
+    {"ask": "Do you sell to companies in Shopify (B2B)? Then a company there has an externalId, which can hold the ERP's customer number.", "when_matching": true},
     {"ask": "How is API access to your shop given (the app, its scopes, limits)? Not read in this round.", "always": true}
   ],
   "match": {"table": "customers", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": null, "identifier_columns": [], "domain_columns": [], "require_columns": ["orders_count", "verified_email", "tax_exempt"], "fact": "sh_customer"},
@@ -29,6 +42,11 @@
     "no_connector": {"says": "Shopify is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
     "sh_customer": {"says": "Admin REST resource Customer (API version 2026-07): id, email, first_name, last_name, phone, addresses, default_address, note, orders_count, tax_exempt, verified_email, updated_at. Read on 27 December 2026 in the vendor's own API library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/customer.ts", "read": "vendor_file", "unverified": false},
     "sh_product": {"says": "Admin REST resource Product (2026-07): id, title, handle, product_type, vendor, status, variants, updated_at. Same library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/product.ts", "read": "vendor_file", "unverified": false},
-    "sh_variant": {"says": "Admin REST resource Variant (2026-07): id, product_id, sku, barcode, inventory_item_id, price, title, updated_at. Same library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/variant.ts", "read": "vendor_file", "unverified": false}
+    "sh_variant": {"says": "Admin REST resource Variant (2026-07): id, product_id, sku, barcode, inventory_item_id, price, title, updated_at. Same library", "url": "https://github.com/Shopify/shopify-app-js/blob/main/packages/apps/shopify-api/rest/admin/2026-07/variant.ts", "read": "vendor_file", "unverified": false},
+    "sh_order": {"says": "Admin REST resource Order (2026-07): id, name, order_number, customer, email, phone, billing_address, shipping_address, currency, presentment_currency, taxes_included, subtotal_price, total_tax, total_price, current_total_price, current_total_tax, total_discounts, total_outstanding, financial_status, cancelled_at, test, processed_at, updated_at, line_items, refunds. Read on 28 December 2026 in the vendor's own package @shopify/shopify-api 15.2.0 (MIT)", "url": "https://www.npmjs.com/package/@shopify/shopify-api", "read": "vendor_file", "unverified": false},
+    "sh_totals": {"says": "Admin GraphQL API 2026-10, Order: name is not unique across stores; originalTotalPriceSet is the total when the order was created, totalPriceSet the total before returns, currentTotalPriceSet the total after returns and edits, netPaymentSet what was received less what was refunded; legacyResourceId is the REST id. Read on 28 December 2026 in the schema of the vendor's own package @shopify/dev-mcp 1.19.8 (ISC)", "url": "https://www.npmjs.com/package/@shopify/dev-mcp", "read": "vendor_file", "unverified": false},
+    "sh_line": {"says": "line_items is a list inside the Order; Admin GraphQL API 2026-10, LineItem: id, sku, quantity (with refunded and removed units), currentQuantity (without them), originalUnitPriceSet, discountedTotalSet (without discounts on the whole order). order_id is the name the REST resources Transaction and Refund give the order's id. Read on 28 December 2026 in the same two packages", "url": "https://www.npmjs.com/package/@shopify/dev-mcp", "read": "vendor_file", "unverified": false},
+    "sh_transaction": {"says": "Admin REST resource Transaction (2026-07): id, order_id, parent_id, kind, status, amount, currency, test, processed_at; the kinds in the Admin GraphQL API 2026-10 are AUTHORIZATION, CAPTURE, CHANGE, EMV_AUTHORIZATION, REFUND, SALE, SUGGESTED_REFUND and VOID. Read on 28 December 2026 in the same two packages", "url": "https://www.npmjs.com/package/@shopify/shopify-api", "read": "vendor_file", "unverified": false},
+    "sh_barcodes": {"says": "Admin GraphQL API 2026-10, ProductVariant: barcode is deprecated in favour of barcodes; sku is compared with case. Read on 28 December 2026 in the schema of @shopify/dev-mcp 1.19.8", "url": "https://www.npmjs.com/package/@shopify/dev-mcp", "read": "vendor_file", "unverified": false}
   }
 }

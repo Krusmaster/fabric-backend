@@ -53,10 +53,11 @@ def on(environ=None) -> bool:
     return (environ if environ is not None else os.environ).get(FLAG, "").strip().lower() in _ON
 
 
-def card_master(cid: str, card: dict) -> dict | None:
-    """A cross_match.MASTERS entry from a card's `match` (None for a card without one, or with `match_master`)."""
+def card_master(cid: str, card: dict, match: dict | None = None) -> dict | None:
+    """A cross_match.MASTERS entry from a card's `match` (None for a card without one, or with `match_master`).
+    SYSPAGE2: `match` gives another of the card's masters (`match_also`) instead."""
     from .combine import _words
-    m = card.get("match")
+    m = match or card.get("match")
     if not m or card.get("match_master") or card.get("masters_from"):     # SVC1: service_desks gives Zendesk's master
         return None
     words = sorted({w for a in card["aliases"] for w in _words(a) if len(w) >= 2} | {cid.split("_")[0]})
@@ -72,9 +73,11 @@ def card_master(cid: str, card: dict) -> dict | None:
 
 
 def card_masters() -> tuple[dict, ...]:
-    """The cards' customer masters, in card id order."""
+    """The cards' customer masters, in card id order. SYSPAGE2: a card of sources/cards2/ may name the same customer by the
+    names of a second way in (`match_also`: SuperOffice's own database next to its API)."""
     from .ingest_plan import cards
-    return tuple(x for cid, c in sorted(cards().items()) if (x := card_master(cid, c)) is not None)
+    return tuple(x for cid, c in sorted(cards().items()) for m in (None, *c.get("match_also", []))
+                 if (x := card_master(cid, c, m)) is not None)
 
 
 def masters(environ=None) -> tuple[dict, ...]:
