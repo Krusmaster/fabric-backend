@@ -154,8 +154,9 @@ def _validation(r: dict, target: dict) -> list[str]:
 
 def derive(pack: str) -> dict:
     """The sections of the manifest that come from the module files, in the manifest's shape. `check` per trap is
-    hand-kept, so the traps come out without it."""
-    p = sap_pack.load(pack)
+    hand-kept, so the traps come out without it. SWALL3: from the files as shipped: what KRUSGRAPH_SAP_LINKS adds to the
+    SAP pack while it is on (sap_links.py, with its sources) is not in the module files, so not in the manifest."""
+    p = sap_pack.shipped(pack)
     sources = [{"id": sid, "title": s["title"], "url": s["url"], "publisher": s["publisher"], "accessed": _accessed(s),
                 "verified": bool(s["fetched"]), **({"note": s["note"]} if s.get("note") else {})}
                for sid, s in sorted(p["sources"].items())]
@@ -282,8 +283,9 @@ def render(manifest: dict) -> str:
         else:
             lines.append(f"{k}: {_scalar(v)}")
     for section in DERIVED:
-        lines.append(f"{section}:")
-        lines += [f"  - {json.dumps(row, ensure_ascii=False)}" for row in manifest.get(section) or []]
+        rows = manifest.get(section) or []
+        lines.append(f"{section}:" + ("" if rows else " []"))            # SWALL3: a pack without traps says so
+        lines += [f"  - {json.dumps(row, ensure_ascii=False)}" for row in rows]
     lines.append("fixtures:")
     lines += [f"  {k}: {_scalar(v)}" for k, v in (manifest.get("fixtures") or {}).items()]
     for k in TAIL[1:]:

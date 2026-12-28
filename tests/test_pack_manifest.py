@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from fabric_backend import pack_manifest as pm, packs_together, sap_pack
+from fabric_backend import pack_manifest as pm, sap_pack
 from fabric_backend.infer import plan
 from tests import sap_support
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = packs_together.ungated_packs()        # the packs read with every switch off: those behind a switch have no manifest
+PACKS = sap_pack.available()        # SWALL3: a pack behind a switch has a manifest too (tests/test_swall3_gated_manifests.py)
 
 
 def _manifest(pack: str) -> dict:
@@ -42,7 +42,7 @@ def test_the_manifest_follows_the_schema(pack):
 def test_every_rule_in_the_pack_files_has_a_row_in_the_manifest_and_the_other_way_round(pack):
     m = _manifest(pack)
     assert pm.problems(m, pack) == []
-    p = sap_pack.load(pack)
+    p = sap_pack.shipped(pack)          # the module files, without what KRUSGRAPH_SAP_LINKS adds (SWALL3)
     assert len(m["candidate_relationships"]) == len(p["relationships"])
     assert {e["name"] for e in m["entities"]} == set(p["tables"])
     assert {t["name"] for t in m["traps"]} == {t["id"] for t in p["traps"]}
@@ -81,7 +81,8 @@ def test_the_sources_say_what_was_read_and_nothing_is_reviewed_yet(pack):
     assert m["sharing"] == "public-synthetic" and m["review_status"] == "proposed" and m["reviewed_by"] == "" and m["reviewed_at"] == ""
     assert m["version"].startswith("0.")
     unread = [s["id"] for s in m["sources"] if not s["verified"]]
-    assert unread or pack == "dynamics365", "every source read and checked: the manifest should say so, not this test"
+    # SWALL3: the three file formats' sources were read too (sie4, bank_files, peppol_bis3)
+    assert unread or pack in ("dynamics365", "sie4", "bank_files", "peppol_bis3"), "every source read and checked: the manifest should say so, not this test"
     if pack == "younium_salesforce":                                      # n72: none of the Younium pages could be opened;
         assert unread == [s["id"] for s in m["sources"] if s["publisher"] == "Younium"]   # PK1: the Salesforce ones were read
     elif pack == "dynamics365":                                           # PK2: every page was opened (17 November 2026); what

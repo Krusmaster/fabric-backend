@@ -27,7 +27,7 @@
       "en": "Fortnox customers",
       "sv": "Kunder i Fortnox",
       "key": [
-        "CustomerNumber"
+        "CUSTOMER_NUMBER"
       ],
       "sources": [
         "fortnox_oas"
@@ -41,7 +41,7 @@
       "en": "Fortnox suppliers",
       "sv": "Leverantörer i Fortnox",
       "key": [
-        "SupplierNumber"
+        "SUPPLIER_NUMBER"
       ],
       "sources": [
         "fortnox_oas"
@@ -55,10 +55,10 @@
       "en": "Fortnox customer invoices, credit notes included",
       "sv": "Kundfakturor i Fortnox, även kreditfakturor",
       "key": [
-        "DocumentNumber"
+        "DOCUMENT_NUMBER"
       ],
       "number_columns": [
-        "DocumentNumber"
+        "DOCUMENT_NUMBER"
       ],
       "note": "A credit note is an invoice row with a negative Total. OCR is the payment reference, not a key.",
       "sources": [
@@ -72,7 +72,7 @@
       "en": "Payments of customer invoices",
       "sv": "Inbetalningar på kundfakturor",
       "key": [
-        "Number"
+        "NUMBER"
       ],
       "note": "InvoiceNumber is the paid invoice's DocumentNumber: a whole number here, text on the invoice. A payment booked on the wrong invoice still finds an invoice; only the bank's reference shows it (payment_refs.py, PR6).",
       "sources": [
@@ -86,11 +86,11 @@
       "en": "Fortnox supplier invoices",
       "sv": "Leverantörsfakturor i Fortnox",
       "key": [
-        "GivenNumber"
+        "GIVEN_NUMBER"
       ],
       "number_columns": [
-        "GivenNumber",
-        "InvoiceNumber"
+        "GIVEN_NUMBER",
+        "INVOICE_NUMBER"
       ],
       "note": "GivenNumber is Fortnox's own number, InvoiceNumber the supplier's.",
       "sources": [
@@ -104,7 +104,7 @@
       "en": "Payments of supplier invoices",
       "sv": "Utbetalningar på leverantörsfakturor",
       "key": [
-        "Number"
+        "NUMBER"
       ],
       "note": "What InvoiceNumber holds was not read: no link is drawn.",
       "sources": [
@@ -116,11 +116,11 @@
     {
       "source": "INVOICES",
       "source_cols": [
-        "CustomerNumber"
+        "CUSTOMER_NUMBER"
       ],
       "target": "CUSTOMERS",
       "target_cols": [
-        "CustomerNumber"
+        "CUSTOMER_NUMBER"
       ],
       "cardinality": "many-to-one",
       "role": "customer",
@@ -131,11 +131,11 @@
     {
       "source": "INVOICEPAYMENTS",
       "source_cols": [
-        "InvoiceNumber"
+        "INVOICE_NUMBER"
       ],
       "target": "INVOICES",
       "target_cols": [
-        "DocumentNumber"
+        "DOCUMENT_NUMBER"
       ],
       "cardinality": "many-to-one",
       "role": "invoice",
@@ -146,11 +146,11 @@
     {
       "source": "SUPPLIERINVOICES",
       "source_cols": [
-        "SupplierNumber"
+        "SUPPLIER_NUMBER"
       ],
       "target": "SUPPLIERS",
       "target_cols": [
-        "SupplierNumber"
+        "SUPPLIER_NUMBER"
       ],
       "cardinality": "many-to-one",
       "role": "supplier",

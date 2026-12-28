@@ -1,0 +1,43 @@
+# Knowledge pack manifest (zendesk). Format: docs/PACKS.md; schema: packs/manifest.schema.json.
+# sources, entities, candidate_relationships and traps are derived from the module files in this directory;
+# regenerate them with: python -m fabric_backend.pack_manifest zendesk --write
+# Hand-kept: id, version, title, source_systems, scope, sharing, fixtures, review_status, reviewed_by, reviewed_at, and check per trap.
+id: zendesk
+version: "0.1.0"
+title: "Zendesk Support: tickets, organizations, users and organization memberships"
+source_systems: ["Zendesk Support (API objects)"]
+scope: ["customer-service"]
+sharing: public-synthetic
+rule: "Zendesk pack"
+variants:
+  support_api: "Zendesk Support API objects, landed one table per object with the objects' own field names. Not checked against any account."
+modules:
+  - {"module": "zendesk", "title": "Zendesk Support (API objects): tickets, organizations and users, with the ticket's organization and requester and the user's default organization", "status": "documented", "file": "packs/zendesk/zendesk.json"}
+sources:
+  - {"id": "zd_organizations", "title": "Zendesk developer documentation: Organizations (id, name, external_id, domain_names)", "url": "https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/", "publisher": "Zendesk", "accessed": null, "verified": false, "note": "Unverified: not opened (27 December 2026). A web search summary of the same day said: external_id is a unique external id to associate organizations to an external record, and it is case-insensitive."}
+  - {"id": "zd_tickets", "title": "Zendesk developer documentation: Tickets (id, organization_id, requester_id, status, external_id)", "url": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/", "publisher": "Zendesk", "accessed": null, "verified": false, "note": "Unverified: the page could not be opened from the session (27 December 2026; the host is outside its allowed network). A web search summary of the same day said: organization_id is the requester's organization and can only be one the requester belongs to; requester_id is the requester; a ticket's own external_id links it to a local record, not to an organization."}
+  - {"id": "zd_users", "title": "Zendesk developer documentation: Users (id, name, email, organization_id, role, external_id)", "url": "https://developer.zendesk.com/api-reference/ticketing/users/users/", "publisher": "Zendesk", "accessed": null, "verified": false, "note": "Unverified: not opened (27 December 2026). A web search summary of the same day said: organization_id is the user's default organization; Zendesk recommends the Organization Memberships API for a user's other organizations."}
+entities:
+  - {"name": "ORGANIZATIONS", "module": "zendesk", "level": "master", "title": "Zendesk organizations (the customer companies)", "key": ["ID"], "area": "customers", "note": "ID is Zendesk's own id. EXTERNAL_ID is the id the customer has filled in for the same organization in another system (an ERP or CRM customer number), unique and case-insensitive; empty where nobody filled it in. NAME is not a key: two companies can carry one name.", "sources": ["zd_organizations"]}
+  - {"name": "ORGANIZATION_MEMBERSHIPS", "module": "zendesk", "level": "partner", "title": "Zendesk organization memberships (every organization a user belongs to)", "key": ["ID"], "area": "people", "note": "Named after the Organization Memberships API the users summary points at; its fields were not read beyond USER_ID and ORGANIZATION_ID.", "sources": ["zd_users"]}
+  - {"name": "TICKETS", "module": "zendesk", "level": "header", "title": "Zendesk tickets (the cases)", "key": ["ID"], "area": "service", "note": "ID is Zendesk's ticket number. ORGANIZATION_ID is the requester's organization and is empty for a ticket without one; REQUESTER_ID the requester. STATUS holds the ticket's state; its values were not read from the page, so open tickets are not counted.", "sources": ["zd_tickets"]}
+  - {"name": "USERS", "module": "zendesk", "level": "master", "title": "Zendesk users (requesters and agents): people", "key": ["ID"], "area": "people", "note": "ORGANIZATION_ID is the user's default organization only. NAME and EMAIL are personal data.", "sources": ["zd_users"]}
+candidate_relationships:
+  - {"from": "TICKETS.ORGANIZATION_ID", "to": "ORGANIZATIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "zendesk", "rule": "Zendesk pack", "applied": true, "role": "organization", "condition": "Empty for a ticket without an organization (NULL, not an orphan).", "validation": ["referential_integrity", "cardinality"], "sources": ["zd_tickets"]}
+  - {"from": "TICKETS.REQUESTER_ID", "to": "USERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "zendesk", "rule": "Zendesk pack", "applied": true, "role": "requester", "validation": ["referential_integrity", "cardinality"], "sources": ["zd_tickets"]}
+  - {"from": "USERS.ORGANIZATION_ID", "to": "ORGANIZATIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "zendesk", "rule": "Zendesk pack", "applied": true, "role": "default_organization", "condition": "The default organization only; a user's other organizations are rows of ORGANIZATION_MEMBERSHIPS.", "validation": ["referential_integrity", "cardinality"], "sources": ["zd_users"]}
+  - {"from": "ORGANIZATION_MEMBERSHIPS.USER_ID", "to": "USERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "zendesk", "rule": "Zendesk pack", "applied": true, "role": "user", "validation": ["referential_integrity", "cardinality"], "sources": ["zd_users"]}
+  - {"from": "ORGANIZATION_MEMBERSHIPS.ORGANIZATION_ID", "to": "ORGANIZATIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "zendesk", "rule": "Zendesk pack", "applied": true, "role": "organization", "validation": ["referential_integrity", "cardinality"], "sources": ["zd_users"]}
+traps:
+  - {"name": "external_id_half", "title": "external_id is the customer's own key, where it is filled in", "description": "ORGANIZATIONS.EXTERNAL_ID is the explicit link to the ERP or CRM customer (cross_match M0) only for the organizations someone filled it in for. The others stay apart; a same name is never a link.", "module": "zendesk", "sources": ["zd_organizations"], "check": "manual"}
+  - {"name": "ticket_without_organization", "title": "A ticket without an organization", "description": "TICKETS.ORGANIZATION_ID is empty when the requester has no organization: such a ticket is under no customer and is counted apart.", "module": "zendesk", "sources": ["zd_tickets"], "check": "manual"}
+fixtures:
+  module: "fabric_backend.gated_pack_demos"
+  tables: zendesk_tables
+  sqlite: zendesk_sqlite
+  expected: ZENDESK_EXPECTED
+  facit: "tests/fixtures/swall3/facit.json"
+  facit_set: zendesk
+review_status: proposed
+reviewed_by: ""
+reviewed_at: ""

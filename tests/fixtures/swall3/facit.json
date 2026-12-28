@@ -1,0 +1,58 @@
+{
+ "sie4": {"_about": "Round SWALL3: the synthetic rows of sie4.demo_files (fabric_backend/gated_pack_demos.py). The relationships are those of the pack's rows; tests/test_swall3_gated_manifests.py counts each on them. Not a measurement on a real system.",
+  "relationships": [
+   {"source": "SIE_YEAR", "source_cols": ["COMPANY_ID"], "target": "SIE_COMPANY", "target_cols": ["COMPANY_ID"]},
+   {"source": "SIE_ACCOUNT", "source_cols": ["COMPANY_ID"], "target": "SIE_COMPANY", "target_cols": ["COMPANY_ID"]},
+   {"source": "SIE_ACCOUNT_SRU", "source_cols": ["COMPANY_ID", "ACCOUNT_NO"], "target": "SIE_ACCOUNT", "target_cols": ["COMPANY_ID", "ACCOUNT_NO"]},
+   {"source": "SIE_DIMENSION", "source_cols": ["COMPANY_ID"], "target": "SIE_COMPANY", "target_cols": ["COMPANY_ID"]},
+   {"source": "SIE_DIMENSION", "source_cols": ["COMPANY_ID", "PARENT_DIM_NO"], "target": "SIE_DIMENSION", "target_cols": ["COMPANY_ID", "DIM_NO"]},
+   {"source": "SIE_OBJECT", "source_cols": ["COMPANY_ID", "DIM_NO"], "target": "SIE_DIMENSION", "target_cols": ["COMPANY_ID", "DIM_NO"]},
+   {"source": "SIE_BALANCE", "source_cols": ["COMPANY_ID", "YEAR_NO"], "target": "SIE_YEAR", "target_cols": ["COMPANY_ID", "YEAR_NO"]},
+   {"source": "SIE_BALANCE", "source_cols": ["COMPANY_ID", "ACCOUNT_NO"], "target": "SIE_ACCOUNT", "target_cols": ["COMPANY_ID", "ACCOUNT_NO"]},
+   {"source": "SIE_PERIOD_BALANCE", "source_cols": ["COMPANY_ID", "YEAR_NO"], "target": "SIE_YEAR", "target_cols": ["COMPANY_ID", "YEAR_NO"]},
+   {"source": "SIE_PERIOD_BALANCE", "source_cols": ["COMPANY_ID", "ACCOUNT_NO"], "target": "SIE_ACCOUNT", "target_cols": ["COMPANY_ID", "ACCOUNT_NO"]},
+   {"source": "SIE_OBJECT_BALANCE", "source_cols": ["COMPANY_ID", "ACCOUNT_NO"], "target": "SIE_ACCOUNT", "target_cols": ["COMPANY_ID", "ACCOUNT_NO"]},
+   {"source": "SIE_OBJECT_BALANCE", "source_cols": ["COMPANY_ID", "DIM_NO", "OBJECT_NO"], "target": "SIE_OBJECT", "target_cols": ["COMPANY_ID", "DIM_NO", "OBJECT_NO"]},
+   {"source": "SIE_VOUCHER", "source_cols": ["COMPANY_ID", "YEAR_NO"], "target": "SIE_YEAR", "target_cols": ["COMPANY_ID", "YEAR_NO"]},
+   {"source": "SIE_TRANSACTION", "source_cols": ["COMPANY_ID", "YEAR_NO", "SERIES", "VOUCHER_NO"], "target": "SIE_VOUCHER", "target_cols": ["COMPANY_ID", "YEAR_NO", "SERIES", "VOUCHER_NO"]},
+   {"source": "SIE_TRANSACTION", "source_cols": ["COMPANY_ID", "ACCOUNT_NO"], "target": "SIE_ACCOUNT", "target_cols": ["COMPANY_ID", "ACCOUNT_NO"]},
+   {"source": "SIE_TRANSACTION_OBJECT", "source_cols": ["COMPANY_ID", "YEAR_NO", "SERIES", "VOUCHER_NO", "ROW_NO"], "target": "SIE_TRANSACTION", "target_cols": ["COMPANY_ID", "YEAR_NO", "SERIES", "VOUCHER_NO", "ROW_NO"]},
+   {"source": "SIE_TRANSACTION_OBJECT", "source_cols": ["COMPANY_ID", "DIM_NO", "OBJECT_NO"], "target": "SIE_OBJECT", "target_cols": ["COMPANY_ID", "DIM_NO", "OBJECT_NO"]}
+  ],
+  "traps": {"orphans": [], "doubled": []}},
+ "bank_files": {"_about": "Round SWALL3: the synthetic rows of bank_files.demo_files (fabric_backend/gated_pack_demos.py). The relationships are those of the pack's rows; tests/test_swall3_gated_manifests.py counts each on them. Not a measurement on a real system.",
+  "relationships": [
+   {"source": "BANK_STATEMENT", "source_cols": ["ACCOUNT_ID"], "target": "BANK_ACCOUNT", "target_cols": ["ACCOUNT_ID"]},
+   {"source": "BANK_ENTRY", "source_cols": ["STATEMENT_ID"], "target": "BANK_STATEMENT", "target_cols": ["STATEMENT_ID"]},
+   {"source": "BANK_ENTRY", "source_cols": ["ACCOUNT_ID"], "target": "BANK_ACCOUNT", "target_cols": ["ACCOUNT_ID"]},
+   {"source": "BANK_TRANSACTION", "source_cols": ["STATEMENT_ID", "ENTRY_NO"], "target": "BANK_ENTRY", "target_cols": ["STATEMENT_ID", "ENTRY_NO"]},
+   {"source": "BANK_REFERENCE", "source_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "target": "BANK_TRANSACTION", "target_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"]},
+   {"source": "BANK_COUNTERPARTY", "source_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"], "target": "BANK_TRANSACTION", "target_cols": ["STATEMENT_ID", "ENTRY_NO", "TX_NO"]}
+  ],
+  "traps": {"orphans": [], "doubled": [{"header": "BANK_ENTRY", "column": "AMOUNT", "line": "BANK_TRANSACTION"}]}},
+ "peppol_bis3": {"_about": "Round SWALL3: the synthetic rows of peppol.demo_tables (fabric_backend/gated_pack_demos.py). The relationships are those of the pack's rows; tests/test_swall3_gated_manifests.py counts each on them. Not a measurement on a real system.",
+  "relationships": [
+   {"source": "PEPPOL_INVOICE", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID"], "target": "PEPPOL_SELLER", "target_cols": ["ENDPOINT_SCHEME", "ENDPOINT_ID"]},
+   {"source": "PEPPOL_INVOICE", "source_cols": ["BUYER_ENDPOINT_SCHEME", "BUYER_ENDPOINT_ID"], "target": "PEPPOL_BUYER", "target_cols": ["ENDPOINT_SCHEME", "ENDPOINT_ID"]},
+   {"source": "PEPPOL_INVOICE_LINE", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "INVOICE_ID"], "target": "PEPPOL_INVOICE", "target_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "INVOICE_ID"]},
+   {"source": "PEPPOL_VAT", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "INVOICE_ID"], "target": "PEPPOL_INVOICE", "target_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "INVOICE_ID"]},
+   {"source": "PEPPOL_INVOICE", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "PRECEDING_INVOICE_ID"], "target": "PEPPOL_INVOICE", "target_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "INVOICE_ID"]},
+   {"source": "PEPPOL_INVOICE_LINE", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "ITEM_REF"], "target": "PEPPOL_ITEM", "target_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID", "ITEM_REF"]},
+   {"source": "PEPPOL_ITEM", "source_cols": ["SELLER_ENDPOINT_SCHEME", "SELLER_ENDPOINT_ID"], "target": "PEPPOL_SELLER", "target_cols": ["ENDPOINT_SCHEME", "ENDPOINT_ID"]}
+  ],
+  "traps": {"orphans": [], "doubled": []}},
+ "zendesk": {"_about": "Round SWALL3: the synthetic rows of the Zendesk part of multi_system_demo (fabric_backend/gated_pack_demos.py). The relationships are those of the pack's rows; tests/test_swall3_gated_manifests.py counts each on them. Not a measurement on a real system.",
+  "relationships": [
+   {"source": "tickets", "source_cols": ["organization_id"], "target": "organizations", "target_cols": ["id"]},
+   {"source": "tickets", "source_cols": ["requester_id"], "target": "users", "target_cols": ["id"]},
+   {"source": "users", "source_cols": ["organization_id"], "target": "organizations", "target_cols": ["id"]}
+  ],
+  "traps": {"orphans": [], "doubled": []}},
+ "fortnox": {"_about": "Round SWALL3: the synthetic rows of the Fortnox part of multi_system_demo with fortnox_payments (fabric_backend/gated_pack_demos.py). The relationships are those of the pack's rows; tests/test_swall3_gated_manifests.py counts each on them. Not a measurement on a real system.",
+  "relationships": [
+   {"source": "invoices", "source_cols": ["CustomerNumber"], "target": "customers", "target_cols": ["CustomerNumber"]},
+   {"source": "invoicepayments", "source_cols": ["InvoiceNumber"], "target": "invoices", "target_cols": ["DocumentNumber"]},
+   {"source": "supplierinvoices", "source_cols": ["SupplierNumber"], "target": "suppliers", "target_cols": ["SupplierNumber"]}
+  ],
+  "traps": {"orphans": [], "doubled": []}}
+}

@@ -15,7 +15,7 @@ import pytest
 
 pytest.importorskip("yaml")
 
-from fabric_backend import data_product_catalog as dpc, pack_manifest  # noqa: E402
+from fabric_backend import data_product_catalog as dpc, pack_manifest, packs_together  # noqa: E402
 from tests.test_n205_trust import CLAIMS  # noqa: E402
 from tests.test_site import SALES  # noqa: E402
 
@@ -97,12 +97,17 @@ def test_the_schema_lists_are_the_loaders_lists():
 
 # ---------------------------------------------------------------- the mapping against the manifests
 
+def _mapped() -> list[str]:
+    """SWALL3: the packs with a manifest that every plan reads; one behind an operator switch has a manifest, no mapping."""
+    return [p for p in pack_manifest.available() if p not in packs_together.gated_packs()]
+
+
 def test_the_mapping_is_in_step_with_the_catalog_and_every_manifest(mapping, catalog):
     assert dpc.mapping_problems(mapping, catalog) == []
 
 
 def test_every_manifest_table_is_mapped_or_listed_with_a_reason(mapping):
-    for pack in pack_manifest.available():
+    for pack in _mapped():
         names = {e["name"] for e in pack_manifest.load(pack)["entities"]}
         mapped, nots = dpc.tables(pack, mapping), dpc.not_products(pack, mapping)
         assert names == set(mapped) | set(nots), pack
@@ -179,7 +184,7 @@ def test_the_report_names_every_product_and_every_table_that_is_not_a_product(ma
     text = DOC.read_text(encoding="utf-8")
     for p in catalog["products"]:
         assert f"| {p['title']} |" in text, p["id"]
-    nots = [n for pack in pack_manifest.available() for n in mapping["packs"][pack]["not_a_data_product"]]
+    nots = [n for pack in _mapped() for n in mapping["packs"][pack]["not_a_data_product"]]
     assert len(nots) == 7 and "Seven tables are no data product of their own" in text
     assert all(n in text for n in nots)
 
