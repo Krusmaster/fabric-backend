@@ -88,8 +88,7 @@ pack (`sap_sample.pack_columns`).
 | `EKBE` | 600 | Purchase order history | MANDT, EBELN, EBELP, ZEKKN, VGABE, GJAHR, BELNR, BUZEI, MENGE, WRBTR, WAERS, CPUDT | SAP Help Portal, `sap_help_mm` (SAP ERP and SAP S/4HANA product documentation, Materials Management (purchasing documents, purchase order history, logistics invoice verification)) |
 | `ZMM_PO_CONF` | 642 | Supplier's confirmed delivery date per purchase order item (invented) | MANDT, EBELN, EBELP, ZZ_CONF_DATE, ZZ_CONF_BY | none: invented for this sample, unknown to the pack |
 
-The pack's sources were cited from public knowledge of SAP's documentation and are marked not fetched in the pack itself
-(help.sap.com could not be reached from the sessions that wrote it); see each entry in
+The pack's sources are cited from public knowledge of SAP's documentation; see each entry in
 `fabric_backend/packs/sap/manifest.yaml`.
 
 ### The customer-specific (Z) tables

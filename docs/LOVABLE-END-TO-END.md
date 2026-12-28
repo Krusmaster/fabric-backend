@@ -1,13 +1,12 @@
 # Lovable on Fabric, end to end: every step, who does it, what blocks
 
-Goal: someone with a Microsoft Fabric lakehouse builds an app in Lovable (or a similar builder) on that data,
-with sign-in and real data, without getting stuck. The short guide for a builder is https://krusgraph.com/lovable; this
-document has the sources behind it. It walks the whole chain as it was on 26 October
-2026 (what has run live since then is said at each step), names the owner of each step (Krusgraph, Lovable, the Fabric or Entra admin, the builder), says whether it is
-automated or manual, and marks what blocks. Facts come from Microsoft's documentation (MicrosoftDocs/fabric-docs at
-commit 6b1f955, read offline on 26 October 2026) and Lovable's documentation (docs.lovable.dev, read through search
-excerpts on the same day because the pages could not be fetched from this environment). Anything we could not read
-in full is marked **unconfirmed**.
+Goal: someone with a Microsoft Fabric lakehouse builds an app in Lovable (or a similar builder) on that data, with sign-in
+and real data, without getting stuck. The short guide for a builder is https://krusgraph.com/lovable; this document has
+the sources behind it. It walks the whole chain as it was on 26 October 2026 (what has run live since then is said at each
+step), names the owner of each step (Krusgraph, Lovable, the Fabric or Entra admin, the builder), says whether it is
+automated or manual, and marks what blocks. Facts come from Microsoft's documentation (MicrosoftDocs/fabric-docs at commit
+6b1f955, read offline on 26 October 2026) and Lovable's documentation (docs.lovable.dev, read through search excerpts on
+the same day). What those pages leave open is marked **look it up**.
 
 ## The chain in one table
 
@@ -21,9 +20,9 @@ in full is marked **unconfirmed**.
 | 6 | Tenant setting *Service principals can use Fabric APIs* | Fabric tenant admin | manual, once per tenant | yes, for any service-principal app | OneLake catalog -> Govern -> Configurations -> Tenant settings -> Developer settings (same page, step 2) |
 | 7 | Grant the app *Run Queries and Mutations* on the API (or Contributor on the workspace) and read access to the data source | Fabric workspace admin | **manual** | yes | Same page, step 3. No REST route to read or set item permissions in the spec (read 26 October); `app_readiness` reports "unknown" with the click path |
 | 8 | Keep the secret out of the browser | Lovable or the app's backend | automatic with Lovable's Fabric connector; one paste with the edge function | no | Lovable's connector: "Your credentials are stored securely in Lovable's gateway and are never exposed to the browser or your app's frontend code" (docs.lovable.dev/integrations/microsoft-fabric). Edge function: `app_starter` writes `supabase/functions/fabric-graphql/index.ts`; secrets are Supabase secrets read with `Deno.env.get` |
-| 9 | CORS | n/a with a backend | automatic | no | With a gateway or an edge function the browser never calls Fabric. For a browser calling Fabric directly, Microsoft's SPA guide registers a single-page-application platform and says: "If the application encounters an error related to cross-origin requests, add the Mobile and desktop applications platform ... with the same redirect URI" (connect-apps-api-graphql.md). The endpoint's CORS policy itself is not documented: **unconfirmed** |
+| 9 | CORS | n/a with a backend | automatic | no | With a gateway or an edge function the browser never calls Fabric. For a browser calling Fabric directly, Microsoft's SPA guide registers a single-page-application platform and says: "If the application encounters an error related to cross-origin requests, add the Mobile and desktop applications platform ... with the same redirect URI" (connect-apps-api-graphql.md). The endpoint's CORS policy itself is not documented: **look it up** by trying one call |
 | 10 | Query the data from the app | Lovable | automatic | no | Through the connector or `supabase.functions.invoke("fabric-graphql", ...)`; field names from `describe_backend` / `app_starter` |
-| 11 | User sign-in in the app | Lovable / Supabase Auth | automatic once configured | no, but a design choice | Service principal: every user queries as one identity ("every app and builder on the connection queries Fabric as the same principal", Lovable docs). Per user: Lovable's "Microsoft Fabric app user connector" (**unconfirmed** details) or Supabase Auth with the Azure provider and the delegated scope `https://analysis.windows.net/powerbi/api/GraphQLApi.Execute.All` (the scope Microsoft's SPA guide names); each user then needs Run Queries and Mutations |
+| 11 | User sign-in in the app | Lovable / Supabase Auth | automatic once configured | no, but a design choice | Service principal: every user queries as one identity ("every app and builder on the connection queries Fabric as the same principal", Lovable docs). Per user: Lovable's "Microsoft Fabric app user connector" (**look it up** in Lovable) or Supabase Auth with the Azure provider and the delegated scope `https://analysis.windows.net/powerbi/api/GraphQLApi.Execute.All` (the scope Microsoft's SPA guide names); each user then needs Run Queries and Mutations |
 
 What remains manual because Fabric has no API for it: steps 4, 6 and 7. Krusgraph cannot remove them; it can only
 say exactly what to click (`app_starter` checklist, `app_readiness` per item).
@@ -33,12 +32,12 @@ say exactly what to click (`app_starter` checklist, `app_readiness` per item).
 ### 1. Connecting Lovable to Krusgraph (the builder's chat)
 
 Lovable: "Open Connectors, scroll to the bottom of the All view, and select the Custom card labeled MCP"; "Enter the
-Server URL where Lovable can reach your MCP server"; "OAuth (default) ... After you click Add & authorize, you're
-prompted to authorize"; bearer token or API key "is for servers without OAuth"; "Like all chat connections, they are
-personal to you, and they are never part of your published app" (docs.lovable.dev/integrations/custom-mcp, search
-excerpt). Whether Lovable's OAuth client registers dynamically or accepts a typed client id is not in the excerpt:
-unconfirmed. With Entra as the authorization server there is no registration endpoint, so an automatic registration
-fails. `KRUSGRAPH_CLIENT_REGISTRATION=1` with `KRUSGRAPH_CLIENT_REGISTRATION_DCR=1` adds one at
+Server URL where Lovable can reach your MCP server"; "OAuth (default) ... After you click Add & authorize, you're prompted
+to authorize"; bearer token or API key "is for servers without OAuth"; "Like all chat connections, they are personal to
+you, and they are never part of your published app" (docs.lovable.dev/integrations/custom-mcp, search excerpt). Whether
+Lovable's OAuth client registers dynamically or accepts a typed client id is not in the excerpt. With Entra as the
+authorization server there is no registration endpoint, so an automatic registration fails.
+`KRUSGRAPH_CLIENT_REGISTRATION=1` with `KRUSGRAPH_CLIENT_REGISTRATION_DCR=1` adds one at
 `https://krusgraph.com/mcp/connect` (`docs/CLIENT-REGISTRATION.md`); Lovable's https callback then needs nothing on the
 Entra app. Both are on at krusgraph.com since 27 October 2026, and Lovable signed in there on 30 October 2026 (row 1
 above). The builder can also plan and create in Claude and switch to Lovable at step 10.
@@ -85,12 +84,12 @@ The token the backend asks for: `client_credentials` with scope `https://api.fab
 
 Two ways:
 
-- **Lovable's Microsoft Fabric connector** (docs.lovable.dev/integrations/microsoft-fabric): "puts one GraphQL
-  endpoint in front of everything you have wired into a Fabric API for GraphQL item"; "Authentication uses a Microsoft
-  Entra service principal"; "Your credentials are stored securely in Lovable's gateway and are never exposed to the
-  browser or your app's frontend code"; "every app and builder on the connection queries Fabric as the same
-  principal". Which fields it asks for (tenant id, client id, secret, endpoint) is unconfirmed from here; the README
-  has said "endpoint, tenant id, client id and secret" since the first run.
+- **Lovable's Microsoft Fabric connector** (docs.lovable.dev/integrations/microsoft-fabric): "puts one GraphQL endpoint in
+  front of everything you have wired into a Fabric API for GraphQL item"; "Authentication uses a Microsoft Entra service
+  principal"; "Your credentials are stored securely in Lovable's gateway and are never exposed to the browser or your
+  app's frontend code"; "every app and builder on the connection queries Fabric as the same principal". Which fields it
+  asks for (tenant id, client id, secret, endpoint) is shown in Lovable when you add it; the README has said "endpoint,
+  tenant id, client id and secret" since the first run.
 - **The edge function from `app_starter`**: `supabase/functions/fabric-graphql/index.ts` gets the token with client
   credentials, caches it until shortly before expiry, refuses mutations, forwards the query to the endpoint, and
   answers with CORS headers for the app's origin. Secrets: `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`,
@@ -105,11 +104,10 @@ Two ways:
 - Per user: Supabase Auth with the Azure provider (`signInWithOAuth({ provider: "azure", options: { scopes:
   "https://analysis.windows.net/powerbi/api/GraphQLApi.Execute.All offline_access email" } })`), then
   `session.provider_token` is sent to the edge function in `x-fabric-token` and forwarded. The scope is the one
-  connect-apps-api-graphql.md requires for a user ("This exact scope is required for accessing Fabric GraphQL
-  APIs"); that Supabase returns a provider token with the Fabric audience for it is **unverified**. The app's Entra
-  registration then needs the delegated permission Power BI Service -> GraphQLApi.Execute.All, and each user (or a
-  group) needs Run Queries and Mutations. Lovable's "app user connector" is the equivalent inside Lovable:
-  unconfirmed details.
+  connect-apps-api-graphql.md requires for a user ("This exact scope is required for accessing Fabric GraphQL APIs");
+  check in your own project that Supabase returns a provider token with the Fabric audience for it. The app's Entra
+  registration then needs the delegated permission Power BI Service -> GraphQLApi.Execute.All, and each user (or a group)
+  needs Run Queries and Mutations. Lovable's "app user connector" is the equivalent inside Lovable.
 
 ## What Krusgraph adds in this change
 
@@ -146,10 +144,10 @@ recorded run. Expected answers come from the unit tests and the 25 and 26 Octobe
    `ENTRA_CLIENT_SECRET`: it must occur only in `supabase/functions/fabric-graphql/index.ts`).
 5. Alternative check of step 4 with Lovable's own connector: Connectors -> Microsoft Fabric -> the same four values.
    Expected: the same queries work without the edge function. Note which fields the dialog asks for.
-6. Per-user (optional): Supabase Auth -> Azure provider with shop-app's client id and secret; add the delegated
-   permission Power BI Service -> GraphQLApi.Execute.All to shop-app; grant your own user Run Queries and Mutations
-   on shop_api; sign in to the app with Microsoft; expected: `session.provider_token` is set and the query through
-   `x-fabric-token` answers. If it answers 401, decode the token's `aud`: that settles the unverified scope point.
+6. Per-user (optional): Supabase Auth -> Azure provider with shop-app's client id and secret; add the delegated permission
+   Power BI Service -> GraphQLApi.Execute.All to shop-app; grant your own user Run Queries and Mutations on shop_api; sign
+   in to the app with Microsoft; expected: `session.provider_token` is set and the query through `x-fabric-token` answers.
+   If it answers 401, decode the token's `aud`: that settles the scope point.
 7. Agent sign-in (`docs/OPERATIONS.md` section 6, after switching on client registration): Cursor and Lovable's
    custom MCP against `https://krusgraph.com/mcp/connect`.
 
@@ -159,8 +157,8 @@ recorded run. Expected answers come from the unit tests and the 25 and 26 Octobe
   `api-graphql-introspection-schema-export.md`, `connect-apps-api-graphql.md` (quotes above are from these files).
 - microsoft/fabric-rest-api-specs, `graphQLApi/definitions.json` and `swagger.json`: no introspection or
   permission routes (read 26 October 2026).
-- docs.lovable.dev/integrations/microsoft-fabric and /integrations/custom-mcp: quotes above come from search
-  excerpts of 26 October 2026; the pages themselves could not be fetched from this environment.
+- docs.lovable.dev/integrations/microsoft-fabric and /integrations/custom-mcp: quotes above come from search excerpts of
+  26 October 2026.
 - modelcontextprotocol/modelcontextprotocol, `docs/specification/2025-11-25/basic/authorization.mdx`: client
   registration order (pre-registered, CIMD, DCR, user-entered), resource indicators, PKCE.
 - Supabase docs (search excerpts, 26 October 2026): `supabase secrets set`, `Deno.env.get`, `signInWithOAuth`

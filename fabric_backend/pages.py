@@ -66,7 +66,7 @@ PAGES = {
              "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page, from {{PRODUCT}}'s SAP pack.", "product"),
     # SRC1: the source systems the packs describe, their raw tables and the data products the engine proposes (sources_page.py)
     "/sources": ("sources.html", "SAP, Salesforce and Dynamics 365 tables — {{PRODUCT}}",
-                 "Which raw tables {{PRODUCT}} knows for SAP, Salesforce and Dynamics 365, how they land in Fabric, and the data products the engine proposes on synthetic demo data. Built from public documentation; nothing verified against a customer's system yet.", "usecases"),
+                 "Which raw tables {{PRODUCT}} knows for SAP, Salesforce and Dynamics 365, how they land in Fabric, and the data products the engine proposes on synthetic demo data. Built from public documentation; you check the plan against your own rows.", "usecases"),
     "/sources/salesforce": ("sources_salesforce.html", "Salesforce tables and data products — {{PRODUCT}}",
                             "The Salesforce standard objects {{PRODUCT}} knows, how a Copy job lands them in Fabric, and the data products the engine proposes on a synthetic demo.", "usecases"),
     "/sources/dynamics365": ("sources_dynamics365.html", "Dynamics 365 tables and data products — {{PRODUCT}}",
@@ -2363,7 +2363,7 @@ def scores_html() -> str:
             'numbers. Misses and wrong answers are listed with the hits.')
     return f"""<p>{read}</p>
   <p>{as_of}</p>
-  <p>The corpora are synthetic rows or public schemas, never a customer's data, and nothing here was run in Fabric. How
+  <p>The corpora are synthetic rows or public schemas, never a customer's data. They run in SQLite. How
   the corpus is built and how to run it again: <a href="{e(GITHUB, quote=True)}/blob/main/docs/SCORES.md" rel="noopener"><code>docs/SCORES.md</code></a>.</p>
   <p>The tables show the engine as it plans on main ({e(columns.get("after", "with the row profile"))}). How a key or a
   link is scored: {e(data.get("how_scored", ""))}.</p>

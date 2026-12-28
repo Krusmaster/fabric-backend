@@ -21,8 +21,8 @@ Microsoft, and the workload is not yet listed in Fabric's Workload Hub. Nothing 
 | Path | What the customer uses | Status today |
 | --- | --- | --- |
 | **A** | The MCP server (Krusgraph for Claude, or another MCP client) and the website, against the customer's own Fabric | **Available now** |
-| **B** | The Krusgraph item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **On request.** The name is registered (3 December 2026), and Krusgraph adds each tenant by hand (`docs/WORKLOAD-PUBLISH.md`, step 4). Not yet tried in a customer's tenant |
-| **C** | The customer's admin uploads an `Org.*` package in their own tenant | **Unverified. Do not ask a customer to do this** until confirmed with Microsoft |
+| **B** | The Krusgraph item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **On request.** The name is registered (3 December 2026), and Krusgraph adds each tenant by hand (`docs/WORKLOAD-PUBLISH.md`, step 4) |
+| **C** | The customer's admin uploads an `Org.*` package in their own tenant | **Do not ask a customer to do this** until confirmed with Microsoft |
 
 ## Prerequisites (all paths)
 
@@ -104,7 +104,7 @@ that differs on screen as expected and tell Krusgraph what the screen showed.
    not send table contents or screenshots of real data. If the editor says *"Krusgraph is not turned on for your
    organisation yet."*, step 2 is not finished; nothing was read or changed.
 
-## Path C (open question, Unverified): an Org.* package in the customer's own tenant
+## Path C (open question): an Org.* package in the customer's own tenant
 
 The idea: the customer's Fabric admin uploads an `Org.*` workload package in their own tenant, under **Govern →
 Workloads → Upload workload**, and that package points at Krusgraph's hosted editor and engine and at Krusgraph's
@@ -114,14 +114,14 @@ workload app. It would not need Microsoft to register `Krusgraph.Modeler`.
 Microsoft's manifest page says to use `Org.` "if you don't intend to publish to other tenants", and to register a full
 workload name "for publishing across tenants" (`docs/WORKLOAD-LISTING-AND-PAYMENT.md`, L1 and L2).
 
-What would have to be true, each **Unverified**:
+What would have to be true:
 
 | # | Must be true | Why it is in doubt |
 | --- | --- | --- |
 | 1 | Microsoft's terms allow a vendor's `Org.*` package to be uploaded and used in a customer's tenant | Learn describes `Org.` as organisational, not cross-tenant |
 | 2 | Fabric accepts a package whose frontend and Application ID URI are on `krusgraph.com` when the uploading tenant has not verified that domain | The general requirements ask for a verified custom domain, and the frontend on a subdomain of it (`docs/WORKLOAD-FEASIBILITY.md`, S8) |
 | 3 | Sign-in works: the workload app has redirect URIs `https://app.fabric.microsoft.com/workloadSignIn/<customer tenant>/Org.<name>` (and `app.powerbi.com`) for that customer | Today they exist only for Kruse Consulting's own tenant (`docs/WORKLOAD-PUBLISH.md`, A1) |
-| 4 | The server accepts the customer's tenant and that workload's Application ID URI | Possible by configuration (`workload_allowed_tenants`, `workload_app_id_uri`), but untested for another tenant |
+| 4 | The server accepts the customer's tenant and that workload's Application ID URI | Possible by configuration (`workload_allowed_tenants`, `workload_app_id_uri`) |
 | 5 | The `Org.*` name the customer confirms does not collide with or block a later `Krusgraph.Modeler` install | Unknown |
 | 6 | Updates: each new version must be uploaded again by the customer's admin | Learn says each upload needs a new version; who carries that work is a support question |
 

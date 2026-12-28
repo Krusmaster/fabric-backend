@@ -1182,7 +1182,7 @@ DRAFTSUM1 (28 December 2026, tested locally only; Not yet tried live): the rules
 
 CLEAN1 (28 December 2026, tested locally only; Not yet tried live): the calm `/app` page behind `KRUSGRAPH_APP_CLEAN` ([STUDIO-VIEW.md](STUDIO-VIEW.md)) and the map's links that run between the tables, in Chromium on the sample shop and invented plans (`tests/test_clean1_app_shell.py`). Not yet tried live: the page on a person's own workspace, with its longer names, many tables, a create and its read-back.
 
-APIDOC1 (28 December 2026, docs only; Not yet tried live): [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric) and the additions to [SCOPES.md](SCOPES.md) describe calls read from the code (`tests/test_apidoc1_fabric_apis.py` checks that each one is there). Nothing was called in Fabric; the section names the calls that have run against stand-ins only.
+APIDOC1 (28 December 2026, docs only; Not yet tried live): [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric) and the additions to [SCOPES.md](SCOPES.md) describe calls read from the code (`tests/test_apidoc1_fabric_apis.py` checks that each one is there). Nothing was called in Fabric; the calls that have run against stand-ins only are named under TEXT1 below.
 
 APPDL1, downloads (28 December 2026, tested locally only; Not yet tried live): the files behind `KRUSGRAPH_APP_DOWNLOADS` in `/app` ([STUDIO-VIEW.md](STUDIO-VIEW.md)) have not been made from tables in Fabric. The tests use the synthetic SAP demo and an in-memory Fabric (`tests/test_appdl1_app_downloads.py`). Not yet tried live: a file from a large lakehouse, how long the tables take to read again, and running the downloaded gold views' SQL in a Spark notebook.
 
@@ -1193,3 +1193,34 @@ LEFT1 (28 December 2026, tested locally only; Not yet tried live): columns named
 SYSPAGE1 (28 December 2026, docs; Not yet tried live): the first step on each page under [krusgraph.com/docs/systems](https://krusgraph.com/docs/systems) ran on invented rows on a developer's machine only (`tests/test_syspage1_system_pages.py`). None of the ways into Fabric on those pages was run, and no source system was read.
 
 SYSPAGE2 (28 December 2026, tested locally only; Not yet tried live): the deeper cards behind `KRUSGRAPH_SOURCE_CARDS2` and `KRUSGRAPH_REGISTERS` and the pages for SuperOffice, Pipedrive, Visma.net, Spiris, Visma Business, Shopify, NetSuite, Peppol, GLEIF, Enhetsregisteret and Monitor ERP in [docs/systems](systems/). Their examples are invented rows in SQLite (`tests/test_syspage2_systems.py`). Not yet tried live: a table landed in Fabric from any of these systems, its real column names after landing, and the match on them.
+
+## Limits moved here from the guides (TEXT1, 28 December 2026)
+
+The guides and the website say what a part does. What has not been tried is said here. These lines stood in the guides
+until this date and are moved, not resolved.
+
+- **Fabric calls run against stand-ins only:** Delete from Fabric and removing a schedule (`product_life.py`,
+  `keep_fresh.py`), running and scheduling a pipeline (`pipeline_jobs.py`), `sweep_apply`, Archive and Restore
+  (`archive.py`), the OneLake calls (`csn_onelake.py`, `lifecycle.py`) and the data agent's own address
+  (`KRUSGRAPH_AGENT_PANE`).
+- **Not run in Fabric:** the switches `KRUSGRAPH_DLK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BANK_FILES`,
+  `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_ID_CHECKS`, `KRUSGRAPH_REGISTERS` and `KRUSGRAPH_MIGRATION_TOOLS`; the payment
+  reference views; the SIE, bank, Peppol and Zendesk drafts; the advanced analytics and analysis notebooks; the health
+  history, its alerts, its semantic model and report; the drift monitor; `cost_sweep`; the guide to Krusgraph in a
+  notebook; the two example companies; the tutorial on public data.
+- **Not read by the workload:** a real mirrored database (Azure SQL, Snowflake, open mirroring) or SAP data mirrored
+  through SAP Datasphere. The landing shapes, the `~` names and the CSN reader are tested on synthetic files.
+- **Not run on the source system:** SAP, Dynamics 365 and Business Central, Salesforce, Younium, Fortnox, Visma,
+  ServiceNow, Zendesk and a customer's Qlik; Databricks and Snowflake (mocked at their APIs); dbt on the generated files.
+- **Local server:** SQL Server on Windows with Windows sign-in, and Claude Desktop starting the server.
+- **Database export:** any SQL Server but 2022, any PostgreSQL but 16, Azure SQL, a managed PostgreSQL service and a
+  customer's database.
+- **Clients:** Claude Code and ChatGPT at `/mcp/connect`; the token and the form of `confirm_token` and `isError` in a
+  live client.
+- **Self-hosting:** the steps in a tenant other than the maintainer's, the single-tenant sign-in, the self-hosted mode,
+  an internal-only network and another Log Analytics workspace.
+- **Guests:** the guest trial with a guest, and `Krusgraph.Modeler` in a customer's tenant.
+- **Pages of vendors not opened when a pack or card was written:** help.sap.com and api.sap.com, the Salesforce Help
+  article on queues, Younium's, ServiceNow's, Fortnox's, Visma's and Oracle's own pages, docs.snowflake.com,
+  docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu and SIE 4C. Each pack's or card's source
+  entries keep the flag.

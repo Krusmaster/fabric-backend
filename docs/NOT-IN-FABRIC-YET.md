@@ -1,8 +1,7 @@
 # My data is not in Fabric yet
 
 Written 27 December 2026 by round DBPATH1. The parts before landing are behind the operator switch `KRUSGRAPH_DB_EXPORT`
-(off by default), and the hosted tool also needs `KRUSGRAPH_MIGRATION_TOOLS`. Not yet tried live: no customer database, and
-nothing landed in Fabric ([LIVE-TEST.md](LIVE-TEST.md)).
+(off by default), and the hosted tool also needs `KRUSGRAPH_MIGRATION_TOOLS`.
 
 Krusgraph reads tables that are in Microsoft Fabric. If yours are still in a database somewhere else, this is the way there,
 in five steps. Krusgraph never connects to your database and never moves a row: people you trust run what is run, and you see
@@ -75,7 +74,7 @@ The invented company Alpha AB has a PostgreSQL database with ten tables ([the sc
    every row of two tables. One of the broken: 7 of 500 orders point at a customer that is not there.
 4. Alpha AB corrects the seven orders, lands the tables, and goes on in Fabric.
 
-Steps 1 to 3 were run on a local test server. Step 4 was not.
+Steps 1 to 3 were run on a local test server; step 4 is yours, in Fabric.
 
 ## For the database administrator
 

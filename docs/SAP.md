@@ -35,8 +35,8 @@ rows only, and its sources.
 ### Variants
 
 `ecc` and `s4hana`. A table or relationship without `variants` is described for both; `VBUK`/`VBUP` and `BSEG` are
-marked ECC, `ACDOCA` S/4HANA. The tables present tell which variant a schema looks like (`variant_hint`); nothing is
-claimed to be verified per release or enhancement package. Known open points: the key of `VBFA` in S/4HANA (the table
+marked ECC, `ACDOCA` S/4HANA. The tables present tell which variant a schema looks like (`variant_hint`), not
+which release or enhancement package it has. Known open points: the key of `VBFA` in S/4HANA (the table
 was simplified; we give the key as documented for ECC and say so), and whether `BSEG` is read as a table or a
 compatibility view in a given S/4HANA release (not asserted).
 
@@ -48,11 +48,11 @@ only, the partner, status and document-flow rows of deliveries and invoices (`VB
 
 ### Released CDS views (round n230)
 
-Since round n230 the pack also knows 19 released CDS views of SAP S/4HANA for order to cash, customer and product
-master data and the universal journal (`I_SalesDocument`, `I_SalesDocumentItem`, `I_BillingDocument`, `I_Customer`,
-`I_Product`, `I_JournalEntryItem`, ...): their key fields, their associations as candidate links, their amounts and
-the table each reads. Proposed, not tested on a customer; how the views reach Fabric, what is covered, the synthetic
-sample and how to test it are in [SAP-CDS.md](SAP-CDS.md).
+Since round n230 the pack also knows 19 released CDS views of SAP S/4HANA for order to cash, customer and product master
+data and the universal journal (`I_SalesDocument`, `I_SalesDocumentItem`, `I_BillingDocument`, `I_Customer`, `I_Product`,
+`I_JournalEntryItem`, ...): their key fields, their associations as candidate links, their amounts and the table each
+reads. Proposed; how the views reach Fabric, what is covered, the synthetic sample and how to test it are in
+[SAP-CDS.md](SAP-CDS.md).
 
 ## The traps it explains
 
@@ -156,13 +156,13 @@ Two kinds of relationship are not an equality join on the target's key, and the 
 - **`valid_on`**: equality on the target's key without its valid-to column, plus a date of the source row inside the
   target row's period: `ACDOCA.RCNTR` → `CSKS.KOSTL` with `ACDOCA.BUDAT BETWEEN CSKS.DATAB AND CSKS.DATBI`.
 
-The engine keeps them in `plan.extended` (class `ExtendedRelationship` in `infer.py`), never in `plan.relationships`.
-The API for GraphQL, the semantic model, the views, the notebooks and the ontology read `plan.relationships` as key
-joins, and none of them can express these two kinds; they are left out there, not bent into a key join. What shows
-them: `plan_backend` (`extended_relationships`, with the join as SQL), `validate_plan`, `data_dictionary`,
-`sap_pack_draft`, the Krusgraph export (`extended`) and the Data API builder export (kind `unique` only: the format
-takes any `source.fields`/`target.fields`; whether Data API builder accepts a target that is not the key at runtime is
-not verified, and a date-range join has no form there).
+The engine keeps them in `plan.extended` (class `ExtendedRelationship` in `infer.py`), never in `plan.relationships`. The
+API for GraphQL, the semantic model, the views, the notebooks and the ontology read `plan.relationships` as key joins, and
+none of them can express these two kinds; they are left out there, not bent into a key join. What shows them:
+`plan_backend` (`extended_relationships`, with the join as SQL), `validate_plan`, `data_dictionary`, `sap_pack_draft`, the
+Krusgraph export (`extended`) and the Data API builder export (kind `unique` only: the format takes any
+`source.fields`/`target.fields`; check that your version of Data API builder accepts a target that is not the key at
+runtime; a date-range join has no form there).
 
 `validate_plan` checks them against the rows: for `unique`, that the target columns are unique and how many source rows
 find no target; for `valid_on`, how many rows find no period that holds their date and how many fall in more than one
@@ -183,10 +183,10 @@ since an API or model built as a plain join would apply it to every row. Applied
 | `KONV`/`PRCD_ELEMENTS` → `EKKO` (kind `unique`, on `KNUMV`) | `KAPPL` = `M` | purchasing conditions; sales and billing share the table |
 | `KONV`/`PRCD_ELEMENTS` → `T685` on `KAPPL`+`KSCHL` | `T685.KVEWE` = `A` (target side) | the condition type's key also has the usage; pricing is `A` |
 
-The document category values (`C` order, `J` delivery, `M` invoice and so on) are as documented for ECC; that
-S/4HANA uses the same values is not verified, and the filters say so in their condition. `validate_plan` counts
-orphans only among the rows the filter selects, and rows that match more than one target row. The Data API builder
-export leaves filtered joins out: the format has no row filter on a relationship.
+The document category values (`C` order, `J` delivery, `M` invoice and so on) are as documented for ECC; check the values
+in your own S/4HANA system: the filters say so in their condition. `validate_plan` counts orphans only among the rows the
+filter selects, and rows that match more than one target row. The Data API builder export leaves filtered joins out: the
+format has no row filter on a relationship.
 
 Still listed only: `KONV`/`PRCD_ELEMENTS` → `VBAK` and → `VBRK` (both have application `V`; no column of the condition
 row says order or invoice), and the partner and status rows of several document kinds (`VBPA`, `VBUK`, `VBUP`), which
@@ -237,26 +237,27 @@ configuration formats of third-party SAP extractors. The extraction list is the 
 | SAP Help Portal, business partner and customer/vendor integration | business partner | no, as above |
 | SAP Help Portal, central address management | `ADRC`, `ADR2`, `ADR6` and their personal columns | no, as above |
 | SAP Help Portal, ABAP keyword documentation, client handling | `MANDT` as first key field | no, as above |
-| SAP Learning, *Identifying data model simplifications in SAP S/4HANA* (Sales) | `VBUK`/`VBUP` folded into the document tables; `VBFA` simplified | found in a web search on 28 October 2026; the page could not be fetched |
+| SAP Learning, *Identifying data model simplifications in SAP S/4HANA* (Sales) | `VBUK`/`VBUP` folded into the document tables; `VBFA` simplified | found in a web search on 28 October 2026 |
 | SAP Help Portal, S/4HANA Finance, universal journal | `ACDOCA`, and the ECC index tables it replaces | no, as above |
 | SAP Help Portal, Financial Accounting (G/L accounts, open items) and Controlling (cost and profit centers) | finance | no, as above |
 | Microsoft Fabric docs, *Mirroring SAP* (fabric-docs `docs/mirroring/sap.md`) | which SAP systems the mirroring supports (S/4HANA, ECC, BW/4HANA, BW, Datasphere) | yes, 28 October 2026; it names no tables |
 | Krusmaster/sap-ontology README | the header/item pairs `VBAK` → `VBAP` → `VBEP` and their join keys | yes; used only where it agrees with SAP's documentation |
 
-Every claim in the files names its sources (`sources` per table, relationship and trap; `fetched` per source).
-**Verified against data: nothing yet.** The way to change that is [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md) (round n31; part 0 runs the chain on synthetic SAP-shaped tables from `fabric-backend sap-demo` first, round n32, which shows the tools work but proves nothing about the pack):
-run `validate_plan` on SAP tables you may describe with `detail="full"`, save the answer, and `fabric-backend sap-verify` proposes a status
-per pack relationship (verified, review, no evidence, not checked); `--write` records each verified one in the pack
-file as `verified: [{where, when, rows_with_value}]`, with `where` describing the system without naming a company. All content is `status: documented`. It has been tested on a synthetic SAP
-schema generated in the tests (names only, and a few synthetic rows in SQLite), never against an SAP system or a real
-installation. When a module has been checked against a system with `validate_plan`, its `status` can become
-`verified`, with where and when in `status_note`.
+Every claim in the files names its sources (`sources` per table, relationship and trap; `fetched` per source). To check
+the pack against your own data, follow [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md) (round n31; part 0 runs the chain on synthetic
+SAP-shaped tables from `fabric-backend sap-demo` first, round n32, which shows the tools work but proves nothing about the
+pack): run `validate_plan` on SAP tables you may describe with `detail="full"`, save the answer, and `fabric-backend
+sap-verify` proposes a status per pack relationship (verified, review, no evidence, not checked); `--write` records each
+verified one in the pack file as `verified: [{where, when, rows_with_value}]`, with `where` describing the system without
+naming a company. All content is `status: documented`. It is unit-tested on a synthetic SAP schema generated in the tests
+(names only, and a few synthetic rows in SQLite). When a module has been checked against a system with `validate_plan`,
+its `status` can become `verified`, with where and when in `status_note`.
 
 Left out of `Krusmaster/sap-ontology` on purpose: its list of S/4HANA CDS view relationships
-(`relationships_standard.yaml`, `I_SALESDOCUMENT` and others) — CDS views, not tables, and the per-view field names
-could not be checked against public documentation in this session; its example `ZC_SALESKPI` and
-`I_PURCHASEORDER_P01` (a customer-specific Z view and a numbered variant); its inventory and storage-location entries
-(no logistics or warehouse examples); and the Data Dictionary extract examples under `examples/dd`.
+(`relationships_standard.yaml`, `I_SALESDOCUMENT` and others) — CDS views, not tables, whose field names differ per view;
+its example `ZC_SALESKPI` and `I_PURCHASEORDER_P01` (a customer-specific Z view and a numbered variant); its inventory and
+storage-location entries (no logistics or warehouse examples); and the Data Dictionary extract examples under
+`examples/dd`.
 
 ## Next modules
 

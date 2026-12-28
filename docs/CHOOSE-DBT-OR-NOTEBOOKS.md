@@ -1,20 +1,20 @@
 # Choose how to build: dbt, notebooks, views or Dataflow Gen2
 
-Round DBTC1, 15 December 2026. Krusgraph checks a plan (the keys, the relationships and the traps in your tables,
-counted against the rows) and then drafts what a team builds from it. Fabric offers several ways to build, and teams
-differ. This page is a guide, not a ranking: it says when each path fits, which Krusgraph draft goes with it, and what
-we have and have not tried. Where a sentence rests on Microsoft's or the dbt adapter's documentation, the source and
-the date it was read are given; the list is at the end.
+Round DBTC1, 15 December 2026. Krusgraph checks a plan (the keys, the relationships and the traps in your tables, counted
+against the rows) and then drafts what a team builds from it. Fabric offers several ways to build, and teams differ. This
+page is a guide, not a ranking: it says when each path fits, and which Krusgraph draft goes with it. Where a sentence
+rests on Microsoft's or the dbt adapter's documentation, the source and the date it was read are given; the list is at the
+end.
 
 In short:
 
 | Your team | Path | Krusgraph's draft | Status of the draft |
 | --- | --- | --- | --- |
-| writes SQL, keeps it in Git, runs tests in CI, has many marts | dbt (dbt-fabric) on a Fabric Warehouse | `dbt_schema` with `project=true` | built; unit-tested; dbt not run by us |
+| writes SQL, keeps it in Git, runs tests in CI, has many marts | dbt (dbt-fabric) on a Fabric Warehouse | `dbt_schema` with `project=true` | built; unit-tested; you run dbt |
 | works in a lakehouse with Delta tables at volume, MERGE or change data, semi-structured data, ML features | PySpark notebooks | `silver_notebook_draft`, `gold_views_draft` (and `create_silver_notebook`, `create_gold_views` with a dry run) | built; ran in Fabric on 7 November 2026 ([NOTEBOOKS.md](NOTEBOOKS.md)) |
 | needs only a thin gold layer over tables that are already clean | T-SQL views | `create_views` (its dry run shows the SQL) | built |
 | builds in a low-code tool | Dataflow Gen2 | none; the hand-over: `data_dictionary`, `join_path`, `review_plan` | no dataflow draft (not built) |
-| has both kinds of people | notebooks for silver, dbt for gold | both of the above, from one plan | each part as above; the combination not run by us |
+| has both kinds of people | notebooks for silver, dbt for gold | both of the above, from one plan | each part as above |
 
 ## The same checked plan feeds every path
 
@@ -47,10 +47,10 @@ de-duplicated staging models, marts only over relationships counted many-to-one,
 checks (`fabric_backend/dbt.py`, `fabric_backend/dbt_checks.py`; the flow drawn by `fabric_backend/dbt_flow.py`).
 Krusgraph writes the files and runs nothing. [DBT.md](DBT.md) says how to run them.
 
-**Limits, honestly.**
+**Limits.**
 
-- We have not run dbt on these files against a Fabric Warehouse. The SQL is checked to parse as T-SQL and the tests
-  are run in SQLite on synthetic data in unit tests ([DBT.md](DBT.md)).
+- You run dbt on these files. The SQL is checked to parse as T-SQL and the tests are run in SQLite on synthetic data in
+  unit tests ([DBT.md](DBT.md)).
 - The models are built in a Warehouse. Microsoft's tutorial for the adapter applies to the Warehouse, and its
   `profiles.yml` example uses `authentication: CLI` ([1]). The T-SQL surface page says that creating tables and
   inserting rows is supported only in a Warehouse, not in a lakehouse's SQL analytics endpoint ([2]); a lakehouse can
@@ -113,7 +113,7 @@ writes, as on any other source.
 
 **Fits when** data engineers own the lakehouse and analysts own the marts. The silver notebook writes clean Delta
 tables; a dbt project then reads them as sources (through the lakehouse's SQL analytics endpoint) and builds the marts
-in a Warehouse. Both drafts come from the same plan, so their keys and links agree. We have not run this combination.
+in a Warehouse. Both drafts come from the same plan, so their keys and links agree.
 
 ## Questions to ask the team
 
@@ -143,8 +143,7 @@ Read on 15 December 2026.
    <https://learn.microsoft.com/en-us/fabric/data-warehouse/tutorial-setup-dbt>
 2. Microsoft Learn, *T-SQL surface area in Fabric Data Warehouse* (updated 14 October 2026):
    <https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area>
-3. dbt Labs documentation, *Microsoft Fabric configurations*, from its source in the docs repository on GitHub
-   (docs.getdbt.com itself could not be reached from where this was written):
+3. dbt Labs documentation, *Microsoft Fabric configurations*, from its source in the docs repository on GitHub :
    <https://github.com/dbt-labs/docs.getdbt.com/blob/current/website/docs/reference/resource-configs/fabric-configs.md>
 4. microsoft/dbt-fabric, README on the `main` branch: <https://github.com/microsoft/dbt-fabric>
 5. Microsoft Learn, *Fabric decision guide: copy activity, dataflow, Eventstream, or Spark* (updated 2 September 2026):

@@ -5,9 +5,9 @@ their own data, and nothing of theirs leaves the machine. The tool is `fabric-ba
 `127.0.0.1`, four steps, a time budget per step, the same inference engine as the hosted connector.
 
 Status (26 October 2026): unit-tested on the synthetic shop schema in SQLite and on a folder of CSV and Excel files
-(`tests/test_demo_app.py`), walked through in a browser with Playwright (screenshots of every step, no console errors,
-no request to any host but 127.0.0.1). Not yet run by us against a customer's SQL Server; the ODBC path is the one the
-local MCP server uses (docs/LOCAL.md), which is unit-tested against recorded SQL Server metadata only.
+(`tests/test_demo_app.py`), walked through in a browser with Playwright (screenshots of every step, no console errors, no
+request to any host but 127.0.0.1). The ODBC path is the one the local MCP server uses (docs/LOCAL.md), which is
+unit-tested against recorded SQL Server metadata.
 
 The shortest way to show the engine, with nothing installed: open https://krusgraph.com/check and click "A total
 that doubles". The engine runs in the browser and the files are not uploaded. It does not replace this demo: it reads

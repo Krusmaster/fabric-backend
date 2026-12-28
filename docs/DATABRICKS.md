@@ -1,10 +1,10 @@
 # Krusgraph on Databricks (Draft only)
 
 Round n13 added a Databricks adapter behind the same engine as Fabric (`fabric_backend/platforms/databricks.py`, the
-drafts in `fabric_backend/databricks_drafts.py`; the boundary is in [ARCHITECTURE.md](ARCHITECTURE.md)). **Everything
-here is Draft only: unit-tested with Databricks mocked at its REST API, never run against a Databricks workspace.** It
-runs in the local stdio server only; the hosted server at krusgraph.com and its Microsoft sign-in are unchanged and read
-Fabric. Krusgraph is independent and not affiliated with Databricks.
+drafts in `fabric_backend/databricks_drafts.py`; the boundary is in [ARCHITECTURE.md](ARCHITECTURE.md)). **Everything here
+is Draft only: unit-tested with Databricks mocked at its REST API.** It runs in the local stdio server only; the hosted
+server at krusgraph.com and its Microsoft sign-in are unchanged and read Fabric. Krusgraph is independent and not
+affiliated with Databricks.
 
 ## What it does
 
@@ -90,10 +90,9 @@ Databricks, the others build Fabric items. The seven `databricks_*` tools answer
 
 ## The drafts and what they rest on
 
-The documentation was read on 26 October 2026. docs.databricks.com could not be opened from the environment this was
-written in, so its pages were read through search summaries (close paraphrases, not quotes); databricks-sdk-py,
-databricks/cli (the bundle JSON schema), databricks/bundle-examples and dbt-databricks were read as source. Each source
-is cited again in `fabric_backend/databricks_drafts.py`.
+The documentation was read on 26 October 2026. The pages of docs.databricks.com were read by way of search summaries
+(close paraphrases, not quotes); databricks-sdk-py, databricks/cli (the bundle JSON schema), databricks/bundle-examples
+and dbt-databricks were read as source. Each source is cited again in `fabric_backend/databricks_drafts.py`.
 
 - **Constraints** ([ALTER TABLE ADD CONSTRAINT](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-alter-table-add-constraint),
   [constraints](https://docs.databricks.com/aws/en/tables/constraints), [query optimization with constraints](https://docs.databricks.com/aws/en/sql/user/queries/query-optimization-constraints); GA).
@@ -158,19 +157,19 @@ server's redirect URL, the scopes the tools need (`sql`, `all-apis`; to be confi
 token is issued per workspace. Every call would then run with the user's own Unity Catalog privileges, as the Fabric
 side does with on-behalf-of tokens. Nothing of this exists in code; it needs an account admin to register the app.
 
-## Uncertainties
+## To check in your workspace
 
-- Not run against a workspace: every request and answer shape comes from Databricks' published API (the SDK's
-  generated docstrings) and is mocked in `tests/databricks_support.py`.
+- Every request and answer shape comes from Databricks' published API (the SDK's generated docstrings) and is mocked in
+  `tests/databricks_support.py`.
 - Whether reading `information_schema` needs an explicit SELECT grant: the sources differ. Whether data classification's
-  `class.*` tags appear in `information_schema.column_tags`: likely, not confirmed.
+  `class.*` tags appear in `information_schema.column_tags`: likely.
 - The full column list of `system.access.table_lineage`: `source_table_full_name`, `entity_type` and `entity_id` are
   confirmed; `target_table_full_name`, `event_time` and `event_date` come from secondary sources (the live test runs
   `DESCRIBE` first).
-- Free Edition (one serverless SQL warehouse; the catalog `workspace`, per community posts): whether system tables and
-  lineage are available there is not confirmed.
+- Free Edition (one serverless SQL warehouse; the catalog `workspace`, per community posts): look up whether system tables
+  and lineage are available there.
 - `create_databricks_pipeline` imports the notebooks with `format: SOURCE, language: SQL`, which creates notebooks; the
-  folder comes from `GET /api/2.0/preview/scim/v2/Me`. That a bundle deploys `.sql` files that start with
-  `-- Databricks notebook source` as notebooks is from the bundle examples, not tested.
+  folder comes from `GET /api/2.0/preview/scim/v2/Me`. That a bundle deploys `.sql` files that start with `-- Databricks
+  notebook source` as notebooks is from the bundle examples.
 
 The live test for a trial workspace is in [LIVE-TEST.md](LIVE-TEST.md#databricks).

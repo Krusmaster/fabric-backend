@@ -2,15 +2,15 @@
 
 For an engineer who wants to know how links between two schemas, or two systems, are found and labelled.
 
-Status: X2 and X3 are built for a plan over several schemas of one item (round MLD, 11 December 2026; see *What MLD
-built* at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse
-(round MLF reads those shortcuts back in Verify what was built and lists them on the Data product page; not run in Fabric).
-X4, the weaker name shapes across schemas counted the same way, is built too (round MLE, 11 December 2026; see *What MLE
-built*).
-X0, X1 and links across items that share no SQL endpoint are still design only. Not run in Fabric. The rest of this
-note is the design as written on 26 October 2026 (see *What the code did on 26 October 2026*; a plan covered one schema of one
-source item that day). `lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships *between*
-lakehouses, warehouses and SQL databases in the same workspace, how they would be derived, labelled and validated.
+Status: X2 and X3 are built for a plan over several schemas of one item (round MLD, 11 December 2026; see *What MLD built*
+at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse (round MLF
+reads those shortcuts back in Verify what was built and lists them on the Data product page). X4, the weaker name shapes
+across schemas counted the same way, is built too (round MLE, 11 December 2026; see *What MLE built*). X0, X1 and links
+across items that share no SQL endpoint are still design only. The rest of this note is the design as written on 26
+October 2026 (see *What the code did on 26 October 2026*; a plan covered one schema of one source item that day).
+`lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships
+*between* lakehouses, warehouses and SQL databases in the same workspace, how they would be derived, labelled and
+validated.
 
 ## What the code did on 26 October 2026 (round n12)
 
@@ -117,7 +117,7 @@ designed above with these choices:
   certainty 0.9 above. Measured on synthetic fixtures (`tests/fixtures/cross_schema.py`): the shop split over five
   schemas, 5 of 5 true links offered and 0 of 4 planted false ones; the 45-table SAP demo split into SD, MM and FI,
   20 of 20 of the pack's links across the split proposed and 19 offered (the 20th has no value in the demo rows); the
-  fixtures of MLA, MLB and MLC, no candidate. Not run in Fabric.
+  fixtures of MLA, MLB and MLC, no candidate.
 
 ## What MLE built (11 December 2026)
 
@@ -149,7 +149,7 @@ resemble the other table (`sales.invoices.kund_nr` -> `crm.customers`), which ML
   MLD's rules 8 (7 true, 1 false), precision 0.88, recall 0.64; with X4 11 (11 true, 0 false), precision 1.00, recall
   1.00. The SAP demo split and the MLA, MLB and MLC fixtures get no X4 candidate. Left: a false link with ten or more
   values that all happen to be in a unique key of a table a weaker name points at would be offered; a person decides.
-  Not run in Fabric.
+ 
 
 ## What DL1 built (21 December 2026)
 
@@ -171,4 +171,4 @@ key and MLC's M0 to M2 link two customer masters.
   an ERP key on company and number is one column of the bridge (`to_key`). `verify_build` reads the bridges back. `plan_backend` and `validate_plan` answer `document_links`; the Krusgraph item's Check
   counts them, Decide accepts them (`dlink:...`; only there, not from the chat, as the owner decided in chat on 21 December 2026), and Create's gold notebook builds the bridges.
 - **Measured** on the multi-system demo (one D1 link offered, five findings) and on small fixtures for the edges.
-  Not run in Fabric.
+ 

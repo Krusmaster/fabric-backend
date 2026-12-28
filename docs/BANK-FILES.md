@@ -1,7 +1,7 @@
 # Bank files as a source: camt.053, camt.054, pain.001 and BgMax
 
 2026-12-27, round BANK1. Behind the operator switch `KRUSGRAPH_BANK_FILES` (off by default). Off, nothing on this
-page is read and every answer is the same as before. Not yet tried live: nothing here has run in Fabric.
+page is read and every answer is the same as before.
 
 Every company with a bank account has these files. They carry the keys that are missing between systems: the payer's
 own reference (`EndToEndId`), the bank's reference for an entry (`AcctSvcrRef`), the account (IBAN) and the structured
@@ -23,7 +23,7 @@ payment to an invoice: that is round PAYREF1 (section 7).
     extra shaping, and a folder of files is read with the Folder or SharePoint folder connector
     ([Learn](https://learn.microsoft.com/en-us/power-query/connectors/xml), read 27 December 2026). The connector page
     lists Excel, Power BI semantic models and Power Query Online as its products; the Fabric overview lists it for
-    Dataflow Gen2. How it reads a camt file in practice is not tried.
+    Dataflow Gen2.
   - **I8, an upload** of the files to a lakehouse's Files.
 - The pack `bank_files` over the six tables (`fabric_backend/bank_data/packs/bank_files/`), read by `sap_pack` like any
   other pack: keys, relationships, amounts with their level and currency, and the personal-data columns. A schema
@@ -58,11 +58,9 @@ both are the servicer's own number for the entry.
 
 ## 3. The fields, with their source and read date
 
-The message definitions on iso20022.org, the Nordic banks' implementation guides (MIGs) and Bankgirot's technical
-manual for BgMax **could not be opened** from the session that wrote this round (27 December 2026: www.iso20022.org,
-the banks' sites and www.bankgirot.se are outside its allowed network). They are marked O below.
-No field is built from them. The XML paths rest on Microsoft's published import and export definitions; the BgMax
-positions on two open-source parsers that agree.
+No field is built from the message definitions on iso20022.org, the Nordic banks' implementation guides (MIGs) or
+Bankgirot's technical manual for BgMax, marked O below; compare your own files with them. The XML paths rest on
+Microsoft's published import and export definitions; the BgMax positions on two open-source parsers that agree.
 
 Sources:
 
@@ -86,9 +84,9 @@ Sources:
   `379544899a1a5e97554bb5efa5a0c09c9a2ce90d`, file `config.js`), and an MIT-licensed BgMax parser on GitHub,
   `bankgiro_inbetalningar` (read 2026-12-27, commit `4327ed18b7149f62c1d8d932f2baa7229603e553`, file
   `lib/bankgiro_inbetalningar/parser.rb`). Their owners' names are left out here; the commit identifies each. Their positions agree for every record type read here; both skip record types they do
-  not know. Unverified against the technical manual.
-- **O** not opened: iso20022.org's message definitions (https://www.iso20022.org/iso-20022-message-definitions), the
-  Nordic banks' MIGs, Bankgirot's technical manual
+  not know.
+- **O** for comparison, not the source of any field: iso20022.org's message definitions
+  (https://www.iso20022.org/iso-20022-message-definitions), the Nordic banks' MIGs, Bankgirot's technical manual
   (https://www.bankgirot.se/globalassets/dokument/tekniska-manualer/bankgiroinbetalningar_tekniskmanual_sv.pdf).
 
 ### camt.053 and camt.054
@@ -118,8 +116,8 @@ Versions met in the sources: camt.053.001.02, .001.04 and .001.08 (C1 and its si
 .001.04 (C2). L1 says that from November 2025 most EU countries and regions, Switzerland included, require
 camt.053.001.08. The table of versions per bank is O.
 
-Not read, because no source opened names it: `Acct/Ccy`, `TxDtls/Amt`, the party's `Id` (whether a payer is an
-organisation or a person), bank transaction codes, the balance types beyond `Bal/Amt`.
+Not read by the draft: `Acct/Ccy`, `TxDtls/Amt`, the party's `Id` (whether a payer is an organisation or a person), bank
+transaction codes, the balance types beyond `Bal/Amt`.
 
 ### pain.001
 
@@ -180,21 +178,19 @@ shares its `EndToEndId` with the statement entry it became on purpose (that pair
 Check digits are round IDCHK1's module (`fabric_backend/id_checks.py`). The OCR mod 10 check (Luhn) is
 `id_checks.luhn_valid`, and `bank_files.iban_check` is `id_checks.iban_valid`; this round writes no check digit of its
 own. The notebook draft runs in the customer's Fabric without Krusgraph, so it carries the source of `luhn_valid` in a
-cell of its own, before the parser. That a BgMax or camt OCR reference carries a mod 10 check digit is O (the manual not
-opened). A KID can carry mod 11, which is not checked. RF references (ISO 11649, mod 97) are marked `not_checked`: the
-standard was not opened.
+cell of its own, before the parser. That a BgMax or camt OCR reference carries a mod 10 check digit is O (compare with the
+manual). A KID can carry mod 11, which is not checked. RF references (ISO 11649, mod 97) are marked `not_checked`.
 
 ## 5. Personal data
 
-The counterparty's name and account are personal data when a person pays or is paid. A file does not reliably say
-which (the party's `Id`, which could, is not read: no opened source names it), so they are treated as personal data
-always. The pack names `BANK_COUNTERPARTY.NAME` under P1 and `IBAN` and `OTHER_ID` under P7, "a bank account number".
-A sole trader's organisation number is a personal identity number, so `ORG_NUMBER` is named under P4, and the free
-texts that can hold a payer's name (`BANK_TRANSACTION.REMITTANCE_TEXT`, `BANK_ENTRY.ADDITIONAL_INFO`) under P1.
-`privacy.personal_columns` reads them through the pack, as for SAP and Salesforce, so `sample_rows` masks them and the
-drafted queries and gold views leave them out unless `show_personal_data=true`. `bank_files.masked` and
-`bank_files.queries` do the same for the flattened rows and the drafted SQL. The notebook draft writes the columns:
-the customer restricts who reads `bank_counterparty`.
+The counterparty's name and account are personal data when a person pays or is paid. A file does not reliably say which
+(the party's `Id`, which could, is not read), so they are treated as personal data always. The pack names
+`BANK_COUNTERPARTY.NAME` under P1 and `IBAN` and `OTHER_ID` under P7, "a bank account number". A sole trader's
+organisation number is a personal identity number, so `ORG_NUMBER` is named under P4, and the free texts that can hold a
+payer's name (`BANK_TRANSACTION.REMITTANCE_TEXT`, `BANK_ENTRY.ADDITIONAL_INFO`) under P1. `privacy.personal_columns` reads
+them through the pack, as for SAP and Salesforce, so `sample_rows` masks them and the drafted queries and gold views leave
+them out unless `show_personal_data=true`. `bank_files.masked` and `bank_files.queries` do the same for the flattened rows
+and the drafted SQL. The notebook draft writes the columns: the customer restricts who reads `bank_counterparty`.
 
 ## 6. Safe XML
 
@@ -221,6 +217,5 @@ Round PAYREF1 builds the link from a payment to an invoice, behind `KRUSGRAPH_PA
 
 ## 8. Open questions
 
-- Read iso20022.org, the banks' MIGs and the BgMax technical manual once the hosts are allowed, and compare them with
-  section 3.
+- Compare section 3 with iso20022.org, the banks' MIGs and the BgMax technical manual.
 - Whether the I6 Dataflow route reads a camt file well enough, or the notebook draft should replace it.

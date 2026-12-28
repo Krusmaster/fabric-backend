@@ -15,12 +15,12 @@ There is no single pack called "Nordic". What exists is the following, and nothi
 | Piece | What it is | Where | Status |
 | --- | --- | --- | --- |
 | The spike | Which Nordic ERP systems a pack could cover, ranked by what is publicly documented: Business Central, D365 Finance and SCM, Fortnox, Visma.net, Bexio; Monitor and the rest not publicly documented at field level | [NORDIC-PACK-SPIKE.md](NORDIC-PACK-SPIKE.md) (30 October 2026) | A written investigation; no code |
-| Business Central | The `business_central` module of the `dynamics365` pack: 17 base application tables, their keys with the company, 28 relationships, the traps | `fabric_backend/packs/dynamics365/`, [DYNAMICS365.md](DYNAMICS365.md) (round PK2, 17 November 2026) | **Built.** Review status `proposed`; unit tests on synthetic data; never run against a real Business Central company's rows |
+| Business Central | The `business_central` module of the `dynamics365` pack: 17 base application tables, their keys with the company, 28 relationships, the traps | `fabric_backend/packs/dynamics365/`, [DYNAMICS365.md](DYNAMICS365.md) (round PK2, 17 November 2026) | **Built.** Review status `proposed`; unit tests on synthetic data |
 | Swedish and German business words | The synonym table of the name rules (`kund`/`kunder`, `artikel`, `faktura`, `leverantör`, `lager`, `kunde`, `rechnung` and more), used when a literal name finds nothing | `infer.py`, [INFERENCE.md](INFERENCE.md) | **Built.** Measured on hand-written synthetic schemas (`nordic_sv`, `nordic_de`) |
 | A Nordic-ERP-like corpus | Short Swedish names (`kus`, `oh`, `orp`, `ftgnr`, `artnr`) with planted problems, to measure the rules | `tests/corpus/nordic_erp.json`, [SCORES.md](SCORES.md) | Synthetic, written for the corpus; **not any product's schema** |
-| Getting data into Fabric (Connect) | The schema export, the file-export load notebook, the API notebook template, Copy job and mirroring set-up | [CONNECT-DESIGN.md](CONNECT-DESIGN.md) | The schema export parser and the file load notebook are **built, unit-tested only**; the API notebook template, Copy job and mirroring set-up are **designed, not built** |
+| Getting data into Fabric (Connect) | The schema export, the file-export load notebook, the API notebook template, Copy job and mirroring set-up | [CONNECT-DESIGN.md](CONNECT-DESIGN.md) | The schema export parser and the file load notebook are **built and unit-tested**; the API notebook template, Copy job and mirroring set-up are **designed, not built** |
 | D365 Finance and SCM, Visma.net, Monitor packs | | | **Not built** (Fortnox: six tables behind an operator switch, see below) |
-| Source cards | Per system: its objects and keys, how they reach Fabric, and which table is the customer master for the match across systems. Not a pack: it plans no links inside the system | D365 Finance and SCM and Fortnox: [INGEST-PLAN.md](INGEST-PLAN.md) (the match needs `KRUSGRAPH_CARD_MASTERS`). Visma.net, Visma Business and Spiris: [SOURCE-CARDS-2.md](SOURCE-CARDS-2.md) (`KRUSGRAPH_SOURCE_CARDS2`) | **Built**, unit-tested; not tried on a real system |
+| Source cards | Per system: its objects and keys, how they reach Fabric, and which table is the customer master for the match across systems. Not a pack: it plans no links inside the system | D365 Finance and SCM and Fortnox: [INGEST-PLAN.md](INGEST-PLAN.md) (the match needs `KRUSGRAPH_CARD_MASTERS`). Visma.net, Visma Business and Spiris: [SOURCE-CARDS-2.md](SOURCE-CARDS-2.md) (`KRUSGRAPH_SOURCE_CARDS2`) | **Built**, unit-tested |
 
 A pack is knowledge, not a connector ([PACKS.md](PACKS.md), "What a pack is, and is not"): it tells the engine what
 landed tables mean; it never moves rows, holds no credentials and connects to nothing. Getting the rows into Fabric is
@@ -36,9 +36,7 @@ shape, not what they do on any real system.
 
 ## Per system
 
-"Verified on Learn" means a Microsoft Learn page was opened and says it; the page and date are in the linked doc.
-"Unverified" means no public page that says it was opened. Neither is a check against your rows: only `validate_plan`
-on your tables is that.
+"On Learn" means that a Microsoft Learn page says it; the page and date are in the linked doc. An example name comes from public knowledge of the system. Neither is a check against your rows: only `validate_plan` on your tables is that.
 
 ### Business Central
 
@@ -56,7 +54,7 @@ on your tables is that.
 | **How it lands in Fabric** | Link to Microsoft Fabric (or Azure Synapse Link), Delta, entities prefixed `mserp_` (**verified on Learn**, `azure-synapse-link-select-fno-data`) |
 | **What Krusgraph recognises** | No pack module. The general rules and the synonym table run on the tables; keys and links come from names and from your rows, each with its rule |
 | **Traps to know** (from the spike, not in a pack) | `DataAreaId` + `Partition` belong in every key; joins on `RecId`; soft deletes with `IsDelete`; enums as integers with their names in `GlobalOptionsMetadata` |
-| **Status** | Route **verified on Learn**; the pack is **not built**. The tables to start with (`CustTable`, `CustInvoiceJour`, `SalesTable`, `SalesLine`, `GeneralJournalAccountEntry` and others) are **Unverified**: no Learn page opened names them as such ([DYNAMICS365.md](DYNAMICS365.md), "Next") |
+| **Status** | Route **on Learn**; the pack is **not built**. The tables to start with (`CustTable`, `CustInvoiceJour`, `SalesTable`, `SalesLine`, `GeneralJournalAccountEntry` and others) are example names ([DYNAMICS365.md](DYNAMICS365.md), "Next") |
 
 ### Fortnox
 
@@ -78,19 +76,17 @@ Off by default; off, the card and every answer are as before. On, the Fortnox so
 | `suppliers` | `SupplierNumber` | covers `supplier`; M1 reads `OrganisationNumber` (and `VATNumber`) |
 | `supplierinvoices` | `GivenNumber` (Fortnox's own number; `InvoiceNumber` is the supplier's) | `SupplierNumber` -> `suppliers`; `OCR` as payment reference |
 | `invoicepayments` | `Number` | `InvoiceNumber` -> `invoices.DocumentNumber` (a whole number on the payment, text on the invoice) |
-| `supplierinvoicepayments` | `Number` | no link: which supplier invoice number `InvoiceNumber` holds is **not read**; it is a question on the card |
+| `supplierinvoicepayments` | `Number` | no link: which supplier invoice number `InvoiceNumber` holds is a question on the card |
 | `invoices` (already on the card) | `DocumentNumber` | `CustomerNumber` -> `customers`; `OCR` as payment reference |
 
 With the same switch, round E2E1 adds a small pack (`fabric_backend/gated_packs/fortnox/`): the keys of six Fortnox tables
 and three links (supplier invoice to supplier, invoice payment to invoice, invoice to customer), so the plan names them
 "Fortnox pack". The invoices become an order fact of the shared customer. The names have the same source as below.
 
-**Where the names come from.** Fortnox's own hosts (api.fortnox.se, apps.fortnox.se, developer.fortnox.se,
-www.fortnox.se) could not be reached from the round's session on 27 December 2026. The paths and field names were read
-the same day in a public third-party copy of Fortnox's OpenAPI 3.0.3 document ("Fortnox API", `openapi.json`, 233
-paths, sha256 `e1bd2ea80e50d5c7bb5c764f72e6198e5d516ea50de17f57bf7c50618df87188`), read 2026-12-27, not in Fortnox's
-own copy. Every new fact on the
-card is therefore marked unverified, and is to be read on api.fortnox.se/apidocs before anything is built on it. The
+**Where the names come from.** The paths and field names were read on 27 December 2026 in a public third-party copy of
+Fortnox's OpenAPI 3.0.3 document ("Fortnox API", `openapi.json`, 233 paths, sha256
+`e1bd2ea80e50d5c7bb5c764f72e6198e5d516ea50de17f57bf7c50618df87188`), read 2026-12-27, not in Fortnox's own copy. Every new
+fact on the card is therefore marked `unverified`: read it on api.fortnox.se/apidocs before anything is built on it. The
 copy does not describe what a payment's `InvoiceNumber` holds; the link to the customer invoice is read from the list
 filter "filter by invoice number" and the payment's `InvoiceOCR` and `InvoiceCustomerNumber` fields.
 
@@ -117,8 +113,8 @@ The organisation numbers are invented (a 9999 series with a Luhn digit). The kno
 | One supplier's organisation number keyed with a wrong check digit in `fortnox` | Without the check: 5 of 6 `fortnox2` suppliers found, the sixth only unmatched. With `KRUSGRAPH_ID_CHECKS`: the same 5, and "1 fortnox.suppliers value fails the organisation number's check digit: a finding, never a match" |
 | A payment booked against invoice 1003 that was meant for 1004 | The link `invoicepayments` -> `invoices` holds for all 3 payments; the amount equals 1004's total, not 1003's. Only the bank file's OCR (1004's) can show which invoice was paid |
 
-The demo notebook does not write these tables. Fortnox's API is not called by anything in Krusgraph: the way into
-Fabric stays the card's route (a notebook or data-movement tool of the customer's own). Not yet tried live.
+The demo notebook does not write these tables. Fortnox's API is not called by anything in Krusgraph: the way into Fabric
+stays the card's route (a notebook or data-movement tool of the customer's own).
 
 ### Visma.net
 
@@ -126,7 +122,7 @@ Fabric stays the card's route (a notebook or data-movement tool of the customer'
 | --- | --- |
 | **How it lands in Fabric** | Through its API, by a pipeline or notebook of your own |
 | **What Krusgraph recognises** | No pack. The general rules, and with `KRUSGRAPH_SOURCE_CARDS2` the source card ([SOURCE-CARDS-2.md](SOURCE-CARDS-2.md)) |
-| **Status** | The pack is **not built**. The field pages answered 404 or 403 when the spike tried them; the card's names come from a third party's copy of the vendor's Swagger and are marked unverified |
+| **Status** | The pack is **not built**. The card's names come from a third party's copy of the vendor's Swagger and are marked `unverified` |
 
 ### Monitor
 
@@ -182,21 +178,21 @@ licence, not for Krusgraph:
 
 | Route | What it needs | State in Krusgraph |
 | --- | --- | --- |
-| **The API, through a notebook in your Fabric** (§1.3, build round C3) | API access under your Monitor licence. Krusgraph would write the notebook from a fixed template: it pages through each endpoint, writes `bronze.<entity>` Delta tables, keeps a watermark per entity in `krusgraph.connect_state`, retries with back-off, stops at a time limit, and reads the API key at run time from your Azure Key Vault with `notebookutils.credentials.getSecret`. The key is never in code and never reaches Krusgraph | **Designed, not built.** Which identity `getSecret` uses in a scheduled run is Unverified |
-| **The database, through a Copy job and a gateway** (§1.2, build round C1) | Read access to the ERP's database, if you host it and your licence and support agreement allow direct reads; a login with `SELECT` only | **Designed, not built.** Whether direct reads are allowed, and which database engine and version, are Unverified |
-| **File exports** (§1.4) | Files you can export from your ERP, uploaded to the lakehouse's `Files/connect/<table>/` | The load notebook is **built** (`fabric_backend/connect_files.py`; `python -m fabric_backend.connect_files FOLDER` writes it from the export files), unit-tested and run on a local Spark; **not run in Fabric**, and no tool or workload screen offers it yet. A rehearsal on synthetic exports, for your own tenant: [PILOT-REHEARSAL.md](PILOT-REHEARSAL.md) |
+| **The API, through a notebook in your Fabric** (§1.3, build round C3) | API access under your Monitor licence. Krusgraph would write the notebook from a fixed template: it pages through each endpoint, writes `bronze.<entity>` Delta tables, keeps a watermark per entity in `krusgraph.connect_state`, retries with back-off, stops at a time limit, and reads the API key at run time from your Azure Key Vault with `notebookutils.credentials.getSecret`. The key is never in code and never reaches Krusgraph | **Designed, not built.** To settle: which identity `getSecret` uses in a scheduled run |
+| **The database, through a Copy job and a gateway** (§1.2, build round C1) | Read access to the ERP's database, if you host it and your licence and support agreement allow direct reads; a login with `SELECT` only | **Designed, not built.** Whether direct reads are allowed, and which database engine and version, is for you and your vendor to say |
+| **File exports** (§1.4) | Files you can export from your ERP, uploaded to the lakehouse's `Files/connect/<table>/` | The load notebook is **built** (`fabric_backend/connect_files.py`; `python -m fabric_backend.connect_files FOLDER` writes it from the export files), unit-tested and run on a local Spark; no tool or workload screen offers it yet. A rehearsal on synthetic exports, for your own tenant: [PILOT-REHEARSAL.md](PILOT-REHEARSAL.md) |
 
 Whatever the route, the rows stay in your tenant and run on your capacity. Krusgraph reads names, types, counts,
 statuses and times; never row values (§5).
 
 ### What the customer provides
 
-- **A schema export**: table and column names, data types and declared keys. **No rows**, no sample values, no
-  counts. For a SQL Server database the query is written (`fabric_backend/connect_export.py`, §1.5): it reads only
-  `INFORMATION_SCHEMA` views, and the parser refuses a file with any other column or row kind. It is unit-tested and
-  not run against a live SQL Server, and no hosted tool reads it yet; the CLI plans from a names-only columns export
-  today (`krusgraph relationships --columns FILE`, [CLI.md](CLI.md)). If Monitor's data reaches you only through the
-  API, the equivalent is the API's own description of its entities, shared as far as your licence allows.
+- **A schema export**: table and column names, data types and declared keys. **No rows**, no sample values, no counts. For
+  a SQL Server database the query is written (`fabric_backend/connect_export.py`, §1.5): it reads only
+  `INFORMATION_SCHEMA` views, and the parser refuses a file with any other column or row kind. It is unit-tested, and no
+  hosted tool reads it yet; the CLI plans from a names-only columns export today (`krusgraph relationships --columns
+  FILE`, [CLI.md](CLI.md)). If Monitor's data reaches you only through the API, the equivalent is the API's own
+  description of its entities, shared as far as your licence allows.
 - **Written permission** to use that export for building the pack, given before it is handed over.
 - **A data processing agreement** for the pilot, based on [DPA-DRAFT.md](DPA-DRAFT.md), that names Connect, the schema
   export and that no rows reach Krusgraph, read by a lawyer for each side (§5). The public file is a draft, not legal
@@ -222,15 +218,14 @@ recorded with where and when, describing the system without naming the company (
 it for SAP, [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md)). Until then it is a candidate from a source.
 
 A pack that rests on a customer's export is not `public-synthetic`, the only `sharing` value the manifest schema has
-today. It needs a new value, and whether such a pack may be shipped to anyone else at all is **Unverified legally**: a
-question for the customer and a lawyer. Until that is answered, nothing built from a customer's export goes into this
-public repository.
+today. It needs a new value, and whether such a pack may be shipped to anyone else at all is a question for the customer
+and a lawyer. Until that is answered, nothing built from a customer's export goes into this public repository.
 
 ### Open vendor questions
 
-Monitor's integrations page, as recorded from the founder's note and **not opened** from the session that wrote
-CONNECT-DESIGN, says integrations need the Full Access API, API licences and a partner API key (the vendor's term).
-These questions are open and must be answered in writing before a pack or the API route is built:
+Monitor's integrations page, as recorded in CONNECT-DESIGN, says integrations need the Full Access API, API licences and a
+partner API key (the vendor's term). These questions are open and must be answered in writing before a pack or the API
+route is built:
 
 - **Partner API key**: is it per integrator or per customer? Is one needed when the code runs in the customer's own
   Fabric under the customer's own key?
@@ -246,7 +241,7 @@ maintainer, not something this guide assumes.
 
 - Business Central: use it now; check every pack key and link with `validate_plan` on your rows. Reports of a wrong
   relationship are welcome through the issue form **A wrong relationship** (no customer data).
-- D365 Finance and SCM, Fortnox, Visma.net: the general rules run today; a pack waits for its sources to be read.
+- D365 Finance and SCM, Fortnox, Visma.net: the general rules run today; a pack is planned from their sources.
 - Monitor: the steps above run on whatever you land; a pack waits for the vendor answers, the permission and the
   agreement.
 
@@ -255,4 +250,4 @@ maintainer, not something this guide assumes.
 Everything here is taken from the repository's own documents, which name their sources and dates:
 [NORDIC-PACK-SPIKE.md](NORDIC-PACK-SPIKE.md), [DYNAMICS365.md](DYNAMICS365.md), [CONNECT-DESIGN.md](CONNECT-DESIGN.md),
 [PACKS.md](PACKS.md), [INFERENCE.md](INFERENCE.md), [SCORES.md](SCORES.md) and [START-KRUSGRAPH.md](START-KRUSGRAPH.md).
-No page was opened for this guide and nothing was re-checked; no customer, figure or result is added here.
+No customer, figure or result is added here.

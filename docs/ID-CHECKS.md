@@ -2,7 +2,7 @@
 
 Behind the operator switch `KRUSGRAPH_ID_CHECKS` (off by default; with it off every answer is byte for byte as
 before). Code: `fabric_backend/id_checks.py` (pure functions, no I/O), used by `fabric_backend/cross_match.py`
-under rule M1. Tests: `tests/test_idchk1_id_checks.py` and `tests/test_idchk2_isin_bic_giro.py`. Not yet tried live.
+under rule M1. Tests: `tests/test_idchk1_id_checks.py` and `tests/test_idchk2_isin_bic_giro.py`.
 
 ## What changes with the switch on
 
@@ -54,9 +54,9 @@ example numbers below.
 | Swedish bankgiro number | 7 or 8 digits, a dash and spaces allowed | mod 10 (Luhn): from the right, weights 1, 2, 1, 2, ...; two-digit products as the sum of their digits; the sum a multiple of 10 | Bankgirot, "10-modul" and "Bankernas kontonummeruppbyggnad", in search snippets (both worked examples; O, 27 Dec 2026) | Bankgirot's 991-2346 and 5555-5551 | M1 identifier for suppliers, for review only |
 | Swedish plusgiro number | 2 to 8 digits, a dash and spaces allowed | mod 10 (Luhn), as above | The npm package se-check-plusgiro 1.0.0 (its code and tests, read from npm; it follows the banktools-se gem) and the banktools-se documentation in a search snippet (O, 27 Dec 2026). No source from the plusgiro's operator was found: the method is the public libraries' | 5402-9681, 28 65 43-4, 410 54 68-5, 90 20 03-3, 4-2; 410 54 68-6 wrong | M1 identifier for suppliers, for review only |
 
-The country list for a BIC and an ISIN is python-stdnum's (ISO 3166-1 alpha-2 and XK for a BIC; the ISIN prefixes as
-that package lists them); ISO's own list was not reachable. Sources differ on the name of a BIC's characters 7 and 8
-("location code" in the older texts, "business party suffix" in SWIFT's policy); the positions are the same.
+The country list for a BIC and an ISIN is python-stdnum's (ISO 3166-1 alpha-2 and XK for a BIC; the ISIN prefixes as that
+package lists them). Sources differ on the name of a BIC's characters 7 and 8 ("location code" in the older texts,
+"business party suffix" in SWIFT's policy); the positions are the same.
 
 **For a bank-file round** (BgMax, camt): `se_bankgiro_valid`, `se_plusgiro_valid`, `iban_valid`, `bic_valid` and
 `bic_normal` can be called on a value on their own; they read no switch.

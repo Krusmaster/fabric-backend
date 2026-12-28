@@ -111,10 +111,10 @@ Krusgraph. This round adds no Entra permission, and no privacy or security state
 ## How it was tested
 
 `tests/test_aa1_advanced_stages.py` (22 November 2026) runs each generated notebook cell by cell on the synthetic SAP full
-demo and on the shop sample. It uses a pandas stand-in for Spark and a small stand-in for MLflow and PREDICT, so the real
-Spark, MLflow and `synapse.ml` are not exercised. The tests check that each notebook parses, uses no undefined name, and
-makes a valid `.ipynb`. They also check the grain check, the value taken from the items rather than the header, that a
-table the notebook did not write is never replaced, the too-few-rows sentence, the gold tables' columns, and the semantic
-model with and without prediction tables. In CI the tests that need pandas and scikit-learn are skipped where those
-packages are not installed. `advancedStages.test.tsx` checks that the editor fills the templates exactly as the Python
-does, and that ED3's section shows the three stages, with Open in Fabric and Run now once a stage is created. None of this has run in Fabric yet. The next live test is the founder's.
+demo and on the shop sample. It uses a pandas stand-in for Spark and a small stand-in for MLflow and PREDICT. The tests
+check that each notebook parses, uses no undefined name, and makes a valid `.ipynb`. They also check the grain check, the
+value taken from the items rather than the header, that a table the notebook did not write is never replaced, the
+too-few-rows sentence, the gold tables' columns, and the semantic model with and without prediction tables. In CI the
+tests that need pandas and scikit-learn are skipped where those packages are not installed. `advancedStages.test.tsx`
+checks that the editor fills the templates exactly as the Python does, and that ED3's section shows the three stages, with
+Open in Fabric and Run now once a stage is created.

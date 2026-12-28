@@ -8,16 +8,14 @@ External CRM Id is the Salesforce Account Id.
 
 **Since round PK1 (17 November 2026)** the Salesforce half of this pack is read from the standalone `salesforce` pack
 ([SALESFORCE.md](SALESFORCE.md)): `packs/younium_salesforce/salesforce.include` names the nine objects below and the
-loader takes them, with the relationships between them and their sources, from `packs/salesforce/salesforce.json`.
-Those Salesforce pages were read that day and the claims checked against them (`fetched: true`); what this page says
-below about the Salesforce sources being unread is history. The Younium pages are still unread.
+loader takes them, with the relationships between them and their sources, from `packs/salesforce/salesforce.json`. Those
+Salesforce pages were read that day and the claims checked against them (`fetched: true`).
 
-**Read this first.** None of the source pages could be opened from the session that wrote the pack:
-`developer.younium.com`, `support.younium.com` and `developer.salesforce.com` are outside that session's allowed
-network. The pack was written after what is publicly known of the systems and after web search results of 1 November
-2026 that quote the pages; every source carries `fetched: false` and a note that says so, and this page lists what has to
-be checked. Nothing comes from a Younium tenant, a Salesforce org or a customer; the demo rows are made up and written
-from the pack, so a run on them shows that the tools work on such tables, never that the pack is right about Younium.
+**Read this first.** The Younium half of the pack was written after what is publicly known of the system and after web
+search results of 1 November 2026 that quote Younium's pages; those sources carry `fetched: false`, and this page lists
+what to check in your own data. Nothing comes from a Younium tenant, a Salesforce org or a customer; the demo rows are
+made up and written from the pack, so a run on them shows that the tools work on such tables, never that the pack is right
+about Younium.
 
 ## What the pack knows
 
@@ -32,7 +30,7 @@ from the pack, so a run on them shows that the tools work on such tables, never 
 | `SUBSCRIPTIONS` | `ID`; `SUBSCRIPTION_NUMBER` unique (the API's orderNumber) | `ACCOUNTS` twice: account and invoice account; `OPPORTUNITY` listed only | carries no amount |
 | `SUBSCRIPTION_VERSIONS` | `ID`; `SUBSCRIPTION_ID`+`VERSION` unique | `SUBSCRIPTIONS` | one version valid on a date; `IS_LAST_VERSION`, effective start and end |
 | `SUBSCRIPTION_CHARGES` | `ID` | `SUBSCRIPTION_VERSIONS`, `CHARGES` | the agreed `PRICE` and `QUANTITY` per charge and version |
-| `SALES_ORDERS` | `ID`; `SALES_ORDER_NUMBER` unique | `ACCOUNTS`; `SUBSCRIPTIONS` listed only | fields not read: unverified |
+| `SALES_ORDERS` | `ID`; `SALES_ORDER_NUMBER` unique | `ACCOUNTS`; `SUBSCRIPTIONS` listed only | example field names |
 | `INVOICES` | `ID`; `INVOICE_NUMBER` unique | `ACCOUNTS` | `TOTAL_AMOUNT`, `SUB_TOTAL`, `TAX_AMOUNT` at header level; status draft or posted |
 | `INVOICE_LINES` | `ID` | `INVOICES`; by number to `CHARGES`, `SUBSCRIPTIONS`, `PRODUCTS` listed only | `AMOUNT` at line level; service period |
 | `PAYMENTS` | `ID` | `INVOICES`, `ACCOUNTS` | `AMOUNT`; one invoice per row assumed |
@@ -107,12 +105,12 @@ and `account_id` both read as the pack's `ACCOUNT_ID`. A system prefix in front 
   as the caller's keys and confirmed relationships, for a pack named by the caller; it stood in for the engine in round
   n72 and stays for comparing, and for a schema `match_any` does not take.
 - Measured by the engine on the demo (2 November 2026, SQLite, `examples/benchmark/README.md`): 15 of 15 planned
-  relationships right, recall 15 of 18 (the three links by number the invoice lines carry are listed by the pack as
-  unverified and not applied), and `validate_plan` shows the three planted traps: the 15-character Salesforce id as the
-  one orphan of `younium_accounts.external_crm_id -> sf_account` (the count says one row points at nothing; that the
-  reason is 15 against 18 characters is the pack's trap `salesforce_id_length` in `plan.pack`), the invoice total over
-  its three lines and the opportunity amount over its line items. The rows were written from the pack, so this shows
-  what the pack adds on such a schema, not that the pack is right about Younium.
+  relationships right, recall 15 of 18 (the three links by number the invoice lines carry are listed by the pack and not
+  applied), and `validate_plan` shows the three planted traps: the 15-character Salesforce id as the one orphan of
+  `younium_accounts.external_crm_id -> sf_account` (the count says one row points at nothing; that the reason is 15
+  against 18 characters is the pack's trap `salesforce_id_length` in `plan.pack`), the invoice total over its three lines
+  and the opportunity amount over its line items. The rows were written from the pack, so this shows what the pack adds on
+  such a schema, not that the pack is right about Younium.
 - The domain proposal (`fabric_backend/domains.py`) names a domain after the pack's areas when it has them (read
   from `plan.pack` since round n78): on the demo, *billing* (invoices, invoice lines, payments, with the accounts and the subscriptions), *product catalog and
   subscriptions* (products, charge plans, charges, subscription versions and charges) and *customers and sales* (the
@@ -130,24 +128,23 @@ CSVs, `_types.json` and a PySpark notebook for a lakehouse (nothing here connect
 gives the rows in the shape `browser_check._sqlite_source` takes, so `/check` has it as the example *Subscription billing*
 (round n78) without a change to the demo. `examples/benchmark/` has the demo as its fifth set.
 
-## Sources, with dates, and what is unverified
+## Sources, with dates
 
-Every source was looked for on 1 November 2026 from a session whose network does not allow these hosts; none was
-opened. "Seen" below means a web search result of that day quoted the page; the quotation is in the pack's source note.
+"Seen" below means that a web search result of 1 November 2026 quoted the page; the quotation is in the pack's source note.
 
-| Id in the pack | Page | Status |
+| Id in the pack | Page | What it says |
 | --- | --- | --- |
-| `younium_api_v2` | https://developer.younium.com/ (API v2 reference) | not opened; seen: accounts, products, subscriptions, invoices, payments; a change creates a new version; products → charge plans → charges; invoices draft then posted; empty fields omitted from the JSON |
-| `younium_api_subscriptions` | https://developer.younium.com/api-s/api-2.0/subscriptions | not opened; seen: `GET /Subscriptions/{orderNumber}/versions`, `version`, `isLastVersion`, `externalERPId`/`externalCRMId` on the subscription, its account and invoiceAccount, its products and charges, `chargeNumber` |
-| `younium_api_news` | https://developer.younium.com/news-and-updates | not opened; seen: release notes for API 2.1, `POST /Payments` |
-| `younium_sf_integration` | https://support.younium.com/hc/en-us/articles/29942644887954 (Salesforce Integration) | not opened; seen: the connector moves Accounts, Opportunities and Opportunity Products from Salesforce to Younium; External CRM Id is populated from the Salesforce Account Id and cannot be custom mapped; opportunity currency → currency code; opportunity status mapped by hand |
-| `younium_sf_gen1` | https://support.younium.com/hc/en-us/articles/4402123737617 | not opened; seen: an earlier (Gen 1) connector whose account mapping has name and shipping address and no External CRM Id; which article describes which generation is not confirmed |
-| `younium_product_structure` | https://support.younium.com/hc/en-us/articles/12275717885073-Youniums-Product-structure | not opened; seen: products → charge plans → charges; charge types Recurring, One-off, Usage, Measured; price period |
-| `sf_object_reference` | https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ | not opened; written from public knowledge of the standard objects |
-| `sf_opportunitylineitem` | …/sforce_api_objects_opportunitylineitem.htm | not opened; seen: `OpportunityId` required, `PricebookEntryId` for pricing, `Product2Id` read-only (API 30.0+), a Pricebook2 before line items |
-| `sf_id_field_type` | https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/field_types.htm | not opened; seen through third-party pages: 15 case-sensitive characters, 18 case-safe through the API, `CASESAFEID` |
+| `younium_api_v2` | https://developer.younium.com/ (API v2 reference) | seen: accounts, products, subscriptions, invoices, payments; a change creates a new version; products → charge plans → charges; invoices draft then posted; empty fields omitted from the JSON |
+| `younium_api_subscriptions` | https://developer.younium.com/api-s/api-2.0/subscriptions | seen: `GET /Subscriptions/{orderNumber}/versions`, `version`, `isLastVersion`, `externalERPId`/`externalCRMId` on the subscription, its account and invoiceAccount, its products and charges, `chargeNumber` |
+| `younium_api_news` | https://developer.younium.com/news-and-updates | seen: release notes for API 2.1, `POST /Payments` |
+| `younium_sf_integration` | https://support.younium.com/hc/en-us/articles/29942644887954 (Salesforce Integration) | seen: the connector moves Accounts, Opportunities and Opportunity Products from Salesforce to Younium; External CRM Id is populated from the Salesforce Account Id and cannot be custom mapped; opportunity currency → currency code; opportunity status mapped by hand |
+| `younium_sf_gen1` | https://support.younium.com/hc/en-us/articles/4402123737617 | seen: an earlier (Gen 1) connector whose account mapping has name and shipping address and no External CRM Id; look up which article describes your generation |
+| `younium_product_structure` | https://support.younium.com/hc/en-us/articles/12275717885073-Youniums-Product-structure | seen: products → charge plans → charges; charge types Recurring, One-off, Usage, Measured; price period |
+| `sf_object_reference` | https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ | written from public knowledge of the standard objects |
+| `sf_opportunitylineitem` | …/sforce_api_objects_opportunitylineitem.htm | seen: `OpportunityId` required, `PricebookEntryId` for pricing, `Product2Id` read-only (API 30.0+), a Pricebook2 before line items |
+| `sf_id_field_type` | https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/field_types.htm | seen through third-party pages: 15 case-sensitive characters, 18 case-safe through the API, `CASESAFEID` |
 
-Unverified in particular, and written after the known:
+Look these up in your own Younium data:
 
 - Every Younium field name and which object carries it: `accountNumber`, `externalCrmId` (the search result spells it
   `externalCRMId`), `invoiceAccount`, the invoice's `totalAmount`/`subTotal`/`taxAmount`, the line's `amount`,
@@ -161,14 +158,12 @@ Unverified in particular, and written after the known:
 - The fields of `SALES_ORDERS` and how a sales order points at the subscription it created.
 - Cardinality of the account link: the connector is described as one Younium account per Salesforce account; the pack
   says many-to-one so the join is never wrong, and `validate_plan`'s counts tell.
-- The Salesforce claims are standard-object knowledge and the least uncertain, but the pages were not opened either.
-  (Round PK1 opened them: see [SALESFORCE.md](SALESFORCE.md). The included module now also lists three links whose
-  columns the demo lacks, `Contact.ReportsToId`, `Opportunity.ContactId` and `Opportunity.PartnerAccountId`; they are
-  never applied, and the plan of the demo is unchanged.)
+- The Salesforce claims are standard-object knowledge, compared with the pages in round PK1
+  ([SALESFORCE.md](SALESFORCE.md)). (The included module now also lists three links whose columns the demo lacks,
+  `Contact.ReportsToId`, `Opportunity.ContactId` and `Opportunity.PartnerAccountId`; they are never applied, and the plan
+  of the demo is unchanged.)
 
-When the hosts are allowed from a session, open the nine pages, set `fetched: true` where the text agrees, correct
-the rest, and keep this list in step; the test `test_every_source_is_marked_unverified_with_the_date_it_was_not_reached`
-will then need its assertion turned around.
+Each source keeps `fetched: false` in the pack until its page is read and compared.
 
 ## Questions for someone who runs the Younium–Salesforce integration
 

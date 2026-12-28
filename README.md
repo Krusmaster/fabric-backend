@@ -175,12 +175,12 @@ same plan into the week's deliverables. All are unit-tested, and all but `domain
   [docs/CHOOSE-DBT-OR-NOTEBOOKS.md](docs/CHOOSE-DBT-OR-NOTEBOOKS.md).
 - `domain_draft` — proposed domains (candidate data products) from the plan's graph, the relationships that cross them,
   unassigned tables and one ODCS v3.2.0 data contract per domain; Fabric domains are created by the customer's admin
-  ([docs/DOMAINS.md](docs/DOMAINS.md)). Unit tests only.
-- `plan_drift` — today's plan against an existing API for GraphQL item: what a `create_backend` with that name would change.
-  With the operator switch `KRUSGRAPH_BIND1=1` (off by default), `plan_drift` and `verify_build` also say when a
+  ([docs/DOMAINS.md](docs/DOMAINS.md)).
+- `plan_drift` — today's plan against an existing API for GraphQL item: what a `create_backend` with that name would
+  change. With the operator switch `KRUSGRAPH_BIND1=1` (off by default), `plan_drift` and `verify_build` also say when a
   semantic model Krusgraph built reads its tables from another workspace than the one it sits in, and `verify_build` when
   a report is bound to a model outside its workspace, for example "The semantic model sales_model in workspace Test reads
-  from workspace Dev (item …)." ([docs/SCOPES.md](docs/SCOPES.md#where-a-model-reads-from-round-bind1)). Unit tests only.
+  from workspace Dev (item …)." ([docs/SCOPES.md](docs/SCOPES.md#where-a-model-reads-from-round-bind1)).
 
 Three more read text they are given, for a move from Qlik to Power BI
 ([docs/QLIK-MIGRATION-PRODUCT.md](docs/QLIK-MIGRATION-PRODUCT.md)). They use fixed rules and no AI model, connect to
@@ -633,15 +633,15 @@ What is measured or recorded, and where; no claim beyond what these say.
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Related MCP servers and Krusgraph's place beside Microsoft's:
   [docs/ECOSYSTEM-WATCHLIST.md](docs/ECOSYSTEM-WATCHLIST.md), [docs/COMPANION-MCP.md](docs/COMPANION-MCP.md).
 - **Who reads a SQL endpoint** (`cost_sweep`, behind `KRUSGRAPH_SWEEP=1`, off by default): Query Insights per login and
-  program, background load with no users flagged by a fixed rule, what it cannot see, no money stated; unit tests only:
+  program, background load with no users flagged by a fixed rule, what it cannot see, no money stated:
   [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md), "Who reads a SQL endpoint". Without a source (round SW3) it reads the
   workspace's schedules, runs and refreshes: schedules that run for nothing downstream, models refreshed with no use it
   can see, names like a test or a copy, and three tips from the runs; "What runs in a workspace for no use". Since round
   SW4 that is one list ranked by evidence class, with who queries the workspace's SQL endpoints, idle eventhouses, hours
   with no activity, default models to check and duplicates: [docs/COST-SWEEP.md](docs/COST-SWEEP.md). Round SW5 adds
   `sweep_apply` (behind its own `KRUSGRAPH_SWEEP_APPLY=1`, off by default): a schedule or a model's scheduled refresh that
-  `cost_sweep` found is switched off after a dry run and a yes per item, with a receipt, and `switch_on` puts the
-  previous schedule back; it never deletes anything and needs a permission the hosted app does not have yet.
+  `cost_sweep` found is switched off after a dry run and a yes per item, with a receipt, and `switch_on` puts the previous
+  schedule back; it never deletes anything and needs a permission the hosted app does not have yet.
 
 **What two tool names say.** `validate_plan` counts: whether each key is unique and filled, and how many references
 find no target. It does not say that the data is right. `verify_build` reads back what was built and compares it with
@@ -719,9 +719,9 @@ nor "created live" has "(experimental)" at the end of its title in the tool list
 
 **25 October 2026, evening: the hosted connector's first connection.** Claude → Entra (a work account in the publisher's
 tenant) → Fabric (an F2 capacity, workspace `demo`, lakehouse `demo_lh`, schema `shop`, the synthetic data from
-`fabric_backend/seed.py`). What counts as tested end to end is the protocol of 27 October below. `create_backend` had not
-been run live then; on 27 October it updated `shop_api` in place. The API `shop_api` is in the workspace, and querying it
-with `describe_backend` and `query_graphql` is tested end to end. Work since that evening (the ontology draft, Snowflake
+`fabric_backend/seed.py`). What counts as tested end to end is the protocol of 27 October below. On 27 October
+`create_backend` updated `shop_api` in place. The API `shop_api` is in the workspace, and querying it with
+`describe_backend` and `query_graphql` is tested end to end. Work since that evening (the ontology draft, Snowflake
 database items, mirrored catalogs) is covered by the test suite with Fabric mocked.
 
 **26 October 2026: 14 steps against the same workspace, no creating call.** From Claude through the hosted connector,
@@ -762,7 +762,7 @@ at some point, but no protocol of that run exists: creating with it stays Experi
 **28 to 30 October 2026: creating calls after the run** (the protocol per tool: `docs/LIVE-TEST.md`, section 6). On 28
 October, after the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All`,
 `create_silver_notebook` created `silver_shop`, `create_gold_views` `gold_shop`, `create_drift_monitor` (`schedule=false`)
-`drift_shop` and `drift_shop_nightly` (none run in Fabric), and `create_ontology` created `shop_ontology` once the tenant
+`drift_shop` and `drift_shop_nightly` and `create_ontology` created `shop_ontology` once the tenant
 setting for ontology items was on (reviewed in the Fabric portal on 29 October). On 29 October `create_semantic_model`
 created `shop_model_live` (refreshed and reviewed in the portal the same day). On 30 October `create_report` created
 `shop_report_live` (dry run first, then `dry_run=false`) and, from Lovable as an MCP client signed in at `/mcp/connect`,

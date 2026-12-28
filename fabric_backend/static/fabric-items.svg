@@ -124,6 +124,6 @@
 <text x="1000" y="810" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="middle">A</text>
 <text x="1020" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A gap Krusgraph fills</text>
 <line x1="48" y1="805" x2="82" y2="805" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/>
-<text x="94" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Other makers' tools</text>
+<text x="94" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Other companies' tools</text>
 <text x="1552" y="839" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Microsoft or SAP. No logos are used.</text>
 </svg>

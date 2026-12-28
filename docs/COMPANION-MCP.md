@@ -7,12 +7,11 @@ rows, and builds from that plan. The two are complements in one client: there is
 shared state and no dependency between them. Each tool call goes from the client to one server, with the person's own
 permissions on each side.
 
-This is the long form of the `/docs` section "With Microsoft's Fabric MCP servers" (`fabric_backend/page_templates/DOCS.md`),
-which carries the links to Microsoft Learn. Written 2 November 2026 (round n76). `learn.microsoft.com` could not be
-opened from the session that wrote this file, so no new Learn link is added here; Microsoft's pages were read from the
-documentation's source repository, MicrosoftDocs/fabric-docs (branch `main`), and each is cited by its file and
-`ms.date`. The server rows are kept in `docs/ECOSYSTEM-WATCHLIST.md`. Krusgraph is an independent open-source project of
-Kruse Consulting AB and is not affiliated with Microsoft.
+This is the long form of the `/docs` section "With Microsoft's Fabric MCP servers"
+(`fabric_backend/page_templates/DOCS.md`), which carries the links to Microsoft Learn. Written 2 November 2026 (round
+n76). Microsoft's pages were read from the documentation's source repository, MicrosoftDocs/fabric-docs (branch `main`),
+and each is cited by its file and `ms.date`. The server rows are kept in `docs/ECOSYSTEM-WATCHLIST.md`. Krusgraph is an
+independent open-source project of Kruse Consulting AB and is not affiliated with Microsoft.
 
 ## Who does what
 

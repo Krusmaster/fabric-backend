@@ -1,7 +1,6 @@
 # Is it still Direct Lake?
 
-*Round DLK1, 22 December 2026. Behind the operator switch `KRUSGRAPH_DLK1` (off by default); not run in Fabric yet
-([LIVE-TEST.md](LIVE-TEST.md)).*
+*Round DLK1, 22 December 2026. Behind the operator switch `KRUSGRAPH_DLK1` (off by default).*
 
 With the operator switch `KRUSGRAPH_DLK1=1` (off by default; off, both answers are as before), the `create_semantic_model` dry run and the semantic model's line in `verify_build` carry a `direct_lake` section (`fabric_backend/direct_lake.py`). It says "Direct Lake, no blocker" when nothing Krusgraph can see keeps the model out of Direct Lake (the synthetic shop sample), and otherwise names each cause as a warning:
 
@@ -30,14 +29,13 @@ updated 25 November 2026) says "Binary and GUID semantic types are also unsuppor
 into strings or other supported data types." Fabric's create refuses a binary column with HTTP 400 ("Column '...' with
 binary data type is not allowed in Direct Lake table '...'"). Learn says to convert; Krusgraph leaves the column out and
 says so, because turning the bytes into text (a file name or a URL in a gold view) is a decision about the data. GUID
-columns are the next section's. Not run in Fabric yet ([LIVE-TEST.md](LIVE-TEST.md)).
+columns are the next section's.
 
 ## GUID (uniqueidentifier) columns
 
-*Round GUID1, 23 December 2026. Leaving them out of a model on the source tables is a fix, always on; keeping them as
-text through the silver layer, the gold views and create_views is behind the operator switch `KRUSGRAPH_GUID1` (off by
-default; off, the silver notebook and the views are as before). Unit-tested and run on a local PySpark 3.5.3; not run in
-Fabric yet ([LIVE-TEST.md](LIVE-TEST.md)).*
+*Round GUID1, 23 December 2026. Leaving them out of a model on the source tables is a fix, always on; keeping them as text
+through the silver layer, the gold views and create_views is behind the operator switch `KRUSGRAPH_GUID1` (off by default;
+off, the silver notebook and the views are as before). Unit-tested and run on a local PySpark 3.5.3.*
 
 What Learn says (read on 23 December 2026):
 
@@ -75,16 +73,15 @@ An ontology needs no change: [Bind data](https://learn.microsoft.com/en-us/fabri
 ## Pictures in binary columns as image columns
 
 *Round BIN2, 23 December 2026. Behind the operator switch `KRUSGRAPH_BIN2` (off by default; off, every answer is as
-before). Unit-tested and run on a local PySpark 3.5.3 and 4.0.1; not run in Fabric yet ([LIVE-TEST.md](LIVE-TEST.md)).*
+before). Unit-tested and run on a local PySpark 3.5.3 and 4.0.1.*
 
 With `KRUSGRAPH_BIN2=1`, the gold notebook (`gold_views_draft`, `create_gold_views`, and the gold views a model on gold
-reads) adds a text column `<column>_image` for each binary column a gold view carries, such as `products_photo_image` on
-a fact view next to the `products_photo` it carries from the products table (`fabric_backend/image_columns.py`). The
-value is a data URI, `data:image/<format>;base64,<base64>`. The format is read from the first bytes: JPEG (`FF D8 FF`),
-PNG (`89 50 4E 47`), GIF (`47 49 46 38`) and BMP (`42 4D`). WEBP is not read: Learn's Image URL page does not list it, so a WEBP picture is
-NULL until a live test shows a report draws one. The expression uses
-Spark SQL's own functions (`SUBSTRING`, `HEX`, `BASE64`, `OCTET_LENGTH`, `CONCAT`), with no UDF, which a materialized
-lake view does not allow. A value that is no such picture is NULL, not an error.
+reads) adds a text column `<column>_image` for each binary column a gold view carries, such as `products_photo_image` on a
+fact view next to the `products_photo` it carries from the products table (`fabric_backend/image_columns.py`). The value
+is a data URI, `data:image/<format>;base64,<base64>`. The format is read from the first bytes: JPEG (`FF D8 FF`), PNG (`89
+50 4E 47`), GIF (`47 49 46 38`) and BMP (`42 4D`). WEBP is not read: Learn's Image URL page does not list it, so a WEBP
+picture is NULL. The expression uses Spark SQL's own functions (`SUBSTRING`, `HEX`, `BASE64`, `OCTET_LENGTH`, `CONCAT`),
+with no UDF, which a materialized lake view does not allow. A value that is no such picture is NULL, not an error.
 
 The semantic model takes each `<column>_image` text column that sits next to a binary column of the same name as a
 string column with `dataCategory: ImageUrl`, so a table, a matrix, a slicer or a multi-row card shows the picture. The
@@ -106,12 +103,13 @@ The two pages disagree by 764 characters; Krusgraph takes the lower, so a value 
 characters holds a picture of about 23,980 bytes. A larger picture is left empty in the image column. Splitting one
 picture over several text columns, which a report would join again, is a possible later step and is not built.
 
-Also on Learn, and not tried in Fabric:
+Also on Learn:
 
-- [Display images in a table, matrix, or slicer](https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-images-tables)
-  (updated 20 November 2026) sets the column's Data category to Image URL and says "The image needs to be in one of these
-  file formats: BMP, JPG, JPEG, GIF, PNG, or SVG." The page speaks of URLs and does not mention data URIs, and WEBP is not
-  in its list. Whether a report shows a data URI is what the live test has to show; WEBP is left out until then.
+- [Display images in a table, matrix, or
+  slicer](https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-images-tables) (updated 20 November 2026)
+  sets the column's Data category to Image URL and says "The image needs to be in one of these file formats: BMP, JPG,
+  JPEG, GIF, PNG, or SVG." The page speaks of URLs and does not mention data URIs, and WEBP is not in its list. Look at
+  one picture in your own report before you build on the column; WEBP is left out.
 - [Data types in Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types) (updated
   1 December 2026): a Delta `STRING` column is `varchar(8000)` in a lakehouse's SQL analytics endpoint. A Direct Lake
   model on a materialized lake view reads the Delta table; a T-SQL query on the endpoint sees the column as

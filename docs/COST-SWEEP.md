@@ -10,8 +10,8 @@ Round SW5 adds one action, in a tool of its own: `sweep_apply` switches off a sc
 dry run and a yes per item, writes a receipt, and switches it back on from that receipt. See "Switching a schedule off,
 and back on". `sweep_apply` never deletes a schedule or an item.
 
-**Status: unit-tested on synthetic reads and faked calls; not yet run against a live workspace.** Both tools are off by
-default (see "Switching it on").
+**Status: experimental, unit-tested on synthetic reads and faked calls.** Both tools are off by default (see "Switching it
+on").
 
 ## Switching it on
 

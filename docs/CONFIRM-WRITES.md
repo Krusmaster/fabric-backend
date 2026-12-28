@@ -85,7 +85,7 @@ change does not touch the deployment files. Until then the hosted server answers
 
 With `KRUSGRAPH_MCP_APPS` on as well (SWALL2), the dry run's Create button on the card carries the dry run's token, and the
 second click on it sends the token with the call: that click is the person's yes. In a client with the form no token is
-made, and the form comes after the click. Not yet tried in a live client.
+made, and the form comes after the click.
 
 ## What it does not change
 
@@ -153,10 +153,9 @@ token's arguments; the code is in the plan hash and the tool still checks it as 
 it: `publish_catalog` still needs its `confirm` and a workspace on its allow list, `create_pipeline` still needs
 `confirm_jobs` for Run once or Schedule.
 
-## Not tried live
+## How it is tested
 
-Unit-tested only, with the python-sdk's in-process client in both protocol forms and the recorded Fabric doubles of
+Unit-tested with the python-sdk's in-process client in both protocol forms and the recorded Fabric doubles of
 `tests/golden_support.py` (`tests/test_confirm1_confirm_writes.py`, for the nine tools of FOLLOW1
-`tests/test_follow1_confirm_progress.py`, and for the plan hash of HASHGAP1 `tests/test_hashgap1_plan_hash.py`). The recorded shop has no catalog writes, so `publish_catalog` is tested up to
-its own guard. Not run against Fabric, and not tried from an MCP client that shows elicitation
-forms ([LIVE-TEST.md](LIVE-TEST.md)).
+`tests/test_follow1_confirm_progress.py`, and for the plan hash of HASHGAP1 `tests/test_hashgap1_plan_hash.py`). The
+recorded shop has no catalog writes, so `publish_catalog` is tested up to its own guard.

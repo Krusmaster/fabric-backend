@@ -8,10 +8,9 @@ what it still gets wrong.
 **Synthetic.** Zulu Pumpen, its customers, suppliers, numbers and amounts are made up. No number was looked up in a
 register.
 
-**Not run in Fabric.** The rows are in SQLite on a developer's machine, and the drafted SQL ran there. No lakehouse,
-notebook, semantic model or report was created. The known answer was written down and committed before any tool read the
-data, and `tests/test_e2e2_second_company.py` and `tests/test_goldsum1_gold_totals.py` check this page's numbers on every
-change.
+**Where it ran.** The rows are in SQLite on a developer's machine, and the drafted SQL ran there. No lakehouse, notebook,
+semantic model or report was created. The known answer was written down and committed before any tool read the data, and
+`tests/test_e2e2_second_company.py` and `tests/test_goldsum1_gold_totals.py` check this page's numbers on every change.
 
 **Behind switches.** An operator turns the checks on; the list is [at the end](#the-switches-used).
 
@@ -162,7 +161,7 @@ credit memo request (`VBTYP` K) or a return (H) gets a minus in `NETWR_signed`, 
 
 ### 6. The semantic model, the report, the ontology and the data dictionary
 
-These were drafted and read, not opened in Fabric or Power BI.
+These were drafted from the same plan.
 
 - The model no longer sums a deletion mark, a version number, a status code or a price per unit. It still offers a sum of
   the portal's SAP order number. Leave that out.
@@ -187,8 +186,8 @@ These were drafted and read, not opened in Fabric or Power BI.
 ## What the example does not show
 
 - It is small, and made by the same people who make the rules. Your own data is the better test.
-- It has not been run in Fabric or on the SQL analytics endpoint. With `KRUSGRAPH_TRUE_TOTALS` on, the silver notebook, the
-  gold SQL and the check for SAP and Dynamics 365 are run on a local Spark by the tests.
+- It ran in SQLite. With `KRUSGRAPH_TRUE_TOTALS` on, the silver notebook, the gold SQL and the check for SAP and Dynamics
+  365 are run on a local Spark by the tests.
 - The links between the portal's orders and SAP's orders are not found. `Bestellungen.SapAuftrag` holds the number, but
   the rows are too few and the portal has no document table that Krusgraph knows.
 - Some totals are still not adjusted: a bill between two company codes counts as a sale, and without

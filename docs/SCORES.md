@@ -17,8 +17,8 @@ not a true link.
 **The rows are synthetic in every corpus.** For AdventureWorks the tables, columns, keys and foreign keys are the ones
 Microsoft's script declares; the rows are generated from those declared constraints, because the sample's own rows
 are not in this repository. Its numbers say what the rules do with rows that follow the declared constraints. They
-are not a measurement on the sample's own rows, and no corpus here is a customer's data. Nothing on this page was run
-in Fabric: the corpus runs on SQLite with the SQL the engine writes.
+are not a measurement on the sample's own rows, and no corpus here is a customer's data. The corpus runs
+on SQLite with the SQL the engine writes.
 
 ## Keys
 

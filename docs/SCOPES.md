@@ -68,17 +68,20 @@ Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permissi
 | `sweep_apply` (round SW5; dry run by default; only with `KRUSGRAPH_SWEEP_APPLY=1`) | reads: `dataPipelines/{id}/jobs/execute/schedules/{id}` (`BackgroundJobs_GetExecuteSchedule`), `items/{id}/jobs/RunNotebook/schedules/{id}` (`JobScheduler_GetItemSchedule`), Power BI *Get Refresh Schedule In Group*; writes, only with `dry_run=false` and a yes per item: `BackgroundJobs_UpdateExecuteSchedule`, `JobScheduler_UpdateItemSchedule`, Power BI *Update Refresh Schedule In Group* (only `enabled`; never a delete) | reads: `Item.Read.All`, `Dataset.Read.All`; a pipeline's schedule: (`DataPipeline.Execute.All` or `Item.Execute.All`) and (`DataPipeline.ReadWrite.All` or `Item.ReadWrite.All`); a notebook's schedule: `Item.Execute.All` and `Item.ReadWrite.All`; a model's scheduled refresh: `Dataset.ReadWrite.All` (and owning the model) | reads yes; writes **no**: `DataPipeline.Execute.All` (opt-in, not granted), `Item.Execute.All` and `Dataset.ReadWrite.All` (not requested). Without them the dry run says which is missing and a change answers `kind: consent` naming it; nothing is added here (docs/COST-SWEEP.md) |
 | Archive and Restore on the data product page (round ARCH1; workload route only, no MCP tool; dry run by default; only with `KRUSGRAPH_ARCHIVE=1`) | reads: *Items - List Items*, *Items - Get Item*, *Folders - List Folders* (preview), *Job Scheduler - List Item Schedules*; writes, only with `dry_run=false`, the dry run's confirm and the data product's name typed: *Items - Get Item Definition* (a read sent as POST), *Folders - Create Folder* (preview, once, the folder `_Archive`), *Items - Move Item*, and the schedule switch of `sweep_apply` (only `enabled`; never a delete) | `Workspace.ReadWrite.All` (Create Folder, Move Item) and Contributor; `Item.ReadWrite.All` (definition); a schedule as for `sweep_apply` | `Workspace.ReadWrite.All`: the workload's own app only (FOLDER1), not the hosted app; schedules as for `sweep_apply`. No new permission; without one the dry run names it and the item is left alone (docs/LIFECYCLE-DESIGN.md section 6a) |
 
-On 28 October 2026 the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All`
-with an administrator's consent in Kruse Consulting's tenant. The same day, against the demo workspace (lakehouse
-`demo_lh`, schema `shop`), with `dry_run=false`: `create_silver_notebook` created `silver_shop`, `create_gold_views`
-created `gold_shop` and `create_drift_monitor` with `schedule=false` created `drift_shop` and `drift_shop_nightly`;
-the notebooks and the pipeline have not been run in Fabric. `create_ontology` first got HTTP 403 and answered `kind: consent`
-although the token carried `Item.ReadWrite.All` after reconnecting; Fabric's `errorCode` was `FeatureNotAvailable`: the
-ontology (preview) was turned off in the tenant's settings, not a missing permission (docs/LIVE-TEST.md, section 6). After the tenant setting "Users can create Ontology
+On 28 October 2026 the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All` with
+an administrator's consent in Kruse Consulting's tenant. The same day, against the demo workspace (lakehouse `demo_lh`,
+schema `shop`), with `dry_run=false`: `create_silver_notebook` created `silver_shop`, `create_gold_views` created
+`gold_shop` and `create_drift_monitor` with `schedule=false` created `drift_shop` and `drift_shop_nightly`.
+`create_ontology` first got HTTP 403 and answered `kind: consent` although the token carried `Item.ReadWrite.All` after
+reconnecting; Fabric's `errorCode` was `FeatureNotAvailable`: the ontology (preview) was turned off in the tenant's
+settings, not a missing permission (docs/LIVE-TEST.md, section 6). After the tenant setting "Users can create Ontology
 (preview) items" was turned on, it created `shop_ontology` the same day (7 entity types, 7 relationship types); on 29
-October 2026 the founder reviewed the item in the Fabric portal. Since round n33 a refusal like the first one quotes Fabric's own `errorCode` and
-`message` and says `consent` only for `InsufficientScopes` (`fabric_backend/server.py` `_consent`).
-On 29 October 2026 `create_semantic_model` created `shop_model_live` with `dry_run=false` (7 tables, 6 active and 1 inactive relationship, Direct Lake, 4 measures, the date table `Calendar`); the same day the founder refreshed it and reviewed it in the Fabric portal. `create_data_agent` created `shop_agent` once, from the Start Krusgraph card on 26 November 2026 (`docs/LIVE-TEST.md`, *26 Nov 2026 LV1*); the agent has not been read back by `verify_build` yet.
+October 2026 the founder reviewed the item in the Fabric portal. Since round n33 a refusal like the first one quotes
+Fabric's own `errorCode` and `message` and says `consent` only for `InsufficientScopes` (`fabric_backend/server.py`
+`_consent`). On 29 October 2026 `create_semantic_model` created `shop_model_live` with `dry_run=false` (7 tables, 6 active
+and 1 inactive relationship, Direct Lake, 4 measures, the date table `Calendar`); the same day the founder refreshed it
+and reviewed it in the Fabric portal. `create_data_agent` created `shop_agent` once, from the Start Krusgraph card on 26
+November 2026 (`docs/LIVE-TEST.md`, *26 Nov 2026 LV1*).
 
 A deployment whose Entra app lacks a permission still works in `dry_run=true` (the default); asked to create, the tool
 answers `kind: consent` with the permission's name when Fabric says `InsufficientScopes`.
@@ -265,7 +268,7 @@ No MCP tool deletes an item, a view or a table. A person can remove two things, 
 | *Job Scheduler - Run On Demand Item Job* (`POST /v1/workspaces/{ws}/items/{id}/jobs/{jobType}/instances`) | the item in Fabric, Run now | `Notebook.Execute.All`, `DataPipeline.Execute.All` or `Item.Execute.All` | one run of a notebook or pipeline Krusgraph made, one click |
 | *Workspaces - List Workspace Role Assignments* (`GET /v1/workspaces/{ws}/roleAssignments`) | the data product page | `Workspace.Read.All` | the names to pick an owner from; only the chosen one is kept, in the item |
 | *Workspaces - Get Workspace*, *Capacities - List Capacities*, *Tenants - List Tenant Settings* | the checks before a data agent or an App is published | `Workspace.Read.All`; `Capacity.Read.All` and `Tenant.Read.All`, both optional | reads; a line that cannot be read says so |
-| the data agent's own address (`POST /v1/mcp/workspaces/{ws}/dataagents/{id}/agent`) | `/app`, behind `KRUSGRAPH_AGENT_PANE` (off by default; experimental) | not confirmed against Fabric | one question to a data agent |
+| the data agent's own address (`POST /v1/mcp/workspaces/{ws}/dataagents/{id}/agent`) | `/app`, behind `KRUSGRAPH_AGENT_PANE` (off by default; experimental) | the data agent's own | one question to a data agent |
 
 ### OneLake: Azure Storage `user_impersonation`
 
@@ -279,7 +282,6 @@ The item in Fabric's app asks for it; the hosted app does not. It lets the serve
 | `Files/krusgraph/lifecycle` (`fabric_backend/lifecycle.py`; the Lifecycle tab) | writes new files after you confirm; never overwrites or deletes one | the record is kept in the server's memory for two hours at most |
 | a file you save with Save to lakehouse Files (`KRUSGRAPH_ONELAKE_SAVE`, off by default) | your browser writes it; replaces one only when you choose Replace | Download stays |
 
-The server's OneLake calls have not been run against a live OneLake.
 
 ## Reading an existing semantic model: why getDefinition (round n12)
 

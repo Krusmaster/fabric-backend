@@ -15,18 +15,18 @@ code is in `fabric_backend/service_desks.py`, the cards in
 
 ## The gate
 
-ServiceNow's own documentation could not be opened from the session that wrote this round. The table fields (`sys_id`,
-and reference fields such as `caller_id`, `company` and `account`) were found only in search-engine summaries of forum
-and third-party pages. That is not enough to build keys and links on, so ServiceNow has a source card only:
+The table fields (`sys_id`, and reference fields such as `caller_id`, `company` and `account`) come from search-engine
+summaries of forum and third-party pages. That is not enough to build keys and links on, so ServiceNow has a source card
+only:
 
 - the path into Fabric, from Learn: Copy job (full load) or a pipeline's copy activity, with Basic sign-in, and no
   gateway, an on-premises data gateway or a virtual network gateway. Learn asks for the actual value, not the displayed
   value. ServiceNow is not a Dataflow Gen2 connector and is not on the mirroring overview;
-- the tables `incident`, `task`, `core_company`, `customer_account`, `cmdb_ci`, `sc_req_item` and `sys_user`, each marked
-  "field names not read".
+- the tables `incident`, `task`, `core_company`, `customer_account`, `cmdb_ci`, `sc_req_item` and `sys_user`, without
+  their field names.
 
-ServiceNow has no pack, no customer master and no case facts in this version. When the fields can be read in a public
-page, or in the customer's own instance dictionary, a later round can add them.
+ServiceNow has no pack, no customer master and no case facts in this version. The customer's own instance dictionary has
+the field names; a later round can add them.
 
 ## Zendesk
 
@@ -54,11 +54,10 @@ one pair. An organization without `external_id` is linked to no other system by 
 person reviews and which is never offered for Accept. Zendesk's own `id` is a row id that no other system holds, so no
 key candidate points at it.
 
-**Customer 360.** With `KRUSGRAPH_CROSS_PRODUCTS` on as well, and a Zendesk customer link accepted, `tickets` are
-re-keyed to `customer_key` (`gold.fact_zendesk_tickets`) and counted as cases in `gold.customer_360`. This uses
-XDP1's code. Zendesk's status values were read only in search summaries, so open tickets are not counted. They are
-listed as not read, as XDP1 does for Salesforce. A ticket without an organization has no `customer_key` and is in no
-customer's row.
+**Customer 360.** With `KRUSGRAPH_CROSS_PRODUCTS` on as well, and a Zendesk customer link accepted, `tickets` are re-keyed
+to `customer_key` (`gold.fact_zendesk_tickets`) and counted as cases in `gold.customer_360`. This uses XDP1's code.
+Zendesk's status values are not in the pack, so open tickets are not counted. They are listed as not read, as XDP1 does
+for Salesforce. A ticket without an organization has no `customer_key` and is in no customer's row.
 
 **Personal data.** `users.name` and `users.email` are a person's name and e-mail address. privacy.py's rules flag them
 (P1 in a table of people, P2), and the pack names them under the same rules. They are masked wherever privacy.py
@@ -91,4 +90,3 @@ Read on 27 December 2026. O marks a source of which only a search-engine summary
 - O: Zendesk custom ticket statuses (the status values, not used): https://developer.zendesk.com/api-reference/ticketing/tickets/custom_ticket_statuses
 - O, not used for keys: ServiceNow community and third-party schema pages (incident, `caller_id` -> `sys_user`, `core_company` with `sys_id`)
 
-Not yet tried live: see docs/LIVE-TEST.md.

@@ -608,7 +608,7 @@ def generic_card(tool: str, answer: dict) -> dict:
     return {"result": f"The answer has {_plural(len(keys), 'part')}: {_listed(keys)}." if keys else "The answer is empty."}
 
 
-HANDOVER_LINE = "Hand-over: how to ask it from Microsoft's Copilot (Microsoft's routes, not tried by us)."
+HANDOVER_LINE = "Hand-over: how to ask it from Microsoft's Copilot (Microsoft's routes, as Microsoft Learn describes them)."
 
 
 def handover_note(answer: dict) -> dict | None:

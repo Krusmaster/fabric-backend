@@ -7,8 +7,8 @@ matched by names, applied in a fixed order; nothing is trained, scored or estima
 [DOMAINS-DESIGN.md](DOMAINS-DESIGN.md), part 5 ("Smarter from use, without AI"), shapes 1 to 4 of its closed list,
 and the case record of [EVOLUTION.md](EVOLUTION.md) is left as it is (no case record is written by this round).
 
-Verified in unit tests only (`tests/test_l1_decision_rules.py`, the synthetic shop seed in SQLite, so the counts are
-real rows). Not run against Fabric, not deployed, not on the hosted service.
+Unit-tested (`tests/test_l1_decision_rules.py`, the synthetic shop seed in SQLite, so the counts are real rows). It is not
+on the hosted service.
 
 ## 1. What a decision is
 

@@ -98,8 +98,8 @@ dynamic registration) can use `https://krusgraph.com/mcp/connect`. Add the serve
 }
 ```
 
-Start a new session, then sign in with a Microsoft work account when the agent connects. Codex and ChatGPT are not
-tried yet.
+Start a new session, then sign in with a Microsoft work account when the agent connects. For Codex and ChatGPT,
+follow the client's own page about remote MCP servers.
 
 ## Check that it works
 

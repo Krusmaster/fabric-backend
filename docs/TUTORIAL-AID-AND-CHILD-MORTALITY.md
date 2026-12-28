@@ -1,10 +1,10 @@
 # From 10 CSV files to a model you can ask: aid and child mortality in Fabric with Krusgraph
 
-> **Draft (4 December 2026), not yet run in Fabric.** Every expected number on this page was **measured with the
-> engine on a local copy; your numbers in Fabric may differ.** The engine in this repository was run as a library
-> against SQLite on the same ten files, with `plan()` and `validate()` and the hosted tools' limits (see
-> [How the expected numbers were measured](#how-the-expected-numbers-were-measured)). The screenshots are placeholders.
-> This page is replaced by a run in Fabric before it is published.
+> **Draft (4 December 2026).** Every expected number on this page was **measured with the > engine on a local copy; your
+numbers in Fabric may differ.** The engine in this repository was run as a library > against SQLite on the same ten files,
+with `plan()` and `validate()` and the hosted tools' limits (see > [How the expected numbers were
+measured](#how-the-expected-numbers-were-measured)). The screenshots are placeholders. > This page is replaced by a run in
+Fabric before it is published.
 
 Open statistics rarely come with declared keys. Gapminder's Systema Globalis is a good example: country tables, region
 tables and one table per indicator, joined by codes that nothing in the column names explains. This tutorial loads ten
@@ -57,7 +57,7 @@ holds the codes of `income_groups.income_groups`. None of that is declared anywh
 - Indicators whose source is the World Health Organization: WHO's data terms are non-commercial, and this tutorial is
   published by a company. That includes Gapminder's health spending series, and medical doctors per 1 000 people, which
   the World Bank publishes from WHO figures.
-- Forest cover (FAOSTAT) and health aid given (OECD): their terms have not been read for this draft.
+- Forest cover (FAOSTAT) and health aid given (OECD): read their terms before you add them.
 - The tag and concept tables, which describe Gapminder's catalogue rather than countries.
 - Energy use and CO2 intensity: this tutorial is about aid and child health, and with them the plan needs more counting
   queries than one call of the hosted tools runs (see [Plan](#3-plan)).

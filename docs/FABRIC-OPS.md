@@ -81,7 +81,6 @@ in the target state; the permission errors with their advice and no token-like t
 workspace on an inactive capacity, one without a capacity and one on a capacity you cannot see (on the second page of
 the workspace list). The script is shellcheck-clean (0.11.0).
 
-**Not run against Azure or Fabric by a round.** The calls are the ones the maintainer ran by hand on 14 December 2026.
-Two things only a live run shows: whether Fabric accepts an assignment to a capacity that is still `Inactive` (the
-script waits for `Active` in `demo-ready`, and `assign` alone only warns), and how long Fabric REST takes to report
-`Active` after Azure does.
+The calls are the ones the maintainer ran by hand on 14 December 2026. Two things to watch when you run it: whether Fabric
+accepts an assignment to a capacity that is still `Inactive` (the script waits for `Active` in `demo-ready`, and `assign`
+alone only warns), and how long Fabric REST takes to report `Active` after Azure does.

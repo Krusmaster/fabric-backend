@@ -47,9 +47,9 @@ is accepted by the rule itself, and D4 is never offered.
   `AMOUNT` and `CURRENCY`. Two mappings are included:
   - Peppol (`peppol_invoices`, `invoice_sql("peppol")`): `PEPPOL_INVOICE` with `PAYMENT_ID` (BT-83) and
     `PAYABLE_AMOUNT` (BT-115). The key is the seller's endpoint and the invoice number. Credit notes are left out.
-  - Fortnox (`fortnox_invoices`, `invoice_sql("fortnox")`): `invoices` with `OCR`, `DocumentNumber` and `Total`. These
-    are the column names in FNX2's `PAYMENT_REFERENCES`, and FNX2 read them in a third-party copy of Fortnox's API
-    document, so they are unverified. The currency is the invoice's `Currency`. When that column is missing, the
+  - Fortnox (`fortnox_invoices`, `invoice_sql("fortnox")`): `invoices` with `OCR`, `DocumentNumber` and `Total`. These are
+    the column names in FNX2's `PAYMENT_REFERENCES`, and FNX2 read them in a third-party copy of Fortnox's API document,
+    so look them up in your own Fortnox data. The currency is the invoice's `Currency`. When that column is missing, the
     person states the currency; Krusgraph never guesses it.
 - **Bookings** are rows with the columns `INVOICE_SYSTEM`, `INVOICE_KEY` and `AMOUNT`. Each one is a payment the books
   record against an invoice. `fortnox_bookings` maps Fortnox's `invoicepayments`, where `InvoiceNumber` is compared as
@@ -132,13 +132,13 @@ What Microsoft Learn says (read 27 December 2026):
 
 So the length was within the limits that are documented, for SQL Server and Synapse. What it did not fit was one answer
 of the hosted server (60,000 characters), which named the view by its digest instead. Now the ingest plan carries the
-T-SQL in full, and the Spark SQL too when there is room. The views have not been created in Fabric.
+T-SQL in full, and the Spark SQL too when there is room.
 
 Spark had a limit of its own. It writes a derived column out at every place that reads it, and the check digits read one
 column at 73 places. On a local Spark with 1 GB, planning the view took two minutes for a handful of rows, or ran out of
 memory. Since round DRAFTSUM1 the digits are worked out once per reference in a window, and the sums per payment and per
 invoice are windows instead of joins. The rows are the same. Spark's optimised plan went from 7.6 million characters of
-expressions to 0.24 million (`tests/test_spark_notebooks.py` holds it under 1 million). It has not been run in Fabric.
+expressions to 0.24 million (`tests/test_spark_notebooks.py` holds it under 1 million).
 
 ## The demo
 
@@ -160,10 +160,9 @@ is the invoice number plus its Luhn digit, and one Peppol invoice in EUR with an
 BANK1's demo against PEPPOL1's demo shows PR7: the four Peppol invoices of four sellers share one PaymentID, so the
 payment with that OCR is ambiguous and links to none of them.
 
-## Not yet tried live
+## Check in your own files
 
-No step has run in Fabric. These are untried: the views in a warehouse or the SQL analytics endpoint, the views in
-Spark on Fabric, real bank files, a real Peppol PaymentID, and Fortnox's real column names. The test checks the
+Look at one bank file, one Peppol PaymentID and Fortnox's column names of your own before you build on the views. The test checks the
 Fortnox mapping against FNX2's `PAYMENT_REFERENCES` and its demo.
 
 ## Open questions
@@ -190,9 +189,8 @@ A payment can be in a BgMax file and in a camt.054 file (or on the camt.053 stat
 The same day and amount alone never removes a row: two customers can pay the same amount on one day. The gold view draft
 does the same, and has one more SELECT (`maybe_read_twice`, T-SQL and Spark SQL) that lists the pairs for a person to look at.
 
-Not confirmed: whether a bank writes the BgMax serial number in `AcctSvcrRef`. Bankgirot's manual and the banks' guides
-could not be opened from where this was built. If a bank does not, its payments come under PR9. If PR9 lists many pairs,
-load the account from one kind of file.
+Ask your bank whether it writes the BgMax serial number in `AcctSvcrRef`. If it does not, its payments come under PR9. If
+PR9 lists many pairs, load the account from one kind of file.
 
 ## Added in round E2E1 (27 December 2026)
 

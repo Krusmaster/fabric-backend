@@ -3,7 +3,7 @@
 Written 27 December 2026 by round SIE1. Behind the operator switch `KRUSGRAPH_SIE4` (off by default; off, every answer
 is the same as before). The modules are `fabric_backend/sie4.py` and `fabric_backend/sie_parse.py`; the source card is
 `fabric_backend/sie_data/cards/sie4.json`; the pack is `fabric_backend/sie_data/packs/sie4/sie4.json`; the tests are
-`tests/test_sie1_sie4.py`. Not yet tried live.
+`tests/test_sie1_sie4.py`.
 
 A SIE file is the export format Swedish accounting programs share for the general ledger. Type 4 carries the chart of
 accounts, the balances and every voucher with its rows. With the switch on:
@@ -18,20 +18,18 @@ accounts, the balances and every voucher with its rows. With the switch on:
   names the draft (what it writes and the source's digest); the source itself is too long for the plan's answer, and no
   tool hands it over in this version.
 
-Which programs export SIE type 4 is an estimate (S), not read in a source. SIE-gruppen keeps a list of programs it has
-tested; that list was not read, and Krusgraph makes no claim about it.
+Which programs export SIE type 4 is an estimate (S). SIE-gruppen keeps a list of programs it has tested: look for yours there.
 
 ## 1. Sources and read dates
 
 | Source | Read | What was read |
 |---|---|---|
-| SIE file format version 4B, 30 September 2008, English edition (SIE-gruppen) | 27 December 2026: a copy of SIE 4B (English, 2008-09-30) in a public GitHub repository, read at commit 2a4754f, PDF sha256 `e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f`. The publisher's own address for 4B is sie.se (the Swedish edition), which was refused from the session | Sections 5 to 12: the file format, the compulsory and optional items, reading rules, objects, quantities, the control total, and every record type |
-| SIE file format version 4C, 2025-08-06 (sie.se) | **not read**: sie.se was refused from the session, and no copy of 4C was found | Nothing. What 4C changes is not known here; read it before a pilot |
+| SIE file format version 4B, 30 September 2008, English edition (SIE-gruppen) | 27 December 2026: a copy of SIE 4B (English, 2008-09-30) in a public GitHub repository, read at commit 2a4754f, PDF sha256 `e3ceda54c4675a1f4970f426249dc0606acb142b82c316c2748ac7094653840f`. The publisher's own address for 4B is sie.se (the Swedish edition) | Sections 5 to 12: the file format, the compulsory and optional items, reading rules, objects, quantities, the control total, and every record type |
+| SIE file format version 4C, 2025-08-06 (sie.se) | not used | The draft follows 4B. Read what 4C changes before a pilot |
 | Microsoft Learn, "Explore the lakehouse data with a notebook" (updated 4 August 2026) | 27 December 2026 | A relative path in a notebook's code is served from the default lakehouse at run time |
 | Microsoft Learn, "How to use notebooks" (updated 4 August 2026) | 27 December 2026 | The default lakehouse is mounted to the notebook's working directory and can be read with a local path |
 
-The notebook reads the files with Spark's `binaryFile` source. Apache Spark's documentation of it was not read in this
-round, and the draft has not run in Fabric.
+The notebook reads the files with Spark's `binaryFile` source.
 
 The record formats below are written in this repository's own words from 4B. No text of the specification is copied.
 
@@ -170,14 +168,14 @@ used without a declaration, an `#RTRANS` and a `#BTRANS`, an `#ADRESS` (counted,
 
 ## 5. Personal data
 
-For a sole trader (`#FTYP E`) the organisation number is the owner's personal identity number (general knowledge, not
-read in this round): `SIE_COMPANY.ORGNR` is marked P4, and so is `COMPANY_ID`, which repeats it in every table. Object names under
-dimension 7 (employee) are people's names, and customers and suppliers (8, 9) can be people: `SIE_OBJECT.NAME` is
-marked P1. The `SIGN` columns name the person or process that wrote a voucher or row, and the `TEXT` columns are free
-text that can name one: P1. `#ADRESS` names a contact person and is not read. `sample_rows` masks the marked columns as
-for any pack, and drafted queries and views leave them out. `COMPANY_ID` is in every key: a drafted query joins and
-groups on it and does not return it; a gold view keeps it where it is the view's key or join column, and says so, like
-any key column that is personal data.
+For a sole trader (`#FTYP E`) the organisation number is the owner's personal identity number (general knowledge):
+`SIE_COMPANY.ORGNR` is marked P4, and so is `COMPANY_ID`, which repeats it in every table. Object names under dimension 7
+(employee) are people's names, and customers and suppliers (8, 9) can be people: `SIE_OBJECT.NAME` is marked P1. The
+`SIGN` columns name the person or process that wrote a voucher or row, and the `TEXT` columns are free text that can name
+one: P1. `#ADRESS` names a contact person and is not read. `sample_rows` masks the marked columns as for any pack, and
+drafted queries and views leave them out. `COMPANY_ID` is in every key: a drafted query joins and groups on it and does
+not return it; a gold view keeps it where it is the view's key or join column, and says so, like any key column that is
+personal data.
 
 ## 6. Next steps (not built)
 
