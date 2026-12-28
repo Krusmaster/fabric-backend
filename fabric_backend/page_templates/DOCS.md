@@ -5056,8 +5056,8 @@ your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-f
 - **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
   saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
   been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default. The
-  notebook installs the library at the tag of the server's version. When that version is not
-  in the [list of tags](https://github.com/Krusmaster/fabric-backend/tags) yet, give `library_ref` a commit of the repository (or `main`).
+  notebook installs the library at the tag of the server's version. When the
+  repository has no tag for that version yet, give `library_ref` a commit of the repository (or `main`).
 - **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
   tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
   stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on
