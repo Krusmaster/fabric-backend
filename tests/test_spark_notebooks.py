@@ -884,3 +884,60 @@ def test_goldsum1_kept_rows_and_signed_totals_run_in_pyspark(tmp_path, monkeypat
         assert status == {"pass", "warn"}
     finally:
         spark.stop()
+
+
+def test_nbdoc1_the_notebook_guide_runs_as_written(tmp_path, monkeypatch):
+    """Round NBDOC1: the PySpark cells of docs/USE-IN-A-NOTEBOOK.md, one after another in one namespace, print what the
+    page says they print. Step 9 meets invented answers from Fabric; its dry run sends no write, its create exactly one.
+    The page's SQL cell runs on pandas here (tests/test_nbdoc1_notebook_guide.py runs it without)."""
+    import sys
+
+    import notebook_guide as guide
+    pandas = pytest.importorskip("pandas")
+    monkeypatch.setitem(sys.modules, "notebookutils", guide.NotebookUtils())
+    fabric = guide.FakeFabric().install(monkeypatch)
+    spark = _spark(tmp_path, "krusgraph-nbdoc1-test")
+    try:
+        spark.sql("CREATE SCHEMA IF NOT EXISTS dbo")          # what a lakehouse with schemas has; seed looks for it
+        assert sum(seed.seed(spark, "shop").values()) == 272
+        found = guide.blocks()
+        ns = {"spark": spark}
+        assert guide.run([b for b in found if b["kind"] == "spark"], ns, tmp_path / "lakehouse") == 7
+        kept = tmp_path / "lakehouse" / "Files" / "krusgraph"
+        assert {"shop_model", "ontology", "silver_notebook.py", "gold_views.sql"} == {p.name for p in kept.iterdir()}
+        assert (kept / "gold_views.sql").read_text(encoding="utf-8").count("CREATE OR REPLACE MATERIALIZED LAKE VIEW") == 3
+        compile((kept / "silver_notebook.py").read_text(encoding="utf-8"), "silver_notebook.py", "exec")
+        dry, create = [b for b in found if b["kind"] == "fabric"]
+        guide.run([dry], ns, tmp_path)
+        assert fabric.calls and not fabric.writes             # the dry run asks Fabric, and creates nothing
+        guide.run([create], ns, tmp_path)
+        assert [path for path, _ in fabric.writes] == ["graphQLApis"] and ns["made"]["result"]["mode"] == "created"
+        rows = [str(r["name"]) for r in spark.sql("SELECT name FROM shop.customers").collect()]
+        assert rows and not any(name in json.dumps(decode(ns["draft"]["definition"])) for name in rows)      # names of columns, no rows
+        guide.run([b for b in found if b["kind"] == "sql"],
+                  {"notebookutils": guide.NotebookUtils(lambda cols, data: pandas.DataFrame(data, columns=cols))}, tmp_path)
+    finally:
+        spark.stop()
+
+
+def test_nbdoc1_a_schema_given_alone_is_the_schema_that_is_read(tmp_path):
+    """Round NBDOC1: plan_from(spark=spark, schema="shop") read Spark's current schema and called it shop: an empty plan, or
+    another schema's tables under the wrong name. Another catalog or lakehouse is named in `database`."""
+    from fabric_backend import plan_from
+    from fabric_backend.schema import Schema
+    spark = _spark(tmp_path, "krusgraph-nbdoc1-schema-test")
+    try:
+        for name in ("dbo", "shop"):
+            spark.sql(f"CREATE SCHEMA IF NOT EXISTS {name}")
+        spark.createDataFrame([(1, 2)], "order_id int, customer_id int").write.saveAsTable("shop.orders")
+        spark.createDataFrame([(2,)], "customer_id int").write.saveAsTable("shop.customers")
+        spark.createDataFrame([(1,)], "invoice_id int").write.saveAsTable("default.invoices")
+        p = plan_from(spark=spark, schema="shop")
+        assert sorted(t.name for t in p.schema) == ["customers", "orders"] and p.schema.schema == "shop"
+        assert [(r.source, r.target) for r in p.relationships] == [("orders", "customers")]
+        assert sorted(t.name for t in plan_from(spark=spark, schema="shop", database="spark_catalog.shop").schema) == ["customers", "orders"]
+        assert [t.name for t in Schema.from_spark(spark)] == ["invoices"]             # no schema: Spark's current one, as before
+        with pytest.raises(Exception, match="SCHEMA_NOT_FOUND"):
+            plan_from(spark=spark, schema="nope")
+    finally:
+        spark.stop()

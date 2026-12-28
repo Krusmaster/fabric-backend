@@ -246,6 +246,8 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "needs the same work account and the same admin consent. Who it is open to: [Three ways in](/ways).",
             "**Before any of them.** [Check your tables](/check) runs the same engine in your browser on exports or a "
             "list of column names, without an account or an approval.",
+            "**Rather in Python?** A data engineer can import the engine in a Fabric notebook: "
+            "[Use Krusgraph in your own notebook](/docs/get-started/your-own-notebook).",
         ]),
         ("steps", "Steps for a first pilot, in order", [
             "Who does what, from \"we have Fabric\" to the first items built. Each step names the error `kind` a "

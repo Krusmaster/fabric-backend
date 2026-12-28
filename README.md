@@ -81,13 +81,15 @@ exists — and prints the endpoint plus the two portal clicks the API cannot do 
 %pip install "fabric-backend[deploy] @ git+https://github.com/Krusmaster/fabric-backend"
 import fabric_backend as fb
 
-out = fb.create(workspace="<workspace id>", source="my_lakehouse", name="shop_api", spark=spark,
-                keys={"order_items": ["order_id", "line_no"]})   # optional here: rule K5 infers this one; `keys` overrides
-print(out["plan"].summary())
+what = dict(workspace="<workspace id>", source="my_lakehouse", name="shop_api", spark=spark,
+            keys={"order_items": ["order_id", "line_no"]})   # optional here: rule K5 infers this one; `keys` overrides
+print(fb.create(**what, dry_run=True)["plan"].summary())     # creates nothing: read the plan first
+out = fb.create(**what)                                      # creates the item, or updates the one with this name
 print(out["card"])
 ```
 
-The notebook needs [Python 3.12 or later](docs/NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not 1.3.
+The notebook needs [Python 3.12 or later](docs/USE-IN-A-NOTEBOOK.md#1-choose-the-notebook): Fabric Runtime 2.0, not 1.3.
+Step by step: [Use Krusgraph in your own Fabric notebook](docs/USE-IN-A-NOTEBOOK.md).
 
 ```
 7 tables, 6 with keys, 6 relationships
