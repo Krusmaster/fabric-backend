@@ -1,12 +1,13 @@
-"""E2E2 (27 December 2026): two questions about the rows that a key and a link do not answer, in validate_plan, behind the
+"""E2E2 (27 December 2026): questions about the rows that a key and a link do not answer, in validate_plan, behind the
 operator switch KRUSGRAPH_ROW_CHECKS (off by default: every answer stays as before).
 
 | Rule | Table | What is counted |
 |---|---|---|
 | RC1 | One with a delete mark (`IsDelete`, `IsDeleted`, `IstGeloescht`, `Borttagen`) | The rows the source marks as deleted, which are still rows here, so a count or a sum includes them |
 | RC2 | A history: a valid-from column, a current mark (`IsCurrent`, `Aktuell`) and one link to what it is the history of | The records with more than one current row, which a join on the current row repeats |
+| RC3, RC4, RC5 | SAP's VBRK and BKPF, RBKP, BSEG | GOLDSUM1: a posting in another currency, a supplier invoice that may be there twice, a document that does not balance (sap_row_checks.py) |
 
-Both read a name and count rows. Neither changes the plan, a draft or a row. A mark is read as set when it is 1, true,
+The first two read a name and count rows. None changes the plan, a draft or a row. A mark is read as set when it is 1, true,
 yes, y, j, ja or x. SAP's deletion flags (`LOEVM`, `LOEKZ`) are not read: they say a record is to be archived, and its
 documents still count.
 
@@ -52,6 +53,13 @@ def current_sql(schema: str, table: str, column: str, key: list[str], d) -> str:
             f"FROM {d.table(schema, table)} WHERE {_is_set(column, d)} AND {filled} GROUP BY {ks}) AS g")
 
 
+def deleted_column(t) -> str | None:
+    """The table's own deletion mark by its name (DELETED), without the table's column prefix; None without one."""
+    from .infer import _norm, _strip_prefix, _table_prefix
+    prefix = _table_prefix(t)
+    return next((c for c in t.column_names if _norm(_strip_prefix(c, prefix)) in DELETED), None)
+
+
 def candidates(plan) -> list[dict]:
     """The tables each rule reads, by the names in the plan's schema, in the schema's order."""
     from .infer import _HISTORY, _norm, _table_prefix, _strip_prefix
@@ -60,7 +68,7 @@ def candidates(plan) -> list[dict]:
     for t in plan.schema:
         prefix = _table_prefix(t)
         names = {_norm(_strip_prefix(c, prefix)): c for c in t.column_names}
-        mark = next((names[n] for n in names if n in DELETED), None)
+        mark = deleted_column(t)
         if mark:
             amounts = [c.name for c in t.columns if data_type(c.data_type) in ("decimal", "double")]
             out.append({"rule": "RC1", "table": t.name, "column": mark, "amounts": amounts})
@@ -69,7 +77,8 @@ def candidates(plan) -> list[dict]:
             of = [r for r in plan.relationships if r.source == t.name and r.target != t.name]
             if len(of) == 1:                                    # two links: which record it is the history of is not said
                 out.append({"rule": "RC2", "table": t.name, "column": mark, "key": list(of[0].source_cols), "of": of[0].target})
-    return out
+    from . import sap_row_checks                                # GOLDSUM1: RC3 to RC5
+    return out + sap_row_checks.candidates(plan)
 
 
 def _words(c: dict, n: int, hits: int) -> str:
@@ -82,17 +91,18 @@ def _words(c: dict, n: int, hits: int) -> str:
 
 
 def currencies(plan, measure: list, group: list[str], alias: dict[str, str]) -> list[str]:
-    """The assumption a drafted SUM needs when its amount has a currency column the query does not group by; [] with the
-    switch off, and for a quantity. `group` holds the grouping columns as the query writes them (`t0.[WAERK]`)."""
-    from . import amounts
+    """The assumption a drafted SUM needs when its amount has a currency column the query does not group by; [] both
+    switches off (this one, KRUSGRAPH_TRUE_TOTALS), and for a quantity. `group` holds the grouping columns as the query writes them (`t0.[WAERK]`)."""
+    from . import amounts, gold_totals
     t, c = measure
-    if not on() or t not in plan.schema or amounts.is_quantity_like(c):
+    if not (on() or gold_totals.on()) or t not in plan.schema or amounts.is_quantity_like(c):
         return []
-    cols = amounts.label_columns(plan, t, c, "currency")["columns"]
+    lab = amounts.label_columns(plan, t, c, "currency")
+    cols = lab["columns"] + ([lab["code"]] if lab.get("code") else [])        # GOLDSUM1: a currency in a table of its own, by its code
     named = {g.split(".", 1)[1].strip("[]`\"").lower() for g in group}
     if not cols or any(x.lower() in named for _, x in cols):
         return []
-    said = " and ".join(f"{a}.{b}" for a, b in cols)
+    said = " and ".join(f"{a}.{b}" for a, b in ([lab["code"]] if lab.get("code") else cols))
     return [f"the sum of {t}.{c} may add several currencies: the currency of each row is in {said}. Group by it, or keep one currency"]
 
 
@@ -104,6 +114,7 @@ def check(plan, execute, tables=None) -> dict | None:
     cands = [c for c in candidates(plan) if tables is None or c["table"] in tables]
     if not cands:
         return None
+    from . import sap_row_checks
     d, found, left, clean = dialect_of(execute), [], [], 0
     for i, c in enumerate(cands):
         t = budget.current()
@@ -111,7 +122,10 @@ def check(plan, execute, tables=None) -> dict | None:
             left.append(f"{c['table']} ({c['rule']}): not counted, beyond what one call counts")
             continue
         schema = plan.schema.schema
-        sql = deleted_sql(schema, c["table"], c["column"], d) if c["rule"] == "RC1" else current_sql(schema, c["table"], c["column"], c["key"], d)
+        if c["rule"] not in ("RC1", "RC2"):                     # GOLDSUM1
+            sql = sap_row_checks.sql(c, schema, d)
+        else:
+            sql = deleted_sql(schema, c["table"], c["column"], d) if c["rule"] == "RC1" else current_sql(schema, c["table"], c["column"], c["key"], d)
         try:
             row = next(iter(execute(sql)))
             n, hits = int(row["n"] or 0), int(row["hits"] or 0)
@@ -120,7 +134,7 @@ def check(plan, execute, tables=None) -> dict | None:
             continue
         if hits:
             found.append({"rule": c["rule"], "table": c["table"], "column": c["column"], "rows" if c["rule"] == "RC1" else "records": n,
-                          "found": hits, "what": _words(c, n, hits)})
+                          "found": hits, "what": _words(c, n, hits) if c["rule"] in ("RC1", "RC2") else sap_row_checks.words(c, n, hits)})
         else:
             clean += 1
     return {"findings": found, "clean": clean, **({"not_counted": left} if left else {}),
