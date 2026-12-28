@@ -141,7 +141,17 @@ def _load(pack: str) -> str:
 
 def load(pack: str = "sap") -> dict:
     """The pack with all its modules merged: tables by name, relationships, sources, traps."""
-    return json.loads(_load(pack))
+    p = json.loads(_load(pack))
+    if pack == "sap":
+        from . import sap_links                     # GOLDSUM1: links and MARD the pack lacks, only with KRUSGRAPH_SAP_LINKS
+        p = sap_links.extended(p)
+    return p
+
+
+def _more(pack: str) -> bool:
+    """Part of the key of the caches below: the pack as load gives it now."""
+    from . import sap_links
+    return pack == "sap" and sap_links.on()
 
 
 def problems(pack: dict) -> list[str]:
@@ -247,7 +257,7 @@ def table_name(name: str) -> str:
 
 
 @lru_cache(maxsize=None)
-def _names(pack: str) -> dict[str, tuple[str, bool]]:
+def _names(pack: str, more: bool = False) -> dict[str, tuple[str, bool]]:
     """Every name a pack's tables answer to, without case and underscores -> (the pack's name, whether it is an alias)."""
     out: dict[str, tuple[str, bool]] = {}
     tables = load(pack)["tables"]
@@ -262,7 +272,7 @@ def _names(pack: str) -> dict[str, tuple[str, bool]]:
 def pack_table(name: str, pack: str = "sap") -> str | None:
     """The pack table a schema table's name means, or None: `bronze.SAP_VBAK` -> `VBAK`, `I_SalesDocument` and
     `SalesDocument` -> `I_SALES_DOCUMENT` (round n230: without underscores, and by the aliases a table lists)."""
-    found = _names(pack).get(_norm(table_name(name)))
+    found = _names(pack, _more(pack)).get(_norm(table_name(name)))
     if found:
         return found[0]
     affixed = _affixed(name, pack)            # round BL8: `P01_VBAK`, `VBAK_800`, `ecc-VBAK` -> VBAK (the SAP pack only)
@@ -290,7 +300,7 @@ def _affix_word(word: str) -> bool:
 
 
 @lru_cache(maxsize=None)
-def _own_names(pack: str) -> dict[str, str]:
+def _own_names(pack: str, more: bool = False) -> dict[str, str]:
     return {_norm(n): n for n in load(pack)["tables"]}
 
 
@@ -302,7 +312,7 @@ def _affixed(name: str, pack: str = "sap") -> tuple[str, str, str] | None:
         return None
     spans = [(m.start(), m.end()) for m in re.finditer(r"[A-Za-z0-9]+", name)]
     words = [name[a:b] for a, b in spans]
-    own = _own_names(pack)
+    own = _own_names(pack, _more(pack))
     for size in range(len(words) - 1, 0, -1):
         for i in range(0, len(words) - size + 1):
             j = i + size
@@ -362,7 +372,7 @@ def recognise(schema, pack: str = "sap", variant: str | None = None) -> list[dic
     never guessed; `candidates` lists them) or None. A table matched by name still needs its key columns to be taken
     by match; this answers what its name or columns say."""
     out: list[dict] = []
-    names = _names(pack)
+    names = _names(pack, _more(pack))
     for t in schema:
         hit = names.get(_norm(table_name(t.name)))
         if hit:
@@ -411,7 +421,7 @@ _BLANK_EXEMPT = ("MANDT", "RCLNT", "CLIENT")   # the client: validate_plan never
 
 
 @lru_cache(maxsize=None)
-def _optional_links(pack: str) -> frozenset:
+def _optional_links(pack: str, more: bool = False) -> frozenset:
     return frozenset((r["source"], tuple(_norm(c) for c in r["source_cols"]), r["target"])
                      for r in load(pack)["relationships"] if r.get("optional"))
 
@@ -423,7 +433,7 @@ def initial_columns(source: str, source_cols: list[str], target: str, pack: str 
     only NULL and blank count as no reference, and a value of zeros is a value that must find its row."""
     s, t = pack_table(source, pack), pack_table(target, pack)
     from .prefixed_names import plain                # TB3: VBPA~KUNNR in VBPA is KUNNR
-    if not s or not t or (s, tuple(_norm(plain(source, c)) for c in source_cols), t) not in _optional_links(pack):
+    if not s or not t or (s, tuple(_norm(plain(source, c)) for c in source_cols), t) not in _optional_links(pack, _more(pack)):
         return []
     return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
 
@@ -528,7 +538,7 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
     dropped: list[str] = []
     keyless: list[str] = []
     taken: set[str] = set()
-    names = _names(pack)
+    names = _names(pack, _more(pack))
     by_alias: list[str] = []
     recognised = recognise(schema, pack, variant)                          # BL8: prefix or suffix, key columns, ambiguity
     affix = {r["table"]: r for r in recognised if r["how"] == "prefix or suffix"}
