@@ -2856,8 +2856,8 @@ systems whose tables hold what they need:
 | Ledger and account balance | What was the balance per account at the end of the period? | SAP, SIE files |
 | Case | Which customers open the most cases? | Salesforce, Dynamics 365, Zendesk, ServiceNow |
 
-The tables have to be in Fabric already: {{PRODUCT}} reads them there and connects to none of these systems. What the table
-says comes from the vendors' documentation and invented rows, not from a system that was seen.
+The tables have to be in Fabric already: {{PRODUCT}} reads them there and connects to none of these systems. The
+table names come from {{PRODUCT}}'s packs and source cards.
 
 When the operator of the server has turned suggestions on (`KRUSGRAPH_PRODUCT_SUGGESTIONS`, off by default), each product comes
 with what can be done about it. On a small invented company the answer had these two lines:

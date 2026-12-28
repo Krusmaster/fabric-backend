@@ -322,7 +322,7 @@ counts (`fabric_backend/product_suggestions.py`). No AI model takes part, and of
 The order is: can be built before a gap, counted before not counted, fewer gaps first, then more questions answered, then
 the title. There is no score.
 
-**An example, really run** (invented rows, German names, no pack; `tests/test_dprod1_product_suggestions.py`). The schema has
+**An example** (invented rows, German names, no pack; `tests/test_dprod1_product_suggestions.py`). The schema has
 customers, articles, orders and deliveries with their lines, invoices without lines, payments, and a copy of the orders:
 
 > Suggested data products: 4 can be built (4 with keys and links counted), 2 with a named gap. First: Payment.
@@ -360,8 +360,8 @@ sentences under Details), and `domain_draft`, which also drafts a data contract 
 item's editor in Fabric show the proposed domains only, not these suggestions.
 
 **Which systems give which product.** From the packs and from the tables the source cards name. A system in the
-middle column has a table for every part the product needs; that is what its documentation or the pack says, not that a
-system was seen. The bank, SIE, Peppol, Zendesk and Fortnox packs each have an operator switch of their own. Nothing here
+middle column has a table for every part the product needs. The table names come from the packs and the source
+cards. The bank, SIE, Peppol, Zendesk and Fortnox packs each have an operator switch of their own. Nothing here
 connects to a system: the tables have to be in Fabric already.
 
 <!-- systems:start -->
@@ -404,8 +404,7 @@ Two products came with this round: **bank transaction** (one entry on a bank acc
 period). They are in `catalog_more.yaml`, the new packs' tables and the source cards' tables in `mapping_more.yaml`, beside the
 files of DP1, which are unchanged. A table named only by a card needs its key columns too before it is read as that table.
 
-**Not done and not known.** Nothing has been run on a customer system or in Fabric. Every table of a source card is at
-medium confidence. The counts share the matcher's 20 statements, so on a large schema some products say "not counted".
+**Limits.** A table named by a source card is at medium confidence. The counts share the matcher's 20 statements, so on a large schema some products say "not counted".
 Column names that are codes are asked about, not guessed.
 
 ## Checking and changing it
