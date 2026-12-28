@@ -14,7 +14,8 @@ from tests import test_pack_manifest as same
 
 ROOT = Path(__file__).resolve().parents[1]
 SWITCH = {"sie4": "KRUSGRAPH_SIE4", "bank_files": "KRUSGRAPH_BANK_FILES", "peppol_bis3": "KRUSGRAPH_PEPPOL",
-          "zendesk": "KRUSGRAPH_SERVICE_DESKS", "fortnox": "KRUSGRAPH_FORTNOX_PAYMENTS"}
+          "zendesk": "KRUSGRAPH_SERVICE_DESKS", "fortnox": "KRUSGRAPH_FORTNOX_PAYMENTS",
+          **dict.fromkeys(("odoo", "stripe", "woocommerce", "dolibarr"), "KRUSGRAPH_SOURCE_CARDS3")}      # SYS5: one switch, four packs
 CHECKS = [same.test_the_manifest_follows_the_schema,
           same.test_every_rule_in_the_pack_files_has_a_row_in_the_manifest_and_the_other_way_round,
           same.test_the_file_is_in_the_canonical_layout_and_regenerating_changes_nothing,
@@ -36,7 +37,7 @@ def test_every_pack_folder_in_the_package_is_one_of_these_or_read_with_every_swi
                if p.parent.parent.name in ("packs", "gated_packs")}
     assert folders == set(SWITCH) | {p.name for p in sap_pack.PACKS.iterdir() if p.is_dir()}
     assert not set(SWITCH) & set(sap_pack.available()) and not set(SWITCH) & set(pm.available())
-    for pack in SWITCH:
+    for pack in dict(zip(SWITCH.values(), SWITCH)).values():        # one pack per switch turns every switch on
         only(pack)
     assert set(packs_together.gated_packs()) == set(SWITCH) <= set(pm.available())
 
@@ -96,6 +97,6 @@ def test_the_manifest_is_read_the_same_with_and_without_a_yaml_library(only, pac
 
 
 def test_the_data_product_mapping_does_not_change_with_the_switches(only):
-    for pack in SWITCH:
+    for pack in dict(zip(SWITCH.values(), SWITCH)).values():        # one pack per switch turns every switch on
         only(pack)
     assert data_product_catalog.mapping_problems(data_product_catalog.load_mapping()) == []

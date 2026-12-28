@@ -1,0 +1,396 @@
+{
+  "pack": "woocommerce",
+  "module": "woocommerce",
+  "format_version": 1,
+  "title": "WooCommerce: orders, refunds, order lines, the analytics tables, customers and products",
+  "rule": "WooCommerce pack",
+  "status": "documented",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Table and column names were read in WooCommerce 11.4.1 (the order tables it calls high-performance order storage, and the analytics tables). WordPress puts its own prefix before every table, wp_ unless the site chose another: the pack reads the names with wp_ and without a prefix. A shop that still keeps orders as WordPress posts has them in other tables, which this pack does not name. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "variants": {
+    "orders_tables": "Orders in WooCommerce's own tables (wc_orders)"
+  },
+  "sources": {
+    "woo_source": {
+      "title": "WooCommerce 11.4.1",
+      "url": "https://sourceforge.net/projects/woocommerce.mirror/files/11.4.1/",
+      "publisher": "Automattic (GPL-3.0), mirrored by SourceForge",
+      "fetched": true,
+      "note": "Read 2026-12-28. Facts only (table and column names, keys, what a column refers to, statuses its reports leave out); no text or code is copied."
+    }
+  },
+  "tables": [
+    {
+      "name": "WP_WC_ORDERS",
+      "aliases": [
+        "WC_ORDERS"
+      ],
+      "level": "header",
+      "area": "sales",
+      "en": "Orders and refunds",
+      "sv": "Order och återbetalningar",
+      "key": [
+        "ID"
+      ],
+      "number_columns": [
+        "ID"
+      ],
+      "delta": [
+        "DATE_UPDATED_GMT"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY"
+        },
+        {
+          "column": "TAX_AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "personal": [
+        {
+          "column": "BILLING_EMAIL",
+          "rule": "P2"
+        }
+      ],
+      "note": "TYPE is shop_order or shop_order_refund; a refund is a row of its own with a negative TOTAL_AMOUNT and PARENT_ORDER_ID. CUSTOMER_ID is the WordPress user, 0 for a guest.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "name": "WP_WOOCOMMERCE_ORDER_ITEMS",
+      "aliases": [
+        "WOOCOMMERCE_ORDER_ITEMS"
+      ],
+      "level": "item",
+      "area": "sales",
+      "en": "Order items: products, shipping, fees, taxes and coupons",
+      "sv": "Orderposter",
+      "key": [
+        "ORDER_ITEM_ID"
+      ],
+      "note": "ORDER_ITEM_TYPE says which kind. The amounts are in the item meta table, not here.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "name": "WP_WC_ORDER_STATS",
+      "aliases": [
+        "WC_ORDER_STATS"
+      ],
+      "level": "header",
+      "area": "analytics",
+      "en": "One row per order or refund, made for WooCommerce's reports",
+      "sv": "En rad per order för rapporterna",
+      "key": [
+        "ORDER_ID"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_SALES",
+          "level": "header",
+          "currency": "the shop's"
+        },
+        {
+          "column": "NET_TOTAL",
+          "level": "header",
+          "currency": "the shop's"
+        },
+        {
+          "column": "TAX_TOTAL",
+          "level": "header",
+          "currency": "the shop's"
+        },
+        {
+          "column": "SHIPPING_TOTAL",
+          "level": "header",
+          "currency": "the shop's"
+        }
+      ],
+      "note": "The same sales as WP_WC_ORDERS, once more: use one of the two. CUSTOMER_ID here is WP_WC_CUSTOMER_LOOKUP's own number.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "name": "WP_WC_ORDER_PRODUCT_LOOKUP",
+      "aliases": [
+        "WC_ORDER_PRODUCT_LOOKUP"
+      ],
+      "level": "item",
+      "area": "analytics",
+      "en": "Products per order, with net and gross revenue",
+      "sv": "Produkter per order",
+      "key": [
+        "ORDER_ITEM_ID",
+        "ORDER_ID"
+      ],
+      "amounts": [
+        {
+          "column": "PRODUCT_NET_REVENUE",
+          "level": "item",
+          "currency": "the shop's"
+        },
+        {
+          "column": "PRODUCT_GROSS_REVENUE",
+          "level": "item",
+          "currency": "the shop's"
+        }
+      ],
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "name": "WP_WC_CUSTOMER_LOOKUP",
+      "aliases": [
+        "WC_CUSTOMER_LOOKUP"
+      ],
+      "level": "master",
+      "area": "customers",
+      "en": "Customers, guests too",
+      "sv": "Kunder, även gäster",
+      "key": [
+        "CUSTOMER_ID"
+      ],
+      "unique_keys": [
+        [
+          "USER_ID"
+        ]
+      ],
+      "personal": [
+        {
+          "column": "FIRST_NAME",
+          "rule": "P1"
+        },
+        {
+          "column": "LAST_NAME",
+          "rule": "P1"
+        },
+        {
+          "column": "USERNAME",
+          "rule": "P1"
+        },
+        {
+          "column": "EMAIL",
+          "rule": "P2"
+        }
+      ],
+      "note": "CUSTOMER_ID is this table's own number; USER_ID is the WordPress user, empty for a guest.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "name": "WP_WC_PRODUCT_META_LOOKUP",
+      "aliases": [
+        "WC_PRODUCT_META_LOOKUP"
+      ],
+      "level": "master",
+      "area": "products",
+      "en": "Products and variations with their SKU",
+      "sv": "Produkter med artikelnummer",
+      "key": [
+        "PRODUCT_ID"
+      ],
+      "number_columns": [
+        "SKU"
+      ],
+      "note": "GLOBAL_UNIQUE_ID is where a GTIN, UPC, EAN or ISBN is kept.",
+      "sources": [
+        "woo_source"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "WP_WC_ORDERS",
+      "source_cols": [
+        "CUSTOMER_ID"
+      ],
+      "target": "WP_WC_CUSTOMER_LOOKUP",
+      "target_cols": [
+        "USER_ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "condition": "The WordPress user, never the customer number: 0 is a guest and finds no row.",
+      "optional": true,
+      "kind": "unique",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDERS",
+      "source_cols": [
+        "PARENT_ORDER_ID"
+      ],
+      "target": "WP_WC_ORDERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "refunded_order",
+      "condition": "Set on a refund; 0 on an order.",
+      "optional": true,
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WOOCOMMERCE_ORDER_ITEMS",
+      "source_cols": [
+        "ORDER_ID"
+      ],
+      "target": "WP_WC_ORDERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_STATS",
+      "source_cols": [
+        "ORDER_ID"
+      ],
+      "target": "WP_WC_ORDERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "one-to-one",
+      "role": "order",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_STATS",
+      "source_cols": [
+        "CUSTOMER_ID"
+      ],
+      "target": "WP_WC_CUSTOMER_LOOKUP",
+      "target_cols": [
+        "CUSTOMER_ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_PRODUCT_LOOKUP",
+      "source_cols": [
+        "ORDER_ID"
+      ],
+      "target": "WP_WC_ORDERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_PRODUCT_LOOKUP",
+      "source_cols": [
+        "CUSTOMER_ID"
+      ],
+      "target": "WP_WC_CUSTOMER_LOOKUP",
+      "target_cols": [
+        "CUSTOMER_ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_PRODUCT_LOOKUP",
+      "source_cols": [
+        "PRODUCT_ID"
+      ],
+      "target": "WP_WC_PRODUCT_META_LOOKUP",
+      "target_cols": [
+        "PRODUCT_ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "source": "WP_WC_ORDER_PRODUCT_LOOKUP",
+      "source_cols": [
+        "ORDER_ITEM_ID"
+      ],
+      "target": "WP_WOOCOMMERCE_ORDER_ITEMS",
+      "target_cols": [
+        "ORDER_ITEM_ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order_item",
+      "sources": [
+        "woo_source"
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "woo_customer_id",
+      "title": "CUSTOMER_ID means two things",
+      "text": "In WP_WC_ORDERS it is the WordPress user; in WP_WC_ORDER_STATS, WP_WC_ORDER_PRODUCT_LOOKUP and WP_WC_CUSTOMER_LOOKUP it is the analytics customer. The two number series overlap, so joining them by name finds rows and gives other people's orders.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "id": "woo_refund_row",
+      "title": "A refund is a row of its own",
+      "text": "A refund has its own ID and a negative total, dated when it was made. The sum over all rows is net of refunds; a count of rows is not a count of orders.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "id": "woo_status",
+      "title": "Unpaid and cancelled orders keep their total",
+      "text": "WooCommerce's own reports leave out pending, failed and cancelled orders by default, and drafts and trash always. A plain sum of TOTAL_AMOUNT does not.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "id": "woo_twice",
+      "title": "The analytics tables repeat the orders",
+      "text": "WP_WC_ORDER_STATS and WP_WC_ORDERS are the same sales. Adding them doubles the revenue.",
+      "sources": [
+        "woo_source"
+      ]
+    },
+    {
+      "id": "woo_transaction_id",
+      "title": "TRANSACTION_ID is the payment provider's",
+      "text": "The payment extension writes it. Which of the provider's ids it holds depends on the extension: count it against the provider's rows before it is used.",
+      "sources": [
+        "woo_source"
+      ]
+    }
+  ]
+}

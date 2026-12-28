@@ -1,0 +1,58 @@
+# Knowledge pack manifest (stripe). Format: docs/PACKS.md; schema: packs/manifest.schema.json.
+# sources, entities, candidate_relationships and traps are derived from the module files in this directory;
+# regenerate them with: python -m fabric_backend.pack_manifest stripe --write
+# Hand-kept: id, version, title, source_systems, scope, sharing, fixtures, review_status, reviewed_by, reviewed_at, and check per trap.
+id: stripe
+version: "0.1.0"
+title: "Stripe: customers, payments, balance transactions, payouts and invoices"
+source_systems: ["Stripe (API 2026-12-16.endive)"]
+scope: ["order-to-cash"]
+sharing: public-synthetic
+rule: "Stripe pack"
+variants:
+  api: "The API's objects landed one table each"
+modules:
+  - {"module": "stripe", "title": "Stripe: customers, payments, refunds, balance transactions, payouts, invoices and credit notes, as the API names them", "status": "documented", "file": "packs/stripe/stripe.json"}
+sources:
+  - {"id": "stripe_sdk", "title": "stripe 17.2.0 (Python library)", "url": "https://pypi.org/project/stripe/17.2.0/", "publisher": "Stripe (MIT licence)", "accessed": null, "verified": true, "note": "Read 2026-12-28. Facts only (object and field names, what a field refers to, units); no text or code is copied."}
+entities:
+  - {"name": "BALANCE_TRANSACTIONS", "module": "stripe", "level": "header", "title": "Balance transactions: everything that moves the balance, with fee and net", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "CURRENCY, in its smallest unit"}, {"column": "FEE", "level": "header", "currency": "CURRENCY, in its smallest unit"}, {"column": "NET", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "settlement", "note": "NET is AMOUNT less FEE. A payout is a row too, with the money leaving. SOURCE names the charge, refund or payout. The currency is the balance's, not the customer's.", "sources": ["stripe_sdk"]}
+  - {"name": "CHARGES", "module": "stripe", "level": "header", "title": "Charges: the attempts to take the money", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "CURRENCY, in its smallest unit"}, {"column": "AMOUNT_REFUNDED", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "payments", "note": "A failed attempt is a row with its full AMOUNT.", "sources": ["stripe_sdk"]}
+  - {"name": "CREDIT_NOTES", "module": "stripe", "level": "header", "title": "Credit notes on Stripe's invoices", "key": ["ID"], "amounts": [{"column": "TOTAL", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "invoicing", "note": "TOTAL is positive, and the invoice's TOTAL is not lowered.", "sources": ["stripe_sdk"]}
+  - {"name": "CUSTOMERS", "module": "stripe", "level": "master", "title": "Customers", "key": ["ID"], "area": "customers", "note": "A customer can be a person or a company. METADATA is where another system's number is usually written.", "sources": ["stripe_sdk"]}
+  - {"name": "INVOICES", "module": "stripe", "level": "header", "title": "Stripe's invoices", "key": ["ID"], "amounts": [{"column": "SUBTOTAL", "level": "header", "currency": "CURRENCY, in its smallest unit"}, {"column": "TOTAL", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "invoicing", "note": "STATUS is draft, open, paid, uncollectible or void. NUMBER is Stripe's own number series.", "sources": ["stripe_sdk"]}
+  - {"name": "INVOICE_LINE_ITEMS", "module": "stripe", "level": "item", "title": "Lines of Stripe's invoices", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "item", "currency": "CURRENCY, in its smallest unit"}], "area": "invoicing", "sources": ["stripe_sdk"]}
+  - {"name": "PAYMENT_INTENTS", "module": "stripe", "level": "header", "title": "Payment intents: one per payment a customer is asked for", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "CURRENCY, in its smallest unit"}, {"column": "AMOUNT_RECEIVED", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "payments", "note": "A row exists before anything is paid; STATUS succeeded is a payment.", "sources": ["stripe_sdk"]}
+  - {"name": "PAYOUTS", "module": "stripe", "level": "header", "title": "Payouts to the bank account", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "settlement", "note": "One amount for many payments, after fees and refunds. The balance transaction object has no field for its payout; the API lists them per payout, for automatic payouts only.", "sources": ["stripe_sdk"]}
+  - {"name": "PRICES", "module": "stripe", "level": "master", "title": "Prices of a product", "key": ["ID"], "area": "products", "sources": ["stripe_sdk"]}
+  - {"name": "PRODUCTS", "module": "stripe", "level": "master", "title": "Products", "key": ["ID"], "area": "products", "sources": ["stripe_sdk"]}
+  - {"name": "REFUNDS", "module": "stripe", "level": "header", "title": "Refunds", "key": ["ID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "CURRENCY, in its smallest unit"}], "area": "payments", "note": "AMOUNT is positive; it is money back.", "sources": ["stripe_sdk"]}
+candidate_relationships:
+  - {"from": "PRICES.PRODUCT", "to": "PRODUCTS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "product", "validation": ["referential_integrity", "cardinality"], "sources": ["stripe_sdk"]}
+  - {"from": "PAYMENT_INTENTS.CUSTOMER", "to": "CUSTOMERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["stripe_sdk"]}
+  - {"from": "CHARGES.PAYMENT_INTENT", "to": "PAYMENT_INTENTS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "payment_intent", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "CHARGES.CUSTOMER", "to": "CUSTOMERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["stripe_sdk"]}
+  - {"from": "CHARGES.BALANCE_TRANSACTION", "to": "BALANCE_TRANSACTIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "balance_transaction", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "REFUNDS.CHARGE", "to": "CHARGES.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "charge", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "REFUNDS.BALANCE_TRANSACTION", "to": "BALANCE_TRANSACTIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "balance_transaction", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "PAYOUTS.BALANCE_TRANSACTION", "to": "BALANCE_TRANSACTIONS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "balance_transaction", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "INVOICES.CUSTOMER", "to": "CUSTOMERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["stripe_sdk"]}
+  - {"from": "INVOICE_LINE_ITEMS.INVOICE", "to": "INVOICES.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "invoice", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "CREDIT_NOTES.INVOICE", "to": "INVOICES.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "invoice", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["stripe_sdk"]}
+  - {"from": "CREDIT_NOTES.CUSTOMER", "to": "CUSTOMERS.ID", "cardinality": "many-to-one", "kind": "key", "module": "stripe", "rule": "Stripe pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["stripe_sdk"]}
+traps:
+  - {"name": "stripe_minor_units", "title": "Amounts are in the smallest currency unit", "description": "An amount of 125000 in SEK is 1,250.00 and in JPY it is 125,000. Divide by the currency's own factor, never by 100 everywhere, and never add two currencies.", "module": "stripe", "sources": ["stripe_sdk"], "check": "manual"}
+  - {"name": "stripe_status", "title": "An attempt is not a payment", "description": "CHARGES with STATUS failed and PAYMENT_INTENTS that never succeeded keep their amount. Drafts and void invoices keep theirs too.", "module": "stripe", "sources": ["stripe_sdk"], "check": "manual"}
+  - {"name": "stripe_payout_net", "title": "A payout is net", "description": "A payout is the sum of NET over its balance transactions: charges less fees, refunds and other fees. It matches the bank line and no single invoice. Fees are a cost of their own, not a lower revenue.", "module": "stripe", "sources": ["stripe_sdk"], "check": "manual"}
+  - {"name": "stripe_credit_note", "title": "A credit note is positive and apart", "description": "CREDIT_NOTES.TOTAL is positive and a void one keeps its amount; subtract the issued ones from the invoices.", "module": "stripe", "sources": ["stripe_sdk"], "check": "manual"}
+  - {"name": "stripe_two_series", "title": "Two sets of invoices", "description": "Stripe's own INVOICES and the ERP's invoices of the same sales are two copies. Count revenue in one of them; the payment intent's id in the ERP links the payment.", "module": "stripe", "sources": ["stripe_sdk"], "check": "manual"}
+fixtures:
+  module: "fabric_backend.gated_pack_demos"
+  tables: stripe_tables
+  sqlite: stripe_sqlite
+  expected: STRIPE_EXPECTED
+  facit: "tests/fixtures/swall3/facit.json"
+  facit_set: stripe
+review_status: proposed
+reviewed_by: ""
+reviewed_at: ""
