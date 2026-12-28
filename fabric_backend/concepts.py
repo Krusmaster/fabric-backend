@@ -266,6 +266,8 @@ def fill(md: str) -> str:
         "CONCEPT_INTERFACE": lambda: f"`{i['source']}.{_cols(i['source_cols'])}` → `{i['target']}.{_cols(i['target_cols'])}`",
         "CONCEPT_UNASSIGNED": lambda: _listed(f"`{u['table']}`" for u in shop()["domains"]["unassigned"]),
     }
+    from . import mesh_pages
+    vals.update(mesh_pages.placeholders())                                 # MESH1: domain-driven design, data mesh
     st = status_md()
     out = re.sub(r"\{\{(CONCEPT_\w+)\}\}", lambda m: vals[m.group(1)]() if m.group(1) in vals else st.get(m.group(1), m.group(0)), md)
     if "{{CONCEPT_" in out:
@@ -445,7 +447,12 @@ def _vision(inner: str) -> str:
 def figures() -> dict:
     return {"how-it-works": _how_svg, "ontology": _ontology, "domains": _domains, "connect": _connect_svg, "vision": _vision,
             "hosting": _hosting, "where": _where, "architecture": _architecture,
-            "fabric-diagram": _fabric_diagram}                              # ARCH1 (2): fabric_diagram.py
+            "fabric-diagram": _fabric_diagram, **_mesh_figures()}                              # ARCH1 (2): fabric_diagram.py
+
+
+def _mesh_figures() -> dict:
+    from . import mesh_pages
+    return mesh_pages.figures()
 
 
 def _fabric_diagram(inner: str) -> str:
