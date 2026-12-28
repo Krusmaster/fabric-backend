@@ -72,9 +72,9 @@ curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph
 
 ## For each release
 
-Raise `version` in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json` (a test keeps them equal), write its
-`## X.Y.Z` section in `CHANGELOG.md`, deploy, then run the commands in [INDEXING.md](INDEXING.md), "The founder's steps",
-with that version: the tag, the login and the publish. The tag matters outside the registry too: the drift monitor's
+[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) has the steps: the version and its changelog section, the tag, the checks after
+it, and how to undo. When the site runs the new version, publish it in the registry with the commands in
+[INDEXING.md](INDEXING.md), "The founder's steps". The tag matters outside the registry too: the drift monitor's
 notebook installs the library at the tag of the server's version by default (`library_ref`,
 [NOTEBOOKS.md](NOTEBOOKS.md)), and fails at its `%pip` cell when the tag is missing. The site also serves the same identity as an MCP Server Card at
 `https://krusgraph.com/mcp/server-card`, listed in `https://krusgraph.com/.well-known/ai-catalog.json`.
