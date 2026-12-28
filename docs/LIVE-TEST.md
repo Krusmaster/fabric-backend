@@ -563,7 +563,7 @@ deploy with `--update`, and the automatic deploy, keep a variable set by hand; a
 **2. Load the samples.** There is no loader for `shop_lfd` or `sap_lfd` in a lakehouse: `seed.seed()` writes the
 shop, the mill and the SAP samples, not these two. The minimal steps, written from `seed.py`'s own pattern and not run:
 create a lakehouse `lfd_lh` with *Lakehouse schemas* in `demo`, attach a notebook to it
-([Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook)), and run
+([Python 3.12 or later](USE-IN-A-NOTEBOOK.md#1-choose-the-notebook)), and run
 
 ```python
 %pip install git+https://github.com/Krusmaster/fabric-backend
@@ -1154,6 +1154,15 @@ E2E1 (27 December 2026, tested locally only; Not yet tried live): one synthetic 
 SECREV1 (27 December 2026, tested locally only; Not yet tried live): the size check before reading in the notebook drafts for bank, Peppol and SIE 4 files (`length` of `binaryFile`, `os.path.getsize` on the lakehouse's Files path) has run against a stand-in for Spark and local folders only (`tests/test_secrev1_input_limits.py` and the drafts' own tests), and no draft with a `$$` in a name has been run in Snowflake or Azure Databricks.
 
 SWALL1 (27 December 2026, tested locally only; Not yet tried live): several switches on at once (`tests/test_swall1_all_switches.py`): the bank, Peppol, service desk and SIE packs read beside a schema's own pack, and the ingest plan's answer with several notebook drafts. Run on invented tables and SQLite only. Not yet tried live: a lakehouse in Fabric whose one schema holds both SAP tables and the flattened bank, Peppol or SIE tables.
+
+NBDOC1 (27 December 2026, tested locally only; Not yet tried live): the guide [USE-IN-A-NOTEBOOK.md](USE-IN-A-NOTEBOOK.md). Its cells ran on a local PySpark 4.1.4 with Delta Lake 4.2 and Python 3.13, its SQL cell on a stand-in in SQLite, and its two creating cells against invented answers. Nothing has been run in Fabric. The live check, on synthetic data in a workspace of your own:
+
+1. New lakehouse with schemas, new PySpark notebook on Runtime 2.0, lakehouse attached. Run the `%pip` line of step 2 with the newest commit. Expected: the last lines say `Successfully installed`, and `import fabric_backend` works. Note whether `git` is there for the Git line, and how large a download the session accepts.
+2. `from fabric_backend import seed; seed.seed(spark, "shop")`, then steps 3 to 7 as written. Expected: the outputs on the page. New here: what `spark.catalog` answers in Fabric for `schema="shop"`, for no `schema`, and for `database="other_lakehouse.shop"`; the counting queries in Fabric's Spark; files in the lakehouse's Files.
+3. `in_notebook.small_wheel(...)`, then the wheel in an environment on Runtime 2.0 (full mode, then quick mode). Expected: the import works in a notebook with the environment attached and no `%pip`. Note whether the portal takes the full wheel (about 230 MB) too.
+4. A Python notebook on kernel 3.12: the `%pip` line, then step 8. Expected: the page's output. New here: what `connect_to_artifact(...).query` returns for empty values and whole numbers.
+5. The same `%pip` line on Runtime 1.3. Expected: `requires a different Python: 3.11`.
+6. Step 9, the dry run and then the create under a new name. Expected: the dry run leaves the workspace unchanged; the create gives one API for GraphQL. Try `token_provider` with `pbi` as well. Then delete the item.
 
 REPAMT1 (27 December 2026, tested locally only; Not yet tried live): the page "Amounts" on the report draft (`KRUSGRAPH_REPORT_AMOUNTS`), whose figures were worked out over invented rows by a small reading of the DAX in Python (`tests/fixtures/dax_eval.py`), not by Power BI; the guards on the bank, SIE 4 and Business Central sums; the shorter payment view, with the same rows as the longer one in SQLite only; the comparison of a SIE file with the ledger inside `validate_plan`, and the row keys on a register finding. Not yet tried live: creating the two-page report and opening it in Power BI, and creating the payment view on a warehouse, the SQL analytics endpoint and Spark.
 

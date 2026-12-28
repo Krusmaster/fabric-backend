@@ -71,7 +71,7 @@ page that says so. If the editor does not load on a trial, use the smallest paid
    seed(spark, schema="shop")
    ```
 
-   The notebook needs [Python 3.12 or later](NOTEBOOKS.md#use-the-library-in-a-notebook): Fabric Runtime 2.0, not
+   The notebook needs [Python 3.12 or later](USE-IN-A-NOTEBOOK.md#1-choose-the-notebook): Fabric Runtime 2.0, not
    1.3. Seven tables of invented shop data appear under the schema `shop` (`fabric_backend/seed.py`). Never use a customer's
    or an employer's workspace for this.
 

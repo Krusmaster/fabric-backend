@@ -1,0 +1,4 @@
+# NBDOC1: GitHub's archive of a commit (archive/<commit>.zip) is what a notebook installs from (docs/USE-IN-A-NOTEBOOK.md).
+# social/ holds the marketing films, about 1.8 GB that the package does not use, so the archive leaves it out. A clone is
+# not affected.
+/social export-ignore

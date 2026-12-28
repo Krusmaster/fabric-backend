@@ -18,6 +18,8 @@ A Microsoft work account, a workspace on a Fabric capacity (F SKU, P SKU or tria
 
 **Before any of them.** [Check your tables](/check) runs the same engine in your browser on exports or a list of column names, without an account or an approval.
 
+**Rather in Python?** A data engineer can import the engine in a Fabric notebook: [Use Krusgraph in your own notebook](/docs/get-started/your-own-notebook).
+
 ## Steps for a first pilot, in order
 
 Who does what, from "we have Fabric" to the first items built. Each step names the error `kind` a missing step answers with; every error also has a `hint` that says what fixes it.

@@ -82,20 +82,26 @@ def test_an_install_line_is_one_pip_can_follow(tmp_path, monkeypatch, line, wron
     assert [f.line for f in lint.check_install()] == ([3] if wrong else [])
 
 
-NOTEBOOK = "NOTEBOOKS.md#use-the-library-in-a-notebook"
+NOTEBOOK = "USE-IN-A-NOTEBOOK.md#1-choose-the-notebook"
 
 
 def test_a_page_with_a_notebook_install_links_the_python_requirement():
     pages = {lint.rel(p): p.read_text(encoding="utf-8") for p in lint.text_files()}
     install = re.compile(r"^\s*`?%pip install .*Krusmaster/fabric-backend", re.M)
-    with_install = [p for p, text in pages.items() if install.search(text) and p != "docs/NOTEBOOKS.md"]
+    with_install = [p for p, text in pages.items() if install.search(text) and p != "docs/USE-IN-A-NOTEBOOK.md"]
     assert "README.md" in with_install and len(with_install) >= 8
     assert [p for p in with_install if NOTEBOOK not in pages[p]] == []
 
 
 def _section() -> str:
+    text = (ROOT / "docs" / "USE-IN-A-NOTEBOOK.md").read_text(encoding="utf-8")
+    return text.split("## 1. Choose the notebook\n")[1].split("\n## ")[0]
+
+
+def test_only_one_page_has_the_section():
+    """NBDOC1: the guide took over from docs/NOTEBOOKS.md, which links to it."""
     text = (ROOT / "docs" / "NOTEBOOKS.md").read_text(encoding="utf-8")
-    return text.split("## Use the library in a notebook\n")[1].split("\n## ")[0]
+    assert NOTEBOOK in text and "requires a different" not in text
 
 
 def test_the_notebook_section_says_the_python_the_package_asks_for():

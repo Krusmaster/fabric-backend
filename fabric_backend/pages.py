@@ -2709,6 +2709,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "why-is-the-total-not-the-sum-of-the-rows": "/docs/answers/total-is-not-the-sum-of-the-rows",
                    # MIRRORDOC1: a short address that stays when the title is reworded
                    "tables-mirrored-from-snowflake-or-azure-databricks": "/docs/concepts/mirrored-snowflake-databricks",
+                   # NBDOC1: a short address that stays when the title is reworded
+                   "use-krusgraph-in-your-own-notebook": "/docs/get-started/your-own-notebook",
                    # FAQ2: the questions asked before a first try, a short address
                    "frequently-asked-questions": "/docs/faq",
                    # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
