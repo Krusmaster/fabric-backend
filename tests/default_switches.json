@@ -378,6 +378,7 @@
    "about": "/app opens on the chat and has only the default's parts, and /check has only its own.",
    "switches": [
     "KRUSGRAPH_AGENT_PANE",
+    "KRUSGRAPH_APP_CLEAN",
     "KRUSGRAPH_AUDIT",
     "KRUSGRAPH_CHECK_CHIPS",
     "KRUSGRAPH_STUDIO_SPLIT",

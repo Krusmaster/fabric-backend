@@ -317,6 +317,35 @@ With `KRUSGRAPH_AGENT_PANE` off, `/app/api/agent` is the site's 404 for every me
 404, and the `/app` page is byte for byte as without the round. `deploy/azure_containerapp.py` does not carry the new
 switches.
 
+## The calm page (built, experimental, off by default)
+
+Round CLEAN1, 28 December 2026. While `KRUSGRAPH_APP_CLEAN` is on, the signed-in `/app` page has another frame. What the
+page does, its words and its steps are the same, and every other page keeps the site's menu.
+
+- **A slim bar** in place of the site's menu, the footer and the chat's own head: the logo (to the start page), the state
+  (Draft, Dry run ready), Sample shop or Your Fabric, the sentence that nothing is written to Fabric until you confirm,
+  Help, the theme button and an account menu. The menu has the signed-in name, Sign out, Get help, Connect, Pricing, the
+  legal pages, the mascot and cookie settings, and the footer's small print under About. On a phone, Help is in the menu.
+- **The conversation** runs from the bar to the bottom of the window. The next choices stand right under the latest
+  answer, the primary one first and filled, and the chat scrolls to them. One box at the bottom takes a typed choice, or a
+  name where the step asks for one. The page itself does not scroll; the chat and the map have one scrollbar each at most.
+- **Shown once**: a decision card that a newer card replaced, a mascot's opening line it has said before, and a question
+  with the same words as a disclosure in the same answer.
+- **The map**: the drawing first, then the seven stages as one row with their status. A click opens a stage under the row,
+  one at a time, with everything it says; the Source stage's text about a requirements list is there. **Hide map** gives the
+  chat the whole width and **Show map** brings it back; the browser keeps the choice for its session.
+- Below 1100 px the tabs from the sections above stay, over one pane at a time. A window lower than 480 px scrolls as an
+  ordinary page, and so does `/app` with `KRUSGRAPH_AUDIT`, `KRUSGRAPH_SWEEP` or `KRUSGRAPH_OUTSIDE_FABRIC` on.
+
+The code is `fabric_backend/guided_clean.py` and `fabric_backend/static/clean/`; it moves the page's own parts and sends no
+request. With the switch off the page is as before, apart from the version number in the address of two
+shared scripts that this round changed, and the two files are the site's 404.
+
+**Not behind the switch**: in the drawn map a link over several columns now runs between the tables instead of behind
+them, and the tables of a column are ordered so that fewer links cross (`arrange` in `static/studio/studio.js`).
+
+Tests: `tests/test_clean1_app_shell.py`. Tried with test doubles only; not run in Fabric.
+
 ## Continue in your assistant (built, experimental, off by default)
 
 Round APLLM2, 22 December 2026. While `KRUSGRAPH_APP_HANDOFF` is on, `/app` adds a card, **Continue in your
