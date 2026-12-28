@@ -159,8 +159,8 @@ make a new pair and replace the record ([PUBLISHING.md](PUBLISHING.md), steps 2 
 same line as a file at `https://krusgraph.com/.well-known/mcp-registry-auth` with `mcp-publisher login http`, or
 `mcp-publisher login github` for a name under `io.github.Krusmaster/`.
 
-**3. Publish the next version.** The commands in order, from the tag to the check, are in [INDEXING.md](INDEXING.md),
-"The founder's steps". 0.8.0 is published and cannot be published again.
+**3. Publish the next version.** The tag is made with [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md). The registry's own commands
+are in [INDEXING.md](INDEXING.md), "The founder's steps". 0.8.0 is published and cannot be published again.
 
 **4. Ask GitHub to list it.** Look at docs.github.com for a nomination route first (search "GitHub MCP Registry").
 If there is none, the reported route is an email to partnerships@github.com. A text to start from:
@@ -225,8 +225,8 @@ The short list; the details are in the steps above, in [INDEXING.md](INDEXING.md
 
 1. **Before 6 December 2026:** https://github.com/settings/security, **Enable two-factor authentication**.
 2. **Deploy main** and check that `https://krusgraph.com/mcp/server-card` says 0.8.1.
-3. **Registry publish (0.8.1).** In a terminal at the repository root: `git tag v0.8.1 && git push origin v0.8.1`,
-   then `mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"` (the key from `key.pem`, as in
+3. **Registry publish (0.8.1).** Make the tag with [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md). Then, in a terminal at the
+   repository root, `mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"` (the key from `key.pem`, as in
    [INDEXING.md](INDEXING.md)), `mcp-publisher validate`, `mcp-publisher publish`. Open
    https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph: 0.8.1 should be
    `"isLatest":true` with `https://krusgraph.com/mcp/connect`.

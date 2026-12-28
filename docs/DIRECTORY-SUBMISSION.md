@@ -309,8 +309,9 @@ the MCP Server Card at `/mcp/server-card`; `tests/test_site.py` keeps them equal
 published with 0.8.0 on 28 October 2026, "Turn Microsoft Fabric tables into an explainable graph and a GraphQL API."
 (read 16 Nov 2026). A published version cannot be changed, so the new text goes out with the next version.
 
-The publish step, prepared and not run: the commands in [INDEXING.md](INDEXING.md), "The founder's steps", on the
-private laptop: the tag, `mcp-publisher login dns --domain krusgraph.com`, `mcp-publisher validate` and
+The publish step, prepared and not run, on the private laptop: the tag with
+[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md), then the commands in [INDEXING.md](INDEXING.md), "The founder's steps":
+`mcp-publisher login dns --domain krusgraph.com`, `mcp-publisher validate` and
 `mcp-publisher publish`. The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
 SE1 (29 November 2026): `server.json` names `https://krusgraph.com/mcp/connect`, the address VS Code and other
 self-registering clients sign in to ([INDEXING.md](INDEXING.md)). The version is already raised to 0.8.1 in
@@ -358,8 +359,9 @@ Nothing below was done by the round. In this order, on the private laptop with t
 1. **GitHub two-factor, before 6 December 2026.** https://github.com/settings/security, **Enable two-factor
    authentication**, follow the prompts, save the recovery codes outside the repository.
 2. **Deploy main**, so krusgraph.com serves the new Answers pages and `/mcp/server-card` says 0.8.1.
-3. **Registry: publish 0.8.1.** In a terminal at the repository root, the commands in [INDEXING.md](INDEXING.md),
-   "The founder's steps" (tag `v0.8.1`, `mcp-publisher login dns`, `validate`, `publish`). Then open
+3. **Registry: publish 0.8.1.** Make the tag `v0.8.1` with [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md). Then, in a terminal at
+   the repository root, the commands in [INDEXING.md](INDEXING.md), "The founder's steps" (`mcp-publisher login dns`,
+   `validate`, `publish`). Then open
    https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph and check that 0.8.1 shows
    `"isLatest":true`, the `/mcp/connect` URL and the new description.
 4. **Ask GitHub to list it on github.com/mcp.** First open https://github.com/mcp?search=krusgraph: if Krusgraph is

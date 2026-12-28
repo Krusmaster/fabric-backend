@@ -53,8 +53,9 @@ Put this in the first cell, and replace `<commit>`:
 - **`[deploy]`** adds the `requests` package, which only step 9 uses.
 - **It is a large download**, about 265 MB, because the package also holds the website with its films.
 
-The latest tag, `v0.8.0`, is older than this page: it lacks `in_notebook` and later safety checks, so do not use it here.
-When a newer tag is out, use its name in place of the commit: `.../archive/refs/tags/<tag>.zip`.
+A released version has a tag, and `v0.8.1` or later works here: use `.../archive/refs/tags/v0.8.1.zip` in place of
+`.../archive/<commit>.zip` when it is in the [list of tags](https://github.com/Krusmaster/fabric-backend/tags). Do not use `v0.8.0`: it is
+older than this page and lacks `in_notebook` and later safety checks.
 
 You can also install with Git. This line gives the same package, but Git fetches the whole repository at that commit,
 about 2.1 GB:

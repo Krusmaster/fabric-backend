@@ -324,7 +324,7 @@ Entra sign-in in the person's browser.
 How it works today:
 
 - **Version tags** `vX.Y.Z` mark a commit on `main` whose `pyproject.toml` version is X.Y.Z and whose `CHANGELOG.md` has
-  a section for it; `v0.7.0` and `v0.8.0` exist. A tag runs the SBOM workflow, which checks the tag against
+  a section for it; the [list of tags](https://github.com/Krusmaster/fabric-backend/tags) shows which exist. A tag runs the SBOM workflow, which checks the tag against
   `pyproject.toml` and the changelog ([OPERATIONS.md](OPERATIONS.md) section 7). No image is published for a tag.
 - **The changelog**: `CHANGELOG.md`, newest first. Changes merged since the last section wait in `changelog.d/` until the
   maintainer collects them into the newest section. Most new behaviour arrives behind an operator switch that is off by
