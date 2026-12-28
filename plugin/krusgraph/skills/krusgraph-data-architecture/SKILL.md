@@ -1,6 +1,6 @@
 ---
 name: krusgraph-data-architecture
-description: Explains how the tables of source systems relate before they are joined - grain, keys, the links between tables in SAP, Dynamics 365, Salesforce and Younium, header and item amounts, and joins that double a total. Use when the user joins or models ERP or CRM tables, builds a star schema, a medallion layer or a semantic model, asks why a total, a count or an average is wrong, or cleans unused measures and columns out of a Power BI model. Every link it gives is a candidate from a public source, to be counted against the rows. Knowledge only - it reads no data; running the Krusgraph connector or command line is covered by their own skills.
+description: Explains how the tables of source systems relate before they are joined - grain, keys, the links between tables in SAP, Dynamics 365, Salesforce and Younium, header and item amounts, and joins that double a total. Use when the user joins or models ERP or CRM tables, builds a star schema, a medallion layer or a semantic model, asks in general terms why a join doubles a total, a count or an average, or cleans unused measures and columns out of a Power BI model. Every link it gives is a candidate from a public source, to be counted against the rows. Knowledge only - it reads no data; running the Krusgraph connector or command line is covered by their own skills.
 ---
 
 # How source-system tables relate

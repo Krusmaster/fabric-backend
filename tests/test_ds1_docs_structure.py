@@ -173,6 +173,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                                            "Copilot Studio, Joule and Krusgraph",
                                                            "Ask from Copilot",                      # OC10
                                                            "What you can ask", "From question to decision",   # DOCS2
+                                                           "Work with Krusgraph in Claude",   # SKILLS1
                                                            "First-time errors",
                                                            "Use Krusgraph in your own notebook",    # NBDOC1
                                                            "Videos",

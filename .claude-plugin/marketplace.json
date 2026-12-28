@@ -9,7 +9,7 @@
     {
       "name": "krusgraph",
       "source": "./plugin/krusgraph",
-      "description": "The Krusgraph connector for Microsoft Fabric (keys and relationships with the rule behind each, checked against the rows, and the GraphQL API, semantic model and hand-over documents built from that plan), with the skills fabric-graph-backend and krusgraph-data-architecture and three commands.",
+      "description": "The Krusgraph connector for Microsoft Fabric (keys and relationships with the rule behind each, checked against the rows, and the GraphQL API, semantic model and hand-over documents built from that plan), with twelve skills for people who build Power BI reports, the skills fabric-graph-backend and krusgraph-data-architecture, and three commands.",
       "category": "data"
     },
     {
