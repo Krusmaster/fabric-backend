@@ -107,6 +107,7 @@ body.clean .app-face { width: 28px; height: 28px }
 body.clean .app-bub { background: none; border: 0 !important; border-radius: 0; padding: 0; gap: 8px }
 body.clean .app-who { font-size: 13px; line-height: 28px; height: 26px }
 body.clean .app-line { font-weight: 700 }
+body.clean .app-keep-fresh > :last-child { margin-bottom: 0 }
 body.clean .app-line + .app-sample-note { font-weight: 400 }                         /* the long note after the answer's own line; "it builds nothing" stays bold */
 body.clean .app-you { font-weight: 600; font-size: 15px; padding: 6px 14px; border-radius: 16px }
 body.clean .app-bub .check-kpis { gap: 8px }
