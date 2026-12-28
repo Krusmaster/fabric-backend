@@ -4,17 +4,30 @@
   "aliases": ["visma.net", "visma net", "visma.net erp"],
   "category": "ERP",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "objects": [
     {"id": "customer", "what": "customers", "covers": ["customer"], "key": ["number"], "change_columns": ["lastModifiedDateTime"], "personal_columns": ["mainContact", "invoiceContact", "deliveryContact", "mainAddress", "invoiceAddress", "deliveryAddress"], "personal_rules": {"mainContact": "P1", "invoiceContact": "P1", "deliveryContact": "P1"}, "fact": "vn_customer"},
-    {"id": "inventory", "what": "items (products)", "covers": ["product"], "key": ["inventoryNumber"], "number": "inventoryNumber", "change_columns": ["lastModifiedDateTime"], "require_columns": ["inventoryId", "description"], "fact": "vn_inventory"}
+    {"id": "inventory", "what": "items (products)", "covers": ["product"], "key": ["inventoryNumber"], "number": "inventoryNumber", "change_columns": ["lastModifiedDateTime"], "require_columns": ["inventoryId", "description"], "fact": "vn_inventory"},
+    {"id": "customerinvoice", "what": "customer invoices", "covers": ["invoice"], "key": ["referenceNumber"], "change_columns": ["lastModifiedDateTime"], "fact": "vn_invoice"},
+    {"id": "customerdocument", "what": "the customer ledger's documents: invoices, credit notes, payments and more in one list", "covers": ["receivable"], "key": ["documentType", "referenceNumber"], "change_columns": ["lastModifiedDateTime"], "fact": "vn_document"},
+    {"id": "salesorder", "what": "sales orders", "covers": ["order"], "key": ["orderType", "orderNo"], "fact": "vn_order"}
+  ],
+  "links": [
+    {"from": "customerinvoice", "to": "customer", "how": "the invoice's customer holds the customer's number; keep it when the document is flattened", "fact": "vn_invoice"},
+    {"from": "customerdocument", "to": "customer", "how": "the document's customer holds the customer's number; keep it when the document is flattened", "fact": "vn_document"},
+    {"from": "salesorder", "to": "customer", "how": "the order's customer holds the customer's number; keep it when the order is flattened", "fact": "vn_order"}
   ],
   "routes": [
     {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Visma.net's REST API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
   ],
   "traps": [
     {"what": "corporateId and vatRegistrationId are the default location's; a customer with several locations can hold others there", "fact": "vn_customer"},
-    {"what": "on a supplier, corporateId is described as a national insurance number: for a sole trader it is a person's identity number. Suppliers are not read in this round", "fact": "vn_supplier"}
+    {"what": "on a supplier, corporateId is described as a national insurance number: for a sole trader it is a person's identity number. Suppliers are not read in this round", "fact": "vn_supplier"},
+    {"what": "customerdocument holds invoices, credit notes, payments, write-offs and refunds, told apart by documentType: a sum of amount without it adds a payment to the invoice it pays", "fact": "vn_document"},
+    {"what": "a document on hold, balanced or voided is not an open receivable: read status before a balance is summed", "fact": "vn_document"},
+    {"what": "amount and balance are in the company's currency, amountInCurrency and balanceInCurrency in the document's own", "fact": "vn_document"},
+    {"what": "one company can have several branches, each with a corporateId and a vatRegistrationId of its own", "fact": "vn_branch"}
   ],
   "questions": [
     {"ask": "How is API access to your Visma.net given (the app, its scopes, limits)? Not read in this round.", "always": true}
@@ -24,6 +37,10 @@
     "no_connector": {"says": "Visma.net is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
     "vn_customer": {"says": "Visma Net API 9.66.02.1023, /controller/api/v1/customer, CustomerDto: number (\"Customer ID\"), internalId, name, corporateId (\"the customers company ID, associated with the location\"), vatRegistrationId (\"taxpayer ID associated with the location\"), gln, lastModifiedDateTime, mainContact, invoiceContact, deliveryContact, mainAddress, invoiceAddress, deliveryAddress. Read on 27 December 2026 in a third party's copy of the vendor's Swagger (APIs.guru); the vendor's own address was not reachable from this session", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true},
     "vn_inventory": {"says": "InventoryDto, /controller/api/v1/inventory: inventoryNumber (\"Item Id\", the unique alphanumeric identifier of the stock item), inventoryId (internal, not shown), description, lastModifiedDateTime. Same copy as above", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true},
+    "vn_invoice": {"says": "customerinvoice: referenceNumber, customer (number, name), detailTotal, vatTotal, amount, customerRefNumber, paymentReference, lastModifiedDateTime, invoiceLines (lineNumber, inventoryNumber, quantity, unitPrice, amount). Read on 28 December 2026 in a third party's open client, Visma.net 4.2.1 (NuGet, MIT); the vendor's own address was not reachable", "url": "https://www.nuget.org/packages/Visma.net", "read": "third_party_file", "unverified": true},
+    "vn_document": {"says": "customerdocument: documentType (Invoice, DebitMemo, CreditNote, Payment, VoidPayment, Prepayment, Refund, CashSale and more), referenceNumber, customer (number, name), branchNumber, status (Hold, Balanced, Voided, Scheduled, Open, Closed and more), amount, amountInCurrency, balance, balanceInCurrency, vatTotal, currencyId, lastModifiedDateTime. Read on 28 December 2026 in the same client", "url": "https://www.nuget.org/packages/Visma.net", "read": "third_party_file", "unverified": true},
+    "vn_order": {"says": "salesorder: orderType, orderNo, customer, orderTotal, taxTotal, status, canceled, lines (lineNbr, inventory, quantity, openQty, extPrice, invoiceNbr). Read on 28 December 2026 in the same client", "url": "https://www.nuget.org/packages/Visma.net", "read": "third_party_file", "unverified": true},
+    "vn_branch": {"says": "branch: number, name, corporateId, vatRegistrationId. Read on 28 December 2026 in the same client, which also has the customer names of vn_customer and the inventory names of vn_inventory", "url": "https://www.nuget.org/packages/Visma.net", "read": "third_party_file", "unverified": true},
     "vn_supplier": {"says": "SupplierDto, /controller/api/v1/supplier: number (\"Supplier ID\"), corporateId (\"National insurance no.\"), vatRegistrationId. Same copy as above", "url": "https://github.com/APIs-guru/openapi-directory/blob/main/APIs/visma.net/9.66.02.1023/openapi.yaml", "read": "third_party_file", "unverified": true}
   }
 }

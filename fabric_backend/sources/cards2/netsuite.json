@@ -4,6 +4,7 @@
   "aliases": ["netsuite", "oracle netsuite"],
   "category": "ERP",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "third_party_only": true,
   "objects": [],
@@ -11,7 +12,10 @@
     {"route": "notebook_draft", "rule": "I7", "status": "listed", "requires_any": ["data_movement_tool"], "what": "Third party only: a data-movement tool you already have. Fabric has no connector or mirroring for NetSuite; Learn's page on the open mirroring ecosystem names a third-party tool that reads NetSuite", "fact": "ns_ecosystem"}
   ],
   "traps": [
-    {"what": "no record or field name of NetSuite is on this card: none was read in a public source in this round", "fact": "ns_not_read"}
+    {"what": "the names below are third parties', none of them read in Oracle's own catalog: land the tables and let plan_backend read them", "fact": "ns_not_read"},
+    {"what": "in the tables a SuiteQL query reads, one table, transaction, holds the header of every document type (sales orders, invoices, purchase orders, item receipts), told apart by type: a sum without it mixes sales and purchases", "fact": "ns_suiteql"},
+    {"what": "transactionline repeats the document in a main line (mainline 'T') next to its item lines, and has lines for tax and shipping too: a sum over all lines is not the sale", "fact": "ns_suiteql"},
+    {"what": "foreigntotal is in the document's own currency, and a company with subsidiaries books in several: one currency before a sum", "fact": "ns_suiteql"}
   ],
   "questions": [
     {"ask": "Which records and fields does the need read? Name them, or land them with your own tool and let plan_backend read the tables.", "always": true}
@@ -19,6 +23,7 @@
   "facts": {
     "no_connector": {"says": "NetSuite is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
     "ns_ecosystem": {"says": "the open mirroring ecosystem page says a third-party tool's open mirroring reflects changes from sources such as SAP, NetSuite, Salesforce and SQL Server into Fabric", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem", "read": "learn", "unverified": false},
-    "ns_not_read": {"says": "NetSuite's Records Catalog is on docs.oracle.com and was not reachable from this session; no field names are given", "url": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1527577905.html", "read": "general", "unverified": true}
+    "ns_not_read": {"says": "NetSuite's Records Catalog is on docs.oracle.com and was not reachable from this session; no field names are given", "url": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1527577905.html", "read": "general", "unverified": true},
+    "ns_suiteql": {"says": "tables a SuiteQL query reads: customer, vendor, item, transaction (all document headers, by type: SalesOrd, CustInvc, PurchOrd, ItemShip, VendBill), transactionline (mainline 'F' for item lines; taxline, shipping), subsidiary, currency, account; transaction has id, tranid, trandate, entity, foreigntotal, type, status; true and false are 'T' and 'F'. Read on 28 December 2026 in third parties' open packages (@lysi/netsuite-mcp 0.1.0 and netsuite-dev-mcp 1.2.1 on npm, MIT). Oracle's own packages on npm (@oracle/suitecloud-unit-testing 1.9.1, @oracle/suitecloud-cli 4.1.1) name no table", "url": "https://www.npmjs.com/package/@lysi/netsuite-mcp", "read": "third_party_file", "unverified": true}
   }
 }

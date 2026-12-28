@@ -5,6 +5,7 @@
   "aliases": ["brreg", "enhetsregisteret", "bronnoysund", "brønnøysund", "brønnøysundregistrene"],
   "category": "register",
   "written": "2026-12-27, round REG1",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "register": "brreg",
   "attribution": "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Brønnøysundregistrene.",
@@ -23,13 +24,15 @@
   ],
   "traps": [
     {"what": "a sole proprietorship (enkeltpersonforetak) is registered too: its name can be a person's name, so treat the name column as personal data", "fact": "br_fields"},
-    {"what": "only Norwegian numbers are in this register: a Swedish number is outside it, not missing from it", "fact": "br_fields"}
+    {"what": "only Norwegian numbers are in this register: a Swedish number is outside it, not missing from it", "fact": "br_fields"},
+    {"what": "a branch or workplace (underenhet) has a nine-digit number of its own and is in another list than the entities: a customer registered on such a number is not found in the entities' file although the number exists", "fact": "br_sub"}
   ],
   "questions": [
     {"ask": "Which file did you load (JSON or CSV), and on which day? The register's status is as of that file.", "always": true}
   ],
   "facts": {
     "br_fields": {"says": "an entity (Enhet) has organisasjonsnummer (nine digits), navn, organisasjonsform (kode, beskrivelse), konkurs, underAvvikling and underTvangsavviklingEllerTvangsopplosning; sole proprietorships are among the entities (Brønnøysundregistrene's OpenAPI description of Enhetsregisteret on GitHub, change log to version 1.1.0 of 14 August 2018; newer fields are not in it)", "url": "https://github.com/brreg/openAPI/blob/master/specs/enhetsregisteret.yml", "read": "source_file", "unverified": false},
+    "br_sub": {"says": "a sub-unit (underenhet) has its own organisasjonsnummer and overordnetEnhet, the number of the entity it belongs to, and is read at an address of its own; an entity that is deleted answers with organisasjonsnummer, navn, organisasjonsform and slettedato only. Read on 28 December 2026 in a third party's open client, brreg 1.5.0 (PyPI, Apache-2.0), and its test answers; Brønnøysundregistrene's own page was not reachable", "url": "https://pypi.org/project/brreg/", "read": "general", "unverified": true},
     "br_bulk": {"says": "the full files are /enheter/lastned (JSON) and /enheter/lastned/csv (CSV), both gzip, and the CSV and the JSON do not carry the same columns (search engine summaries of data.brreg.no's documentation, which was not reachable)", "url": "https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/", "read": "search_summary", "unverified": true},
     "br_licence": {"says": "the open data is under the Norwegian Licence for Open Government Data (NLOD), named in Brønnøysundregistrene's OpenAPI description; NLOD 2.0 section 5: attribute the licensor as the licensor specifies, else \"Contains data under the Norwegian licence for Open Government data (NLOD) distributed by [name of licensor]\" (the NLOD 2.0 text in SPDX's licence list on GitHub)", "url": "https://data.norge.no/nlod/en/2.0", "read": "source_file", "unverified": false}
   }

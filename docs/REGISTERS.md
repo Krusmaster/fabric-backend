@@ -86,10 +86,21 @@ page was refused); the line above is the licence's own default.
 GLEIF's data is CC0: no attribution is required. The answers still name the source ("Source: the GLEIF Golden Copy you
 loaded (CC0)"). GLEIF's name and logo are trade marks; Krusgraph uses the name only to say which file it reads.
 
+### Read again on 28 December 2026 (round SYSPAGE2)
+
+- **GLEIF's three files were read whole, for their values**, in GLEIF's bucket (`20261228-1600-gleif-goldencopy-` `lei`, `rr` and
+  `repex`); only counts were kept. The status values and relationship types above are now first hand, not from a third party. In
+  the relationship file no record was RETIRED, ANNULLED or DUPLICATE that day; a status can be the word `NULL`, which counts as
+  not ACTIVE. The third file, the reporting exceptions, says why a parent is missing; Krusgraph does not read it.
+- **Sub-units in Enhetsregisteret** have nine-digit numbers of their own in another list, so a customer registered on one is
+  "not in the register file you loaded" although the number exists. Read in a third party's client: second hand.
+- What each file holds, and the traps: [GLEIF](systems/GLEIF.md) and [Enhetsregisteret](systems/BRREG.md).
+
 ## Personal data
 
-GLEIF's and Brønnøysund's files are about legal entities. Enhetsregisteret also holds sole proprietorships
-(enkeltpersonforetak), whose name can be a person's name: the card says to treat the name column as personal data.
+GLEIF's and Brønnøysund's files are about legal entities. Both also hold sole proprietors (enkeltpersonforetak in
+Enhetsregisteret, SOLE_PROPRIETOR in GLEIF's file), whose name can be a person's name: the cards say to treat the name column
+as personal data.
 The reference and the group tree answer with counts, never a name or an organisation number. The one exception is the key
 of a row that the register marks (the customer number). It is shown as `***` when it can be personal data itself: the key
 column is personal data by name or holds a public identifier (an organisation number, an LEI), the key is the number that was looked up, or the key has
