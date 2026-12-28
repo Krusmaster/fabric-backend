@@ -6904,7 +6904,10 @@ answers when it is called by name and is listed with `KRUSGRAPH_ADVANCED_TOOLS=1
 where its entry says so. The read-only address `/mcp/read` serves only the ones marked so below. None of them has been
 tried live yet.
 
-{{#IF MATCH_RECORDS_ON}}- **`match_records`** (switch `KRUSGRAPH_MATCH_RECORDS=1`). Listed after the guided path's tools
+{{#IF NO_SWITCH_TOOLS}}None of these switches is set on this server, so no such tool is described here. What each switch adds is in the
+repository's [table of switches]({{GITHUB}}/blob/main/docs/SWITCHES.md).
+
+{{/IF}}{{#IF MATCH_RECORDS_ON}}- **`match_records`** (switch `KRUSGRAPH_MATCH_RECORDS=1`). Listed after the guided path's tools
   once set. Reads two or three tables that hold the same records (customers) and counts them on a key normalised by rules N1-N4: matched, only on one side, duplicated within a side,
   and conflicts on the compare columns you name, each count with its SQL and a few masked example keys. Creates
   nothing: nothing is merged or written. Served at `/mcp/read`, without `show_personal_data`. **Not yet tried live.**
@@ -6923,20 +6926,20 @@ tried live yet.
   CSV): rows, distinct keys, NULLs, totals and orphans. Only counts and sums; equal counts do not prove equal values.
   Creates nothing. Served at `/mcp/read`. **Not yet tried live.**
   Example: `migration_compare(workspace="demo", source="shop_lh", schema="sales", export={"tables.csv": "<the file's text>", "columns.csv": "<the file's text>"}, source_system="snowflake", before="metric,value\nrows|orders,4")`.
-{{/IF}}- **`ingest_plan_draft`** (switch `KRUSGRAPH_INGEST_PLAN=1`). Drafts a plan to get the data a need reads into Fabric:
+{{/IF}}{{#IF INGEST_PLAN_ON}}- **`ingest_plan_draft`** (switch `KRUSGRAPH_INGEST_PLAN=1`). Drafts a plan to get the data a need reads into Fabric:
   per system the objects and keys, the route by rules I1-I8 with its reason, who does what first and the credentials
   the customer creates. It reads nothing from Fabric or from any system. Creates nothing. Served at `/mcp/read`.
   **Not yet tried live.** Example: `ingest_plan_draft(need="unpaid invoices per customer", systems=["sql_server"], has=["sql_azure"])`.
-- **`cost_sweep`** (switch `KRUSGRAPH_SWEEP=1`). Reads what runs in a workspace with no use {{PRODUCT}} can see:
+{{/IF}}{{#IF SWEEP_ON}}- **`cost_sweep`** (switch `KRUSGRAPH_SWEEP=1`). Reads what runs in a workspace with no use {{PRODUCT}} can see:
   schedules, runs, refreshes and who queries its SQL endpoints, as one list ranked by evidence; with `source`, one
   endpoint in detail. Creates nothing. Served at `/mcp/read`, where each sign-in name is replaced by a number (user 1).
   **Not yet tried live.**
   Example: `cost_sweep(workspace="demo", days=30)`.
-- **`sweep_apply`** (switch `KRUSGRAPH_SWEEP_APPLY=1`). Switches off a schedule `cost_sweep` found, or back on from its
+{{/IF}}{{#IF SWEEP_APPLY_ON}}- **`sweep_apply`** (switch `KRUSGRAPH_SWEEP_APPLY=1`). Switches off a schedule `cost_sweep` found, or back on from its
   receipt. It changes Fabric: it answers with a dry run and changes a schedule only with `dry_run=false` and the
   schedule's confirm code in `confirmed`; it never deletes. Not served at `/mcp/read`. **Not yet tried live.**
   Example: `sweep_apply(workspace="demo", switch_off=["<item id>/<schedule id>"])`, a dry run.
-{{#IF CHANGES_ON}}- **`propose_change`** (switch `KRUSGRAPH_CHANGES=1`). Listed after the guided path's tools
+{{/IF}}{{#IF CHANGES_ON}}- **`propose_change`** (switch `KRUSGRAPH_CHANGES=1`). Listed after the guided path's tools
   once set. Checks one change to a data product by rules and answers a question, a denial, or the diff of the plan and the items with a confirm value. Creates nothing. Served at
   `/mcp/read`. **Not yet tried live.** Example:
   `propose_change(workspace="demo", source="shop_lh", schema="shop", change={"type": "add_link", "from": {"table": "orders", "columns": ["ship_to_id"]}, "to": {"table": "addresses", "columns": ["address_id"]}})`.

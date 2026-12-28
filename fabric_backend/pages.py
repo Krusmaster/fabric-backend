@@ -251,10 +251,10 @@ def _match_records_vars() -> dict[str, str]:
     from . import ingest_plan, sweep_apply, sweep_readers                     # SWALL3: their rows in the tool table
     # DOCSGAP1: a tool whose status exists only with its switch (tool_status: LFD5, GR1, SCAN2) is named in the docs'
     # entry for switch-registered tools only while that switch is on
-    return {"MATCH_RECORDS_ON": "1" if on() else "", "MATCH_RECORDS_OFF": "" if on() else "1",
-            "CHANGES_ON": "1" if changes_on() else "", "REPO_HINTS_ON": "1" if repo_on() else "",
-            "MIGRATION_TOOLS_ON": "1" if migration_on() else "", "INGEST_PLAN_ON": "1" if ingest_plan.on() else "",
-            "SWEEP_ON": "1" if sweep_readers.on() else "", "SWEEP_APPLY_ON": "1" if sweep_apply.on() else ""}
+    tools = {"MATCH_RECORDS_ON": on(), "CHANGES_ON": changes_on(), "REPO_HINTS_ON": repo_on(), "MIGRATION_TOOLS_ON": migration_on(),
+             "INGEST_PLAN_ON": ingest_plan.on(), "SWEEP_ON": sweep_readers.on(), "SWEEP_APPLY_ON": sweep_apply.on()}
+    return {name: "1" if is_on else "" for name, is_on in {**tools, "MATCH_RECORDS_OFF": not on(),
+                                                           "NO_SWITCH_TOOLS": not any(tools.values())}.items()}
 
 
 def _default_tools() -> tuple[str, ...]:

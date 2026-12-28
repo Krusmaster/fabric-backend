@@ -39,6 +39,7 @@ with TestClient(server.build_app()) as c:
 out["status"] = {n: [ts.STATUS[n].kind, ts.word(n), ts.SWITCHED[n], ts.titled(n, "T")] for n in NEW if n in ts.STATUS}
 md = pages.docs_md()
 out["rows"] = [n for n in NEW if f"\n| `{n}` | " in md.split("#### Tools an operator switch registers")[0]]
+out["none_on"] = "None of these switches is set on this server" in md
 print("\n" + json.dumps(out))
 '''
 
@@ -63,11 +64,12 @@ def test_on_the_two_that_read_are_served_and_sweep_apply_never():
         "ingest_plan_draft": ["draft", "Draft only", "KRUSGRAPH_INGEST_PLAN", "T (experimental)"],
         "cost_sweep": ["reads", "Experimental", "KRUSGRAPH_SWEEP", "T (experimental)"],
         "sweep_apply": ["creates", "Experimental", "KRUSGRAPH_SWEEP_APPLY", "T (experimental)"]}
-    assert got["rows"] == ["ingest_plan_draft", "cost_sweep", "sweep_apply"]
+    assert got["rows"] == ["ingest_plan_draft", "cost_sweep", "sweep_apply"] and not got["none_on"]
 
 
 def test_off_none_of_them_has_a_status_a_row_or_a_place():
     got = _server()
+    assert got["none_on"]                                    # the docs' section says so, in place of an empty list
     assert not {"ingest_plan_draft", "cost_sweep", "sweep_apply"} & (set(got["mcp"]) | set(got["read"]))
     assert got["status"] == {} and got["rows"] == [] and got["plan"] is None
 
