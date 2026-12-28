@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from fabric_backend import card_masters, card_switches, concept_masters, ingest_plan as ip, pages
+from fabric_backend import card_masters, card_switches, concept_masters, ingest_plan as ip, pages, system_pages
 
 ROOT = Path(__file__).resolve().parent.parent
 FLAG = "KRUSGRAPH_CAS_GENESISWORLD"
@@ -71,7 +71,8 @@ def test_the_systems_part_lists_every_card_and_links_cas(monkeypatch):
     ps = pages.docs_pages()
     assert pages.DOCS_GROUPS.index("Systems") == pages.DOCS_GROUPS.index("Choose what to build") + 1
     part = {x["path"]: x for x in ps if x["group"] == "Systems"}
-    assert set(part) == {"/docs/systems", "/docs/systems/cas-genesisworld"}
+    assert set(part) == {"/docs/systems"} | {f"/docs/systems/{f.stem}" for f in system_pages.DIR.glob("*.md")}   # SYSPAGE1
+    assert len(part) >= 22 and "/docs/systems/cas-genesisworld" in part
     table = part["/docs/systems"]["md"]
     repo = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
     for c in ip.cards().values():
@@ -90,19 +91,21 @@ def test_no_banned_claim_in_the_new_text():
     assert not found
 
 
-def test_every_system_page_has_the_same_four_parts_and_flow():
+def test_every_system_page_has_the_same_parts_and_flow():
+    """SYSPAGE1: nine parts instead of four; the pages are written from page_templates/systems."""
     files = sorted((ROOT / "docs" / "systems").glob("*.md"))
     overview = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
-    assert len(files) >= 17
-    tail = ('  P --> L["OneLake: lakehouse or mirrored database"]\n  L --> K["Krusgraph: plan, check, decisions"]\n'
+    assert len(files) >= 21
+    tail = ('  L --> K["Krusgraph: plan, check, decisions"]\n'
             '  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, '
             'data agent"]\n```')
     for f in files:
         t = f.read_text(encoding="utf-8")
-        heads = re.findall(r"^## (.+)$", t, flags=re.M)
-        assert heads == ["What Krusgraph knows", "Integration options", "Data products", "Flow sketch"], f.name
-        assert t.count("```mermaid\nflowchart LR\n") == 1 and tail in t, f.name
+        assert re.findall(r"^## (.+)$", t, flags=re.M) == [
+            "From the system to Fabric items", "The way into Fabric", "Keys to expect", "What Krusgraph knows", "Traps",
+            "Data products", "A first step", "Not read, not tried", "Sources"], f.name
+        assert t.count("```mermaid\nflowchart LR\n") == 1 and tail in t and '--> L["OneLake: ' in t, f.name
         assert f"(systems/{f.name})" in overview, f.name
-        for row in re.findall(r"^\| (?!Option|---).*\|$", t.split("## Integration options")[1].split("## Data products")[0], flags=re.M):
-            grade, read = [c.strip() for c in row.strip("|").split("|")][3:5]
-            assert grade.split(" ")[0] in ("L", "O", "repo", "–") and (read == "not read" or "2026" in read), (f.name, row)
+        way, sources = t.split("## The way into Fabric")[1].split("\n## ")[0], t.split("## Sources")[1]
+        assert "https://" in way or "](" in way, f.name                       # the paths cite where they were read
+        assert "2026" in sources or "not read" in sources, f.name             # and the sources carry a date
