@@ -795,7 +795,7 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
     counts = {s: sum(1 for x in items if x.get("state") == s) for s in VERIFY_HEAD}
     earlier = sum(1 for x in items if _earlier(x))
     state = "differs" if counts["differs"] else "verified" if items and counts["verified"] == len(items) else "not checked"
-    from . import plain_states                                        # WORD2: KRUSGRAPH_PLAIN_STATES, off by default
+    from . import plain_states                                        # WORD2: KRUSGRAPH_PLAIN_STATES, on by default
     head = plain_states.head(VERIFY_HEAD)[state] if not (state == "not checked" and counts["verified"]) else "Not all checked"
     if state == "differs" and earlier == counts["differs"]:           # VF1: nothing differs but the version
         head = EARLIER_HEAD if not counts["not checked"] else "Not all checked"

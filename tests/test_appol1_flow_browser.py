@@ -58,7 +58,7 @@ def test_cancel_offers_the_dry_runs_own_buttons_again(run):
 
 def test_verify_names_each_item_once_and_does_not_deny_the_create(run):
     lines = run["verifyLines"]
-    assert lines and all(not ln.split(" ")[1:2] == ["verified:"] for ln in lines), lines
+    assert lines and all(not ln.split(" ")[1:2] in (["verified:"], ["matches"]) for ln in lines), lines
     for ln in lines:
         name = ln.split(" ")[0]
         assert ln.count(name) == 1 or ln.startswith(name + " ("), ln

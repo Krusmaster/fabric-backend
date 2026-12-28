@@ -39,9 +39,14 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     await chip('Next: Dry run').click();
     const card = page.locator('#app-log > li.app-msg.builder .drafts-card').last();
     await card.waitFor({ timeout: ANSWER_MS });
+    await settle(page);
+    out.next = await page.evaluate(() => {               // the first next choice, in view under the card
+      const r = document.querySelector('#app-input .app-chip').getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+    if (shot) await page.screenshot({ path: shot + '-arrives.png' });
     out.title = await card.locator('h3').textContent();
     out.place = await card.locator('.drafts-place').textContent();
-    await settle(page);
     if (shot) await shoot(page, card, { path: shot + '-card.png' });
     const said = card.locator('.drafts-said');
     const n = await card.locator('.drafts-list button').count();

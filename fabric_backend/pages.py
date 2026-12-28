@@ -1612,6 +1612,10 @@ def static_file(path: str) -> Path | None:
         from .guided_drafts import on as drafts_on
         if not drafts_on():
             return None
+    if path.split("/")[0] == "clean":                      # CLEAN1: the calm page's files, only while KRUSGRAPH_APP_CLEAN is on
+        from .guided_clean import on as clean_on
+        if not clean_on():
+            return None
     if path.split("/")[0] == "buildall":                   # BLD1: the build screen's files, only while KRUSGRAPH_BUILD_ALL is on
         from .build_all import on as build_all_on
         if not build_all_on():

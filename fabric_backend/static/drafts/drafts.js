@@ -86,12 +86,27 @@
       el('p', { cls: 'drafts-place', text: c.place || '' }), list, said]);
   }
 
+  /* On the calm page (CLEAN1, .clean-talk) the next choices stand under the answer in the same scrolling box, and the
+     card comes after that box has scrolled to them. It waits for the scroll to end and keeps the end in view, so the
+     card never pushes the choices out of sight; a person who has scrolled up stays where they are. */
+  function place(bub, node) {
+    var talk = document.querySelector('.clean-talk');
+    if (!talk) { bub.appendChild(node); return; }
+    var last = -1, tries = 0;
+    (function settle() {
+      if (talk.scrollTop !== last && tries++ < 20) { last = talk.scrollTop; setTimeout(settle, 100); return; }
+      var atEnd = talk.scrollHeight - talk.clientHeight - talk.scrollTop < 4;
+      bub.appendChild(node);
+      if (atEnd) talk.scrollTop = talk.scrollHeight;
+    })();
+  }
+
   function ask(li) {
     li.setAttribute('data-drafts', 'asked');
     post({ action: 'card' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       var bub = li.querySelector('.app-bub');
       if (!v || !v.card || !li.isConnected || !bub) return;
-      bub.appendChild(card(v.card));
+      place(bub, card(v.card));
       li.setAttribute('data-drafts', 'shown');
     }).catch(function () { /* the card is extra: without it the chat is as before */ });
   }

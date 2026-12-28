@@ -12,7 +12,8 @@ Checked:
   a draft that is too large and a tool's refusal are said in plain words;
 - the file's name is ASCII whatever the source is called, its media type is its own, and it is always an attachment.
 
-In Chromium (tests/appdl1_downloads_browser.js) at 375 and 1280 px, light and dark: the card, the three downloads with
+In Chromium (tests/appdl1_downloads_browser.js) at 375 and 1280 px, light and dark, on the page as it is and on the calm
+page (KRUSGRAPH_APP_CLEAN): the card, the three downloads with
 the keyboard alone, the words after each, axe-core, the targets' height and no sideways scroll.
 """
 from __future__ import annotations
@@ -31,7 +32,7 @@ from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
 import ap2_support as s2  # noqa: E402
-from fabric_backend import flow_state, guided_app, guided_build, server  # noqa: E402
+from fabric_backend import flow_state, guided_app, guided_build, guided_clean, server  # noqa: E402
 from fabric_backend import guided_drafts as D  # noqa: E402
 from live_server import ThreadServer  # noqa: E402
 
@@ -359,9 +360,10 @@ def test_the_switch_is_documented():
 # ------------------------------------------------------------------ in Chromium ------------------------------------------
 
 import test_vl4c_studio_view as vl4c  # noqa: E402
+from test_clean1_app_shell import need_axe  # noqa: E402
 
 SHOTS = os.environ.get("APPDL1_SHOTS", "")
-RUNS = [("375", 375, 812, "light"), ("375", 375, 812, "dark"), ("1280", 1280, 900, "light"), ("1280", 1280, 900, "dark")]
+RUNS = [(clean + str(w), w, h, scheme) for clean in ("", "clean-") for w, h in ((375, 812), (1280, 900)) for scheme in ("light", "dark")]
 
 
 @pytest.fixture(scope="module")
@@ -370,14 +372,10 @@ def served():
         if os.environ.get("CI"):
             pytest.fail("APPDL1: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    if not vl4c.AXE_JS.is_file():
-        r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, text=True, timeout=300)
-        if not vl4c.AXE_JS.is_file():
-            if os.environ.get("CI"):
-                pytest.fail(f"APPDL1: the pinned axe-core is not installed ({r.stderr[-500:]})")
-            pytest.skip("the pinned axe-core is not installed")
+    need_axe()
     mp = pytest.MonkeyPatch()
     mp.setenv(D.ENV, "1")
+    mp.setattr(D, "RATE", "100/minute")          # every walk is the same person here; the limit has its own test above
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     app_, _, fake = s.entra_app(mp, (priv, priv.public_key()))
     s2.data(mp)
@@ -404,6 +402,14 @@ def served():
 @pytest.fixture(scope="module", params=RUNS, ids=[f"{r[0]}-{r[3]}" for r in RUNS])
 def run(request, served, tmp_path_factory):
     name, w, h, scheme = request.param
+    with pytest.MonkeyPatch.context() as mp:                    # the calm page (CLEAN1) reads its switch on every request
+        mp.setenv(guided_clean.ENV, "1" if name.startswith("clean-") else "0")
+        out = _walk(served, name, w, h, scheme, tmp_path_factory)
+    assert out["next"] or not name.startswith("clean-")         # there the choices scroll with the answer: the card keeps them in view
+    return out
+
+
+def _walk(served, name, w, h, scheme, tmp_path_factory):
     flow_state.clear()
     guided_build.BUILDS.clear()
     shot = str(Path(SHOTS) / f"appdl1-{name}-{scheme}") if SHOTS else ""

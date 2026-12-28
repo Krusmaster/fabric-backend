@@ -1,7 +1,7 @@
 """SC2 (27 November 2026): the verify card as a picture, and Claude told what the card's buttons did.
 
 1. verify_build's card (kg_card.verify, mcp_apps_words.verify_view, drawn by mcp_apps_verify.JS): a header with the
-   overall state (all verified, some differ, not checked) as a pill and an icon, one row per item with an icon of its
+   overall state (all match, some differ, not checked) as a pill and an icon, one row per item with an icon of its
    kind, its name, the state's icon and one plain line, and for a differing row the plan beside what Fabric has under
    Show details, with the counts as numbers. Every word comes from the answer.
 2. A create (or a check) a card's button ran is a tools/call Claude never sees. The cards mark their calls with
@@ -54,7 +54,7 @@ NONE_CHECKED = [vb.line("semantic_model", "shop_model", not_checked="no semantic
 # ------------------------------------------------------------------ 1. the picture's data ------------------------------
 
 def test_the_three_overall_states_and_their_words():
-    for lines, state, head in ((ALL_VERIFIED, "verified", "All verified"), (SOME_DIFFER, "differs", "Some differ"),
+    for lines, state, head in ((ALL_VERIFIED, "verified", "All match the dry run"), (SOME_DIFFER, "differs", "Some differ"),
                                (NONE_CHECKED, "not checked", "Not checked")):
         v = _answer(lines)["kg_card"]["verify"]
         assert (v["state"], v["head"]) == (state, head)
@@ -67,7 +67,7 @@ def test_one_row_per_item_in_plain_words_what_differs_first():
     v = _answer(SOME_DIFFER)["kg_card"]["verify"]
     rows = {r["name"]: r for r in v["items"]}
     assert [r["state"] for r in v["items"]] == ["differs", "differs", "not checked", "verified"]
-    assert rows["shop_ontology_2"]["line"] == "Matches the plan" and rows["shop_ontology_2"]["kind"] == "ontology"
+    assert rows["shop_ontology_2"]["line"] == "Matches the dry run" and rows["shop_ontology_2"]["kind"] == "ontology"
     assert rows["shop_model"]["line"] == "2 relationships differ: active and inactive swapped"
     assert rows["shop_pipeline"]["line"] == "Never run — run the pipeline once, then check again"
     assert rows["shop_report"]["line"] == "Not checked: not read in time"
@@ -141,10 +141,10 @@ def _result(answer: dict) -> dict:
 def test_the_card_draws_each_state_with_icons_that_have_words(tmp_path, lines, state, width, scheme):
     out = _browse(tmp_path, mcp_apps_build.card_html(), {"result": _result(_answer(lines)), "width": width, "scheme": scheme})
     v = out["vf"]
-    assert v["state"] == state and v["pill"] == {"verified": "All verified", "differs": "Some differ", "not checked": "Not checked"}[state]
+    assert v["state"] == state and v["pill"] == {"verified": "All match the dry run", "differs": "Some differ", "not checked": "Not checked"}[state]
     assert v["rows"] == [[x["name"], x["state"]] for x in _answer(lines)["kg_card"]["verify"]["items"]]
     assert all(label for label in v["labels"])                    # every icon has its text alternative
-    assert {"Verified", "Differs", "Not checked"} & set(v["labels"])
+    assert {"Matches", "Differs", "Not checked"} & set(v["labels"])
     assert v["fits"]                                              # nothing past the card's right edge
     if state == "differs":
         assert v["summaries"] == ["Show details", "Show details"]
@@ -199,7 +199,7 @@ def test_a_check_from_the_card_is_said_with_its_verdict():
     _events("verify_build", json.dumps(_answer([_ok("ontology", "shop_ontology_2")])), ctx("a", card=True))
     said = _events("list_workspaces", '{"workspaces": []}', ctx("a"))
     assert json.loads(said)["from_the_card"]["note"] == ("Since your last message, from the card: created shop_ontology_2 "
-                                                         "(ontology); checked shop_ontology_2 (ontology): verified.")
+                                                         "(ontology); checked shop_ontology_2 (ontology): matches the dry run.")
 
 
 def test_what_one_person_did_is_never_said_to_another():

@@ -46,7 +46,7 @@ from __future__ import annotations
 import json
 import re
 
-from .plain_states import word          # WORD2: the shown word for a state; the state itself unless KRUSGRAPH_PLAIN_STATES is on
+from .plain_states import word          # WORD2: the shown word for a state; the state itself with KRUSGRAPH_PLAIN_STATES=0
 
 VERIFIED, DIFFERS, NOT_CHECKED = "verified", "differs", "not checked"
 STATES = (VERIFIED, DIFFERS, NOT_CHECKED)

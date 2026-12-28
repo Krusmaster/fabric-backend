@@ -9,9 +9,9 @@ def _line(state):
 
 def test_verify_summary_says_item_or_items():
     one = verify_build.result([_line(verify_build.VERIFIED)])
-    assert one["summary"].startswith("1 item: 1 verified, 0 differ, 0 not checked.")
+    assert one["summary"].startswith("1 item: 1 matches the dry run, 0 differ, 0 not checked.")
     six = verify_build.result([_line(verify_build.VERIFIED)] * 6)
-    assert six["summary"].startswith("6 items: 6 verified")
+    assert six["summary"].startswith("6 items: 6 match the dry run")
     assert "item(s)" not in one["summary"] + six["summary"]
 
 

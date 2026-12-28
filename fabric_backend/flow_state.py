@@ -255,7 +255,7 @@ def card_take(who: str) -> list[str]:
 
 
 def card_note(lines: list[str]) -> str:
-    """'Since your last message, from the card: created shop_ontology_2 (ontology); checked it: verified.'"""
+    """'Since your last message, from the card: created shop_ontology_2 (ontology); checked it: matches the dry run.'"""
     return CARD_HEAD + "; ".join(lines) + "." if lines else ""
 
 
