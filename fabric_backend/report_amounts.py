@@ -87,7 +87,8 @@ def parse(expression: str) -> dict | None:
         guards, e = [(_t(a), _c(b)) for a, b in _ONE.findall(g.group(1))], g.groups()[-1].strip()
     if m := _SUM.match(e):
         return {"form": "sum", "table": _t(m.group(1)), "column": _c(m.group(2)), "guards": guards}
-    if m := _WEIGHTED.match(e):
+    from . import gold_totals
+    if gold_totals.on() and (m := _WEIGHTED.match(e)):
         return {"form": "product" if m.group("price") else "signed" if "SWITCH(" in m.group("w") else "sum", "table": _t(m.group(2)), "column": _c(m.group(3)),
                 "guards": guards, "leaves_out": [(_t(a), _c(b)) for a, b in _GONE_REF.findall(m.group("w"))]}
     if m := _SIGNED.match(e):

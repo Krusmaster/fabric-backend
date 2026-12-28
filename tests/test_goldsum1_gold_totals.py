@@ -306,3 +306,12 @@ def test_a_drafted_query_says_what_its_total_holds(monkeypatch):
     assert "credit memos and cancellations are added" in said(*billed)
     monkeypatch.delenv(GT.FLAG)
     assert "IsDelete" not in said(*won) and "credit memos" not in said(*billed)
+
+
+def test_a_measure_someone_wrote_reads_as_before_without_the_switch(monkeypatch):
+    from fabric_backend import report, report_amounts
+    amount = "SUMX('T', 'T'[Amount] * IF('T'[IsDeleted] = 1, 0, 1))"
+    count = {"table": "T", "measure": "Rows in T", "expression": "COUNTROWS(FILTER('T', NOT('T'[IsDeleted] = 1)))"}
+    assert report_amounts.parse(amount)["leaves_out"] == [("T", "IsDeleted")] and report.title_of({"tables": {}}, count) != "Rows in T"
+    monkeypatch.delenv(GT.FLAG)
+    assert report_amounts.parse(amount) is None and report.title_of({"tables": {}}, count) == "Rows in T"

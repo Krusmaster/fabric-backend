@@ -349,7 +349,10 @@ def title_of(model: dict, m: dict) -> str:
     """The plain title of a measure. "Rows in X" (COUNTROWS of X itself) -> X in plain words; a SUM of a quantity column
     (amounts.is_quantity) -> "Units"; any other measure keeps its own name: no meaning is invented."""
     expr = m.get("expression") or ""
-    c = re.match(r"^\s*COUNTROWS\s*\(\s*(?:FILTER\()?('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_]*)\s*(?:, NOT\(.*\)\)|\))\s*$", expr, re.I)
+    c = re.match(r"^\s*COUNTROWS\s*\(\s*('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_]*)\s*\)\s*$", expr, re.I)
+    if not c:                                                       # GOLDSUM1: the count without the rows marked deleted
+        from . import gold_totals
+        c = re.match(r"^COUNTROWS\(FILTER\(('(?:[^']|'')+'), NOT\(.*\)\)\)$", expr) if gold_totals.on() else None
     if c and _unquote(c.group(1)) == m["table"] and m["measure"].lower() in (f"rows in {m['table']}".lower(), f"rows in {m['table']} ({m['table']})".lower()):
         return plain_table(model, m["table"])
     if m.get("kind") == "quantity":

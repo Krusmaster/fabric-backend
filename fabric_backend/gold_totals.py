@@ -351,7 +351,7 @@ def count_sql(v: dict, s: dict, plan) -> dict:
                         + " AND ".join(f"{j['from_alias']}.{q(x)} = {j['alias']}.{q(y)}" for x, y in zip(j["source_cols"], j["target_cols"]))
                         for j in v["joins"] if j["alias"] in used)
         whens = " ".join(f"WHEN NOT ({placed(rule(f, q), at)}) THEN '{f['name']}'" for f in v["filters"])
-        out["left_out"] = (f"SELECT why, COUNT(*) AS n" + (", SUM(amount) AS amount" if a else "") + f" FROM (SELECT CASE {whens} END AS why"
+        out["left_out"] = ("SELECT why, COUNT(*) AS n" + (", SUM(amount) AS amount" if a else "") + f" FROM (SELECT CASE {whens} END AS why"
                            + (f", f.{q(a['column'])} AS amount" if a else "") + f" FROM {at}.{q(fact)} AS f{joins}) AS x WHERE why IS NOT NULL GROUP BY why")
     return {"counts": out} if out else {}
 
