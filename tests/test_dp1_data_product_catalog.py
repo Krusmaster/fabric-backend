@@ -192,7 +192,7 @@ def test_the_report_names_every_product_and_every_table_that_is_not_a_product(ma
 def test_the_report_says_what_it_rests_on_and_that_the_matcher_uses_no_ai():
     text = DOC.read_text(encoding="utf-8")
     text = re.sub(r"\s+", " ", text)
-    assert "Nothing here has been verified on a customer system" in text
+    assert "it is an example name from general knowledge" in text
     assert "public documentation and synthetic demos" in text
     assert "no AI or language model anywhere in the decision" in text
     assert "Order to cash: 5 of 6 products present; delivery missing, so late-delivery questions cannot be answered" in text
