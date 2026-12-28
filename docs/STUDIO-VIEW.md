@@ -427,7 +427,8 @@ Round APPDL1, 28 December 2026. While `KRUSGRAPH_APP_DOWNLOADS` is on, the dry r
   written to Fabric, and the file is not kept on the server. The log line holds which draft and its length, no name.
 - **Accessible.** Buttons at least 44 px high, used with Tab and Enter; the result is said in a status line and the
   focus stays on the button. With `KRUSGRAPH_APP_CLEAN` on, the chat scrolls so that the next choices stay in view under
-  the card. Checked with axe-core in Chromium at 375 and 1280 px, light and dark, with that switch off and on, with no
+  the card, and so does the page where `KRUSGRAPH_AUDIT`, `KRUSGRAPH_SWEEP` or `KRUSGRAPH_OUTSIDE_FABRIC` makes it scroll
+  (round LEFT1). A person who has scrolled up stays there. Tab goes from the card's last button to the first choice. Checked with axe-core in Chromium at 375 and 1280 px, light and dark, with that switch off and on, with no
   sideways scroll. A pass with a screen reader by a person has not been done.
 
 Not tried live: no file has been made from tables in Fabric through `/app`. The tests use the synthetic SAP demo and an

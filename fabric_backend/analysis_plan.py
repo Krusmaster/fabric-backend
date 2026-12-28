@@ -78,7 +78,8 @@ def _find_table(names: dict[str, str], candidates: list[str]) -> str | None:
 def _column(plan, table: str | None, candidates: list[str]) -> str | None:
     if not table:
         return None
-    have = {_norm(c.name): c.name for c in plan.schema[table].columns}
+    from .prefixed_names import plain                              # LEFT1: VBRK~FKDAT in VBRK is FKDAT
+    have = {_norm(plain(table, c.name)): c.name for c in plan.schema[table].columns}
     for c in candidates:
         if _norm(c) in have:
             return have[_norm(c)]
@@ -173,9 +174,9 @@ def base_sql(plan, ds: dict, dialect=TSQL, returns: list[str] | None = None) -> 
     doc_side = "h" if use_header else "i"
     doc_cols = (ds["join"]["target_cols"] if use_header and ds["join"] else
                 [c.name for c in plan.schema[ds["header"] if use_header else ds["item"]].columns
-                 if c.name.upper() in ("VBELN", "BILLINGDOCUMENT", "BILLING_DOCUMENT", "SALESDOCUMENT", "SALES_DOCUMENT")])
+                 if c.name.rpartition("~")[2].upper() in ("VBELN", "BILLINGDOCUMENT", "BILLING_DOCUMENT", "SALESDOCUMENT", "SALES_DOCUMENT")])
     client = ("MANDT", "RCLNT", "CLIENT")             # one client per question; a document is its number (VBELN)
-    doc_cols = [c for c in doc_cols if c.upper() not in client] or doc_cols
+    doc_cols = [c for c in doc_cols if c.rpartition("~")[2].upper() not in client] or doc_cols
     doc = f"{doc_side}.{q(doc_cols[-1])}" if doc_cols else "NULL"
     rtypes = ", ".join("'" + str(t).replace("'", "''") + "'" for t in (returns or []))
     ret = f"CASE WHEN {col('doc_type')} IN ({rtypes}) THEN 1 ELSE 0 END" if rtypes and f.get("doc_type") else "0"

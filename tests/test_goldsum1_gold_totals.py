@@ -307,9 +307,9 @@ def test_a_drafted_query_says_what_its_total_holds(monkeypatch):
         return " ".join(answers.draft(server._hosted_plan(s, None, None, ex), question, list(tables))["assumptions"])
     won, billed = ("crm", "total actual value per account", "opportunity", "account"), ("sap", "total NETWR in VBRK per company code", "VBRK")
     assert "opportunity.IsDelete" in said(*won) and "transactioncurrency.isocurrencycode" in said(*won)
-    assert "credit memos and cancellations are added" in said(*billed)
+    assert "SAP stores a credit posting without a sign, so VBRK.NETWR counts as minus" in said(*billed)       # LEFT1: the query does it, not only says it
     monkeypatch.delenv(GT.FLAG)
-    assert "IsDelete" not in said(*won) and "credit memos" not in said(*billed)
+    assert "IsDelete" not in said(*won) and "minus" not in said(*billed)
 
 
 def test_a_measure_someone_wrote_reads_as_before_without_the_switch(monkeypatch):

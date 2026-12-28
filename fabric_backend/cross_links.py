@@ -127,7 +127,7 @@ CLIENT = ("MANDT", "RCLNT", "CLIENT")                # SAP's client column: in e
 
 def _linked(p) -> set[tuple[str, str]]:
     return {(r.source, c.lower()) for r in list(p.relationships) + list(getattr(p, "extended", []) or [])
-            for c in r.source_cols if c.upper() not in CLIENT}
+            for c in r.source_cols if c.rpartition("~")[2].upper() not in CLIENT}
 
 
 def _counter(s, table: str, c: str, own: list[str], linked: set[tuple[str, str]]) -> bool:

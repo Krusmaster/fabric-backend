@@ -19,6 +19,8 @@ Tried on the synthetic SAP tables only (tests/test_tb3_tilde_names.py); not on a
 
     split(column)                -> (TABLE, FIELD) or None
     own_field(table, column)     -> FIELD when the column is the table's own TABLE~FIELD, else None
+    field(column)                -> FIELD of any TABLE~FIELD, else the column (is it the client column?)
+    safe_validation(answer, back) -> validate_plan's answer under safe_plan's names
     plain(table, column)         -> FIELD for the table's own TABLE~FIELD, else the column as it is (for matching)
     safe_names(table, columns)   -> {original: safe name} for every column of a table
     safe_name(table, column, columns) -> one column's safe name
@@ -70,6 +72,12 @@ def own_field(table: str, column: str) -> str | None:
 def plain(table: str, column: str) -> str:
     """The name planning matches a column by: FIELD for the table's own TABLE~FIELD, the column itself otherwise."""
     return own_field(table, column) or column
+
+
+def field(column: str) -> str:
+    """FIELD of any TABLE~FIELD, the name itself otherwise: for a test that needs no table, such as "is it SAP's client"."""
+    parts = split(column)
+    return parts[1] if parts else column
 
 
 def has_tilde(columns) -> bool:
@@ -191,6 +199,26 @@ def safe_plan(plan, refuse: bool = True):
                              for a in p.pack["amounts"]]
     p.checked_keys = {t: ({**v, "columns": m(t, v.get("columns") or [])} if isinstance(v, dict) else v) for t, v in p.checked_keys.items()}
     return p, back
+
+
+def safe_validation(validation, back: dict):
+    """validate_plan's answer with the columns safe_plan renamed under their new names, so that what was counted on
+    VBRK~WAERK is found for WAERK (LEFT1). `back` is safe_plan's second answer; without a renamed column the same object.
+    An exact name is replaced, alone or as table.column, never a part of a text or a statement."""
+    if not back or not validation:
+        return validation
+    names: dict = {}
+    for (t, safe), own in back.items():
+        names[f"{t}.{own}"] = f"{t}.{safe}"
+        names[own] = safe if names.get(own, safe) == safe else own      # two tables' foreign X~Y with two new names: left
+
+    def walk(x):
+        if isinstance(x, dict):
+            return {names.get(k, k) if isinstance(k, str) else k: walk(v) for k, v in x.items()}
+        if isinstance(x, (list, tuple)):
+            return type(x)(walk(v) for v in x)
+        return names.get(x, x) if isinstance(x, str) else x
+    return walk(validation)
 
 
 def report(schema) -> dict | None:

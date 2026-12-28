@@ -27,6 +27,7 @@ LEDGER = "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8fbeed5f2046489696a50a
 
 def candidates(plan) -> list[dict]:
     known = (getattr(plan, "pack", None) or {}).get("tables") or {}
+    from .prefixed_names import plain                              # LEFT1: BSEG~DMBTR in BSEG is DMBTR
     by: dict[tuple[str, str], str] = {}
     for t, p in known.items():
         if t in plan.schema:
@@ -34,7 +35,7 @@ def candidates(plan) -> list[dict]:
     out = []
 
     def cols(table: str, *names: str) -> dict | None:
-        have = {c.upper(): c for c in plan.schema[table].column_names}
+        have = {plain(table, c).upper(): c for c in plan.schema[table].column_names}
         return {n: have[n] for n in names} if all(n in have for n in names) else None
 
     def link(a: str, b: str):

@@ -51,6 +51,14 @@ With `KRUSGRAPH_TRUE_TOTALS` on (round GOLDSUM1, off by default) three more thin
   add up to nothing. No extra filter on `FKSTO` or `SFAKN` is needed, and one would count the cancellation twice.
 - **SAP orders** (round DRAFTSUM1). `NETWR` in `VBAK` and `VBAP` gets a minus for a credit memo request (K) and a return (H).
 - **Rows marked deleted** are left out of every sum and row count.
+- **The drafted query** (round LEFT1). `answer_query_draft` and the queries of `requirements_draft` count the same rows with
+  the same signs, and the assumptions say what was left out and what counts as minus. An average is taken over the values
+  as stored. GraphQL has no such expression, so there the answer points to the T-SQL. The preview of answers counts the
+  rows of the model's own measures. One difference is left: the model and the preview keep the rows of an SAP test client
+  and a line whose document is missing, and the drafted query and the gold views leave them out. Filter `MANDT` in the model.
+
+A source whose columns are named `TABLE~FIELD` (`VBRK~WAERK` beside `VBRK~NETWR`) is read as the fields themselves since
+round LEFT1, with or without the switch.
 
 ## What changed in the drafts
 

@@ -68,6 +68,7 @@ from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on deman
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
 from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
+from . import draft_subset as _draft_subset                       # LEFT1: a model draft over one answer's limit
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
 from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
@@ -3278,25 +3279,19 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     keep = _compact.match_tables(p.schema, tables)
     tables = sorted(keep, key=str.lower) if keep is not None else None
     lay = _layers(info, silver_schema, "", "", ctx, need=_combines(p, tables), which=("silver",))   # WB2 (#54): the silver it reads
-    out = _semantic_model.draft(p, {**info, "silver_schema": lay["silver"]}, name, tables, validation=checked)
-    _model_layers(out, lay)
-    out["note"] = ("Unit-tested against Microsoft's published TMDL samples. " + _tool_status.answer_note("semantic_model_draft")
-                   + " create_semantic_model creates the item from it (" + _tool_status.short("create_semantic_model") + "). Open the "
-                   "folder in Power BI Desktop (TMDL view) or create the item with the Fabric REST API; README.generated.md "
-                   "lists what to check first.")
-    text = json.dumps(out, indent=2)
-    if len(text) > MAX_RESULT_CHARS:
-        parts = out["parts"]
-        out["omitted"] = sorted(k for k in parts if k.startswith("definition/tables/"))
-        out["parts"] = {k: v for k, v in parts.items() if not k.startswith("definition/tables/")}
-        out["note"] += " The table files were left out of this answer because of its size; pass `tables` to get a few at a time."
-        text = json.dumps(out, indent=2)
-        while len(text) > MAX_RESULT_CHARS and len(out["parts"]) > 1:            # then the largest remaining part, until it fits
-            biggest = max(out["parts"], key=lambda k: len(out["parts"][k]))
-            out["omitted"].append(biggest)
-            del out["parts"][biggest]
-            text = json.dumps(out, indent=2)
-    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass tables=[\"pattern*\"] to get a few tables at a time.")
+    def drafted(chosen: list[str] | None) -> dict:
+        out = _semantic_model.draft(p, {**info, "silver_schema": lay["silver"]}, name, chosen, validation=checked)
+        _model_layers(out, lay)
+        out["note"] = ("Unit-tested against Microsoft's published TMDL samples. " + _tool_status.answer_note("semantic_model_draft")
+                       + " create_semantic_model creates the item from it (" + _tool_status.short("create_semantic_model") + "). Open the "
+                       "folder in Power BI Desktop (TMDL view) or create the item with the Fabric REST API; README.generated.md "
+                       "lists what to check first.")
+        return out
+    asked = {"workspace": workspace, "source": source, "name": name, "schema": schema, "keys": keys, "confirmed": confirmed,
+             "validate": validate, "silver_schema": silver_schema}
+    # LEFT1: over the limit, the answer says it and names tables whose draft was made here and fits
+    return _draft_subset.fit(drafted(tables), MAX_RESULT_CHARS, drafted, p,
+                             set(tables or [t.name for t in p.schema]), {k: v for k, v in asked.items() if v}, _bounded)
 
 
 @mcp.tool(title="Draft a Fabric semantic view (experimental)", annotations=RO)

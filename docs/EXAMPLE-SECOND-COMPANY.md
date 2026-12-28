@@ -153,6 +153,7 @@ draft's SQL in SQLite:
 | Snowflake semantic view and shared customer, ordered in SAP | 77,777 too much: an order in a test client | The known answer |
 | Shared customer, ordered in the portal | 3,600 too much: a deleted order | The known answer |
 | Customer 360, invoiced | 1,000 too much | The known answer |
+| Drafted query (`answer_query_draft`), invoiced in EUR | 17,038: the credit memo is added | 16,038 |
 
 A shared customer that is marked deleted is left out, and its orders are kept without a `customer_key`. An SAP order that is a
 credit memo request (`VBTYP` K) or a return (H) gets a minus in `NETWR_signed`, from the same SAP page.
@@ -190,8 +191,8 @@ These were drafted and read, not opened in Fabric or Power BI.
   gold SQL and the check for SAP and Dynamics 365 are run on a local Spark by the tests.
 - The links between the portal's orders and SAP's orders are not found. `Bestellungen.SapAuftrag` holds the number, but
   the rows are too few and the portal has no document table that Krusgraph knows.
-- Some totals are still not adjusted: a bill between two company codes counts as a sale, and the drafted query adds deleted
-  rows and credit memos and says so in its answer.
+- Some totals are still not adjusted: a bill between two company codes counts as a sale, and without
+  `KRUSGRAPH_TRUE_TOTALS` the drafted query adds deleted rows and credit memos.
 - Nothing is corrected in the source. Every finding is for a person.
 
 ## Run it yourself

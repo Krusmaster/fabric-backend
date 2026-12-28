@@ -72,7 +72,7 @@ def test_the_notebook_hands_alert_title_and_body_to_the_pipeline_and_holds_no_ad
     assert "alert = bool(changes['changed'] or notify == 'always')" in text and "if webhook_url and alert:" in text
     import re
     assert "'alert': alert, 'body':" in text and "alert_email" in text
-    assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text.replace("fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@", ""))
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text)
     ns = {}
     exec("lines = ['a', 'b']\nbody = '\\n'.join('- ' + line for line in lines[:30])", ns)   # the body expression the notebook uses
     assert ns["body"] == monitor.email_body(["a", "b"]) == "- a\n- b"

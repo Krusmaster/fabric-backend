@@ -25,6 +25,7 @@ from itertools import combinations
 
 from .dialects import TSQL, Dialect
 from .dialects import of as dialect_of
+from .prefixed_names import field as _tilde_field
 
 MAX_HOPS = 3            # links on one path
 MAX_TABLES = 4          # tables in one pair, the two ends included
@@ -178,7 +179,7 @@ def _end(pair_path, prefix: str, schema: str, dialect: Dialect) -> tuple[list[st
     ends = {str(b).lower(): f"{cur}.{q(a)}" for a, b in zip(last.source_cols, last.target_cols)}
     has = " AND ".join(f"{cur}.{q(a)} IS NOT NULL" for a in last.source_cols)
     if last.rule in BLANK_RULES:                                   # SAP's blank reference is no reference
-        has += "".join(f" AND LTRIM(RTRIM({cur}.{q(a)})) <> ''" for a in last.source_cols if a.upper() not in _NO_SUFFIX)
+        has += "".join(f" AND LTRIM(RTRIM({cur}.{q(a)})) <> ''" for a in last.source_cols if _tilde_field(a).upper() not in _NO_SUFFIX)
     if last.rule == "SAP pack":
         has += initial_sql(initial_columns(last.source, last.source_cols, last.target), cur, q)
     return joins, ends, f"({has})"

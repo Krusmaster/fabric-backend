@@ -161,16 +161,18 @@ def kind_of(column: str, sql_type: str) -> str | None:
 def columns(plan) -> list[dict]:
     """The candidate columns of the plan, in plan order: {table, column, kind, form}."""
     from .dataverse_meta import SYSTEM_COLUMNS
+    from .prefixed_names import plain                              # LEFT1: VBRK~WAERK in VBRK is a currency column
     system = {c.lower() for c in SYSTEM_COLUMNS}
     out = []
     for t in plan.schema:
         for c in t.columns:
             if c.name.lower() in system:
                 continue
-            k = kind_of(c.name, c.data_type)
+            name = plain(t.name, c.name)
+            k = kind_of(name, c.data_type)
             if k:
                 out.append({"table": t.name, "column": c.name, "kind": k,
-                            "form": date_form(c.name, c.data_type) if k == "date" else "code"})
+                            "form": date_form(name, c.data_type) if k == "date" else "code"})
     return out
 
 
@@ -345,6 +347,7 @@ def currencies(result: dict | None) -> dict[str, dict]:
 def gold_warnings(spec: dict, plan) -> list[dict]:
     """For each gold view: the amounts it carries and the currency column a sum over the view must be split by (names
     only; a gold view holds no measure, so nothing is refused there, it is said)."""
+    from .prefixed_names import plain
     from .semantic_model import summarize_by
     refs = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
     out = []
@@ -355,9 +358,10 @@ def gold_warnings(spec: dict, plan) -> list[dict]:
             t, name = c["table"], c["column"]
             col = next((x for x in plan.schema[t].columns if x.name == name), None)
             key = plan.keys.get(t, ([], ""))[0]
-            words = _amounts._words(name)
-            if col is None or summarize_by(name, col.data_type, (t, name.lower()) in refs or name in key) != "sum" \
-                    or _amounts.is_unit_price(name, col.data_type) or _amounts.is_quantity_like(name, col.data_type) \
+            field = plain(t, name)
+            words = _amounts._words(field)
+            if col is None or summarize_by(field, col.data_type, (t, name.lower()) in refs or name in key) != "sum" \
+                    or _amounts.is_unit_price(field, col.data_type) or _amounts.is_quantity_like(field, col.data_type) \
                     or (words and words[-1] in ("rate", "ratio", "percent", "percentage", "pct", "procent")):
                 continue
             lab = _amounts.label_columns(plan, t, name, "currency")

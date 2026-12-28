@@ -19,7 +19,8 @@ Strict mode (the default, and the only mode here):
 
 How a measure is read: its DAX must be one of the forms semantic_model.draft writes (FORMS). Any other measure, a
 measure on a table that is not in the plan, or a column that is not found is "not previewed", with the reason; nothing
-is guessed.
+is guessed. With KRUSGRAPH_TRUE_TOTALS the draft writes weights into the same forms (a deleted row counts 0, SAP's credit
+postings are minus); the query then leaves the same rows out and gives the amount the same sign.
 
 The fan-out check (a local equivalent of a query check, from the plan's cardinalities): every join in a preview query
 goes from the many side to the one side of a plan relationship, onto the whole key of the target table, so it adds no
@@ -36,6 +37,7 @@ from __future__ import annotations
 import re
 
 from .dialects import TSQL, Dialect
+from .prefixed_names import plain
 
 TOP_N = 5
 MIN_ROWS = 3
@@ -66,6 +68,14 @@ FORMS = {
     "once_per": re.compile(rf"^SUMX\(VALUES\({_T}{_C}\), CALCULATE\(MAX\({_T}{_C}\)\)\)$"),
     "count_where": re.compile(rf"^CALCULATE\(COUNTROWS\({_T}\)((?:, {_T}{_C} = \d+)+)\)$"),
 }
+# LEFT1: the weights KRUSGRAPH_TRUE_TOTALS writes into those forms (gold_totals.measures): a deleted row 0, SAP's sign
+_REF = rf"(?:RELATED\({_T}{_C}\)|{_T}{_C})"
+_SET = rf"(?:UPPER\(TRIM\({_REF}\)\) IN \{{[^{{}}]*\}}|{_REF} = (?:TRUE\(\)|1))"
+_GONE = re.compile(rf" \* IF\({_SET}, 0, 1\)")
+_SIGN = re.compile(rf" \* SWITCH\({_REF}((?:, \"[^\"]*\", (?:-1|0))+), 1\)")
+_LIVE_ROWS = re.compile(rf"COUNTROWS\(FILTER\({_T}, (NOT\({_SET}\)(?: && NOT\({_SET}\))*)\)\)")
+_ONE_REF = re.compile(_REF)
+_CODE = re.compile(r', "([^"]*)", (-1|0)')
 _WHERE = re.compile(rf", {_T}{_C} = (\d+)")
 
 
@@ -81,6 +91,7 @@ def parse(expression: str) -> dict | None:
     """The measure's form and the tables and columns it names, or None for a form the preview does not read."""
     e = " ".join(str(expression or "").split())
     unit = None
+    e, weights = _weights(e)
     m = FORMS["unit"].match(e)
     if m:
         unit, e = (_t(m.group(1)), _c(m.group(2))), m.group(3)
@@ -112,7 +123,32 @@ def parse(expression: str) -> dict | None:
         return None
     if unit:
         out["unit"] = unit
-    return out
+    return {**out, **weights}
+
+
+def _refs(text: str) -> list[tuple[str, str]]:
+    return [(_t(a or b), _c(x or y)) for a, x, b, y in _ONE_REF.findall(text)]
+
+
+def _weights(e: str) -> tuple[str, dict]:
+    """(the expression as it reads without the weights, {live: the deletion marks whose rows are out, sign: (table,
+    column, {code: -1 | 0})}). ({} without weights: the expression as it is.)"""
+    live: list[tuple[str, str]] = []
+    if (m := _LIVE_ROWS.search(e)):
+        live += _refs(m.group(2))
+        e = f"{e[:m.start()]}COUNTROWS('{m.group(1)}'){e[m.end():]}"
+    out: dict = {}
+    if (m := _SIGN.search(e)):
+        out["sign"] = (*_refs(m.group(0))[0], {k: int(v) for k, v in _CODE.findall(m.group(5))})
+        e = e[:m.start()] + e[m.end():]
+    while (m := _GONE.search(e)):
+        live += _refs(m.group(0))
+        e = e[:m.start()] + e[m.end():]
+    if live:
+        out["live"] = list(dict.fromkeys(live))
+    if out:                                                      # SUMX('T', 'T'[c]) is SUM('T'[c]) again
+        e = re.sub(rf"SUMX\({_T}, ({_T}{_C})\)", lambda m: f"SUM({m.group(2)})" if m.group(1) == m.group(3) else m.group(0), e)
+    return e, out
 
 
 # ------------------------------------------------------------------ the plan ------------------------------------------
@@ -122,7 +158,9 @@ def _col(plan, table: str, column: str) -> str | None:
     t = plan.schema.tables.get(table)
     if t is None:
         return None
-    return next((c for c in t.column_names if c.lower() == column.lower()), None)
+    # LEFT1: a model writes NETWR for VBRK~NETWR (prefixed_names.safe_plan)
+    return next((c for c in t.column_names if c.lower() == column.lower()), None) \
+        or next((c for c in t.column_names if plain(table, c).lower() == column.lower()), None)
 
 
 def _type(plan, table: str, column: str) -> str:
@@ -140,8 +178,9 @@ def _many_to_one(plan, source: str, target: str, column: str | None = None):
     for r in plan.relationships:
         if r.source != source or r.target != target or r.source == r.target:
             continue
-        if column is None or [column.lower()] == [c.lower() for c in r.source_cols] \
-                or column.lower() == ("_".join(r.source_cols) + "_key").lower():
+        names = [plain(source, c).lower() for c in r.source_cols]
+        if column is None or [column.lower()] in (names, [c.lower() for c in r.source_cols]) \
+                or column.lower() == "_".join(names) + "_key":
             return r
     return None
 
@@ -317,6 +356,33 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
     query = _Query(plan, d, base_sql, table)
     where, trap = [], None
     form = f["form"]
+    # LEFT1: the measure's weights, as a WHERE (a deleted row) and a factor (SAP's sign)
+    weight, said = "", []
+    if f.get("live") or f.get("sign"):
+        from . import draft_totals, gold_totals
+
+        def at(t: str, c: str) -> str | None:
+            cc = col(t, c)
+            if cc is None or t == table:
+                return cc and f"b.{q(cc)}"
+            r = _many_to_one(plan, table, t)
+            return r and f"{query.join(r, 'b')}.{q(cc)}"
+        for t, c in f.get("live") or []:
+            x = at(t, c)
+            if x is None:
+                return {"not_previewed": f"{t}.{c}, which marks a deleted row, is not reached from {table} by a plan relationship"}
+            where.append(f"({x} IS NULL OR NOT ({draft_totals._is_set(x, gold_totals._type(plan, t, col(t, c)), d is TSQL)}))")
+            said.append(f"rows with {t}.{col(t, c)} set are left out, as in the measure")
+        if f.get("sign"):
+            t, c, by_code = f["sign"]
+            x = at(t, c)
+            if x is None:
+                return {"not_previewed": f"{t}.{c}, which signs the amount, is not reached from {table} by a plan relationship"}
+            codes = [tuple(k for k, v in by_code.items() if v == n) for n in (-1, 0)]
+            weight = f" * {gold_totals.sign_sql(x, *codes)}"
+            said.append(f"the amount counts by {t}.{col(t, c)}, as in the measure: {', '.join(codes[0])} minus"
+                        + (f", {', '.join(codes[1])} nothing" if codes[1] else ""))
+    live = list(where)
     if form == "count":
         value = f"{d.count}(*)"
     elif form == "count_where":
@@ -335,7 +401,7 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
         if (p := flagged(table, c)):
             return {"not_previewed": f"strict mode: {table}.{c} is flagged as personal data ({p.get('rule')}: {p.get('why')}); it is not summed"}
         if form == "sum":
-            value = f"SUM(b.{q(c)})"
+            value = f"SUM(b.{q(c)}{weight})"
         elif form == "once_per":
             per = col(table, f["per"])
             if per is None:
@@ -348,7 +414,7 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
                 return {"not_previewed": f"no relationship {f['line']} -> {table} in the plan matches the measure's TREATAS"}
             on = " AND ".join(f"l.{q(sc)} = b.{q(tc)}" for sc, tc in zip(r.source_cols, r.target_cols))
             where.append(f"EXISTS (SELECT 1 FROM {d.table(plan.schema.schema, r.source)} AS l WHERE {on})")
-            value = f"SUM(b.{q(c)})"
+            value = f"SUM(b.{q(c)}{weight})"
             path_rule = {"line": r}
         else:                                                     # quantity × price over a many-to-one step
             price = col(f["dimension"], f["price"])
@@ -356,7 +422,7 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
             if price is None or r is None:
                 return {"not_previewed": f"{f['dimension']}.{f['price']} is not reached from {table} by a plan relationship"}
             a = query.join(r, "b")
-            value = f"SUM(b.{q(c)} * {a}.{q(price)})"
+            value = f"SUM(b.{q(c)} * {a}.{q(price)}{weight})"
     else:                                                          # pragma: no cover - parse() returns only the forms above
         return {"not_previewed": "unknown form"}
 
@@ -364,15 +430,15 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
     header = None
     if form in ("sum", "header_sum") and table not in derived:
         from .amounts import header_amounts
-        header = next((h for h in header_amounts(plan) if h["header"] == table and f["column"].lower() in
-                       {x.lower() for x in h["amount_columns"]} and (form == "sum" or h["line"] == f["line"])), None)
+        header = next((h for h in header_amounts(plan) if h["header"] == table and col(table, f["column"]) in
+                       h["amount_columns"] and (form == "sum" or h["line"] == f["line"])), None)
     if header:
         c = col(table, f["column"])
         on = " AND ".join(f"l.{q(sc)} = b.{q(tc)}" for sc, tc in zip(header["line_columns"], header["header_columns"]))
         trap = {"line": header["line"], "rule": header["rule"],
-                "sql": (f"SELECT {d.count}(*) AS joined_rows, SUM(b.{q(c)}) AS joined_sum\nFROM {base_sql} AS b\n"
-                        f"JOIN {d.table(plan.schema.schema, header['line'])} AS l ON {on}"),
-                "header_sql": f"SELECT {d.count}(*) AS header_rows\nFROM {base_sql} AS b"
+                "sql": (f"SELECT {d.count}(*) AS joined_rows, SUM(b.{q(c)}{weight}) AS joined_sum\n{query.from_sql(len(query.steps))}\n"
+                        f"JOIN {d.table(plan.schema.schema, header['line'])} AS l ON {on}" + (f"\nWHERE {' AND '.join(live)}" if live else "")),
+                "header_sql": f"SELECT {d.count}(*) AS header_rows\n{query.from_sql(len(query.steps))}"
                               + (f"\nWHERE {' AND '.join(where)}" if where else "")}
 
     needed = len(query.steps)                                     # the joins the value needs; the rest only group
@@ -422,6 +488,8 @@ def build(plan, measure: dict, d: Dialect = TSQL, derived: dict[str, dict] | Non
         path = [{"view": table, "tables": list(path_rule.get("tables", [])), "rule": path_rule["rule"],
                  "used_as": f"the gold view {table} is not built yet: its definition is counted over the source tables"}] + path
     out = {"form": form, "sql": sql, "path": path, "fan_out": fo, "excluded": excluded}
+    if said:
+        out["counts"] = said
     if by:
         out["grouped_by"] = by
     if trap:
@@ -438,6 +506,8 @@ def _answer(plan, m: dict, built: dict, execute, no_labels: bool) -> tuple[dict,
     from . import budget as _budget
     n = 0
     out = {"measure": m.get("name"), "table": m.get("table"), "expression": m.get("expression"), "form": built["form"]}
+    if built.get("counts"):
+        out["counts"] = built["counts"]
     if built.get("grouped_by"):
         out["grouped_by"] = built["grouped_by"]
     if built["fan_out"]["verdict"] == "fans out":

@@ -111,7 +111,7 @@ def test_notebook_has_no_secret_reads_the_webhook_from_its_parameter_and_is_vali
     cells = monitor.notebook_cells(SRC, "abc1234")
     kinds = [k for k, _ in cells]
     assert kinds[:3] == ["markdown", "code", "parameters"]
-    assert cells[1][1] == '%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@abc1234" --quiet'
+    assert cells[1][1] == '%pip install "fabric-backend @ https://github.com/Krusmaster/fabric-backend/archive/abc1234.zip" --quiet'
     params = cells[2][1]
     assert 'webhook_url = ""' in params and 'notify = "changes"' in params
     for kind, code in cells[3:]:
@@ -316,11 +316,27 @@ def test_a_webhook_failure_never_shows_the_address_and_a_listing_failure_is_repo
 
 def test_library_ref_is_a_plain_ref_and_the_pipeline_does_not_retry():
     from fabric_backend.infer import PlanInputError
-    for bad in ('main" && curl x', "main\nprint(1)", "", "-rf"):
+    for bad in ('main" && curl x', "main\nprint(1)", "", "-rf", "v1/../../../../other/repo/archive/main"):
         with pytest.raises(PlanInputError):
             monitor.notebook_cells(SRC, bad)
-    assert monitor.notebook_cells(SRC, "v0.6.0")[1][1].endswith('@v0.6.0" --quiet')
+    assert monitor.notebook_cells(SRC, "v0.6.0")[1][1].endswith('/archive/v0.6.0.zip" --quiet')
     assert monitor.pipeline_content("nb", WS, "x")["properties"]["activities"][0]["policy"]["retry"] == 0
+
+
+def test_the_notebook_needs_no_package_but_this_one_and_what_the_runtime_has():
+    """LEFT1: the install line names GitHub's archive (without the films of a clone) and pulls no other package in."""
+    import re, subprocess, sys, tomllib
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    assert tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"] == []
+    assert "/social export-ignore" in (root / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    code = "\n".join(text for kind, text in monitor.notebook_cells(SRC) if kind != "markdown")
+    asked = {line.strip() for line in code.splitlines() if re.match(r"\s*(from|import) ", line)}
+    assert asked and all(re.match(r"from fabric_backend[. ]|import json$|from datetime ", x) for x in asked), asked
+    out = subprocess.run([sys.executable, "-c", "import sys\n" + "\n".join(sorted(asked)) + "\nprint(*{m.split('.')[0] for m in sys.modules} - "
+                          "set(sys.stdlib_module_names) - {'__main__', 'fabric_backend'})"], capture_output=True, text=True, cwd=root)
+    third = {m for m in out.stdout.split() if not m.startswith(("_", "sitecustomize", "usercustomize", "distutils"))}
+    assert out.returncode == 0 and third == set(), (third, out.stderr)       # requests is imported where a call is sent; Fabric's runtime has it
 
 
 def test_the_notebook_installs_the_servers_own_version_unless_main_is_asked_for(lakehouse, monkeypatch):
@@ -330,17 +346,17 @@ def test_the_notebook_installs_the_servers_own_version_unless_main_is_asked_for(
     from fabric_backend import __version__
     tag = f"v{__version__}"
     out = json.loads(server.drift_monitor_draft("Sales", "shop_lh", schema="shop"))
-    assert f'fabric-backend@{tag}" --quiet' in out["notebook"]["content"] and "@main" not in out["notebook"]["content"]
+    assert f'fabric-backend/archive/{tag}.zip" --quiet' in out["notebook"]["content"] and "/archive/main.zip" not in out["notebook"]["content"]
     assert tag in out["note"] and "library_ref" in out["note"] and "main" in out["note"]
     main = json.loads(server.drift_monitor_draft("Sales", "shop_lh", schema="shop", library_ref="main"))
-    assert 'fabric-backend@main" --quiet' in main["notebook"]["content"] and "moves with every push" in main["note"]
-    assert monitor.notebook_cells(SRC)[1][1].endswith(f'@{tag}" --quiet')
+    assert 'fabric-backend/archive/main.zip" --quiet' in main["notebook"]["content"] and "moves with every push" in main["note"]
+    assert monitor.notebook_cells(SRC)[1][1].endswith(f'/archive/{tag}.zip" --quiet')
     dry = json.loads(server.create_drift_monitor("Sales", "shop_lh", name="drift_shop", schema="shop"))
-    assert f'fabric-backend@{tag}" --quiet' in dry["notebook"]["content"]
+    assert f'fabric-backend/archive/{tag}.zip" --quiet' in dry["notebook"]["content"]
     monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("an export posts nothing"))
     files = json.loads(server.export_item_definitions("Sales", "shop_lh", schema="shop", items=["create_drift_monitor"]))["files"]
     notebook = next(v for k, v in files.items() if k.endswith("notebook-content.py"))
-    assert f'fabric-backend@{tag}" --quiet' in notebook and "@main" not in notebook
+    assert f'fabric-backend/archive/{tag}.zip" --quiet' in notebook and "/archive/main.zip" not in notebook
 
 
 def test_the_drift_monitors_items_carry_the_plan_marker_and_leftovers_find_them(lakehouse, monkeypatch):
