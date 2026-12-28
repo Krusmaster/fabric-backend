@@ -264,14 +264,16 @@ read or counted) and shows the suggested data products first; off, the route `/w
 editor is as before. What it reads and stores: `docs/WORKLOAD-DEV.md` section 22. The server logs one line per pass
 (event `prescan_pass`: counts and seconds, no names).
 
-**The read-back's states in plain words (WORD2, off by default).** With `KRUSGRAPH_PLAIN_STATES=1` the text a person
-reads from `verify_build` says "matches the dry run" for an item and "agrees with the rows" for a figure, where it says
-"verified" today: the summary, each item's line, the cards' labels and head ("All match the dry run", "Matches the dry
-run"), the line a card leaves for the chat, and three more sentences that used the word (`apply_change`, the
-cross-schema rule X3, the SAP pack's proposal table). No field changes: `state` is still `verified`, `counts.verified`
-still counts it, and `check = 'proven'` in the health table is untouched. Off, every answer and card is byte for byte
-as before. Read at every call for the answers and at start for the cards' labels, so restart after changing it
-(`fabric_backend/plain_states.py`). The Fabric workload's read-back view has its own fixed label and does not follow it.
+**The read-back's states in plain words (WORD2; on by default since APPDL1, 28 December 2026).** The text a person
+reads from `verify_build` says "matches the dry run" for an item and "agrees with the rows" for a figure: the summary,
+each item's line, the cards' labels and head ("All match the dry run", "Matches the dry run"), the line a card leaves
+for the chat, and three more sentences that used the state's name (`apply_change`, the cross-schema rule X3, the SAP
+pack's proposal table). The words say what was compared, and with what; they do not say that the data or the plan is
+right. No field changes: `state` is still `verified`, `counts.verified` still counts it, and `check = 'proven'` in the
+health table is untouched. With `KRUSGRAPH_PLAIN_STATES=0` (or `false`, `no`, `off`) the text says "verified" again, and
+every answer and card is byte for byte as before WORD2. Read at every call for the answers and at start for the cards'
+labels, so restart after changing it (`fabric_backend/plain_states.py`). The label beside each line in the Fabric
+workload's read-back view follows the line it stands beside: "Matches" or "Verified".
 
 **Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
 customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
@@ -1133,7 +1135,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_BIND1` | `0` | BIND1: says, from the definitions alone, whether a semantic model reads the tables of the workspace it sits in and a report is bound to a model there (`fabric_backend/model_binding.py`) |
 | `KRUSGRAPH_SEE2` | `0` | SEE2: four more known reasons a table is missing from a SQL analytics endpoint, named instead of "sync, then read again" (`fabric_backend/endpoint_cases.py`) |
 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | `0` | ONTO2: what `verify_build` may say about an ontology's graph (section 3) |
-| `KRUSGRAPH_PLAIN_STATES` | `0` | WORD2: plain words for the three states of a read-back; shown words only (section 3) |
+| `KRUSGRAPH_PLAIN_STATES` | `1` | WORD2, on by default since APPDL1: plain words for the states of a read-back ("matches the dry run"); shown words only. `0` says the state's name, "verified" (section 3) |
 | `KRUSGRAPH_DPO1` | `0` | DPO1: the editor offers "About this data product", and the data agent's instructions carry that section (`fabric_backend/product_about.py`) |
 | `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT` | `0` | WS2: the App (Rayfin) package's connector names `delegated` authentication when the caller chose none ([RAYFIN-APP.md](RAYFIN-APP.md)) |
 | `KRUSGRAPH_RAYFIN_STUDIO_PAGES` | `0` | RAYF2: the App (Rayfin) package also shows the data product itself, read-only: sources, relationship map and the rest of its pages ([RAYFIN-APP.md](RAYFIN-APP.md)) |
@@ -1172,6 +1174,7 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_STUDIO_VIEW` | `0` | VL4: the studio view in `/app`, read-only ([STUDIO-VIEW.md](STUDIO-VIEW.md)) |
 | `KRUSGRAPH_STUDIO_SPLIT` | `0` | VL6: with `KRUSGRAPH_STUDIO_VIEW` on, chat on the left and the map on the right from 1100 px wide |
 | `KRUSGRAPH_AGENT_PANE` | `0` | VL6: the agent pane in `/app`, which asks a Fabric data agent of the chosen workspace with the person's own sign-in; it never creates anything |
+| `KRUSGRAPH_APP_CLEAN` | `0` | CLEAN1: a calmer `/app` page: a slim bar in place of the site's menu and footer, the conversation from the bar to the bottom of the window, and a button that hides the map ([STUDIO-VIEW.md](STUDIO-VIEW.md)); no other page changes |
 | `KRUSGRAPH_APP_HANDOFF` | `0` | APLLM2: the "Continue in your assistant" card after the check and the dry run, a prompt of names only |
 | `KRUSGRAPH_AUDIT` | `0` | AUD1: the data audit in `/app` ([DATA-AUDIT.md](DATA-AUDIT.md)) |
 | `KRUSGRAPH_BUILD_ALL` | `0` | BLD1: the build screen in `/app`, "Build from this audit" ([BUILD-ALL.md](BUILD-ALL.md)) |

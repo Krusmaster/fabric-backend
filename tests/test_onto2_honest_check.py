@@ -54,7 +54,7 @@ def _shown(v=vb) -> dict:
 @pytest.fixture(autouse=True)
 def _off_unless_asked(monkeypatch):
     monkeypatch.delenv(SWITCH, raising=False)
-    monkeypatch.delenv(PLAIN, raising=False)
+    monkeypatch.setenv(PLAIN, "0")               # APPDL1: on by default; the record holds the state's name as its word
 
 
 @pytest.fixture
@@ -190,7 +190,7 @@ def test_on_the_tool_says_it_end_to_end(fabric, honest):  # noqa: F811
 def test_with_word2s_plain_states_on_too_the_counts_still_add_up(monkeypatch, honest):
     """WORD2 (KRUSGRAPH_PLAIN_STATES) changes the shown word for "verified" only; this round changes which state the
     graph check gives. Together: the states and counts are this round's, in either wording of the summary."""
-    monkeypatch.setenv(PLAIN, "1")
+    monkeypatch.delenv(PLAIN)                    # the default
     out = _shown()["answer"]
     _adds_up(out)
     assert out["counts"] == {"verified": 1, "differs": 1, "not_checked": 3, "items": 5}
@@ -199,7 +199,7 @@ def test_with_word2s_plain_states_on_too_the_counts_still_add_up(monkeypatch, ho
     for ln in out["lines"][1:4]:
         assert ln["said"].split(": ", 1)[1].startswith("not checked. ") and "matches the dry run" not in ln["said"]
     monkeypatch.delenv(SWITCH)
-    monkeypatch.delenv(PLAIN)
+    monkeypatch.setenv(PLAIN, "0")
     assert _shown() == OFF
 
 

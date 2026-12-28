@@ -106,8 +106,9 @@ def test_a_switch_gated_item_says_off_by_default(page):
     md = next(x for x in pages.docs_pages() if x["path"] == PATH)["md"]
     lines = re.split(r"\n(?=- )", md)
     for switch in SWITCHES:
-        line = next(x for x in lines if switch in x)
-        assert "off by default; an operator turns it on" in " ".join(line.split()), switch
+        line = [x for x in lines if switch in x][-1]                       # the oldest mention: the week it came
+        said = "off by default that week, on by default since" if switch == "KRUSGRAPH_PLAIN_STATES" else "off by default; an operator turns it on"   # APPDL1
+        assert said in " ".join(line.split()), switch
     # the refresh token line is about /mcp/connect, which the docs name only with client registration on (test_site.py)
     raw = (pages.HERE / "page_templates" / "DOCS.md").read_text(encoding="utf-8")
     raw = raw[raw.index("### What's new, week by week"):raw.index("## Support")]

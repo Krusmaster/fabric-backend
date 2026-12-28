@@ -164,32 +164,16 @@
    ]
   },
   {
-   "about": "verify_build and the cards say what was read back in the default's words.",
+   "about": "verify_build says of an ontology's graph what it says by default.",
    "switches": [
-    "KRUSGRAPH_ONTOLOGY_HONEST_CHECK",
-    "KRUSGRAPH_PLAIN_STATES"
+    "KRUSGRAPH_ONTOLOGY_HONEST_CHECK"
    ],
    "tests": [
-    "test_appol2_words.py::test_verify_summary_says_item_or_items",
-    "test_mlf_shortcut_readback.py::test_present_with_the_same_target_is_verified_ids_and_path_without_regard_to_case",
-    "test_mlf_shortcut_readback.py::test_the_shortcuts_come_first_beside_what_was_built",
-    "test_mlf_shortcut_readback.py::test_with_only_shortcuts_built_the_route_verifies_them",
-    "test_n229_verify_build.py::test_a_figure_that_differs_is_said_with_both_numbers",
     "test_n229_verify_build.py::test_identical_definitions_are_verified_item_by_item",
     "test_n229_verify_build.py::test_pipeline_never_run_ontology_without_a_graph_and_an_app_each_say_their_one_action",
-    "test_n229_verify_build.py::test_with_the_cards_on_the_answer_carries_rows_in_the_cards_words",
     "test_on2_shared_gold.py::test_verify_build_reads_the_shared_ontology_back_and_compares_it_with_the_dry_run",
-    "test_sap_verification.py::test_the_command_prints_the_report",
-    "test_sc1_start_step5.py::test_the_verify_card_shows_each_item_not_a_key_dump_at_390",
-    "test_sc2_verify_card.py::test_a_check_from_the_card_is_said_with_its_verdict",
-    "test_sc2_verify_card.py::test_one_row_per_item_in_plain_words_what_differs_first",
-    "test_sc2_verify_card.py::test_the_card_draws_each_state_with_icons_that_have_words",
-    "test_sc2_verify_card.py::test_the_three_overall_states_and_their_words",
     "test_vf1_verify_fixes.py::test_each_definition_is_read_once_per_call",
-    "test_vf1_verify_fixes.py::test_the_card_draws_them_neutral_with_their_own_line_and_keeps_the_details",
-    "test_vf1_verify_fixes.py::test_the_check_notebook_is_read_within_a_budget_the_old_order_ran_out_of",
-    "test_vf1_verify_fixes.py::test_the_summary_counts_the_earlier_version_apart",
-    "test_vl4e_studio_graphql_ontology.py::test_on_the_api_and_the_ontology_go_through_dry_run_confirm_create_and_read_back"
+    "test_vf1_verify_fixes.py::test_the_check_notebook_is_read_within_a_budget_the_old_order_ran_out_of"
    ]
   },
   {
@@ -394,6 +378,7 @@
    "about": "/app opens on the chat and has only the default's parts, and /check has only its own.",
    "switches": [
     "KRUSGRAPH_AGENT_PANE",
+    "KRUSGRAPH_APP_CLEAN",
     "KRUSGRAPH_AUDIT",
     "KRUSGRAPH_CHECK_CHIPS",
     "KRUSGRAPH_STUDIO_SPLIT",

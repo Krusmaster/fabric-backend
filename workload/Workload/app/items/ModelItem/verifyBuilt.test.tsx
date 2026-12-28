@@ -7,14 +7,14 @@ import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BY_RULES, VERIFY_LABEL, VerifyAnswer, VerifyButton, VerifyContext, countsLine, sortLines } from "./verifyBuilt";
+import { BY_RULES, VERIFY_LABEL, VerifyAnswer, VerifyButton, VerifyContext, countsLine, sortLines, stateWord } from "./verifyBuilt";
 
 const ANSWER: VerifyAnswer = {
   label: "A check by rules, not a review by AI: Krusgraph read back what is in Fabric and compared it with the dry run, and counted the figures again from the rows. No AI model was used.",
-  summary: "2 item(s): 1 verified, 1 differs, 0 not checked. Figures: 3 verified, 0 differ, 0 not checked.",
+  summary: "2 items: 1 matches the dry run, 1 differs, 0 not checked. Figures: 3 agree with the rows, 0 differ, 0 not checked.",
   counts: { verified: 1, differs: 1, not_checked: 0, items: 2 },
   lines: [
-    { item: "shop_model_report", kind: "report", state: "verified", said: "shop_model_report (report): verified. Definition as the dry run (8 visuals compared). Figures: 3 verified (from the rows: Orders = 60, Order lines = 134, Units = 324). No doubled total found." },
+    { item: "shop_model_report", kind: "report", state: "verified", said: "shop_model_report (report): matches the dry run. Definition as the dry run (8 visuals compared). Figures: 3 agree with the rows (from the rows: Orders = 60, Order lines = 134, Units = 324). No doubled total found." },
     { item: "shop_model", kind: "semantic_model", state: "differs", said: "shop_model (semantic model): differs. Definition as the dry run (8 tables compared). The model was never refreshed. Fix: Refresh the model once.", fix: { label: "Refresh the model once", how: "In Fabric, open the semantic model and choose Refresh now." } },
   ],
   sql: [{ item: "shop_model_report", what: "Orders", sql: "SELECT COUNT_BIG(*) AS v FROM [shop].[orders]", dax: 'EVALUATE ROW("v", [Rows in orders])' }],
@@ -78,12 +78,14 @@ describe("Verify what was built", () => {
     });
     expect(calls).toBe(1);
     expect(host.textContent).toContain("A check by rules, not a review by AI");
-    expect(host.textContent).toContain("2 item(s): 1 verified, 1 differs, 0 not checked.");
+    expect(host.textContent).toContain("2 items: 1 matches the dry run, 1 differs, 0 not checked.");
     const lines = Array.from(host.querySelectorAll(".krusgraph-verify-lines > li"));
     expect(lines.map((l) => l.getAttribute("data-state"))).toEqual(["differs", "verified"]);
     expect(lines[0].textContent).toContain("Differs");
     expect(lines[0].textContent).toContain("never refreshed");
+    expect(lines[1].querySelector(".kg-state")!.textContent).toBe("Matches");
     expect(lines[1].textContent).toContain("Orders = 60");
+    expect(host.textContent!.toLowerCase()).not.toContain("verified");
     // the SQL is folded until asked for
     expect(host.querySelector("pre")).toBeNull();
     const sql = buttons().find((b) => b.textContent === "Show the SQL")!;
@@ -127,6 +129,13 @@ describe("Verify what was built", () => {
       buttons()[0].click();
     });
     expect(host.querySelector(".krusgraph-verify-error")!.textContent).toContain("Sign in again. Then verify once more.");
+  });
+
+  it("labels a line in the words the engine used", () => {
+    expect(stateWord({ state: "verified", said: "shop_model (semantic model): matches the dry run. Definition as the dry run." })).toBe("Matches");
+    expect(stateWord({ state: "verified", said: "shop_model (semantic model): verified. Definition as the dry run." })).toBe("Verified");
+    expect(stateWord({ state: "differs", said: "shop_model (semantic model): differs." })).toBe("Differs");
+    expect(stateWord({ state: "not checked", said: "" })).toBe("Not checked");
   });
 
   it("orders lines and words the counts", () => {

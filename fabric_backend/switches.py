@@ -26,10 +26,11 @@ import re
 
 READ_ONLY = "KRUSGRAPH_READ_ONLY"
 NO_ROW_VALUES = "KRUSGRAPH_NO_ROW_VALUES"
-PLAIN_STATES = "KRUSGRAPH_PLAIN_STATES"     # round WORD2 (fabric_backend/plain_states.py): shown words only, read at every call
+PLAIN_STATES = "KRUSGRAPH_PLAIN_STATES"     # round WORD2 (fabric_backend/plain_states.py): shown words only, on by default
 ROW_VALUE_TOOLS = ("sample_rows",)          # the tools whose answer is row values and nothing else
 REMOVED = "(value removed)"
 _ON = {"1", "true", "yes", "on"}
+_OFF = {"0", "false", "no", "off"}          # what turns a switch off that is on by default (PLAIN_STATES)
 
 # One neutral clause each, for both servers' instructions, /llms.txt and the docs (tests/test_n123_switches.py).
 READ_ONLY_CLAUSE = (f"{READ_ONLY}=1 leaves out the tools that create or change something in Fabric")
@@ -51,8 +52,9 @@ def no_row_values(environ=None) -> bool:
 
 
 def plain_states(environ=None) -> bool:
-    """WORD2: the read-back's states in plain words ("matches the dry run"); no tool, field or stored value changes."""
-    return _on(PLAIN_STATES, environ)
+    """WORD2: the read-back's states in plain words ("matches the dry run"); no tool, field or stored value changes.
+    On by default since APPDL1; 0, false, no or off gives the state's name ("verified") as before."""
+    return (os.environ if environ is None else environ).get(PLAIN_STATES, "1").strip().lower() not in _OFF
 
 
 def mode(environ=None) -> str:

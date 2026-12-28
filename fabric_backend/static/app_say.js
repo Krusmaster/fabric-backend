@@ -4,7 +4,10 @@
    starts with the text. Several labels that start with it, or none: a line under the box names the buttons, and
    nothing is pressed. No model reads the text: the path follows its buttons, and a button that writes still opens its
    confirm dialog. The box is hidden while there is no button, while the chat is busy, where the chat already has its
-   own box for a typed name, and while the agent pane hides the chat's buttons. Text is set with textContent only. */
+   own box for a typed name, and while the agent pane hides the chat's buttons. Text is set with textContent only.
+   CLEAN1: with data-composer on the form (KRUSGRAPH_APP_CLEAN) this is the chat's one box: it stays while the chat is
+   busy, and where the chat has its own box for a typed name (.app-type, not drawn then) a text that matches no button
+   is sent through that box, so the server matches it against every name as before. */
 (function () {
   'use strict';
   var input = document.getElementById('app-input');
@@ -13,6 +16,8 @@
   var box = form.querySelector('input');
   var note = form.querySelector('.app-say-note');
   var refocus = false;
+  var one = form.hasAttribute('data-composer');            // CLEAN1
+  var words = form.querySelector('label');
 
   function fold(t) {
     var s = String(t || '').toLowerCase();
@@ -52,7 +57,11 @@
   function sync() {
     var busy = input.getAttribute('aria-busy') === 'true';
     var list = buttons();
-    form.hidden = !!input.hidden || !list.length || !!input.querySelector('.app-type');
+    form.hidden = !!input.hidden || (!one && (!list.length || !!input.querySelector('.app-type')));
+    if (one) {
+      var own = input.querySelector('.app-type label');
+      box.placeholder = words.textContent = own ? own.textContent : 'Or type a choice';
+    }
     box.disabled = busy;
     form.querySelector('button').disabled = busy;
     if (!busy && refocus && !form.hidden && !document.querySelector('dialog[open]')) {
@@ -73,6 +82,15 @@
       box.value = '';
       refocus = true;
       m.hit.click();
+      return;
+    }
+    var typed = one ? input.querySelector('.app-type input') : null;
+    if (typed) {
+      typed.value = text;
+      note.textContent = '';
+      box.value = '';
+      refocus = true;
+      input.querySelector('.app-type button').click();
       return;
     }
     note.textContent = m.many
