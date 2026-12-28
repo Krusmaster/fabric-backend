@@ -5,6 +5,7 @@
   "aliases": ["gleif", "gleif lei", "lei records", "lei register", "gleif level 1"],
   "category": "register",
   "written": "2026-12-27, round REG1",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "register": "gleif_lei",
   "objects": [
@@ -23,6 +24,8 @@
   "traps": [
     {"what": "a check digit that holds says an LEI is well formed, not that it is in the register; only the file you loaded can say that", "fact": "gl_header"},
     {"what": "Registration.RegistrationStatus (ISSUED, LAPSED, RETIRED, ANNULLED, DUPLICATE and others) is about the LEI; Entity.EntityStatus (ACTIVE, INACTIVE) is about the entity: a LAPSED LEI can belong to an ACTIVE entity", "fact": "gl_status"},
+    {"what": "the file holds sole proprietors too (Entity.EntityCategory SOLE_PROPRIETOR): their legal name can be a person's name, so treat it as personal data", "fact": "gl_status"},
+    {"what": "a missing value can be the word NULL in the file, not an empty cell: the entity status of a DUPLICATE or ANNULLED record is NULL", "fact": "gl_status"},
     {"what": "read the CSV by its column names, not their position: GLEIF has inserted columns between existing ones", "fact": "gl_breaking"}
   ],
   "questions": [
@@ -32,7 +35,7 @@
     "gl_header": {"says": "the Golden Copy LEI CSV has 338 columns, among them LEI, Entity.LegalName, Entity.LegalAddress.Country, Entity.EntityStatus, Entity.RegistrationAuthority.RegistrationAuthorityEntityID and Registration.RegistrationStatus (the header row of the file of 27 December 2026, 08:00, in GLEIF's bucket on the AWS Open Data Registry; only the header row was read)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
     "gl_golden_copy": {"says": "GLEIF publishes the Golden Copy (CSV, JSON, XML) free of charge, three times a day (the AWS Open Data Registry's entry for the LEI data, managed by GLEIF)", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
     "gl_licence": {"says": "the LEI data is under CC0 (the AWS Open Data Registry's entry); GLEIF's LEI Data Terms of Use say the same in a search engine's summary, and their full text was not read", "url": "https://www.gleif.org/en/meta/lei-data-terms-of-use", "read": "search_summary", "unverified": true},
-    "gl_status": {"says": "the values of the registration status and the entity status, from a third party's open-source reader of GLEIF's files (OpenSanctions, MIT) and search engine summaries; GLEIF's own format documentation was not reachable", "url": "https://www.gleif.org/en/about-lei/common-data-file-format/lei-cdf-format", "read": "general", "unverified": true},
+    "gl_status": {"says": "the values counted in the whole Golden Copy LEI file of 28 December 2026, 16:00 (3,541,715 rows; only counts were kept): Registration.RegistrationStatus ISSUED, LAPSED, RETIRED, DUPLICATE, ANNULLED, PENDING_TRANSFER, PENDING_ARCHIVAL; Entity.EntityStatus ACTIVE, INACTIVE or the word NULL; Entity.EntityCategory GENERAL, FUND, SOLE_PROPRIETOR, RESIDENT_GOVERNMENT_ENTITY, BRANCH, INTERNATIONAL_ORGANIZATION. What each value means is GLEIF's format documentation, which was not reachable", "url": "https://registry.opendata.aws/lei/", "read": "source_file", "unverified": false},
     "gl_breaking": {"says": "GLEIF's note on changes in the Golden Copy exports warns that inserted columns break readers that go by position (a search engine's summary)", "url": "https://www.gleif.org/content/4_lei-data/1_access-and-use-lei-data/6_supporting-documents/GC-Export-Breaking-Changes-Documentation.html", "read": "search_summary", "unverified": true}
   }
 }

@@ -4,6 +4,7 @@
   "aliases": ["visma business"],
   "category": "ERP",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "third_party_names": true,
   "objects": [
@@ -42,6 +43,6 @@
     "copy_sql": {"says": "Copy job has SQL Server as source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
     "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
     "vb_actor": {"says": "Actor holds customers (CustNo above zero) and suppliers (SupNo above zero), Nm the name, ChDt and ChTm the change date and time. From a search engine's summary of a warehouse vendor's integration guide, 27 December 2026; the page itself was not reachable from this session, and no table reference from Visma was found", "url": "https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business", "read": "search_summary", "unverified": true},
-    "vb_ord": {"says": "Ord holds orders (a sales order has TrTp 1) with OrdNo; OrdLn the lines by OrdNo and LnNo. From the repository's notes (round SYS4) on the same third-party guide", "url": "https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business", "read": "general", "unverified": true}
+    "vb_ord": {"says": "Ord holds orders (a sales order has TrTp 1) with OrdNo; OrdLn the lines by OrdNo and LnNo. No package that names a table was found on npm on 28 December 2026. From the repository's notes (round SYS4) on the same third-party guide", "url": "https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business", "read": "general", "unverified": true}
   }
 }

@@ -12,13 +12,16 @@ What the switch adds besides the cards, and only with it on:
 - `require_columns` in a card's `match` or object: columns that must also be there before a table is taken as that
   master, so a generic name (`customers`, `organizations`) with other columns is not taken;
 - `number` on an object: the product number a concept master compares (Shopify's `sku`), instead of the key's last part;
-- two names for rule M1 (EXTRA_IDENTIFIERS): Spiris's `CorporateIdentityNumber` as an organisation number and
-  Visma.net's `vatRegistrationId` as a VAT id; the joined words of the other systems are already known;
+- three names for rule M1 (EXTRA_IDENTIFIERS): Spiris's `CorporateIdentityNumber` as an organisation number and its
+  `EdiGlnNumber` as a GLN, and Visma.net's `vatRegistrationId` as a VAT id; the joined words of the other systems are
+  already known;
+- `match_also` in a card: the same customer by the names of a second way in (SuperOffice's own database next to its API);
 - the cards' `personal_columns` as personal data in privacy.personal_columns, for a table with the object's name and
   the columns its card names (Visma.net's `mainContact` says nothing to the name rules), masked as the rules' findings.
 
 Every field name is from a public source with its read date (the card's facts). A fact read in a third party's copy or
-summary is `unverified`; the NetSuite card names no field, since none was read.
+summary is `unverified`; the NetSuite card names no
+field for the match, since none was read in Oracle's own text.
 """
 from __future__ import annotations
 
@@ -30,7 +33,8 @@ from pathlib import Path
 FLAG = "KRUSGRAPH_SOURCE_CARDS2"
 _ON = {"1", "true", "yes", "on"}
 DIR = Path(__file__).with_name("sources") / "cards2"
-EXTRA_IDENTIFIERS = {"organisation number": ("corporateidentitynumber",), "vat id": ("vatregistrationid",)}
+EXTRA_IDENTIFIERS = {"organisation number": ("corporateidentitynumber",), "vat id": ("vatregistrationid",),
+                     "GLN": ("ediglnnumber",)}      # SYSPAGE2: Spiris's GLN is obsolete for EdiGlnNumber
 READS = ("vendor_file", "third_party_file")        # fact reads these cards use besides ingest_plan's four
 
 
