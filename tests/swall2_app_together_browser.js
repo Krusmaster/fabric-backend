@@ -46,6 +46,12 @@ function boxes() {
     { timeout: 10000 }).catch(() => {});
   out.phoneChat = await clear();
   out.logTab.push(await logTab());
+  await page.emulateMedia({ media: 'print' });                         // printed: nothing fixed or sticky lies over the text
+  out.printed = await page.evaluate(() => ['.studio-bar', '.studio-jump', '.app-chat > .app-head'].map((q) => {
+    const n = document.querySelector(q);
+    return n && (getComputedStyle(n).display === 'none' ? 'left out' : getComputedStyle(n).position);
+  }));
+  await page.emulateMedia({ media: null });
   await page.locator('.audit-modes button').first().click();
   await page.locator('.app-wrap.audit-mode .audit-root h1').waitFor({ timeout: 30000 });
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) === 80, null,

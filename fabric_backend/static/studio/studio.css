@@ -382,3 +382,9 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 .studio-go-p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
 .studio .btn.studio-go { white-space: normal; text-align: left; max-width: 100%; height: auto }
 .studio-go-note { flex: 1 1 14em }
+/* SWALL2: printed, the tabs and the fixed button "Go to your next step" are left out, and the chat's head stays where it
+   is in the page: they were drawn over the lines of a care report. */
+@media print {
+  .studio-bar, .studio-jump { display: none !important }
+  .app-chat > .app-head { position: static }
+}
