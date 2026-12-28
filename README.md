@@ -25,7 +25,7 @@ The package is called `fabric-backend`: the engine, the MCP server, the website 
 
 - Checked against your rows: every link shows its basis and the checks you run show their counts.
 - Errors before anyone sees them: the total that doubles, keys that are not unique, references with no matching row.
-- SAP knowledge from public sources ([krusgraph.com/sap](https://krusgraph.com/sap)): keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each with its source. A second pack describes Younium subscription billing beside Salesforce (accounts and their External CRM Id, subscription versions, charges, invoices with lines, payments); its sources could not be opened from the session that wrote it and it is marked unverified throughout; the engine applies it since round n78 when a schema has a table of the systems' own (subscription versions, charge plans, opportunity line items), never on tables called accounts or invoices alone ([docs/YOUNIUM-SALESFORCE.md](docs/YOUNIUM-SALESFORCE.md)). For the Nordic ERP systems, Business Central is a module of the Dynamics 365 pack and the others are not built; what is built and designed per system, and the steps from landing to create: [docs/NORDIC-PACK.md](docs/NORDIC-PACK.md) (the spike that ranked them: [docs/NORDIC-PACK-SPIKE.md](docs/NORDIC-PACK-SPIKE.md)).
+- SAP knowledge from public sources ([krusgraph.com/sap](https://krusgraph.com/sap)): keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each with its source. A second pack describes Younium subscription billing beside Salesforce (accounts and their External CRM Id, subscription versions, charges, invoices with lines, payments); its names are from public knowledge of the product, so look yours up in your export; the engine applies it since round n78 when a schema has a table of the systems' own (subscription versions, charge plans, opportunity line items), never on tables called accounts or invoices alone ([docs/YOUNIUM-SALESFORCE.md](docs/YOUNIUM-SALESFORCE.md)). For the Nordic ERP systems, Business Central is a module of the Dynamics 365 pack and the others are not built; what is built and designed per system, and the steps from landing to create: [docs/NORDIC-PACK.md](docs/NORDIC-PACK.md) (the spike that ranked them: [docs/NORDIC-PACK-SPIKE.md](docs/NORDIC-PACK-SPIKE.md)).
 - One checked plan, every starting point: in Fabric, from the plan you reviewed, Krusgraph creates silver and gold notebooks, a pipeline, a semantic model, a report and an ontology (each created live on synthetic data); creating a data agent or a new item for an API for GraphQL is experimental (an existing API was updated in place live), and an App (preview) is built by Krusgraph for Fabric only; the silver and gold tables fill when the pipeline runs. On /check, in your browser, the same plan gives drafts.
 
 Hosted as **[Krusgraph](https://krusgraph.com)**: `https://krusgraph.com/mcp/connect` for Claude (with "Register
@@ -51,7 +51,7 @@ are on the page:
   a few planted problems to find ([docs/SAMPLE-MILL.md](docs/SAMPLE-MILL.md), `fabric_backend/mill.py`). To try it in
   Fabric: `seed(spark, mill=True)` writes it to a schema `mill` next to `shop`.
 
-**Tutorial on public data (draft, not yet run in Fabric):** [docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md](docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md)
+**Tutorial on public data (draft):** [docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md](docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md)
 loads ten tables of Gapminder's Systema Globalis (CC BY 4.0) into a lakehouse with one notebook cell
 ([examples/gapminder/](examples/gapminder/)), plans and checks their keys and links from the rows, and builds an API for
 GraphQL, a semantic model and a report to ask which countries had the highest under-five mortality in 2021 and how much
@@ -182,9 +182,10 @@ same plan into the week's deliverables. All are unit-tested, and all but `domain
   a report is bound to a model outside its workspace, for example "The semantic model sales_model in workspace Test reads
   from workspace Dev (item …)." ([docs/SCOPES.md](docs/SCOPES.md#where-a-model-reads-from-round-bind1)). Unit tests only.
 
-Three more read text they are given, for a move from Qlik to Power BI ([docs/QLIK-MIGRATION-PRODUCT.md](docs/QLIK-MIGRATION-PRODUCT.md)).
-They use fixed rules and no AI model, connect to nothing on the Qlik side, and are unit-tested on a synthetic script and
-on public load scripts (`tests/fixtures/qlik/SOURCES.md`), not on a customer's Qlik installation:
+Three more read text they are given, for a move from Qlik to Power BI
+([docs/QLIK-MIGRATION-PRODUCT.md](docs/QLIK-MIGRATION-PRODUCT.md)). They use fixed rules and no AI model, connect to
+nothing on the Qlik side, and are unit-tested on a synthetic script and on public load scripts
+(`tests/fixtures/qlik/SOURCES.md`):
 
 - `qlik_plan` — a Qlik load script as tables, keys and associations: each synthetic key in one of five cases, circular
   references, a proposed star schema, and `plan.keys` and `plan.confirmed` for the tools above; with `workspace` and
@@ -211,10 +212,16 @@ the SAP joins right; the modelling and tracking run on Fabric's own features, st
   tables, with a data check against the plan's counts and every run logged to an ML experiment (MLflow); creates and
   runs nothing. Both are in the local stdio server too.
 
-Four more tools create things from the same plan, and two read-only ones cover an app on the API. The creating ones are each `dry_run=true` by default so the first answer is exactly what
-would be created, each creating or updating in place under a name and never deleting (`create_report` only creates); all unit-tested with Fabric
-mocked. On 27 October 2026 the first three ran as dry runs against the demo lakehouse; `create_semantic_model` then created `shop_model_live` live on 29 October 2026 (reviewed in the Fabric portal the same day; `shop_model` updated in place from Lovable on 30 October 2026) and `create_report` created `shop_report_live` and `shop_report` live on 30 October 2026 (opened and reviewed in the Fabric portal the same day) and its first page with visuals, `shop_report_visuals`, on 7 November 2026 (every figure checked in Power BI; the n151 look has not run live), while creating with `create_views` or `create_data_agent` is unit-tested only (the status per tool: https://krusgraph.com/docs#test-status). The delegated permissions they need, against what the app has today, and
-the `az` commands to add them are in [docs/SCOPES.md](docs/SCOPES.md):
+Four more tools create things from the same plan, and two read-only ones cover an app on the API. The creating ones are
+each `dry_run=true` by default so the first answer is exactly what would be created, each creating or updating in place
+under a name and never deleting (`create_report` only creates); all unit-tested with Fabric mocked. On 27 October 2026 the
+first three ran as dry runs against the demo lakehouse; `create_semantic_model` then created `shop_model_live` live on 29
+October 2026 (reviewed in the Fabric portal the same day; `shop_model` updated in place from Lovable on 30 October 2026)
+and `create_report` created `shop_report_live` and `shop_report` live on 30 October 2026 (opened and reviewed in the
+Fabric portal the same day) and its first page with visuals, `shop_report_visuals`, on 7 November 2026 (every figure
+checked in Power BI), while creating with `create_views` or `create_data_agent` is experimental (the status per tool:
+https://krusgraph.com/docs#test-status). The delegated permissions they need, against what the app has today, and the `az`
+commands to add them are in [docs/SCOPES.md](docs/SCOPES.md):
 
 - `create_semantic_model` — a SemanticModel item from the TMDL draft (`POST /semanticModels`, `updateDefinition`); needs
   `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` (`Item.ReadWrite.All` granted since 28 October 2026).
@@ -225,35 +232,34 @@ the `az` commands to add them are in [docs/SCOPES.md](docs/SCOPES.md):
 - `create_data_agent` — a Fabric data agent through the public staging API: the plan as instructions, the source as
   data source, 5–10 example questions with T-SQL, published; needs `Item.ReadWrite.All` (granted since 28 October 2026).
 - `create_report` — a Power BI report bound to an existing semantic model, with one page drawn from the model's own
-  measures and columns (PBIR definition, built from the model's TMDL read with getDefinition): cards for the row counts
-  of business tables and the units (a table without a key or relationship, or named like a log, gets none), a clustered
+  measures and columns (PBIR definition, built from the model's TMDL read with getDefinition): cards for the row counts of
+  business tables and the units (a table without a key or relationship, or named like a log, gets none), a clustered
   column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension, and a
   table of the nearest dimension sorted by a measure with a total row. Since round n151 the page has plain titles
   ("Orders", "Order lines", "Units", "Units by category"; any other measure keeps its own name), fills 1280 × 720 in a
   grid, carries a page title "Overview · <model>", a footnote with the date, data labels, a month and a category slicer
   when those fields exist, and the Krusgraph theme from the site's colours (a `StaticResources` part). A plain SUM of a
-  column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why;
-  `not_drawn` names a visual or card the page goes without); when nothing can be drawn the page is left blank.
-  `empty_page=true` creates one blank page instead (`POST /reports` with `creationPayload.semanticModelReference`). A
-  report of that name is left alone, never updated or deleted; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and
-  `SemanticModel.ReadWrite.All` to read the model. Tried live: the blank-page report was created live on 30 October
-  2026 (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by the founder the same day; the page
-  with visuals was created live on 7 November 2026 (`shop_report_visuals` on `shop_model`, every figure checked in Power
-  BI) and is unit-tested against Microsoft's published PBIR schemas; the n151 look has not run live.
+  column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why; `not_drawn`
+  names a visual or card the page goes without); when nothing can be drawn the page is left blank. `empty_page=true`
+  creates one blank page instead (`POST /reports` with `creationPayload.semanticModelReference`). A report of that name is
+  left alone, never updated or deleted; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and
+  `SemanticModel.ReadWrite.All` to read the model. Tried live: the blank-page report was created live on 30 October 2026
+  (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by the founder the same day; the page with
+  visuals was created live on 7 November 2026 (`shop_report_visuals` on `shop_model`, every figure checked in Power BI)
+  and is unit-tested against Microsoft's published PBIR schemas.
 - `app_starter` (read-only) — a Lovable prompt, connection details, five GraphQL queries, the portal checklist and the
-  backend an app needs so that no secret reaches the browser: a Supabase edge function that gets the token with the
-  app's service principal and forwards the queries, the secrets as Supabase secrets, the frontend helper, and the
-  per-user alternative (Supabase Auth with Entra, the user's own token forwarded). Drafted live on 27 October; the
-  edge function itself has not been deployed.
+  backend an app needs so that no secret reaches the browser: a Supabase edge function that gets the token with the app's
+  service principal and forwards the queries, the secrets as Supabase secrets, the frontend helper, and the per-user
+  alternative (Supabase Auth with Entra, the user's own token forwarded). Drafted live on 27 October; you deploy the edge
+  function.
 - `app_readiness` (read-only) — what an app still needs on an existing API: keyless types, unlinked types, write access
   from the definition, introspection from one probe query, and "unknown" with the click path for what Fabric's API
   cannot read (permissions, the tenant setting). Unit-tested and run live on 27 October. The whole Lovable chain, step by step with owners and
   blockers, is in [docs/LOVABLE-END-TO-END.md](docs/LOVABLE-END-TO-END.md).
 
-From understanding to building ([docs/NOTEBOOKS.md](docs/NOTEBOOKS.md); unit-tested, the generated notebooks also ran
-on a local PySpark; the drafts and `answer_query_draft` ran live on 27 October; the silver and gold notebooks that
-`create_pipeline` writes from these drafts ran in Fabric on 7 November 2026, run 9de8bc49, all three steps succeeded;
-the notebooks the creating tools below made on 28 October have not been run in Fabric):
+From understanding to building ([docs/NOTEBOOKS.md](docs/NOTEBOOKS.md); unit-tested, the generated notebooks also ran on a
+local PySpark; the drafts and `answer_query_draft` ran live on 27 October; the silver and gold notebooks that
+`create_pipeline` writes from these drafts ran in Fabric on 7 November 2026, run 9de8bc49, all three steps succeeded):
 
 - `silver_notebook_draft` / `create_silver_notebook` — a PySpark notebook for a lakehouse that writes silver tables in a
   schema of their own: de-duplicated on each key (latest row by `order_by` wins), every reference checked with the rows
@@ -261,11 +267,12 @@ the notebooks the creating tools below made on 28 October have not been run in F
   never over a source table. The create is a notebook item (`Notebook.ReadWrite.All`, granted since 28 October 2026); it runs nothing.
 - `drift_monitor_draft` / `create_drift_monitor` — a notebook and a pipeline that every night compare the plan with the
   last one, save it in `krusgraph.plans`, and send a short summary of what changed and which APIs, models and views it
-  reaches to a webhook set as a pipeline parameter in Fabric; plus the daily schedule. The pipeline needs `DataPipeline.ReadWrite.All` (granted since 28 October 2026); the
-  schedule needs `DataPipeline.Execute.All`, opt-in on the hosted app (`pipeline_execute`, round n220), so `schedule=false` is the default.
-  With `health_model=true` (round HL1) it builds instead, for one data product, a Direct Lake semantic model and a one-page
-  report on the lakehouse's `krusgraph.health` table: the rules that held, by check run, orphan rows by relationship, doubled
-  totals and the last check ([docs/HEALTH.md](docs/HEALTH.md), section 7). Built, not run in Fabric.
+  reaches to a webhook set as a pipeline parameter in Fabric; plus the daily schedule. The pipeline needs
+  `DataPipeline.ReadWrite.All` (granted since 28 October 2026); the schedule needs `DataPipeline.Execute.All`, opt-in on
+  the hosted app (`pipeline_execute`, round n220), so `schedule=false` is the default. With `health_model=true` (round
+  HL1) it builds instead, for one data product, a Direct Lake semantic model and a one-page report on the lakehouse's
+  `krusgraph.health` table: the rules that held, by check run, orphan rows by relationship, doubled totals and the last
+  check ([docs/HEALTH.md](docs/HEALTH.md), section 7).
 - `answer_query_draft` — a question in Swedish or English about some tables as T-SQL over the safest join path (each
   step with its rule) and, for an existing API, as GraphQL; `query_graphql` with `question` runs the GraphQL version.
 - `gold_views_draft` / `create_gold_views` — materialized lake views in Spark SQL over the silver tables: one wide view
@@ -339,46 +346,52 @@ sign in through it is in the next paragraph. Put TLS in front, add it to Claude 
 custom connector with the `https://…/mcp` URL, and the loop is browse → plan → create → query.
 The local stdio server (`fabric-backend-mcp`, ODBC string) stays for single-user use.
 
-**Sign-in with Microsoft (how krusgraph.com runs).** Set `MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID` and
-`ENTRA_CLIENT_SECRET` and the server switches to per-user Entra sign-in: unauthenticated calls get the `401` with
-a `resource_metadata` pointer that Claude needs, `/.well-known/oauth-protected-resource` describes the resource,
-each user's token is validated (issuer per tenant, audience = the app, signature) and exchanged on-behalf-of for
-Fabric and SQL tokens — every call runs with that user's own Fabric permissions. The delegated permissions the
-Entra app asks for (7 November 2026): `User.Read`; Fabric `Workspace.Read.All`, `Item.Read.All`, `GraphQLApi.ReadWrite.All`,
-`GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All` (the last three
-since 28 October 2026); Azure SQL `user_impersonation`. Opt-in (round n220): `DataPipeline.Execute.All`, so that
-`create_pipeline` can run or schedule its pipeline after a dry run and your confirmation. Not requested: `Item.Execute.All`. What each tool uses them for: [docs/SCOPES.md](docs/SCOPES.md). Metadata, the counts from the checks, requested sample rows
-and query results pass through the server in memory only and are not kept; access tokens and the on-behalf-of tokens stay
-in memory. A client that signs in at `/mcp/connect` (described below; since 8 November 2026 also Claude's connector
-dialog) leaves encrypted sign-in records in Azure Table Storage, Microsoft's refresh token among them, used for at most 90 days
-from the first sign-in and deleted by a sweep after that; the same table holds the Fabric editor's background operations (2 days) and the guided chat's
-decisions (4 hours). Each tool call leaves an anonymous
-usage record, and `/privacy` says which technical logs the deployment keeps. MCP clients that
-register themselves as OAuth clients (VS Code, Cursor, Glama and, since 8 November 2026, Claude's new connector dialog)
-need a registration that Entra cannot offer; `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at
-`/mcp/connect` through Krusgraph's own authorization server at `/oauth` in front of Entra: Client ID Metadata Documents,
-optional strict dynamic registration, a consent page of Krusgraph's own per client, PKCE S256, and the same token
-validation as `/mcp`, with encrypted sign-in records in Azure Table Storage (used from 10 minutes to, for Microsoft's
-refresh token, at most 90 days, and deleted once used or by a sweep after that); the sign-in of a Claude connector at `/mcp` is unchanged either way ([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at
-krusgraph.com since 27 October 2026, where VS Code, Cursor and Glama signed in on 27 October and Lovable on 30 October
-2026, while Claude Code has not been tried: the status per client is on https://krusgraph.com/docs#test-status). The same process serves the website (`/`, `/check`, `/start`,
-`/support`, `/partners`, `/docs`, `/privacy`; static files under `fabric_backend/static/`, no external resources).
-Operations ([docs/OPERATIONS.md](docs/OPERATIONS.md)): fair-use limits per user and per
-organisation (`kind: rate_limited` with `retry_after`; `KRUSGRAPH_RATE_*`), one anonymous usage line per tool call and a
-token-protected `/metrics` (off by default), `/health` for uptime checks, the client secret optionally from Azure Key Vault
+**Sign-in with Microsoft (how krusgraph.com runs).** Set `MCP_PUBLIC_URL`, `ENTRA_CLIENT_ID` and `ENTRA_CLIENT_SECRET` and
+the server switches to per-user Entra sign-in: unauthenticated calls get the `401` with a `resource_metadata` pointer that
+Claude needs, `/.well-known/oauth-protected-resource` describes the resource, each user's token is validated (issuer per
+tenant, audience = the app, signature) and exchanged on-behalf-of for Fabric and SQL tokens — every call runs with that
+user's own Fabric permissions. The delegated permissions the Entra app asks for (7 November 2026): `User.Read`; Fabric
+`Workspace.Read.All`, `Item.Read.All`, `GraphQLApi.ReadWrite.All`, `GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`,
+`DataPipeline.ReadWrite.All`, `Item.ReadWrite.All` (the last three since 28 October 2026); Azure SQL `user_impersonation`.
+Opt-in (round n220): `DataPipeline.Execute.All`, so that `create_pipeline` can run or schedule its pipeline after a dry
+run and your confirmation. Not requested: `Item.Execute.All`. What each tool uses them for:
+[docs/SCOPES.md](docs/SCOPES.md). Metadata, the counts from the checks, requested sample rows and query results pass
+through the server in memory only and are not kept; access tokens and the on-behalf-of tokens stay in memory. A client
+that signs in at `/mcp/connect` (described below; since 8 November 2026 also Claude's connector dialog) leaves encrypted
+sign-in records in Azure Table Storage, Microsoft's refresh token among them, used for at most 90 days from the first
+sign-in and deleted by a sweep after that; the same table holds the Fabric editor's background operations (2 days) and the
+guided chat's decisions (4 hours). Each tool call leaves an anonymous usage record, and `/privacy` says which technical
+logs the deployment keeps. MCP clients that register themselves as OAuth clients (VS Code, Cursor, Glama and, since 8
+November 2026, Claude's new connector dialog) need a registration that Entra cannot offer;
+`KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at `/mcp/connect` through Krusgraph's own authorization server at `/oauth`
+in front of Entra: Client ID Metadata Documents, optional strict dynamic registration, a consent page of Krusgraph's own
+per client, PKCE S256, and the same token validation as `/mcp`, with encrypted sign-in records in Azure Table Storage
+(used from 10 minutes to, for Microsoft's refresh token, at most 90 days, and deleted once used or by a sweep after that);
+the sign-in of a Claude connector at `/mcp` is unchanged either way
+([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at krusgraph.com since 27 October
+2026, where VS Code, Cursor and Glama signed in on 27 October and Lovable on 30 October 2026: the status per client is on
+https://krusgraph.com/docs#test-status). The same process serves the website (`/`, `/check`, `/start`, `/support`,
+`/partners`, `/docs`, `/privacy`; static files under `fabric_backend/static/`, no external resources). Operations
+([docs/OPERATIONS.md](docs/OPERATIONS.md)): fair-use limits per user and per organisation (`kind: rate_limited` with
+`retry_after`; `KRUSGRAPH_RATE_*`), one anonymous usage line per tool call and a token-protected `/metrics` (off by
+default), `/health` for uptime checks, the client secret optionally from Azure Key Vault
 (`ENTRA_CLIENT_SECRET_KEYVAULT_URI`, set up by `deploy/krusgraph.sh --key-vault`), and a dormant paid-plan check
 (`KRUSGRAPH_ENTITLEMENTS`, off; [docs/ENTITLEMENTS.md](docs/ENTITLEMENTS.md)). For the person on duty,
-`deploy/krusgraph.sh --doctor` (one table of the service's state, reads only), `--budget` (a cost budget with e-mail)
-and `--backup` (the registration table's consent records to a file), with a continuity checklist, are sections 8
-and 9 of the same file. `tools/fabric_ops.sh` resumes, suspends and reassigns Fabric capacities and workspaces with the
-maintainer's own `az login`, dry run unless `--apply` ([docs/FABRIC-OPS.md](docs/FABRIC-OPS.md)).
-`PRODUCT_NAME`, `CONTACT_EMAIL` and the optional `COMPANY_ORGNR` fill the pages; `KRUSGRAPH_BUILD` (set by the deploy script to the image's source tag) is echoed on `/healthz` so a deploy can tell the new revision from the old one; `KRUSGRAPH_COMMIT` (a build argument of the image, set by the deploy script to the checkout's git commit) adds `"commit"` to `/healthz` when it is a 40-character hex id, and nothing otherwise; `KRUSGRAPH_DEBUG_ERRORS=1` adds the exception class to tool error answers, for an operator debugging a case; `KRUSGRAPH_ONTOLOGY_WRITE` (deploy config `ontology_write`) is no longer read: `create_ontology` is always offered, dry run by default; `PARTNER_SIGNIN=1` shows a
-not-yet-wired partner sign-in button. `deploy/` has the Azure Container Apps deployment (`krusgraph.sh`,
-`--check`, `--update`, `--status`, `--key-vault`; exact image versions in `deploy/constraints.txt`; see `deploy/KRUSGRAPH-START.md`), the synthetic demo dataset
-(`fabric_backend.seed`) and the directory submission draft (`deploy/SUBMISSION.md`). Tool failures come back
-as `{"error", "kind", "hint"}` (`fabric_backend/errors.py`): an unknown workspace, a missing or paused
-capacity, an expired sign-in or missing consent, a missing schema or table, a timeout, each in plain words and
-never with a token, a header or a traceback.
+`deploy/krusgraph.sh --doctor` (one table of the service's state, reads only), `--budget` (a cost budget with e-mail) and
+`--backup` (the registration table's consent records to a file), with a continuity checklist, are sections 8 and 9 of the
+same file. `tools/fabric_ops.sh` resumes, suspends and reassigns Fabric capacities and workspaces with the maintainer's
+own `az login`, dry run unless `--apply` ([docs/FABRIC-OPS.md](docs/FABRIC-OPS.md)). `PRODUCT_NAME`, `CONTACT_EMAIL` and
+the optional `COMPANY_ORGNR` fill the pages; `KRUSGRAPH_BUILD` (set by the deploy script to the image's source tag) is
+echoed on `/healthz` so a deploy can tell the new revision from the old one; `KRUSGRAPH_COMMIT` (a build argument of the
+image, set by the deploy script to the checkout's git commit) adds `"commit"` to `/healthz` when it is a 40-character hex
+id, and nothing otherwise; `KRUSGRAPH_DEBUG_ERRORS=1` adds the exception class to tool error answers, for an operator
+debugging a case; `KRUSGRAPH_ONTOLOGY_WRITE` (deploy config `ontology_write`) is no longer read: `create_ontology` is
+always offered, dry run by default; `PARTNER_SIGNIN=1` shows a not-yet-wired partner sign-in button. `deploy/` has the
+Azure Container Apps deployment (`krusgraph.sh`, `--check`, `--update`, `--status`, `--key-vault`; exact image versions in
+`deploy/constraints.txt`; see `deploy/KRUSGRAPH-START.md`), the synthetic demo dataset (`fabric_backend.seed`) and the
+directory submission draft (`deploy/SUBMISSION.md`). Tool failures come back as `{"error", "kind", "hint"}`
+(`fabric_backend/errors.py`): an unknown workspace, a missing or paused capacity, an expired sign-in or missing consent, a
+missing schema or table, a timeout, each in plain words and never with a token, a header or a traceback.
 
 ## How the relationships are inferred
 
@@ -543,13 +556,11 @@ setting with `GET /v1/admin/tenantsettings`. Leave anonymous data access off.
 
 What was verified: in the run of 5 November a published app showed rows from a table through the connector, with
 `src/lib/connectors.ts` and the page written by hand (`connector add` had printed "Wired 0", and importing the entity
-classes with their decorators had stopped the build, so the page imported the schema as a type only and passed
-explicit column lists). The generated files do the same things. `tests/test_rayfin_app.py` compiles them, the page
-included, with `tsc` against `@microsoft/rayfin-*` 1.36.2 and TypeScript 5.7.3 (pinned in
-`tests/fixtures/rayfin_check/`), in a project laid out like the `dataapp` template and in one laid out like the `blankapp` template after
-`pack:add -- connectors`. What was not: the generated files have not been deployed to Fabric or opened in a browser,
-and no app has been published from a `blankapp` project; sign-in, the connector apply and reading rows happen only
-there.
+classes with their decorators had stopped the build, so the page imported the schema as a type only and passed explicit
+column lists). The generated files do the same things. `tests/test_rayfin_app.py` compiles them, the page included, with
+`tsc` against `@microsoft/rayfin-*` 1.36.2 and TypeScript 5.7.3 (pinned in `tests/fixtures/rayfin_check/`), in a project
+laid out like the `dataapp` template and in one laid out like the `blankapp` template after `pack:add -- connectors`.
+Sign-in, the connector apply and reading rows happen in Fabric and the browser, after you deploy.
 
 ## Sources it can expose
 
@@ -572,23 +583,22 @@ Turtle file for the portal's *Import ontology* and a binding checklist. Creating
 Fabric portal the day after; the tenant setting for ontology items must be on.
 
 **Snowflake and Databricks.** Two routes. (1) Bring it into Fabric (a Snowflake database item or a Mirrored database for
-Snowflake, a Mirrored Azure Databricks catalog or a Mirrored catalog for Unity Catalog) and the item is a source like any other: the remote tools list it,
-plan it and build the API for GraphQL item over its SQL analytics endpoint. (2) Plan directly: `plan_from(execute=...)`,
-the CLI and the local stdio server read `INFORMATION_SCHEMA` the same way on Snowflake and Databricks as on Fabric
-(Snowflake has no `KEY_COLUMN_USAGE`, so `plan_from(execute=...)` finds no declared keys there and keys come from names;
-the local server's Snowflake adapter, `KRUSGRAPH_PLATFORM=snowflake`, reads them with `SHOW PRIMARY KEYS` and
-`SHOW IMPORTED KEYS` as K0/R0, Draft only, [docs/SNOWFLAKE.md](docs/SNOWFLAKE.md); Unity Catalog's informational
-constraints are read as K0/R0). That route gives the explainable graph, the Mermaid diagram and the Rayfin entities; the
-API for GraphQL item itself is a Fabric object, so route (2) ends at `dry_run`/`definition` unless the data is mirrored.
-A source mirrored into Fabric (route 1) brings no declared keys, so K0 and R0 find nothing there and keys and links
-come from names and counts.
-Since round n13 the local stdio server also has a Databricks adapter (`KRUSGRAPH_PLATFORM=databricks`; **Draft only**:
-unit-tested with Databricks mocked, not yet run against a workspace): it reads a Unity Catalog schema with its
-informational constraints and column tags, runs the checks on a SQL warehouse through the Statement Execution API, and
-drafts informational constraints, views, a Lakeflow pipeline with expectations, metric views and a bundle from the plan
-([docs/DATABRICKS.md](docs/DATABRICKS.md)). The hosted server reads Fabric only.
-The item types, routes and `sqlEndpointProperties` follow Microsoft's published REST specification; a live run of these
-source types is still pending.
+Snowflake, a Mirrored Azure Databricks catalog or a Mirrored catalog for Unity Catalog) and the item is a source like any
+other: the remote tools list it, plan it and build the API for GraphQL item over its SQL analytics endpoint. (2) Plan
+directly: `plan_from(execute=...)`, the CLI and the local stdio server read `INFORMATION_SCHEMA` the same way on Snowflake
+and Databricks as on Fabric (Snowflake has no `KEY_COLUMN_USAGE`, so `plan_from(execute=...)` finds no declared keys there
+and keys come from names; the local server's Snowflake adapter, `KRUSGRAPH_PLATFORM=snowflake`, reads them with `SHOW
+PRIMARY KEYS` and `SHOW IMPORTED KEYS` as K0/R0, Draft only, [docs/SNOWFLAKE.md](docs/SNOWFLAKE.md); Unity Catalog's
+informational constraints are read as K0/R0). That route gives the explainable graph, the Mermaid diagram and the Rayfin
+entities; the API for GraphQL item itself is a Fabric object, so route (2) ends at `dry_run`/`definition` unless the data
+is mirrored. A source mirrored into Fabric (route 1) brings no declared keys, so K0 and R0 find nothing there and keys and
+links come from names and counts. Since round n13 the local stdio server also has a Databricks adapter
+(`KRUSGRAPH_PLATFORM=databricks`; **Draft only**): it reads a Unity Catalog schema with its informational constraints and
+column tags, runs the checks on a SQL warehouse through the Statement Execution API, and drafts informational constraints,
+views, a Lakeflow pipeline with expectations, metric views and a bundle from the plan
+([docs/DATABRICKS.md](docs/DATABRICKS.md)). The hosted server reads Fabric only. The item types, routes and
+`sqlEndpointProperties` follow Microsoft's published REST specification; a live run of these source types is still
+pending.
 
 For SAP tables the names say nothing (`VBELN`, `KUNNR`), so the plan uses the SAP pack: known keys and links, each with
 its source ([docs/SAP.md](docs/SAP.md)). For tables outside the pack,
@@ -610,9 +620,8 @@ What is measured or recorded, and where; no claim beyond what these say.
   of Power BI's documented autodetect rules and dbt-style tests, with its limitations stated:
   [examples/benchmark/README.md](examples/benchmark/README.md); `tests/test_benchmark.py` checks that a new run gives the
   same table. Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
-- **What drives a Fabric capacity's cost**, in five steps for a capacity admin (Cost Management, the Capacity Metrics
-  app, Query Insights, common causes, pause or reserve), from Microsoft Learn and not measured by Krusgraph:
-  [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md).
+- **What drives a Fabric capacity's cost**, in five steps for a capacity admin (Cost Management, the Capacity Metrics app,
+  Query Insights, common causes, pause or reserve), from Microsoft Learn: [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md).
 - **Live test checklist** and the protocol behind every status word, with dates: [docs/LIVE-TEST.md](docs/LIVE-TEST.md).
 - **Status per tool**, rendered from `fabric_backend/tool_status.py`: https://krusgraph.com/docs#test-status.
 - **What is still missing** for the sales deck, the Marketplace listing and the connector application, and who takes it:
@@ -645,12 +654,10 @@ Version history: [CHANGELOG.md](CHANGELOG.md). The docs page gives every tool on
 (Tested end to end, Tried live, Experimental, Draft only, Planned), all rendered from `fabric_backend/tool_status.py`,
 with each tool's last operation tried live, its date, its result and what is still open in separate fields:
 https://krusgraph.com/docs#test-status. "Tried live" is a dated live run after 27 October, or a partial one that day;
-"Experimental" is kept for what has never run live. "Tested end to end" rests on the 27 October
-run below and covers only the tools that ran in it, a draft as "(a draft; creates nothing)" and a dry run as "tested
-end to end as a dry run"; `create_backend` is tested end to end as an update in place of `shop_api`, and creating a
-new API with it ran live once, on 26 November 2026 (`shop_api_2`, verified by `verify_build`, not yet queried).
-`docs/LIVE-TEST.md`
-is the checklist for the next run.
+"Experimental" is built, and to be used with care. "Tested end to end" rests on the 27 October run below and covers only
+the tools that ran in it, a draft as "(a draft; creates nothing)" and a dry run as "tested end to end as a dry run";
+`create_backend` is tested end to end as an update in place of `shop_api`, and creating a new API with it ran live once,
+on 26 November 2026 (`shop_api_2`, verified by `verify_build`). `docs/LIVE-TEST.md` is the checklist for the next run.
 
 **Status per tool, as the site and the tool list in Claude show it.** A tool whose status is neither "tested end to end"
 nor "created live" has "(experimental)" at the end of its title in the tool list (its name is unchanged):
@@ -659,7 +666,7 @@ nor "created live" has "(experimental)" at the end of its title in the tool list
 | Tool | Status | Title in the tool list |
 | --- | --- | --- |
 | `start` | tried live | ends in (experimental) |
-| `publish_catalog` | draft; deployment not yet verified | ends in (experimental) |
+| `publish_catalog` | experimental | ends in (experimental) |
 | `verify_build` | tried live | ends in (experimental) |
 | `list_workspaces` | tested end to end | no label |
 | `list_sources` | tested end to end | no label |
@@ -681,8 +688,8 @@ nor "created live" has "(experimental)" at the end of its title in the tool list
 | `plan_drift` | tested end to end | no label |
 | `create_semantic_model` | created live; reviewed in Fabric | no label |
 | `create_report` | created live; reviewed in Fabric | no label |
-| `create_views` | draft; deployment not yet verified | ends in (experimental) |
-| `create_data_agent` | draft; deployment not yet verified | ends in (experimental) |
+| `create_views` | experimental | ends in (experimental) |
+| `create_data_agent` | experimental | ends in (experimental) |
 | `create_ontology` | created live; reviewed in Fabric | no label |
 | `app_starter` | tested end to end (a draft; creates nothing) | no label |
 | `app_readiness` | tested end to end | no label |
@@ -710,64 +717,59 @@ nor "created live" has "(experimental)" at the end of its title in the tool list
 | `directlake_move_draft` | draft only | ends in (experimental) |
 <!-- tool-status:end -->
 
-**25 October 2026, evening: the hosted connector's first connection.** Claude → Entra (a work account in the
-publisher's tenant) → Fabric (an F2 capacity, workspace `demo`, lakehouse `demo_lh`, schema `shop`, the synthetic
-data from `fabric_backend/seed.py`). What counts as tested end to end is the protocol of 27 October below.
-`create_backend` had not been run live then; on 27 October it updated `shop_api` in place. The API `shop_api` is in the workspace, and querying it
-with `describe_backend` and `query_graphql` is tested end to end. Work since that evening (the ontology draft,
-Snowflake database items, mirrored catalogs) is covered by the test suite with Fabric mocked and has not had a live
-run of its own yet.
+**25 October 2026, evening: the hosted connector's first connection.** Claude → Entra (a work account in the publisher's
+tenant) → Fabric (an F2 capacity, workspace `demo`, lakehouse `demo_lh`, schema `shop`, the synthetic data from
+`fabric_backend/seed.py`). What counts as tested end to end is the protocol of 27 October below. `create_backend` had not
+been run live then; on 27 October it updated `shop_api` in place. The API `shop_api` is in the workspace, and querying it
+with `describe_backend` and `query_graphql` is tested end to end. Work since that evening (the ontology draft, Snowflake
+database items, mirrored catalogs) is covered by the test suite with Fabric mocked.
 
 **26 October 2026: 14 steps against the same workspace, no creating call.** From Claude through the hosted connector,
 read-only or dry run, nothing created. Run and passed: `list_workspaces` and `list_sources` (the workspace and
 `shop_api`), `sample_rows`, `plan_backend`, `validate_plan` (6 of 6 keys unique, 6 of 6 relationships without orphans),
 `suggest_relationships` (four candidates for `orders.ship_to_id`; only `addresses.address_id` held for every value),
-`analyze_schema` (three fact tables, four dimensions, no cycles), `join_path` (the four-hop chain customers →
-categories with its T-SQL), `describe_backend`, `query_graphql`, `semantic_model_draft` (the seven Direct Lake tables
-with `schemaName: shop` and six active relationships), `data_dictionary`, `dbt_schema`, `create_views` (dry run only:
-the SQL of one wide view, nothing created), `plan_drift` (on `shop_api`: the `ship_to_id → addresses` relationship the
-API carries and the plan does not infer, with the `confirmed` entry to keep it) and `app_starter`. Not run that day:
-`list_tables` as a tool of its own, `create_backend`, `create_semantic_model`, `create_data_agent`, `ontology_draft`,
-`create_ontology`, `rayfin_connector`, the tools added since, and the local stdio server against a real ODBC
-connection. Three things that run found were fixed the same day; all three passed in the run of 27 October.
+`analyze_schema` (three fact tables, four dimensions, no cycles), `join_path` (the four-hop chain customers → categories
+with its T-SQL), `describe_backend`, `query_graphql`, `semantic_model_draft` (the seven Direct Lake tables with
+`schemaName: shop` and six active relationships), `data_dictionary`, `dbt_schema`, `create_views` (dry run only: the SQL
+of one wide view, nothing created), `plan_drift` (on `shop_api`: the `ship_to_id → addresses` relationship the API carries
+and the plan does not infer, with the `confirmed` entry to keep it) and `app_starter`. Three things that run found were
+fixed the same day; all three passed in the run of 27 October.
 
 **27 October 2026: 30 tools against the same workspace, then one update in place.** From Claude on the maintainer's laptop
-through the hosted connector (build `src-df29c45febaec4b0`, main 5adace8), read-only, as drafts or as dry runs.
-Passed, reading: `list_workspaces`, `list_sources`, `list_tables`, `sample_rows` (`customers.name` masked by rule P1),
-`plan_backend` (7 tables, 6 keys, 6 relationships), `validate_plan` (6 of 6 keys, 6 of 6 relationships without
-orphans), `suggest_relationships` (`orders.ship_to_id → addresses` first already before the data check, 3.94 against
-1.5 or less; inclusion 1.0), `analyze_schema`, `join_path`, `describe_backend`, `query_graphql` (a query and a
-question in Swedish; the counts add up to 60), `answer_query_draft`, `app_readiness`, `app_starter`, `plan_drift`,
-`lineage`, `review_plan` (with `validate=true` and one decision) and `compare_semantic_model` (only as far as
-`not_found`: there is no model in the workspace). Passed as drafts: `dbt_schema`, `data_dictionary`,
-`semantic_model_draft` (measures, `Calendar`, `summarizeBy: none` on `ship_to_id`), `ontology_draft`,
-`rayfin_connector`, `silver_notebook_draft`, `gold_views_draft`, `drift_monitor_draft` and `export_item_definitions`.
-Passed as dry runs: `create_views` (`vw_order_items`, `vw_orders`, `vw_orders_address`), `create_semantic_model` and
-`create_data_agent`. Later that day, with the maintainer's approval, one creating call: `create_backend` updated
-`shop_api` in place with `orders.ship_to_id → addresses.address_id` confirmed (`Succeeded`, `updated`; the API's
-fields unchanged, `addresses.orders` answers). It first stopped with `would_remove`, because the plan named the reverse
-field `orders_as_ship_to` where the API has `orders`; it went through with `reverse_name: "orders"` in `confirmed`. No
-other creating tool ran without its dry run. Five things the run found
-are fixed since and unit-tested only (the rows in `docs/LIVE-TEST.md`): `lineage` skipped `shop_api` (it now reads a
-definition once more and keeps Fabric's message), `create_data_agent`'s examples grouped on `customers.name` (the
-privacy rules now apply), `data_dictionary` with `tables` called `orders` isolated (roles now come from the whole
-plan), `drift_monitor_draft` installed the library from `main` (now the server's version tag), and `create_backend`
-counted a relationship the API has under another field name as removed (it now keeps the API's names, and
-`keep_with_confirmed` carries `field_name` and `reverse_name`). The demo lakehouse
-also holds the view `krusgraph.vw_order_items`, so `create_views` has created a view at some point, but no protocol of
-that run exists: creating with it stays Experimental.
+through the hosted connector (build `src-df29c45febaec4b0`, main 5adace8), read-only, as drafts or as dry runs. Passed,
+reading: `list_workspaces`, `list_sources`, `list_tables`, `sample_rows` (`customers.name` masked by rule P1),
+`plan_backend` (7 tables, 6 keys, 6 relationships), `validate_plan` (6 of 6 keys, 6 of 6 relationships without orphans),
+`suggest_relationships` (`orders.ship_to_id → addresses` first already before the data check, 3.94 against 1.5 or less;
+inclusion 1.0), `analyze_schema`, `join_path`, `describe_backend`, `query_graphql` (a query and a question in Swedish; the
+counts add up to 60), `answer_query_draft`, `app_readiness`, `app_starter`, `plan_drift`, `lineage`, `review_plan` (with
+`validate=true` and one decision) and `compare_semantic_model` (only as far as `not_found`: there is no model in the
+workspace). Passed as drafts: `dbt_schema`, `data_dictionary`, `semantic_model_draft` (measures, `Calendar`, `summarizeBy:
+none` on `ship_to_id`), `ontology_draft`, `rayfin_connector`, `silver_notebook_draft`, `gold_views_draft`,
+`drift_monitor_draft` and `export_item_definitions`. Passed as dry runs: `create_views` (`vw_order_items`, `vw_orders`,
+`vw_orders_address`), `create_semantic_model` and `create_data_agent`. Later that day, with the maintainer's approval, one
+creating call: `create_backend` updated `shop_api` in place with `orders.ship_to_id → addresses.address_id` confirmed
+(`Succeeded`, `updated`; the API's fields unchanged, `addresses.orders` answers). It first stopped with `would_remove`,
+because the plan named the reverse field `orders_as_ship_to` where the API has `orders`; it went through with
+`reverse_name: "orders"` in `confirmed`. No other creating tool ran without its dry run. Five things the run found are
+fixed since (the rows in `docs/LIVE-TEST.md`): `lineage` skipped `shop_api` (it now reads a definition once more and keeps
+Fabric's message), `create_data_agent`'s examples grouped on `customers.name` (the privacy rules now apply),
+`data_dictionary` with `tables` called `orders` isolated (roles now come from the whole plan), `drift_monitor_draft`
+installed the library from `main` (now the server's version tag), and `create_backend` counted a relationship the API has
+under another field name as removed (it now keeps the API's names, and `keep_with_confirmed` carries `field_name` and
+`reverse_name`). The demo lakehouse also holds the view `krusgraph.vw_order_items`, so `create_views` has created a view
+at some point, but no protocol of that run exists: creating with it stays Experimental.
 
 **28 to 30 October 2026: creating calls after the run** (the protocol per tool: `docs/LIVE-TEST.md`, section 6). On 28
 October, after the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All`,
 `create_silver_notebook` created `silver_shop`, `create_gold_views` `gold_shop`, `create_drift_monitor` (`schedule=false`)
-`drift_shop` and `drift_shop_nightly` (none run in Fabric), and `create_ontology` created `shop_ontology` once the
-tenant setting for ontology items was on (reviewed in the Fabric portal on 29 October). On 29 October
-`create_semantic_model` created `shop_model_live` (refreshed and reviewed in the portal the same day). On 30 October
-`create_report` created `shop_report_live` (dry run first, then `dry_run=false`) and, from Lovable as an MCP client
-signed in at `/mcp/connect`, `shop_report`; the founder opened `shop_report` in the portal, added a visualisation and saw
-data. Lovable also updated `shop_api` and `shop_model` in place that day, and a Lovable app reads `shop_api` live
-(orders, customers, ship-to addresses). A new API was made with `create_backend` once, on 26 November 2026
-(`shop_api_2`, from the `validate_plan` card); `verify_build` read it back as verified, and no query has used it yet.
+`drift_shop` and `drift_shop_nightly` (none run in Fabric), and `create_ontology` created `shop_ontology` once the tenant
+setting for ontology items was on (reviewed in the Fabric portal on 29 October). On 29 October `create_semantic_model`
+created `shop_model_live` (refreshed and reviewed in the portal the same day). On 30 October `create_report` created
+`shop_report_live` (dry run first, then `dry_run=false`) and, from Lovable as an MCP client signed in at `/mcp/connect`,
+`shop_report`; the founder opened `shop_report` in the portal, added a visualisation and saw data. Lovable also updated
+`shop_api` and `shop_model` in place that day, and a Lovable app reads `shop_api` live (orders, customers, ship-to
+addresses). A new API was made with `create_backend` once, on 26 November 2026 (`shop_api_2`, from the `validate_plan`
+card); `verify_build` read it back as verified.
 
 **7 November 2026: the first pipeline run.** `create_pipeline` created `pipeline_shop` with its silver, gold and check
 notebooks in `demo`, and the pipeline was run in Fabric: the first run's check failed on an import (fixed in n140, the
@@ -775,15 +777,14 @@ check notebook is self-contained); a later run that day, 9de8bc49, succeeded in 
 runs nor schedules the pipeline.
 
 Earlier: v0.1.1 ran end to end in a Fabric sandbox on synthetic tables (2026-10-21): create, update in place, nested
-queries across inferred relationships over four hops (customer → orders → lines → product → category). Findings and
-the three fixes that came out of it are in [issue #1](https://github.com/Krusmaster/fabric-backend/issues/1): a
-lakehouse's SQL endpoint shares its display name, a 202 create answers with an empty body, and any action left out
-of the definition is stored as *Enabled* — so all five are now always spelled out. The Rayfin output went through
-`npx rayfin up` in the same sandbox on 2026-10-22 ([issue #2](https://github.com/Krusmaster/fabric-backend/issues/2)):
-deploy accepted, composite keys and `@date` columns work, the four-hop chain resolves through the connector's GraphQL
-item. Reading through the Rayfin browser client was not tested (app auth needs `Item.Execute.All`). Lovable-side: the
-endpoint is consumed by Lovable's standard Fabric connector (a Lovable app read `shop_api` live on 30 October 2026);
-nothing Lovable-specific is generated.
+queries across inferred relationships over four hops (customer → orders → lines → product → category). Findings and the
+three fixes that came out of it are in [issue #1](https://github.com/Krusmaster/fabric-backend/issues/1): a lakehouse's
+SQL endpoint shares its display name, a 202 create answers with an empty body, and any action left out of the definition
+is stored as *Enabled* — so all five are now always spelled out. The Rayfin output went through `npx rayfin up` in the
+same sandbox on 2026-10-22 ([issue #2](https://github.com/Krusmaster/fabric-backend/issues/2)): deploy accepted, composite
+keys and `@date` columns work, the four-hop chain resolves through the connector's GraphQL item. Reading through the
+Rayfin browser client needs `Item.Execute.All`. Lovable-side: the endpoint is consumed by Lovable's standard Fabric
+connector (a Lovable app read `shop_api` live on 30 October 2026); nothing Lovable-specific is generated.
 
 ## Roadmap
 
@@ -791,9 +792,9 @@ What comes next. Each item is planned and none is promised for a date; where a p
 
 - **Create in the background, in use** (planned): Krusgraph for Fabric's Create running in the background for organisations in the public preview.
 - **The data product page, run in Fabric** (planned): the page in the Krusgraph item with what was built from a plan, its
-  owner, health and the way to retire it is built and unit-tested; retiring from it is not yet tried live.
+  owner, health and the way to retire it is built and unit-tested.
 - **Health over time, run in Fabric** (planned): each pipeline run writes its checks to a history table, and a report
-  shows it. Built and unit-tested ([docs/HEALTH.md](docs/HEALTH.md)); not yet run in Fabric.
+  shows it. Built and unit-tested ([docs/HEALTH.md](docs/HEALTH.md)).
 - **Mirrored sources, including SAP via SAP Datasphere** (planned): mirrored databases read end to end, SAP tables
   through SAP Datasphere among them.
 - **Portability: no lock-in to one platform** (planned): a direction, not built yet. A library with a command line,

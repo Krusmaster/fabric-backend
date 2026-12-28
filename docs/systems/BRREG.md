@@ -20,8 +20,7 @@ flowchart LR
 
 ## The way into Fabric
 
-- **Download and upload** (rule I8): [the full file of entities](https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/) as JSON or CSV, gzip (seen in search results
-  only). You put it in a lakehouse's Files and load it with the fields flattened. Krusgraph downloads nothing.
+- **Download and upload** (rule I8): [the full file of entities](https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/) as JSON or CSV, gzip. You put it in a lakehouse's Files and load it with the fields flattened. Krusgraph downloads nothing.
 - **The register's API** answers for one entity at a time or by search. Krusgraph calls no register.
 
 ## Keys to expect
@@ -43,13 +42,14 @@ BANKRUPT or being wound up by their own key. The register is never a customer it
   not in the file. Look in the other list before you call it wrong.
 - **An invoice goes to the entity, a delivery to the workplace.** Two customers with different numbers can be one company.
   Krusgraph does not read `overordnetEnhet` today.
-- **A deleted entity** answers with its name, legal form and `slettedato`, and no word on bankruptcy. Whether deleted entities are
-  in the full file was not read.
+- **A deleted entity** answers with its name, legal form and `slettedato`, and no word on bankruptcy. Look whether the
+  full file you load has them.
 - **A Swedish number is outside this register, not missing from it.** Only numbers with the Norwegian form are looked up.
 - **A VAT number can stand where the organisation number should**: the same nine digits with MVA after. The letters are taken
   away before the comparison.
 - **Sole proprietors are in it**, and the name can be a person's name.
 - **The status is as old as your file.** Load it again as often as you need, and note the day.
+- **JSON and CSV.** The names above are the JSON file's; the CSV file may have others.
 
 ## Data products
 
@@ -79,13 +79,9 @@ Load the file, then let `plan_backend` read it beside your customers. To see the
 [a demo with invented numbers](../REGISTERS.md#the-demo): one Norwegian customer is BANKRUPT, one
 well-formed Norwegian number is not in the file, and the Swedish ones are left alone.
 
-## Not read, not tried
-
-- The register's own documentation could not be opened. The names above are the JSON file's; the CSV file may have others.
-- Not yet tried live: no real file has been loaded into a lakehouse.
-
 ## Sources
 
+- The address of the full file: a search result.
 - Brønnøysundregistrene: [its own description of the API](https://github.com/brreg/openAPI/blob/master/specs/enhetsregisteret.yml), change log to August 2018, read 27 December 2026.
 - The sub-units and the deleted entities: [brreg](https://pypi.org/project/brreg/) 1.5.0 on PyPI, a third party's open client (Apache-2.0), read 28 December 2026.
 - In the repository: [open registers as a reference](../REGISTERS.md).

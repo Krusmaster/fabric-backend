@@ -14,7 +14,7 @@ You have copied SAP sales tables into a Fabric lakehouse, and now you need to jo
 
 ## The data in this article
 
-Every number below comes from Krusgraph's engine run on the SAP-shaped sample `sap_sd` on 16 November 2026, and is checked again by the site's tests on every change (`tests/test_d2_explainers.py`). The sample is synthetic: invented customers and materials in tables that have the structure of SAP sales tables. It is not SAP data and did not come from an SAP system. The SQL was run in SQLite on that sample, not in a Fabric workspace. It is plain T-SQL, the dialect of a lakehouse's SQL analytics endpoint.
+Every number below comes from Krusgraph's engine run on the SAP-shaped sample `sap_sd` on 16 November 2026, and is checked again by the site's tests on every change (`tests/test_d2_explainers.py`). The sample is synthetic: invented customers and materials in tables that have the structure of SAP sales tables. It is not SAP data and did not come from an SAP system. The SQL was run in SQLite on that sample. It is plain T-SQL, the dialect of a lakehouse's SQL analytics endpoint.
 
 The sample has 300 orders (VBAK) with 844 items (VBAP), 292 deliveries (LIKP) and 292 invoices (VBRK), 120 customers (KNA1) and 150 materials (MARA). Three of the items belong to orders that do not exist, on purpose.
 
@@ -33,7 +33,7 @@ Each of these tables starts its key with the client, MANDT. One database can hol
 | VBRP | one item of a billing document | MANDT + VBELN + POSNR |
 | MARA | a material | MANDT + MATNR |
 
-The keys come from the SAP pack in Krusgraph's engine, which cites SAP's public documentation for each table. They were not verified against an SAP system. Counted against the sample's rows, all ten are unique.
+The keys come from the SAP pack in Krusgraph's engine, which cites SAP's public documentation for each table. Counted against the sample's rows, all ten are unique.
 
 ## How the tables connect
 

@@ -29,6 +29,8 @@ flowchart LR
 
 A type 1, 2 or 3 file has balances and no vouchers.
 
+- **Which programs export type 4**: SIE-gruppen keeps a list.
+
 ## Keys to expect
 
 - `SIE_COMPANY`: `COMPANY_ID`, which is the organisation number.
@@ -52,6 +54,7 @@ balances and the vouchers. [All six, L1 to L6](../SIE4.md).
   from several years lie side by side.
 - **The letters.** The file is in codepage 437. Read as UTF-8, å, ä and ö come out wrong.
 - **A sole trader's organisation number is a personal identity number.** Treat it as personal data.
+- **Two versions.** This page follows version 4B (2008). Version 4C is from 6 August 2025: read it before a pilot.
 
 ## Data products
 
@@ -106,13 +109,6 @@ NEEDS A LOOK: 3 of 3 keys unique, 1 of 2 relationships hold without orphans
   SIE_TRANSACTION.COMPANY_ID+ACCOUNT_NO -> SIE_ACCOUNT: holds for all 4 rows with a value
 Counts and verdicts only, never a row value. Read-only.
 ```
-
-## Not read, not tried
-
-- The format was read in version 4B (2008), in a public copy, because the publisher's site could not be opened from the session.
-  Version 4C (6 August 2025) was not read. Read it before a pilot.
-- Which accounting programs export type 4: SIE-gruppen keeps a list, which was not read.
-- The notebook draft has not been run in Fabric. Not yet tried live.
 
 ## Sources
 

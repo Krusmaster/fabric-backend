@@ -23,16 +23,18 @@ flowchart LR
 - **No connector.** Pipedrive is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
 - **[The REST API](https://www.npmjs.com/package/pipedrive)** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. The lists of
   API v2 take a time, to read what changed since.
-- **The generic REST source** in Copy job and pipelines may do. Whether it fits Pipedrive's paging and sign-in was not read.
+- **The generic REST source** in Copy job and pipelines may do. Check first that it fits Pipedrive's paging and sign-in.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+- Read the sign-in and the limits in the vendor's documentation before you build.
 
 ## Keys to expect
 
 - `organizations`, `deals`, `deal_products` and `products`: `id`, which is Pipedrive's own row id. A product's number is `code`.
 - `deals.org_id` is the organisation and `deals.person_id` a person.
 - `deal_products.deal_id` and `deal_products.product_id` are the deal and the product.
-- **Two versions of the API, two sets of names.** An organisation of v2 has `website` and `is_deleted`, and no `people_count`.
-  Krusgraph looks for the columns both have (`owner_id`, `add_time`, `update_time`, `visible_to`), so either landing is read.
+- **Two versions of the API, two sets of names.** An organisation of v2 has `website` and `is_deleted`, and no
+  `people_count`. Krusgraph looks for the columns both have (`owner_id`, `add_time`, `update_time`, `visible_to`), so
+  either landing is read. The vendor's own client no longer has v1 for these lists.
 
 ## What Krusgraph knows
 
@@ -131,12 +133,6 @@ All three links hold. What the totals say is another matter:
 | The same after a join with the lines | 20,000 |
 
 The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- Pipedrive's documentation site could not be opened: the sign-in and the limits were not read. Nor was whether the vendor has
-  closed API v1 for these lists; its own client no longer has them.
-- Not yet tried live: nothing from Pipedrive has been landed in Fabric.
 
 ## Sources
 

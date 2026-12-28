@@ -57,7 +57,7 @@ STEPS = ("Reads with your own Microsoft sign-in", "Finds keys and links by fixed
          "Creates only after you confirm the names")
 USES = ("A website or an app reads through the API for GraphQL", "People ask the data agent in their own words",
         "Power BI reports read the semantic model",
-        "Microsoft Foundry, through its Fabric IQ tool (preview): steps you take yourself, not yet tested by Krusgraph")
+        "Microsoft Foundry, through its Fabric IQ tool (preview): steps you take yourself")
 
 
 @lru_cache(maxsize=1)

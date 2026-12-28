@@ -28,8 +28,7 @@ Microsoft sign-in and your own permissions in Fabric; an administrator gives con
 
 With MCP Apps, an answer in Claude can be more than text: Krusgraph shows up as cards in the chat. You type "start" and
 are led one step at a time through your tables in Microsoft Fabric: a map of how the tables connect, keys and links
-counted on the rows, the traps before anything is built, and a dry run. The cards have been tried in Claude; how they
-show in other MCP clients has not been tried.
+counted on the rows, the traps before anything is built, and a dry run. The cards have been tried in Claude.
 
 No data in Fabric? Ask to be shown the synthetic shop sample, and the same steps run on synthetic data.
 

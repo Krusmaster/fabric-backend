@@ -21,9 +21,10 @@ flowchart LR
 ## The way into Fabric
 
 - **No connector.** HubSpot is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor Power Query's list.
-- **The CRM API** (rule I7), read by a notebook in your own Fabric or a data-movement tool you already have, with a private
-  app's token: [HubSpot, usage guidelines](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines) (seen in search results only).
-- **The generic REST source** in Copy job and pipelines may do. Whether it fits HubSpot's paging and sign-in was not read.
+- **The CRM API** (rule I7), read by a notebook in your own Fabric or a data-movement tool you already have, with a
+  private app's token: [HubSpot, usage
+  guidelines](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines).
+- **The generic REST source** in Copy job and pipelines may do. Check first that it fits HubSpot's paging and sign-in.
 - **A file export** (I8) for a first try.
 
 ## Keys to expect
@@ -32,6 +33,7 @@ flowchart LR
 - An association table: the two ids together, for example `deal_id` + `company_id`.
 - There is no standard property for an organisation number. If your company keeps one, it is in a property you made; the card
   asks which.
+- These are example names. Compare them with the properties in your own account.
 
 ## What Krusgraph knows
 
@@ -46,7 +48,8 @@ nothing, so you give the keys.
 - **Two amounts.** `amount` on the deal and the amounts on its line items are two numbers. Use one.
 - **A web domain is a hint.** Krusgraph shows a match on `domain` to a person, and never accepts it by rule: two companies in a
   group can share one.
-- **The daily limit is shared** by every app in the account, so a full load can stop something else.
+- **The daily limit is shared** by every app in the account (its size goes by subscription), and each app may make 100 or
+  190 calls per 10 seconds, so a full load can stop something else.
 
 ## Data products
 
@@ -122,14 +125,9 @@ The association table is now a bridge. The deals sum to 1,700; summed per compan
 because deal 7001 is there twice. [When a many-to-many relationship needs a bridge
 table](https://krusgraph.com/docs/answers/bridge-table-many-to-many) says what to do about it.
 
-## Not read, not tried
-
-- The object and property names are from general knowledge and marked unverified in the card.
-- The limits (100 or 190 calls per 10 seconds for each app, and a daily number by subscription) were seen in search results.
-- Not yet tried live.
-
 ## Sources
 
+- The object and property names: general knowledge of HubSpot, as example names.
 - Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
 - HubSpot: [usage guidelines](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines), search result, 22 December 2026.
 - The card: [source cards](../INGEST-PLAN.md#the-source-cards).

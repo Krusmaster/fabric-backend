@@ -19,8 +19,7 @@ report needs them as tables. {{PRODUCT}} knows how to lay out four formats as si
   create a shortcut](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut).
 - **Upload** (I8) to a lakehouse's Files.
 - **A notebook draft** then reads the files and writes the six tables, in your own Fabric. You run it.
-- **Dataflow Gen2** (I6) has an XML connector for the camt and pain files: [Learn, XML](https://learn.microsoft.com/en-us/power-query/connectors/xml). How it reads a camt file was
-  not tried. BgMax is fixed-width text, which no connector reads as columns.
+- **Dataflow Gen2** (I6) has an XML connector for the camt and pain files: [Learn, XML](https://learn.microsoft.com/en-us/power-query/connectors/xml). BgMax is fixed-width text, which no connector reads as columns.
 
 #### Keys to expect
 
@@ -43,6 +42,7 @@ and the notebook draft. With `KRUSGRAPH_PAYMENT_REFS` too, payments are matched 
 - **One account, several currencies.** Sum per currency only.
 - **Private persons pay too.** The counterparty's name and IBAN are personal data then. {{PRODUCT}} masks them and leaves them out of
   drafted queries.
+- **Each bank narrows the standard.** Read your bank's own guide before a pilot.
 
 #### Data products
 
@@ -104,14 +104,9 @@ Counts and verdicts only, never a row value. Read-only.
 
 The entries sum to 6,200, and so do the transactions. Joined and summed on the entry's amount the answer is 16,200.
 
-#### Not read, not tried
-
-- The message definitions and each bank's own guide. A bank narrows the standard, so read its guide before a pilot.
-- BgMax was read in two open-source parsers, not in the bank's manual.
-- The notebook draft has not been run in Fabric. Not yet tried live.
-
 #### Sources
 
 - Microsoft Learn: [create a shortcut](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut) and [the XML connector](https://learn.microsoft.com/en-us/power-query/connectors/xml), read 27 December 2026.
-- Every field with where it was read: [bank files](https://github.com/Krusmaster/fabric-backend/blob/main/docs/BANK-FILES.md).
+- BgMax: two open-source parsers. Every field with where it was read: [bank
+  files](https://github.com/Krusmaster/fabric-backend/blob/main/docs/BANK-FILES.md).
 - {{PRODUCT}} is independent and not affiliated with any bank, Bankgirot or the ISO 20022 organisation.

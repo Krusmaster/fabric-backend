@@ -29,7 +29,7 @@ finds the links that follow from them.
 - `RecId` is on every table. It names a row and says nothing about the business, though some links use it: `CustTable.Party`
   holds the `RecId` of the customer's row in `DirPartyTable`.
 
-These names are from general knowledge and marked unverified in the card. Compare them with your own tables.
+These are example names. Compare them, and the tables the link lands, with your own.
 
 #### What {{PRODUCT}} knows
 
@@ -112,13 +112,9 @@ column has another name:
 
 The last link was not in your answer: rule R3 found it from the order's key.
 
-#### Not read, not tried
-
-- The table and column names were not read in Microsoft's documentation in this version, nor which tables the link lands.
-- Not yet tried live. The steps above ran on invented rows.
-
 #### Sources
 
+- The table and column names: general knowledge of the product, as example names.
 - Microsoft Learn: "Link your Dataverse environment to Microsoft Fabric" (its address is on
   [the Dynamics 365 source page](/sources/dynamics365)), read 22 December 2026; [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read
   27 December 2026.

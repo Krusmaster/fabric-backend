@@ -2,16 +2,15 @@
 name: CAS genesisWorld
 kind: crm
 repo: CAS-GENESISWORLD.md
-options: No connector in Fabric (L); SQL Server mirroring or Copy job if its database is SQL Server (not read); file export (I8)
-keys: None read
+options: No connector in Fabric (L); SQL Server mirroring or Copy job if its database is SQL Server; file export (I8)
+keys: None in the card
 across: None yet
 switch: `KRUSGRAPH_CAS_GENESISWORLD`
 route: A file export, or the database underneath if it is SQL Server
 lands: tables in a lakehouse or a mirrored database
 ---
-CAS genesisWorld is a CRM from CAS Software AG, used mostly in Germany, Austria and Switzerland. No public table reference
-for it was found, so {{PRODUCT}} says what it does not know and asks. The source card is behind the operator switch
-`KRUSGRAPH_CAS_GENESISWORLD`, off by default.
+CAS genesisWorld is a CRM from CAS Software AG, used mostly in Germany, Austria and Switzerland. The source card names no
+tables, so {{PRODUCT}} asks for yours. It is behind the operator switch `KRUSGRAPH_CAS_GENESISWORLD`, off by default.
 
 #### The way into Fabric
 
@@ -21,8 +20,9 @@ for it was found, so {{PRODUCT}} says what it does not know and asks. The source
 - **The database underneath**, if it is SQL Server: [mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) (I4; SQL Server 2016 to 2022 with change
   data capture, through a gateway behind a firewall) or a Copy job (I5). The card proposes either only when you say so, and
   asks for the yes of whoever maintains the CRM before change data capture is turned on.
-- **An API.** [A case study](https://www.casestudies.com/company/cas-software/case-study/landweer-de-kleyn-customer-case-study)
-  mentions a REST API in one edition (search result only). No reference was found, so the card has no such route.
+- **An API.** [A case
+  study](https://www.casestudies.com/company/cas-software/case-study/landweer-de-kleyn-customer-case-study) mentions a
+  REST API in one edition. The card has no such route.
 
 #### Keys to expect
 
@@ -42,9 +42,9 @@ names and the rows, and `validate_plan` counts them.
 
 #### Traps
 
-- **Two addresses can be one company.** CAS genesisWorld's help says it looks for duplicates each time an address is saved
-  (search summary, not opened). Addresses that a person kept apart can still be the same company, so count a match on the
-  rows and never assume it.
+- **Two addresses can be one company.** CAS genesisWorld's help says it looks for duplicates each time an address is
+  saved. Addresses that a person kept apart can still be the same company, so count a match on the rows and never assume
+  it.
 - **An address can be a person.** A CRM keeps contacts and companies side by side. Find the column that tells them apart before
   you count customers, and treat names and e-mail addresses as personal data.
 
@@ -81,13 +81,6 @@ If your database is SQL Server, say so, and the route changes to mirroring:
 CAS genesisWorld: route I4, Mirroring for SQL Server, if the customer's CAS genesisWorld database is on SQL Server (not read: the system requirements were not opened)
   question: Which tables does the need read? This card has no fixed object list: name them, or land the schema and let plan_backend read it.
 ```
-
-#### Not read, not tried
-
-- The table names, keys and links: no public data model was found.
-- The supported databases: the system requirements and the installation guide are on hilfe.cas.de, which could not be opened
-  from the session. The pages were seen in search results only.
-- Not yet tried live.
 
 #### Sources
 

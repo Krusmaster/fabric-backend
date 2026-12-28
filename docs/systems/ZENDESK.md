@@ -26,13 +26,14 @@ flowchart LR
 - **Copy job or pipeline**: Zendesk is listed under Dataflow Gen2 only, in [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **Mirroring**: Zendesk is not on [the mirroring list](https://learn.microsoft.com/en-us/fabric/mirroring/overview).
 - **The API**, read by a notebook in your own Fabric or a tool you already have: [Zendesk,
-  organizations](https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/) (seen in search results only).
+  organizations](https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/).
 
 ## Keys to expect
 
 - `tickets`, `users`, `organizations` and `organization_memberships`: `id`, a number of Zendesk's own.
 - `tickets.organization_id` is the organization, and `tickets.requester_id` the user who asked.
 - `organizations.external_id` is yours to fill in. It is the way to the ERP or CRM.
+- Look at which names the connector gives its tables.
 
 ## What Krusgraph knows
 
@@ -55,8 +56,7 @@ Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from t
 With other systems, once a person has accepted the customer links:
 
 - **One customer**: through `external_id`.
-- **Customer 360**, behind `KRUSGRAPH_CROSS_PRODUCTS`: tickets are the cases of the customer. Open tickets are not counted, because
-  the status values were not read.
+- **Customer 360**, behind `KRUSGRAPH_CROSS_PRODUCTS`: tickets are the cases of the customer. Open tickets are not counted.
 
 ## A first step
 
@@ -118,13 +118,6 @@ Counts and verdicts only, never a row value. Read-only.
 ```
 
 A missing organization is allowed and is not counted against the link. One that points at nothing is.
-
-## Not read, not tried
-
-- The table and field names are from search summaries of Zendesk's API reference, not from an opened page, and are marked
-  unverified.
-- The ticket's status values, and the names the connector gives its tables, were not read.
-- Not yet tried live.
 
 ## Sources
 

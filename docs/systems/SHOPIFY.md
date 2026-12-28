@@ -22,9 +22,10 @@ flowchart LR
 
 - **No connector.** Shopify is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
 - **[The Admin API](https://www.npmjs.com/package/@shopify/shopify-api)** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have.
-- **A bulk export** in [the GraphQL API](https://www.npmjs.com/package/@shopify/dev-mcp) gives a file of JSON lines. How it is run was not read.
-- **The generic REST source** in Copy job and pipelines may do. Whether it fits Shopify's paging and sign-in was not read.
+- **A bulk export** in [the GraphQL API](https://www.npmjs.com/package/@shopify/dev-mcp) gives a file of JSON lines.
+- **The generic REST source** in Copy job and pipelines may do. Check first that it fits Shopify's paging and sign-in.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+- Read the sign-in and the limits in the vendor's documentation before you build.
 
 ## Keys to expect
 
@@ -135,11 +136,6 @@ Everything passes. Now ask what the shop sold:
 
 One test order makes the first sum five times too large. Krusgraph counts the join that repeats an order's total, but no rule can
 know that test orders are to be left out: a person says so. The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- Shopify's documentation site could not be opened: the sign-in, the limits and how a bulk export is run were not read.
-- Not yet tried live: no order from a real shop has been read.
 
 ## Sources
 

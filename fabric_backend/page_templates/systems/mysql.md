@@ -96,11 +96,6 @@ key:
   wp_postmeta.post_id -> wp_posts.ID  [R1]
 ```
 
-#### Not read, not tried
-
-- The card has not been used with a real MySQL database, and no route above has been run by {{PRODUCT}}. Not yet tried live.
-- MySQL's own documentation, and MariaDB's.
-
 #### Sources
 
 - Microsoft Learn, read 27 December 2026: [Copy job connectors](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors), [the MySQL

@@ -27,7 +27,8 @@ deleted rows that stay in the lake.
 - Every table: its name and `id`, so `accountid`, `contactid`, `opportunityid`, `salesorderid`.
 - A line table has its own id (`salesorderdetailid`) and the header's (`salesorderid`).
 - `accountnumber` is the number a person typed. It is often the ERP's customer number, and it can be empty.
-- Lookups can be named two ways: `parentaccountid` in the tables, `_parentaccountid_value` through the Web API. Both are read.
+- Lookups can be named two ways: `parentaccountid` in the tables, `_parentaccountid_value` through the Web API. Both are
+  read. Look at your tables first, to see which you have.
 
 #### What {{PRODUCT}} knows
 
@@ -39,7 +40,8 @@ link adds when it lands a table. [The Dynamics 365 source page](/sources/dynamic
 
 - **A customer is an account or a contact.** `customerid` holds either, and `customeridtype` says which. Joined to `account`
   alone, every order from a contact is lost.
-- **Deleted rows stay for about 30 days** with `IsDelete` true. Leave them out before you count or sum.
+- **Deleted rows stay for about 30 days** (Learn's pages differ: 28 or about 30) with `IsDelete` true. Leave them out
+  before you count or sum.
 - **The header total repeats on the lines.** `totalamount` on an order is already the sum of its lines.
 - **A won opportunity is not revenue.** It becomes a quote, an order and an invoice, each with its own total. Added together
   they count one sale several times.
@@ -109,12 +111,6 @@ next: krusgraph plan with the same source checks these against the rows
 
 The link from the order to the account is missing on purpose. It holds only where `customeridtype` says account, so the pack
 lists it as a filtered link for a person to use, and does not apply it to every row.
-
-#### Not read, not tried
-
-- That the lakehouse names every lookup column by its logical name is on no page read. Look at your tables first.
-- Learn's pages differ on how long a deleted row stays (28 or about 30 days).
-- Not yet tried live on a customer's Dataverse.
 
 #### Sources
 

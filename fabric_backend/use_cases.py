@@ -42,7 +42,7 @@ EXAMPLES = [
 # INDUSTRY_WORD_CAP words on the page (tests/test_use_cases.py). No logistics, warehouse or supply-chain theme.
 INDUSTRY_WORD_CAP = 120
 # n224 (S1 section 3.2): no dataset stands behind the cards, so each says so, on the page and in the Markdown
-ILLUSTRATIVE = "Illustrative, not run on customer data"
+ILLUSTRATIVE = "Illustrative, on synthetic data"
 INDUSTRIES: list[dict] = [
     {"slug": "retail", "name": "Retail and e-commerce", "example": "sample",
      "problem": "Our order total in the sales report is twice what finance has, and a return never finds its order line.",

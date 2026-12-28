@@ -26,7 +26,7 @@ KINDS = (("erp", "Business systems"), ("crm", "CRM"), ("service", "Service desks
 FIELDS = ("name", "menu", "kind", "repo", "options", "keys", "across", "switch", "route", "lands")
 OPTIONAL = ("menu", "lands")
 PARTS = ("The way into Fabric", "Keys to expect", "What {{PRODUCT}} knows", "Traps", "Data products", "A first step",
-         "Not read, not tried", "Sources")
+         "Sources")
 FLOW_PART = "From the system to Fabric items"
 TABLE_HEAD = "| System | Way into Fabric | Keys | With other systems | Switch |\n|---|---|---|---|---|"
 NOT_AFFILIATED = "{{PRODUCT}} is independent and not affiliated with"

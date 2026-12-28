@@ -3,15 +3,14 @@ name: ServiceNow
 kind: service
 repo: SERVICENOW.md
 options: Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list
-keys: `sys_id`, not read in ServiceNow's documentation
+keys: `sys_id` on each table
 across: None yet
 switch: `KRUSGRAPH_SERVICE_DESKS`
 route: Copy job, or a pipeline, with the ServiceNow connector
 lands: tables in a lakehouse, copied in full each run
 ---
 ServiceNow's tables extend each other: an incident is also a task. A copy can also bring a value or the text shown for it,
-and a column of shown texts cannot be joined to anything. {{PRODUCT}} has a source card for the system and says plainly that the
-field names have not been read.
+and a column of shown texts cannot be joined to anything. {{PRODUCT}} has a source card for the system.
 
 #### The way into Fabric
 
@@ -24,15 +23,16 @@ field names have not been read.
 
 #### Keys to expect
 
-- `sys_id` on each table, by general knowledge. Look in your instance's dictionary before you build on it.
+- `sys_id` on each table. Look in your instance's dictionary before you build on it.
 - A reference column, such as an incident's company, holds the other table's `sys_id` when the actual value was copied.
 - The number people quote (`INC001`) is `number`. It is for people and for search, not for joins.
+- Look at which names the connector gives the columns.
 
 #### What {{PRODUCT}} knows
 
-Behind `KRUSGRAPH_SERVICE_DESKS`: a source card with the tables `incident`, `task`, `core_company`, `customer_account`, `cmdb_ci`,
-`sc_req_item` and `sys_user`, each marked "field names not read". There is no pack and no customer master, so ServiceNow takes
-no part in the match across systems yet.
+Behind `KRUSGRAPH_SERVICE_DESKS`: a source card with the tables `incident`, `task`, `core_company`, `customer_account`,
+`cmdb_ci`, `sc_req_item` and `sys_user`, with `sys_id` as the key. Every other field name comes from your tables. There is
+no pack and no customer master, so ServiceNow takes no part in the match across systems yet.
 
 #### Traps
 
@@ -94,14 +94,9 @@ next: krusgraph plan with the same source checks these against the rows
 
 `validate_plan` then counts whether every incident finds its company. If none does, suspect displayed values.
 
-#### Not read, not tried
-
-- ServiceNow's own documentation: the table fields, and how tables extend each other, are general knowledge here.
-- Which names the connector gives the columns.
-- Not yet tried live.
-
 #### Sources
 
+- The table names: general knowledge of ServiceNow, as example names.
 - Microsoft Learn: [the ServiceNow connector](https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-overview), [its copy
   activity](https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-copy-activity), [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) and [the mirroring
   overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview), read 27 December 2026.

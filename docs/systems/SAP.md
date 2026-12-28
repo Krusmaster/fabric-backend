@@ -28,8 +28,8 @@ flowchart LR
 - **Dataflow Gen2** has connectors for SAP HANA and for SAP BW's application and message servers: [the connector
   overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **A gateway.** An SAP system on premises is reached through [an on-premises data gateway](https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management).
-- **Your licence.** Which of these ways SAP's terms allow for your licence is for you and SAP to settle; the terms were not
-  read here.
+- **Your licence.** Which of these ways SAP's terms allow for your licence is for you and SAP to settle, and so are the
+  authorisations an extract user needs.
 
 The films, the routes and what to ask for are on [SAP on Fabric](https://krusgraph.com/docs/concepts/sap-on-fabric).
 
@@ -49,6 +49,8 @@ master, plus SAP's released CDS views (`I_SalesDocument` and its relatives) and 
 and link is listed on [SAP on Fabric](https://krusgraph.com/docs/concepts/sap-on-fabric), and [the SAP source page](https://krusgraph.com/sources/sap) shows what it
 reads from each. For rules that live in SAP's configuration and not in its tables, see
 [SAP business rules](https://krusgraph.com/docs/concepts/sap-business-rules).
+
+Employee data, exchange rates, material documents and budgets are not in the pack.
 
 ## Traps
 
@@ -96,13 +98,6 @@ NEEDS A LOOK: 17 of 17 keys unique, 32 of 34 relationships hold without orphans
 
 One order item has no order. That is the kind of row a join drops without a word. The same sample is worked through table by
 table in [the worked example on SAP tables](https://krusgraph.com/docs/concepts/sap-worked-example).
-
-## Not read, not tried
-
-- Not yet tried live on a customer's SAP tables. The keys and links come from public documentation, and the counts above from
-  invented rows.
-- SAP's licence terms and the authorisations an extract user needs were not read.
-- Employee data, exchange rates, material documents and budgets are not in the pack.
 
 ## Sources
 

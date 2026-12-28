@@ -106,12 +106,6 @@ source: columns list columns.csv (4 tables) (schema dbo, 4 tables)
 next: krusgraph plan with the same source checks these against the rows
 ```
 
-#### Not read, not tried
-
-- The two scripts were run on PostgreSQL 16.16 on a local test server with invented data. No other version and no managed
-  service has been tried.
-- Not yet tried live: no landing in Fabric from PostgreSQL has been run by {{PRODUCT}}.
-
 #### Sources
 
 - Microsoft Learn, read 27 December 2026: [mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql), [its

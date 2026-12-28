@@ -26,13 +26,14 @@ share one table there, and orders of all kinds share another. Count either one w
 
 - `Actor`: `CustNo`, but only among the customers. `SupNo` is the supplier number on the same row.
 - `Ord`: `OrdNo`. `OrdLn`: `OrdNo` + `LnNo`.
-- The names on the order for its customer, and on the line for its amount, were not found.
+- The card has no name for the order's customer or the line's amount, nor for the column in `Actor` with the organisation
+  number. Look them up in your own schema.
 
 #### What {{PRODUCT}} knows
 
-**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the three tables, the routes and the questions. Its names come from a search
-engine's summary of a third party's guide. No table reference from the vendor was found, so read your own schema first.
-**A customer master**, with `KRUSGRAPH_CARD_MASTERS`: `Actor`, by name. There is no pack.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the three tables, the routes and the questions. Its names come from a
+third party's guide, so read your own schema first. **A customer master**, with `KRUSGRAPH_CARD_MASTERS`: `Actor`, by
+name. There is no pack. Visma Business NXT is not on this card.
 
 #### Traps
 
@@ -105,16 +106,11 @@ above zero), give its key with `keys`, and confirm the link from the order. One 
 
 The rows are part of [the invented ones the tests run](https://github.com/Krusmaster/fabric-backend/blob/main/tests/fixtures/system_rows.py).
 
-#### Not read, not tried
-
-- Everything about the tables, from the vendor. The column with the organisation number in `Actor` is not known.
-- Visma Business NXT is not on this card and was not read.
-- Not yet tried live: nothing from Visma Business has been landed in Fabric.
-
 #### Sources
 
-- [A warehouse vendor's integration guide](https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business), in a search engine's summary, 27 December 2026. The page itself could not be opened.
-  npm was searched 28 December 2026 without a result.
+- [A warehouse vendor's integration
+  guide](https://support.bitlogwms.com/support/solutions/articles/2100048597-visma-business), in a search engine's
+  summary, 27 December 2026.
 - Microsoft Learn: [mirroring from SQL Server](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) and [the connector
   overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 28 December 2026.
 - In the repository: [source cards 2](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SOURCE-CARDS-2.md) and [the database export](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DB-EXPORT.md).

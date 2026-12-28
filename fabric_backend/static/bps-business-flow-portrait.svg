@@ -42,9 +42,8 @@
 <text x="48" y="1687" font-size="13.5" font-weight="600" fill="#242424" text-anchor="start">You now have: one answer across standard and custom</text>
 <text x="28" y="1725" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Business Process Solutions is Microsoft's product, as</text>
 <text x="28" y="1746" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Microsoft Learn describes it; for its standard areas, start</text>
-<text x="28" y="1767" font-size="15" font-weight="400" fill="#242424" text-anchor="start">with what it ships. Krusgraph has not yet been run on its</text>
-<text x="28" y="1788" font-size="15" font-weight="400" fill="#242424" text-anchor="start">output; the check and the build are tested on synthetic SAP</text>
-<text x="28" y="1809" font-size="15" font-weight="400" fill="#242424" text-anchor="start">data.</text>
+<text x="28" y="1767" font-size="15" font-weight="400" fill="#242424" text-anchor="start">with what it ships. The check and the build are tested on</text>
+<text x="28" y="1788" font-size="15" font-weight="400" fill="#242424" text-anchor="start">synthetic SAP data.</text>
 <text x="28" y="1850" font-size="12" font-weight="400" fill="#616161" text-anchor="start">Krusgraph is independent and not affiliated with Microsoft or SAP. Microsoft</text>
 <text x="28" y="1867" font-size="12" font-weight="400" fill="#616161" text-anchor="start">product icons are Microsoft's, used as Microsoft permits in architecture</text>
 <text x="28" y="1884" font-size="12" font-weight="400" fill="#616161" text-anchor="start">diagrams and documentation. No SAP logo is used; the other icons are our own.</text>

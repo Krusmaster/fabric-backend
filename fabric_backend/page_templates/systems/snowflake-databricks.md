@@ -24,8 +24,8 @@ sources, the details and what a plan on such tables can and cannot say.
 
 #### Keys to expect
 
-- No declared key or link was found to follow a table into the mirror, so the rules that read declarations (K0 and R0) find
-  nothing.
+- By our reading of Learn's pages, no declared key or link follows a table into the mirror, so the rules that read
+  declarations (K0 and R0) find nothing.
 - The names do follow. `CUSTOMER_ID` in two tables is found; a prefix per table, as in `C_CUSTKEY` and `O_CUSTKEY`, is read
   past when what follows it is the same.
 
@@ -79,11 +79,6 @@ next: krusgraph plan with the same source checks these against the rows
 
 Look at the rule beside each line: it says what the key or link was read from, and [the rules are explained
 here](/docs/concepts/how-relationships-are-inferred).
-
-#### Not read, not tried
-
-- No mirrored Snowflake or Databricks table has been read by {{PRODUCT}} in a customer's Fabric. Not yet tried live.
-- That no declared key follows is our reading of the pages; none says so in as many words.
 
 #### Sources
 

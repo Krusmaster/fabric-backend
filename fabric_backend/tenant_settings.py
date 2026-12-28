@@ -26,6 +26,7 @@ from pathlib import Path
 READ_ON = "2026-11-21"                       # the day every Learn page below was opened and read (round BL2)
 LIVE = "could not be read; ask your admin"   # the live value is never read (the Admin API needs admin permission)
 CONFIRMED, UNVERIFIED = "confirmed", "unverified"
+RESTS_ON = {CONFIRMED: "Learn says it", UNVERIFIED: "our reading"}      # TEXT1: the words the page and the guide show
 
 LEARN = "https://learn.microsoft.com/en-us/fabric/"
 
@@ -206,7 +207,7 @@ def markdown(outputs) -> str:
         lines.append("Nothing: these outputs need no tenant setting.")
     for i, a in enumerate(asks, 1):
         when = "" if a["when"] == "always" else f" ({a['when']})"
-        flag = " **Unverified**." if a["status"] == UNVERIFIED else ""
+        flag = " This is our reading of the Learn page." if a["status"] == UNVERIFIED else ""
         lines.append(f"{i}. **{a['setting']}** ({a['section']}){when}, for {', '.join(a['outputs'])}. "
                      f"[Microsoft Learn]({a['learn']}), read {a['read_on']}. Current value: {a['live']}.{flag}")
     free = no_setting(outputs)
@@ -275,7 +276,7 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "What your Fabric administrator turns on before you build each output. Krusgraph does not read the "
             "current value: that needs the Fabric Admin API and a Fabric administrator's permission, which the app does "
             "not ask for. Every row therefore says: " + LIVE + ". "
-            "\"Unverified\" means the Learn page does not say it in so many words. Settings can take up to an hour to "
+            "\"Our reading\" marks a row that Microsoft Learn implies rather than says in so many words. Settings can take up to an hour to "
             "take effect (Learn, data agent tenant settings).",
         ]),
         ("schemas", "Every schema is listed", [
@@ -391,13 +392,13 @@ INTRO = ("Read this before the first pilot: who does what, in order; what Krusgr
 
 
 def _table_md() -> str:
-    out = ["| Output | Tenant setting | Status | Why | Learn page (read " + READ_ON + ") | Current value |",
+    out = ["| Output | Tenant setting | Rests on | Why | Learn page (read " + READ_ON + ") | Current value |",
            "| --- | --- | --- | --- | --- | --- |"]
     for r in rows():
         setting = r["setting"] or "none"
         if r["when"] not in ("", "always"):
             setting += f" ({r['when']})"
-        out.append(f"| {r['output_label']} | {setting} | {r['status']} | {r['why']} | <{r['learn']}> | {r['live']} |")
+        out.append(f"| {r['output_label']} | {setting} | {RESTS_ON[r['status']]} | {r['why']} | <{r['learn']}> | {r['live']} |")
     return "\n".join(out)
 
 
@@ -441,13 +442,13 @@ def _table_html() -> str:
         setting = html.escape(r["setting"] or "none")
         if r["when"] not in ("", "always"):
             setting += f' <span class="muted tiny">({html.escape(r["when"])})</span>'
-        body.append(f"<tr><td>{html.escape(r['output_label'])}</td><td>{setting}</td><td>{r['status']}</td>"
+        body.append(f"<tr><td>{html.escape(r['output_label'])}</td><td>{setting}</td><td>{RESTS_ON[r['status']]}</td>"
                     f"<td>{_inline(r['why'])}</td><td><a href=\"{html.escape(r['learn'], quote=True)}\" rel=\"noopener\">"
                     f"{'Microsoft Learn' if 'learn.microsoft.com' in r['learn'] else 'Krusgraph docs'}</a></td>"
                     f"<td>{html.escape(r['live'])}</td></tr>")
     return ('<div class="table-wrap" tabindex="0"><table class="gs-settings"><caption>Tenant settings per output, read '
             f'on Microsoft Learn on {READ_ON}</caption><thead><tr><th scope="col">Output</th><th scope="col">Tenant setting</th>'
-            '<th scope="col">Status</th><th scope="col">Why</th><th scope="col">Source</th><th scope="col">Current value</th>'
+            '<th scope="col">Rests on</th><th scope="col">Why</th><th scope="col">Source</th><th scope="col">Current value</th>'
             f'</tr></thead><tbody>{"".join(body)}</tbody></table></div>')
 
 
@@ -455,7 +456,7 @@ def _asks_html() -> str:
     items = []
     for a in for_outputs(list(OUTPUTS)):
         when = "" if a["when"] == "always" else f" ({html.escape(a['when'])})"
-        flag = " <em>Unverified.</em>" if a["status"] == UNVERIFIED else ""
+        flag = " This is our reading of the Learn page." if a["status"] == UNVERIFIED else ""
         items.append(f"<li><strong>{html.escape(a['setting'])}</strong> ({html.escape(a['section'])}){when}, for "
                      f"{html.escape(', '.join(a['outputs']))}.{flag}</li>")
     return f'<ol class="gs-asks">{"".join(items)}</ol>'

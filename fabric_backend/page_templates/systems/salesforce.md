@@ -20,7 +20,9 @@ tables when they sit beside them.
   overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **Dataflow Gen2** (I6) reads objects and reports: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **Mirroring**: Salesforce is not on [the mirroring list](https://learn.microsoft.com/en-us/fabric/mirroring/overview).
-- **Younium**: no way in was read. Its tables are read once somebody has loaded them.
+- **Younium**: its tables are read once somebody has loaded them. This page has no route for it.
+- **The Bulk API has limits**: a daily number of jobs and a daily size. Ask what your organisation has left before a first
+  full load.
 
 #### Keys to expect
 
@@ -105,15 +107,9 @@ next: krusgraph plan with the same source checks these against the rows
 
 Five tables, one key name, and each link goes to the right one.
 
-#### Not read, not tried
-
-- Salesforce's limits on its Bulk API (a daily number of jobs, a daily size) were seen in search results only. Ask what your
-  organisation has left before a first full load.
-- No route for Younium was read.
-- Not yet tried live on a customer's Salesforce.
-
 #### Sources
 
+- The Bulk API's limits: search results.
 - Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) and [the mirroring overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview), read 27 December 2026.
 - The packs' own sources, object by object: [the Salesforce pack](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SALESFORCE.md) and
   [the Younium pack](https://github.com/Krusmaster/fabric-backend/blob/main/docs/YOUNIUM-SALESFORCE.md).

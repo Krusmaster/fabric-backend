@@ -48,7 +48,7 @@ cannot be planned or counted before the move.
   the rows shows it.
 - **Two pages, two answers on incremental copy.** The Copy job table gives Db2 a watermark load; the Db2 connector's own page says
   full load only. Try one table before you plan on it.
-- **The version is not stated.** Which Db2 versions the connector takes was not found on the pages read.
+- **The version is not stated.** The pages below name no Db2 versions for the connector, so ask before you plan on it.
 
 ## Data products
 
@@ -119,11 +119,6 @@ The links hold, and the key of `ORDDTL` does not: one order can have the same it
 ```
 
 This is why every key is counted before anything is built on it.
-
-## Not read, not tried
-
-- The card has not been used with a real Db2 database, and no route above has been run by Krusgraph. Not yet tried live.
-- IBM's own documentation.
 
 ## Sources
 

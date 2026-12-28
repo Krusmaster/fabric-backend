@@ -27,6 +27,8 @@ flowchart LR
   capture through a gateway, and 2025 with Azure Arc. Copy job (I5) is the other way, with `updated` as the watermark. Say
   `sql_on_premises` to `ingest_plan_draft`, and the plan proposes mirroring.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+- Read the sign-in and the limits in the vendor's documentation before you build, and ask your supplier whether your
+  support agreement allows change data capture in the database.
 
 ## Keys to expect
 
@@ -121,13 +123,6 @@ Every link holds, and a total can still be wrong:
 | The same with the history added | 26,000 |
 
 The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- The vendor's documentation site could not be opened: the API's sign-in and limits were not read, nor which databases the
-  vendor takes besides SQL Server.
-- Whether your support agreement allows change data capture in the database: ask your supplier.
-- Not yet tried live: no SuperOffice database or API has been read.
 
 ## Sources
 

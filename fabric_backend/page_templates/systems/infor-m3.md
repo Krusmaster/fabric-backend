@@ -20,13 +20,14 @@ columns repeat from table to table, which is good news: give {{PRODUCT}} the key
   [SQL Server](/docs/systems/sql-server) and [IBM Db2](/docs/systems/db2).
 - **Open mirroring**: a tool or your own program writes change files into [a landing
   zone](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-landing-zone-format).
-- **Infor's own data lake** was not read about, so nothing is said about it here.
+- **Infor's own data lake** is outside this page.
 
 #### Keys to expect
 
 - Customer `OCUSMA`: `CONO` + `CUNO`. Supplier `CIDMAS`: `CONO` + `SUNO`. Item `MITMAS`: `CONO` + `ITNO`.
 - Order `OOHEAD`: `CONO` + `ORNO`. Its lines, `OOLINE`: `CONO` + `ORNO` + `PONR`, and a suffix when lines are split.
 - An extract can keep each table's two-letter prefix, so the same column is `OKCUNO` in `OCUSMA` and `OACUNO` in `OOHEAD`.
+- These are example names. Compare them with your own tables.
 
 #### What {{PRODUCT}} knows
 
@@ -110,15 +111,11 @@ Four-letter names say too little for a rule. Give `plan_backend` the three keys:
 
 Both links came from the keys, company included.
 
-#### Not read, not tried
-
-- Most table and column names come from general knowledge of M3 and are marked unverified. Compare them with yours.
-- Which databases M3 runs on, its API and its data lake were not read.
-- Not yet tried live.
-
 #### Sources
 
+- The table and column names: general knowledge of M3, as example names.
 - Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), [ODBC](https://learn.microsoft.com/en-us/fabric/data-factory/connector-odbc-overview) and [the landing zone
   format](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-landing-zone-format), read 21 December 2026.
-- In the repository: [the design of an M3 pack](https://github.com/Krusmaster/fabric-backend/blob/main/docs/M3-PACK-DESIGN.md), with a source or "unverified" on each name.
+- In the repository: [the design of an M3
+  pack](https://github.com/Krusmaster/fabric-backend/blob/main/docs/M3-PACK-DESIGN.md), name by name.
 - {{PRODUCT}} is independent and not affiliated with Infor.

@@ -23,10 +23,10 @@ flowchart LR
 - **No connector.** Spiris is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
 - **[The REST API](https://www.npmjs.com/package/@accounty/e-accounting)** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. The link is
   to a third party's client.
-- **The generic REST source** in Copy job and pipelines may do. Whether it fits Spiris's paging and sign-in was not read.
+- **The generic REST source** in Copy job and pipelines may do. Check first that it fits Spiris's paging and sign-in.
 - **A SIE type 4 file** (I8) for the ledger: every voucher, but no customers and no invoices. [It has a page of its own](SIE4.md).
-  Which menu in Spiris writes it was not read.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+- Read the sign-in, the limits and every name in the vendor's API description before you build.
 
 ## Keys to expect
 
@@ -36,15 +36,15 @@ flowchart LR
 
 ## What Krusgraph knows
 
-**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the three objects, the routes and the questions. The names were read in third
-parties' clients, not on the vendor's own pages, so the card marks them unverified. **A customer master** with
-`KRUSGRAPH_CARD_MASTERS` and **a product master** with `KRUSGRAPH_CONCEPT_MASTERS`. There is no pack.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the three objects, the routes and the questions. The names come from
+third parties' clients. **A customer master** with `KRUSGRAPH_CARD_MASTERS` and **a product master** with
+`KRUSGRAPH_CONCEPT_MASTERS`. There is no pack.
 
 ## Traps
 
 - **The amount holds the VAT.** Revenue is `TotalAmountInvoiceCurrency` less `VatAmountInvoiceCurrency`.
 - **The amount is in the invoice's currency**, as the name says. `CurrencyRate` is on the row.
-- **Credit invoices lie among the invoices** (`IsCreditInvoice`). Whether their amounts are negative was not read: look first.
+- **Credit invoices lie among the invoices** (`IsCreditInvoice`). Look whether their amounts are negative before you sum.
 - **No row says which company it is from.** With two companies in one table, customer 1 is two customers. Add a company column
   when you land them.
 - **GLN has moved.** The client describes `GLN` as obsolete for `EdiGlnNumber`. Krusgraph reads both as a GLN in the match.
@@ -104,11 +104,6 @@ The link holds. The sum needs two more columns than its name suggests:
 | Invoiced in SEK without VAT | 3,000 |
 
 The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- The vendor's API description could not be opened: read the sign-in, the limits and every name there before you build.
-- Not yet tried live: nothing from Spiris has been landed in Fabric.
 
 ## Sources
 

@@ -16,7 +16,7 @@ You join orders to order lines in a Fabric lakehouse or warehouse, then sum an o
 
 ## The symptom: your order total just doubled
 
-Take two small tables in a Fabric lakehouse. The data is synthetic and shown in full below. Every number in this article comes from running these queries on that data in SQLite on 7 November 2026, not in a live Fabric workspace. The queries are plain T-SQL apart from the string concatenation noted below.
+Take two small tables in a Fabric lakehouse. The data is synthetic and shown in full below. Every number in this article comes from running these queries on that data in SQLite on 7 November 2026. The queries are plain T-SQL apart from the string concatenation noted below.
 
 `orders` has 4 rows, and its `order_total` column sums to 530:
 
