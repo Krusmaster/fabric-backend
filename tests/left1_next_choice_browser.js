@@ -37,7 +37,7 @@ const [origin, width, height, mode, shot] = process.argv.slice(2);
       await chip('Next: Dry run').click();
       await chip('Create these').waitFor({ timeout: ANSWER_MS });
       await page.waitForTimeout(1000);                     // the chat's own scroll to the choices is over
-      const top = () => page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); document.querySelector('.clean-talk').scrollTop = 0; });
+      const top = () => page.evaluate(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); document.querySelector('.clean-talk').scrollTop = 0; });
       await top();
       out.early = await page.locator('.drafts-card').count();
       await page.locator('.drafts-card').waitFor({ state: 'attached', timeout: ANSWER_MS });
