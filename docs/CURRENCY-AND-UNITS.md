@@ -49,6 +49,7 @@ With `KRUSGRAPH_TRUE_TOTALS` on (round GOLDSUM1, off by default) three more thin
 - **SAP billing.** `NETWR` in `VBRK` and `VBRP` has no sign. The measure subtracts the categories (`VBTYP`) N, O and 6 and
   leaves out U, 3 and 4 (pro forma, invoice lists). A cancelled bill stays plus and its cancellation is minus, so the two
   add up to nothing. No extra filter on `FKSTO` or `SFAKN` is needed, and one would count the cancellation twice.
+- **SAP orders** (round DRAFTSUM1). `NETWR` in `VBAK` and `VBAP` gets a minus for a credit memo request (K) and a return (H).
 - **Rows marked deleted** are left out of every sum and row count.
 
 ## What changed in the drafts

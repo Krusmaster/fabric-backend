@@ -111,7 +111,7 @@ is created and nothing runs. PR6 (the bookings) is computed in Python only, with
 
 ### How long the statement is, and which limits are documented
 
-The match view is about 14,500 characters in each dialect (155,000 before round REPAMT1, when the check digits had one
+The match view is about 15,000 characters in each dialect (155,000 before round REPAMT1, when the check digits had one
 branch per length). The reference is now written as one string of digits, right-aligned with leading zeros to a fixed
 width, so each position has one fixed weight; leading zeros change neither a Luhn sum nor a remainder mod 97. The rows
 are the same (`tests/test_payref1_payment_refs.py`, with references of every length against Python's own check).
@@ -170,13 +170,31 @@ Fortnox mapping against FNX2's `PAYMENT_REFERENCES` and its demo.
   well?
 - Should PR6 get its own gold view, or stay in Python?
 
+## Added in round DRAFTSUM1 (28 December 2026)
+
+A payment can be in a BgMax file and in a camt.054 file (or on the camt.053 statement), and was counted from both. Now:
+
+| What the two files say | What happens |
+| --- | --- |
+| The camt entry has one detail, and its `AcctSvcrRef` is the serial number of exactly one BgMax payment with the same booking day, currency and amount | The camt entry is left out and counted in `counts.read_twice`. BgMax is kept, because it has every reference of the payment |
+| The same booking day, currency and amount as one BgMax payment, and the same payment reference, or none on one of the two | **PR9:** both are still counted. `counts.maybe_read_twice` says how many, `maybe_read_twice` lists the pairs |
+| The sum of a BgMax deposit of several payments, on the same day and in the same currency | **PR9**, as above |
+| Anything else, such as another reference | Two payments |
+
+The same day and amount alone never removes a row: two customers can pay the same amount on one day. The gold view draft
+does the same, and has one more SELECT (`maybe_read_twice`, T-SQL and Spark SQL) that lists the pairs for a person to look at.
+
+Not confirmed: whether a bank writes the BgMax serial number in `AcctSvcrRef`. Bankgirot's manual and the banks' guides
+could not be opened from where this was built. If a bank does not, its payments come under PR9. If PR9 lists many pairs,
+load the account from one kind of file.
+
 ## Added in round E2E1 (27 December 2026)
 
 One synthetic company followed through every source ([EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md)) showed four gaps:
 
 - **One booking in two files is read once.** A camt.053 entry is left out when a camt.054 has an entry with the same
-  account, bank reference (`AcctSvcrRef`), booking date, currency and signed amount, and at least as many details; `counts.read_twice` says how many. BgMax and camt.054 share no
-  such reference, so a payment in both is still counted twice: load one of them.
+  account, bank reference (`AcctSvcrRef`), booking date, currency and signed amount, and at least as many details; `counts.read_twice` says how many. BgMax beside a camt file:
+  see DRAFTSUM1 above.
 - **A credit note is no unpaid invoice.** An invoice with a negative amount has the status `credit_note`, and a negative
   amount is not matched to a payment.
 - **PR8** lists the credit notes. When an invoice is short by exactly a credit note's amount, or a Peppol credit note
