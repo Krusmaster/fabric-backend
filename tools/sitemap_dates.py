@@ -2,7 +2,7 @@
 
 Each public page's date is the committer date of the last commit that changed its source: the page's template in
 fabric_backend/page_templates/, or, for a docs page, its own section of DOCS.md (`git log -L` over the section's
-lines). The result is fabric_backend/sitemap_dates.json, which discovery.sitemap_xml() reads; a page the file does not
+lines); a system's page under /docs/systems has a file of its own. The result is fabric_backend/sitemap_dates.json, which discovery.sitemap_xml() reads; a page the file does not
 name gets discovery.lastmod().
 
     python tools/sitemap_dates.py            write the file (the deploy workflow runs this before the image is built)
@@ -74,6 +74,12 @@ def docs_ranges(pages: list[dict], product: str) -> dict[str, tuple[int, int]]:
     return out
 
 
+def system_sources() -> dict[str, Path]:
+    """SYSPAGE1: /docs/systems/<slug> -> its own file, page_templates/systems/<slug>.md (not in DOCS.md)."""
+    from fabric_backend import system_pages
+    return {s["path"]: system_pages.DIR / f"{s['slug']}.md" for s in system_pages.systems()}
+
+
 def dates(product: str = "Krusgraph") -> tuple[dict[str, str], list[str]]:
     os.environ.setdefault("PRODUCT_NAME", product)
     sys.path.insert(0, str(ROOT))
@@ -82,9 +88,15 @@ def dates(product: str = "Krusgraph") -> tuple[dict[str, str], list[str]]:
     docs = docs_pages()
     ranges = docs_ranges(docs, os.environ["PRODUCT_NAME"])
     rel = lambda p: str(p.relative_to(ROOT))
+    from fabric_backend import system_pages
     out, undated = {}, []
+    systems = system_sources()
     for path in discovery.sitemap_paths():
-        if path in ranges:
+        if path in systems:                                                       # a file of its own, not DOCS.md
+            out[path] = _git("log", "-1", "--format=%cs", "--", rel(systems[path]))
+        elif path == system_pages.BASE and path in ranges:                      # its tables come from every system's file
+            out[path] = _git("log", "-1", "--format=%cs", "--", rel(system_pages.DIR), rel(DOCS))
+        elif path in ranges:
             a, b = ranges[path]
             log = _git("log", "-1", "--format=%cs", f"-L{a},{b}:{rel(DOCS)}")
             out[path] = log.splitlines()[0] if log else ""
