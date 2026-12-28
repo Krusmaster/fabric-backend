@@ -81,12 +81,11 @@ krusgraph plan --folder data --human
 
 ```text
 source: 2 table(s) from data (schema data, 2 tables)
-PASSED: 0 of 0 keys unique, 0 of 0 relationships hold without orphans
+NOTHING WAS CHECKED: no key and no link was found in these tables, so there was nothing to count.
 Counts and verdicts only, never a row value. Read-only.
 ```
 
-Read the numbers, not the first word: 0 of 0 means that nothing was found to check. No name says which column is the key. You
-know, so say it to `plan_backend`:
+No name here says which column is the key, so the rules take none. You know, so say it to `plan_backend`:
 
 ```json plan_backend
 {"keys": {"customer": ["number"], "customerdocument": ["documentType", "referenceNumber"]},
