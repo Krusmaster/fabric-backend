@@ -47,7 +47,9 @@ that day; the server registers 50 tools today ([the tool list](../README.md#stat
    it, so an instruction to call a tool that a later change writes the old way is said as an option, and an answer
    past 40,000 characters of JSON is folded: its longest texts (file contents) shortened at a line end only as far as
    needed, then its longest lists cut to their first items, with a `folded` entry that says what was shortened and
-   that the same call with fewer `tables` returns it whole. The summary, the counts, the error and the hint are never
+   which argument returns it whole when it holds less (`tables`; `systems` for `ingest_plan_draft`), or that the tool
+   cannot return it whole when it has no such argument (SWALL2). A drafted notebook of `ingest_plan_draft` is never cut:
+   it is whole, or it is named by its digest. The summary, the counts, the error and the hint are never
    shortened. The modules' own functions still return the whole answer (the Fabric workload and the tests use them).
 4. **`review_plan` refused a large schema with default arguments** (33 tables: "does not fit in one answer",
    `bad_input`). It now answers successfully: what needs attention, the summary and the tables in groups of 10, each

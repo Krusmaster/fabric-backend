@@ -21,7 +21,10 @@ files (a plugin cannot point outside its own directory).
     python -m fabric_backend.skill_reference           lists what is stale; exit 1 when anything is
     python -m fabric_backend.skill_reference --write   writes the files
 
-It reads sap_pack.load(pack) and pack_manifest.load(pack) only. Nothing here connects to anything, and nothing in the
+A pack that is read only because its operator switch is on (packs_together.gated_packs()) is not part of the skill: the
+files are the same whichever switches are on.
+
+It reads sap_pack.shipped(pack) and pack_manifest.load(pack) only. Nothing here connects to anything, and nothing in the
 skill is executable.
 """
 from __future__ import annotations
@@ -30,7 +33,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import pack_manifest, sap_pack
+from . import pack_manifest, packs_together, sap_pack
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "krusgraph-data-architecture"
@@ -77,8 +80,8 @@ def files() -> list[dict]:
     FILES does not name."""
     out = [{"file": f, "pack": p, "modules": list(ms), "system": s, "covers": c} for f, p, ms, s, c in FILES]
     named = {(e["pack"], m) for e in out for m in e["modules"]}
-    for pack in sap_pack.available():
-        merged = sap_pack.load(pack)
+    for pack in packs_together.ungated_packs():
+        merged = sap_pack.shipped(pack)
         for m in _own_modules(pack, merged):
             if (pack, m) not in named:
                 title = next(x["title"] for x in merged["modules"] if x["module"] == m)
@@ -89,14 +92,14 @@ def files() -> list[dict]:
 
 def _origin(pack: str) -> dict[str, str]:
     """Table name -> the pack whose own module describes it (an included table comes from the other pack)."""
-    merged = sap_pack.load(pack)
+    merged = sap_pack.shipped(pack)
     files_of = {m["module"]: m["file"] for m in merged["modules"]}
     return {name: files_of[t["module"]].split("/")[1] for name, t in merged["tables"].items()}
 
 
 def _system(pack: str, table: str) -> str:
     """The system a table of a pack belongs to, as the skill names it: the system of the file its module goes to."""
-    merged = sap_pack.load(pack)
+    merged = sap_pack.shipped(pack)
     module = merged["tables"][table]["module"]
     origin = _origin(pack)[table]
     return next((e["system"] for e in files() if e["pack"] == origin and module in e["modules"]), origin)
@@ -189,7 +192,7 @@ def source_line(sid: str, s: dict) -> str:
 # ------------------------------------------------------------------ the files -------------------------------------
 
 def _header_lines(pack: str, title: str, cited: list[str], rels: list[dict]) -> list[str]:
-    merged = sap_pack.load(pack)
+    merged = sap_pack.shipped(pack)
     man = pack_manifest.load(pack)
     opened = sum(1 for s in cited if merged["sources"][s].get("fetched"))
     counted = sum(1 for r in rels if r.get("verified"))
@@ -211,7 +214,7 @@ def _header_lines(pack: str, title: str, cited: list[str], rels: list[dict]) -> 
 
 def system_file(entry: dict) -> str:
     pack = entry["pack"]
-    merged = sap_pack.load(pack)
+    merged = sap_pack.shipped(pack)
     titles = {m["module"]: m["title"] for m in merged["modules"]}
     sections, cited, rels, cross = [], [], [], 0
     for mod in entry["modules"]:
@@ -250,8 +253,8 @@ def system_file(entry: dict) -> str:
 
 def cross_part() -> str:
     lines = []
-    for pack in sap_pack.available():
-        merged = sap_pack.load(pack)
+    for pack in packs_together.ungated_packs():
+        merged = sap_pack.shipped(pack)
         rels = [r for r in merged["relationships"] if _cross(pack, r)]
         if not rels:
             continue
@@ -272,7 +275,7 @@ def cross_part() -> str:
 def systems_part() -> str:
     lines = ["| System | File | Covers | Tables |", "| --- | --- | --- | --- |"]
     for e in files():
-        merged = sap_pack.load(e["pack"])
+        merged = sap_pack.shipped(e["pack"])
         names = [n for n, t in merged["tables"].items() if t["module"] in e["modules"]]
         shown = ", ".join(names[:8]) + (", ..." if len(names) > 8 else "")
         path = f"{REFERENCE}/{e['file']}.md"
@@ -282,8 +285,8 @@ def systems_part() -> str:
 
 def packs_part() -> str:
     lines = ["| Pack | Version | Status | Tables | Relationships | Traps | Sources opened |", "| --- | --- | --- | --- | --- | --- | --- |"]
-    for pack in sap_pack.available():
-        merged = sap_pack.load(pack)
+    for pack in packs_together.ungated_packs():
+        merged = sap_pack.shipped(pack)
         own = set(_own_modules(pack, merged))
         man = pack_manifest.load(pack)
         tables = [t for t in merged["tables"].values() if t["module"] in own]

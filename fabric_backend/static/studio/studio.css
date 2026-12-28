@@ -193,6 +193,13 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
   display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch;
   max-width: 1640px; height: var(--kg-split-h, 80vh); padding-bottom: 12px; box-sizing: border-box;
 }
+/* SWALL2 (27 December 2026): with KRUSGRAPH_AUDIT or KRUSGRAPH_SWEEP on too, the wrap also holds the audit's two buttons,
+   the audit and the Clean up view. They took cells of this grid: the chat ended in a cell about 200 px high with its
+   buttons cut off. Each has a row of its own across both columns, and the chat and the map keep the full height. */
+.kg-split > .audit-modes, .kg-split > .audit-root, .kg-split > .cleanup { grid-column: 1 / -1; width: 100%; justify-self: center; box-sizing: border-box }
+.app-wrap.kg-split:has(> .audit-modes), .app-wrap.kg-split:has(> .cleanup) { height: auto }
+.kg-split:has(> .audit-modes) > .app-chat, .kg-split:has(> .audit-modes) > .studio-root,
+.kg-split:has(> .cleanup) > .app-chat, .kg-split:has(> .cleanup) > .studio-root { height: calc(var(--kg-split-h, 80vh) - 12px) }
 .kg-split > .app-chat { max-width: none; margin: 0; min-height: 0; height: 100%; display: flex; flex-direction: column }
 .kg-split > .app-chat > .app-head, .kg-split > .app-chat > .app-input { flex: none }
 .kg-split > .app-chat > .app-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
@@ -342,12 +349,13 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 @media (max-width: 1099px) {
   .studio-bar:not([hidden]) { position: sticky; top: 0; z-index: 4; background: var(--studio-bg); padding: 6px 0 }
   .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: var(--studio-bar-h, 0px) }
-  html:has(.studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
+  /* SWALL2: not while the audit is shown (KRUSGRAPH_AUDIT): the bar is hidden then, and the card ended below the screen */
+  html:has(.app-wrap:not(.audit-mode) .studio-bar:not([hidden])) { scroll-padding-top: var(--studio-pad-h, 0px) }
 }
 @media (max-width: 760px) {
   .studio-bar:not([hidden]) { top: 80px }
   .app-wrap:has(> .studio-bar:not([hidden])) .app-chat > .app-head { top: calc(80px + var(--studio-bar-h, 0px)) }
-  html:has(.studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
+  html:has(.app-wrap:not(.audit-mode) .studio-bar:not([hidden])) { scroll-padding-top: calc(80px + var(--studio-pad-h, 0px)) }
 }
 
 /* APPGAP2 (d10): the map's skeleton while its first state is read: grey blocks in the view's own tokens where the
@@ -374,3 +382,9 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 .studio-go-p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
 .studio .btn.studio-go { white-space: normal; text-align: left; max-width: 100%; height: auto }
 .studio-go-note { flex: 1 1 14em }
+/* SWALL2: printed, the tabs and the fixed button "Go to your next step" are left out, and the chat's head stays where it
+   is in the page: they were drawn over the lines of a care report. */
+@media print {
+  .studio-bar, .studio-jump { display: none !important }
+  .app-chat > .app-head { position: static }
+}

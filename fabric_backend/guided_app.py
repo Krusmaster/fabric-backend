@@ -966,7 +966,9 @@ def page_html(name: str = "") -> str:
     from .guided_audit import page_parts as audit_parts
     audit = audit_parts()                    # AUD1: None while KRUSGRAPH_AUDIT is off, and the page is as before
     if audit is not None:
-        body = body.replace('\n  <noscript>', "\n" + audit["body"] + '\n  <noscript>', 1) + audit["script"]
+        # SWALL2: the page opens on the audit, so with KRUSGRAPH_SWEEP on too the Clean up view stays below it
+        before = "\n" + cleanup["body"] if cleanup is not None else "\n  <noscript>"
+        body = body.replace(before, "\n" + audit["body"] + before, 1) + audit["script"]
         head += audit["head"]
     from .guided_outside import page_parts as outside_parts
     outside = outside_parts()                # DBSTART1: None while KRUSGRAPH_OUTSIDE_FABRIC is off, and the page is as before

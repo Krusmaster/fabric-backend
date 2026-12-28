@@ -1160,10 +1160,11 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_PRIVATE_EXT` | on | SEAM1: `off` ignores installed private packages, a check of the open-source path ([PRIVATE-MODULES.md](PRIVATE-MODULES.md)) |
 | `KRUSGRAPH_DEBUG_ERRORS` | unset | any value: a failed tool call's answer also carries `debug`, the exception's module and class name, never its text |
 
-**Several of these switches on at once** (SWALL1, 27 December 2026; `tests/test_swall1_all_switches.py` turns on every
-switch whose default is `0` in this file):
+**Several of these switches on at once** (SWALL1 and SWALL2, 27 December 2026; `tests/test_swall1_all_switches.py` turns on
+every switch whose default is `0` in this file). [SWITCHES.md](SWITCHES.md) has a row per switch: what it needs, which others
+it touches, what has been tested and what has not been run in Fabric.
 
-- The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS` and `KRUSGRAPH_SIE4` are read
+- The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS` and `KRUSGRAPH_SIE4` are read
   beside the pack a schema already had, never instead of it (`fabric_backend/packs_together.py`). `plan.pack` stays the
   SAP pack, for example, and the others are under `plan.pack.also` with their own tables. Two packs never read one table.
 - When an ingest plan is over 60 000 characters, its long drafts give way before any system is cut: a notebook that both
@@ -1171,7 +1172,7 @@ switch whose default is `0` in this file):
   notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
   still be cut; the answer says so under `truncated` or `folded`.
 - The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
-  the read-only tools take 92 841 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 334.
+  the read-only tools take 92 927 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 414.
   Turn on the tools a customer uses rather than all of them.
 - Two switches stop the server at start, and say why: `KRUSGRAPH_MARKETPLACE` when its own settings are missing, and
   `KRUSGRAPH_SELF_HOSTED` together with Krusgraph's own services (section 10).

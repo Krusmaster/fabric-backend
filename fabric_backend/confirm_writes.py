@@ -399,6 +399,11 @@ def opt_in(tool: str, fn: Callable) -> Callable:
     return wrap(tool, fn) if on() and tool in OPT_IN else fn
 
 
+# SWALL2: the two parameters wrap() adds. They are this module's own, not arguments of the tool: a card's buttons and
+# words are made from the call without them (`confirmation` is an object of the SDK and has no JSON form).
+ADDED = ("confirm_token", "confirmation")
+
+
 def wrap(tool: str, fn: Callable) -> Callable:
     """fn (a creating tool taking dry_run and ctx, answering JSON text) with confirm_token and the elicited yes."""
     from mcp.server.elicitation import (

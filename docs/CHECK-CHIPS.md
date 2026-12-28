@@ -29,7 +29,8 @@ the page is not shown.
 
 Once the guided demo has shown the model draft, a card "Try this on your own tables" appears under it, with one line
 and a link, "Sign in with Microsoft", to `/app`: the signed-in guided chat, with its own Microsoft sign-in. Nothing on
-`/check` signs anyone in, and the card is hidden again when a new check starts.
+`/check` signs anyone in, and the card is hidden again when a new check starts. While `/app` is closed
+(`KRUSGRAPH_APP_OPEN=off`), `/check` is as with the switch off.
 
 ## What stays the same
 

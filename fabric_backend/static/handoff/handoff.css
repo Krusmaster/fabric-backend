@@ -10,3 +10,4 @@
 .handoff-clients .muted { overflow-wrap: anywhere; min-width: 0 }
 .handoff-go { text-decoration: none; display: inline-flex; align-items: center }
 .handoff-card a:not(.app-chip) { overflow-wrap: anywhere }
+.handoff-card p > a { display: inline-block; min-height: 44px; line-height: 44px }   /* SWALL2: every control in /app is at least 44 px high */

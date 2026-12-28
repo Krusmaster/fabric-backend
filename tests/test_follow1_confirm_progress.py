@@ -113,7 +113,8 @@ def _mcp(name: str, args: dict, token=None, seen=None):
 
 @pytest.mark.parametrize("tool", TOOLS)
 def test_off_the_answer_is_the_module_functions_and_progress_changes_no_byte(tool, fabric, monkeypatch):  # noqa: F811
-    direct = _no_clock(server._directory.bounded(getattr(server, tool)(**CALLS[tool])))   # DIR1: what the host receives
+    fn = getattr(server, tool)
+    direct = _no_clock(server._directory.bounded(fn(**CALLS[tool]), tool, server._directory.takes(fn)))   # DIR1: what the host receives
     plain = _mcp(tool, CALLS[tool])
     assert _no_clock(plain.content[-1].text) == direct
     assert "confirm_token" not in plain.content[-1].text

@@ -127,6 +127,7 @@ def structured(fn, name: str | None = None):
     from . import mcp_apps_pictures as pictures
     name = name or fn.__name__
 
+    from .confirm_writes import ADDED                         # SWALL2: not the tool's own arguments
     from . import mcp_apps_words as words                     # n172: the card's words, in plain English
 
     @functools.wraps(fn)
@@ -139,7 +140,7 @@ def structured(fn, name: str | None = None):
         if not isinstance(out, str):
             return out
         from . import directory                                      # DIR1: options, not instructions; bounded in size
-        out = directory.bounded(out)
+        out = directory.bounded(out, name, directory.takes(fn))
         extra = {}
         try:
             answer = json.loads(out)
@@ -164,7 +165,8 @@ def structured(fn, name: str | None = None):
         call = {}
         try:                                                         # n227: the call's own arguments, for the card's words
             import inspect as _inspect
-            call = {k: v for k, v in _inspect.signature(fn).bind_partial(*args, **kwargs).arguments.items() if k != "ctx"}
+            call = {k: v for k, v in _inspect.signature(fn).bind_partial(*args, **kwargs).arguments.items()
+                    if k != "ctx" and k not in ADDED}
         except (TypeError, ValueError):
             call = {}
         try:
@@ -195,7 +197,7 @@ def structured(fn, name: str | None = None):
             from . import mcp_apps_next as nxt
             try:
                 import inspect as _inspect
-                call = _inspect.signature(fn).bind_partial(*args, **kwargs).arguments
+                call = {k: v for k, v in _inspect.signature(fn).bind_partial(*args, **kwargs).arguments.items() if k not in ADDED}
                 todo = nxt.steps(name, call, answer, stash.get("checks") if name == "validate_plan" else None)
                 if todo:
                     extra["next"] = todo

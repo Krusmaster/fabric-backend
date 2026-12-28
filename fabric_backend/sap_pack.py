@@ -139,9 +139,14 @@ def _load(pack: str) -> str:
     return json.dumps(merged)
 
 
+def shipped(pack: str) -> dict:
+    """The pack as its files have it, whichever switches are on (what the skill's reference files are written from)."""
+    return json.loads(_load(pack))
+
+
 def load(pack: str = "sap") -> dict:
     """The pack with all its modules merged: tables by name, relationships, sources, traps."""
-    p = json.loads(_load(pack))
+    p = shipped(pack)
     if pack == "sap":
         from . import sap_links                     # GOLDSUM1: links and MARD the pack lacks, only with KRUSGRAPH_SAP_LINKS
         p = sap_links.extended(p)
