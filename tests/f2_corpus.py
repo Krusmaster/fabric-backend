@@ -44,8 +44,8 @@ CORPUS = Path(__file__).parent / "corpus"
 FIXTURES = Path(__file__).parent / "fixtures" / "schemas"
 BEFORE_COMMIT = "8066dd0"
 ORDER = ("adventureworks", "shop", "sap_sd", "sap_mm", "sap_renamed", "nordic_erp", "bc_like", "dynamics365", "salesforce", "traps")
-NOT_PRESENT = {"sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is not on main at the time of this round; "
-                          "it is added here when it is"}
+NOT_PRESENT = {"sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is on main but not "
+                          "scored here yet"}
 
 
 class Rng:

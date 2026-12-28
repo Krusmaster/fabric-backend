@@ -50,7 +50,7 @@ the logs (`fabric_backend/registration_store.py`, `fabric_backend/operations.py`
 | Tokens for Fabric and SQL | Server memory, per replica | Until shortly before they expire | Never written to disk or logs |
 | Rate-limit counters | Server memory, per replica | Rolling minutes and hours | Salted hashes |
 | Console and usage lines | Log Analytics | `log_retention_days` | Route, outcome, duration; no token, body, table contents or item names |
-| Marketplace subscriptions, entitlements, trials | A Table Storage table (`KRUSGRAPH_ENTITLEMENTS_TABLE`) | — | **Off by default** (`marketplace`, `entitlements` and `trial` are false in the live configuration); no such state exists today |
+| Marketplace subscriptions, entitlements, trials | A Table Storage table (`KRUSGRAPH_ENTITLEMENTS_TABLE`) | — | **Off by default** (`marketplace`, `entitlements` and `trial` were false in the live configuration on 4 December 2026, when this was written). The Marketplace offer is live since 8 December 2026, and a purchase is recorded there: `--doctor` shows what is on now |
 
 **What stays in the customer's Fabric.** The Krusgraph item's own definition (`review.json`, `source.json`,
 `outputs.json`, `item.json`: the accepted keys and relationships, the chosen source, what to build and the ids of what
@@ -94,8 +94,8 @@ metadata and `POST /mcp`.
 
 **Back to the previous build.** The automatic deploy does this by itself when a check fails. By hand: check out the
 last good commit of `main` and run `bash deploy/krusgraph.sh --update` (`docs/INCIDENT-RESPONSE.md` §3), or pick the
-previous revision under the container app's **Revisions** in the Azure portal. No version is tagged yet
-(`docs/OPERATIONS.md` §7).
+previous revision under the container app's **Revisions** in the Azure portal. The tagged versions are in
+`docs/OPERATIONS.md` §7.
 
 **The state of the service in one table:**
 
@@ -142,7 +142,7 @@ Then, by hand, what the full run does not bring back:
 | Images | The registry in the same region; the image can be rebuilt from any commit with `--update` | No copy outside the region, and none is needed while a rebuild from the repository works |
 | The table's `consent` records, and its `usage` and `democap` rows | **Built (BCDR2), not yet run:** `tools/table_backup.py export` writes every table the code names to JSON Lines with a manifest; `restore` writes them back, idempotently, leaving expired records out (`docs/BCDR-REHEARSAL.md`). `.github/workflows/table-backup.yml` runs it daily into a blob container in a second region once part A of the runbook is done. The older `bash deploy/krusgraph.sh --backup` (consent only, `docs/OPERATIONS.md` §8.3) still works | **Gap until the founder does part A:** no backup has been taken and none is scheduled. A restore of consents only helps while the registration key is the same. Losing them means each such user approves their client once more |
 | The table's other records | None, by design: the sign-in records that carry Microsoft's tokens (`txn`, `code`, `used`, `family`) and the short-lived `op` and `flow` records are left out of the export (`SKIP` in the tool); they expire within minutes to days and a sign-in replaces them | None |
-| Marketplace, entitlement and trial tables | Exported by the same tool when their settings are set; off in the live configuration | None today |
+| Marketplace, entitlement and trial tables | Exported by the same tool when their settings are set | **As the consent records above:** no backup has been taken, and since the offer went live (8 December 2026) the table can hold subscriptions |
 | `deploy/krusgraph.json` | Git-ignored; rebuilt from the running app with `--from-azure`. **Built (BCDR2), not yet run:** the backup workflow copies it with the same code when `KRUSGRAPH_BACKUP_CONFIG` is `on`; by hand, one `az storage blob upload` (runbook A5) | **Gap until the founder does part A:** with the region gone, `--from-azure` has nothing to read and no copy is kept outside the region yet (it holds ids and names, no secret) |
 | Client secret, registration key, usage salt, metrics token | None, by design: each can be replaced with a new value | A new client secret also has to reach Anthropic for the Claude listing |
 | Log Analytics | None | Logs of the outage period may be lost with the region |

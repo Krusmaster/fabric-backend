@@ -22,6 +22,7 @@ Nothing here has been run by a build round. No round registers, uploads, publish
   other tenants can be added by hand on the Publish tab, and Microsoft's publishing request form was submitted (no
   reference number; stage and contents **Unverified**). What is left, in order: `docs/PUBLISHING-READINESS.md`,
   **Next steps to Preview**.
+- **8 December 2026:** the Marketplace offer `krusgraph` went live (`docs/PUBLISHING-READINESS.md`).
 
 ### Before that (20 November 2026)
 

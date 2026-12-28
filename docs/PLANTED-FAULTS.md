@@ -18,8 +18,9 @@ exactly what was planted and nothing else. The same rows come out on every run, 
 | F5 | `orders` | `order_amount` is in SEK for the Swedish customers and in EUR for the rest; the `currency` column says which. | **Not detected today.** |
 
 Four of five are found. F5 is honest about what the checks do not do yet: neither `validate_plan` nor the amount
-check reads a currency column, so adding SEK and EUR in one sum is not flagged. Sprint item BL10 (measures that respect
-currency, unit and sign) is where it belongs. The test asserts that F5 is not flagged, rather than being tuned to pass:
+check reads a currency column, so adding SEK and EUR in one sum is not flagged. The semantic model
+draft's measures do respect a currency column since BL10 ([CURRENCY-AND-UNITS.md](CURRENCY-AND-UNITS.md)); the plan's
+checks do not. The test asserts that F5 is not flagged, rather than being tuned to pass:
 the day a check finds it, the test fails and this page and `FAULTS` are updated on purpose.
 
 ## What else the answer says, and why it is not a planted fault

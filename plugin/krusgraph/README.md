@@ -39,6 +39,10 @@ Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` 
   `/plugin install krusgraph@krusgraph`, or in one step on Claude Code 2.1.275 or later
   `/plugin install krusgraph --marketplace Krusmaster/fabric-backend`; from a checkout,
   `claude --plugin-dir plugin/krusgraph`. Nothing is listed in Anthropic's directory yet.
+- **Sign-in in Claude Code:** the plugin's own connector address, `https://krusgraph.com/mcp`, has no sign-in that Claude
+  Code's local redirect can use, so its tools do not answer there today. Add the connector yourself:
+  `claude mcp add --transport http krusgraph https://krusgraph.com/mcp/connect` (Claude Code registers itself at that
+  address and signs in with Microsoft; not tried yet). The skills and the commands' texts load either way.
 - **claude.ai and Cowork**: once the plugin is listed in Anthropic's directory, add it from there; until then, zip
   the `plugin/krusgraph` folder and upload it under Customize > Plugins > Add > Upload plugin. Connect the Krusgraph
   connector from the plugin's Connectors tab and sign in with Microsoft.

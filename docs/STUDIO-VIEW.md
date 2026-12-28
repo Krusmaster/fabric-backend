@@ -32,7 +32,8 @@ What is honest about it:
 - `verify_build` does not read a data agent back today, so a built data agent's read-back says "not checked" with that
   reason. The silver and gold notebooks are read back with the pipeline that writes them.
 - The dry run's difference is the action per item and the lines `verify_build` found different, not a line-by-line diff.
-- Lineage and the source plan are shown when they are given; `/app` does not read either yet.
+- Lineage and the source plan are shown when they are given. `/app` reads lineage since VL4f (**Read lineage**, below)
+  and gives a source plan once requirements are listed (VL4h, below).
 
 ## The read endpoint (built, experimental, off by default)
 

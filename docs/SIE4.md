@@ -8,7 +8,8 @@ is the same as before). The modules are `fabric_backend/sie4.py` and `fabric_bac
 A SIE file is the export format Swedish accounting programs share for the general ledger. Type 4 carries the chart of
 accounts, the balances and every voucher with its rows. With the switch on:
 
-- the ingest plan has a source card `sie4` with one route, rule I8: a person exports a SIE type 4 file from the
+- the ingest plan (`ingest_plan_draft`, with `KRUSGRAPH_INGEST_PLAN=1` too) has a source card `sie4` with one route,
+  rule I8: a person exports a SIE type 4 file from the
   accounting program and puts it in a lakehouse's Files;
 - the pack `sie4` gives the twelve tables the parser writes their keys and links, as for any pack, so `plan_backend`
   and `validate_plan` read and count them like the other packs' tables;

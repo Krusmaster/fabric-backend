@@ -1,5 +1,10 @@
 # More source systems, and links between them: Salesforce, Infor M3 and every system already in the repository
 
+*Status, 28 December 2026: built since, each behind an operator switch that is off by default: product and supplier masters
+(XL1, `KRUSGRAPH_CONCEPT_MASTERS`), code lists (XL4, [CODE-LISTS.md](CODE-LISTS.md)) and the first products across systems (XL7,
+[DATA-PRODUCTS-ACROSS-SYSTEMS.md](DATA-PRODUCTS-ACROSS-SYSTEMS.md)). Document links and counts per company (XL2, XL3) are in
+section 3.4. There is still no M3 pack. [SYSTEMS.md](SYSTEMS.md) is the current list of systems.*
+
 Round XSYS1, 21 December 2026. **A design text: no code, no pack file, no tool and no answer changed in this round.**
 One test was added that keeps this page's wording and links in order (`tests/test_xsys1_design_doc.py`).
 

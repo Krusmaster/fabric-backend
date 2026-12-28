@@ -35,7 +35,7 @@ written, with a note where Q2 changed something. Three things changed.
 | Decision | Where it is carried |
 |---|---|
 | Migrate becomes its own Fabric workload. Registered name proposal `Krusgraph.Migrate`; "Qlik" is not in the registered name (a trademark); the display text may say "Krusgraph Migrate - from Qlik to Power BI" | `MIGRATE-WORKLOAD-DESIGN.md`: a design, nothing built, and the name is in no build |
-| The chat (MCP) tools and a guided page are built first, because workload name registration is still blocked | Section 3b below; `MIGRATE-GUIDED-PAGE-DRAFT.md` |
+| The chat (MCP) tools and a guided page are built first, because workload name registration was still blocked (`Krusgraph.Modeler` is registered since 3 December 2026) | Section 3b below; `MIGRATE-GUIDED-PAGE-DRAFT.md` |
 | Customers are meant to use both Migrate and `Krusgraph.Modeler` | `MIGRATE-WORKLOAD-DESIGN.md` section 4 |
 | Load scripts may go through the hosted server by default, with a local-only path for sensitive customers | The three tools are on the hosted server and on the local server (`LOCAL.md` section 4) |
 

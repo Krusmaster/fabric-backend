@@ -67,8 +67,9 @@ sample and how to test it are in [SAP-CDS.md](SAP-CDS.md).
   `VBRK.WAERK`.
 - **Leading zeros.** `VBELN`, `KUNNR`, `MATNR` are text with leading zeros; a join with a source that stores numbers
   finds nothing.
-- **`VBFA` is many-to-many.** An order item can have several deliveries, a delivery several orders. The pack lists the
-  `VBFA` links but does not apply them as relationships; aggregate on one side first and filter `VBTYP_V`/`VBTYP_N`.
+- **`VBFA` is many-to-many.** An order item can have several deliveries, a delivery several orders. The pack applies
+  its `VBFA` links only with a filter on `VBTYP_V`/`VBTYP_N`, as filtered joins and not as plain relationships (round
+  n26); aggregate on one side first.
 - **The purchase order history multiplies order items.** `EKBE` has a row per goods receipt, invoice and reversal;
   `EKPO.NETWR` over `EKBE` rows is reported by *the total that doubles*, and so is `RBKP.RMWWR` (the invoice's gross
   amount on the header) over `RSEG` items.
@@ -78,12 +79,14 @@ sample and how to test it are in [SAP-CDS.md](SAP-CDS.md).
   within `GJAHR`.
 - **Conditions are found through `KNUMV`.** `VBAK`, `VBRK` and `EKKO` carry a condition number `KNUMV`; their
   pricing lines are the `KONV`/`PRCD_ELEMENTS` rows with it (and `KPOSN` = item number). `KNUMV` is unique in the
-  document but not its key, so the pack lists the link instead of applying it. Summing every `KWERT` is not the net
+  document but not its key: since round n26 the link to `EKKO` is applied as a join on a unique column, filtered on
+  `KAPPL` = `M`, and the links to `VBAK` and `VBRK` are listed, not applied. Summing every `KWERT` is not the net
   value: subtotals, statistical and inactive conditions are lines too, and `KBETR` is a rate, not an amount.
 - **Open items are copies.** `BSID`/`BSAD`/`BSIK`/`BSAK` copy customer and supplier lines of `BSEG`; adding them to
   `BSEG` or `ACDOCA` counts a posting twice, and an item moves from the open to the cleared table when it is cleared.
 - **Time-dependent masters.** `CSKS` and `CEPC` have `DATBI` in the key; a journal line joined on the cost center
-  number alone is repeated once per validity period. The pack lists these links and does not apply them.
+  number alone is repeated once per validity period. Since round n25 the pack applies these links as joins that also
+  compare the posting date with the period.
 - **An account needs its chart of accounts.** `SKB1` and journal lines carry no `KTOPL`; it comes from
   `T001.KTOPL`, so `SKA1` is reached through `T001`.
 - **Debit and credit.** ECC lines are unsigned with `SHKZG`; `ACDOCA` is signed.
@@ -268,12 +271,12 @@ Not built yet, in this order:
 1. ~~Procure to pay~~: built in round n21 (above). Left for later: contracts and scheduling agreements as their own
    relationships (`EKAB`), account assignment `EKKN`, and the goods-receipt documents (`MKPF`/`MSEG`, `MATDOC` in
    S/4HANA), which belong to inventory.
-2. ~~Finance~~: built in round n22 (above). Left for later: the G/L open-item tables `BSIS`/`BSAS`, ledgers and
-   currency types in S/4HANA, fixed assets (`ANLA`, `ANLC`), and a time-dependent join (a date between `DATAB` and
-   `DATBI`) as a relationship kind of its own, so cost and profit centers can be applied instead of only listed.
-3. ~~Pricing~~: built in round n23 (above). Left for later: the condition tables `Annn` (one per key combination,
-   numbered per installation, so only the standard ones could be described), and a relationship kind on a unique
-   column that is not the key (`KNUMV`), so the document links can be applied.
+2. ~~Finance~~: built in round n22 (above); the time-dependent join for cost and profit centers in round n25. Left for
+   later: the G/L open-item tables `BSIS`/`BSAS`, ledgers and currency types in S/4HANA, and fixed assets (`ANLA`,
+   `ANLC`).
+3. ~~Pricing~~: built in round n23 (above); the join on a unique column that is not the key (`KNUMV`, to `EKKO`) in
+   round n26. Left for later: the condition tables `Annn` (one per key combination, numbered per installation, so only
+   the standard ones could be described).
 4. ~~Business partner~~: built in round n24 (above); `KNB1` and `ADRC` in round n27, the `ADRC` links applied in round n28, `ADR2` and `ADR6` with the pack's personal columns in round n29. Left for later: fax and other communication tables (`ADR3`, `ADR12`), and naming the personal columns of the remaining modules.
 
 ## Contributing

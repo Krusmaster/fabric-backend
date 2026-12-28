@@ -2,7 +2,8 @@
 
 The **Krusgraph** item: in a Fabric workspace, **+ New item → Krusgraph** opens this editor inside Fabric.
 Choose a lakehouse, review the keys and relationships Krusgraph found (open items first, K and R rule pills, Accept and
-Reject), see a dry run and create an API for GraphQL. The engine is the Python server in this repository
+Reject), see a dry run and create what you tick (an API for GraphQL, a pipeline with its notebooks, a semantic model and
+more). The engine is the Python server in this repository
 (`fabric_backend/workload_api.py`); the editor calls it with a token Fabric issues for the workload's own Entra app.
 
 - How to run it in your own tenant, and remove it again: [`docs/WORKLOAD-DEV.md`](../docs/WORKLOAD-DEV.md)

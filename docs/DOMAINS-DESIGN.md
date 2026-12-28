@@ -1,5 +1,9 @@
 # Krusgraph for an organisation with several domains (design, W8)
 
+*Status, 28 December 2026: some parts were built since in another form: a contract from the counts
+([DATA-CONTRACT.md](DATA-CONTRACT.md)), descriptions and tags sent after a dry run (`publish_catalog`) and rules about capacity use
+([COST-SWEEP.md](COST-SWEEP.md)). The portfolio across workspaces and the organisation's rule book are not built.*
+
 Round W8. A design text, docs only, nothing implemented here. Written 12 November 2026 by a scheduled Claude session
 with no live user, from the founder's notes of 11 and 12 November 2026: an organisation that uses Krusgraph across
 several domains needs a structured way to work with its data products; Krusgraph supports the processes and a data

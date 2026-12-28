@@ -11,8 +11,8 @@ and [BILLING-MODEL.md](BILLING-MODEL.md) (the workload's own 30-day trial).
 | **A** | before **Review and publish** in Partner Center, so certification can reach the landing page and the webhook | `KRUSGRAPH_MARKETPLACE=1`, the fulfilment app's and the sign-in app's ids, both secrets read from Key Vault, the subscription table. `KRUSGRAPH_ENTITLEMENTS` and `KRUSGRAPH_TRIAL` stay `0`: nothing is gated |
 | **B** | go-live day, once the offer is live | `KRUSGRAPH_ENTITLEMENTS=1` with the offer's URL as the upgrade link, `KRUSGRAPH_TRIAL=0`, and the updated `/pricing` and `/terms` in the same revision |
 
-Today (per [BCDR.md](BCDR.md)) `marketplace`, `entitlements` and `trial` are all `false` in the live configuration,
-and `/marketplace/landing` answers 404.
+When this was written, 7 December 2026, `marketplace`, `entitlements` and `trial` were all `false` in the live
+configuration and `/marketplace/landing` answered 404. The offer went live the day after; `--doctor` shows what is on now.
 
 ## What Partner Center already holds (Technical configuration)
 

@@ -275,8 +275,8 @@ left as 1 link to decide. The figures on these screens are the lakehouse path's.
   retire it."*
 - **A life strip under the heading** shows where the product is: Suggested ✓ · Checked ✓ · Built ✓ · **Keep up to
   date** · Versions (planned) · Retire.
-  - Versions and Undo are designed in `docs/LIFECYCLE-DESIGN.md` and not built. The strip says "planned" until
-    they are.
+  - Versions and Undo are designed in `docs/LIFECYCLE-DESIGN.md` and were not built when this was
+    written. The Lifecycle view has versions, and Undo for notebooks, since (that page's status section).
 - **Canvas tabs** (Fluent `TabList`, not ribbon tabs):
 
 | Tab | Holds (from today's `DataProductView.tsx`) |

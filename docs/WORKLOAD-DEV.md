@@ -104,7 +104,8 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
    Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
-   covers all of them; no Execute permission is ever needed.
+   covers all of them. An Execute permission is needed only to run something from the item: **Run once** and **Schedule**
+   need `DataPipeline.Execute.All` (step 14, since n185).
 
 This is a separate app from the Krusgraph MCP app (`https://krusgraph.com/mcp`); do not reuse the MCP app's id or
 secret here. When the MCP app is configured on the same server, the server refuses to start if the workload variables
@@ -136,7 +137,7 @@ fabric-backend-server --port 8000
 (PowerShell: `$env:KRUSGRAPH_WORKLOAD_CLIENT_ID = "..."` and so on.) `KRUSGRAPH_WORKLOAD_SCOPE` defaults to
 `user_impersonation`; set it only if you named the scope differently. Leave the MCP variables (`MCP_PUBLIC_URL`,
 `ENTRA_*`) unset on the laptop; the workload routes do not need them. With none of the `KRUSGRAPH_WORKLOAD_*` variables
-set, `/workload/v1/*` does not exist (404), which is how the hosted service runs today.
+set, `/workload/v1/*` does not exist (404). The hosted service has them set.
 
 Quick check: `curl -i -X POST http://localhost:8000/workload/v1/review` answers **401** with `"kind": "sign_in"` (the
 route exists and wants a token). A 404 means the variables did not reach the server.
@@ -358,7 +359,7 @@ bash workload/scripts/build-package --name Org.Krusgraph --frontend-app-id <Appl
 It writes `workload/build/package/Org.Krusgraph.1.0.<N>.nupkg` (N = the number of commits, so every new checkout gives a
 higher version, as each upload must) with the frontend `https://workload.krusgraph.com`, the app id, the item
 `Org.Krusgraph.Model` and the Product.json of `workload/Workload/Manifest`. It refuses a non-GUID app id, a frontend off
-`krusgraph.com` or with more than one path segment, and any `Krusgraph.*` name. **It uploads nothing.** Download the file
+`krusgraph.com` or with more than one path segment, and any `Krusgraph.*` name but `Krusgraph.Modeler`. **It uploads nothing.** Download the file
 from Cloud Shell (**Manage files → Download**, path `fabric-backend/workload/build/package/…`).
 
 **Check on the first run:** the package is written by this script in the layout `nuget pack` produces, not by
@@ -1059,7 +1060,7 @@ says, what works, what was tested and the customer's steps.
 - **Manifest.** `Product.json`: `compatibleItemTypes` Lakehouse, MirroredDatabase, Warehouse, SQLDatabase; the
   founder's film (`https://www.youtube.com/embed/69oikujqZDI`, mediaType 1, Learn's frontend-manifests page) as the
   first slide and the quick-look image after it; the detail page's texts. `build_package.check_slides` refuses a slide
-  Fabric would not show. Both names point "Certification" at the attestation page, which says "Draft." at the top
+  Fabric would not show. Both names point "Certification" at the attestation page (it said "Draft." at the top until 9 December 2026)
   (Learn documents no label for a support link). **A new package is needed**: build it and upload it as in "Hosted
   (no laptop)"; the version is `1.0.<commits>` as always.
 ### 17. Round n198: the Data product page (see, update, retire, clean up)

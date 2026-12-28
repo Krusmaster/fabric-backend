@@ -1,5 +1,9 @@
 # Scope and credibility review (S1), 12 November 2026
 
+*Status, 28 December 2026: the findings are those of 12 November. Built since from section 6: the evidence states
+(`coverage.py`), the time budget (`budget.py`), combined keys (`combined_keys.py`), counting before a claim, and the corpus
+([SCORES.md](SCORES.md)).*
+
 Read-only review of `main` at `4f6e2b8`. Nothing but this file was written. Reviewer: a scheduled Claude session with no
 live user. Line numbers are those of `4f6e2b8`.
 

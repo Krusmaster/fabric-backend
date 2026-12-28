@@ -1,5 +1,8 @@
 # Microsoft Marketplace: Notes for certification (draft) and the listing checklist
 
+*Status, 28 December 2026: the Marketplace offer `krusgraph` is live since 8 December 2026 with the plans `team` and `business`, not `pilot`.
+This is the November draft.*
+
 Round n204, 10 November 2026. A **draft** for the founder. Nothing here was entered in Partner Center. Section 1 is
 the text to paste into the offer's **Notes for certification** field (policy 100.14 Testability: "Your offer
 submission must include any necessary instructions and resources for successful certification of your offer" [C1]).

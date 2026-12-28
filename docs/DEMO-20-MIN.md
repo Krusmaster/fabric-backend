@@ -11,7 +11,7 @@ local MCP server uses (docs/LOCAL.md), which is unit-tested against recorded SQL
 
 The shortest way to show the engine, with nothing installed: open https://krusgraph.com/check and click "A total
 that doubles". The engine runs in the browser and the files are not uploaded. It does not replace this demo: it reads
-CSV, Excel or a list of columns, not a database sign-in. Live timings of /check from a cloud session could not be
+CSV, Excel, a list of columns or `CREATE TABLE` statements, not a database sign-in. Live timings of /check from a cloud session could not be
 taken in round n46 (the session's network policy refused both krusgraph.com and the Container Apps address); the timings shown on the page are n38's
 measurement against a local server with a throttled network, not against krusgraph.com.
 
@@ -173,6 +173,9 @@ are tool plus agent, not a person's reading and approval time.
 | `create_silver_notebook` | 17 s | silver_shop updated |
 | `create_ontology` | 14 s | HTTP 403 FeatureNotAvailable: ontology is turned off in the tenant's settings |
 | **Total, first call to last answer** | **3 min 4 s** | |
+
+`docs/LIVE-TEST.md` does not record the `create_views` and `create_data_agent` rows of this run; its first recorded
+`create_data_agent` is of 26 November 2026, so rely on that for what has run.
 
 Not included: running the notebooks, refreshing the model, the portal steps for shop_api, and a person's reading and
 approvals. `create_gold_views` and `create_drift_monitor` created their objects earlier the same day but were not part

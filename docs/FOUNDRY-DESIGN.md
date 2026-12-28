@@ -1,5 +1,8 @@
 # Krusgraph and Microsoft Foundry: should the app connect?
 
+*Status, 28 December 2026: the step "Use it in Foundry" after Create (direction C, section 3) is built in
+`/app` (`fabric_backend/foundry_step.py`). No test in section 4 is recorded as run, and direction B is not built.*
+
 Round FDY1. A design text, docs only, nothing implemented here. Written 20 December 2026 from the founder's question:
 "Should the Krusgraph app connect to Microsoft Foundry as well?" It builds on
 [LIFECYCLE-DESIGN.md](LIFECYCLE-DESIGN.md) section 7 (the opt-in Claude agent in the customer's own Foundry) and

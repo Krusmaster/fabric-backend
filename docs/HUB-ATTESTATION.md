@@ -1,5 +1,9 @@
 # Vendor attestation: Krusgraph (draft)
 
+*Status, 28 December 2026: this is the November draft. The published statement is `/workload/attestation`
+(`fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`), and where the two differ, that one holds. Done since: the
+Marketplace offer is live (8 December 2026), and `docs/BCDR.md` is written.*
+
 **Draft, round n178, 9 November 2026. Not signed, not hosted, not sent to Microsoft.** It follows Microsoft's
 "Vendor Attestation Document Template" [H1] section by section and heading by heading, and is filled only with what this
 repository can show. Every point the repository cannot prove says **founder to confirm** or **not met yet**. Nothing here

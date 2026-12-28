@@ -202,6 +202,6 @@ keeps the other as an alternate key and links GUID references to it (`fabric_bac
 
 ## Not in the corpus
 
-- `sap_cds`: n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is not on main at the time of this round; it is added here when it is.
+- `sap_cds`: n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is on main but not scored here yet.
 - Real ERP data, a schema of several hundred tables, and a run on a Fabric SQL endpoint: none is here. The profile's
   statements are T-SQL that SQLite also runs; the leading-zero strip uses `PATINDEX`, which the test database emulates.
