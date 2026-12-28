@@ -239,6 +239,12 @@ is.
   corrupt stored value, blocked storage, Mascots: off, reduced motion, no JavaScript, the plan failing to load, the
   button on every page and what it may cover).
 
+## A page per source system (SYSPAGE1)
+
+`/docs/systems` and `/docs/systems/<slug>` come from `fabric_backend/page_templates/systems/<slug>.md`, one file per system
+(`fabric_backend/system_pages.py`). The same files are written to `docs/systems/` by `tools/system_pages.py`.
+[How to add a system](SYSTEMS.md#add-a-system).
+
 ## Screenshots and checks
 
 With the server running locally (`PRODUCT_NAME=Krusgraph MCP_PUBLIC_URL=https://krusgraph.com/mcp

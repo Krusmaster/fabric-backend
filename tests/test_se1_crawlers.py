@@ -138,7 +138,10 @@ def test_sitemap_dates_tool_finds_a_source_for_every_page(monkeypatch):
         assert sd.page_sources(path), path                                          # a new page needs a template it can date
     from fabric_backend.pages import docs_pages
     pages = docs_pages()
-    assert {p["path"] for p in pages} == set(sd.docs_ranges(pages, "Krusgraph"))   # every docs page's section is found
+    systems = sd.system_sources()                                                   # SYSPAGE1: a file per system
+    assert all(f.is_file() for f in systems.values()) and len(systems) >= 21
+    ranges = {p for p in sd.docs_ranges(pages, "Krusgraph") if p not in systems}
+    assert {p["path"] for p in pages} == ranges | set(systems)                      # every docs page's section or file is found
 
 
 # ------------------------------------------------------------------ IndexNow -----------------------------------------

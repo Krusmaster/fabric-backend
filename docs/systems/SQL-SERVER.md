@@ -1,43 +1,120 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/sql-server.md: edit that file -->
 # SQL Server (a line-of-business database)
 
-Written 27 December 2026 by round SYSDOC1. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor.
+Behind many business systems there is a SQL Server database, and it often says what its keys and links are. A copy in Fabric
+seldom has those declarations. Krusgraph can plan from them before the move, from a file your database
+administrator makes.
 
-**Category:** database. **Keys:** Declared keys, else from the names and the rows. **Switch:** `KRUSGRAPH_DB_EXPORT` (the export and the count before the move; the card needs none).
+**Kind:** Databases. **Keys:** The declared keys, else from the names and the rows. **Switch:** `KRUSGRAPH_DB_EXPORT` (the export and the count before the move; the card needs none).
 
-**In depth:** [Source cards](../INGEST-PLAN.md#the-source-cards), [My data is not in Fabric yet](../NOT-IN-FABRIC-YET.md).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/sql-server](https://krusgraph.com/docs/systems/sql-server).
 
-## What Krusgraph knows
-
-A generic source card: no fixed object list. Name the tables, or land the schema and let `plan_backend` read the declared keys (K0, R0) and the names.
-
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Mirroring for SQL Server (I4) | 2016 to 2022 with change data capture; 2025 through Azure Arc; a gateway behind a firewall | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) | L | 27 Dec 2026 |
-| Mirroring for Azure SQL Database | vCore tiers; not DTU Free, Basic or Standard under 100 DTU; a table without a primary key too, since April 2025; not with change data capture or Azure Synapse Link on | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database-limitations) | L | 27 Dec 2026 |
-| Mirroring for Azure SQL Managed Instance | depends on the instance's update policy: on SQL Server 2022 it uses change data capture and needs a primary key | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations) | L | 27 Dec 2026 |
-| Copy job or pipeline (I5) | SQL Server database as source and target | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-| Metadata export (DBEXP1, behind `KRUSGRAPH_DB_EXPORT`) | a read-only script the database administrator runs; Krusgraph plans the move from its one JSON file without connecting | [DB-EXPORT.md](../DB-EXPORT.md) | repo | 27 Dec 2026 |
-| Count before the move (DBPATH1, behind `KRUSGRAPH_DB_EXPORT`) | a counting script in small parts, whole numbers only; run on SQL Server 2022 with synthetic data only | [DB-EXPORT.md](../DB-EXPORT.md#10-count-before-the-move-dbpath1) | repo | 27 Dec 2026 |
-| Dataflow Gen2 | the SQL Server database connector | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 27 Dec 2026 |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- Whatever the landed tables hold: a table that matches a known master's names is read as that master
-
-## Flow sketch
+## From the system to Fabric items
 
 ```mermaid
 flowchart LR
-  S["SQL Server (a line-of-business database)"] --> P["Mirroring, or Copy job"]
-  P --> L["OneLake: lakehouse or mirrored database"]
+  S["SQL Server (a line-of-business database)"] --> P["Mirroring, or a Copy job"]
+  P --> L["OneLake: a mirrored database, or tables in a lakehouse"]
   L --> K["Krusgraph: plan, check, decisions"]
   K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
 ```
+
+## The way into Fabric
+
+- **Mirroring for SQL Server** (rule I4): versions 2016 to 2022 use change data capture, and 2025 goes through Azure Arc. A
+  server behind a firewall needs a gateway: [Learn](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server).
+- **Azure SQL Database**: the vCore tiers, and DTU from 100 DTU. A table without a primary key is taken too. Not while
+  change data capture or Azure Synapse Link is on: [Learn, limits](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database-limitations).
+- **Azure SQL Managed Instance**: it depends on the update policy. On the SQL Server 2022 policy it uses change data capture
+  and needs a primary key: [Learn, limits](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations).
+- **Copy job** (I5) and **Dataflow Gen2** have SQL Server connectors: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
+
+## Keys to expect
+
+Whatever the database declares. A landed copy seldom declares anything, so Krusgraph reads the names (`CustomerID` in
+`Orders` and in `Customers`) and then counts the rows. A table without a declared key in the source is worth asking about
+before it lands: it may hold duplicates today.
+
+## What Krusgraph knows
+
+- **A generic source card**, no switch needed. It has no list of tables, so name the ones your question needs.
+- **An export and a count before the move**, behind `KRUSGRAPH_DB_EXPORT`: a read-only script your administrator runs writes
+  tables, columns, keys and links to one file, and a second script counts whether they hold. Krusgraph never connects.
+  [How the scripts work](../DB-EXPORT.md).
+- **If a known system owns the database**, use its page: [Business Central](BUSINESS-CENTRAL.md) on premises, for
+  example.
+
+## Traps
+
+- **A vendor's database is not yours to change.** Change data capture is a change. Ask the vendor of the business system before
+  you turn it on.
+- **A declared link can be untrusted.** SQL Server lets a foreign key be added or re-enabled without checking the rows that are
+  there. Count it.
+- **A database can lie about its keys by leaving them out.** Many business systems keep their rules in the program and declare
+  nothing.
+
+## Data products
+
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. With other systems: a table that matches a known
+system's names is read as that system's. With `KRUSGRAPH_OWN_MASTERS`, a database with one customer, product or supplier table by
+name joins the match.
+
+## A first step
+
+Ask for an ingest plan. An operator turns on `KRUSGRAPH_INGEST_PLAN` for the tool; then `ingest_plan_draft` takes:
+
+```json ingest_plan_draft
+{"need": "revenue per customer", "systems": ["SQL Server"], "has": ["sql_server:sql_on_premises"]}
+```
+
+Its answer, cut to the route and the questions:
+
+```text
+SQL Server (an ERP or line-of-business database): route I4, Mirroring for SQL Server (2016-2022 through a gateway; 2025 with Azure Arc; Azure SQL with its managed identity)
+  question: Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.
+```
+
+Then see what your column names give. Save a list like this one, which `INFORMATION_SCHEMA.COLUMNS` holds, as `columns.csv`:
+
+```csv columns.csv
+TABLE_NAME,COLUMN_NAME,DATA_TYPE
+Customers,CustomerID,int
+Customers,CompanyName,nvarchar
+Orders,OrderID,int
+Orders,CustomerID,int
+Orders,ShipToID,int
+OrderLines,OrderID,int
+OrderLines,LineNo,int
+OrderLines,Amount,decimal
+```
+
+```bash
+krusgraph relationships --columns columns.csv --human
+```
+
+```text
+source: columns list columns.csv (3 tables) (schema dbo, 3 tables)
+3 tables, 3 with keys, 2 relationships
+  key Customers(CustomerID)  [K2]
+  key Orders(OrderID)  [K2]
+  key OrderLines(OrderID, LineNo)  [K5]
+  Orders.CustomerID -> Customers.CustomerID  [R1]
+  OrderLines.OrderID -> Orders.OrderID  [R1]
+next: krusgraph plan with the same source checks these against the rows
+```
+
+`ShipToID` got no link, because no table here is keyed by it. Krusgraph leaves it out and does not guess. The command comes with
+[the local install](https://krusgraph.com/local).
+
+## Not read, not tried
+
+- The two scripts were run on SQL Server 2022 with invented data, on no other version.
+- Not yet tried live: no customer's database has been mirrored or copied with these steps by Krusgraph.
+
+## Sources
+
+- Microsoft Learn: [mirroring for SQL Server](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server), [Azure SQL Database
+  limits](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database-limitations), [Managed Instance
+  limits](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-managed-instance-limitations) and [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
+- In the repository: [data that is not in Fabric yet](../NOT-IN-FABRIC-YET.md), [the export and the count](../DB-EXPORT.md).
+- Krusgraph is independent and not affiliated with Microsoft.

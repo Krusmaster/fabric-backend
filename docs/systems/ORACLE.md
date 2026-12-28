@@ -1,48 +1,124 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/oracle.md: edit that file -->
 # Oracle Database
 
-Written 27 December 2026 by round DBPATH1. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor.
+Mirroring an Oracle database changes how the database runs: it has to keep its logs, and turning that on can take a restart.
+So the first conversation is with the database administrator, and the second choice, a Copy job, needs none of it.
 
-**Category:** database. **Keys:** Declared keys, else from the names and the rows. **Switch:** `KRUSGRAPH_DB_EXPORT` (the source card).
+**Kind:** Databases. **Keys:** The declared keys, else from the names and the rows. **Switch:** `KRUSGRAPH_DB_EXPORT`.
 
-**In depth:** [Source cards](../INGEST-PLAN.md#the-source-cards), [My data is not in Fabric yet](../NOT-IN-FABRIC-YET.md).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/oracle](https://krusgraph.com/docs/systems/oracle).
 
-## What Krusgraph knows
-
-A generic source card (with the switch on): no fixed object list. Name the tables, or land the schema and let `plan_backend` read the names and the rows. Oracle E-Business Suite has its own page; its customer master is known, and there is no pack ([ORACLE-EBS.md](ORACLE-EBS.md)).
-
-Krusgraph has no export script for Oracle yet, so its declared keys and links are not planned or counted before the move; after landing, `plan_backend` finds them by its rules and `validate_plan` counts them.
-
-**Not tried:** this card has not been used with a real Oracle database, and no route below has been run by Krusgraph.
-
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Mirroring (I4) | version 10 or later with LogMiner: on premises, in a virtual machine, on Oracle Cloud Infrastructure, Exadata, Oracle Database@Azure | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/oracle) | L | 27 Dec 2026 |
-| Mirroring: limits | an on-premises data gateway; ARCHIVELOG mode; supplemental logging; at most 1,000 tables; a primary key or unique index; no table name of 30 characters or more; a listed set of column types (CLOB, BLOB and plain TIMESTAMP are not in it) | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/oracle-limitations) | L | 27 Dec 2026 |
-| Copy job (I5) | source and destination: full load, watermark incremental, change data capture as a source | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors) | L | 27 Dec 2026 |
-| Copy job with change data capture | Oracle 11g or later, ARCHIVELOG mode, supplemental logging, gateway 3000.310 or later | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job-oracle) | L | 27 Dec 2026 |
-| Dataflow Gen2, pipeline | the Oracle database connector | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-oracle-database-overview) | L | 27 Dec 2026 |
-| OneLake shortcut | no database engine of this kind is among the shortcut targets the page names | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts) | L | 27 Dec 2026 |
-
-Mirroring and change data capture change how the source runs: ARCHIVELOG mode takes a shutdown and restart when it is off, and the archived logs need disk. That is the database administrator's decision; without it the route is a Copy job, in full or by a watermark column. The versions differ from page to page: mirroring says 10 and later, the copy activity 11g and later, Power Query 12c (12.1.0.2) and later.
-
-## Data products
-
-From this database's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- Whatever the landed tables hold: a table that matches a known master's names is read as that master
-
-## Flow sketch
+## From the system to Fabric items
 
 ```mermaid
 flowchart LR
-  S["Oracle Database"] --> P["Mirroring through a data gateway, or Copy job"]
-  P --> L["OneLake: lakehouse or mirrored database"]
+  S["Oracle Database"] --> P["Mirroring through a data gateway, or a Copy job"]
+  P --> L["OneLake: a mirrored database, or tables in a lakehouse"]
   L --> K["Krusgraph: plan, check, decisions"]
   K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
 ```
+
+## The way into Fabric
+
+- **Mirroring** (rule I4) from version 10 with LogMiner: on premises, in a virtual machine, on Oracle Cloud Infrastructure,
+  Exadata or Oracle Database@Azure: [Learn](https://learn.microsoft.com/en-us/fabric/mirroring/oracle).
+- **What it needs**: an on-premises data gateway in every case, ARCHIVELOG mode, supplemental logging, and a primary key or
+  unique index on each table. At most 1,000 tables: [Learn, limits](https://learn.microsoft.com/en-us/fabric/mirroring/oracle-limitations).
+- **Copy job** (I5): full load, a watermark column, or change data capture: [Learn, Copy job
+  connectors](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors). Change data capture needs Oracle 11g, ARCHIVELOG mode, supplemental logging
+  and gateway 3000.310, each or later: [Learn](https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job-oracle).
+- **Dataflow Gen2 and pipelines** have the Oracle database connector: [Learn](https://learn.microsoft.com/en-us/fabric/data-factory/connector-oracle-database-overview).
+- **No shortcut** points at an Oracle database: [Learn, shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts).
+
+## Keys to expect
+
+Whatever the database declares. After landing Krusgraph reads names such as `CUSTOMER_ID` in `ORDERS` and in `CUSTOMERS`, and counts
+the rows. If a business system owns the database its names may be known already; Oracle's own suite has [a page of its
+own](ORACLE-EBS.md).
+
+## What Krusgraph knows
+
+Behind `KRUSGRAPH_DB_EXPORT`, a generic source card: the routes, what each needs from the administrator, and the questions to
+ask. There is no export script for Oracle yet, so the declared keys and links cannot be planned or counted before the move.
+After landing, `plan_backend` finds them by its rules and `validate_plan` counts them.
+
+## Traps
+
+- **Long names are left out.** Mirroring takes no table whose name has 30 characters or more.
+- **So are some columns.** `CLOB`, `BLOB` and plain `TIMESTAMP` are not among the types the limits page lists.
+- **`NUMBER` without a precision** can hold more digits than a column in Fabric. Read its largest value before you choose the
+  type.
+- **The versions differ by page.** Mirroring says 10 and later, the copy activity 11g, Power Query 12c (12.1.0.2). Check the one
+  for the route you choose.
+- **The archived logs need disk.** They are kept until the mirror has read them.
+
+## Data products
+
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. With other systems: a table that matches a known
+system's names is read as that system's. With `KRUSGRAPH_OWN_MASTERS`, a database with one customer, product or supplier table by
+name joins the match.
+
+## A first step
+
+Save this as `columns.csv`:
+
+```csv columns.csv
+TABLE_NAME,COLUMN_NAME,DATA_TYPE
+CUSTOMERS,CUSTOMER_ID,number
+CUSTOMERS,CUST_NAME,varchar2
+ORDERS,ORDER_ID,number
+ORDERS,CUSTOMER_ID,number
+ORDER_ITEMS,ORDER_ID,number
+ORDER_ITEMS,LINE_ITEM_ID,number
+ORDER_ITEMS,PRODUCT_ID,number
+PRODUCTS,PRODUCT_ID,number
+```
+
+[Install the command](https://krusgraph.com/local) and run:
+
+```bash
+krusgraph relationships --columns columns.csv --human
+```
+
+```text
+source: columns list columns.csv (4 tables) (schema dbo, 4 tables)
+4 tables, 3 with keys, 3 relationships
+  key CUSTOMERS(CUSTOMER_ID)  [K2]
+  key ORDERS(ORDER_ID)  [K2]
+  key PRODUCTS(PRODUCT_ID)  [K2]
+  ORDERS.CUSTOMER_ID -> CUSTOMERS.CUSTOMER_ID  [R1]
+  ORDER_ITEMS.ORDER_ID -> ORDERS.ORDER_ID  [R1]
+  ORDER_ITEMS.PRODUCT_ID -> PRODUCTS.PRODUCT_ID  [R1]
+next: krusgraph plan with the same source checks these against the rows
+```
+
+`ORDER_ITEMS` got no key: is it `LINE_ITEM_ID` alone, or the order and that number? The names cannot say. You can:
+
+```json plan_backend
+{"keys": {"ORDER_ITEMS": ["ORDER_ID", "LINE_ITEM_ID"]}}
+```
+
+```text
+4 tables, 4 with keys, 3 relationships
+  key CUSTOMERS(CUSTOMER_ID)  [K2]
+  key ORDERS(ORDER_ID)  [K2]
+  key ORDER_ITEMS(ORDER_ID, LINE_ITEM_ID)  [K1]
+  key PRODUCTS(PRODUCT_ID)  [K2]
+  ORDERS.CUSTOMER_ID -> CUSTOMERS.CUSTOMER_ID  [R1]
+  ORDER_ITEMS.ORDER_ID -> ORDERS.ORDER_ID  [R1]
+  ORDER_ITEMS.PRODUCT_ID -> PRODUCTS.PRODUCT_ID  [R1]
+```
+
+## Not read, not tried
+
+- The card has not been used with a real Oracle database, and no route above has been run by Krusgraph. Not yet tried live.
+- Oracle's own documentation of LogMiner and of what each edition allows.
+
+## Sources
+
+- Microsoft Learn, read 27 December 2026: [mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/oracle), [its limits](https://learn.microsoft.com/en-us/fabric/mirroring/oracle-limitations), [Copy
+  job connectors](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors), [change data capture from
+  Oracle](https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job-oracle), [the Oracle connector](https://learn.microsoft.com/en-us/fabric/data-factory/connector-oracle-database-overview) and
+  [shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts).
+- In the repository: [data that is not in Fabric yet](../NOT-IN-FABRIC-YET.md).
+- Krusgraph is independent and not affiliated with Oracle.

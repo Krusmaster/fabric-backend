@@ -775,7 +775,9 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client, on
     # TT1: Tutorials after Get started
     assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
                           "how-it-works", "check", "build", "choosing-what-to-build",   # ITEMS1: one page per item
-                          "systems",                                  # SYSDOC1: one table of the source systems
+                          "systems",                                  # SYSDOC1: the source systems
+                          "business-systems", "crm", "service-desks", "databases", "files-and-formats",   # SYSPAGE1: a table
+                          "data-platforms", "also-in-the-docs",       # per kind of system, and the related pages
                           "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last

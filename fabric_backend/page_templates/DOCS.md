@@ -6308,83 +6308,41 @@ changes anything.
 
 {{PRODUCT}} reads tables once they are in Microsoft Fabric. It never connects to a source system itself, holds no
 credential for one and moves no rows. What differs from system to system is what {{PRODUCT}} already knows before it
-has seen your tables: a knowledge pack (the keys and links of a known system's tables), a source card (the system's
-objects and the route that brings them into Fabric), a customer master for the match across systems, or a format it
-reads. For any other system the general rules run on the names and the rows, and every key or link they propose carries
-its rule. A pack or card is not a connector, and {{PRODUCT}} is not affiliated with any of these systems' vendors.
+has seen your tables. Each system below has a page: the way into Fabric, the keys to expect, what {{PRODUCT}} knows, the
+traps, a first step on synthetic data, and what has not been read or tried.
 
-The path into Fabric is the route a source card proposes, by the rules I1 to I8: I2 a OneLake shortcut, I3 the vendor's
-own link to Fabric, I4 mirroring, I5 Copy job, I6 Dataflow Gen2, I7 a notebook or tool over the system's API, I8 a file
-export. L means read on Microsoft Learn; each system's page in the repository lists every option with its source and
-read date, the data products, and a flow sketch from the system to the Fabric items. From any one system's checked plan
-{{PRODUCT}} builds the API for GraphQL, the semantic model and report, the Fabric IQ ontology, views, notebooks, gold
-views, a pipeline, the data agent and a drift monitor; the table lists what each system adds with other systems. A
-switch is an operator setting, off by default; with it off every answer is as before. Every key below is still counted
-on your rows by `validate_plan`. The list has only what is built today.
+- **A knowledge pack** holds the keys and links of a known system's tables, and its traps.
+- **A source card** names the system's objects and proposes the route that brings them into Fabric. The cards answer
+  through `ingest_plan_draft`, which an operator turns on with `KRUSGRAPH_INGEST_PLAN`.
+- **A master** is a table {{PRODUCT}} reads as the customers, products or suppliers when it matches records across systems.
+- **A format** is a file layout {{PRODUCT}} drafts a notebook for.
 
-| System | Category | Integration options | Keys | Data products with other systems | Switch | More |
-|---|---|---|---|---|---|---|
-| SAP S/4HANA or SAP ECC | ERP | Mirroring via SAP Datasphere (I4); Copy job with SAP Table or SAP HANA (I5); Dataflow Gen2 (SAP HANA, BW) | `KNA1`: `MANDT` + `KUNNR`; the pack's keys | Shared customer; Customer 360 and Quote to cash; products and suppliers | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SAP.md) |
-| Dynamics 365 Business Central | ERP | Its own mirroring (I3, preview); SQL Server mirroring on premises (I4); Dataflow Gen2 (I6) | the company + `No.`; `Document Type` + `No.` for headers | Shared customer; Customer 360 and Quote to cash; products and suppliers | `KRUSGRAPH_CARD_MASTERS` (orders and invoices in the match) | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/BUSINESS-CENTRAL.md) |
-| Dataverse (Dynamics 365 Sales, Customer Service) | CRM | Link to Microsoft Fabric (I3); Copy job (I5); Dataflow Gen2; shortcut | `account`: `accountid`, number `accountnumber` | Shared customer; Customer 360 and Quote to cash; products | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/DATAVERSE.md) |
-| Dynamics 365 Finance and Supply Chain | ERP | Link to Microsoft Fabric through Dataverse (I3); Copy job with Dynamics AX (I5) | `CustTable`: `DataAreaId` + `AccountNum` | Shared customer (switch); products | `KRUSGRAPH_CARD_MASTERS` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/FINANCE-SUPPLY-CHAIN.md) |
-| Salesforce (and Younium beside it) | CRM; subscription billing | Copy job (I5); Dataflow Gen2 (I6); not on the mirroring list | `Account`: `Id`, number `AccountNumber` | Shared customer; Customer 360 and Quote to cash; products | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SALESFORCE.md) |
-| HubSpot | CRM | No connector (L); a notebook or tool over the API (I7); file export (I8) | `companies`: `hs_object_id` | Shared customer (switch); products | `KRUSGRAPH_CARD_MASTERS` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/HUBSPOT.md) |
-| Fortnox | ERP | No connector (L); a notebook or tool over the API (I7); file export (I8) | `customers`: `CustomerNumber` | Shared customer (switch); products | `KRUSGRAPH_CARD_MASTERS` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/FORTNOX.md) |
-| Infor M3 | ERP | No connector (L); SQL Server mirroring, ODBC or Db2 for the database underneath; open mirroring | `OCUSMA`: `CONO` + `CUNO` | Shared customer; Customer 360 and Quote to cash (orders); products and suppliers | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/INFOR-M3.md) |
-| Oracle E-Business Suite | ERP | Oracle mirroring; Copy job; Dataflow Gen2 (Oracle database) | `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID`, number `ACCOUNT_NUMBER` | Shared customer; Customer 360 and Quote to cash (orders) | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/ORACLE-EBS.md) |
-| SQL Server (a line-of-business database) | database | Mirroring (I4); Copy job (I5); Dataflow Gen2 | Declared keys, else from the names and the rows | By the tables that land | `KRUSGRAPH_DB_EXPORT` (the export and the count before the move) | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SQL-SERVER.md) |
-| PostgreSQL (a line-of-business database) | database | Mirroring from Azure Database for PostgreSQL flexible server (I4); Copy job (I5); Dataflow Gen2 | Declared keys, else from the names and the rows | By the tables that land | `KRUSGRAPH_DB_EXPORT` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/POSTGRESQL.md) |
-| Oracle Database | database | Mirroring with LogMiner and a gateway (I4); Copy job (I5); Dataflow Gen2 | Declared keys, else from the names and the rows | By the tables that land | `KRUSGRAPH_DB_EXPORT` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/ORACLE.md) |
-| MySQL (a line-of-business or web database) | database | Copy job (I5); Dataflow Gen2; mirroring from Azure Database for MySQL (preview) | Declared keys, else from the names and the rows | By the tables that land | `KRUSGRAPH_DB_EXPORT` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/MYSQL.md) |
-| IBM Db2 | database | Copy job through a gateway (I5); Dataflow Gen2; not on the mirroring list | Declared keys, else from the names and the rows | By the tables that land | `KRUSGRAPH_DB_EXPORT` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/DB2.md) |
-| Files (Excel or CSV exports) | file format | Shortcut to SharePoint or OneDrive (I2); upload (I8); Dataflow Gen2 | From the names and the rows | By the files that land | – | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/FILES.md) |
-| Bank files (camt.053, camt.054, pain.001, BgMax) | file format | Shortcut to the file folder (I2); Dataflow Gen2 for XML (I6); upload (I8) | `BANK_ENTRY`: `STATEMENT_ID` + `ENTRY_NO`; the entry's place in its statement | None across systems yet | `KRUSGRAPH_BANK_FILES` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/BANK-FILES.md) |
-| SIE type 4 files (Swedish accounting export) | file format | File export from the accounting program, uploaded (I8) | `SIE_VOUCHER`: `COMPANY_ID` + `YEAR_NO` + `SERIES` + `VOUCHER_NO`; `COMPANY_ID` is the organisation number | None across systems yet (ledger checks L1-L6 on its own) | `KRUSGRAPH_SIE4` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SIE4.md) |
-| Snowflake, Azure Databricks | data platform | Mirroring (Snowflake; Azure Databricks catalog); Copy job | Declared keys where the platform has them; mirroring brings none | Migration plan, report and counts (switch) | `KRUSGRAPH_MIGRATION_TOOLS` (hosted migration tools) | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SNOWFLAKE-DATABRICKS.md) |
-| Zendesk | service desk | Dataflow Gen2 with the Zendesk Data connector (I6); not in Copy job; not on the mirroring list | `organizations`: `id` (Zendesk's row id); `external_id` for the match | Shared customer (M0 on external_id); Customer 360 cases (switches) | `KRUSGRAPH_SERVICE_DESKS` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/ZENDESK.md) |
-| ServiceNow | service desk | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | Not read | None across systems yet | `KRUSGRAPH_SERVICE_DESKS` | [System page](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/SERVICENOW.md) |
-| CAS genesisWorld | CRM | No connector (L); SQL Server mirroring or Copy job only if the database is SQL Server (not read); file export (I8) | None read | None across systems yet | `KRUSGRAPH_CAS_GENESISWORLD` | [CAS genesisWorld](/docs/systems/cas-genesisworld) |
-| Identifiers (organisation numbers, VAT ids, LEI, IBAN, GLN, ISIN, BIC, bankgiro, plusgiro) | identifier format | – | – | Check digits before a match on an identifier | `KRUSGRAPH_ID_CHECKS` | [Check digits](https://github.com/Krusmaster/fabric-backend/blob/main/docs/ID-CHECKS.md) |
+For any other system the general rules run on the names and the rows. Every key or link carries its rule, and
+`validate_plan` counts it on your rows. A pack or card is not a connector, and {{PRODUCT}} is not affiliated with any of
+these systems' vendors. A switch is an operator setting, off by default; with it off every answer is as before. The
+tables list only what is built today.
 
-Visma.net and Monitor ERP have no card or pack: the general rules run on whatever lands
-([Monitor ERP and Krusgraph](/docs/concepts/monitor-erp-and-krusgraph)). The same table, with every key and route in
-full, is in [the systems page in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SYSTEMS.md).
-Moving from Snowflake or Azure Databricks to Fabric:
-[the migration guide and its flow sketch](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md#the-flow-at-a-glance-migflow1).
+In the tables, I2 to I8 are the card's route rules: I2 a OneLake shortcut, I3 the vendor's own link to Fabric, I4
+mirroring, I5 Copy job, I6 Dataflow Gen2, I7 a notebook or tool over the system's API, I8 a file export. L means read on
+Microsoft Learn.
 
-### CAS genesisWorld
+{{SYSTEMS_TABLE}}
 
-CAS genesisWorld is a CRM from CAS Software AG, used mostly in Germany, Austria and Switzerland. {{PRODUCT}} reads its
-tables when the data is in Fabric. The source card is behind the operator switch `KRUSGRAPH_CAS_GENESISWORLD`, off by
-default.
+#### Also in the docs
 
-**Integration options.** Fabric has no connector for CAS genesisWorld: it is not in
-[the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) (read 27 December
-2026). If the customer's CAS genesisWorld database is on SQL Server, it can be
-[mirrored](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) (SQL Server 2016 to 2022 with change data
-capture, through a data gateway behind a firewall; read 27 December 2026) or copied with a Copy job. The card proposes
-either only when the customer says so, and asks for the yes of whoever maintains the CRM before change data capture is
-turned on. Otherwise, and for a first try, a file export.
+- **Identifiers.** Organisation numbers, VAT ids, LEI, IBAN, GLN, ISIN, BIC, bankgiro and plusgiro numbers can have their
+  check digits counted before a match, behind `KRUSGRAPH_ID_CHECKS`:
+  [the check digits](https://github.com/Krusmaster/fabric-backend/blob/main/docs/ID-CHECKS.md).
+- **Monitor ERP and Visma.net** have no card or pack, so the general rules run on whatever lands:
+  [Monitor ERP and Krusgraph](/docs/concepts/monitor-erp-and-krusgraph).
+- **Several systems together**: [one customer across your systems](/sources) and
+  [the synthetic demo of several systems](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MULTI-SYSTEM-DEMO.md).
+- **Data that is not in Fabric yet**: [the path from a database outside Fabric to a checked
+  plan](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NOT-IN-FABRIC-YET.md).
+- **The same table in the repository**: [docs/SYSTEMS.md](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SYSTEMS.md),
+  with how to add a system.
 
-**Which keys are likely.** None is in the card, because no public table reference was found. In a customer's schema,
-look for the address record's own id, the customer number, and the organisation number or VAT id if a field holds one.
-With `KRUSGRAPH_ID_CHECKS` on, a Swedish or Norwegian organisation number or VAT id is checked for its check digit
-before a match; other countries' numbers are compared as they are.
-
-**What {{PRODUCT}} does.** With the switch on, `ingest_plan_draft` knows the system and asks which tables the need reads.
-The card names no customer master, so the match across systems adds nothing for it until a customer's schema shows
-where the addresses are. After landing, `plan_backend` proposes keys and links from the names and the rows, and
-`validate_plan` counts them.
-
-**Data products.** From its tables alone, once the plan is checked, the same items as for any source: the API for
-GraphQL, the semantic model and report, the Fabric IQ ontology, views, notebooks and the data agent, each a dry run
-first. With other systems: none yet, since the card names no customer master.
-
-**Not read.** The table names and keys, the API and the supported databases: CAS Software's help site was seen in search
-results only. Not yet tried live. Details, sources and a flow sketch:
-[CAS genesisWorld in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/systems/CAS-GENESISWORLD.md).
-
+{{SYSTEM_PAGES}}
 ## Krusgraph for Fabric
 
 <!-- figure:docs-film-krusgraph-for-fabric -->
