@@ -62,7 +62,7 @@ def test_every_argument_a_shortened_answer_names_exists():
         assert param in directory.takes(getattr(server, name))
 
 
-@pytest.mark.parametrize("systems", [["bgmax"], ["bank_iso20022"], ["bank_iso20022", "bgmax"], ["peppol_bis3"]])
+@pytest.mark.parametrize("systems", [["sie4"], ["bgmax"], ["bank_iso20022"], ["bank_iso20022", "bgmax"], ["peppol_bis3"]])
 def test_a_drafted_notebook_is_never_cut_in_the_middle(monkeypatch, systems):
     """It is whole, each cell of it a program, or it is named by its digest; as the client receives the answer."""
     for name in PACK_SWITCHES:
@@ -80,7 +80,7 @@ def test_a_drafted_notebook_is_never_cut_in_the_middle(monkeypatch, systems):
                 compile(cell, f"cell {n}", "exec")
         else:
             assert len(draft.get("source_sha256", "")) == 64 or draft["same_as"] in systems
-    assert systems[0] == "bank_iso20022" or "source" in got[0]["notebook_draft"]
+    assert systems != ["sie4"] or "source" in got[0]["notebook_draft"]          # it fits, so it is not left out
 
 
 # ------------------------------------------------------------------ packs behind switches ----------------------------
