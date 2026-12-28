@@ -26,6 +26,10 @@ cost_sweep(workspace="<workspace>", source="<lakehouse or warehouse>")   # one S
 `days` is 1 to 30 (Query Insights keeps 30 days). With the setting on, the next steps after a Create also offer
 "What runs here with no use", under More.
 
+With the setting on, `/mcp/read` serves `cost_sweep` too (round SWALL3). An agent there may answer many people, so each
+sign-in name is replaced by a number ("user 1", the same number through one answer); at `/mcp` the person who asks sees
+the names Query Insights gives them. `sweep_apply` is never served at `/mcp/read`.
+
 `sweep_apply` has its own operator setting, `KRUSGRAPH_SWEEP_APPLY=1`, separate from `KRUSGRAPH_SWEEP` and off by
 default. It is never in the default listing either, and `KRUSGRAPH_READ_ONLY=1` leaves it out like every tool that
 writes.

@@ -2,7 +2,7 @@
 
 The SAP pack is the list of SAP tables behind the rule "SAP pack" and the `sap_pack_draft` tool
 (fabric_backend/packs/sap/*.json, read by fabric_backend/sap_pack.py). Nothing in the table is written by hand: every
-row is a table or a relationship of `sap_pack.load("sap")`, and the part "What the pack does not cover" is counted from
+row is a table or a relationship of `sap_pack.shipped("sap")`, and the part "What the pack does not cover" is counted from
 the same files (the links marked `apply: false`, the variant names, the sources marked `fetched: false`).
 
     python tools/sap_pack_table.py            write fabric_backend/page_templates/SAP_PACK_TABLE.md
@@ -37,7 +37,7 @@ def pack() -> dict:
     from fabric_backend import private_ext, sap_pack
     if PACK in private_ext.plugin_packs():
         raise SystemExit(f"a private package replaces the {PACK} pack here; make the docs table without it installed")
-    return sap_pack.load(PACK)
+    return sap_pack.shipped(PACK)      # SWALL3: the files, also with KRUSGRAPH_SAP_LINKS on
 
 
 def shown(p: dict, name: str) -> str:

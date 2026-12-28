@@ -216,13 +216,15 @@ def mapping_problems(mapping: dict, catalog: dict | None = None) -> list[str]:
       to columns the pack names for that table;
     - the evidence written per entry is what the pack's own sources say (evidence());
     - every source names a pack and modules that exist."""
-    from . import pack_manifest
+    from . import pack_manifest, packs_together
     catalog = catalog or load_catalog()
     prods = products(catalog)
     out = []
     packs = mapping.get("packs") or {}
-    if set(packs) != set(pack_manifest.available()):
-        out.append(f"packs {sorted(packs)} are not the packs with a manifest {pack_manifest.available()}")
+    # SWALL3: a pack read only with its operator switch has a manifest too, but no mapping, whatever the switches
+    want = [p for p in pack_manifest.available() if p not in packs_together.gated_packs()]
+    if set(packs) != set(want):
+        out.append(f"packs {sorted(packs)} are not the packs with a manifest {want}")
     for pack in sorted(packs):
         if pack not in pack_manifest.available():
             continue

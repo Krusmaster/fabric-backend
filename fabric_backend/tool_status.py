@@ -18,6 +18,9 @@ from .tool_listing import changes_on as _changes_on   # LFD5: KRUSGRAPH_CHANGES,
 from .record_match import on as _match_on             # GR1: KRUSGRAPH_MATCH_RECORDS, off by default
 from .repo_hints import on as _repo_on                # SCAN2: KRUSGRAPH_REPO_HINTS, off by default
 from .migration_tools import on as _migration_on     # MIGHOST1: KRUSGRAPH_MIGRATION_TOOLS, off by default
+from .ingest_plan import on as _ingest_on              # SWALL3: KRUSGRAPH_INGEST_PLAN, off by default
+from .sweep_apply import on as _sweep_apply_on         # SWALL3: KRUSGRAPH_SWEEP_APPLY, off by default
+from .sweep_readers import on as _sweep_on             # SWALL3: KRUSGRAPH_SWEEP, off by default
 
 HOSTED, OPERATOR = "hosted", "operator"          # operator: needs a permission the hosted app does not ask for today
 READS, DRAFT, CREATES = "reads", "draft", "creates"
@@ -253,6 +256,17 @@ if _changes_on():
     _RAW["apply_change"] = (HOSTED, CREATES, "updates in place the notebooks, pipeline and semantic model a proposed change marks, "
                                              "runs the pipeline once when rows change and refreshes the model; never deletes",
                             "unit tests on the synthetic shop_lfd sample against a fake Fabric; not run against Fabric")
+# SWALL3: the three tools a switch registered without a status (SRC2, SW2, SW5), so /mcp/read left the two that only read
+# out as unclassified. As above: no status while the switch is off. None of them has been tried live.
+if _ingest_on():
+    _RAW["ingest_plan_draft"] = (HOSTED, DRAFT, "nothing (reads the need and the systems' names; no Fabric call)",
+                                 "unit tests and goldens on invented needs; no plan has been followed in Fabric")
+if _sweep_on():
+    _RAW["cost_sweep"] = (HOSTED, READS, "nothing (its statements on the SQL endpoints use capacity)",
+                          "unit tests on synthetic reads; not run against Fabric")
+if _sweep_apply_on():
+    _RAW["sweep_apply"] = (HOSTED, CREATES, "switches an existing schedule off, or back on; never deletes",
+                           "unit tests with the calls faked; not run against Fabric")
 STATUS: dict[str, ToolStatus] = {name: ToolStatus(*v, name=name) for name, v in _RAW.items()}
 # DOCSFIX1: the tools above whose status exists only with an operator switch, and that switch. A page that reads STATUS
 # must take them too: the tool table has their rows behind the same switch (pages._match_records_vars), and the
@@ -260,7 +274,9 @@ STATUS: dict[str, ToolStatus] = {name: ToolStatus(*v, name=name) for name, v in 
 SWITCHED: dict[str, str] = {name: flag for name, flag in (
     ("match_records", "KRUSGRAPH_MATCH_RECORDS"), ("analyze_repo", "KRUSGRAPH_REPO_HINTS"),
     ("propose_change", "KRUSGRAPH_CHANGES"), ("apply_change", "KRUSGRAPH_CHANGES"),
-    ("migration_plan", "KRUSGRAPH_MIGRATION_TOOLS"), ("migration_compare", "KRUSGRAPH_MIGRATION_TOOLS")) if name in STATUS}
+    ("migration_plan", "KRUSGRAPH_MIGRATION_TOOLS"), ("migration_compare", "KRUSGRAPH_MIGRATION_TOOLS"),
+    ("ingest_plan_draft", "KRUSGRAPH_INGEST_PLAN"), ("cost_sweep", "KRUSGRAPH_SWEEP"),
+    ("sweep_apply", "KRUSGRAPH_SWEEP_APPLY")) if name in STATUS}
 
 
 DRY_RUN = "tested end to end as a dry run"

@@ -48,7 +48,7 @@ def _names(cell: str) -> list[str]:
 @pytest.fixture(scope="module")
 def pack() -> dict:
     from fabric_backend import sap_pack
-    return sap_pack.load("sap")
+    return sap_pack.shipped("sap")      # what the page documents: the files, whichever switches are on
 
 
 @pytest.fixture(scope="module")

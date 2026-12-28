@@ -69,7 +69,7 @@ def test_a_line_behind_a_switch_names_it_and_says_off_by_default():
 
 def test_the_sap_line_links_the_list_and_its_numbers_are_the_packs(sections):
     assert 'href="/docs/concepts/sap-on-fabric#what-the-sap-pack-recognises"' in sections[0]
-    pack = sap_pack.load("sap")
+    pack = sap_pack.shipped("sap")      # the dated line is about the files, whichever switches are on
     rels = pack["relationships"]
     day = " ".join(_day_md().split())
     assert f"each of its {len(pack['tables'])} tables" in day

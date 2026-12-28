@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 
 from . import switches, tool_status
 
@@ -244,6 +245,50 @@ def answer_text(text):
     return switches.without_row_values(text, _keep_step)
 
 
+LOGINS = ("cost_sweep",)                      # SWALL3: the tools whose answer names who signs in to a SQL endpoint
+
+
+def _strings(v, change):
+    """`v` with every text in it given to `change` (the names of fields stay)."""
+    if isinstance(v, dict):
+        return {k: _strings(x, change) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_strings(x, change) for x in v]
+    return change(v) if isinstance(v, str) else v
+
+
+def _login_names(v) -> set:
+    if isinstance(v, dict):
+        own = {v["login_name"]} if isinstance(v.get("login_name"), str) else set()
+        return own.union(*(_login_names(x) for x in v.values()))
+    return set().union(*(_login_names(x) for x in v)) if isinstance(v, list) else set()
+
+
+_AS_LOGIN = re.compile(r"\bas login (.+?), program ")          # the sentence of rule R1 (sweep_readers)
+
+
+def without_logins(text):
+    """SWALL3: cost_sweep as this address gives it: a sign-in name (often a person's address) is "user 1", "user 2" ...
+    wherever the answer writes it, in the readers' rows and in the sentences (also when a long answer lost the rows).
+    The rule needs who is who, not the name. What has no login stays "(no login)"."""
+    from .sweep_readers import NO_LOGIN
+    if not isinstance(text, str):
+        return text
+    try:
+        body = json.loads(text)
+    except ValueError:
+        body = text
+    names: set = _login_names(body)
+    _strings(body, lambda s: names.update(_AS_LOGIN.findall(s)) or s)
+    names = sorted(names - {NO_LOGIN, ""})
+    if not names:
+        return text
+    number = {n: f"user {i}" for i, n in enumerate(names, 1)}
+    found = re.compile(r"(?<![\w@.-])(?:" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")(?![\w@-])")
+    body = _strings(body, lambda s: found.sub(lambda m: number[m.group(0)], s))
+    return body if isinstance(body, str) else json.dumps(body, indent=2, ensure_ascii=False, default=str)
+
+
 def make(main):
     """The MCP server object behind /mcp/read: its own name and instructions, the tools, prompts and resources of
     `main` (the /mcp server), a filtered tools/list and a guarded tools/call. `main` is not changed."""
@@ -281,7 +326,8 @@ def make(main):
         hidden = _hidden_params(name)                     # what the listing leaves out is never passed on
         arguments = {k: v for k, v in (arguments or {}).items() if k not in hidden}
         result = await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
-        result = _filtered(result, (lambda t: start_answer(t, arguments)) if name == START else None)
+        first = (lambda t: start_answer(t, arguments)) if name == START else without_logins if name in LOGINS else None
+        result = _filtered(result, first)
         from . import tool_result                         # MCPERR1: isError as on /mcp, KRUSGRAPH_TOOL_IS_ERROR=1 only
         return tool_result.mark(result) if tool_result.is_error_on() else result
 

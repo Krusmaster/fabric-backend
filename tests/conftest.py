@@ -226,6 +226,17 @@ def _no_onelake(monkeypatch):
     monkeypatch.setattr(csn_onelake, "_http_get", lambda url, **kw: _Missing())
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _no_registration_kept():
+    """SWALL3: registration.py remembers that an app was built without the settings client registration needs. With
+    KRUSGRAPH_CLIENT_REGISTRATION on for the whole run, the next file's pages then read as with registration off."""
+    import sys
+    reg = sys.modules.get("fabric_backend.registration")
+    if reg is not None:
+        reg.set_installed(None)
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _no_flow_kept():
     """WB15: the guided path's shared state (flow_state.py) lives in memory; each test starts and ends with none."""

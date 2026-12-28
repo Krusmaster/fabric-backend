@@ -914,7 +914,9 @@ _list_every_tool = mcp.list_tools
 
 async def _list_tools_sm4():
     from . import repo_hints as _repo                          # SCAN2: off, repo_hints is not listed
-    return _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
+    tools = _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
+    from . import short_schemas                                # SWALL3: KRUSGRAPH_SHORT_SCHEMAS, off: the same list
+    return short_schemas.listing(tools)
 
 
 mcp.list_tools = _list_tools_sm4
@@ -3446,8 +3448,8 @@ def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource = "", days: _p.Sw
         return json.dumps(answer, indent=2)
     finally:
         getattr(execute, "close", lambda: None)()
-    # No tool_status row: the docs page's tool table must equal tool_status (pages._tool_statuses), and the tool is off
-    # by default; untested live, so its title ends in "(experimental)" (tool_status.experimental).
+    # Its status is in tool_status.py while KRUSGRAPH_SWEEP is on (SWALL3); untested live, so its title ends in
+    # "(experimental)" (tool_status.experimental).
     out["note"] = note
     text = json.dumps(out, indent=2, default=str)
     return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")

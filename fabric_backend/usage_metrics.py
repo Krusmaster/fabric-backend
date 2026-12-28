@@ -6,7 +6,7 @@ What is counted, per UTC day, and nothing else:
   orgs         distinct organisations: HMAC-SHA256(KRUSGRAPH_USAGE_SALT, tenant id), 16 hex characters. Never the id.
   users        distinct signed-in users: HMAC-SHA256(salt, tenant id + object id), 16 hex characters. Never the ids.
                Without KRUSGRAPH_USAGE_SALT neither is counted (no hash is made at all).
-  sessions     MCP connections: the `initialize` requests that reach /mcp
+  sessions     MCP connections: the `initialize` requests that reach one of the MCP addresses (MCP_PATHS)
   clients      the name an MCP client gives in `initialize` (clientInfo.name, e.g. "claude-ai", "cursor"), lower-cased;
                a name outside [a-z0-9 ._-] or over 40 characters is counted as "(other)"; none sent is "(none)"
   tools        tool calls per tool name
@@ -495,14 +495,19 @@ def mcp_initialize_client(body: bytes) -> tuple[bool, str | None]:
 WORKLOAD_PREFIX = "/workload/v1/"
 
 
+# SWALL3: only /mcp was counted, while the clients that register themselves (Claude's dialog among them) use /mcp/connect,
+# and the agents a customer builds /mcp/read
+MCP_PATHS = ("/mcp", "/mcp/connect", "/mcp/read")
+
+
 def asgi(app, get_counts=lambda: counts):
-    """Around the whole app: an MCP `initialize` POST to /mcp counts a session (and its client name); a call to the
+    """Around the whole app: an MCP `initialize` POST to one of MCP_PATHS counts a session (and its client name); a call to the
     workload API counts its route and whether it answered 4xx/5xx. The request and the answer pass unchanged."""
     async def wrapped(scope, receive, send):
         if scope["type"] != "http" or not enabled():
             return await app(scope, receive, send)
         path, method = scope.get("path", ""), scope.get("method", "")
-        if method == "POST" and path.rstrip("/") == "/mcp":
+        if method == "POST" and path.rstrip("/") in MCP_PATHS:
             buf, state = bytearray(), {"seen": False}
 
             async def peek():

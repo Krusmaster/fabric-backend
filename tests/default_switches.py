@@ -61,6 +61,15 @@ ON = turned_on(START)
 _FILES: dict[str, dict[str, list]] = {}    # a test file -> {test id: its reports from the child}
 
 
+def _report(config, data: dict):
+    """The child's report as it was. SWALL3: a skip's (file, line, reason) is a tuple; as the list JSON makes of it, it
+    stopped pytest's own summary (-rs, -ra)."""
+    rep = config.hook.pytest_report_from_serializable(config=config, data=data)
+    if isinstance(rep.longrepr, list):
+        rep.longrepr = tuple(rep.longrepr)
+    return rep
+
+
 def _child(path: str, config) -> dict[str, list]:
     env = {k: v for k, v in START.items() if k not in set(names()) and not k.startswith("PYTEST_")}
     with tempfile.TemporaryDirectory() as d:
@@ -71,7 +80,7 @@ def _child(path: str, config) -> dict[str, list]:
         got: dict[str, list] = {}
         for line in out.read_text(encoding="utf-8").splitlines() if out.exists() else []:
             data = json.loads(line)
-            rep = config.hook.pytest_report_from_serializable(config=config, data=data)
+            rep = _report(config, data)
             got.setdefault(rep.nodeid, []).append(rep)
     got[""] = [f"exit code {run.returncode}\n{run.stdout[-3000:]}\n{run.stderr[-1000:]}"]
     return got

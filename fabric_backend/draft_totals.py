@@ -103,6 +103,12 @@ def signed_name(plan, table: str, column: str) -> str:
     return _g._free(f"{column}{_g.SIGNED}", taken)
 
 
+def signed_as(written: str, column: str, signed: str) -> str:
+    """The signed column's name where the draft writes the amount as `written`: the same ending. SWALL3: the amount can be
+    VBRP~NETWR while its signed column is NETWR_signed."""
+    return _g._field(written) + signed[len(_g._field(column)):]
+
+
 def source_sql(plan, table: str, at, q, name=None, tsql: bool = False, docs=None, indent: str = "") -> dict | None:
     """{sql, rules, signed: {amount: its signed column}} of a fact table as a SELECT; None when nothing is left out or
     signed (or the switch is off)."""
@@ -124,7 +130,7 @@ def source_sql(plan, table: str, at, q, name=None, tsql: bool = False, docs=None
         kind = f"{a}.{q(name(*sg['sign']))}"
         for c in sg["amounts"]:
             signed[c] = signed_name(plan, table, c)
-            cols.append(f"s.{q(name(table, c))} * {_g.sign_sql(kind, *sg['codes'])} AS {q(name(table, c) + signed[c][len(c):])}")
+            cols.append(f"s.{q(name(table, c))} * {_g.sign_sql(kind, *sg['codes'])} AS {q(signed_as(name(table, c), c, signed[c]))}")
     sql = (f"SELECT {', '.join(cols)}\n{indent}FROM {at(table)} AS s" + "".join(f"\n{indent}{j}" for j in joins)
            + (f"\n{indent}WHERE " + f"\n{indent}  AND ".join(where) if where else ""))
     return {"sql": sql, "rules": rs, "signed": signed}

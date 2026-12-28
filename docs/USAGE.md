@@ -112,7 +112,7 @@ so usage can be read without Log Analytics. They are shown at `/metrics`, for th
 
 **What is counted, per UTC day.** Distinct organisations (the Entra tenant id as a salted hash: HMAC-SHA256 with
 `KRUSGRAPH_USAGE_SALT`, 16 hex characters, never the id); distinct signed-in users (a salted hash of tenant and object
-id, used only to count them); MCP sessions (the `initialize` requests to `/mcp`); the MCP client's name if the client
+id, used only to count them); MCP sessions (the `initialize` requests to `/mcp`, `/mcp/connect` and `/mcp/read`; only `/mcp` before 28 December 2026); the MCP client's name if the client
 sends one in `initialize` (`clientInfo.name`, such as `claude-ai` or `cursor`; anything else than a short plain name is
 counted as `(other)`); tool calls per tool name; errors per tool and error kind; Fabric workload API calls per route and
 how many answered with an error. Without `KRUSGRAPH_USAGE_SALT` no hash is made and organisations and users are not

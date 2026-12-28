@@ -1,0 +1,39 @@
+# Knowledge pack manifest (fortnox). Format: docs/PACKS.md; schema: packs/manifest.schema.json.
+# sources, entities, candidate_relationships and traps are derived from the module files in this directory;
+# regenerate them with: python -m fabric_backend.pack_manifest fortnox --write
+# Hand-kept: id, version, title, source_systems, scope, sharing, fixtures, review_status, reviewed_by, reviewed_at, and check per trap.
+id: fortnox
+version: "0.1.0"
+title: "Fortnox: customers, customer invoices, suppliers, supplier invoices and the payments of both"
+source_systems: ["Fortnox (API 3)"]
+scope: ["order-to-cash", "procure-to-pay"]
+sharing: public-synthetic
+rule: "Fortnox pack"
+variants:
+  api3: "The resources of Fortnox API 3 landed one table each"
+modules:
+  - {"module": "fortnox", "title": "Fortnox: customers, customer invoices, suppliers, supplier invoices and the payments of both, as the API names them", "status": "documented", "file": "packs/fortnox/fortnox.json"}
+sources:
+  - {"id": "fortnox_oas", "title": "Fortnox API (OpenAPI 3.0.3 document)", "url": "https://api.fortnox.se/apidocs", "publisher": "Fortnox", "accessed": null, "verified": false, "note": "Read 27 December 2026 in a public third-party copy (docs/NORDIC-PACK.md names it with its sha256); the address here is the publisher's, which was refused from the session."}
+entities:
+  - {"name": "CUSTOMERS", "module": "fortnox", "level": "master", "title": "Fortnox customers", "key": ["CUSTOMER_NUMBER"], "area": "customer 360", "sources": ["fortnox_oas"]}
+  - {"name": "INVOICEPAYMENTS", "module": "fortnox", "level": "header", "title": "Payments of customer invoices", "key": ["NUMBER"], "area": "cash", "note": "InvoiceNumber is the paid invoice's DocumentNumber: a whole number here, text on the invoice. A payment booked on the wrong invoice still finds an invoice; only the bank's reference shows it (payment_refs.py, PR6).", "sources": ["fortnox_oas"]}
+  - {"name": "INVOICES", "module": "fortnox", "level": "header", "title": "Fortnox customer invoices, credit notes included", "key": ["DOCUMENT_NUMBER"], "area": "invoicing", "note": "A credit note is an invoice row with a negative Total. OCR is the payment reference, not a key.", "sources": ["fortnox_oas"]}
+  - {"name": "SUPPLIERINVOICEPAYMENTS", "module": "fortnox", "level": "header", "title": "Payments of supplier invoices", "key": ["NUMBER"], "area": "cash", "note": "What InvoiceNumber holds was not read: no link is drawn.", "sources": ["fortnox_oas"]}
+  - {"name": "SUPPLIERINVOICES", "module": "fortnox", "level": "header", "title": "Fortnox supplier invoices", "key": ["GIVEN_NUMBER"], "area": "procure to pay", "note": "GivenNumber is Fortnox's own number, InvoiceNumber the supplier's.", "sources": ["fortnox_oas"]}
+  - {"name": "SUPPLIERS", "module": "fortnox", "level": "master", "title": "Fortnox suppliers", "key": ["SUPPLIER_NUMBER"], "area": "procure to pay", "sources": ["fortnox_oas"]}
+candidate_relationships:
+  - {"from": "INVOICES.CUSTOMER_NUMBER", "to": "CUSTOMERS.CUSTOMER_NUMBER", "cardinality": "many-to-one", "kind": "key", "module": "fortnox", "rule": "Fortnox pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["fortnox_oas"]}
+  - {"from": "INVOICEPAYMENTS.INVOICE_NUMBER", "to": "INVOICES.DOCUMENT_NUMBER", "cardinality": "many-to-one", "kind": "key", "module": "fortnox", "rule": "Fortnox pack", "applied": true, "role": "invoice", "validation": ["referential_integrity", "cardinality"], "sources": ["fortnox_oas"]}
+  - {"from": "SUPPLIERINVOICES.SUPPLIER_NUMBER", "to": "SUPPLIERS.SUPPLIER_NUMBER", "cardinality": "many-to-one", "kind": "key", "module": "fortnox", "rule": "Fortnox pack", "applied": true, "role": "supplier", "validation": ["referential_integrity", "cardinality"], "sources": ["fortnox_oas"]}
+traps: []
+fixtures:
+  module: "fabric_backend.gated_pack_demos"
+  tables: fortnox_tables
+  sqlite: fortnox_sqlite
+  expected: FORTNOX_EXPECTED
+  facit: "tests/fixtures/swall3/facit.json"
+  facit_set: fortnox
+review_status: proposed
+reviewed_by: ""
+reviewed_at: ""

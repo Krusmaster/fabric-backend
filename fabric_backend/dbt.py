@@ -463,8 +463,8 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
     live = {t: _draft.source_sql(plan, t, at, _sq, said, tsql=True, indent="    ") for t in [fact, *dict.fromkeys(r.source for r in children)]}
     rows = live[fact]
     for c, n in (rows["signed"] if rows else {}).items():
-        cols.append(f"f.{_sq(ren[fact][c] + n[len(c):])}")
-        names.append(ren[fact][c] + n[len(c):])
+        cols.append(f"f.{_sq(_draft.signed_as(ren[fact][c], c, n))}")
+        names.append(_draft.signed_as(ren[fact][c], c, n))
     agg_sql, agg_cols = [], []
     for i, r in enumerate(sorted(children, key=lambda r: (r.source.lower(), r.source_cols)), 1):
         a = f"a{i}"
@@ -474,7 +474,7 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
         sel = [*(_sq(rs[c]) for c in r.source_cols), f"count(*) as {_sq(child + '_rows')}"]
         sel += [f"sum({_sq(rs[m])}) as {_sq(f'{child}_{rs[m]}_sum')}" for m in measures]
         mine = live[r.source]
-        plus = [rs[m] + mine["signed"][m][len(m):] for m in measures if mine and m in mine["signed"]]
+        plus = [_draft.signed_as(rs[m], m, mine["signed"][m]) for m in measures if mine and m in mine["signed"]]
         sel += [f"sum({_sq(m)}) as {_sq(f'{child}_{m}_sum')}" for m in plus]
         frm = f"(\n    {mine['sql']}\n    ) as c" if mine else at(r.source)
         on = " and ".join(f"f.{_sq(ren[fact][b])} = {a}.{_sq(rs[c])}" for c, b in zip(r.source_cols, r.target_cols))

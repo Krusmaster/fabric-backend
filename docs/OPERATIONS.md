@@ -1092,6 +1092,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_READ_ONLY` | `0` | n123: no tool that creates or changes anything in Fabric is registered (`fabric_backend/switches.py`) |
 | `KRUSGRAPH_NO_ROW_VALUES` | `0` | n123: `sample_rows` is not registered and the other answers have their row values taken out, keeping names and counts (`fabric_backend/switches.py`) |
 | `KRUSGRAPH_ADVANCED_TOOLS` | `0` | SM4: `tools/list` holds every registered tool instead of the default listing of the guided path's tools (`fabric_backend/tool_listing.py`) |
+| `KRUSGRAPH_SHORT_SCHEMAS` | `0` | SWALL3: `tools/list` leaves out the argument titles that only repeat the argument's name; tool titles, annotations and descriptions stay (`fabric_backend/short_schemas.py`; sizes in [SWITCHES.md](SWITCHES.md)) |
 | `KRUSGRAPH_MCP_APPS` | `0` | n119: the MCP Apps cards (validate_plan's summary and the later cards) for hosts that render MCP Apps; only `1` turns it on, read at start (`fabric_backend/mcp_apps.py`) |
 | `KRUSGRAPH_CHANGES` | `0` | LFD5, LFD6: registers the change-by-chat tools `propose_change` and `apply_change` ([CHANGES.md](CHANGES.md)) |
 | `KRUSGRAPH_MATCH_RECORDS` | `0` | GR1, MR1: registers `match_records` (the same customer in two or three systems, matched on a key and counted on the rows) |
@@ -1161,8 +1162,8 @@ it touches, what has been tested and what has not been run in Fabric.
   notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
   still be cut; the answer says so under `truncated` or `folded`.
 - The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
-  the read-only tools take 92 927 characters, over the 86 250 that hold with the switches off; `/mcp/read` takes 85 414.
-  Turn on the tools a customer uses rather than all of them.
+  the read-only tools take 92 927 characters, over the 86 250 that hold with the switches off, and `/mcp/read` 87 744. With
+  `KRUSGRAPH_SHORT_SCHEMAS=1` as well they take 85 266 and 80 663. Turn on the tools a customer uses rather than all of them.
 - Two switches stop the server at start, and say why: `KRUSGRAPH_MARKETPLACE` when its own settings are missing, and
   `KRUSGRAPH_SELF_HOSTED` together with Krusgraph's own services (section 10).
 
