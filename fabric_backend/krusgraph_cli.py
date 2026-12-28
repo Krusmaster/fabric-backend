@@ -246,6 +246,7 @@ def _has_module(name: str) -> bool:
 def cmd_relationships(a) -> dict:
     src = a._src
     p = _plan(src)
+    a._label = p.label                             # SYSPAGE1: the text for a person names the pack; the JSON keeps "SAP pack"
     return {
         "summary": p.summary().splitlines()[0],
         "keys": [{"table": t, "columns": list(k), "rule": r} for t, (k, r) in p.keys.items()],
@@ -421,7 +422,8 @@ def skill_text() -> str:
 
 # ------------------------------------------------------------------ human text ------------------------------------------
 
-def _human(command: str, src_info: dict | None, r: dict) -> str:
+def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
+    label = label or (lambda rule, table=None: rule)
     lines = []
     if src_info:
         lines.append(f"source: {src_info['label']} (schema {src_info['schema']}, {src_info['tables']} tables)")
@@ -435,8 +437,8 @@ def _human(command: str, src_info: dict | None, r: dict) -> str:
         lines.append("try: krusgraph plan --sample sap")
     elif command == "relationships":
         lines.append(r["summary"])
-        lines += [f"  key {k['table']}({', '.join(k['columns'])})  [{k['rule']}]" for k in r["keys"]]
-        lines += [f"  {x['source']}.{'+'.join(x['columns'])} -> {x['target']}.{'+'.join(x['target_columns'])}  [{x['rule']}]"
+        lines += [f"  key {k['table']}({', '.join(k['columns'])})  [{label(k['rule'], k['table'])}]" for k in r["keys"]]
+        lines += [f"  {x['source']}.{'+'.join(x['columns'])} -> {x['target']}.{'+'.join(x['target_columns'])}  [{label(x['rule'], x['source'])}]"
                   for x in r["relationships"]]
         lines += [f"  ? {x['table']}.{x['column']} could point at {x['candidates']}" for x in r["ambiguous"]]
         if r.get("mermaid"):
@@ -588,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
                 src.close()
         info = _source_info(src) if src is not None else None
         payload = {**base, "ok": True, **({"source": info} if info else {}), "result": result}
-        _emit(payload, mode, _human(a.command, info, result) if mode == "human" else None)
+        _emit(payload, mode, _human(a.command, info, result, getattr(a, "_label", None)) if mode == "human" else None)
         if getattr(a, "strict", False) and not result.get("passed", True):
             return CHECKS_FAILED
         return OK
