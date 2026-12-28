@@ -450,7 +450,7 @@ def shorten(plan: dict, limit: int) -> dict:
     view = (out.get("payment_references") or {}).get("gold_view_draft")
     if view and size(out) > limit:
         out["payment_references"] = {**out["payment_references"], "gold_view_draft": {
-            **{k: v for k, v in view.items() if k != "sql"}, "sql": why + "docs/PAYMENT-REFERENCES.md says how to write it."}}
+            **{k: v for k, v in view.items() if k not in ("sql", "maybe_read_twice")}, "sql": why + "docs/PAYMENT-REFERENCES.md says how to write it."}}
     if size(out) > limit:
         for s in out["systems"]:
             if s.get("notebook_draft"):

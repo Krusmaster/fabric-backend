@@ -14,7 +14,7 @@ I/O, no network) and can be called with the switch off, as tests do.
 D0 and D1 (document_links.py) link two systems' documents by a column; D3 and D4 link a payment to an invoice row by
 row. A reference whose check digit fails is a finding and never a match, also when D4 finds the invoice by its text.
 
-**The findings** (PR1-PR8, RULES below): the amount differs where the reference matches (a partial payment or a payment
+**The findings** (PR1-PR9, RULES below): the amount differs where the reference matches (a partial payment or a payment
 of the wrong invoice), one payment for several invoices, a reference whose check digit fails, payments matched to no
 invoice, invoices no payment reaches, the books and the bank disagreeing (a payment booked against another invoice than
 the one the bank's reference names; FNX2's demo case) and one reference on more than one invoice.
@@ -28,7 +28,7 @@ column names of FNX2's PAYMENT_REFERENCES, PR #690; this module does not import 
     reference_form(ref) / reference_check(ref) -> ("OCR" | "RF" | "other", "passed" | "failed" | "not_checked")
     payments(tables, direction)                -> the bank's payments with their references and texts
     match(tables, invoices, direction)         -> {"rows", "counts", "offer"}: one row per pair or finding (the view)
-    findings(result, invoices, bookings)       -> PR1-PR8 on the rows
+    findings(result, invoices, bookings)       -> PR1-PR9 on the rows
     view_sql(d, ...) / gold_view_draft(...)    -> the same rows as SQL (T-SQL and Spark SQL); a draft, nothing created
     demo()                                     -> synthetic files and invoices with planted cases, matched and checked
 
@@ -57,6 +57,7 @@ RULES = {
     "PR6": "the books and the bank disagree: a payment booked against another invoice than the bank's reference names",
     "PR7": "one reference on more than one invoice: ambiguous, never linked",
     "PR8": "a credit note: no payment is expected for it, and it can explain an invoice that is paid short",
+    "PR9": "a payment that may be in both a BgMax and a camt file, so it may be counted twice",
 }
 STATUSES = ("matched", "paid_in_parts", "partly_paid", "amount_differs", "several_invoices",
             "several_invoices_amount_differs", "currency_differs", "amount_unknown", "ambiguous", "check_digit_fails",
@@ -182,12 +183,75 @@ def read_twice(tables: dict[str, list[dict]], direction: str = "in") -> set[tupl
             and max(n_tx[x] for x in g["camt.054"]) >= n_tx[g["camt.053"][0]]}
 
 
+def _bgmax_and_camt(tables: dict[str, list[dict]]) -> tuple[list[dict], list[dict]]:
+    """DRAFTSUM1: the incoming entries of the BgMax files, and those of the camt files, each with what can be compared:
+    the reference the bank or Bankgirot gave it, booking day, currency, signed amount, number of details and the
+    payment references as they are matched (normal())."""
+    stmt = {s["STATEMENT_ID"]: s["MESSAGE_TYPE"] for s in tables.get("BANK_STATEMENT", [])}
+    tx: dict[tuple, list[dict]] = {}
+    for t in tables.get("BANK_TRANSACTION", []):
+        tx.setdefault((t["STATEMENT_ID"], t["ENTRY_NO"]), []).append(t)
+    refs: dict[tuple, set[str]] = {}
+    for r in tables.get("BANK_REFERENCE", []):
+        if r.get("REFERENCE_KIND") != "document_number" and normal(r["REFERENCE"]):
+            refs.setdefault((r["STATEMENT_ID"], r["ENTRY_NO"]), set()).add(normal(r["REFERENCE"]))
+    bg, camt = [], []
+    for e in tables.get("BANK_ENTRY", []):
+        kind, signed, key = stmt.get(e["STATEMENT_ID"]), _dec(e.get("SIGNED_AMOUNT")), (e["STATEMENT_ID"], e["ENTRY_NO"])
+        if kind not in ("bgmax", "camt.053", "camt.054") or signed is None or signed <= 0 or key not in tx or not e.get("BOOKING_DATE"):
+            continue
+        own = tx[key][0].get("TX_ACCT_SVCR_REF") if len(tx[key]) == 1 else None
+        (bg if kind == "bgmax" else camt).append({
+            "key": key, "svc": own or e.get("ACCT_SVCR_REF"), "details": len(tx[key]), "references": refs.get(key, set()),
+            "same": (str(e["BOOKING_DATE"])[:10], e.get("CURRENCY") or "", signed)})
+    return bg, camt
+
+
+def in_bgmax(tables: dict[str, list[dict]], direction: str = "in") -> set[tuple]:
+    """DRAFTSUM1: the camt.053 and camt.054 entries that a BgMax file read beside them already gives: one transaction
+    detail whose reference from the account servicer (AcctSvcrRef, the detail's or the entry's) is the serial number of
+    exactly one BgMax payment (record 20, positions 58-69) of the same booking day, currency and amount. BgMax is kept,
+    because it carries every reference of the payment. The amount alone never decides."""
+    if not {"bgmax", "camt.054"} <= set(MESSAGES[direction]):
+        return set()
+    bg, camt = _bgmax_and_camt(tables)
+    n: dict[tuple, int] = {}
+    for b in bg:
+        n[(b["svc"], *b["same"])] = n.get((b["svc"], *b["same"]), 0) + 1
+    return {c["key"] for c in camt if c["svc"] and c["details"] == 1 and n.get((c["svc"], *c["same"])) == 1}
+
+
+def maybe_in_bgmax(tables: dict[str, list[dict]], direction: str = "in") -> list[dict]:
+    """DRAFTSUM1: the camt entries that may be a BgMax payment again, where no reference decides it: the same booking day,
+    currency and amount as one BgMax payment, and a payment reference in common or none on one of the two; or the sum of
+    a BgMax deposit of several payments. All are still counted; a person looks at them (PR9)."""
+    if not {"bgmax", "camt.054"} <= set(MESSAGES[direction]):
+        return []
+    decided = in_bgmax(tables, direction) | read_twice(tables, direction)
+    bg, camt = _bgmax_and_camt(tables)
+    deposits: dict[str, list[dict]] = {}
+    for b in bg:
+        deposits.setdefault(b["key"][0], []).append(b)
+    sums = {(*d[0]["same"][:2], sum(b["same"][2] for b in d)): s for s, d in sorted(deposits.items(), reverse=True) if len(d) > 1}
+    out = []
+    for c in camt:
+        if c["key"] in decided:
+            continue
+        row = {"CAMT": f"{c['key'][0]}|{c['key'][1]}", "BOOKED": c["same"][0], "CURRENCY": c["same"][1], "AMOUNT": c["same"][2]}
+        fit = [b for b in bg if b["same"] == c["same"] and (not b["references"] or not c["references"] or b["references"] & c["references"])]
+        out += [{**row, "BGMAX": f"{b['key'][0]}|{b['key'][1]}",
+                 "WHY": "same reference" if b["references"] & c["references"] else "no reference to compare"} for b in fit]
+        if not fit and c["same"] in sums:
+            out.append({**row, "BGMAX": sums[c["same"]], "WHY": "sum of the deposit"})
+    return sorted(out, key=lambda r: (r["CAMT"], r["BGMAX"]))
+
+
 def payments(tables: dict[str, list[dict]], direction: str = "in") -> list[dict]:
     """The bank's payments of one direction, one per transaction detail: incoming ("in": a positive signed amount in a
     camt.053, camt.054 or BgMax file) or outgoing ("out": a negative one in a camt.053 or camt.054; a pain.001 order is
     not a payment). The amount is the transaction's, or the entry's when the entry has one transaction detail."""
     kinds = MESSAGES[direction]
-    twice = read_twice(tables, direction)
+    twice = read_twice(tables, direction) | in_bgmax(tables, direction)
     stmt = {s["STATEMENT_ID"]: s["MESSAGE_TYPE"] for s in tables.get("BANK_STATEMENT", [])}
     entries = {(e["STATEMENT_ID"], e["ENTRY_NO"]): e for e in tables.get("BANK_ENTRY", [])}
     n_tx: dict[tuple, int] = {}
@@ -384,14 +448,17 @@ def match(tables: dict[str, list[dict]], invoices: list[dict], direction: str = 
             rows.append(_row(INVOICE_SYSTEM=i["INVOICE_SYSTEM"], INVOICE_KEY=i["INVOICE_KEY"], INVOICE_AMOUNT=i["AMOUNT"],
                              CURRENCY=i["CURRENCY"],
                              STATUS="credit_note" if i["AMOUNT"] is not None and i["AMOUNT"] < 0 else "unpaid"))
-    twice = read_twice(tables, direction)
+    twice = read_twice(tables, direction) | in_bgmax(tables, direction)
+    maybe = maybe_in_bgmax(tables, direction)
     if twice:                                                        # E2E1: said only where it happened
         counts["read_twice"] = len(twice)
+    if maybe:                                                        # DRAFTSUM1: counted twice, perhaps; nothing is left out
+        counts["maybe_read_twice"] = len({m["CAMT"] for m in maybe})
     counts["invoices"] = len(inv)
     counts["invoices_with_reference"] = sum(1 for i in inv if i["REF"])
     counts["distinct_found"] = len({r["REFERENCE"] for _, r, _ in d3})
     return {"payment_refs_version": VERSION, "direction": direction, "rows": sort_rows(rows), "counts": counts,
-            "offer": offer(counts), "unmatched_payments": sorted(p["PAYMENT_KEY"] for p in pays
+            "offer": offer(counts), **({"maybe_read_twice": maybe} if maybe else {}), "unmatched_payments": sorted(p["PAYMENT_KEY"] for p in pays
                                                                   if p["PAYMENT_KEY"] not in d3_payments | d4_payments)}
 
 
@@ -453,7 +520,7 @@ def _moved(differ: list[tuple]) -> list[str]:
 
 def findings(result: dict, invoices: list[dict] | None = None, bookings: list[dict] | None = None,
              credits: list[dict] | None = None) -> list[dict]:
-    """PR1-PR8 on match()'s rows; PR3 also over the invoices' own references, PR6 over the bookings, PR8 also over
+    """PR1-PR9 on match()'s rows; PR3 also over the invoices' own references, PR6 over the bookings, PR8 also over
     `credits` (peppol_credit_notes)."""
     rows = result["rows"]
     out: list[dict] = []
@@ -527,6 +594,12 @@ def findings(result: dict, invoices: list[dict] | None = None, bookings: list[di
     pr8 = credit_notes(result, credits)
     if pr8:
         out.append(pr8)
+    maybe = result.get("maybe_read_twice") or []
+    if maybe:
+        out.append({"rule": "PR9", "what": RULES["PR9"], "rows": len({m["CAMT"] for m in maybe}),
+                    "where": [f"{m['CAMT']} and {m['BGMAX']}: {m['AMOUNT']} {m['CURRENCY']}, {m['BOOKED']} ({m['WHY']})" for m in maybe],
+                    "then": "Both rows are still counted, so a total of payments may hold the amount twice. Two payments can have the "
+                            "same day and amount: look at them, and load the account from one of the two files if they are the same."})
     return out
 
 
@@ -600,6 +673,54 @@ def _check_sql(x: str, form: str, number: str, z: str, d) -> str:
             f"WHEN {form} = 'RF' THEN CASE WHEN {ok} THEN 'passed' ELSE 'failed' END ELSE 'not_checked' END")
 
 
+def _day_sql(alias: str, q) -> str:
+    return f"SUBSTRING({alias}.{q('BOOKING_DATE')}, 1, 10)"
+
+
+def maybe_sql(d=None, silver: str = "silver") -> str:
+    """DRAFTSUM1: maybe_in_bgmax() as a SELECT to run beside the view: the camt entries with the booking day, currency and
+    amount of a BgMax payment, or of a deposit's sum, that no reference decides. It lists; it leaves nothing out."""
+    from .dialects import TSQL
+    d = d or TSQL
+    q = d.quote
+    t = lambda name: d.table(silver, name)                                                    # noqa: E731
+    c = lambda a, x: f"{a}.{q(x)}"                                                             # noqa: E731
+    ref = _norm_sql(f"r.{q('REFERENCE')}")
+    def entries(name, kinds):
+        return (f"{name} AS (\n  SELECT {c('e', 'STATEMENT_ID')} AS SID, {c('e', 'ENTRY_NO')} AS ENO, {_day_sql('e', q)} AS BOOKED, "
+                f"COALESCE({c('e', 'CURRENCY')}, '') AS CUR, {c('e', 'SIGNED_AMOUNT')} AS SIGNED, x.N, "
+                f"COALESCE(NULLIF(CASE WHEN x.N = 1 THEN x.OWN END, ''), {c('e', 'ACCT_SVCR_REF')}) AS SVC, COALESCE(y.R, 0) AS R\n"
+                f"  FROM {t('bank_entry')} AS e JOIN {t('bank_statement')} AS s ON {c('s', 'STATEMENT_ID')} = {c('e', 'STATEMENT_ID')}\n"
+                f"  JOIN tx AS x ON x.SID = {c('e', 'STATEMENT_ID')} AND x.ENO = {c('e', 'ENTRY_NO')}\n"
+                f"  LEFT JOIN (SELECT SID, ENO, COUNT(*) AS R FROM refs GROUP BY SID, ENO) AS y ON y.SID = x.SID AND y.ENO = x.ENO\n"
+                f"  WHERE {c('s', 'MESSAGE_TYPE')} IN ({kinds}) AND {c('e', 'SIGNED_AMOUNT')} > 0 AND {c('e', 'BOOKING_DATE')} IS NOT NULL)")
+    same = lambda a, b: f"{a}.BOOKED = {b}.BOOKED AND {a}.CUR = {b}.CUR AND {a}.SIGNED = {b}.SIGNED"    # noqa: E731
+    num = lambda x: _txt(x, d)                                                                 # noqa: E731
+    return f"""WITH tx AS (
+  SELECT {q('STATEMENT_ID')} AS SID, {q('ENTRY_NO')} AS ENO, COUNT(*) AS N, MAX({q('TX_ACCT_SVCR_REF')}) AS OWN
+  FROM {t('bank_transaction')} GROUP BY {q('STATEMENT_ID')}, {q('ENTRY_NO')}
+), refs AS (
+  SELECT DISTINCT r.{q('STATEMENT_ID')} AS SID, r.{q('ENTRY_NO')} AS ENO, {ref} AS REF
+  FROM {t('bank_reference')} AS r WHERE r.{q('REFERENCE_KIND')} <> 'document_number' AND {ref} <> ''
+), {entries('b', "'bgmax'")}, {entries('m', "'camt.053', 'camt.054'")},
+svc AS (SELECT SVC, BOOKED, CUR, SIGNED FROM b GROUP BY SVC, BOOKED, CUR, SIGNED HAVING COUNT(*) = 1),
+c AS (SELECT m.* FROM m LEFT JOIN svc ON m.SVC = svc.SVC AND {same('m', 'svc')} AND m.N = 1 WHERE svc.SVC IS NULL),
+com AS (SELECT DISTINCT x.SID AS CS, x.ENO AS CE, y.SID AS BS, y.ENO AS BE FROM refs AS x JOIN refs AS y ON y.REF = x.REF),
+one AS (
+  SELECT c.SID, c.ENO, c.BOOKED, c.CUR, c.SIGNED, CONCAT(b.SID, '|', {num('b.ENO')}) AS BGMAX,
+         CASE WHEN com.CS IS NULL THEN 'no reference to compare' ELSE 'same reference' END AS WHY
+  FROM c JOIN b ON {same('c', 'b')} LEFT JOIN com ON com.CS = c.SID AND com.CE = c.ENO AND com.BS = b.SID AND com.BE = b.ENO
+  WHERE com.CS IS NOT NULL OR c.R = 0 OR b.R = 0),
+dep AS (
+  SELECT MIN(z.SID) AS SID, z.BOOKED, z.CUR, z.SIGNED FROM (
+    SELECT SID, MIN(BOOKED) AS BOOKED, MIN(CUR) AS CUR, SUM(SIGNED) AS SIGNED FROM b GROUP BY SID HAVING COUNT(*) > 1) AS z
+  GROUP BY z.BOOKED, z.CUR, z.SIGNED)
+SELECT CONCAT(SID, '|', {num('ENO')}) AS CAMT, BOOKED, CUR AS CURRENCY, SIGNED AS AMOUNT, BGMAX, WHY FROM one
+UNION ALL
+SELECT CONCAT(c.SID, '|', {num('c.ENO')}), c.BOOKED, c.CUR, c.SIGNED, dep.SID, 'sum of the deposit'
+FROM c JOIN dep ON {same('c', 'dep')} LEFT JOIN one ON one.SID = c.SID AND one.ENO = c.ENO WHERE one.SID IS NULL"""
+
+
 def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direction: str = "in") -> str:
     """The rows of match() as one SELECT over BANK1's tables in `silver` (bank_statement, bank_entry, bank_transaction,
     bank_reference) and an invoice view of INVOICE_COLUMNS (`invoices`, default `<silver>.payment_invoice`). T-SQL for
@@ -614,6 +735,18 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
     dec = "DECIMAL(38, 2)"
     key = (f"CONCAT(t.{q('STATEMENT_ID')}, '|', {_txt('t.' + q('ENTRY_NO'), d)}, '|', {_txt('t.' + q('TX_NO'), d)})")
     pad = lambda x: f"CONCAT(' ', {x}, ' ')"
+    bg = bgj = bgw = ""
+    if "bgmax" in MESSAGES[direction]:                               # DRAFTSUM1: in_bgmax
+        bg = f"""), bg AS (
+  SELECT e.{q('ACCT_SVCR_REF')} AS SVC, {_day_sql('e', q)} AS BOOKED, e.{q('SIGNED_AMOUNT')} AS SIGNED, COALESCE(e.{q('CURRENCY')}, '') AS CUR
+  FROM {t('bank_entry')} AS e JOIN {t('bank_statement')} AS s ON s.{q('STATEMENT_ID')} = e.{q('STATEMENT_ID')}
+  WHERE s.{q('MESSAGE_TYPE')} = 'bgmax' AND e.{q('ACCT_SVCR_REF')} <> ''
+  GROUP BY e.{q('ACCT_SVCR_REF')}, {_day_sql('e', q)}, e.{q('SIGNED_AMOUNT')}, COALESCE(e.{q('CURRENCY')}, '') HAVING COUNT(*) = 1
+"""
+        bgj = f"""
+  LEFT JOIN bg AS b ON b.SVC = COALESCE(NULLIF(t.{q('TX_ACCT_SVCR_REF')}, ''), e.{q('ACCT_SVCR_REF')}) AND b.BOOKED = {_day_sql('e', q)}
+    AND b.SIGNED = e.{q('SIGNED_AMOUNT')} AND b.CUR = COALESCE(e.{q('CURRENCY')}, '') AND n.N = 1 AND s.{q('MESSAGE_TYPE')} <> 'bgmax'"""
+        bgw = " AND b.SVC IS NULL"
     return f"""WITH ntx AS (
   SELECT {q('STATEMENT_ID')} AS STATEMENT_ID, {q('ENTRY_NO')} AS ENTRY_NO, COUNT(*) AS N
   FROM {t('bank_transaction')} GROUP BY {q('STATEMENT_ID')}, {q('ENTRY_NO')}
@@ -627,7 +760,7 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
   GROUP BY e.{q('ACCOUNT_ID')}, e.{q('ACCT_SVCR_REF')}, e.{q('BOOKING_DATE')}, e.{q('SIGNED_AMOUNT')}, COALESCE(e.{q('CURRENCY')}, '')
   HAVING SUM(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.053' THEN 1 ELSE 0 END) = 1
      AND MAX(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.054' THEN n.N ELSE 0 END) >= MAX(CASE WHEN s.{q('MESSAGE_TYPE')} = 'camt.053' THEN n.N ELSE 0 END)
-), pay AS (
+{bg}), pay AS (
   SELECT {key} AS PAYMENT_KEY, t.{q('STATEMENT_ID')} AS STATEMENT_ID, t.{q('ENTRY_NO')} AS ENTRY_NO, t.{q('TX_NO')} AS TX_NO,
          CAST(COALESCE(t.{q('AMOUNT')}, CASE WHEN n.N = 1 THEN e.{q('AMOUNT')} END) AS {dec}) AS AMOUNT,
          COALESCE(t.{q('CURRENCY')}, e.{q('CURRENCY')}) AS CURRENCY,
@@ -637,8 +770,8 @@ def view_sql(d=None, silver: str = "silver", invoices: str | None = None, direct
   JOIN {t('bank_statement')} AS s ON s.{q('STATEMENT_ID')} = t.{q('STATEMENT_ID')}
   JOIN ntx AS n ON n.STATEMENT_ID = t.{q('STATEMENT_ID')} AND n.ENTRY_NO = t.{q('ENTRY_NO')}
   LEFT JOIN twice AS w ON w.ACCOUNT_ID = e.{q('ACCOUNT_ID')} AND w.SVC = e.{q('ACCT_SVCR_REF')} AND w.BOOKED = e.{q('BOOKING_DATE')}
-    AND w.SIGNED = e.{q('SIGNED_AMOUNT')} AND w.CUR = COALESCE(e.{q('CURRENCY')}, '') AND s.{q('MESSAGE_TYPE')} = 'camt.053'
-  WHERE s.{q('MESSAGE_TYPE')} IN ({kinds}) AND e.{q('SIGNED_AMOUNT')} {sign} AND w.SVC IS NULL
+    AND w.SIGNED = e.{q('SIGNED_AMOUNT')} AND w.CUR = COALESCE(e.{q('CURRENCY')}, '') AND s.{q('MESSAGE_TYPE')} = 'camt.053'{bgj}
+  WHERE s.{q('MESSAGE_TYPE')} IN ({kinds}) AND e.{q('SIGNED_AMOUNT')} {sign} AND w.SVC IS NULL{bgw}
 ), ref AS (
   SELECT p.PAYMENT_KEY, br.{q('REF_NO')} AS REF_NO, {_norm_sql('br.' + q('REFERENCE'))} AS REF
   FROM pay AS p JOIN {t('bank_reference')} AS br ON br.{q('STATEMENT_ID')} = p.STATEMENT_ID
@@ -769,7 +902,10 @@ def gold_view_draft(silver: str = "silver", gold: str = "gold", sources: tuple[s
         inv = "\nUNION ALL\n".join(invoice_sql(s, d, silver, currency) for s in sources)
         out[name] = [f"{d.create_view} {d.table(gold, INVOICE_VIEW)} AS\n{inv};",
                      f"{d.create_view} {d.table(gold, VIEW)} AS\n{view_sql(d, silver, f'{gold}.{INVOICE_VIEW}', direction)};"]
+    maybe = {"tsql": maybe_sql(TSQL, silver) + ";", "spark": maybe_sql(DATABRICKS, silver) + ";"} if "bgmax" in MESSAGES[direction] else None
     return {"kind": "draft", "creates": [], "runs": False, "views": [f"{gold}.{INVOICE_VIEW}", f"{gold}.{VIEW}"],
+            **({"maybe_read_twice": {"sql": maybe, "said": "Run it beside the view: the camt entries that may be a BgMax payment again. The "
+                                     "view leaves one out only where the bank's reference says it is the same; these are still in it."}} if maybe else {}),
             "columns": list(VIEW_COLUMNS), "statuses": list(STATUSES), "sql": out,
             "note": ("A draft for the customer's own Fabric: read it, change it, run it. One invoice view per company "
                      "that owns the bank account (an OCR is unique per creditor). D3 rows are candidates a person "
