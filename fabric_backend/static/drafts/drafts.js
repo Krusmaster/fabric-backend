@@ -86,37 +86,73 @@
       el('p', { cls: 'drafts-place', text: c.place || '' }), list, said]);
   }
 
-  /* On the calm page (CLEAN1, .clean-talk) the next choices stand under the answer, and the card comes after the page has
-     scrolled to them: in the chat's own box, or in the window where the audit, the Clean up view or "My data is not in
-     Fabric yet" makes the page scroll (LEFT1). It waits for the scroll to end and keeps the choices in view, so the card
-     never pushes them out of sight; a person who has scrolled up stays where they are. */
-  function place(bub, node) {
+  /* On the calm page (CLEAN1, .clean-talk) the next choices stand under the answer, and the page glides to them: the
+     chat's own box, or the window where the audit, the Clean up view or "My data is not in Fabric yet" makes the page
+     scroll (LEFT1). The card comes after that and grows the answer above them, so the choices are put in view again,
+     unless the person has gone elsewhere. A glide has no sure sign of being over: on a busy phone it stands still
+     between two frames, and a glide that goes on ends where the choices were. So what decides is what the person did
+     since the answer came, not where the page is just then (LEFT1b): turned a wheel, moved a finger or pressed a key, or
+     went back up after the page had reached the choices. */
+  function follow(li) {
     var talk = document.querySelector('.clean-talk'), next = document.getElementById('app-input');
-    if (!talk) { bub.appendChild(node); return; }
-    var last = '', tries = 0;
-    (function settle() {
-      var now = talk.scrollTop + ' ' + window.scrollY;
-      if (now !== last && tries++ < 20) { last = now; setTimeout(settle, 100); return; }
-      var atEnd = talk.scrollHeight - talk.clientHeight - talk.scrollTop < 4;
-      var was = next && next.getBoundingClientRect();
-      var seen = !!was && was.height > 0 && was.top < window.innerHeight && was.bottom > 0;
-      bub.appendChild(node);
-      if (atEnd) talk.scrollTop = talk.scrollHeight;
-      if (!seen) return;
-      var is = next.getBoundingClientRect(), pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 16;
-      var by = Math.min(is.bottom - window.innerHeight, is.top - pad);          // their end, but never past their beginning
-      if (by > 0) window.scrollBy({ top: by, behavior: 'instant' });
-    })();
+    if (!talk || !next) return { place: function (bub, node, done) { bub.appendChild(node); done(); }, end: function () {} };
+    var HANDS = ['wheel', 'touchmove', 'keydown'], quiet = { capture: true, passive: true };
+    var reached = false, away = false, touched = false, y = window.scrollY, t = talk.scrollTop;
+    function boxed() { return talk.scrollHeight > talk.clientHeight + 1; }
+    function seen() {
+      var r = next.getBoundingClientRect(), b = boxed() ? talk.getBoundingClientRect() : null;
+      return r.height > 0 && r.top < (b ? Math.min(b.bottom, window.innerHeight) : window.innerHeight) && r.bottom > (b ? Math.max(b.top, 0) : 0);
+    }
+    function hands() { away = touched = true; }
+    function moved() {
+      var up = window.scrollY < y - 1 || talk.scrollTop < t - 1;
+      y = window.scrollY;
+      t = talk.scrollTop;
+      if (seen()) { reached = true; away = false; } else if (up && reached) away = true;
+    }
+    function end() {
+      HANDS.forEach(function (k) { window.removeEventListener(k, hands, quiet); });
+      document.removeEventListener('scroll', moved, quiet);
+    }
+    HANDS.forEach(function (k) { window.addEventListener(k, hands, quiet); });
+    document.addEventListener('scroll', moved, quiet);         // captured, so the chat's own box is heard too
+    return { end: end, place: function (bub, node, done) {
+      var last = '', tries = 0;
+      (function settle() {                                     // the card waits, at most 2 s, for the glide to reach the choices
+        var now = talk.scrollTop + ' ' + window.scrollY;
+        if ((now !== last || !(seen() || away)) && tries++ < 20) { last = now; setTimeout(settle, 100); return; }
+        moved();
+        var go = seen() || (!away && li === log.lastElementChild);
+        bub.appendChild(node);
+        if (!go) { end(); done(); return; }
+        if (boxed()) talk.scrollTo({ top: talk.scrollHeight, behavior: 'instant' });
+        var is = next.getBoundingClientRect(), pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 16;
+        var by = Math.min(is.bottom - window.innerHeight, is.top - pad);          // their end, but never past their beginning
+        if (is.height > 0 && by > 0) window.scrollBy({ top: by, behavior: 'instant' });
+        touched = false;
+        var stood = next.getBoundingClientRect().bottom;
+        function over() {                                      // the last step of a glide that was stopped can land on top of this
+          clearTimeout(late);
+          document.removeEventListener('scrollend', over);
+          end();
+          var past = stood - next.getBoundingClientRect().bottom;
+          if (!touched && past > 1) window.scrollBy({ top: -past, behavior: 'instant' });
+          done();
+        }
+        var late = setTimeout(over, 1000);
+        document.addEventListener('scrollend', over);
+      })();
+    } };
   }
 
   function ask(li) {
     li.setAttribute('data-drafts', 'asked');
+    var way = follow(li);
     post({ action: 'card' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       var bub = li.querySelector('.app-bub');
-      if (!v || !v.card || !li.isConnected || !bub) return;
-      place(bub, card(v.card));
-      li.setAttribute('data-drafts', 'shown');
-    }).catch(function () { /* the card is extra: without it the chat is as before */ });
+      if (!v || !v.card || !li.isConnected || !bub) { way.end(); return; }
+      way.place(bub, card(v.card), function () { li.setAttribute('data-drafts', 'shown'); });      // drawn, and the page is where it stays
+    }).catch(function () { way.end(); /* the card is extra: without it the chat is as before */ });
   }
 
   new MutationObserver(function (changes) {
