@@ -2,6 +2,7 @@
 quick run of the switches an operator is likely to turn on first (tests/swall2_first_switches.py). No network, no Fabric."""
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -80,17 +81,21 @@ def test_a_drafted_notebook_is_never_cut_in_the_middle(monkeypatch, systems):
                 compile(cell, f"cell {n}", "exec")
         else:
             assert len(draft.get("source_sha256", "")) == 64 or draft["same_as"] in systems
+    if systems == ["peppol_bis3"]:                                       # it fits, so it is whole
+        assert "source" in got[0]["notebook_draft"]
     assert packs_together.fit(json.loads(answer), 200_000) == json.loads(answer)     # with room, nothing is left out
 
 
 # ------------------------------------------------------------------ packs behind switches ----------------------------
 def test_the_skills_reference_files_are_the_same_with_the_pack_switches_on(monkeypatch):
-    for name in PACK_SWITCHES:
+    for name in (*PACK_SWITCHES, "KRUSGRAPH_SAP_LINKS"):
         monkeypatch.delenv(name, raising=False)
     off = [skill_reference.files(), skill_reference.cross_part(), skill_reference.packs_part()]
     for name in PACK_SWITCHES:
         monkeypatch.setenv(name, "1")
     assert len(packs_together.gated_packs()) == len(PACK_SWITCHES)
+    monkeypatch.setenv("KRUSGRAPH_SAP_LINKS", "1")                             # adds MARD and five links to the pack plans read
+    assert "MARD" in sap_pack.load("sap")["tables"] and "MARD" not in sap_pack.shipped("sap")["tables"]
     assert [skill_reference.files(), skill_reference.cross_part(), skill_reference.packs_part()] == off
     assert skill_reference.main([]) == 0
 
@@ -136,6 +141,47 @@ def test_a_test_about_the_default_runs_without_the_switches_and_can_still_fail()
         path.unlink()
     assert "1 failed, 2 passed" in on.stdout and "test_marked_that_fails_still_fails" in on.stdout, on.stdout[-3000:]
     assert "2 failed, 1 passed" in off.stdout and "test_unmarked_sees_the_switch" in off.stdout, off.stdout[-3000:]
+
+
+def test_every_listed_test_exists_and_every_switch_is_known():
+    """A renamed test would leave the list without a word; its switches are those docs/OPERATIONS.md has."""
+    known, functions = set(default_switches.names()), {}
+    for group in default_switches.groups():
+        assert group["about"].endswith(".") and group["switches"] and set(group["switches"]) <= known, group["about"]
+        assert group["tests"] == sorted(set(group["tests"])), group["about"]
+        for test in group["tests"]:
+            file, name = test.split("::")
+            if file not in functions:
+                tree = ast.parse((ROOT / "tests" / file).read_text(encoding="utf-8"))
+                functions[file] = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+            assert name in functions[file], test
+
+
+SOME = ["test_igf1_ignite.py", "test_perm1_permissions.py", "test_seam1_private_modules.py"]
+
+
+def _collected(on: tuple[str, ...], *more: str) -> list[str]:
+    run = _child([f"tests/{f}" for f in SOME] + ["--collect-only", *more], on)
+    assert run.returncode == 0, run.stdout[-2000:]
+    return [ln for ln in run.stdout.splitlines() if "::" in ln]
+
+
+def test_the_list_takes_no_test_away():
+    """The same tests are collected with and without the plugin, with no switch on and with one."""
+    without = _collected((), "-p", "no:krusgraph-default-switches")
+    assert len(without) > 30 and _collected(()) == without
+    on = _collected(("KRUSGRAPH_IGNITE",), "-p", "no:krusgraph-default-switches")
+    assert on and _collected(("KRUSGRAPH_IGNITE",)) == on
+
+
+def test_with_a_switch_on_every_listed_test_still_gives_a_result(tmp_path):
+    listed = {t for t in default_switches.listed() if t.split("::")[0] in SOME}
+    every = {i.split("/")[-1] for i in _collected(("KRUSGRAPH_IGNITE",))}
+    assert len({t.split("::")[0] for t in listed}) >= 3
+    run = _child([f"tests/{f}" for f in SOME] + ["-rA"], ("KRUSGRAPH_IGNITE",))
+    said = {ln.split(" ", 1)[1].split(" - ")[0].split("/")[-1] for ln in run.stdout.splitlines() if ln.startswith(("PASSED ", "FAILED ", "ERROR "))}
+    assert every == said, (every ^ said, run.stdout[-1500:])
+    assert run.returncode == 0 and "skipped" not in run.stdout.splitlines()[-1], run.stdout[-3000:]
 
 
 # ------------------------------------------------------------------ a table with an ordinary name --------------------

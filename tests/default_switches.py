@@ -56,12 +56,13 @@ def listed() -> dict[str, tuple[str, ...]]:
     return out
 
 
-ON = turned_on()                           # as the run was started, before any test changes the environment
+START = dict(os.environ)                   # as the run was started, before any test changes the environment
+ON = turned_on(START)
 _FILES: dict[str, dict[str, list]] = {}    # a test file -> {test id: its reports from the child}
 
 
 def _child(path: str, config) -> dict[str, list]:
-    env = {k: v for k, v in os.environ.items() if k not in set(names()) and not k.startswith("PYTEST_")}
+    env = {k: v for k, v in START.items() if k not in set(names()) and not k.startswith("PYTEST_")}
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "reports.jsonl"
         env[OUT] = str(out)
@@ -79,13 +80,10 @@ def _child(path: str, config) -> dict[str, list]:
 class Reports:
     """The hooks; registered by tests/conftest.py."""
 
-    @pytest.hookimpl(tryfirst=True)
-    def pytest_collection_modifyitems(self, items):
-        if not (ON or os.environ.get(OUT)):                              # a plain run: nothing to mark
-            return
-        about = listed()
-        for item in items:
-            names_ = about.get(item.nodeid.split("[")[0].removeprefix("tests/"))
+    def pytest_itemcollected(self, item):
+        """Marks a listed test; this hook sees one item at a time and cannot take any away."""
+        if ON or os.environ.get(OUT):                                    # a plain run: nothing to mark
+            names_ = self.about.get(item.nodeid.split("[")[0].removeprefix("tests/"))
             if names_ is not None:
                 item.add_marker(getattr(pytest.mark, MARK)(*names_))
 
@@ -105,6 +103,7 @@ class Reports:
         for rep in reports:
             item.ihook.pytest_runtest_logreport(report=rep)
         item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
+        item.session._setupstate.teardown_exact(nextitem)                # what the test before left up for this module
         return True
 
     @pytest.hookimpl
@@ -115,4 +114,4 @@ class Reports:
                 f.write(json.dumps(data, default=str) + "\n")
 
     def __init__(self, config):
-        self.config = config
+        self.config, self.about = config, listed()
