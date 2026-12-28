@@ -33,6 +33,8 @@ function measure() {
     cards: [...document.querySelectorAll('#app-log .app-dec')].filter(seen).map((e) => e.dataset.what),
     live: [...document.querySelectorAll('#app-log li:not(:last-child) .app-dec-opts button')].filter((b) => seen(b) && !b.disabled).length,
     lines: [...document.querySelectorAll('#app-log .app-bub > p')].filter(seen).map((p) => p.textContent),
+    card: (() => { const c = [...document.querySelectorAll('#app-log li:last-child .app-dec')].find((x) => x.querySelector('.app-dec-opts button:not([disabled])'));
+      return c && t ? { top: c.getBoundingClientRect().top - t.top, bottom: t.bottom - c.querySelector('.app-dec-opts').getBoundingClientRect().bottom } : null; })(),
     asks: [...document.querySelectorAll('#app-log .app-ask-q, #app-log summary')].filter(seen).map((b) => b.textContent.trim()),
     header: seen(q('.site-header')), footer: seen(q('.site-footer')), note: seen(q('.clean-note')) && q('.clean-note').textContent,
     svg: seen(q('.studio-graph-svg')) ? box(q('.studio-graph-svg')) : null,

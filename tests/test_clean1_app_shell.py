@@ -172,7 +172,10 @@ def test_the_calm_page_on_the_samples_path(served, w, h, scheme):
         assert m["live"] == 0, where                                                   # an old answer has no choice left to press
         if name == "start":
             continue
-        assert m["chips"] and all(c["visible"] for c in m["chips"]), (where, m["chips"])
+        if name == "decide":                                                           # a card waits: its question and its answers
+            assert m["card"]["top"] >= 0 and m["card"]["bottom"] >= 0, (where, m["card"])
+        else:
+            assert m["chips"] and all(c["visible"] for c in m["chips"]), (where, m["chips"])
         # the first is filled when the step has a primary choice, and no other is
         filled = [i for i, c in enumerate(m["chips"]) if c["bg"] != "rgba(0, 0, 0, 0)"]
         assert filled == ([0] if any(c["primary"] for c in m["chips"]) else []), (where, m["chips"])

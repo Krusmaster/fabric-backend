@@ -133,8 +133,12 @@
       return;
     }
     var to = box.scrollHeight - box.clientHeight;
-    var ask = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');       // a card that waits comes first
-    if (ask) to = Math.min(to, ask.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 16);
+    var opts = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');      // a card that waits comes first:
+    var card = opts && opts.closest('.app-dec');                                            // its question with its answers
+    if (card) {
+      var from = card.getBoundingClientRect().height + 40 < box.clientHeight ? card : opts;
+      to = Math.min(to, from.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 24);
+    }
     box.scrollTo({ top: Math.max(0, to), behavior: calm() ? 'auto' : 'smooth' });
   }
   function changed() {
