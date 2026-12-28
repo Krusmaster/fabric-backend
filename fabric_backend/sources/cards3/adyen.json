@@ -1,0 +1,114 @@
+{
+  "card": "adyen",
+  "system": "Adyen",
+  "aliases": [
+    "adyen"
+  ],
+  "category": "payments",
+  "written": "2026-12-28, round SYS5",
+  "pack": null,
+  "objects": [
+    {
+      "id": "notification_items",
+      "what": "the standard webhook's items: authorisations, captures, refunds and chargebacks, one row per event (the table's name and the columns amount_value and amount_currency are this card's, since a webhook is not a table)",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "pspReference"
+      ],
+      "fact": "item",
+      "number": "pspReference"
+    }
+  ],
+  "links": [
+    {
+      "from": "notification_items",
+      "to": "notification_items",
+      "how": "originalReference is the pspReference of the payment a capture, refund or chargeback belongs to",
+      "fact": "item"
+    }
+  ],
+  "routes": [
+    {
+      "route": "notebook_draft",
+      "rule": "I7",
+      "status": "listed",
+      "what": "Adyen's webhooks or reports, landed by a service or a notebook of yours, or by a data-movement tool you have",
+      "fact": "no_connector"
+    }
+  ],
+  "limits": [
+    {
+      "what": "the settlement report, which has the fees and the payout per payment, was not read (docs.adyen.com was refused): this card says nothing about its columns, and a payout cannot be taken apart from the webhook's items alone",
+      "fact": "report"
+    }
+  ],
+  "traps": [
+    {
+      "what": "amount.value is a whole number in the currency's smallest unit: 9000 is 90.00 in EUR and 9,000 in JPY",
+      "fact": "item"
+    },
+    {
+      "what": "Adyen and ISO 4217 can count decimals differently (another vendor's source gives ISK and CLP two decimals and CVE and IDR none at Adyen): check one known payment per such currency",
+      "fact": "decimals"
+    },
+    {
+      "what": "a refused authorisation is a row with success false and the full amount",
+      "fact": "item"
+    },
+    {
+      "what": "an authorisation, its capture and its refund are three rows, all positive: sum one eventCode at a time",
+      "fact": "item"
+    },
+    {
+      "what": "merchantReference is what your own system sent, an order or invoice number: Adyen recommends that it is unique and does not require it",
+      "fact": "item"
+    }
+  ],
+  "questions": [
+    {
+      "ask": "What does your system send as merchantReference: the order number, the invoice number or something of its own?",
+      "always": true
+    },
+    {
+      "ask": "Which merchant accounts are there, and is one of them for tests?",
+      "always": true
+    },
+    {
+      "ask": "Can you export the settlement report? It has what the bank line is made of.",
+      "always": true
+    }
+  ],
+  "facts": {
+    "no_connector": {
+      "says": "Adyen is not in Fabric's connector overview",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-25"
+    },
+    "item": {
+      "says": "Adyen's Node library 32.3.0 (MIT licence), read on 28 December 2026: the standard webhook's item has pspReference (unique, 16 characters), originalReference, merchantReference, merchantAccountCode, eventCode (AUTHORISATION, CAPTURE, REFUND, CHARGEBACK, REPORT_AVAILABLE, ...), eventDate, success, paymentMethod, reason and amount with currency and value in minor units",
+      "url": "https://www.npmjs.com/package/@adyen/api-library/v/32.3.0",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "report": {
+      "says": "Adyen's Node library 32.3.0 (MIT licence), read on 28 December 2026: REPORT_AVAILABLE is an event of the standard webhook; the report's columns are not in the library",
+      "url": "https://www.npmjs.com/package/@adyen/api-library/v/32.3.0",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "decimals": {
+      "says": "Odoo 19.0's Adyen module, read on 28 December 2026, sends CLP and ISK with two decimals and CVE and IDR with none",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
+      "read": "third_party_file",
+      "unverified": true,
+      "read_on": "2026-12-28"
+    }
+  }
+}

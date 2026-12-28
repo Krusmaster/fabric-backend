@@ -354,7 +354,8 @@
     "KRUSGRAPH_SAP_LINKS",
     "KRUSGRAPH_SERVICE_DESKS",
     "KRUSGRAPH_SIE4",
-    "KRUSGRAPH_SOURCE_CARDS2"
+    "KRUSGRAPH_SOURCE_CARDS2",
+    "KRUSGRAPH_SOURCE_CARDS3"
    ],
    "tests": [
     "test_card2_source_cards.py::test_a_generic_table_name_without_the_cards_columns_is_not_taken",

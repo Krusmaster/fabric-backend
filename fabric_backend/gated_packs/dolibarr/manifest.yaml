@@ -1,0 +1,56 @@
+# Knowledge pack manifest (dolibarr). Format: docs/PACKS.md; schema: packs/manifest.schema.json.
+# sources, entities, candidate_relationships and traps are derived from the module files in this directory;
+# regenerate them with: python -m fabric_backend.pack_manifest dolibarr --write
+# Hand-kept: id, version, title, source_systems, scope, sharing, fixtures, review_status, reviewed_by, reviewed_at, and check per trap.
+id: dolibarr
+version: "0.1.0"
+title: "Dolibarr: third parties, products, orders, invoices and payments"
+source_systems: ["Dolibarr 24.0"]
+scope: ["order-to-cash"]
+sharing: public-synthetic
+rule: "Dolibarr pack"
+variants:
+  v24: "Dolibarr 24, the tables of its MySQL, MariaDB or PostgreSQL database"
+modules:
+  - {"module": "dolibarr", "title": "Dolibarr: third parties, products, orders, invoices with their lines and payments", "status": "documented", "file": "packs/dolibarr/dolibarr.json"}
+sources:
+  - {"id": "dolibarr_source", "title": "Dolibarr ERP CRM 24.0.4", "url": "https://sourceforge.net/projects/dolibarr/files/", "publisher": "The Dolibarr project (GPL-3.0-or-later)", "accessed": null, "verified": true, "note": "Read 2026-12-28. Facts only (table and column names, keys, type and status codes); no text or code is copied."}
+entities:
+  - {"name": "LLX_COMMANDE", "module": "dolibarr", "level": "header", "title": "Customer orders", "key": ["ROWID"], "amounts": [{"column": "TOTAL_HT", "level": "header", "currency": "the company's own currency"}, {"column": "TOTAL_TTC", "level": "header", "currency": "the company's own currency"}], "area": "sales", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_COMMANDEDET", "module": "dolibarr", "level": "item", "title": "Customer order lines", "key": ["ROWID"], "amounts": [{"column": "TOTAL_HT", "level": "item", "currency": "the company's own currency"}], "area": "sales", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_ELEMENT_ELEMENT", "module": "dolibarr", "level": "document_flow", "title": "Links between documents: an order and its invoice", "key": ["ROWID"], "area": "links", "note": "FK_SOURCE and FK_TARGET point at the tables SOURCETYPE and TARGETTYPE name (commande, facture).", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_FACTURE", "module": "dolibarr", "level": "header", "title": "Customer invoices, credit notes, deposits and pro forma invoices", "key": ["ROWID"], "amounts": [{"column": "TOTAL_HT", "level": "header", "currency": "the company's own currency"}, {"column": "TOTAL_TVA", "level": "header", "currency": "the company's own currency"}, {"column": "TOTAL_TTC", "level": "header", "currency": "the company's own currency"}], "area": "invoicing", "note": "TYPE: 0 standard, 1 replacement, 2 credit note, 3 deposit, 4 pro forma, 5 situation. FK_STATUT: 0 draft, 1 validated, 2 closed, 3 abandoned; CLOSE_CODE replaced says that a TYPE 1 invoice took its place.", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_FACTUREDET", "module": "dolibarr", "level": "item", "title": "Customer invoice lines", "key": ["ROWID"], "amounts": [{"column": "TOTAL_HT", "level": "item", "currency": "the company's own currency"}, {"column": "TOTAL_TTC", "level": "item", "currency": "the company's own currency"}], "area": "invoicing", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_FACTURE_FOURN", "module": "dolibarr", "level": "header", "title": "Supplier invoices", "key": ["ROWID"], "area": "purchase", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_PAIEMENT", "module": "dolibarr", "level": "header", "title": "Payments from customers", "key": ["ROWID"], "amounts": [{"column": "AMOUNT", "level": "header", "currency": "the company's own currency"}], "area": "cash", "note": "EXT_PAYMENT_ID is an online payment's id; for Stripe it holds the payment intent, the customer and the account's public key in one text.", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_PAIEMENT_FACTURE", "module": "dolibarr", "level": "document_flow", "title": "How much of a payment went to which invoice", "key": ["ROWID"], "amounts": [{"column": "AMOUNT", "level": "item", "currency": "the company's own currency"}], "area": "cash", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_PRODUCT", "module": "dolibarr", "level": "master", "title": "Products and services", "key": ["ROWID"], "area": "products", "sources": ["dolibarr_source"]}
+  - {"name": "LLX_SOCIETE", "module": "dolibarr", "level": "master", "title": "Third parties: customers, prospects and suppliers in one table", "key": ["ROWID"], "area": "third parties", "note": "CLIENT and FOURNISSEUR say what a row is. CODE_CLIENT and CODE_FOURNISSEUR are unique per ENTITY. TVA_INTRA is the VAT number; what IDPROF1 to IDPROF6, SIREN and SIRET hold depends on the country.", "sources": ["dolibarr_source"]}
+candidate_relationships:
+  - {"from": "LLX_COMMANDE.FK_SOC", "to": "LLX_SOCIETE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_COMMANDEDET.FK_COMMANDE", "to": "LLX_COMMANDE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "order", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_COMMANDEDET.FK_PRODUCT", "to": "LLX_PRODUCT.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "product", "validation": ["referential_integrity", "cardinality"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_FACTURE.FK_SOC", "to": "LLX_SOCIETE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "customer", "validation": ["referential_integrity", "cardinality"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_FACTURE.FK_FACTURE_SOURCE", "to": "LLX_FACTURE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "source_invoice", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_FACTUREDET.FK_FACTURE", "to": "LLX_FACTURE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "invoice", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_FACTUREDET.FK_PRODUCT", "to": "LLX_PRODUCT.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "product", "validation": ["referential_integrity", "cardinality"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_FACTURE_FOURN.FK_SOC", "to": "LLX_SOCIETE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "supplier", "validation": ["referential_integrity", "cardinality"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_PAIEMENT_FACTURE.FK_PAIEMENT", "to": "LLX_PAIEMENT.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "payment", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["dolibarr_source"]}
+  - {"from": "LLX_PAIEMENT_FACTURE.FK_FACTURE", "to": "LLX_FACTURE.ROWID", "cardinality": "many-to-one", "kind": "key", "module": "dolibarr", "rule": "Dolibarr pack", "applied": true, "role": "invoice", "validation": ["referential_integrity", "cardinality", "amount_level"], "sources": ["dolibarr_source"]}
+traps:
+  - {"name": "dolibarr_types", "title": "Pro forma, drafts and replaced invoices are rows too", "description": "A sum of TOTAL_HT over LLX_FACTURE adds drafts, pro forma invoices (TYPE 4) and an invoice together with the one that replaced it. Dolibarr's own statistics leave out pro forma and replaced invoices.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+  - {"name": "dolibarr_credit_sign", "title": "A credit note is stored negative", "description": "TYPE 2 has negative totals, so it is not to be turned once more.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+  - {"name": "dolibarr_deposit", "title": "Deposits are counted by a setting", "description": "A deposit invoice (TYPE 3) is revenue or only a payment, by a setting in the installation. Ask before the totals are compared with Dolibarr's.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+  - {"name": "dolibarr_entity", "title": "Several companies share the tables", "description": "ENTITY is the company. REF is unique within an ENTITY, not in the table.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+  - {"name": "dolibarr_payment_split", "title": "One payment, several invoices", "description": "LLX_PAIEMENT.AMOUNT joined to its invoices repeats; the share per invoice is LLX_PAIEMENT_FACTURE.AMOUNT.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+  - {"name": "dolibarr_ext_payment", "title": "EXT_PAYMENT_ID is several ids in one text", "description": "For Stripe the payment intent is the part before the first colon. Compared whole it matches nothing in Stripe.", "module": "dolibarr", "sources": ["dolibarr_source"], "check": "manual"}
+fixtures:
+  module: "fabric_backend.gated_pack_demos"
+  tables: dolibarr_tables
+  sqlite: dolibarr_sqlite
+  expected: DOLIBARR_EXPECTED
+  facit: "tests/fixtures/swall3/facit.json"
+  facit_set: dolibarr
+review_status: proposed
+reviewed_by: ""
+reviewed_at: ""

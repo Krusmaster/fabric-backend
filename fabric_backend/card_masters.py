@@ -104,4 +104,5 @@ def documents(environ=None) -> tuple[dict, ...]:
     """document_links' headers: DOCUMENTS as it is with the switch off; with it on, Business Central's two as well."""
     from .document_links import DOCUMENTS
     from .peppol import extend_documents                  # PEPPOL1: PEPPOL_INVOICE, only with KRUSGRAPH_PEPPOL
-    return extend_documents(DOCUMENTS + BC_DOCUMENTS if on(environ) else DOCUMENTS, environ)
+    from .source_cards3 import extend_documents as five   # SYS5: Odoo's to Dolibarr's, only with KRUSGRAPH_SOURCE_CARDS3
+    return five(extend_documents(DOCUMENTS + BC_DOCUMENTS if on(environ) else DOCUMENTS, environ), environ)

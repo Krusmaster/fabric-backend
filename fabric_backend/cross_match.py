@@ -122,9 +122,9 @@ def identifiers() -> dict[str, tuple[str, ...]]:
     """IDENTIFIERS; IDCHK1: with KRUSGRAPH_ID_CHECKS on, LEI and IBAN too (id_checks.EXTRA_IDENTIFIERS); CARD2: with
     KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS); E2E1: with
     KRUSGRAPH_CARD_MASTERS on, Business Central's own VAT column (card_masters.identifiers)."""
-    from . import card_masters, id_checks, source_cards2
-    return _own_masters.identifiers(card_masters.identifiers(source_cards2.identifiers(
-        {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS)))   # E2E2: the VAT id's German and Swedish names
+    from . import card_masters, id_checks, source_cards2, source_cards3
+    return _own_masters.identifiers(card_masters.identifiers(source_cards3.identifiers(source_cards2.identifiers(
+        {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS))))   # E2E2: the VAT id's German and Swedish names
 
 
 def identifier_of(column: str) -> str | None:
@@ -192,6 +192,7 @@ def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
                 c = cols.get(name.lower())
                 return ("t", c, t.name) if c else None
             idents = [("t", c.name, t.name, k) for c in t.columns if (k := ident(c.name))]
+            idents += [("t", cols[c.lower()], t.name, "GTIN") for c in m.get("gtin", ()) if c.lower() in cols]    # SYS5: a card's gtin_columns
             if parent:
                 idents += [("u", c, parent["table"], k) for c in parent["columns"] if (k := ident(c))]
             facts = []

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIRST = ("KRUSGRAPH_STUDIO_VIEW", "KRUSGRAPH_STUDIO_SPLIT", "KRUSGRAPH_TOOL_IS_ERROR", "KRUSGRAPH_PROGRESS",
          "KRUSGRAPH_CONFIRM_WRITES", "KRUSGRAPH_MCP_APPS")
 PACK_SWITCHES = ("KRUSGRAPH_BANK_FILES", "KRUSGRAPH_FORTNOX_PAYMENTS", "KRUSGRAPH_PEPPOL", "KRUSGRAPH_SERVICE_DESKS",
-                 "KRUSGRAPH_SIE4")
+                 "KRUSGRAPH_SIE4", "KRUSGRAPH_SOURCE_CARDS3")
 
 
 def _child(files: list[str], on: tuple[str, ...]) -> subprocess.CompletedProcess:
@@ -93,7 +93,7 @@ def test_the_skills_reference_files_are_the_same_with_the_pack_switches_on(monke
     off = [skill_reference.files(), skill_reference.cross_part(), skill_reference.packs_part()]
     for name in PACK_SWITCHES:
         monkeypatch.setenv(name, "1")
-    assert len(packs_together.gated_packs()) == len(PACK_SWITCHES)
+    assert len(packs_together.gated_packs()) == len(PACK_SWITCHES) + 3                 # SYS5: one of them gives four packs
     monkeypatch.setenv("KRUSGRAPH_SAP_LINKS", "1")                             # adds MARD and five links to the pack plans read
     assert "MARD" in sap_pack.load("sap")["tables"] and "MARD" not in sap_pack.shipped("sap")["tables"]
     assert [skill_reference.files(), skill_reference.cross_part(), skill_reference.packs_part()] == off
