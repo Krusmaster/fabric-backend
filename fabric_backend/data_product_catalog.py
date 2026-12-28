@@ -62,7 +62,13 @@ _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 # ------------------------------------------------------------------ reading -----------------------------------------
 
 def _yaml(path: Path) -> dict:
-    import yaml
+    try:
+        import yaml
+    except ImportError:                                  # DPROD1: the server image has no PyYAML; read only with the switch on
+        from . import plain_yaml, product_suggestions
+        if not product_suggestions.on():
+            raise
+        return plain_yaml.load(path.read_text(encoding="utf-8"))
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 

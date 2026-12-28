@@ -1,0 +1,176 @@
+# The tables KRUSGRAPH_PRODUCT_SUGGESTIONS adds to the mapping (round DPROD1, 28 December 2026), read by
+# fabric_backend/product_suggestions.py only with that switch on; mapping.yaml is unchanged.
+#
+# sources, not_in_pack, packs: the packs that are read behind a switch of their own (SIE, bank files, Peppol, Zendesk,
+# Fortnox), in mapping.yaml's format and by its rules. A new pack belongs here or in mapping.yaml:
+# tests/test_dprod1_product_suggestions.py fails on a pack table that is neither mapped nor listed as no data product.
+#
+# known_tables: tables no pack describes, named by a source card or a list in this repository (`named_in`). A table is
+# recognised when its name is `table` AND it has every column under `columns`; one of the two alone says nothing.
+# not_known_tables: the card tables left out on purpose, with the reason.
+version: 0.1.0
+sources:
+  sie4: {title: "SIE type 4 files (bookkeeping)", pack: sie4, modules: [sie4]}
+  bank_files: {title: "Bank files (camt.053, camt.054, BgMax)", pack: bank_files, modules: [bank_files]}
+  peppol_bis3: {title: "Peppol BIS Billing 3.0 invoices", pack: peppol_bis3, modules: [peppol_bis3]}
+  zendesk: {title: Zendesk, pack: zendesk, modules: [zendesk]}
+  fortnox: {title: Fortnox, pack: fortnox, modules: [fortnox]}
+not_in_pack:
+  sie4:
+    open_item: "A SIE file holds the ledger's accounts, balances and vouchers; it has no customer or supplier ledger."
+    budget: "The pack reads the balances and vouchers of a SIE file, not its budget rows."
+  bank_files:
+    invoice: "A bank file holds payments and their references; the invoices are in another system."
+  peppol_bis3:
+    payment: "An e-invoice says how it should be paid, not whether it was; the payments are in the bank's files or the ledger."
+  zendesk:
+    sales_order: "Zendesk holds tickets, organizations and users; orders and invoices are in another system."
+  fortnox:
+    supplier_invoice: "No table with the rows of a supplier invoice was read for Fortnox; the invoice totals are there."
+    open_item: "No table of open items was read for Fortnox; what is open is the invoice less its payments."
+packs:
+  sie4:
+    tables:
+      SIE_ACCOUNT:
+      - {product: chart_of_accounts, role: master, key: {chart_of_accounts: COMPANY_ID, account_number: ACCOUNT_NO}, confidence: high, evidence: verified}
+      SIE_ACCOUNT_SRU:
+      - {product: chart_of_accounts, role: extension, key: {chart_of_accounts: COMPANY_ID, account_number: ACCOUNT_NO}, confidence: high, evidence: verified, note: "The account's field in the tax return."}
+      SIE_BALANCE:
+      - {product: account_balance, role: snapshot, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, balance_kind: KIND, account_number: ACCOUNT_NO}, confidence: high, evidence: verified, note: "Opening, closing and result per year."}
+      SIE_COMPANY:
+      - {product: organisation, role: master, key: {organisation_code: COMPANY_ID}, confidence: high, evidence: verified, note: "One row per file and company."}
+      SIE_OBJECT:
+      - {product: cost_centre, role: master, key: {controlling_area: COMPANY_ID, cost_object: OBJECT_NO}, confidence: medium, evidence: verified, note: "Cost centres, projects and every other dimension share the table; DIM_NO tells them apart."}
+      SIE_OBJECT_BALANCE:
+      - {product: account_balance, role: snapshot, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, period: PERIOD, balance_kind: KIND, account_number: ACCOUNT_NO}, confidence: medium, evidence: verified, note: "The same money as the account's balance, split per object; never add the two."}
+      SIE_PERIOD_BALANCE:
+      - {product: account_balance, role: snapshot, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, period: PERIOD, account_number: ACCOUNT_NO}, confidence: high, evidence: verified, note: "Per period."}
+      SIE_TRANSACTION:
+      - {product: gl_journal_entry, role: line, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, document_number: VOUCHER_NO, line_number: ROW_NO}, confidence: high, evidence: verified, note: "Added and struck rows are in the table; sum only the rows where COUNTS is true."}
+      SIE_TRANSACTION_OBJECT:
+      - {product: gl_journal_entry, role: bridge, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, document_number: VOUCHER_NO, line_number: ROW_NO}, confidence: high, evidence: verified, note: "One row per dimension of a voucher row; joining it repeats the row's amount."}
+      SIE_VOUCHER:
+      - {product: gl_journal_entry, role: header, key: {company: COMPANY_ID, fiscal_year: YEAR_NO, document_number: VOUCHER_NO}, confidence: high, evidence: verified, note: "The voucher series is part of the key."}
+    not_a_data_product:
+      SIE_DIMENSION: {kind: helper, reason: "The names of the dimensions (cost centre, project); the objects belong to one."}
+      SIE_YEAR: {kind: helper, reason: "The fiscal years of a company; the balances and vouchers join it."}
+  bank_files:
+    tables:
+      BANK_ACCOUNT:
+      - {product: bank_transaction, role: master, key: {bank_account: ACCOUNT_ID}, confidence: high, evidence: verified, note: "The bank account, not a general ledger account."}
+      BANK_COUNTERPARTY:
+      - {product: bank_transaction, role: bridge, key: {statement_number: STATEMENT_ID, entry_number: ENTRY_NO, transaction_number: TX_NO}, confidence: high, evidence: verified, note: "The payer or the payee; personal data when it is a person."}
+      BANK_ENTRY:
+      - {product: bank_transaction, role: header, key: {statement_number: STATEMENT_ID, entry_number: ENTRY_NO}, confidence: high, evidence: verified, note: "SIGNED_AMOUNT carries the sign."}
+      BANK_REFERENCE:
+      - {product: bank_transaction, role: bridge, key: {statement_number: STATEMENT_ID, entry_number: ENTRY_NO, transaction_number: TX_NO}, confidence: high, evidence: verified, note: "The references of a payment; several per payment."}
+      - {product: payment, role: bridge, key: {payment_number: TX_NO}, confidence: medium, evidence: verified, note: "What the payer said was paid; one payment can name several invoices."}
+      BANK_STATEMENT:
+      - {product: bank_transaction, role: snapshot, key: {bank_account: ACCOUNT_ID, statement_number: STATEMENT_ID}, confidence: high, evidence: verified}
+      BANK_TRANSACTION:
+      - {product: bank_transaction, role: line, key: {statement_number: STATEMENT_ID, entry_number: ENTRY_NO, transaction_number: TX_NO}, confidence: high, evidence: verified, note: "The payments inside an entry."}
+      - {product: payment, role: header, key: {payment_number: TX_NO}, confidence: medium, evidence: verified, note: "A payment as the bank saw it; fees and interest are here too, and the end-to-end id is not a key."}
+    not_a_data_product: {}
+  peppol_bis3:
+    tables:
+      PEPPOL_BUYER:
+      - {product: customer, role: master, key: {customer_number: ENDPOINT_ID}, confidence: medium, evidence: verified, note: "The buyer of each invoice: your customer, or your own company on the invoices you received."}
+      PEPPOL_INVOICE:
+      - {product: invoice, role: header, key: {tenant_id: SELLER_ENDPOINT_ID, invoice_number: INVOICE_ID}, confidence: medium, evidence: verified, note: "The file says who sold and who bought, not which of them is you: the same table is your sales invoices when you are the seller and your suppliers' invoices when you are the buyer. Load one direction, or tell them apart by the seller."}
+      - {product: supplier_invoice, role: header, key: {tenant_id: SELLER_ENDPOINT_ID, invoice_document_number: INVOICE_ID}, confidence: medium, evidence: verified, note: "The file says who sold and who bought, not which of them is you: the same table is your sales invoices when you are the seller and your suppliers' invoices when you are the buyer. Load one direction, or tell them apart by the seller."}
+      PEPPOL_INVOICE_LINE:
+      - {product: invoice, role: line, key: {tenant_id: SELLER_ENDPOINT_ID, invoice_number: INVOICE_ID, line_number: LINE_ID}, confidence: medium, evidence: verified, note: "The file says who sold and who bought, not which of them is you: the same table is your sales invoices when you are the seller and your suppliers' invoices when you are the buyer. Load one direction, or tell them apart by the seller."}
+      - {product: supplier_invoice, role: line, key: {tenant_id: SELLER_ENDPOINT_ID, invoice_document_number: INVOICE_ID, line_number: LINE_ID}, confidence: medium, evidence: verified, note: "The file says who sold and who bought, not which of them is you: the same table is your sales invoices when you are the seller and your suppliers' invoices when you are the buyer. Load one direction, or tell them apart by the seller."}
+      PEPPOL_ITEM:
+      - {product: product, role: master, key: {tenant_id: SELLER_ENDPOINT_ID, product_number: ITEM_REF}, confidence: medium, evidence: verified, note: "The items the sellers wrote on their invoices, per seller; not a product register."}
+      PEPPOL_SELLER:
+      - {product: supplier, role: master, key: {supplier_number: ENDPOINT_ID}, confidence: medium, evidence: verified, note: "The seller of each invoice: your supplier, or your own company on the invoices you sent."}
+    not_a_data_product:
+      PEPPOL_VAT: {kind: outside_catalog, reason: "The VAT breakdown of an invoice per category and rate; the catalog has no tax product."}
+  zendesk:
+    tables:
+      ORGANIZATIONS:
+      - {product: crm_account, role: master, key: {account_id: ID}, confidence: medium, evidence: unverified, note: "The companies that ask for help; external_id can hold their number in another system."}
+      ORGANIZATION_MEMBERSHIPS:
+      - {product: contact, role: bridge, key: {contact_id: USER_ID}, confidence: medium, evidence: unverified, note: "A user can belong to several organizations."}
+      TICKETS:
+      - {product: case, role: header, key: {case_id: ID}, confidence: high, evidence: unverified, note: "One row per ticket; its status values were not read."}
+      USERS:
+      - {product: contact, role: master, key: {contact_id: ID}, confidence: medium, evidence: unverified, note: "The people who ask and the agents who answer share the table; the role column tells them apart."}
+    not_a_data_product: {}
+  fortnox:
+    tables:
+      CUSTOMERS:
+      - {product: customer, role: master, key: {customer_number: CUSTOMER_NUMBER}, confidence: high, evidence: unverified}
+      INVOICEPAYMENTS:
+      - {product: payment, role: header, key: {payment_number: NUMBER}, confidence: high, evidence: unverified, note: "One payment booked on one customer invoice."}
+      INVOICES:
+      - {product: invoice, role: header, key: {invoice_number: DOCUMENT_NUMBER}, confidence: high, evidence: unverified, note: "A credit note is a row of its own with a negative total."}
+      SUPPLIERINVOICEPAYMENTS:
+      - {product: payment, role: header, key: {payment_number: NUMBER}, confidence: medium, evidence: unverified, note: "Which supplier invoice a payment settles was not read."}
+      SUPPLIERINVOICES:
+      - {product: supplier_invoice, role: header, key: {invoice_document_number: GIVEN_NUMBER}, confidence: high, evidence: unverified, note: "GIVEN_NUMBER is the key; the supplier's own invoice number is another column."}
+      SUPPLIERS:
+      - {product: supplier, role: master, key: {supplier_number: SUPPLIER_NUMBER}, confidence: high, evidence: unverified}
+    not_a_data_product: {}
+known_tables:
+- {system: Fortnox, named_in: fortnox, table: articles, columns: [ArticleNumber], product: product, role: master, key: [ArticleNumber], confidence: medium}
+- {system: Fortnox, named_in: fortnox, table: orders, columns: [DocumentNumber], product: sales_order, role: header, key: [DocumentNumber], confidence: medium}
+- {system: Fortnox, named_in: fortnox, table: invoice_rows, columns: [DocumentNumber, RowId], product: invoice, role: line, key: [DocumentNumber, RowId], confidence: medium}
+- {system: Fortnox, named_in: fortnox, table: vouchers, columns: [VoucherSeries, VoucherNumber, Year], product: gl_journal_entry, role: header, key: [VoucherSeries, VoucherNumber, Year], confidence: medium}
+- {system: Fortnox, named_in: fortnox, table: accounts, columns: [Number, Year], product: chart_of_accounts, role: master, key: [Number, Year], confidence: medium, note: "One row per account and fiscal year."}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: CustTable, columns: [DataAreaId, AccountNum], product: customer, role: master, key: [DataAreaId, AccountNum], confidence: medium, note: "The name is in DirPartyTable."}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: InventTable, columns: [DataAreaId, ItemId], product: product, role: master, key: [DataAreaId, ItemId], confidence: medium}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: SalesTable, columns: [DataAreaId, SalesId], product: sales_order, role: header, key: [DataAreaId, SalesId], confidence: medium}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: SalesLine, columns: [RecId], product: sales_order, role: line, key: [RecId], confidence: medium}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: CustInvoiceJour, columns: [RecId], product: invoice, role: header, key: [RecId], confidence: medium}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: CustInvoiceTrans, columns: [RecId], product: invoice, role: line, key: [RecId], confidence: medium}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: CustTrans, columns: [RecId], product: open_item, role: line, key: [RecId], confidence: medium, note: "Open and settled customer transactions share the table."}
+- {system: "Dynamics 365 Finance and Supply Chain", named_in: finance_supply_chain, table: GeneralJournalAccountEntry, columns: [RecId], product: gl_journal_entry, role: line, key: [RecId], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: companies, columns: [hs_object_id], product: crm_account, role: master, key: [hs_object_id], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: deals, columns: [hs_object_id], product: opportunity, role: header, key: [hs_object_id], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: line_items, columns: [hs_object_id], product: opportunity, role: line, key: [hs_object_id], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: products, columns: [hs_object_id], product: product, role: master, key: [hs_object_id], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: contacts, columns: [hs_object_id], product: contact, role: master, key: [hs_object_id], confidence: medium}
+- {system: HubSpot, named_in: hubspot, table: deal_company_associations, columns: [deal_id, company_id], product: opportunity, role: bridge, key: [deal_id, company_id], confidence: medium, note: "A deal can be linked to several companies."}
+- {system: "Visma Business", named_in: visma_business, table: Actor, columns: [CustNo], product: customer, role: master, key: [CustNo], confidence: medium, note: "Customers and suppliers share the table: a row with CustNo zero is a supplier, so the key holds only for the customers."}
+- {system: "Visma Business", named_in: visma_business, table: Ord, columns: [OrdNo], product: sales_order, role: header, key: [OrdNo], confidence: medium}
+- {system: "Visma Business", named_in: visma_business, table: OrdLn, columns: [OrdNo, LnNo], product: sales_order, role: line, key: [OrdNo, LnNo], confidence: medium}
+- {system: "Visma.net", named_in: visma_net, table: inventory, columns: [inventoryNumber], product: product, role: master, key: [inventoryNumber], confidence: medium}
+- {system: ServiceNow, named_in: servicenow, table: incident, columns: [sys_id], product: case, role: header, key: [sys_id], confidence: medium}
+- {system: ServiceNow, named_in: servicenow, table: customer_account, columns: [sys_id], product: crm_account, role: master, key: [sys_id], confidence: medium}
+- {system: ServiceNow, named_in: servicenow, table: sys_user, columns: [sys_id], product: employee, role: master, key: [sys_id], confidence: medium, note: "Users of the service desk, not the HR register."}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: account, columns: [accountid, websiteurl], product: crm_account, role: master, key: [accountid], confidence: medium, note: "A company the sales team works with, not a ledger account."}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: contact, columns: [contactid, parentcustomerid], product: contact, role: master, key: [contactid], confidence: medium}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: salesorder, columns: [salesorderid, customerid], product: sales_order, role: header, key: [salesorderid], confidence: medium}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: salesorderdetail, columns: [salesorderdetailid, salesorderid], product: sales_order, role: line, key: [salesorderdetailid], confidence: medium}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: invoice, columns: [invoiceid, customeridtype], product: invoice, role: header, key: [invoiceid], confidence: medium}
+- {system: "Dynamics 365 (Dataverse)", named_in: "pack dynamics365", table: incident, columns: [incidentid, customerid], product: case, role: header, key: [incidentid], confidence: medium}
+- {system: "Infor M3", named_in: cross_match, table: OCUSMA, columns: [CONO, CUNO], product: customer, role: master, key: [CONO, CUNO], confidence: medium, note: "Names from general knowledge; Infor's documentation was not read."}
+- {system: "Infor M3", named_in: cross_match, table: OOHEAD, columns: [CONO, ORNO], product: sales_order, role: header, key: [CONO, ORNO], confidence: medium, note: "Names from general knowledge; Infor's documentation was not read."}
+- {system: "Infor M3", named_in: cross_match, table: OOLINE, columns: [CONO, ORNO, PONR], product: sales_order, role: line, key: [CONO, ORNO, PONR], confidence: medium, note: "Names from general knowledge; Infor's documentation was not read."}
+- {system: "Infor M3", named_in: concept_masters, table: MITMAS, columns: [CONO, ITNO], product: product, role: master, key: [CONO, ITNO], confidence: medium, note: "Names from general knowledge; Infor's documentation was not read."}
+- {system: "Infor M3", named_in: concept_masters, table: CIDMAS, columns: [CONO, SUNO], product: supplier, role: master, key: [CONO, SUNO], confidence: medium, note: "Names from general knowledge; Infor's documentation was not read."}
+- {system: "Oracle E-Business Suite", named_in: cross_match, table: HZ_CUST_ACCOUNTS, columns: [CUST_ACCOUNT_ID], product: customer, role: master, key: [CUST_ACCOUNT_ID], confidence: medium, note: "A customer account, not a ledger account; the name is in HZ_PARTIES."}
+- {system: "Oracle E-Business Suite", named_in: cross_match, table: HZ_PARTIES, columns: [PARTY_ID], product: customer, role: extension, key: [PARTY_ID], confidence: medium, note: "The party behind the account: a company or a person."}
+- {system: "Oracle E-Business Suite", named_in: cross_match, table: OE_ORDER_HEADERS_ALL, columns: [HEADER_ID], product: sales_order, role: header, key: [HEADER_ID], confidence: medium}
+- {system: "Oracle E-Business Suite", named_in: cross_match, table: OE_ORDER_LINES_ALL, columns: [LINE_ID, HEADER_ID], product: sales_order, role: line, key: [LINE_ID], confidence: medium}
+not_known_tables:
+- {card: pipedrive, table: organizations, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: pipedrive, table: deals, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: pipedrive, table: persons, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: shopify, table: variants, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: shopify, table: products, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: shopify, table: customers, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: spiris, table: customers, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: spiris, table: articles, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: superoffice, table: Contact, reason: "A SuperOffice Contact is a company, but Contact with ContactId is a person in most other systems: ask."}
+- {card: superoffice, table: Person, reason: "Its key was not read."}
+- {card: visma_net, table: customer, reason: "An ordinary word with the key number: the name rule reads it instead."}
+- {card: fortnox, table: customers, reason: "The fortnox pack's table."}
+- {card: fortnox, table: invoices, reason: "The fortnox pack's table."}
+- {card: finance_supply_chain, table: DirPartyTable, reason: "The parties behind customers, suppliers and others; the customer's name joins it."}
+- {card: servicenow, table: task, reason: "The table the incidents and requests extend: the same tickets again."}
+- {card: servicenow, table: core_company, reason: "Customers, suppliers and manufacturers share it, and which is which was not read."}
+- {card: servicenow, table: cmdb_ci, reason: "Configuration items; the catalog has no product for them."}
+- {card: servicenow, table: sc_req_item, reason: "Requested items of the service catalogue; the catalog has no product for them."}

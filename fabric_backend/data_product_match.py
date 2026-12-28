@@ -308,8 +308,16 @@ def _has_kind(t, kind: str) -> list[str]:
 
 # ------------------------------------------------------------------ the answer -------------------------------------
 
+def _more():
+    """DPROD1: product_suggestions.py while KRUSGRAPH_PRODUCT_SUGGESTIONS is on, else None and nothing here changes."""
+    from . import product_suggestions
+    return product_suggestions if product_suggestions.on() else None
+
+
 def _catalog():
     from . import data_product_catalog as dpc
+    if (more := _more()):
+        return more.products()
     return dpc.products()
 
 
@@ -443,17 +451,18 @@ def suggest(plan: Plan, validation: dict | None = None, execute=None) -> dict:
     candidate keys and links the plan does not hold be counted with the same statements (at most MAX_QUERIES)."""
     prods = _catalog()
     rows = _Rows(plan, validation, execute)
-    packed = _pack_entries(plan)
+    more = _more()
+    packed = more.entries(plan) if more else _pack_entries(plan)
     pack_name = (plan.pack or {}).get("pack")
     tables: list[dict] = []
 
     # 1. the pack's tables, from mapping.yaml
     for name in sorted(packed):
-        key = _plan_key(plan, name)
+        key = _plan_key(plan, name) or next((e["_key"] for e in packed[name] if e.get("_key")), [])
         k = rows.key(name, key) if key else None
         ok = _key_ok(k)
         for e in packed[name]:
-            ev = [{"rule": "DP2-P1", "what": f"the {pack_name} pack recognises it as {plan.pack['tables'][name]}; "
+            ev = [{"rule": "DP2-P1", "what": e.get("_said") or f"the {pack_name} pack recognises it as {plan.pack['tables'][name]}; "
                                              f"mapping.yaml maps that to {e['product']} ({e['role']}), "
                                              f"confidence {e['confidence']}"}]
             conf = e["confidence"]
@@ -465,10 +474,12 @@ def suggest(plan: Plan, validation: dict | None = None, execute=None) -> dict:
                 ev.append({"rule": "DP2-C1", "what": f"key counted: {k['verdict']}", "counts": _counts(k)})
             conf = _level(conf in ("high", "medium"), ok, None, conf == "high")
             tables.append({"table": name, "product": e["product"], "role": e["role"], "confidence": conf,
-                           "checked": ok is True, "source": "pack", "evidence": ev})
+                           "checked": ok is True, "source": "pack", "evidence": ev,
+                           **({"use": {"key": key, "failed": ok is False, "note": e.get("note")}} if more else {})})
 
     # 2. every other table, by names, keys, links and rows
     cands = {n: c for n, c in _candidates(plan).items() if n not in packed}
+    left_out = more.correct(plan, cands) if more else {}
     rels_by_source: dict[str, list] = {}
     pointed: dict[str, int] = {}
     for r in plan.relationships:
@@ -589,7 +600,8 @@ def suggest(plan: Plan, validation: dict | None = None, execute=None) -> dict:
         conf = _level(score >= 5, kok, lok if header is not None else None, True)
         tables.append({"table": n, "product": c["product"], "role": role, "confidence": conf,
                        "checked": conf == "high", "source": "names", "score": score,
-                       **({"key": key} if key else {}), **({"header": header} if header else {}), "evidence": ev})
+                       **({"key": key} if key else {}), **({"header": header} if header else {}), "evidence": ev,
+                       **({"use": {"key": key, "failed": score >= 5 and False in (kok, lok)}} if more else {})})
 
     tables.sort(key=lambda x: (x["table"].lower(), x["product"], x["role"]))
     products = _products(tables, prods, plan)
@@ -605,6 +617,8 @@ def suggest(plan: Plan, validation: dict | None = None, execute=None) -> dict:
                   "the plan's keys and links, and the row counts. high = names and keys agree and the rows confirm it; "
                   "medium = names and keys agree, the rows not counted; low = one signal only or the rows disagree, a "
                   "hint and never counted as present.")
+    if more:
+        out["suggestions"] = more.build(plan, validation, execute, tables, rows, left_out)
     return out
 
 
@@ -729,6 +743,8 @@ def brief(answer: dict, max_tables: int = 40) -> dict:
            "how": answer["how"]}
     if len(tables) > max_tables:
         out["tables_not_shown"] = len(tables) - max_tables
+    if answer.get("suggestions"):
+        out["suggestions"] = _more().brief(answer["suggestions"])
     return out
 
 

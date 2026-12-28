@@ -432,10 +432,11 @@ def _quote(name: str) -> str:
 
 
 def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str = "", validation: dict | None = None,
-             extra=None, about: dict | None = None) -> str:
+             extra=None, about: dict | None = None, of_domain: str | None = None) -> str:
     """One domain as an ODCS v3.2.0 data contract in YAML: each table with its columns and key, uniqueness of the key
     (duplicateValues mustBe 0), relationships as foreignKey, and an SQL rule counting orphans per relationship
-    (mustBe 0). Freshness is left as a commented slaProperties block: the latency is the data owner's to agree."""
+    (mustBe 0). Freshness is left as a commented slaProperties block: the latency is the data owner's to agree.
+    DPROD1: `of_domain` makes it one suggested product's contract: `domain` is then the product, of_domain its domain."""
     checks_k = {k["table"]: k for k in (validation or {}).get("keys", [])}
     checks_r = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r for r in (validation or {}).get("relationships", [])}
     mine = set(domain["tables"])
@@ -495,8 +496,11 @@ def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str =
             "usage": ("Draft written by Krusgraph from the plan's keys and relationships; review before agreeing it. "
                       + (f"Provides keys to: {', '.join(provides)}. " if provides else "")
                       + (f"Consumes keys of: {', '.join(consumes)}." if consumes else "")).strip()}
+    if of_domain:
+        desc["purpose"] = (f"Suggested data product {domain['name']} from {schema}" + (f" in {source}" if source else "")
+                           + f": {domain['name_reason']}.")
     doc = {"apiVersion": ODCS_VERSION, "kind": "DataContract", "id": f"krusgraph-{_slug(source or schema)}-{_slug(schema)}-{domain['slug']}",
-           "name": domain["name"], "version": "0.1.0", "status": "draft", "domain": domain["name"],
+           "name": domain["name"], "version": "0.1.0", "status": "draft", "domain": of_domain or domain["name"],
            "dataProduct": domain["slug"], "description": desc, "schema": objects}
     # the amount that is not there (amounts.py): the measure a semantic model gets from quantity × price, as a custom
     # property of the contract, so the data product says how its order amount is computed and where the price comes from
