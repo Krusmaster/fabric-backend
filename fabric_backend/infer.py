@@ -52,6 +52,9 @@ Relationships (per column of a table A that is not A's own key):
       `ShipToAddressID` → Address), or an abbreviation of B of four letters or more (`o_custkey` → customer); never
       across suffixes (`wwi_order_id` does not point at a table keyed by `order_key`). When two tables answer to the
       same name, the one whose key carries the column's suffix wins; otherwise the column is ambiguous.
+      Round LINKR1: a role or an abbreviation that fits the column's own table as well points at no other table by name.
+      `transaction.tranid` is the document's own number, not a `transactionline`; `prod_id` in products next to
+      producers is ambiguous. A table named after the target keeps its link (`customer_orders.cust_id` → customers).
       Round LINK1, table name: a column named B alone or B plus `number` (`invoices.Customer`, `CustomerNumber`;
       singular or plural, any case) where B's single key is named after B (`CustomerNo`, `CustomerID`,
       `CustomerCode`, `CustomerNumber`), only when the two types are of the same kind (whole numbers, text, guid; a
@@ -685,6 +688,31 @@ def _abbreviates(stem: str, table: str) -> bool:
     return bool(canon) and canon != stem and canon in _singulars(first) | {_canon([first])}
 
 
+def _starts_with(table: str, other: str) -> bool:
+    """`transactionline` starts with `transaction`, `customer_orders` with `customers`: the table is named after the other."""
+    return any(a != b and a.startswith(b) for a in _bases(table) for b in _bases(other))
+
+
+def _names_its_own_table(stem: list[str], table: str, targets: list[str]) -> str:
+    """LINKR1: whether R4's weak name (a role before a table's name, or an abbreviation) fits the column's own table as
+    well as `targets`, the other tables it fits. A table is never its own target, and leaving it out before counting made
+    one of two fits look like the only one: `transaction.tranid` was read as a reference to `transactionline`. Answers
+      ""           it does not, or the own table is named after a target (`customer_orders.cust_id` is the customer)
+      "own"        every target is named after the own table: `tranid` in transaction is the document's own number
+      "ambiguous"  neither: `prod_id` in products next to producers"""
+    if len(stem) == 1:
+        if not _abbreviates(stem[0], table) or any(_starts_with(table, b) for b in targets):
+            return ""
+        return "own" if all(_starts_with(b, table) for b in targets) else "ambiguous"
+    mine = _bases(table) | _canon_bases(table)
+    for words in (stem, [SYNONYMS.get(w, w) for w in stem]):
+        ends = {"".join(words[i:]) for i in range(1, len(words))}
+        longest = max((e for e in ends if any(e in _bases(b) | _canon_bases(b) for b in targets)), key=len, default="")
+        if longest:
+            return "ambiguous" if longest in mine else ""
+    return ""
+
+
 def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: list[dict] | None = None,
                pack_keys: dict[str, list[str]] | None = None) -> dict[str, tuple[list[str], str]]:
     keys = {k.lower(): v for k, v in (keys or {}).items()}
@@ -901,6 +929,7 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                 continue
             n = bare[c]
             via = ""
+            weak: list[str] = []                                          # the words of a role or an abbreviation R4 matched on
             targets = [b for b in by_ref_name.get(n, []) if b != t.name]  # R1
             rule = "R1"
             if not targets and n not in _BARE_KEYS:                       # R2; E2E1: a bare `No` is every table's own number
@@ -928,6 +957,7 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                     # the weakest rule does not cross suffixes: `WWI Order ID` is not a reference to a table keyed by `Order Key`
                     targets = [b for b in targets if not key_suffix.get(b) or key_suffix[b] == suf or {key_suffix[b], suf} <= {"id", "key", "sk"} and key_suffix[b] == suf]
                     rule = "R4"
+                    weak = stem
                     if targets and cstem != stem:
                         via = "synonym"
             if not targets and n != "id":                                 # R4 (c), LINK1: named after the table, no suffix
@@ -939,6 +969,12 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                 targets = [b for b in targets if b not in pack_tables]
             if across:                                                    # MLA: a combined plan links by name only inside a schema
                 targets = [b for b in targets if multi_schema.same_part(schema.schema, t.name, b)]
+            if weak and targets:                                          # LINKR1: the name fits the column's own table too
+                fits = _names_its_own_table(weak, t.name, targets)
+                if fits:
+                    if fits == "ambiguous":
+                        ambiguous.append({"table": t.name, "column": c, "candidates": [t.name] + targets, "rule": rule})
+                    continue
             if len(targets) > 1:                                         # two tables answer to the name: the one whose key carries
                 suf = _stem(_strip_prefix(c, prefixes[t.name]))[1]       # the column's suffix wins (customer_sk -> dim_customer, not customers)
                 narrowed = [b for b in targets if key_suffix.get(b) == suf]
