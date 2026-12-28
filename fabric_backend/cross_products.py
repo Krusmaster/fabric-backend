@@ -228,6 +228,11 @@ def sources(sc: dict, s) -> list[dict]:
             "won": won, "won_named": bool(m.get("won")),
             "date": next((_col(cols, c) for c in m.get("date", ()) if _col(cols, c)), None),
             "doc_key": _doc_key(f["schema"], f["table"], s)})
+        ns = ((side.get("live") or {}).get(f["table"]) or {}).get("signed") or []
+        signed = {c[: -len("_signed")]: c for c, _ in ns}
+        if out[-1]["amount"] in signed:                          # DRAFTSUM1: SAP's credit postings as minus
+            out[-1]["amount"] = signed[out[-1]["amount"]]
+            out[-1]["where"] += "; the amount has credit postings as minus (VBTYP)"
     return out
 
 

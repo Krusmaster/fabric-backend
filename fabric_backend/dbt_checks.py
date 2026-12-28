@@ -117,21 +117,31 @@ def _from_text(finding: dict, column: str, trap: dict | None) -> list[str]:
     return out
 
 
-def _sum_test(dbt, mart: str, header_model: str, header: str, column: str, sources: list[str]) -> str:
+def _rows_of(dbt, model: str, live: dict | None, table: str, alias: str) -> tuple[str, list[str]]:
+    """A staging model in a FROM, and what is said of it: DRAFTSUM1's rows that count (as the mart reads them), or all."""
+    if not live:
+        return f"{{{{ ref({dbt._q(model)}) }}}}", []
+    from .draft_totals import comments
+    return f"(\n    {live['sql']}\n) as {alias}", [f"-- Both sides leave out the same rows. {x}" for x in comments({**live, "signed": {}}, table)]
+
+
+def _sum_test(dbt, mart: str, header_model: str, header: str, column: str, sources: list[str], live: dict | None = None) -> str:
+    frm, more = _rows_of(dbt, header_model, live, header, "live")
     c = dbt._sq(column)
-    head = sources + [
+    head = sources + more + [
         f"-- {mart} has one row per {header} row. Returns the two sums of {column} when the mart's differs from {header}'s own; "
         "passes when it returns none.",
         f"-- A mart that joins the lines and carries {column} on each of them sums it once per line, and its total comes out larger."]
     return ("\n".join(dbt._note(h) for h in head) + "\n"
             f"select m.[total] as [mart_total], h.[total] as [{dbt._slug(header)}_total]\n"
             f"from (select sum(cast({c} as decimal(38, 4))) as [total] from {{{{ ref({dbt._q(mart)}) }}}}) as m\n"
-            f"cross join (select sum(cast({c} as decimal(38, 4))) as [total] from {{{{ ref({dbt._q(header_model)}) }}}}) as h\n"
+            f"cross join (select sum(cast({c} as decimal(38, 4))) as [total] from {frm}) as h\n"
             "where abs(coalesce(m.[total], 0) - coalesce(h.[total], 0)) >= 0.01\n")
 
 
-def _grain_test(dbt, mart: str, line_model: str, line: str, amounts: list[str], sources: list[str]) -> str:
-    head = sources + [
+def _grain_test(dbt, mart: str, line_model: str, line: str, amounts: list[str], sources: list[str], live: dict | None = None) -> str:
+    frm, more = _rows_of(dbt, line_model, live, line, "live")
+    head = sources + more + [
         f"-- {mart} has one row per {line} row and leaves {', '.join(amounts)} out: a header amount cannot be summed over lines "
         "generically there, so this tests the grain instead.",
         f"-- Returns the two row counts when the mart has a different number of rows than {line}; passes when it returns none.",
@@ -139,12 +149,23 @@ def _grain_test(dbt, mart: str, line_model: str, line: str, amounts: list[str], 
     return ("\n".join(dbt._note(h) for h in head) + "\n"
             f"select m.[rows] as [mart_rows], s.[rows] as [{dbt._slug(line)}_rows]\n"
             f"from (select count(*) as [rows] from {{{{ ref({dbt._q(mart)}) }}}}) as m\n"
-            f"cross join (select count(*) as [rows] from {{{{ ref({dbt._q(line_model)}) }}}}) as s\n"
+            f"cross join (select count(*) as [rows] from {frm}) as s\n"
             "where m.[rows] <> s.[rows]\n")
 
 
 def tests(plan, source_name: str, models: dict[str, str], ren: dict[str, dict[str, str]], marts: list[dict],
           mart_sql: dict[str, str], validation: dict | None) -> dict[str, str]:
+    """`_tests`, with DRAFTSUM1's rows that count per table (None for each with KRUSGRAPH_TRUE_TOTALS off)."""
+    from .draft_totals import source_sql
+    dbt = _dbt()
+    at = lambda t: f"{{{{ ref({dbt._q(models[t])}) }}}}" if t in models else _source(dbt, source_name, t)      # noqa: E731
+    live = {t: source_sql(plan, t, at, dbt._sq, lambda x, c: ren[x][c] if x in ren else c, tsql=True, indent="    ")
+            for t in dict.fromkeys(m["fact"] for m in marts)}
+    return _tests(plan, source_name, models, ren, marts, mart_sql, validation, live)
+
+
+def _tests(plan, source_name: str, models: dict[str, str], ren: dict[str, dict[str, str]], marts: list[dict],
+           mart_sql: dict[str, str], validation: dict | None, live: dict[str, dict | None]) -> dict[str, str]:
     """{path under tests/krusgraph_checks/: SQL}. `models` maps a table to its staging model, `ren` its columns to the
     staging names, `marts` is project()'s mart info and `mart_sql` {mart model: its SQL}."""
     dbt = _dbt()
@@ -181,9 +202,9 @@ def tests(plan, source_name: str, models: dict[str, str], ren: dict[str, dict[st
                     grains[key] = (m["model"], models[line], line, (prev[3] if prev else []) + [f"{h}.{c}" for c in f["amount_columns"]],
                                    (prev[4] if prev else []) + text)
         for path, (mart, hm, h, col, text) in sums.items():
-            files[path] = _sum_test(dbt, mart, hm, h, col, list(dict.fromkeys(text)))
+            files[path] = _sum_test(dbt, mart, hm, h, col, list(dict.fromkeys(text)), live.get(h))
         for path, (mart, lm, line, amts, text) in grains.items():
-            files[path] = _grain_test(dbt, mart, lm, line, list(dict.fromkeys(amts)), list(dict.fromkeys(text)))
+            files[path] = _grain_test(dbt, mart, lm, line, list(dict.fromkeys(amts)), list(dict.fromkeys(text)), live.get(line))
     return dict(sorted(files.items()))
 
 

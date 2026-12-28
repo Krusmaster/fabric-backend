@@ -5,7 +5,7 @@ they may not be, behind the operator switch KRUSGRAPH_TRUE_TOTALS (off by defaul
 |---|---|
 | A gold view left out a row whose reference finds nothing, and nothing in the view said so | The row is kept, and `missing_links` in the view names each link that found nothing. A line whose document is missing (an order line with no order) is still left out, and the answer has the SQL that counts it |
 | A row the source marks as deleted (`IsDelete`, `IstGeloescht`) was in every total | It is left out of the fact views, and so are the lines of a deleted document; the model's measures give it weight 0 |
-| SAP stores a credit memo in VBRK without a sign | `<amount>_signed` beside each amount of VBRK and VBRP in gold, and the same sign in the model's measures |
+| SAP stores a credit memo in VBRK without a sign | `<amount>_signed` beside each amount of VBRK and VBRP in gold, and the same sign in the model's measures. DRAFTSUM1: also VBAK and VBAP, where a credit memo request (K) and a return (H) count as minus |
 | A currency in a table of its own (Dynamics 365's transactioncurrency) was not read | The measure has a value only for one currency, as with a currency column on the row |
 
 **SAP's sign**, by VBRK.VBTYP (the document category). SAP's own extractor text says that the categories K, H, T, O, N
@@ -19,6 +19,8 @@ Sources: help.sap.com, read 28 December 2026 (SOURCES).
 **A SAP client without a company code.** With links kept, an order of another client (a test client that came along in
 the extract) would come into the totals. Every company code of a client is a row in T001, so a row whose client has no
 row in T001 is left out, and the answer says so.
+
+DRAFTSUM1 (28 December 2026) uses these rules in the other drafts too: draft_totals.py.
 
 Everything here is by name, from the plan. No row is read and no query is run.
 """
@@ -41,7 +43,9 @@ SOURCES = (
     "https://help.sap.com/erp_hcm_ias2_2015_02/helpdata/en/55/42e153a217424de10000000a174cb4/content.htm",   # cancelling
 )
 _BILLING = ("VBRK", "VBRP")
-_BILLING_CDS = ("I_BILLING_DOCUMENT", "I_BILLING_DOCUMENT_ITEM")
+_SALES = ("VBAK", "VBAP")                                      # DRAFTSUM1: the same sentence of SAP's, for sales documents
+CREDIT_REQUEST = ("K", "H")                                   # VBTYP in VBAK: credit memo request and returns
+_BILLING_CDS = ("I_BILLING_DOCUMENT", "I_BILLING_DOCUMENT_ITEM", "I_SALES_DOCUMENT", "I_SALES_DOCUMENT_ITEM")
 _ISO = ("isocurrencycode", "currencycode", "currencyisocode", "isocode", "waers", "iso", "code", "currency", "waehrung", "valuta")
 
 
@@ -92,12 +96,24 @@ def billing(plan) -> dict[str, str]:
     return {t: p for t, p in known.items() if p in _BILLING and t in plan.schema}
 
 
+def signable(plan) -> dict[str, str]:
+    """billing(), and SAP's sales documents (DRAFTSUM1): {table: VBRK | VBRP | VBAK | VBAP}."""
+    known = (getattr(plan, "pack", None) or {}).get("tables") or {}
+    return {**billing(plan), **{t: p for t, p in known.items() if p in _SALES and t in plan.schema}}
+
+
+def codes(plan, table: str) -> tuple[tuple, tuple]:
+    """The categories that count as minus and as nothing in a table: a billing document's, or a sales document's."""
+    return (CREDIT_REQUEST, ()) if signable(plan).get(table) in _SALES else (CREDIT, NOT_SUMMED)
+
+
 def sign_of(plan, table: str) -> tuple[str, str] | None:
-    """(table, column) of the document category that signs a billing table's amounts: its own, or its header's."""
-    kinds = billing(plan)
+    """(table, column) of the document category that signs a billing or sales table's amounts: its own, or its header's."""
+    kinds = signable(plan)
     if table not in kinds:
         return None
-    for t in [table] if kinds[table] == "VBRK" else [table, *[h for h in documents(plan, table) if kinds.get(h) == "VBRK"]]:
+    head = "VBAK" if kinds[table] in _SALES else "VBRK"
+    for t in [table] if kinds[table] == head else [table, *[h for h in documents(plan, table) if kinds.get(h) == head]]:
         c = _col(plan.schema[t], SIGN)
         if c:
             return t, c
@@ -105,10 +121,10 @@ def sign_of(plan, table: str) -> tuple[str, str] | None:
 
 
 def signed_amounts(plan, table: str) -> list[str]:
-    """The amount columns of a billing table: what the SAP pack names, and what reads as an amount."""
+    """The amount columns of a billing or sales table: what the SAP pack names, and what reads as an amount."""
     from .amounts import is_unit_price, looks_like_amount
     from .report_amounts import _SAP_AMOUNTS
-    if table not in billing(plan):
+    if table not in signable(plan):
         return []
     named = {a["column"].lower() for a in (plan.pack or {}).get("amounts") or [] if a.get("table") == table}
     return [c.name for c in plan.schema[table].columns if not is_unit_price(c.name, c.data_type)
@@ -213,9 +229,9 @@ def placed(sql: str, at: str) -> str:
     return sql.replace("{SILVER}", at + "." if at else "")
 
 
-def sign_sql(x: str) -> str:
+def sign_sql(x: str, minus=CREDIT, zero=NOT_SUMMED) -> str:
     q = lambda vs: ", ".join(repr(v) for v in vs)
-    return f"CASE WHEN {x} IN ({q(CREDIT)}) THEN -1 WHEN {x} IN ({q(NOT_SUMMED)}) THEN 0 ELSE 1 END"
+    return f"CASE WHEN {x} IN ({q(minus)}) THEN -1" + (f" WHEN {x} IN ({q(zero)}) THEN 0" if zero else "") + " ELSE 1 END"
 
 
 def computed_sql(view: dict, quote) -> list[tuple[str, str]]:
@@ -223,7 +239,7 @@ def computed_sql(view: dict, quote) -> list[tuple[str, str]]:
     from .gold import filter_sql as rule
     out = []
     for s in view.get("signed") or []:
-        out.append((f"{s['alias']}.{quote(s['column'])} * {sign_sql(s['sign'][0] + '.' + quote(s['sign'][1]))}", s["as"]))
+        out.append((f"{s['alias']}.{quote(s['column'])} * {sign_sql(s['sign'][0] + '.' + quote(s['sign'][1]), *s.get('codes', ()))}", s["as"]))
     if view.get("kept_links"):
         parts = [f"CASE WHEN {rule(k, quote)} THEN '' ELSE '{k['said'].replace(chr(39), chr(39) * 2)}; ' END" for k in view["kept_links"]]
         out.append(("NULLIF(" + " || ".join(parts) + ", '')", view["missing_links"]))
@@ -276,7 +292,8 @@ def apply_to_gold(s: dict, plan) -> dict:
         v["filters"] = stay + gone
         sign = sign_of(plan, fact)
         if sign and sign[0] in alias:
-            v["signed"] = [{"alias": "f", "column": c, "sign": [alias[sign[0]], sign[1]], "from": f"{fact}.{c}", "as": _free(f"{c}{SIGNED}", taken)}
+            v["signed"] = [{"alias": "f", "column": c, "sign": [alias[sign[0]], sign[1]], "from": f"{fact}.{c}", "as": _free(f"{c}{SIGNED}", taken),
+                            **({"codes": [list(x) for x in codes(plan, fact)]} if signable(plan)[fact] in _SALES else {})}
                            for c in signed_amounts(plan, fact) if any(x["table"] == fact and x["column"] == c for x in v["columns"])]
         if kept:
             v["kept_links"], v["missing_links"] = kept, _free(MISSING, taken)
@@ -285,8 +302,7 @@ def apply_to_gold(s: dict, plan) -> dict:
         entry.update(count_sql(v, s, plan))
         views.append(entry)
         amounts = [c["column"] for c in v["columns"] if c["table"] == fact and _is_amount(plan, fact, c["column"])]
-        if fact in billing(plan) and not sign:
-            notes.append(f"{v['name']}: {fact} has no {SIGN} here, so a credit memo cannot be told from an invoice and its amount is added")
+        notes += [f"{v['name']}: {x}" for x in no_sign(plan, fact)]
         if amounts and not _has_currency(plan, v):
             notes.append(f"{v['name']}: no currency was found for {', '.join(amounts[:3])}; a sum adds the amounts as stored")
     notes += cds_notes(plan)
@@ -301,8 +317,23 @@ def said(views: list[dict]) -> str:
              if kept else "")
             + "Left out: a line whose document is missing, a row the source marks as deleted, and a SAP client with no company code. "
               "`counts` has the SQL that counts the rows and amounts of both; nothing was counted here."
-            + (f" An amount of SAP billing has a column ending in {SIGNED}: credit memos and cancellations minus, pro forma and invoice lists 0. "
+            + (f" An amount of a SAP document has a column ending in {SIGNED}: credit memos and cancellations minus, pro forma and invoice lists 0. "
                "Sum that one." if any(v.get("signed") for v in views) else ""))
+
+
+def no_sign(plan, table: str) -> list[str]:
+    """What a table's category column cannot tell: it is not there, or (a sales document) it says more than the sign."""
+    kind = signable(plan).get(table)
+    if kind is None:
+        return []
+    if not sign_of(plan, table):
+        what = "a credit memo request or a return cannot be told from an order" if kind in _SALES else "a credit memo cannot be told from an invoice"
+        return [f"{table} has no {SIGN} here, so {what} and its amount is added"]
+    return ([f"{table} also holds inquiries, quotations and contracts; they are counted, so filter {SIGN} for orders alone"] if kind in _SALES else [])
+
+
+def sign_notes(plan, tables) -> list[str]:
+    return [x for t in tables if t in plan.schema for x in no_sign(plan, t)] + [x for x in cds_notes(plan) if x.split(":")[0] in tables]
 
 
 def cds_notes(plan) -> list[str]:
@@ -442,9 +473,9 @@ def _reach(table: str, t: str, c: str, active) -> str | None:
 def _carried_sign(plan, table: str) -> tuple[str, str] | None:
     """On gold: VBRP's view carries its header's category as VBRK_VBTYP."""
     got = sign_of(plan, table)
-    if got or table not in billing(plan):
+    if got or table not in signable(plan):
         return got
-    c = next((c.name for c in plan.schema[table].columns if c.name.upper().endswith("VBRK_" + SIGN)), None)
+    c = next((c.name for c in plan.schema[table].columns if c.name.upper().endswith((("VBAK_" if signable(plan)[table] in _SALES else "VBRK_") + SIGN))), None)
     return (table, c) if c else None
 
 
@@ -455,7 +486,7 @@ def measures(plan, ms: list[dict], active, kinds: dict | None = None) -> tuple[l
     if not on():
         return ms, {}
     out, done, notes = [], {"without_deleted": [], "signed": []}, []
-    amounts = {t: {c.lower() for c in signed_amounts(plan, t)} for t in billing(plan)}
+    amounts = {t: {c.lower() for c in signed_amounts(plan, t)} for t in signable(plan)}
     for m in ms:
         t, c = m["table"], m.get("column")
         if t not in plan.schema:
@@ -476,11 +507,11 @@ def measures(plan, ms: list[dict], active, kinds: dict | None = None) -> tuple[l
         deleted = bool(weights)
         sign = _carried_sign(plan, t) if c and c.lower() in amounts.get(t, ()) else None
         if sign:
-            ref = _reach(t, *sign, active)
+            ref, (minus, zero) = _reach(t, *sign, active), codes(plan, t)
             if ref:
-                weights.append(f"SWITCH({ref}, " + ", ".join(f'"{v}", -1' for v in CREDIT) + ", " + ", ".join(f'"{v}", 0' for v in NOT_SUMMED) + ", 1)")
-                why.append(f"SAP stores a credit memo without a sign, so {sign[0]}.{sign[1]} gives it one: {', '.join(CREDIT)} minus, {', '.join(NOT_SUMMED)} "
-                           "(pro forma, invoice lists) 0")
+                weights.append(f"SWITCH({ref}, " + ", ".join([f'"{v}", -1' for v in minus] + [f'"{v}", 0' for v in zero]) + ", 1)")
+                why.append(f"SAP stores a credit memo without a sign, so {sign[0]}.{sign[1]} gives it one: {', '.join(minus)} minus"
+                           + (f", {', '.join(zero)} (pro forma, invoice lists) 0" if zero else ""))
             else:
                 notes.append(f"{t}[{m['name']}]: adds credit memos, because {sign[0]}.{sign[1]} has no active relationship to {t}")
         elif c and c.lower() in amounts.get(t, ()):
@@ -574,8 +605,10 @@ def assumptions(plan, root: str, measure, aggregate: str | None) -> list[str]:
         return []
     t = measure[0] if measure else root
     out = [f"rows marked deleted ({a}.{b}) are included; leave them out in the WHERE" for a, b in marks(plan, t if t in plan.schema else root)]
+    if (cl := client(plan, t)):
+        out.append(f"the rows of every SAP client in {t} are included; keep those whose {cl['column']} is in {cl['organisation']}.{cl['organisation_column']}")
     if measure and measure[1].lower() in {c.lower() for c in signed_amounts(plan, t)} and aggregate == "sum":
-        s = sign_of(plan, t)
+        s, (minus, zero) = sign_of(plan, t), codes(plan, t)
         out.append(f"{t}.{measure[1]} has no sign: credit memos and cancellations are added"
-                   + (f"; subtract the rows where {s[0]}.{s[1]} is {', '.join(CREDIT)}, and leave out {', '.join(NOT_SUMMED)}" if s else ""))
+                   + (f"; subtract the rows where {s[0]}.{s[1]} is {', '.join(minus)}" + (f", and leave out {', '.join(zero)}" if zero else "") if s else ""))
     return out

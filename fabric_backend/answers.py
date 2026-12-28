@@ -526,7 +526,10 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         r = s["rel"]
         left, right = (r.source_cols, r.target_cols) if s["forward"] else (r.target_cols, r.source_cols)
         return " AND ".join(f"{a}.{qi(x)} = {b}.{qi(y)}" for x, y in zip(left, right))
-    joins = [f"JOIN {_qt(schema, s['to'], qi)} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}" for s in steps]
+    from . import draft_totals as _draft                      # DRAFTSUM1: a total keeps a row whose link finds nothing
+    kept = _draft.kept_joins(plan, root, steps, u["aggregate"]) if not (negation or u["with"]) else set()
+    joins = [f"{'LEFT ' if i in kept else ''}JOIN {_qt(schema, s['to'], qi)} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}"
+             for i, s in enumerate(steps)]
     if negation or u["with"]:
         from .graphs import safest_path
         for k, (t, exists) in enumerate([(t, True) for t in u["with"]] + [(t, False) for t in u["without"]], start=1):
@@ -678,6 +681,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         assumptions += row_checks.currencies(plan, measure, group, alias)
     from . import gold_totals                                  # GOLDSUM1: only with KRUSGRAPH_TRUE_TOTALS on
     assumptions += gold_totals.assumptions(plan, root, measure, u["aggregate"])
+    if not (negation or u["with"]):
+        assumptions += _draft.join_note(plan, root, steps, u["aggregate"])
     if u["not_used"]:
         assumptions.append(f"not applied: {', '.join(u['not_used'])} — conditions (dates, amounts, filters) are not read from the "
                            "question; add a WHERE to the query")

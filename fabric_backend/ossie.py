@@ -223,6 +223,38 @@ def row_count_metrics(plan, chosen, role_of: dict, single_rels) -> list[dict]:
     return [m for m in _sm.suggested_measures(plan, chosen, role_of, ref_cols) if m["column"] is None]
 
 
+def _live_counts(plan, measures: list[dict], active) -> dict[str, dict]:
+    """DRAFTSUM1, with KRUSGRAPH_TRUE_TOTALS: {table: {dax, sql, said}} of a row count that leaves deleted rows out. DAX is
+    gold_totals.measures' (a deleted document over an active relationship too); SQL reads the table's own mark only, and
+    `said` names what the metric still counts."""
+    from . import draft_totals as _draft, gold_totals as _totals
+    if not _draft.on():
+        return {}
+    out = {}
+    for m in _totals.measures(plan, measures, active)[0]:
+        rs = _draft.rules(plan, m["table"])
+        own = [r for r in rs if r["kind"] == "deleted"]
+        sql = None
+        if own:
+            x = sql_identifier(own[0]["column"])
+            sql = f"SUM(CASE WHEN {_totals._set_sql(x, own[0]['type'])} THEN 0 ELSE 1 END)"
+        dax = m["expression"] if "FILTER(" in m["expression"] else None
+        read = {r["table"] for r in rs if r["kind"] == "document" and dax and "RELATED(" in dax and r["column"]}
+        still = [f"a row whose {r['table']} is missing" + (" or deleted" if r["column"] and r["table"] not in read else "")
+                 for r in rs if r["kind"] == "document"] + ["the rows of every SAP client in the table" for r in rs if r["kind"] == "client"]
+        said = (", without the rows marked deleted in the source" if dax or sql else "") + (f"; it counts {' and '.join(still)}" if still else "")
+        if said:
+            out[m["table"]] = {"dax": dax, "sql": sql, "said": said}
+    return out
+
+
+def live_dax(live: dict, table: str, dataset: str) -> str:
+    """COUNTROWS of the dataset, or the live count with the table's name as the dataset writes it."""
+    from . import semantic_model as _sm
+    got = (live.get(table) or {}).get("dax")
+    return got.replace(_sm._dax_table(table), _sm._dax_table(dataset)) if got else f"COUNTROWS({_sm._dax_table(dataset)})"
+
+
 METRICS_NOTE = ("Only the row count of each fact table, as the semantic model draft suggests it. Sums are left out: an amount at "
                 "the level of a header repeats on its lines, and the semantic model draft decides those level by level.")
 
@@ -392,16 +424,17 @@ def export(plan, validation: dict | None = None, name: str = "semantic_model", t
     measures = row_count_metrics(plan, chosen, role_of, single)
     by_table: dict[str, list[dict]] = {}
     metric_list = []
+    live = _live_counts(plan, measures, single)                        # DRAFTSUM1: {} with KRUSGRAPH_TRUE_TOTALS off
     for m in measures:
         if m["name"].lower() in fields_of.get(m["table"], set()):
             not_exported.append({"metric": m["name"], "why": f"{m['table']} has a column of that name; fields and metrics share one namespace"})
             continue
         ds = dataset[m["table"]]
         by_table.setdefault(m["table"], []).append({
-            "name": m["name"], "expression": {"sql": "COUNT(*)",
-                                              "nonportable_dialects": [{"dialect": "DAX", "expression": f"COUNTROWS({_sm._dax_table(ds)})"}]},
-            "description": f"The number of rows in {ds}.", "datatype": "Integer"})
-        metric_list.append({"dataset": ds, "name": m["name"], "sql": "COUNT(*)", "why": m["why"]})
+            "name": m["name"], "expression": {"sql": live.get(m["table"], {}).get("sql") or "COUNT(*)",
+                                              "nonportable_dialects": [{"dialect": "DAX", "expression": live_dax(live, m["table"], ds)}]},
+            "description": f"The number of rows in {ds}{live.get(m['table'], {}).get('said', '')}.", "datatype": "Integer"})
+        metric_list.append({"dataset": ds, "name": m["name"], "sql": live.get(m["table"], {}).get("sql") or "COUNT(*)", "why": m["why"]})
 
     out_datasets = []
     for t, d in zip(chosen, datasets):
