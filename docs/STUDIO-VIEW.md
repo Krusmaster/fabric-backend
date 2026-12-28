@@ -361,3 +361,47 @@ synthetic SAP demo, an in-memory Fabric and a stand-in for claude.ai.
 With `KRUSGRAPH_APP_HANDOFF` off, `/app/api/handoff` is the site's 404 for every method, the card's files under
 `/static/handoff/` are the site's 404, a step keeps nothing for the card, and the `/app` page is byte for byte as
 without the round. `deploy/azure_containerapp.py` does not carry the switch.
+
+## Download the drafts (built, experimental, off by default)
+
+Round APPDL1, 28 December 2026. While `KRUSGRAPH_APP_DOWNLOADS` is on, the dry run's answer in `/app` ends with a card,
+**Download the drafts**, with three files:
+
+| Button | File | The MCP tool whose text it is |
+| --- | --- | --- |
+| Data dictionary (.md) | `krusgraph-data-dictionary.<source>.<schema>.md` | `data_dictionary` |
+| Gold views (.sql) | `krusgraph-gold-views.<source>.<schema>.sql` | `gold_views_draft` |
+| dbt sources (.yml) | `krusgraph-dbt-sources.<source>.<schema>.yml` | `dbt_schema` |
+
+- **No second generator.** `fabric_backend/guided_drafts.py` calls the MCP tool with the person's own sign-in and sends
+  its text as a file. The gold views' file adds a head of SQL comments: what the statements are, the columns left out,
+  and that the notebook `create_gold_views` makes refuses to replace a view it did not make, which the statements alone
+  do not.
+- **The session's plan.** The files follow the last dry run this session made: its workspace, source and schema, the
+  keys and links the person corrected or confirmed, and without the links they rejected or left open. The page sends
+  which draft it wants and the digest of the plan its card was drawn for. It sends no name, so it cannot ask for
+  another place, and an earlier card says that it is from an earlier dry run. Another person's session has its own plan
+  or none.
+- **Read again.** The tables are read and counted when a file is made. A table that changed after the dry run is in the
+  file as it is now.
+- **Columns whose names look personal** are handled as each tool handles them. The gold views leave them out, except
+  where a view joins on one, and the file says which. The data dictionary and dbt's sources name every column. No file
+  holds a row value.
+- **Limits.** One file holds at most 2,000,000 characters; a longer draft is not sent in part, and the card says so.
+  A person may make 12 files a minute and 120 an hour. A chat answer of the same tool still stops at 60,000 characters.
+- **Before a dry run** there is no card, and the address answers "There is no plan to draft from yet." with the steps
+  that come first. The sample shop has no card: its dry run is not kept as the session's plan. The map, the audit and
+  the build screen have none either.
+- **The address.** `POST /app/api/drafts`, behind the locks of the other `/app` addresses: this site's Origin and JSON
+  only, a session of an admitted tenant, rate limits per person and per organisation, `no-store`. A file is sent as an
+  attachment with its own media type and `nosniff`; its name is ASCII letters, digits, dots and hyphens. Nothing is
+  written to Fabric, and the file is not kept on the server. The log line holds which draft and its length, no name.
+- **Accessible.** Buttons at least 44 px high, used with Tab and Enter; the result is said in a status line and the
+  focus stays on the button. Checked with axe-core in Chromium at 375 and 1280 px, light and dark, with no sideways
+  scroll. A pass with a screen reader by a person has not been done.
+
+Not tried live: no file has been made from tables in Fabric through `/app`. The tests use the synthetic SAP demo and an
+in-memory Fabric.
+
+With `KRUSGRAPH_APP_DOWNLOADS` off, `/app/api/drafts` is the site's 404 for every method, the card's files under
+`/static/drafts/` are the site's 404, and the `/app` page is byte for byte as without the round.

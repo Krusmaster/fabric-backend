@@ -6298,7 +6298,9 @@ changes anything.
 #### Build, check, remove
 
 - **Build:** `review_plan` (with `validate=true` for counts) and `data_dictionary`; save the files where the team
-  keeps its documents.
+  keeps its documents. In the {{PRODUCT}} app, an operator can turn on `KRUSGRAPH_APP_DOWNLOADS` (off by default): the dry
+  run's answer then ends with **Download the drafts**, which gives the data dictionary, the gold views' SQL and dbt's
+  sources file of the plan you decided on. It is not yet tried live.
 - **Check:** read them. The review report lists what needs attention first.
 - **Remove:** delete the files. Nothing was built in Fabric.
 
@@ -7081,6 +7083,7 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
 | `KRUSGRAPH_MATCH_RECORDS` | registers the tool `match_records`, which reads and counts only | [Match records across systems](/docs/explore-and-check/match-records-across-systems) |
 | `KRUSGRAPH_JOIN_TREE` | `join_path` over three or more tables gives the smallest join tree | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_AUDIT` | turns on the data audit in the app | [What's new, week by week](/docs/whats-new) |
+| `KRUSGRAPH_APP_DOWNLOADS` | after a dry run in the app, the data dictionary, the gold views' SQL and dbt's sources file can be downloaded | [Review file and data dictionary](/docs/items/review-file-and-data-dictionary-draft) |
 | `KRUSGRAPH_CONFIRM_WRITES` | `dry_run=false` on a creating tool needs a yes tied to a dry run: a form, or the dry run's `confirm_token` | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | lists the workspaces where `publish_catalog` may write; empty means none | [Published catalog entry](/docs/items/published-catalog-entry) |
 
