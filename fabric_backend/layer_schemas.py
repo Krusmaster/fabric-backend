@@ -27,7 +27,7 @@ import re
 from .infer import PlanInputError
 
 DEFAULT_SILVER, DEFAULT_GOLD = "silver", "gold"
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}\Z")
 # the parameter cell the silver, gold and check notebooks write (silver.py, gold.py, pipeline.py): NAME = "value"  # ...
 _CONST = re.compile(r"^[ \t]*(SILVER_SCHEMA|GOLD_SCHEMA)[ \t]*=[ \t]*(\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*')", re.M)
 PIPELINE_MARK = re.compile(r"krusgraph pipeline for (.+?)\s*$", re.I)

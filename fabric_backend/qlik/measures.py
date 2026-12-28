@@ -38,6 +38,7 @@ import re
 
 from . import expr as _expr
 from .expr import Unsupported
+from ..refused_names import one_line
 
 TRANSLATED, SUGGESTED, NOT_TRANSLATED = "translated", "suggested", "not_translated"
 MAX_MEASURES = 500
@@ -359,9 +360,9 @@ def tmdl(result: dict) -> str:
     for t, ms in by_table.items():
         lines.append(f"/// measures for table {dax_table(t)}, drafted from Qlik expressions; not run")
         for m in ms:
-            name = "'" + m["name"].replace("'", "''") + "'"
+            name = "'" + one_line(m["name"]).replace("'", "''") + "'"
             if m["label"] == SUGGESTED:
-                lines.append("/// suggested, may differ from Qlik: " + m["may_differ"][0])
-            lines.append(f"measure {name} = {m['dax']}")
+                lines.append("/// suggested, may differ from Qlik: " + one_line(m["may_differ"][0]))
+            lines.append(f"measure {name} = {one_line(m['dax'])}")
         lines.append("")
     return "\n".join(lines).rstrip() + ("\n" if lines else "")

@@ -1,10 +1,11 @@
 # Operations: limits, Key Vault, usage statistics, health, alerts, client sign-in, version tags, doctor, budget, backup and continuity
 
 Everything here is run by the maintainer in Azure Cloud Shell (Bash), from a checkout of this repository with
-`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). Nothing in this file has been run against Azure yet: the server code is
-unit-tested, and the `az` parameters below were checked against the source of azure-cli (commit 003e032) and the
-application-insights extension (commit 40c323a) on 26 October 2026, not against a live subscription. Run the steps
-in order; each one can be run again.
+`deploy/krusgraph.json` in place (or built from the running app with `--from-azure`, section 0). The hosted service
+itself deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). The steps you run by hand here were written on 26 October
+2026 from the source of azure-cli (commit 003e032) and the application-insights extension (commit 40c323a), not against
+a live subscription; the server code is unit-tested, and a section says so where a step has still not been run. Run the
+steps in order; each one can be run again.
 
 The variables used below (adjust to `deploy/krusgraph.json`):
 
@@ -711,14 +712,16 @@ A version tag `vX.Y.Z` marks a commit on `main` whose `pyproject.toml` version i
 `## X.Y.Z — <date>` section. Pushing the tag runs `.github/workflows/sbom.yml`: it fails if the tag and
 `pyproject.toml` disagree or the section is missing, writes the section to the run's summary, and keeps the CycloneDX
 SBOM (`sbom.cdx.json`) and the notes (`release-notes.md`) as an artifact for 90 days. It creates no GitHub release and
-deploys nothing; deployment stays `bash deploy/krusgraph.sh --update` (section 0). Tags are pushed by the maintainer,
-or by a round he asks to do it. Nothing has been tagged yet (30 October 2026).
+deploys nothing: the hosted service deploys from `main` ([AUTO-DEPLOY.md](AUTO-DEPLOY.md)). Tags are pushed by the
+maintainer, or by a round the maintainer asks to do it. On 27 December 2026 the tags are `v0.7.0` and `v0.8.0`; `main`
+says 0.8.1 and has no tag yet, and a drift monitor notebook installs that tag by default ([NOTEBOOKS.md](NOTEBOOKS.md)).
+`CHANGELOG.md` has no `## 0.8.1` section either, so the workflow would fail on the tag until one is written.
 
-The first tag, for the version on `main` now (0.8.0):
+To tag the version on `main` (0.8.0 is the example):
 
 ```bash
 git checkout main && git pull --rebase
-grep '^version' pyproject.toml          # version = "0.8.0"
+grep '^version' pyproject.toml          # the version you tag, here version = "0.8.0"
 grep '^## 0.8.0' CHANGELOG.md           # ## 0.8.0 — 2026-10-28
 git tag -a v0.8.0 -m "Krusgraph 0.8.0"
 git push origin v0.8.0
@@ -1110,6 +1113,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_ID_CHECKS` | `0` | IDCHK1: rule M1 checks the check digit of Swedish and Norwegian organisation numbers and VAT ids, LEI, IBAN and GLN; a value whose check fails never matches and is a finding; LEI and IBAN become identifiers, and an IBAN is only "same bank account" for review ([ID-CHECKS.md](ID-CHECKS.md)) |
 | `KRUSGRAPH_FORTNOX_PAYMENTS` | `0` | FNX2: the Fortnox source card also lists suppliers, supplier invoices, invoice payments and supplier invoice payments with their keys, three links and the invoices' OCR as a payment reference; with `KRUSGRAPH_CONCEPT_MASTERS` on, Fortnox `suppliers` is a supplier master; nothing calls Fortnox's API ([NORDIC-PACK.md](NORDIC-PACK.md), "Fortnox") |
 | `KRUSGRAPH_CAS_GENESISWORLD` | `0` | SYSDOC1: the CAS genesisWorld source card is read by `ingest_plan_draft` (no fixed object list, no customer master; mirroring or Copy job only when the customer says the database is SQL Server) ([systems/CAS-GENESISWORLD.md](systems/CAS-GENESISWORLD.md)) |
+| `KRUSGRAPH_REPORT_AMOUNTS` | `0` | REPAMT1: the report draft gets a page "Amounts" with the model's sums: per currency, credit notes taken away, one amount where a header and its lines hold the same money, a table per account for a ledger, and a note where the choice is yours; the first page is unchanged ([CURRENCY-AND-UNITS.md](CURRENCY-AND-UNITS.md)) |
 | `KRUSGRAPH_REGISTERS` | `0` | REG1: a register file the customer loads (GLEIF LEI records and relationship records, Enhetsregisteret) is a reference for the match across systems: it confirms an LEI or organisation number on an existing M1 candidate with its status, shows a number it does not have (or a retired or annulled LEI) as a finding, and gives the group tree by LEI parent; it never links two systems, and Krusgraph calls no register ([REGISTERS.md](REGISTERS.md)) |
 | `KRUSGRAPH_REPO_HINTS` | `0` | SCAN2: keys and links a team's dbt or TMDL files declare, as candidates: `repo_hints` on `plan_backend` and `validate_plan`, and `analyze_repo` on the local server ([REPO-HINTS.md](REPO-HINTS.md)) |
 | `KRUSGRAPH_SWEEP` | `0` | SW4, SWV1: registers `cost_sweep` (read-only) and shows the Clean up view in `/app` ([COST-SWEEP.md](COST-SWEEP.md)) |
@@ -1125,10 +1129,14 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_PEPPOL` | `0` | PEPPOL1: the source card `peppol_bis3` (Peppol BIS Billing 3.0 invoices and credit notes as UBL XML files in OneLake, or Dataflow Gen2's XML connector) in the ingest plan with a notebook draft that flattens them, the pack `peppol_bis3` over six tables, the buyers as a customer master and, with `KRUSGRAPH_CONCEPT_MASTERS`, the sellers as a supplier master and the items as a product master; an EndpointID is an M1 identifier only under schemeID 0007, 0192 or 0088 with its check digit holding. Nothing is sent or received ([PEPPOL.md](PEPPOL.md)) |
 | `KRUSGRAPH_PAYMENT_REFS` | `0` | PAYREF1: bank payments matched to invoices by their references: D3 (an OCR or RF reference whose check digit holds equals the invoice's payment reference; a candidate counted on the rows) and D4 (the invoice number in the free text with the same amount and currency; review only), findings PR1-PR8, and in an ingest plan with a bank card a draft of the gold views `gold.payment_invoice` and `gold.payment_invoice_match` (T-SQL and Spark SQL); nothing is created ([PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md)) |
 | `KRUSGRAPH_PLAN_MATCHES` | `0` | E2E1: over several schemas, `plan_backend` and `validate_plan` answer with `same_across_systems`: the same customer, product and supplier across the systems, named by the plan and counted in a sentence by the check, the counts the Krusgraph item's Check step gives; nothing is accepted here ([INGEST-PLAN.md](INGEST-PLAN.md)) |
+| `KRUSGRAPH_LINK_CHECK` | `0` | E2E2: a link read from names alone (R1, R2, R4) is counted before it is used, with at most 40 statements more per plan: when none of its values is in the target, it is listed under `proposed` with its count and not applied. Two more names are read: a role before a key's name (`OrderDateKey` to `DateKey`) and another row of the same table (`ParentCategoryId`) ([INFERENCE.md](INFERENCE.md)) |
+| `KRUSGRAPH_OWN_MASTERS` | `0` | E2E2: the match across systems also takes in a database Krusgraph has no pack or card for, when it has exactly one customer (product, supplier) table by name with a key of its own; its orders carry the shared key ([EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md)) |
+| `KRUSGRAPH_ROW_CHECKS` | `0` | E2E2: `validate_plan` adds `row_checks`: rows marked deleted in the source (RC1) and records with more than one current row in a history (RC2), one statement per table that has such a column; a drafted sum says when it may add several currencies. Counts only, no values ([EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md)) |
 | `KRUSGRAPH_MIGRATION_TOOLS` | `0` | MIGHOST1: registers `migration_plan` and `migration_compare` on the hosted server: a Snowflake or Databricks metadata export planned for Fabric (dry run) and its before-counts compared with the landed tables ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4a) |
 | `KRUSGRAPH_MIGRATION_KEYS` | `0` | MIGKEYS1: `plan_migration`, `migration_plan` and `migration_compare` add `declared_status` per declared key and link (holds, duplicates, nulls, orphans or not counted), from validate_plan's count; only what holds is offered ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4b) |
 | `KRUSGRAPH_MIGRATION_SEMANTIC` | `0` | MIGSEM1: a semantic-layer file in the migration export (an Ossie document, a Snowflake semantic view or a Databricks metric view, `.yaml` or `.yml`) is read: its keys and relationships become candidates with their own rule, counted by the same validate_plan call (holds, duplicates, nulls, orphans or not counted), and its measures and dimensions are listed as text under `semantic_layer` ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md) section 4d) |
 | `KRUSGRAPH_DB_EXPORT` | `0` | DBEXP1: `plan_migration`, `fabric-backend migrate` (and, with `KRUSGRAPH_MIGRATION_TOOLS`, `migration_plan` and `migration_compare`) take `sqlserver` or `postgres`: the one JSON file a read-only export script prints (catalog views and the engine's row estimates; `fabric-backend db-export-sql`), planned for Fabric with each constraint's state (enforced, disabled, not trusted, NOT VALID, filtered) and I4 mirroring or I5 Copy job per table; nothing connects to the database ([DB-EXPORT.md](DB-EXPORT.md)). DBPATH1: also a counting script the customer runs before the move (each key and link holds, is broken or is not counted; whole numbers only), landing rules for Azure SQL Database, Managed Instance and PostgreSQL's keys, and source cards for PostgreSQL, Oracle, MySQL and Db2 ([NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md)) |
+| `KRUSGRAPH_OUTSIDE_FABRIC` | `0` | DBSTART1: "My data is not in Fabric yet" in the start tool (`step` `outside`) and in `/app`: which database, then the export, the same on one's own computer, or landing first ([NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md)). The export way also needs `KRUSGRAPH_DB_EXPORT` and `KRUSGRAPH_MIGRATION_TOOLS`; without both, only the other ways are shown |
 | `KRUSGRAPH_CRITICAL_TABLES` | `0` | GRAPH2d: `analyze_schema` and `lineage` add the bearing tables and links of the plan ([INFERENCE.md](INFERENCE.md)) |
 | `KRUSGRAPH_GUID1` | `0` | GUID1: the silver notebook and `create_views` keep a uniqueidentifier column as its 36-character text, so a model on silver or the views keeps it with its keys and links (`fabric_backend/guid_columns.py`) |
 | `KRUSGRAPH_BIN2` | `0` | BIN2: the gold notebook adds a `<column>_image` text column for a picture in a binary column, and the model marks it as an image URL ([DIRECT-LAKE.md](DIRECT-LAKE.md)) |

@@ -222,7 +222,7 @@ class Workspace:
             return Schema(schema=schema)
         cols = []
         for name_, (columns, kinds, _) in self.data[exact].items():
-            cols += [(exact, name_, c, {"string": "nvarchar", "bigint": "bigint"}.get(k, "decimal"), i)
+            cols += [(exact, name_, c, {"string": "nvarchar", "bigint": "bigint", "date": "date", "bit": "bit"}.get(k, "decimal"), i)
                      for i, (c, k) in enumerate(zip(columns, kinds), 1)]
         return Schema.from_information_schema(cols, [], schema=exact)
 

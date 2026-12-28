@@ -8,13 +8,13 @@ On, the switch adds:
   with the routes file to OneLake (I2 shortcut, I8 upload) and, for XML, Dataflow Gen2 (I6);
 - the pack `bank_files` (bank_data/packs/bank_files) over the six flattened tables, read by sap_pack like any pack: keys,
   relationships, amounts and the personal columns (the counterparty's NAME under P1, its IBAN and other account id
-  under P7, a bank account number);
+  under P7, a bank account number, its ORG_NUMBER under P4, and the free texts under P1);
 - notebook_draft(): a PySpark notebook draft that flattens the files into the six tables in the customer's Fabric. It
   is a draft: nothing is created and nothing runs here.
 
     flatten(files)                       -> the six tables of {file name: bytes}, with what was refused or ignored
     findings(tables)                     -> the traps the rows show (B1-B4, and C1 for currencies)
-    masked(tables, show_personal_data)   -> the tables with the counterparty's NAME, IBAN and OTHER_ID masked
+    masked(tables, show_personal_data)   -> the tables with the columns in PERSONAL masked
     queries(show_personal_data)          -> drafted SQL over the tables; personal columns only with show_personal_data
     notebook_draft(...)                  -> the notebook source (Fabric's notebook-content.py form)
     demo()                               -> synthetic files with planted traps, flattened and checked
@@ -38,7 +38,8 @@ VERSION = bank_parse.VERSION
 DATA = Path(__file__).with_name("bank_data")
 PACK = "bank_files"
 PERSONAL_RULES = {"P7": "a bank account number"}
-PERSONAL = {"BANK_COUNTERPARTY": {"NAME": "P1", "IBAN": "P7", "OTHER_ID": "P7"}}
+PERSONAL = {"BANK_ENTRY": {"ADDITIONAL_INFO": "P1"}, "BANK_TRANSACTION": {"REMITTANCE_TEXT": "P1"},
+            "BANK_COUNTERPARTY": {"NAME": "P1", "IBAN": "P7", "OTHER_ID": "P7", "ORG_NUMBER": "P4"}}
 MASK = "***"
 PARAMETER = "show_personal_data"
 
@@ -183,8 +184,8 @@ def masked(tables: dict[str, list[dict]], show_personal_data: bool = False) -> t
 
 def queries(show_personal_data: bool = False, schema: str = "silver") -> list[dict]:
     """Drafted SQL over the flattened tables (T-SQL for the lakehouse's SQL analytics endpoint). The counterparty's
-    NAME, IBAN and OTHER_ID are left out unless show_personal_data=true."""
-    cp = ["c.ROLE", "c.BANKGIRO", "c.ORG_NUMBER"] + (["c.NAME", "c.IBAN", "c.OTHER_ID"] if show_personal_data else [])
+    NAME, IBAN, OTHER_ID and ORG_NUMBER are left out unless show_personal_data=true."""
+    cp = ["c.ROLE", "c.BANKGIRO"] + (["c.ORG_NUMBER", "c.NAME", "c.IBAN", "c.OTHER_ID"] if show_personal_data else [])
     q1 = (f"SELECT e.ACCOUNT_ID, e.CURRENCY, SUM(e.SIGNED_AMOUNT) AS NET_AMOUNT, COUNT(*) AS ENTRIES\n"
           f"FROM {schema}.bank_entry AS e\nGROUP BY e.ACCOUNT_ID, e.CURRENCY;")
     q2 = (f"SELECT e.STATEMENT_ID, e.ENTRY_NO, e.BOOKING_DATE, e.AMOUNT, e.CURRENCY, e.CDT_DBT_IND,\n"
@@ -193,9 +194,9 @@ def queries(show_personal_data: bool = False, schema: str = "silver") -> list[di
           f"JOIN {schema}.bank_transaction AS t ON t.STATEMENT_ID = e.STATEMENT_ID AND t.ENTRY_NO = e.ENTRY_NO\n"
           f"LEFT JOIN {schema}.bank_reference AS r ON r.STATEMENT_ID = t.STATEMENT_ID AND r.ENTRY_NO = t.ENTRY_NO AND r.TX_NO = t.TX_NO\n"
           f"LEFT JOIN {schema}.bank_counterparty AS c ON c.STATEMENT_ID = t.STATEMENT_ID AND c.ENTRY_NO = t.ENTRY_NO AND c.TX_NO = t.TX_NO;")
-    note = ("NAME, IBAN and OTHER_ID are shown (show_personal_data=true): handle the answer as personal data."
+    note = ("NAME, IBAN, OTHER_ID and ORG_NUMBER are shown (show_personal_data=true): handle the answer as personal data."
             if show_personal_data else
-            "The counterparty's NAME, IBAN and OTHER_ID are left out (personal data when a person pays: P1, P7); "
+            "The counterparty's NAME, IBAN, OTHER_ID and ORG_NUMBER are left out (personal data when a person pays: P1, P7, P4); "
             "ask again with show_personal_data=true to draft them in.")
     return [{"what": "net amount per account and currency (never over currencies)", "sql": q1},
             {"what": "entries with their references and counterparty, one row per transaction detail and reference "
@@ -259,8 +260,9 @@ for name, why in refused:
     md = ("Bank files to tables (draft by Krusgraph, round BANK1). Reads camt.053, camt.054, pain.001 and BgMax files in "
           "the default lakehouse's Files and writes six Delta tables. Not run by Krusgraph: read it, change it, run it. "
           "It overwrites the six tables in target_schema on every run. XML with a DOCTYPE or ENTITY declaration is "
-          "refused. BgMax record types the parser does not read are ignored and counted. The counterparty's NAME and "
-          "IBAN are personal data when a person pays: restrict who reads bank_counterparty.")
+          "refused. BgMax record types the parser does not read are ignored and counted. The counterparty's NAME, "
+          "IBAN and ORG_NUMBER are personal data when a person pays, and the free texts can name one: restrict who "
+          "reads bank_counterparty, bank_transaction and bank_entry.")
     from . import id_checks
     import inspect
     luhn = f"DIGITS = {id_checks.DIGITS!r}\n\n\n" + inspect.getsource(id_checks.luhn_valid)

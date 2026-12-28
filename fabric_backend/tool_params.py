@@ -265,6 +265,10 @@ SapExport = Annotated[str, _d('"none" (default), or one export of the plan: "kru
 StartPick = Annotated[str, _d('Chosen so far; "" if not yet.')]
 StartStep = Annotated[str, _d('Step to show: data, check, decide, dry_run, create or done (the answer\'s after names it). '
                               '"latest" is the card\'s own read-only check.')]
+if __import__("os").environ.get("KRUSGRAPH_OUTSIDE_FABRIC", "").strip().lower() in ("1", "true", "yes", "on"):
+    # DBSTART1 (outside_fabric.py): the step's one more value; off, the parameter is as before
+    StartStep = Annotated[str, _d('Step to show: data, check, decide, dry_run, create or done (the answer\'s after names it). '
+                                  '"latest" is the card\'s own read-only check. "outside": data not in Fabric yet.')]
 StartPlan = Annotated[dict | None, _d('{keys, confirmed, decisions} so far, as review_plan takes them.')]
 StartCreate = Annotated[list[str] | None, _d('Step create: dry-run item names the user asked to create.')]
 StartConfirm = Annotated[bool, _d('Step create: true only after the user said yes to exactly those names.')]

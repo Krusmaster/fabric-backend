@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .refused_names import leave_out
+
 # change columns a landing adds: open mirroring's __rowMarker__; a Datasphere replication flow's __operation_type,
 # __sequence_number and __timestamp (docs/SAP-CDS.md; CDS2 added __OPERATION_TYPE)
 TECH_COLS = {"__SEQUENCE_NUMBER", "__TIMESTAMP", "__ROWMARKER__", "__OPERATION_TYPE"}
@@ -112,6 +114,7 @@ class Schema:
     tables: dict[str, Table] = field(default_factory=dict)
     schema: str = "dbo"
     asked: str | None = None           # n175: the name the caller typed, when it differs from the metadata's (schema)
+    left_out: list[dict] | None = None  # HARDEN1: tables and columns whose names hold a control character (refused_names.py)
 
     def __iter__(self):
         return iter(self.tables.values())
@@ -154,7 +157,7 @@ class Schema:
                 fk[2].append(r["ref_column"])
         for (tname, _), fk in fks.items():
             s.tables[tname].foreign_keys.append(fk)
-        return s
+        return leave_out(s)
 
     @classmethod
     def from_sql(cls, execute, schema: str = "dbo", with_keys: bool = True) -> "Schema":
@@ -171,18 +174,25 @@ class Schema:
 
     @classmethod
     def from_spark(cls, spark, lakehouse_schema: str = "dbo", database: str | None = None) -> "Schema":
-        """Lakehouse tables via the Spark catalog. `database` is the lakehouse name (default: current)."""
+        """Lakehouse tables via the Spark catalog. `database` is what Spark lists: a schema of the attached lakehouse, or
+        `lakehouse.schema` for another one. Without it: the schema asked for, or Spark's current one when that is dbo (a
+        lakehouse without schemas has its tables there). NBDOC1: before, a schema given alone was only a label and the
+        current schema was read, so the plan came out empty, or with another schema's tables under this name."""
         s = cls(schema=lakehouse_schema)
-        db = database or spark.catalog.currentDatabase()
+        db = database or (spark.catalog.currentDatabase() if lakehouse_schema.lower() == "dbo" else lakehouse_schema)
         for t in spark.catalog.listTables(db):
             if t.tableType and t.tableType.upper() == "TEMPORARY":
                 continue
+            name = "`" + str(t.name).replace("`", "``") + "`"
             try:                                   # listColumns(name, dbName) is deprecated since Spark 3.4: one quoted name
-                cols = spark.catalog.listColumns(".".join("`" + str(x).replace("`", "``") + "`" for x in (db, t.name)))
-            except Exception:  # noqa: BLE001 — an older Spark or catalog that does not parse the quoted name
-                cols = spark.catalog.listColumns(t.name, db)
+                cols = spark.catalog.listColumns("`" + str(db).replace("`", "``") + "`." + name)
+            except Exception:  # noqa: BLE001 — `db` has several parts, or an older Spark that does not parse the quoted name
+                try:
+                    cols = spark.catalog.listColumns(f"{db}.{name}")
+                except Exception:  # noqa: BLE001
+                    cols = spark.catalog.listColumns(t.name, db)
             s.tables[t.name] = Table(t.name, [Column(c.name, c.dataType) for c in cols], schema=lakehouse_schema)
-        return s
+        return leave_out(s)
 
     @classmethod
     def from_rayfin_metadata(cls, path, schema: str | None = None) -> "Schema":
@@ -198,7 +208,7 @@ class Schema:
         for t in chosen.get("tables", []):
             s.tables[t["tableName"]] = Table(t["tableName"], [Column(c["columnName"], str(c.get("dataType", "string")).lower())
                                                               for c in t.get("columns", [])], schema=s.schema)
-        return s
+        return leave_out(s)
 
     def to_rows(self) -> list[dict]:
         return [{"table_schema": self.schema, "table_name": t.name, "column_name": c.name, "data_type": c.data_type,

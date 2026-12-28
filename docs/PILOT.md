@@ -1,6 +1,6 @@
 # Krusgraph pilot package
 
-A bounded pilot: one customer, one Fabric workspace, one agreed outcome. This document is what a partner or a
+A bounded pilot: one customer, one Fabric workspace, one agreed outcome. This document is what a reseller or a
 customer gets before a pilot starts. It states what is in, what is out, what the customer must have, and what
 they receive. Prices are not in this document; they are agreed per pilot.
 

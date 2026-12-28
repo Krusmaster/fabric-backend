@@ -55,6 +55,7 @@ the dry run on the built tables.
 from __future__ import annotations
 
 from . import id_checks as _id_checks
+from . import own_masters as _own_masters
 from .combine import CODE_WORDS, ID_WORDS, _joined, _rule_words, _system_column, _words
 from .dialects import DATABRICKS, TSQL, Dialect
 from .schema import Schema
@@ -122,7 +123,8 @@ def identifiers() -> dict[str, tuple[str, ...]]:
     KRUSGRAPH_SOURCE_CARDS2 on, Spiris's and Visma.net's names too (source_cards2.EXTRA_IDENTIFIERS); E2E1: with
     KRUSGRAPH_CARD_MASTERS on, Business Central's own VAT column (card_masters.identifiers)."""
     from . import card_masters, id_checks, source_cards2
-    return card_masters.identifiers(source_cards2.identifiers({**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS))
+    return _own_masters.identifiers(card_masters.identifiers(source_cards2.identifiers(
+        {**IDENTIFIERS, **id_checks.EXTRA_IDENTIFIERS} if id_checks.on() else IDENTIFIERS)))   # E2E2: the VAT id's German and Swedish names
 
 
 def identifier_of(column: str) -> str | None:
@@ -143,6 +145,13 @@ def _cols(t) -> dict[str, str]:
     return {c.name.lower(): c.name for c in t.columns}
 
 
+def _with_own(s: Schema, part: str, tables: dict, concept: str, ms):
+    """The named systems' masters, and only when none of them is reached (sides stops at the first): E2E2, the schema's own
+    master with KRUSGRAPH_OWN_MASTERS on."""
+    yield from ms
+    yield from _own_masters.master(s, part, tables, concept)
+
+
 def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
     """{schema: side} for each schema of a combined plan with a customer master (MASTERS), in the plan's order. XL1:
     `concept` "product" or "supplier" reads that concept's masters instead (concept_masters.py, only with
@@ -160,7 +169,7 @@ def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
         ms, ident = _cm.masters(concept), _cm.identifier_for(concept)
     out: dict[str, dict] = {}
     for part, tables in by_schema.items():
-        for m in ms:
+        for m in _with_own(s, part, tables, concept, ms):
             t = tables.get(m["table"].lower())
             if t is None:
                 continue
@@ -297,7 +306,7 @@ def candidates(s: Schema, side_map: dict[str, dict] | None = None, concept: str 
                 w = _rule_words(c, every_word)
                 nb = _joined(pb["number"])
                 contains = len(nb) >= 4 and nb in _joined(c) and _joined(c) != nb
-                if (w & bw and w & ID_WORDS) or contains:
+                if (w & bw and (w & ID_WORDS or _own_masters.names_the_record(w, concept))) or contains:
                     out.append(_cand("M0", pa, ("t", c, pa["table"]), pb, ("t", pb["number"], pb["table"]),
                                      f"{c} names {pb['system']} and an identifier"))
                 elif w & ID_WORDS and not w & CODE_WORDS and not (w & (every_word - bw)) and (
@@ -636,7 +645,9 @@ def evidence(c: dict) -> list[str]:
 
 
 def card(c: dict) -> dict:
-    """What the editor shows of one candidate (counts only, never a row value)."""
+    """What the editor shows of one candidate (counts only, never a row value; REPAMT1: except `row_keys`, the lines that
+    name by key the rows a register marks, which merge leaves out of the review file)."""
+    rows = (c.get("reference") or {}).get("row_lines")
     base = {"id": c["id"], "rule": c["rule"], "rule_name": c["rule_name"], "class": c["class"], "norm": c["norm"],
             "from": dict(c["from"]), "to": dict(c["to"]), "why": c["why"],
             **({"identifier": c["identifier"]} if c.get("identifier") else {}),
@@ -644,7 +655,7 @@ def card(c: dict) -> dict:
     if c.get("not_counted"):
         return {**base, "offer": "not_counted", "not_counted": c["not_counted"], "line": f"{c['rule']}: not counted."}
     return {**base, "offer": c["counts"]["offer"], "counts": {k: v for k, v in c["counts"].items() if k != "warnings"},
-            "warnings": c["counts"]["warnings"], "line": line(c), "evidence": evidence(c)}
+            "warnings": c["counts"]["warnings"], "line": line(c), "evidence": evidence(c), **({"row_keys": rows} if rows else {})}
 
 
 def summary(result: dict) -> dict:
@@ -672,7 +683,7 @@ def merge(fresh: list[dict], previous: list[dict] | None) -> list[dict]:
     old = {m["id"]: m for m in previous or [] if isinstance(m, dict) and m.get("id")}
     out = []
     for c in fresh:
-        item = {"type": "match", **c, "review": "proposed", "reason": ""}
+        item = {"type": "match", **{k: v for k, v in c.items() if k != "row_keys"}, "review": "proposed", "reason": ""}
         was = old.get(c["id"])
         if was and was.get("review") in ("accepted", "rejected"):
             if was["review"] == "accepted" and c.get("offer") != "accept":

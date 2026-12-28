@@ -125,10 +125,11 @@
       if (guided) guide(r.result);
       $("check-build-head").hidden = !r.result.tables.length;
       evidence(r.result);
-      ping("done", "&k=" + (kind === "files" || kind === "columns" ? "real" : "sample") + (++checksDone === 1 ? "&n=1" : ""));
+      if (!r.result.failed) ping("done", "&k=" + (kind === "files" || kind === "columns" ? "real" : "sample") + (++checksDone === 1 ? "&n=1" : ""));
       const ms = Math.round(performance.now());
       document.documentElement.dataset.checkMs = String(ms);
-      say("Done: " + what + ", read in this browser in " + seconds(performance.now() - t0) + ". The result showed " + seconds(ms) + " after the page opened; nothing was uploaded.");
+      if (r.result.failed) say("Could not read " + what + ". Nothing was uploaded. What to do is in the result below.");
+      else say("Done: " + what + ", read in this browser in " + seconds(performance.now() - t0) + ". The result showed " + seconds(ms) + " after the page opened; nothing was uploaded.");
       run.focus({ preventScroll: true });
       // n86b: /docs/concepts/ontologies links to the downloads (#check-evidence) for the ontology's RDF/XML file
       const ev = $("check-evidence");
@@ -400,19 +401,20 @@
     const all = r.findings.concat(r.suggestions), n = all.length, top = all[0];
     $("check-verdict").replaceChildren(
       el("p", { class: "check-state check-" + r.verdict.headline.state }, el("strong", null, r.verdict.headline.title),
-        " · " + (n ? n + (n === 1 ? " thing" : " things") + " to check" : "nothing to check")),
+        r.failed ? "" : " · " + (n ? n + (n === 1 ? " thing" : " things") + " to check" : "nothing to check")),
       headline(r) || "",
       // LINK1: when not everything is linked, the headline says what is not, on the first screen too
       top && r.verdict.headline.state === "knowledge" ? el("p", { class: "muted check-open", id: "check-open" }, r.verdict.headline.text) : "",
       top ? el("p", { class: "check-top" }, el("span", { class: "muted" }, "Most important: "), findingButton(top, "check-finding-link")) : el("p", { class: "muted" }, r.verdict.headline.text),
       // n75: how much the run counted in the rows, from the result itself (never a fixed sentence)
-      r.coverage && r.coverage.text ? el("p", { class: "muted tiny check-coverage", id: "check-coverage" }, r.coverage.text) : null);
+      r.coverage && r.coverage.text ? el("p", { class: "muted tiny check-coverage", id: "check-coverage" }, r.coverage.text) : "");
+    $("check-map-h").parentElement.hidden = !!r.failed;      // FIRST3: nothing was read, so there is no map to show
     $("check-all").hidden = !r.tables.length && !n;
     $("check-all").open = false;
     $("check-all-sum").textContent = "Show all " + n + (n === 1 ? " finding" : " findings");
     $("check-verdict-items").replaceChildren(el("li", null, r.verdict.headline.text),
       ...r.verdict.items.map((i) => el("li", null, el("strong", null, i.title), " ", i.text)));
-    if (r.tables.length) $("check-map-summary").textContent = r.tables.length + " tables, " + r.relationships.length + " relationships. " + r.health;
+    if (r.tables.length) $("check-map-summary").textContent = r.tables.length + (r.tables.length === 1 ? " table, " : " tables, ") + r.relationships.length + (r.relationships.length === 1 ? " relationship. " : " relationships. ") + r.health;
     const list = (items) => items.map((f) => el("li", { class: "check-finding sev-" + f.severity },
       el("p", { class: "check-finding-title" }, el("strong", null, findingButton(f, "check-finding-link"))),
       el("p", { class: "tiny check-tags" }, code(f.check), ...f.rules.map((x) => code("rule " + x)), " ", f.severity),

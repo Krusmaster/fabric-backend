@@ -296,11 +296,15 @@ def _understand(question: str, plan: Plan, tables: list[str]) -> dict:
             break
     measure = None
     if aggregate in ("sum", "avg"):
-        said = set(_norm(w) for w in _words(q))
-        for t in tables:
-            for c in plan.schema[t].column_names:
-                if _type(plan.schema[t], c) in NUMERIC and (_norm(c) in said or _norm(SYNONYMS.get(c.lower(), c)) in said):
-                    measure = (t, c)
+        ws = _words(q)
+        pairs = set(_norm(a + b) for a, b in zip(ws, ws[1:]))    # E2E2: "actual value" names actualvalue; before one word alone
+        for said in (pairs, set(_norm(w) for w in ws)):
+            for t in tables:
+                for c in plan.schema[t].column_names:
+                    if _type(plan.schema[t], c) in NUMERIC and (_norm(c) in said or _norm(SYNONYMS.get(c.lower(), c)) in said):
+                        measure = (t, c)
+                        break
+                if measure:
                     break
             if measure:
                 break
@@ -379,11 +383,10 @@ def _value_source(plan: Plan, tables: list[str], u: dict) -> dict:
     from . import amounts
     pack_amounts = {a["column"].lower() for a in ((getattr(plan, "pack", None) or {}).get("amounts") or []) if isinstance(a, dict) and a.get("column")}
     line_first = sorted(tables, key=lambda t: 0 if t == _grain(plan, tables) else 1)
-    for t in line_first:
-        for c in plan.schema[t].column_names:
-            typ = _type(plan.schema[t], c)
-            if typ in NUMERIC and (amounts.looks_like_amount(c, typ) or c.lower() in pack_amounts):
-                return {"amount": (t, c)}
+    found = [(t, c) for t in line_first for c in plan.schema[t].column_names if (typ := _type(plan.schema[t], c)) in NUMERIC
+             and (amounts.looks_like_amount(c, typ) or c.lower() in pack_amounts)]
+    if found:                                                 # E2E2: line_amount before unit_price, whichever column comes first
+        return {"amount": next((x for x in found if not amounts.is_unit_price(x[1])), found[0])}
     for m in amounts.order_amount_measures(plan)["measures"]:
         if m["table"] in tables:
             said = (f"no value column: none of {', '.join(tables)} has an amount, and summing {m['table']}.{m['column']} would add "
@@ -449,6 +452,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
     tables = list(dict.fromkeys(names[t.lower()] for t in tables))
     u = understand(question, plan, tables)
     personal = _personal(plan, show_personal_data)
+    from .privacy import quiet_keys
+    quiet = quiet_keys(personal)                              # HARDEN1: grouped and joined by, never output
     left_out: list[dict] = []
 
     def allowed(t: str, c: str) -> bool:
@@ -457,7 +462,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
             left_out.append({"table": t, "column": c, **f})
         return f is None
     personal_group = None
-    if u["group_column"] and not allowed(*u["group_column"]):
+    if u["group_column"] and not allowed(*u["group_column"]) and tuple(u["group_column"]) not in quiet:
         t = u["group_column"][0]
         personal_group = tuple(u["group_column"])
         u["group_column"] = None                              # never grouped by: its values would be the answer
@@ -615,7 +620,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         for t in joined:
             if t != root:
                 cols = [c for tt, c in u["columns_named"] if tt == t] or [_label(plan, t)]
-                cols = [c for c in cols if allowed(t, c)] or plan.keys.get(t, ([], ""))[0][:1]
+                cols = [c for c in cols if allowed(t, c)] or [c for c in plan.keys.get(t, ([], ""))[0] if (t, c) not in quiet][:1]
                 select += [f"{alias[t]}.{qi(c)} AS {qi(t + '_' + c)}" for c in cols]
         if fans_out:
             back = next(s for s in steps if not s["forward"])
@@ -631,6 +636,13 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
     top = u["top"] or (None if u["aggregate"] else 100)
     if u["aggregate"] and not group and u["top"]:
         top = None
+    hidden = []
+    if quiet:
+        gone = {f"{alias[t]}.{qi(c)}": f"{t}.{c}" for t, c in sorted(quiet) if t in alias}
+        hidden = [gone[x] for x in group if x in gone]
+        for x in [x for x in select if x in gone]:
+            allowed(*next((t, c) for t, c in quiet if f"{t}.{c}" == gone[x]))      # named in the answer's personal_data
+        select = [x for x in select if x not in gone]
     if level:
         mt, mkey = level
         mc = measure[1]
@@ -640,7 +652,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         for i, e in enumerate(inner):
             n = e.split(".", 1)[1]
             names_in.append(f"{e} AS {n}" if n not in [x.split(" AS ")[-1] for x in names_in] else f"{e} AS {qi('c' + str(i))}")
-        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join([f"x.{c}" for c in outer] + [select[-1]])
+        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join([f"x.{c}" for c, g in zip(outer, group) if not quiet or g not in gone] + [select[-1]])
                + "\nFROM (SELECT DISTINCT " + ", ".join(names_in) + f"\n      FROM {_qt(schema, root, qi)} AS t0"
                + "".join("\n      " + j for j in joins) + where.replace("\n", "\n      ") + ") AS x"
                + (("\nGROUP BY " + ", ".join(f"x.{c}" for c in outer)) if outer else "")
@@ -651,6 +663,9 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
                + (("\nORDER BY " + ", ".join(order)) if order and (group or not u["aggregate"]) else ""))
     if not u["aggregate"] and not u["top"]:
         assumptions.append("no number of rows asked for: the first 100")
+    if hidden:
+        assumptions.append(f"grouped by {', '.join(hidden)} too, which looks like personal data and is not returned, so two rows can "
+                           "look alike; show_personal_data=true returns it")
     if personal_group and not u["group_table"]:
         assumptions.append(f"not grouped by {personal_group[0]}.{personal_group[1]}: it looks like personal data and the table has no key "
                            "to stand in; one total instead (show_personal_data=true groups by it)")
@@ -658,6 +673,9 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         assumptions.append("no grouping read from the question: one total")
     if u["count_assumed"]:
         assumptions.append("no count, sum or average named: the rows are counted per group")
+    if measure and u["aggregate"] == "sum":                    # E2E2: only with KRUSGRAPH_ROW_CHECKS on
+        from . import row_checks
+        assumptions += row_checks.currencies(plan, measure, group, alias)
     if u["not_used"]:
         assumptions.append(f"not applied: {', '.join(u['not_used'])} — conditions (dates, amounts, filters) are not read from the "
                            "question; add a WHERE to the query")
@@ -703,7 +721,12 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
                 return {"not_possible": f"Fabric's API for GraphQL groups only by a table's own columns, and {u['group_table']} is more than one "
                                         "many-to-one step from {root}; the T-SQL answers it".replace("{root}", root)}
             group_fields = [_field(plan.schema, root, c) for c in step["rel"].source_cols]
-        elif u["group_column"] or u["group_table"]:
+        from .privacy import quiet_keys
+        by = {_field(plan.schema, t, c) for t, c in quiet_keys(answer.get("_personal", {})) if t == root}
+        if by & set(group_fields):                            # HARDEN1: a group's value is always in the answer there
+            return {"not_possible": f"it would return {', '.join(sorted(by & set(group_fields)))}, which looks like personal data; "
+                                    "the T-SQL groups by it without returning it"}
+        if not group_fields and (u["group_column"] or u["group_table"]):
             return {"not_possible": "Fabric's API for GraphQL groups only by the queried table's own columns; the T-SQL answers it"}
         if u["aggregate"] == "count":
             key = plan.keys.get(root, ([], ""))[0]

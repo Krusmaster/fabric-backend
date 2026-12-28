@@ -180,7 +180,8 @@ What each change does (all in `fabric_backend/infer.py`, each with a test in `te
 
 The name rules above run on names alone, and the numbers on this page are theirs: R5 needs rows, so it does not run
 in `tests/test_inference_quality.py` (no data) and changes none of the figures above. It runs when `plan()` is given
-`execute`; `plan_backend` and `/check` call `plan()` without it today, so they plan by names as before.
+`execute`. The hosted tools give it (since round n87: `plan_backend` and every tool that builds on its plan, over the
+call's open connection); `/check` plans by names alone.
 
 | Rule | Text (from `fabric_backend/infer.py`, `RULES["R5"]`) |
 | --- | --- |
@@ -205,7 +206,8 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
   says which table. `confirmed=[...]` is the way to add them; `suggest_relationships` finds them from the data, and
   R5 links those whose role word names what the target holds when the rows are given and support it.
 - **Self-references** (`Orders.BackorderOrderID → Orders`, `Customers.BillToCustomerID → Customers`,
-  `employees.ManagerId → employees`): a table is never linked to itself by name; a self-join is a `confirmed` entry.
+  `employees.ManagerId → employees`): by default a table is never linked to itself by name; a self-join is a `confirmed`
+  entry. `KRUSGRAPH_LINK_CHECK` reads `ParentId`, `ManagerId` and a role before the key's own name.
 - **Subtype chains** (AdventureWorks `Person`, `Employee`, `SalesPerson`, `Vendor`, `Store` are all keyed by
   `BusinessEntityID`): no column is named after the table, so these tables get no key, and every `BusinessEntityID`
   column points at `BusinessEntity` rather than the nearest subtype the DDL declares. That accounts for 12 of the
@@ -233,6 +235,29 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 The synonym table is a list of assumptions, not knowledge of the schema: `land` means country in both Swedish and
 German and is mapped so; a schema that uses `land` for something else gets a wrong suggestion, which the `note` on the
 relationship and `plan.synonyms` make visible and `validate_plan` would count against the rows.
+
+## A link by name that the rows contradict (round E2E2, 27 December 2026; unit tests only, not run in Fabric)
+
+Names propose a link; the rows say whether it can be one. A gold view keeps only the rows whose reference is found, so
+one wrong link by name can empty it.
+
+**By default.** A table's own single key is no reference to another table. That held for keys found by name; it now also
+holds for a key found in the rows (K6). `PolicyVersions.PolicyKey`, a row number, is no longer linked to `Policies` when
+the two columns have different kinds of type or none of its values is there. It is listed under `proposed`. A key whose
+values are found stays linked: the table then extends the other.
+
+**With `KRUSGRAPH_LINK_CHECK` on.**
+
+- Each link by R1, R2 or R4 over one column is counted. With two or more distinct values and none in a target that has
+  rows, it moves to `proposed` with the kind `not in the rows`; confirm it if the target is only partly loaded. One value
+  found keeps the link. Declared, confirmed and pack links are never moved.
+- `OrderDateKey` and `ShipDateKey` link to the table whose key is `DateKey` (R4), when the key's name has two words or
+  more. `ParentCategoryId` and `ParentId` link to their own table, and so do `ManagerId` and `SupervisorId` in a table of
+  people.
+- The counts have 40 statements of their own per plan. What they did not reach is in `plan.profile.links_not_counted`.
+
+On the synthetic portal of [EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md), 13 links: 9 right, 2 wrong and 4 missed
+before; 13 right, 0 wrong and 0 missed after.
 
 ## One count: holds, fails, no rows to check, not counted (round BL3, 21 November 2026; unit tests only)
 
@@ -262,7 +287,7 @@ counted: key:customers, ... Why: the counting query failed (PermissionError: ...
 link holds and the plan asks no question (`tests/test_bl3_counts.py` asserts this, and that the count equals what
 `evidence_report.report`, `validate_plan`'s summary and the review say on the shop and the SAP demo).
 
-Not yet switched (the chain's files today, for a round after it): `validate_plan`'s summary line in `evidence.py`
+Not yet switched when this was written on 21 November 2026: `validate_plan`'s summary line in `evidence.py`
 ("32 of 34 relationships hold without orphans"), the check card's own tallies (`mcp_apps_next.check_rows`,
 `mcp_apps_words`, `mcp_apps_pictures`, `mcp_apps.py`), the start card's proof tiles (`mcp_apps_start.py`,
 `start_flow.py`), `fix_plan.py`'s finding count (B14), and the Model editor's review view (`workload_api.py`).
@@ -560,8 +585,21 @@ its lists cut to the same number of leading items with a `truncated` note that s
 from the whole schema, so relationships into tables outside the filter are kept. The same switches exist on the local
 stdio server.
 
+Round HARDEN1 (27 December 2026): the rules read each table's names once (`fabric_backend/name_index.py`), so the work
+of `plan()` grows with the number of tables, also when many tables have no key (`tests/test_harden1_many_tables.py`
+counts calls, not seconds). The keys, links and notes are the same as before.
+
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
+
+## Names with control characters are refused (round HARDEN1, 27 December 2026; unit tests only, not run in Fabric)
+
+A table or column name can hold spaces, quotes, brackets and any letter. A name that holds a line break or another
+control character is not used: the column, or the table, is left out where the schema is read, and the rest is planned
+and built. A declared key or foreign key on such a column goes with it, and is never shortened to the columns that
+remain. The plan's summary says what was left out, and the answer of each tool that read the schema carries
+`names_left_out` (`note`, `count` and the first 20 names, the characters written as escapes). Rename the column in the
+source, or read it through a view that gives it another name. The code is `fabric_backend/refused_names.py`.
 
 ## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
 
@@ -1170,7 +1208,7 @@ These numbers are for the repository and this page only; the website does not qu
 
 ## How the tools describe themselves (round n18, 28 October 2026)
 
-Every parameter of the hosted tools (36 then, 39 today) has a description in tools/list (`inputSchema.properties.*.description`),
+Every parameter of the hosted tools (36 then) has a description in tools/list (`inputSchema.properties.*.description`),
 defined once per shared parameter in `fabric_backend/tool_params.py`; `tests/test_tool_descriptions.py` fails on a
 parameter without one and on an instructing phrase in a description. Size of the hosted tools/list: the tools array of
 `server.mcp.list_tools()` as compact JSON (`separators=(",", ":")`, `ensure_ascii=False`), in characters; "tool

@@ -867,6 +867,8 @@ class Profile:
                                       "failed": "not counted: the statement could not run"
                                       + (f" ({self.first_error})" if self.first_error else "")}[w]: sorted(v) for w, v in by.items()},
                                   **({"columns_not_compared": left} if left else {})}
+        if getattr(self, "links_not_counted", 0):                    # E2E2 (link_check.py)
+            out["links_not_counted"] = self.links_not_counted
         if self.failed:
             out["failed"] = self.failed
         if self.first_error:

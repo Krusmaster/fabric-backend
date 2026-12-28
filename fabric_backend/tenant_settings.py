@@ -232,7 +232,7 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "administrator who approves the Krusgraph app in Microsoft Entra ID once (admin consent). "
             "To connect: [the set-up guide](/start).",
         ]),
-        ("paths", "Two ways to run it", [
+        ("paths", "Three ways to run it", [
             "**The hosted MCP server, available now.** Your AI client (Claude, or another MCP client) connects to "
             "Krusgraph and you work in chat: [the set-up guide](/start). Everything on this page works on this path.",
             "**The Krusgraph item inside Fabric.** The same engine as an item type in your workspace "
@@ -242,6 +242,12 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "Ask at krusgraph.com, or your "
             "Microsoft sales representative. What your administrator does: "
             "[Krusgraph in Microsoft Fabric](/pilot/fabric).",
+            "**The Krusgraph app, in the browser.** The same path as a chat with buttons, with no AI client to set up. It "
+            "needs the same work account and the same admin consent. Who it is open to: [Three ways in](/ways).",
+            "**Before any of them.** [Check your tables](/check) runs the same engine in your browser on exports or a "
+            "list of column names, without an account or an approval.",
+            "**Rather in Python?** A data engineer can import the engine in a Fabric notebook: "
+            "[Use Krusgraph in your own notebook](/docs/get-started/your-own-notebook).",
         ]),
         ("steps", "Steps for a first pilot, in order", [
             "Who does what, from \"we have Fabric\" to the first items built. Each step names the error `kind` a "

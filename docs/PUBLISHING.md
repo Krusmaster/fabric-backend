@@ -1,8 +1,8 @@
 # Publishing to the MCP Registry
 
 `server.json` in the repository root describes the hosted server for the MCP Registry
-(https://registry.modelcontextprotocol.io). **Published on 26 October 2026 as `com.krusgraph/krusgraph` 0.6.0
-(status active).** These are the steps, for the owner of krusgraph.com to run by hand (Azure Cloud Shell works:
+(https://registry.modelcontextprotocol.io). **Published on 26 October 2026 as `com.krusgraph/krusgraph` 0.6.0;
+0.8.0 is the latest there (28 October 2026).** These are the steps, for the owner of krusgraph.com to run by hand (Azure Cloud Shell works:
 the binary is `mcp-publisher_linux_amd64`). Nothing here runs in CI. The TXT record on krusgraph.com holds the public
 key; the private key is kept outside the repository — if it is lost, make a new pair and replace the record.
 
@@ -72,9 +72,10 @@ curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph
 
 ## For each release
 
-Bump `version` in both `pyproject.toml` and `server.json`, deploy, then repeat step 5 (log in again with step 4 if
-the session has expired). Tag the released commit `v<version>` (`git tag v0.6.0 && git push origin v0.6.0`): the drift
-monitor's notebook installs the library at the tag of the server's version by default (`library_ref`,
+Raise `version` in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json` (a test keeps them equal), write its
+`## X.Y.Z` section in `CHANGELOG.md`, deploy, then run the commands in [INDEXING.md](INDEXING.md), "The founder's steps",
+with that version: the tag, the login and the publish. The tag matters outside the registry too: the drift monitor's
+notebook installs the library at the tag of the server's version by default (`library_ref`,
 [NOTEBOOKS.md](NOTEBOOKS.md)), and fails at its `%pip` cell when the tag is missing. The site also serves the same identity as an MCP Server Card at
 `https://krusgraph.com/mcp/server-card`, listed in `https://krusgraph.com/.well-known/ai-catalog.json`.
 
@@ -103,4 +104,4 @@ points at the same URL).
 4. After publishing, a new version is a commit on the tracked branch with `version` raised in
    `.claude-plugin/plugin.json`; the directory scans it and serves it once published.
 
-Until it is published the docs page says "coming soon"; nothing on the site claims a listing.
+Until it is published, nothing on the site claims a listing for the plugin.

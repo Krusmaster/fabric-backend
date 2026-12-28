@@ -174,8 +174,8 @@
   "VehicleTemperatures": "SELECT TOP (10) [VehicleTemperatureID], [VehicleRegistration], [ChillerSensorNumber], [RecordedWhen], [Temperature], [FullSensorData], [IsCompressed], DATALENGTH([CompressedSensorData]) AS [CompressedSensorData (bytes)] FROM [dbo].[VehicleTemperatures]"
  },
  "semantic_model": {
-  "bytes": 267130,
-  "sha256": "5baac0f320af2778a037d07a200ebdc6b00465abc0c800f986854d22dba54ede"
+  "bytes": 265975,
+  "sha256": "6b392240aa94c4fee09e40fd7239a1bb7c65b24ec581434779b318dbeda9ae6c"
  },
  "silver": {
   "bytes": 85183,

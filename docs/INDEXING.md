@@ -60,11 +60,12 @@ DNS login works as before.
 
 ### The founder's steps (private laptop)
 
-After this pull request is merged and deployed (`/healthz` shows the new build, and `/mcp/server-card` says 0.8.1):
+Once the build is deployed (`/healthz` shows the new build, and `/mcp/server-card` says 0.8.1):
 
 ```bash
 git checkout main && git pull
 python -m pytest -q tests/test_r1_mcp_registry.py tests/test_site.py tests/test_se1_crawlers.py
+# first: a `## 0.8.1 — <date>` section in CHANGELOG.md, or the SBOM workflow fails on the tag (OPERATIONS.md section 7)
 git tag v0.8.1 && git push origin v0.8.1        # the drift monitor's notebook installs the library at this tag
 PRIVATE_KEY="$(openssl pkey -in key.pem -noout -text | grep -A3 "priv:" | tail -n +2 | tr -d ' :\n')"
 mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"

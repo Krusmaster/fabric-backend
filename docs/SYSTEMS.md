@@ -11,10 +11,11 @@ The list has only what is on `main` today. A pack or card is not a connector, an
 - **Integration options** are the documented paths into Fabric, each with its source on the system's page (L: read on Microsoft Learn; O: another public page; "not read" where there is none). I1 to I8 are the route rules of `sources/_routes.json` (I2 OneLake shortcut, I3 the vendor's own link to Fabric, I4 mirroring, I5 Copy job, I6 Dataflow Gen2, I7 a notebook or tool over the system's API, I8 a file export); the first that fits wins.
 - **Keys** are the ones the pack, card or match names. Every key and link is still counted on your rows by `validate_plan`.
 - **Data products**: from any one system's checked plan, the API for GraphQL, the semantic model and report, the Fabric IQ ontology, views, notebooks, gold views, a pipeline, the data agent and a drift monitor. The column lists what each system adds with other systems.
-- **Switch** is the operator setting a part sits behind (off by default; with it off every answer is as before).
+- **Switch** is the operator setting a part sits behind (off by default; with it off every answer is as before). The source cards are read by `ingest_plan_draft`, which has a switch of its own, `KRUSGRAPH_INGEST_PLAN` ([INGEST-PLAN.md](INGEST-PLAN.md)): turn it on as well.
 - Each system page has the same four parts: what Krusgraph knows, integration options, data products and a flow sketch.
 
-For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) (synthetic).
+For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) and
+[EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md) (both synthetic).
 
 ## The systems
 

@@ -8,11 +8,17 @@ Read this before the first pilot: who does what, in order; what Krusgraph reads 
 
 A Microsoft work account, a workspace on a Fabric capacity (F SKU, P SKU or trial; Learn: per-user licences such as Power BI Pro and PPU don't provide Fabric capacity), and an administrator who approves the Krusgraph app in Microsoft Entra ID once (admin consent). To connect: [the set-up guide](/start).
 
-## Two ways to run it
+## Three ways to run it
 
 **The hosted MCP server, available now.** Your AI client (Claude, or another MCP client) connects to Krusgraph and you work in chat: [the set-up guide](/start). Everything on this page works on this path.
 
 **The Krusgraph item inside Fabric.** The same engine as an item type in your workspace (+ New item → Krusgraph), in public preview. Its listing in Fabric's Workload Hub is pending, so it cannot yet be added from the Hub; the name Krusgraph.Modeler is registered with Microsoft, and we publish it to your organisation's tenant on request. Ask at krusgraph.com, or your Microsoft sales representative. What your administrator does: [Krusgraph in Microsoft Fabric](/pilot/fabric).
+
+**The Krusgraph app, in the browser.** The same path as a chat with buttons, with no AI client to set up. It needs the same work account and the same admin consent. Who it is open to: [Three ways in](/ways).
+
+**Before any of them.** [Check your tables](/check) runs the same engine in your browser on exports or a list of column names, without an account or an approval.
+
+**Rather in Python?** A data engineer can import the engine in a Fabric notebook: [Use Krusgraph in your own notebook](/docs/get-started/your-own-notebook).
 
 ## Steps for a first pilot, in order
 

@@ -55,7 +55,7 @@ QUARANTINE = "krusgraph_quarantine"
 ORDER_NAMES = ("updatedat", "lastupdated", "lastupdate", "updateddate", "modifiedat", "modified", "lastmodified", "modifieddate",
                "changedat", "changedate", "ingestedat", "ingestiontime", "loadedat", "loadts", "loaddate", "loadtimestamp",
                "etlloadedat", "timestamp", "ts", "insertedat", "createdat", "createddate")
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,99}\Z")
 # n208: the key rules silver removes rows on, and why each can be stood on. Every other rule is a guess.
 CHECKED_KEY_RULES = {"K0": "declared in the source", "K1": "given by a person (keys=, or set in the review)",
                      "R5": "counted unique and never NULL in the rows when the plan was made"}

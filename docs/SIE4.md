@@ -137,8 +137,19 @@ lines (the ledger is reconciled with a subledger only by sums per account and pe
 L1-L6 cannot see a voucher the export left out whole: the file still balances. `sie_ledger.compare(tables, ledger)` sums
 the counting transactions per account in the file and in the ledger (Business Central's `G_L_ENTRY` by default; name the
 columns for another ledger) and gives **L7**: the accounts whose sums differ, with both sums, and the vouchers that are
-on one side only or have another amount. `sie_ledger.compare_sql` is the same as a query. Nothing is changed, and nothing
-in the ingest plan or the check runs it yet: it is called by name.
+on one side only or have another amount. `sie_ledger.compare_sql` is the same as a query. Nothing is changed.
+
+`validate_plan` runs it (round REPAMT1) with `KRUSGRAPH_SIE4` on, over a plan that holds both sides: the file's landed
+tables (`SIE_TRANSACTION`, `SIE_YEAR`) and Business Central's G/L Entry (`G_L_ENTRY`, recognised by its columns). The
+answer's `sie_and_ledger` says per company and financial year whether they agree, and otherwise the accounts with both
+sums (the ten largest differences) and the first ten voucher numbers on one side only or with another amount. These are
+sums and voucher numbers, where the rest of `validate_plan` answers with counts alone.
+
+- Only ledger rows inside the SIE financial year are read (`SIE_YEAR`'s dates).
+- One company in the file and one in the ledger are compared as they are. With several, a company is paired by the same
+  name on both sides (the export's `COMPANY` column); a company that cannot be paired is said to be not compared.
+- When no voucher number is on both sides, the two number their vouchers differently, and only the accounts are compared.
+- A ledger of another system is not recognised yet: call `sie_ledger.compare` with its column names.
 
 ## 4. The demo
 
@@ -159,10 +170,13 @@ used without a declaration, an `#RTRANS` and a `#BTRANS`, an `#ADRESS` (counted,
 ## 5. Personal data
 
 For a sole trader (`#FTYP E`) the organisation number is the owner's personal identity number (general knowledge, not
-read in this round): `SIE_COMPANY.ORGNR` is marked P4, and `COMPANY_ID` repeats it in every table. Object names under
+read in this round): `SIE_COMPANY.ORGNR` is marked P4, and so is `COMPANY_ID`, which repeats it in every table. Object names under
 dimension 7 (employee) are people's names, and customers and suppliers (8, 9) can be people: `SIE_OBJECT.NAME` is
-marked P1. The `SIGN` columns name the person or process that wrote a voucher or row: P1. `#ADRESS` names a contact
-person and is not read. `sample_rows` masks the marked columns as for any pack.
+marked P1. The `SIGN` columns name the person or process that wrote a voucher or row, and the `TEXT` columns are free
+text that can name one: P1. `#ADRESS` names a contact person and is not read. `sample_rows` masks the marked columns as
+for any pack, and drafted queries and views leave them out. `COMPANY_ID` is in every key: a drafted query joins and
+groups on it and does not return it; a gold view keeps it where it is the view's key or join column, and says so, like
+any key column that is personal data.
 
 ## 6. Next steps (not built)
 

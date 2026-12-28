@@ -143,9 +143,12 @@ def fit(plan: dict, limit: int, size=_size) -> dict:
             d["same_as"] = first[d.pop("source")]
         else:
             first[d["source"]] = sid
-    if view.get("sql") and size(plan) > limit:
+    if size(plan) <= limit:
+        return plan
+    sql = view.get("sql")
+    if sql:
         view["sql"] = {name: [x if len(x) <= LONG_SQL else {"view": v, "characters": len(x), "sha256": _digest(x)}
-                              for v, x in zip(view["views"], statements)] for name, statements in view["sql"].items()}
+                              for v, x in zip(view["views"], statements)] for name, statements in sql.items()}
         view["sql_note"] = ("A long statement is left out so that the plan's systems fit in one answer. It is "
                             "payment_refs.gold_view_draft() in the Krusgraph package.")
     if size(plan) <= limit:
@@ -157,4 +160,11 @@ def fit(plan: dict, limit: int, size=_size) -> dict:
             d["source_lines"] = src.count("\n")
             d["source_note"] = ("Left out so that the plan's systems fit in one answer. It is notebook_draft() of the "
                                 "system's module in the Krusgraph package.")
+    for name, statements in (sql or {}).items():       # REPAMT1: with the notebooks left out, each statement that fits
+        for i, x in enumerate(statements):
+            short, view["sql"][name][i] = view["sql"][name][i], x
+            if size(plan) > limit:
+                view["sql"][name][i] = short
+    if sql and view["sql"] == sql:
+        del view["sql_note"]
     return plan

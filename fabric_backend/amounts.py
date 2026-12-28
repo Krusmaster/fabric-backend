@@ -46,10 +46,10 @@ RULE = ("A number on the header table of a many-to-one relationship is repeated 
         "two; summing it over the joined rows counts each header once per line.")
 LEVELS = "order amount and line amount are different levels"
 
-# words that make a numeric column look like money or another additive amount (English and Swedish)
+# words that make a numeric column look like money or another additive amount (English, Swedish; E2E2: German)
 _LONG = ("amount", "total", "price", "cost", "revenue", "value", "freight", "discount", "shipping", "subtotal", "balance",
          "belopp", "summa", "varde", "värde", "kostnad", "moms", "frakt", "rabatt", "netto", "brutto", "intakt", "intäkt", "pris",
-         "totalt", "saldo", "avgift")
+         "totalt", "saldo", "avgift", "betrag", "umsatz", "summe")
 _SHORT = {"net", "gross", "tax", "vat", "fee", "sum", "amt", "sek", "eur", "usd"}
 _NOT_AMOUNT_END = ("id", "key", "code", "no", "nr", "number", "num", "type", "status", "pct", "percent", "rate", "procent", "year", "date")
 _NUMERIC = ("int", "bigint", "smallint", "tinyint", "decimal", "numeric", "float", "real", "double", "money", "smallmoney",
@@ -59,9 +59,9 @@ _NUMERIC = ("int", "bigint", "smallint", "tinyint", "decimal", "numeric", "float
 # MENGE/KWMENG/WMENG; price, list_price, unit_price, ListPrice, pris, NETPR (the last word says price, so PriceLevel is none). The product of the two, summed over the line rows,
 # is the amount when the line carries none of its own.
 _QUANTITY = ("quantity", "qty", "meng", "antal")
-_PRICE = ("price", "pris", "netpr")
+_PRICE = ("price", "pris", "netpr", "preis")
 _HOURS = ("hours", "hrs", "timmar")       # n150: a duration on a header (courses.course_hours), repeated by a join like an amount
-_TOTAL = ("total", "extended", "amount", "summa", "belopp")   # TotalPrice, ExtendedPrice: an amount, not a price per unit
+_TOTAL = ("total", "extended", "amount", "summa", "belopp", "summe", "betrag")   # TotalPrice, ExtendedPrice: an amount, not a price per unit
 _NOT_QUANTITY_END = _NOT_AMOUNT_END + ("unit", "uom", "flag")
 ORDER_AMOUNT = "Order amount"
 
@@ -564,14 +564,14 @@ def demo() -> dict:
 CURRENCY_REASON = "amounts in several currencies"
 UNIT_REASON = "quantities in several units"
 _CURRENCY_SAP = {"waers", "waerk", "hwaer", "hwae2", "hwae3", "rwcur", "rhcur", "rkcur", "rocur", "twaer", "kwaeh"}
-_CURRENCY_WORDS = {"currency", "valuta", "curr", "ccy", "valutakod"}
+_CURRENCY_WORDS = {"currency", "valuta", "curr", "ccy", "valutakod", "waehrung", "wahrung", "währung"}
 _UNIT_SAP = {"meins", "vrkme", "bstme", "erfme", "lmein", "msehi", "gewei", "voleh", "runit"}
 _UNIT_WORDS = {"unit", "uom", "enhet"}
 # SAP amounts whose currency column has a fixed name (ACDOCA: WSL in RWCUR, HSL in RHCUR, KSL in RKCUR; BSEG/EKBE: WRBTR in
 # the document currency WAERS, DMBTR in the company code currency HWAER, which EKBE does not carry)
 _SAP_PAIR = {"wsl": "rwcur", "hsl": "rhcur", "ksl": "rkcur", "osl": "rocur", "dmbtr": "hwaer", "wrbtr": "waers"}
 _SAP_QUANTITY = {"menge", "kwmeng", "wmeng", "bmeng", "lfimg", "fkimg", "erfmg", "lsmeng", "kbmeng", "msl", "lgmng"}
-_SAP_UNIT_PRICE = {"netpr", "kbetr", "stprs", "verpr"}
+_SAP_UNIT_PRICE = {"netpr", "kbetr", "stprs", "verpr", "peinh"}
 _SIGN = {"shkzg", "drcrk", "debit_credit", "debitcredit", "debet_kredit"}
 
 
@@ -607,9 +607,12 @@ def is_unit_column(column: str, sql_type: str = "nvarchar") -> bool:
 
 
 def is_unit_price(column: str, sql_type: str = "decimal") -> bool:
-    """A price per unit, never summed: NETPR, KBETR, STPRS, unit_price, list_price."""
-    return column.lower() in _SAP_UNIT_PRICE and (is_numeric(sql_type) or (sql_type or "unknown").lower() == "unknown") \
-        or is_price(column, sql_type)
+    """A price per unit, never summed: NETPR, KBETR, STPRS, unit_price, list_price, priceperunit (E2E2); and PEINH, the number
+    of units the price is for."""
+    low, typ = column.lower(), (sql_type or "unknown").lower()
+    if low in _SAP_UNIT_PRICE or "priceper" in low.replace("_", "").replace(" ", ""):
+        return is_numeric(sql_type) or typ == "unknown"
+    return is_price(column, sql_type)
 
 
 def is_quantity_like(column: str, sql_type: str = "decimal") -> bool:
@@ -640,20 +643,53 @@ def _parts(plan: Plan, table: str, cols) -> list[str]:
     for c in cols:
         low = c.lower()
         parts = low[:-4].split("_") if low.endswith("_key") else []
-        out += parts if parts and all(x in have for x in parts) else [low]
+        if parts and not all(x in have for x in parts):
+            parts = _spelled(parts, have)              # REPAMT1: DOCUMENT_TYPE_DOCUMENT_NO_key is two columns, not four
+        out += parts or [low]
     return out
+
+
+def _spelled(words: list[str], have: set[str]) -> list[str]:
+    """The words joined back to columns of `have`, the longest name first; [] when they do not come out even."""
+    if not words:
+        return []
+    for n in range(len(words), 0, -1):
+        name = "_".join(words[:n])
+        if name in have:
+            if n == len(words):
+                return [name]
+            rest = _spelled(words[n:], have)
+            if rest:
+                return [name, *rest]
+    return []
+
+
+_LINE_NUMBER = {"line", "row", "rad", "pos", "position", "posnr", "ebelp", "posnn", "linenum", "lineno", "rownum", "rowno", "zeile"}
+
+
+def _is_line_number(column: str) -> bool:
+    """A line's own number within its document: LINE_NO, row_number, POSNR, order_line_id, LineNumber."""
+    return any(w in _LINE_NUMBER for w in _words(column))
 
 
 def document_headers(plan: Plan, table: str) -> list[str]:
     """The header tables of the same document: a relationship from `table` whose target key is part of `table`'s key and
-    is matched column for column (VBRP [MANDT, VBELN, POSNR] -> VBRK [MANDT, VBELN]). In plan order."""
+    is matched column for column (VBRP [MANDT, VBELN, POSNR] -> VBRK [MANDT, VBELN]). In plan order.
+
+    REPAMT1: the header's key can have another name on the line (Business Central: SALES_LINE [DOCUMENT_TYPE, DOCUMENT_NO,
+    LINE_NO] -> SALES_HEADER [DOCUMENT_TYPE, NO]). Then the relationship says which columns are matched, and what is left of
+    the line's key has to be a line or position number, so that a product in a line's key is no document header."""
     own = set(_parts(plan, table, plan.keys.get(table, ([], ""))[0]))
     out = []
     for r in plan.relationships:
         if r.source != table or r.target == table or r.target in out:
             continue
         hkey = _parts(plan, r.target, plan.keys.get(r.target, ([], ""))[0])
-        if hkey and set(hkey) <= own and len(hkey) < len(own) and sorted(_parts(plan, table, r.source_cols)) == sorted(hkey):
+        source = _parts(plan, table, r.source_cols)
+        if hkey and set(hkey) <= own and len(hkey) < len(own) and sorted(source) == sorted(hkey):
+            out.append(r.target)
+        elif hkey and set(source) < own and sorted(_parts(plan, r.target, r.target_cols)) == sorted(hkey) \
+                and all(_is_line_number(c) for c in own - set(source)):
             out.append(r.target)
     return out
 

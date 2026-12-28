@@ -76,6 +76,60 @@ def _sqlite_source(kind: str, label: str, schema_name: str, tables: dict, note: 
     return Source(kind, label, Schema.from_information_schema(rows, schema=schema_name), _sqlite_execute(con), "sqlite", [note], con.close)
 
 
+def _file_name(name) -> str:
+    return Path(str(name).replace("\\", "/")).name.strip() or "file"
+
+
+def _columns_file(files: list):
+    """FIRST3: one dropped file that is a list of columns (an INFORMATION_SCHEMA.COLUMNS export, a CREATE TABLE script)
+    is read as that list, as if it were pasted, not as one table named after the file. None for anything else."""
+    from .platforms.local import is_columns_list, pasted_source, read_csv, read_xlsx
+    if len(files) != 1:
+        return None
+    name, suffix = _file_name(files[0][0]), Path(_file_name(files[0][0])).suffix.lower()
+    if suffix not in (".csv", ".xlsx", ".txt", ".sql"):
+        return None
+    tmp = Path(tempfile.mkdtemp(prefix="check-"))
+    try:
+        path = tmp / ("list" + suffix)
+        path.write_bytes(bytes(files[0][1]))
+        if suffix in (".csv", ".xlsx"):
+            header, rows = read_csv(path) if suffix == ".csv" else read_xlsx(path)[0][1:]
+            if not is_columns_list("\t".join(str(h) for h in header)):
+                return None
+            text = "\n".join("\t".join(" ".join(str(x).split()) for x in r) for r in [header, *rows])
+        else:
+            data = bytes(files[0][1])
+            text = data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+            if not is_columns_list(text):
+                return None
+        src = pasted_source(text, label=f"columns list {name}")
+    except Exception:                                              # noqa: BLE001 - then it is read, or refused, as a file
+        return None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    src.notes.insert(0, f"{name} was read as a list of columns, not as a table of rows.")
+    return src
+
+
+def _readable(files: list) -> None:
+    """FIRST3: when no dropped file is a kind this page reads, say so per file with the way on."""
+    from .platforms.local import _ADVICE, _UNSUPPORTED
+    names = [_file_name(n) for n, _ in files]
+    if any(Path(n).suffix.lower() in (".csv", ".xlsx") for n in names):
+        return
+    if not names:
+        raise ValueError("no file was chosen: choose CSV or Excel (.xlsx) files, or paste a list of columns")
+    raise ValueError("; ".join(f"{n}: {_HERE.get(Path(n).suffix.lower()) or _UNSUPPORTED.get(Path(n).suffix.lower(), _ADVICE)}"
+                               for n in names[:5]))
+
+
+# what `_UNSUPPORTED` (written for the demo on a laptop) says with ODBC in it, in this page's own terms
+_HERE = {".sql": "no CREATE TABLE statement was found in the script; paste the columns as a list instead",
+         ".bak": "a database backup is not read here; paste the columns of its tables as a list instead",
+         ".txt": "no table and column headers were found in the text; save a table as CSV, or paste a list of columns"}
+
+
 def _source(kind: str, files: list | None, text: str):
     from .platforms.local import folder_source, pasted_source, sample_source
     if kind == "sample":
@@ -100,12 +154,21 @@ def _source(kind: str, files: list | None, text: str):
         return sap_sample.source(kind), None
     if kind == "columns":
         return pasted_source(text or ""), None
+    listed = _columns_file(files or [])
+    if listed is not None:
+        return listed, None
+    _readable(files or [])
     folder = Path(tempfile.mkdtemp(prefix="check-"))                # in the browser: Pyodide's memory, nothing on a disk
     for name, data in files or []:
         safe = Path(str(name).replace("\\", "/")).name.strip() or "file"
         (folder / safe).write_bytes(bytes(data))
     try:
         src = folder_source(folder)
+    except ValueError as e:                                        # FIRST3: which file, and what to do; no Python words
+        shutil.rmtree(folder, ignore_errors=True)
+        names = ", ".join(_file_name(n) for n, _ in (files or [])[:5])
+        raise ValueError(f"nothing could be read from {names}. Check that the file opens, has a header row and no password, "
+                         "and save it again as .xlsx or as CSV (UTF-8)") from e
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -244,12 +307,13 @@ def analyze(kind: str = "sample", files: list | None = None, text: str = "", emi
     try:
         src, folder = _source(kind, files, text)
     except Exception as e:                                         # noqa: BLE001 - the page shows the verdict instead
-        out = {"verdict": verdict(None, None, error=f"{type(e).__name__}: {e}"), "source": None, "tables": [],
+        out = {"verdict": verdict(None, None, error=str(e) if isinstance(e, ValueError) else f"{type(e).__name__}: {e}"),
+               "failed": True, "source": None, "tables": [],
                "relationships": [], "findings": [], "suggestions": [], "summary": "", "health": ""}
         step("read", "Read the input", t, out["verdict"]["headline"]["title"] + " " + out["verdict"]["headline"]["text"], result=out)
         return out
     try:
-        step("read", "Read the input", t, f"{src.label}: {len(src.schema)} tables" + ("" if src.has_data else ", names only"),
+        step("read", "Read the input", t, f"{src.label}: {len(src.schema)} table{'' if len(src.schema) == 1 else 's'}" + ("" if src.has_data else ", names only"),
              notes=src.notes[:20])
         t = time.perf_counter()
         p = plan(src.schema)

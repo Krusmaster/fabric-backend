@@ -15,7 +15,9 @@ The code is in `fabric_backend/amounts.py` (the names) and `fabric_backend/level
 
 1. **Which column holds the currency or the unit.** A text column named like a currency or a unit in the same table.
    If there is none, the draft looks in the header of the same document: a relationship from the line to a table
-   whose key is part of the line's key (`VBRP` to `VBRK`, `EKPO` to `EKKO`, `RSEG` to `RBKP`). Some SAP amounts have
+   whose key is part of the line's key (`VBRP` to `VBRK`, `EKPO` to `EKKO`, `RSEG` to `RBKP`).
+   The header's key may have another name on the line (`SALES_LINE.DOCUMENT_NO` to `SALES_HEADER.NO`) when the rest of
+   the line's key is a line number; a product in the line's key is not a header. Some SAP amounts have
    a fixed currency column: `WSL` uses `RWCUR`, `HSL` uses `RHCUR`, `KSL` uses `RKCUR`, `WRBTR` uses `WAERS` and
    `DMBTR` uses `HWAER`. A quantity (`MENGE`, `KWMENG`, `LFIMG`, `FKIMG`, `quantity`, `antal`) takes the unit; any
    other summed number takes the currency. An order amount computed as quantity × price takes the currency of the
@@ -49,6 +51,28 @@ The code is in `fabric_backend/amounts.py` (the names) and `fabric_backend/level
 - The benchmark fixtures: the sums of prices per unit (`UnitPrice`, `ListPrice`, `RecommendedRetailPrice`,
   `LastCostPrice`, `P_RETAILPRICE`) are gone. The Salesforce demo's amounts are guarded by `CurrencyIsoCode`. The
   goldens in `tests/golden/` were updated for exactly these changes.
+- German names are read too since round E2E2: `Betrag`, `Umsatz` and `Summe` are amounts, `Einzelpreis` and `Stueckpreis`
+  are prices per unit, and `Waehrung` or `Währung` is a currency column. In the same round the drafts stopped summing a
+  number whose name says it is a flag, a version, a code or a line number (`IsDelete`, `versionnumber`, `statecode`,
+  `L_LINENUMBER`), and a price per unit whose name ends in the unit (`priceperunit`, `ExpectedUnitPricePerOuter`).
+- Business Central's order lines (round REPAMT1): `Total AMOUNT` on `SALES_LINE` was a plain `SUM`, because the order's
+  key is `NO` there and `DOCUMENT_NO` on the line. It is now guarded by `SALES_HEADER.CURRENCY_CODE`.
+- With the bank file pack or the SIE 4 pack switched on, `level_measures.pack_rules` adds what those tables need: a bank
+  sum needs one kind of file (and one direction where the amount has no sign), a SIE sum counts only the rows the file
+  counts, and an opening or closing balance needs one kind and one year.
+
+## The page with the amounts
+
+With `KRUSGRAPH_REPORT_AMOUNTS` on, the report draft gets a page "Amounts" (`fabric_backend/report_amounts.py`). It uses
+only sums in the forms the draft itself writes. It draws one header amount instead of both header and lines, a slicer for
+each currency column, and a table instead of a total for a ledger or for several kinds of file. Where several amounts are
+possible it shows them side by side and says that the choice is yours. Under `amounts` in the answer it lists each amount
+it left out, and why.
+
+`HASONEVALUE` counts the blank row that Power BI adds for a missing key
+([VALUES](https://learn.microsoft.com/dax/values-function-dax),
+[HASONEVALUE](https://learn.microsoft.com/dax/hasonevalue-function-dax), read 27 December 2026). So a line whose header is
+missing makes the unfiltered card blank until a currency is chosen.
 
 ## What is not done
 

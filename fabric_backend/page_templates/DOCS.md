@@ -1519,6 +1519,106 @@ Two more that a first-time user of the Krusgraph item in Fabric can meet:
 | Krusgraph keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
 | `schema_ambiguous` | Two schemas in the lakehouse differ only by case (`Shop` and `shop`) | Type the schema exactly as one of the names the answer lists. A schema typed in another case than the only one that exists is read under the lakehouse's spelling, and the answer says which name was used (`schema_used`). |
 
+### Use {{PRODUCT}} in your own notebook
+
+The other pages here ask {{PRODUCT}} in a chat. This page is for a data engineer who would rather write Python: you
+import the same engine in a Fabric notebook, read a plan of your lakehouse, count it on your rows and draft from it. You
+need no account with us, and no step here calls {{DOMAIN}}.
+
+**What has been run.** The code on this page ran on 27 December 2026 on a local Spark with synthetic tables, and a test
+runs it again on every change. It has not been run in a Fabric workspace yet.
+
+#### Choose the notebook
+
+The package needs Python 3.12 or later:
+
+| Notebook | Python | Can it install the package? |
+| --- | --- | --- |
+| PySpark, Fabric Runtime 2.0 (the default for new workspaces) | 3.13 | Yes |
+| Python notebook without Spark, kernel 3.12 (the default) | 3.12 | Yes. It reads through SQL: see the full guide |
+| PySpark, Fabric Runtime 1.3 | 3.11 | No. The installation stops |
+
+What to do on another runtime: [Choose the notebook]({{GITHUB}}/blob/main/docs/USE-IN-A-NOTEBOOK.md#1-choose-the-notebook).
+
+Microsoft Learn, read on 27 December 2026:
+[runtimes](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime) and
+[Python notebooks](https://learn.microsoft.com/en-us/fabric/data-engineering/using-python-experience-on-notebook).
+
+#### 1. Install
+
+Attach your lakehouse to the notebook, and put this in the first cell:
+
+```python
+%pip install "fabric-backend[deploy] @ https://github.com/Krusmaster/fabric-backend/archive/<commit>.zip"
+```
+
+Replace `<commit>` with the full id of a commit from the
+[list on GitHub](https://github.com/Krusmaster/fabric-backend/commits/main). The same id gives the same code each time.
+The package is not on PyPI, and the download is about 265 MB. For a pipeline or for several notebooks, install it in a
+Fabric environment instead; the full guide shows how.
+
+#### 2. Read a plan
+
+This reads the names and types of tables and columns, no rows, and creates nothing:
+
+```python
+import fabric_backend as fb
+
+p = fb.plan_from(spark=spark, schema="shop")
+print(p.summary())
+```
+
+On the synthetic shop it prints:
+
+```text
+7 tables, 6 with keys, 6 relationships
+no key (query only; can reference others, cannot be referenced): audit_log
+```
+
+Leave `schema` out for a lakehouse without schemas. The keys and relationships come from names, each with its rule
+([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A name can be wrong, so correct the
+plan, then count it.
+
+#### 3. Correct it
+
+Say what you know. Here a column that is named after no table points at the addresses:
+
+```python
+my_keys = {"order_items": ["order_id", "line_no"]}
+my_links = [{"source": "orders", "source_cols": ["ship_to_id"],
+             "target": "addresses", "target_cols": ["address_id"]}]
+
+p = fb.plan_from(spark=spark, schema="shop", keys=my_keys, confirmed=my_links)
+print(p.summary())
+```
+
+#### 4. Count it on your rows
+
+```python
+from fabric_backend import evidence, in_notebook
+
+run_sql = in_notebook.spark_sql(spark)
+checks = evidence.validate(p, run_sql)
+print(checks["summary"])
+for c in checks["keys"] + checks["relationships"]:
+    print(c.get("table") or f"{c['source']} -> {c['target']}", "|", " + ".join(c["columns"]), "|", c["verdict"])
+```
+
+The first line for the synthetic shop is `6 of 6 keys unique, 7 of 7 relationships hold without orphans`. An orphan is a
+row that points at something that is not there. The counts read whole tables, so on large ones they use capacity.
+
+#### What comes next
+
+The [full guide in the repository]({{GITHUB}}/blob/main/docs/USE-IN-A-NOTEBOOK.md) goes on with drafts of a semantic
+model, silver and gold code and an ontology, files in the lakehouse, the Python notebook without Spark, creating an API
+for GraphQL with a dry run first, permissions, what leaves the notebook, and what to do when something stops.
+
+Take the [hosted connector](/docs/get-started/connect) instead when you would rather ask in a chat, are on Runtime 1.3,
+or want the model, the report, the ontology and the pipeline created for you, each after a dry run. Both use the same
+rules.
+
+What the licence lets you do: [Licensing]({{GITHUB}}/blob/main/docs/LICENSING.md).
+
 ### Videos
 
 Short films on what {{PRODUCT}} does for you. We find the links between your systems, and from that you easily create items, artifacts and data products to use in Power BI.
@@ -2353,8 +2453,8 @@ In 40 seconds: tables as nodes, relationships as edges, and what the graph tells
 <!-- /figure -->
 
 The plan is a graph: tables are nodes, relationships are edges from the many side to the one side, and every edge
-carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 and
-R4 0.5). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
+carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 to
+R6 0.5; between two schemas X3 0.9 and X4 0.7). `fabric_backend/graphs.py` is plain Python and deterministic: the same plan always gives the same answer.
 What each method does for you, in plain terms:
 
 - **Roles** (`analyze_schema`): a table that points at several others and nothing points at is a fact table; one that
@@ -2920,7 +3020,7 @@ their columns and types, and the rows.
   federated tables and Delta Sharing tables
   ([limitations](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks-limitations)). A metric view is
   where Unity Catalog keeps measure definitions
-  ([Databricks: metric views](https://docs.databricks.com/aws/en/metric-views/)).
+  ([Databricks: metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views)).
 
 So the tables arrive, and the model somebody built on them in Snowflake or Databricks stays there.
 
@@ -4224,7 +4324,7 @@ on [How relationships are inferred](/docs/concepts/how-relationships-are-inferre
 #### A reviewed semantic model already exists
 
 - **Use instead:** the model you have. Reports, Excel and agents can read it as it is, and an ontology (preview) can be
-  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate)
+  generated from it in Fabric: [Generate an ontology from semantic models](https://learn.microsoft.com/fabric/iq/ontology/how-to-generate-from-semantic-models)
   (Learn, read 24 December 2026), which says the relationship types follow the relationships defined in the model.
 - **What {{PRODUCT}} would add:** little. `compare_semantic_model` checks the model's relationships against a plan of
   the same source and lists where they differ, which is a second opinion and not a requirement.
@@ -4955,7 +5055,9 @@ your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-f
   Markdown document to hand over. It is a draft: it creates nothing in Fabric.
 - **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
   saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
-  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default.
+  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default. The
+  notebook installs the library at the tag of the server's version. On 27 December 2026 the tag for 0.8.1 has not been
+  made, so give `library_ref` a commit of the repository (or `main`) for now.
 - **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
   tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
   stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on
@@ -5439,7 +5541,7 @@ row-level security role you did not pass in `roles`, and never deletes an item.
 - **A semantic view** (preview) when you want the definition as open YAML in the lakehouse:
   [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
 - **A metric layer on another platform** when the data and the BI tool live there, such as
-  [metric views in Databricks](https://docs.databricks.com/aws/en/metric-views/) or
+  [metric views in Databricks](https://docs.databricks.com/aws/en/uc-semantics/metric-views) or
   [semantic views in Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be
   exported as drafts for both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`;
   Draft only, not run against either platform) and as Apache Ossie YAML
@@ -6683,7 +6785,7 @@ tool or item without a word below is available; otherwise one of these plain wor
 - **available when enabled by the operator**: needs a permission the hosted app does not request. No tool has this
   today: the app has every permission the tools use ([What it accesses](#what-it-accesses)), except the drift
   monitor's schedule (`DataPipeline.Execute.All`), which is why `create_drift_monitor` has `schedule=false` by default.
-- **planned**: not available yet, such as the Claude plugin (see *For agents*).
+- **planned**: not available yet, such as the Claude plugin's listing in Anthropic's directory (see *For agents*).
 
 Krusgraph for Fabric, the Krusgraph item, is in public preview: it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
@@ -6853,8 +6955,9 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
 A Claude plugin that bundles this connector with a skill for the whole workflow and the commands `/krusgraph:plan`,
-`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`); it is
-planned and not published yet.
+`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`). In
+Claude Code it can be added from there: `/plugin marketplace add Krusmaster/fabric-backend`, then
+`/plugin install krusgraph@krusgraph`. A listing in Anthropic's plugin directory is planned and not published yet.
 
 ### With Microsoft's Fabric MCP servers
 
@@ -7093,7 +7196,7 @@ it. The source files named are in the [repository]({{GITHUB}}).
   [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
 - **The status of each MCP client** (tested end to end or experimental) is in
   [Overview: tools, functions and clients](/docs/reference/overview-tools-functions-and-clients).
-- **The Claude plugin** is planned and not published. [For agents](/docs/reference/for-agents)
+- **The Claude plugin** is not in Anthropic's plugin directory; Claude Code can add it from the repository. [For agents](/docs/reference/for-agents)
 
 ### When a call fails
 

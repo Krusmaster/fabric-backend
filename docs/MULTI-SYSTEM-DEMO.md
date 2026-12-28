@@ -374,4 +374,5 @@ SAP, Business Central, Infor M3, Salesforce, Dataverse, Fortnox and HubSpot are 
 is independent and has no partnership with any of them.
 
 One synthetic company followed through seven sources, with planted errors and a known answer:
-[EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) (round E2E1).
+[EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) (round E2E1). A second one, with SAP, Dynamics 365 and a database of its
+own: [EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md) (round E2E2).

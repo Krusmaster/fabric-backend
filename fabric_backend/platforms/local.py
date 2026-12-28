@@ -319,6 +319,8 @@ _ADVICE = "save it as .xlsx or as CSV (UTF-8) to load it"
 _UNSUPPORTED = {".xls": "the old Excel format; open it in Excel and save as .xlsx", ".xlsb": "binary Excel; save as .xlsx",
                 ".accdb": "an Access database; export the tables to Excel or CSV", ".mdb": "an Access database; export the tables to Excel or CSV",
                 ".json": "JSON is not read yet; export the table as CSV", ".xml": "XML is not read yet; export the table as CSV",
+                ".parquet": "Parquet is not read here; export the table as CSV, or paste its columns as a list",
+                ".pbix": "a Power BI file is not read here; export its tables as CSV, or paste their columns as a list",
                 ".pdf": "a PDF report has no table to read; ask for the export behind it", ".bak": "a database backup; restore it to a SQL Server and connect over ODBC",
                 ".sql": "a script is not run here; restore the database and connect over ODBC, or list its columns"}
 _TABLE_HEADERS = ("table_name", "tablename", "table", "tabell", "tabellnamn", "tabellnamnet", "object", "entity", "objekt", "register")
@@ -331,17 +333,116 @@ def _norm_header(h: str) -> str:
     return re.sub(r"[\s.]+", "_", str(h).strip().lower().strip('"'))
 
 
+# FIRST3 (27 December 2026): the names a Fabric user has at hand are `schema.table.column`, `[schema].[table].[column]`
+# and a CREATE TABLE script. Read as `table.column` they gave one table named after the schema, without a word about it.
+_PART = r'(?:\[(?:[^\]]|\]\])+\]|"[^"]+"|`[^`]+`|[^\s.,;:()\[\]"`]+)'
+_PATH_LINE = re.compile(rf"^({_PART}(?:\s*\.\s*{_PART}){{1,3}})(?:\s+(.+))?$")
+_CREATE_TABLE = re.compile(rf"\bCREATE\s+(?:\w+\s+){{0,2}}?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?({_PART}(?:\s*\.\s*{_PART}){{0,3}})\s*\(", re.I)
+_NOT_A_COLUMN = {"constraint", "primary", "foreign", "unique", "check", "index", "period", "key", "exclude", "like"}
+
+
+def _bare(part: str) -> str:
+    """A name without its brackets, quotes or backticks."""
+    p = part.strip()
+    return p[1:-1].replace("]]", "]") if len(p) > 2 and p[0] + p[-1] in ("[]", '""', "``") else p
+
+
+def _parts(path: str) -> list[str]:
+    return [_bare(x) for x in re.findall(_PART, path)]
+
+
+def _with_schema(found: list[tuple[str, str, str, str]]) -> list[tuple[str, str, str]]:
+    """(schema, table, column, type) to (table, column, type). A table name that two schemas share keeps its schema in
+    front, so two tables never become one."""
+    schemas: dict[str, set[str]] = {}
+    for sch, t, _c, _y in found:
+        schemas.setdefault(t.casefold(), set()).add(sch.casefold())
+    return [(f"{sch}_{t}" if sch and len(schemas[t.casefold()]) > 1 else t, c, y) for sch, t, c, y in found]
+
+
+def _top_level(body: str) -> list[str]:
+    """The comma-separated parts of a CREATE TABLE's parenthesis, commas inside `decimal(10, 2)` or a name left alone."""
+    out, depth, quote, cur = [], 0, "", ""
+    for ch in body:
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "['\"`":
+            quote = "]" if ch == "[" else ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth == 0:
+                break
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append(cur)
+            cur = ""
+            continue
+        cur += ch
+    return out + [cur]
+
+
+def _create_table_columns(text: str) -> list[tuple[str, str, str]]:
+    """The tables, columns and types of the CREATE TABLE statements in a script. Nothing is run; keys and constraints
+    written in the script are not read (the plan works from the names, as for every columns list)."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"--[^\n]*", " ", text)
+    found = []
+    for m in _CREATE_TABLE.finditer(text):
+        path = _parts(m.group(1))
+        for item in _top_level(text[m.end():]):
+            c = re.match(rf"\s*({_PART})\s*(.*)$", item, re.S)
+            if not c or c.group(1).lower() in _NOT_A_COLUMN:
+                continue
+            typ = re.match(r"\[?([A-Za-z_][\w ]*?)\]?\s*(?:\(|\s|$)", c.group(2))
+            word = typ.group(1) if typ else ""
+            found.append((path[-2] if len(path) > 1 else "", path[-1], _bare(c.group(1)), "" if word.lower() == "as" else word))
+    return _with_schema(found)
+
+
+def _path_columns(lines: list[str]) -> list[tuple[str, str, str]]:
+    """Lines that are all `schema.table.column` (or `database.schema.table.column`), or that quote their names; [] when
+    the list is anything else, so `table.column` is read as before."""
+    found = []
+    for ln in lines:
+        m = _PATH_LINE.match(ln.strip().rstrip(",;"))
+        if not m or ln[:1].isspace():
+            return []
+        parts = _parts(m.group(1))
+        found.append((parts, m.group(2) or ""))
+    quoted = any(ch in ln for ln in lines for ch in '["`')
+    if not found or (min(len(p) for p, _ in found) < 3 and not quoted):
+        return []
+    return _with_schema([(p[-3] if len(p) > 2 else "", p[-2], p[-1], y.strip()) for p, y in found])
+
+
+def is_columns_list(text: str) -> bool:
+    """Whether a file's text is a list of columns, not a table of data: a CREATE TABLE script, or a header row that names
+    both a table and a column (an INFORMATION_SCHEMA.COLUMNS export)."""
+    if _CREATE_TABLE.search(text):
+        return True
+    first = next((ln for ln in text.splitlines() if ln.strip()), "")
+    head = {_norm_header(h) for h in next(csv.reader([first], delimiter=max(("\t", ";", ","), key=first.count)), [])}
+    return bool(head & {"table_name", "tablename", "tabellnamn"} and head & {"column_name", "columnname", "kolumnnamn"})
+
+
 def parse_columns(text: str) -> list[tuple[str, str, str]]:
     """(table, column, data type) from a columns list in any of the shapes a first meeting brings:
     - a table with headers (INFORMATION_SCHEMA.COLUMNS, or Table/Column/Type, Tabell/Kolumn/Typ), comma, semicolon or tab;
-    - lines `table.column` or `table.column type`;
+    - lines `table.column` or `table.column type`, and `schema.table.column`, with or without brackets or quotes;
+    - CREATE TABLE statements;
     - lines `table: column, column, column`;
     - a table name on a line of its own followed by its columns, one per line, indented or after a `-`.
     A missing type is left empty (the plan then works from names alone)."""
+    if _CREATE_TABLE.search(text):
+        return _create_table_columns(text)
     lines = [ln.rstrip() for ln in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
     lines = [ln for ln in lines if ln.strip() and not ln.strip().startswith("#")]
     if not lines:
         return []
+    paths = _path_columns(lines)
+    if paths:
+        return paths
     first = lines[0]
     delim = max(("\t", ";", ","), key=first.count)
     if first.count(delim):
@@ -350,11 +451,13 @@ def parse_columns(text: str) -> list[tuple[str, str, str]]:
         ci = next((i for i, h in enumerate(head) if h in _COLUMN_HEADERS), None)
         if ti is not None and ci is not None:
             yi = next((i for i, h in enumerate(head) if h in _TYPE_HEADERS), None)
+            si = next((i for i, h in enumerate(head) if h in _SCHEMA_HEADERS), None)
             out = []
             for r in csv.reader(lines[1:], delimiter=delim):
                 if len(r) > max(ti, ci) and r[ti].strip() and r[ci].strip():
-                    out.append((r[ti].strip(), r[ci].strip(), r[yi].strip() if yi is not None and yi < len(r) else ""))
-            return out
+                    out.append((r[si].strip() if si is not None and si < len(r) else "", r[ti].strip(), r[ci].strip(),
+                                r[yi].strip() if yi is not None and yi < len(r) else ""))
+            return _with_schema(out)
     out, current = [], None
     for ln in lines:
         stripped = ln.strip()
@@ -416,10 +519,11 @@ def pasted_source(text: str, schema_name: str = "dbo", label: str = "pasted colu
     """A columns list pasted as text (from an e-mail, a document or a screenshot typed off): the plan from names only."""
     found = parse_columns(text)
     if not found:
-        raise ValueError("no columns found in the list: one line per column as `table.column`, `table<tab>column`, "
-                         "`table: col1, col2`, or a table with the headers table and column")
+        raise ValueError("no columns found in the list: each column needs its table. Write one line per column as "
+                         "`table.column`, `table<tab>column` or `table: col1, col2`, or paste a table with the headers "
+                         "table and column, or a CREATE TABLE script")
     s = Schema.from_information_schema(_columns_rows(found, schema_name), schema=schema_name)
-    return Source("columns", f"{label} ({len(s)} tables)", s, None, "tsql",
+    return Source("columns", f"{label} ({len(s)} table{'' if len(s) == 1 else 's'})", s, None, "tsql",
                   ["A columns list has no rows: the plan is from names alone; the health check and the questions need a connection."])
 
 

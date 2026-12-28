@@ -59,7 +59,7 @@
    "tables": 12,
    "relationships_active": 11,
    "relationships_inactive": 15,
-   "measures": 75,
+   "measures": 52,
    "header_amounts": [
     "invoice.totalamount",
     "lead.estimatedamount",
@@ -185,7 +185,7 @@
    "tables": 9,
    "relationships_active": 5,
    "relationships_inactive": 4,
-   "measures": 23,
+   "measures": 17,
    "header_amounts": [
     "opportunity.estimatedvalue",
     "opportunity.totalamount",
@@ -244,7 +244,7 @@
    "tables": 8,
    "relationships_active": 6,
    "relationships_inactive": 5,
-   "measures": 6,
+   "measures": 2,
    "header_amounts": []
   }
  }

@@ -2,7 +2,8 @@
 
 Round DIR1, 20 November 2026. What the Claude connector directory's published review criteria ask of every tool, how
 each of Krusgraph's 48 hosted tools stood before this round and after it, what was changed, and the response sizes
-before and after. Nothing was submitted and the directory listing was not edited; the listing is the maintainer's.
+before and after. Nothing was submitted and the directory listing was not edited; the listing is the maintainer's. The counts are those of
+that day; the server registers 50 tools today ([the tool list](../README.md#status)).
 
 ## Sources (read 20 November 2026)
 

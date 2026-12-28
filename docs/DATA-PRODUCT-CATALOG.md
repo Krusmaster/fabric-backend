@@ -212,10 +212,11 @@ key, checked on the rows.
 | Product | SAP `MARA`, Business Central `ITEM`, Salesforce `PRODUCT2`, Dataverse `PRODUCT`, Younium `PRODUCTS` | none across systems | Each system's own number; a shared product code is a convention, not a key the packs know. |
 | Sales order ↔ invoice | Salesforce `ORDER` and SAP `VBRK`, or Dataverse `SALESORDER` and Business Central | none | Same as the customer. |
 
-docs/MULTI-SOURCE.md is the design for links across items. Today the engine plans one source and one schema; tables
-from two systems are planned together only when they sit in one lakehouse (shortcuts work). Its rules X0–X3 would
-find a conformed key: X2 by name and type, X3 by counting the share of values that exist on the other side. Nothing of
-X2/X3 is built.
+[MULTI-SOURCE.md](MULTI-SOURCE.md) describes links across schemas and items. Since round MLD (11 December 2026) a plan
+covers several schemas of one item, and rules X2, X3 and X4 propose links between them, counted on the rows; shortcuts
+bring tables of other items in. A match between two systems' customers, products or suppliers is
+[MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)'s rules M0 to M6. Links between items without a common SQL endpoint are not
+built.
 
 ## Proposal for the next round: a matcher and a coverage answer
 

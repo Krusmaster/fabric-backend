@@ -147,7 +147,7 @@ def fewshots(plan: Plan, schema: str, limit: int = MAX_FEWSHOTS, personal_data: 
         via = [(r.target if fwd else r.source) for r, fwd in best[3]][:-1]       # the tables between start and end
         through = f" through {', '.join(via[:-1])} and {via[-1]}" if len(via) > 1 else (f" through {via[0]}" if via else "")
         out.append({"question": f"Show {best[1]} joined to {best[2]}{through}.",
-                    "query": sql_for(plan, best[1], best[3], top=100, leave_out=set(personal_data))})
+                    "query": sql_for(plan, best[1], best[3], top=100, leave_out=set(personal_data), quiet=privacy.quiet_keys(personal_data))})
     return out[:limit]
 
 

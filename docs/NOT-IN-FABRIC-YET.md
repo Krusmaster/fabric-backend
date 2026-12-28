@@ -48,6 +48,22 @@ needs is on its page: [SQL Server](systems/SQL-SERVER.md), [PostgreSQL](systems/
 have changed on the way. Then you choose what to build. Each thing is shown first as a dry run and is created only when you
 say yes.
 
+## Where to begin
+
+On a server where the operator has set `KRUSGRAPH_OUTSIDE_FABRIC` (off by default, round DBSTART1), the start tool and
+`/app` offer the choice "My data is not in Fabric yet". It asks which database it is, and then shows the ways that work there:
+
+- **Export a list of the tables.** The suggested way for SQL Server and PostgreSQL. You get a note to send to the
+  database administrator, with the script. On `/app` you choose the file they give back; your browser reads it first, and it is
+  sent only when you press Send. Krusgraph makes the plan in memory and does not keep the file.
+- **Do it on your own computer.** The same script and the same plan with the command line or the local server. The file is
+  not sent to Krusgraph's server.
+- **Land the tables first.** For Oracle, MySQL and Db2 this is the one way today. You see what each route needs and who does it.
+
+A database that is not listed, files such as CSV or Excel, Databricks and Snowflake each have their own answer with links.
+When the tables are in Fabric, the usual path goes on. For SQL Server and PostgreSQL it can also set the landed tables next to
+your plan: which tables arrived, and whether each key and link holds. Equal numbers do not mean that every value is equal.
+
 ## An example
 
 The invented company Alpha AB has a PostgreSQL database with ten tables ([the schema](../tests/fixtures/dbpath1/count16.sql)).

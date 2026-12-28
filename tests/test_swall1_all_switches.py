@@ -197,8 +197,9 @@ def test_the_two_bank_cards_carry_their_one_notebook_once(all_on):
 
 @pytest.mark.parametrize("other,sources", [("fortnox", ("fortnox",)), ("peppol_bis3", ("peppol",)), ("sap", ("peppol",))])
 def test_the_payment_match_draft_reads_the_plans_invoices_and_leaves_room_for_the_systems(monkeypatch, all_off, other, sources):
-    """KRUSGRAPH_PAYMENT_REFS (D3, D4) with only the switches the pair needs: its drafted view is some 150 000 characters
-    in each dialect, so it is named by its digest in the answer and every system is still there."""
+    """KRUSGRAPH_PAYMENT_REFS (D3, D4) with only the switches the pair needs: every system is still there, the T-SQL is
+    in the answer in full (REPAMT1: 14,500 characters, 155,000 before), and a statement that does not fit is named by its
+    digest."""
     from fabric_backend import payment_refs, server
     for name in ("KRUSGRAPH_PAYMENT_REFS", "KRUSGRAPH_BANK_FILES", "KRUSGRAPH_PEPPOL", "KRUSGRAPH_FORTNOX_PAYMENTS"):
         monkeypatch.setenv(name, "1")
@@ -207,10 +208,10 @@ def test_the_payment_match_draft_reads_the_plans_invoices_and_leaves_room_for_th
     out = json.loads(server.ingest_plan_draft(NEED, systems=[other, "bank_iso20022"]))
     assert [s["id"] for s in out["systems"]] == [other, "bank_iso20022"] and "truncated" not in out
     draft = out["payment_references"]["gold_view_draft"]
-    for name in ("tsql", "spark"):
-        assert draft["sql"][name][0] == whole["sql"][name][0]
-        assert draft["sql"][name][1] == {"view": "gold.payment_invoice_match", "characters": len(whole["sql"][name][1]),
-                                         "sha256": hashlib.sha256(whole["sql"][name][1].encode()).hexdigest()}
+    assert draft["sql"]["tsql"] == whole["sql"]["tsql"] and draft["sql"]["spark"][0] == whole["sql"]["spark"][0]
+    spark = whole["sql"]["spark"][1]
+    assert draft["sql"]["spark"][1] in (spark, {"view": "gold.payment_invoice_match", "characters": len(spark),
+                                                "sha256": hashlib.sha256(spark.encode()).hexdigest()})
     assert set(out["payment_references"]["rules"]) == {"D3", "D4"} and "review only" in out["payment_references"]["rules"]["D4"]
 
 
