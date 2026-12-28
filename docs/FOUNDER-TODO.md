@@ -12,7 +12,7 @@ strong and the biggest obstacle to be trust, not technology).
    `Krusgraph: keys and relationships for Microsoft Fabric tables, checked against the rows`
 2. **Website** (same dialog): `https://krusgraph.com`
 3. **Topics** (same dialog): `microsoft-fabric`, `mcp`, `graphql`, `data-modeling`, `power-bi`, `krusgraph`
-4. **The tag and the GitHub Release for 0.8.1**: follow [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md). The changelog section and
+4. **The tag and the GitHub Release `v0.8.1`**: follow [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md). The changelog section and
    the version numbers are ready. Only the founder publishes releases (`CONTRIBUTING.md`: agents do not publish anywhere).
 
 ## After this round's push
