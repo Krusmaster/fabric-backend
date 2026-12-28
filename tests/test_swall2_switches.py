@@ -143,6 +143,14 @@ def test_a_test_about_the_default_runs_without_the_switches_and_can_still_fail()
     assert "2 failed, 1 passed" in off.stdout and "test_unmarked_sees_the_switch" in off.stdout, off.stdout[-3000:]
 
 
+def test_a_report_from_the_child_is_the_one_the_test_gave(request):
+    """SWALL3: a skip's (file, line, reason) comes back as a tuple; as JSON's list it stopped pytest's own summary (-rs)."""
+    hook, why = request.config.hook, ("tests/test_x.py", 3, "Skipped: its reason")
+    was = pytest.TestReport("tests/test_x.py::test_y", ("tests/test_x.py", 2, "test_y"), {}, "skipped", why, "call")
+    data = json.loads(json.dumps(hook.pytest_report_to_serializable(config=request.config, report=was)))
+    assert default_switches._report(request.config, data).longrepr == why
+
+
 def test_every_listed_test_exists_and_every_switch_is_known():
     """A renamed test would leave the list without a word; its switches are those docs/OPERATIONS.md has."""
     known, functions = set(default_switches.names()), {}
