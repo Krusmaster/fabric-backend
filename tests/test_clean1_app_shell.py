@@ -109,18 +109,24 @@ def test_the_files_name_no_colour_and_send_nothing():
 
 # ------------------------------------------------------------------ in Chromium ----------------------------------------
 
+def need_axe() -> None:
+    """The pinned axe-core, installed when it is missing; without it a run in CI fails and is never skipped."""
+    if vl4c.AXE_JS.is_file():
+        return
+    r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, text=True, timeout=300)
+    if not vl4c.AXE_JS.is_file():
+        if os.environ.get("CI"):
+            pytest.fail(f"CLEAN1: the pinned axe-core is not installed ({r.stderr[-500:]})")
+        pytest.skip("the pinned axe-core is not installed")
+
+
 @pytest.fixture(scope="module")
 def served():
     if not vl4c._browser_ready():
         if os.environ.get("CI"):
             pytest.fail("CLEAN1: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    if not vl4c.AXE_JS.is_file():
-        r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, text=True, timeout=300)
-        if not vl4c.AXE_JS.is_file():
-            if os.environ.get("CI"):
-                pytest.fail(f"CLEAN1: the pinned axe-core is not installed ({r.stderr[-500:]})")
-            pytest.skip("the pinned axe-core is not installed")
+    need_axe()
     mp = pytest.MonkeyPatch()
     for name in (*STUDIO, guided_clean.ENV):
         mp.setenv(name, "1")

@@ -11,15 +11,13 @@ import pytest
 
 pytest.importorskip("jwt")
 from test_ap2_browser import served as ap2_served  # noqa: E402,F401  (AP2's hosted app on localhost)
-from test_clean1_app_shell import STUDIO, _node, _plan, _plans  # noqa: E402
-import test_vl4c_studio_view as vl4c  # noqa: E402
+from test_clean1_app_shell import STUDIO, _node, _plan, _plans, need_axe  # noqa: E402
 from fabric_backend import guided_clean  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def own(ap2_served):  # noqa: F811
-    if not vl4c.AXE_JS.is_file():
-        pytest.skip("the pinned axe-core is not installed (tests/test_clean1_app_shell.py installs it and fails in CI without it)")
+    need_axe()
     mp = pytest.MonkeyPatch()
     for name in (*STUDIO, guided_clean.ENV):
         mp.setenv(name, "1")
