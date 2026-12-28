@@ -27,8 +27,9 @@ answer, byte for byte.
 The tool is registered only with the operator setting `KRUSGRAPH_INGEST_PLAN=1` (off by default), like `cost_sweep`,
 and is never in the default listing (`tool_listing.DEFAULT`): with the setting on it is listed with
 `KRUSGRAPH_ADVANCED_TOOLS=1` and answers when called by name. Off, the hosted tool listing
-(`tests/golden/hosted_listing.json`), the tool count and every text that states it are unchanged. It has no row in
-`tool_status` yet, so it counts as experimental. There is no /app card for it yet.
+(`tests/golden/hosted_listing.json`), the tool count and every text that states it are unchanged. With it on, its status in
+`tool_status` is a draft that the hosted server runs (not run in Fabric: it reads and creates nothing there), so
+`/mcp/read` serves it as well (round SWALL3). There is no /app card for it yet.
 
 ## Arguments
 
