@@ -5,7 +5,7 @@ operator switch KRUSGRAPH_ROW_CHECKS (off by default: every answer stays as befo
 |---|---|---|
 | RC1 | One with a delete mark (`IsDelete`, `IsDeleted`, `IstGeloescht`, `Borttagen`) | The rows the source marks as deleted, which are still rows here, so a count or a sum includes them |
 | RC2 | A history: a valid-from column, a current mark (`IsCurrent`, `Aktuell`) and one link to what it is the history of | The records with more than one current row, which a join on the current row repeats |
-| RC3, RC4, RC5 | SAP's VBRK and BKPF, RBKP, BSEG | GOLDSUM1: a posting in another currency, a supplier invoice that may be there twice, a document that does not balance (sap_row_checks.py) |
+| RC3, RC4, RC5, RC6 | SAP's VBRK and BKPF, RBKP, BSEG, ACDOCA | GOLDSUM1: a posting in another currency, a supplier invoice that may be there twice, a document that does not balance; DRAFTSUM1: the same per ledger in ACDOCA (sap_row_checks.py) |
 
 The first two read a name and count rows. None changes the plan, a draft or a row. A mark is read as set when it is 1, true,
 yes, y, j, ja or x. SAP's deletion flags (`LOEVM`, `LOEKZ`) are not read: they say a record is to be archived, and its
@@ -77,7 +77,7 @@ def candidates(plan) -> list[dict]:
             of = [r for r in plan.relationships if r.source == t.name and r.target != t.name]
             if len(of) == 1:                                    # two links: which record it is the history of is not said
                 out.append({"rule": "RC2", "table": t.name, "column": mark, "key": list(of[0].source_cols), "of": of[0].target})
-    from . import sap_row_checks                                # GOLDSUM1: RC3 to RC5
+    from . import sap_row_checks                                # GOLDSUM1: RC3 to RC5; DRAFTSUM1: RC6
     return out + sap_row_checks.candidates(plan)
 
 
