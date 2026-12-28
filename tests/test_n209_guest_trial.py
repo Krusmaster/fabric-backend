@@ -70,14 +70,13 @@ def test_the_doc_names_the_settings_and_the_ctid_link():
     assert at == sorted(at)
 
 
-def test_unverified_is_marked_where_learn_is_silent():
+def test_what_to_check_first_is_listed_where_learn_is_silent():
     doc = _doc()
-    assert doc.count("**Unverified:**") >= 5
-    unverified = doc.split("### Unverified", 1)[1]
+    unverified = doc.split("### Check first (Learn does not say)", 1)[1]
     for words in ("?ctid=", "home", "consent", "Org.*"):
         assert words in unverified, words
     lic = doc.split("## 7. Licences", 1)[1].split("## 8.", 1)[0]
-    assert "**Unverified:**" in lic and "create" in lic                       # home-tenant licence for creating
+    assert "create" in lic and "| U4 |" in unverified                       # home-tenant licence for creating
 
 
 def test_synthetic_data_dedicated_workspace_and_no_claims():

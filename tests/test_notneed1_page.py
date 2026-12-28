@@ -101,5 +101,5 @@ def test_the_page_keeps_the_text_rules(page):
     prose = re.sub(r"`[^`]*`|\]\([^)]*\)", " ", page["md"])              # not code, not link targets
     for b in BANNED:
         assert not re.search(b, prose, flags=re.I if b != r"\bGA\b" else 0), b
-    assert "nothing is claimed about how well they do their work" in page["md"]
+    assert "nothing is claimed about how well they do their work" in " ".join(page["md"].split())
     assert not re.search(r"\b(?:minutes?|hours?|days?|weeks?) (?:instead|less)\b", prose, flags=re.I)    # no time claims

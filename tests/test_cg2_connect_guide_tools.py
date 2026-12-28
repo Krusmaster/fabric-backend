@@ -83,7 +83,7 @@ def test_with_registration_off_nothing_links_a_tool_page(env):  # noqa: F811
     assert pages.connect_tool_pages() == [] and _tool_paths() == []
     body = g.page_body("https://mcp.example.com/mcp/connect")
     assert "/docs/connect" not in body and g.TRADEMARKS not in body
-    assert "Codex and ChatGPT are not tried yet." in body               # the CG1 text, as before
+    assert "For Codex and ChatGPT, follow the client's own page about remote MCP servers." in " ".join(body.split())               # the CG1 text, as before
     assert c.get("/mcp/connect", headers=BROWSER).status_code == 404     # the page itself is not served then (CG1)
     start = c.get("/start", headers=BROWSER).text
     assert not any(h.startswith(OVERVIEW) for h in _hrefs(start))

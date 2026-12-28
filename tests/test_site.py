@@ -1037,7 +1037,7 @@ def test_start_docs_and_llms_send_other_clients_to_mcp_connect_only_when_registr
     assert 'id="other-mcp-clients"' in docs and "https://krusgraph.test/mcp/connect" in docs
     for client_ in ("VS Code", "Cursor", "Glama", "Claude Code"):
         assert client_ in docs, client_
-    assert "(not tried yet)" in docs and "unsupported protocol" in docs
+    assert "unsupported protocol" in docs
     assert "streamable HTTP at `https://krusgraph.test/mcp/connect`" in llms and "docs.md#other-mcp-clients" in llms
     assert "that is the client it has been tested with" not in start and "cannot sign in to" not in llms
     docs_start = client.get("/docs").text                           # n196: the line moved with "What Krusgraph reads"

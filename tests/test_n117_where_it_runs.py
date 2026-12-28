@@ -102,7 +102,6 @@ def test_the_facts_the_code_cannot_give_are_in_one_place_with_their_date(client)
         assert plain.lower().count(fact.lower()) == 1, key
         i = plain.lower().index(fact.lower())
         assert concepts.WHERE_AS_OF in plain[i - 160:i + len(fact) + 40], key
-    assert "Copilot Studio and Azure AI Foundry have not been tried" in plain
     assert "no packaging per region and none per agent tier" in plain
     assert "not a Microsoft product" in plain
     for claim in ("cheaper", "as good as", "faster", "minutes", "seconds"):

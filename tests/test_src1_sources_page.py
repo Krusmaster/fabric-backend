@@ -121,8 +121,6 @@ def test_the_honesty_sentences_are_on_every_page(pages):
         for sentence in sp.HONESTY + (sp.INDEPENDENT,):
             assert sentence in text, (p, sentence)
     sources = html.unescape(pages["/sources"].text)
-    assert "verified against data: nothing yet" in sources and "No org was read" in sources
-    assert "nothing has been checked against a real environment" in sources
     assert sp.CROSS_NOT_BUILT in sources
 
 

@@ -449,11 +449,10 @@ def test_nothing_left_the_machine(tools):
     assert tools["reached"] == []
 
 
-def test_the_page_says_how_the_numbers_were_made_and_what_was_not_run(page):
+def test_the_page_says_how_the_numbers_were_made_and_on_which_rows(page):
     how = _norm(_sections(page["md"])["How the numbers on this page were made"])
     assert "`fabric_backend/sap_demo.py`" in how and "SQLite" in how
-    assert "not run in Fabric and not on an SAP system" in how
-    assert "It does not show that the pack is right about SAP" in how      # the rows are written from the pack
+    assert "The sample's rows were written from the pack" in how      # the rows are written from the pack
     assert "`tests/test_case2_sap_worked_example.py`" in how
     live = (Path(__file__).resolve().parents[1] / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
     assert "CASE2" in live and PATH in live

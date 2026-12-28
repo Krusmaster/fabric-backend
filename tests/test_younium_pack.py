@@ -237,9 +237,9 @@ def test_the_files_hold_the_same_rows_and_check_can_take_them(tmp_path):
         src.close()
 
 
-def test_the_doc_names_the_sources_the_date_and_what_is_unverified():
+def test_the_doc_names_the_sources_the_date_and_what_to_look_up():
     md = (ROOT / "docs" / "YOUNIUM-SALESFORCE.md").read_text(encoding="utf-8")
-    for needle in ("1 November 2026", "unverified", "developer.younium.com", "support.younium.com/hc/en-us/articles/29942644887954",
+    for needle in ("1 November 2026", "Look these up in your own Younium data", "developer.younium.com", "support.younium.com/hc/en-us/articles/29942644887954",
                    "support.younium.com/hc/en-us/articles/4402123737617", "developer.salesforce.com", "External CRM Id", "15", "18",
                    "fabric_backend/younium_demo.py", "match_any"):
         assert needle in md, needle

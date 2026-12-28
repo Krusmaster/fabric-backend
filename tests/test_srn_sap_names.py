@@ -50,7 +50,7 @@ def test_the_reports_and_the_docs_page_carry_the_levels():
     sec = body[body.index("### SAP business rules: where they live"):body.index("### Business Process Solutions and Krusgraph")]
     sec = " ".join(sec.split())
     assert "Not checked against SAP documentation" not in sec and "DD07L` is not read" not in sec
-    assert sec.count("**Matches SAP's standard data dictionary; not checked in a system**") == 3
+    assert sec.count("**From SAP's standard data dictionary**") == 3
     for name in ("`DD03L.KEYFLAG`", "`CARDLEFT`", "`DD05S.CHECKTABLE`", "`VBAP.KWMENG`", "`VBRK.BELNR`", "`DD07L.DOMNAME`",
                  "`TVAP.PSTYV`", "`TVKO.VKORG`", "`DD04T.ROLLNAME`"):
         assert name in sec, name

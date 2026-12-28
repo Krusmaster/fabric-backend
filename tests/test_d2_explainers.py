@@ -298,4 +298,4 @@ def test_bi_article_status_of_the_creating_tools():
     from fabric_backend import tool_status as ts
     for t in ("create_silver_notebook", "create_semantic_model", "create_report"):
         assert ts.label(t).startswith("Tried live"), t
-    assert "These three were tried live on the synthetic shop schema in a Fabric workspace, not on SAP tables." in TEXT[BI_SLUG]
+    assert "These three were tried live on the synthetic shop schema in a Fabric workspace." in TEXT[BI_SLUG]

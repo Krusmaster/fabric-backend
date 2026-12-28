@@ -100,7 +100,7 @@ def test_a_system_has_a_page_with_every_part(client, docs, s):
     flow = main.split('<figure class="sys-flow"', 1)[1].split("</figure>")[0]
     assert flow.count("<li>") == 5 and "<ol" in flow and "<img" not in flow          # a list a screen reader reads in order
     md = docs[s["path"]]["md"]
-    assert "not affiliated with" in md and "ot yet tried live" in md, s["slug"]
+    assert "not affiliated with" in md and "ot yet tried" not in md, s["slug"]
     assert re.search(r"2[0-9] December 2026", md.split("Sources")[-1]), s["slug"]
     twin = client.get(s["path"] + ".md")
     assert twin.status_code == 200 and "A first step" in twin.text

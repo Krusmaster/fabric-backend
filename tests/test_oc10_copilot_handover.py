@@ -188,7 +188,7 @@ def test_the_page_ask_from_copilot_picks_a_route_by_what_you_have():
     page = _docs_section("Ask from Copilot")
     for route in ("#### You have a semantic model", "#### You have an ontology", "#### You have a data agent"):
         assert route in page
-    assert page.count("Not tried by us") >= 3
+    assert "follows Microsoft Learn, read on 11 December 2026" in " ".join(page.split())
     assert "Microsoft's status: GA" in page and "Microsoft's status: preview" in page
     for date in ("15 September 2026", "6 November 2026", "26 October 2026", "11 May 2026"):
         assert date in page
@@ -197,7 +197,7 @@ def test_the_page_ask_from_copilot_picks_a_route_by_what_you_have():
     assert "/docs/get-started/krusgraph-in-copilot-studio" in page
     assert "/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology" in page
     assert "Service Principal" in page and "ontologyEndpoint" not in page     # the URL's form is in the Fabric IQ section
-    assert not NEVER.search(page.replace("Not tried by us", "")), NEVER.search(page)
+    assert not NEVER.search(page), NEVER.search(page)
 
 
 def test_the_fabric_iq_section_points_at_the_new_page_and_is_not_copied():

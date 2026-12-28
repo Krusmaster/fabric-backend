@@ -18,7 +18,7 @@ from the code and not from a list kept by hand:
 - a creating tool's entry says it answers with a dry run and changes Fabric only with dry_run=false; the others say
   they create nothing;
 - what the entry says about /mcp/read is what read_address serves;
-- each entry carries the LIVE-TEST.md words "Not yet tried live".
+- the section says each of them is experimental, since none has a live run in tool_status.
 """
 import ast
 import json
@@ -152,8 +152,9 @@ def test_creating_reading_and_the_read_address_are_said_as_the_code_has_them(sec
         assert ("Listed after the guided path's tools" in flat) is (name in by_switch[switch]["default"]), name
 
 
-def test_each_entry_says_not_yet_tried_live(section):
+def test_the_section_says_experimental_while_no_entry_has_a_live_run(section):
     from fabric_backend import tool_status
-    for name, (_, _, text) in section.items():
-        assert "**Not yet tried live" in " ".join(text.split()), name
+    intro = TEMPLATE.read_text(encoding="utf-8").split(HEADING, 1)[1].split("- **`", 1)[0]
+    assert "Each of them is experimental." in " ".join(intro.split())
+    for name in section:
         assert name not in tool_status.LIVE, f"{name} has a live run now: change its entry"

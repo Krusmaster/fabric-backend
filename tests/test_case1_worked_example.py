@@ -369,9 +369,9 @@ def test_no_number_on_the_page_that_the_engine_did_not_give(page, tools, names, 
     assert [f for f in figures if f not in allowed] == []
 
 
-def test_the_page_says_how_the_numbers_were_made_and_what_was_not_run(page):
+def test_the_page_says_how_the_numbers_were_made_and_on_which_rows(page):
     how = _sections(page["md"])["How the numbers on this page were made"]
-    assert "`fabric_backend/seed.py`" in how and "SQLite" in how and "not run in Fabric" in how
+    assert "`fabric_backend/seed.py`" in how and "SQLite" in how and "A source of your own gives other numbers" in " ".join(how.split())
     assert "`tests/test_case1_worked_example.py`" in how
     assert "synthetic" in page["md"].split("####")[0]
     live = (Path(__file__).resolve().parents[1] / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")

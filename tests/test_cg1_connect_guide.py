@@ -135,13 +135,13 @@ def test_the_client_statuses_follow_tool_status(env):  # noqa: F811
     for c in g.CLIENTS:
         panel = re.search(rf'<div class="cg-panel cc-panel" role="tabpanel" id="{c.key}".*?</ol></div>', text, re.S).group(0)
         assert ("chip-exp" in panel) == (c.name in exp), c.name
-    assert "Claude Code" in exp                                                     # the reason its panel says "not tried yet"
+    assert "Claude Code" in exp                                                     # and its panel carries that chip
     # CG2: with registration on, the guide also links the docs page for ChatGPT and Codex by its title; that link is
     # the docs' steps, not a panel here (tests/test_cg2_connect_guide_tools.py)
     text = re.sub(r'<a href="/docs/connect/[^"]+">[^<]*</a>', "", text)
-    for name in g.LEFT_OUT:                                                          # named only as not tried
+    for name in g.LEFT_OUT:                                                          # named only in the line that points to the client's own page
         assert f'data-client="{name.lower()}"' not in text
-        assert all("not tried" in s for s in re.split(r"(?<=\.)\s", html.unescape(re.sub(r"<[^>]+>", "", text))) if name in s)
+        assert all("own page" in s for s in re.split(r"(?<=\.)\s", html.unescape(re.sub(r"<[^>]+>", "", text))) if name in s)
 
 
 # ------------------------------------------------------------------ links, words, structure ---------------------------

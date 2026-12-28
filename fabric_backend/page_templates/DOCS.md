@@ -7039,8 +7039,8 @@ sets `KRUSGRAPH_PLAIN_STATES=0` gets the state's name in the text too.
 #### Tools an operator switch registers
 
 The table above holds the tools the server registers as it is set by default. The tools below are registered only
-when the person who runs the server sets their switch; each switch is off by default. A tool registered this way
-answers when it is called by name and is listed with `KRUSGRAPH_ADVANCED_TOOLS=1`, or after the guided path's tools
+when the person who runs the server sets their switch; each switch is off by default. Each of them is experimental. A
+tool registered this way answers when it is called by name and is listed with `KRUSGRAPH_ADVANCED_TOOLS=1`, or after the guided path's tools
 where its entry says so. The read-only address `/mcp/read` serves only the ones marked so below.
 
 {{#IF NO_SWITCH_TOOLS}}None of these switches is set on this server, so no such tool is described here. What each switch adds is in the

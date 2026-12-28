@@ -391,14 +391,14 @@ def test_the_status_sentence_is_built_from_tool_status_and_says_no_more():
     model = pages.chat_status("create_semantic_model")
     assert model == "Created in a live Fabric workspace and reviewed there."      # n146: the hosted app has Item.ReadWrite.All
     assert pages.chat_status("create_ontology") == model
-    assert pages.chat_status("domain_draft") == "Tested with unit tests, not yet against a live Fabric workspace."
+    assert pages.chat_status("domain_draft") == "Tested with unit tests."
     for key, draft, create in pages.CHAT_RESULTS:
         tool = create or draft
         s, said = ts.STATUS[tool], pages.chat_status(tool)
         assert ("Created in a live Fabric workspace" in said) == (ts.build_word(tool) == "creates"), tool
         assert ("reviewed there" in said) == (tool in ts.REVIEWED and ts.build_word(tool) == "creates"), tool
         assert ("permission the hosted service does not ask for today" in said) == (s.available == ts.OPERATOR), tool
-        assert ("not yet against a live Fabric workspace" in said) == (s.kind != ts.CREATES and not s.live), tool
+        assert (said.startswith(("Tested with unit tests.", "Experimental."))) == (s.kind != ts.CREATES and not s.live), tool
         assert not re.search(r"\b(soon|coming|shortly|Q[1-4]|20\d\d)\b", said), tool       # no dates, no promises
 
 
@@ -417,7 +417,7 @@ def test_the_status_sentence_changes_when_tool_status_does(monkeypatch):
         ts.HOSTED, ts.CREATES, "x", "unit tests", name="create_semantic_model"))
     monkeypatch.setattr(ts, "LATER_LIVE", {k: v for k, v in ts.LATER_LIVE.items() if k != "create_semantic_model"})
     monkeypatch.setattr(ts, "LIVE_RUN", tuple(t for t in ts.LIVE_RUN if t != "create_semantic_model"))
-    assert pages.chat_status("create_semantic_model") == "Not yet created in a live Fabric workspace."
+    assert pages.chat_status("create_semantic_model") == "Creating it is experimental."
     monkeypatch.setitem(ts.STATUS, "domain_draft", ts.STATUS["domain_draft"].__class__(ts.HOSTED, ts.DRAFT, "nothing", "unit tests", name="domain_draft"))
     monkeypatch.setattr(ts, "LIVE_RUN", ts.LIVE_RUN + ("domain_draft",))
     assert pages.chat_status("domain_draft") == "Run against a live Fabric workspace as a draft."
@@ -506,14 +506,13 @@ def test_the_chat_says_an_option_ran_live_only_when_live_test_has_it():
         ran_option = any(option in (r[2] + r[3]) and r[6] for r in rows)
         assert ran_option == ((tool, option) in ts.LIVE_OPTIONS), (tool, option)
         said = pages.chat_status(tool, option)
-        assert ("tested with unit tests, not yet against a live Fabric workspace" in said) == (not ran_option), said
-        assert ("ran against one" in said) == (ran_plain and not ran_option and ts.STATUS[tool].live), said
+        assert ("tested with unit tests" in said) == (not ran_option), said
+        assert ("ran against a live Fabric workspace" in said) == (ran_plain and not ran_option and ts.STATUS[tool].live), said
         assert tool not in said and option not in said
     assert pages.chat_status("dbt_schema", "project=true") == (
-        "The dbt project: tested with unit tests, not yet against a live Fabric workspace; the sources file alone ran "
-        "against one as a draft.")
+        "The dbt project: tested with unit tests; the sources file alone ran against a live Fabric workspace as a draft.")
     # data products: no LIVE-TEST row at all, and the chat says unit tests
-    assert not _live_rows("domain_draft") and "not yet against a live Fabric workspace" in pages.chat_status("domain_draft")
+    assert not _live_rows("domain_draft") and pages.chat_status("domain_draft") == "Tested with unit tests."
 
 
 def test_the_demo_ends_only_after_the_last_step():

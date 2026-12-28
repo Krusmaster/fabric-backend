@@ -77,7 +77,7 @@ def test_markdown_lists_the_request_in_order():
     md = ts.markdown(["lakehouse", "ontology"])
     lines = [x for x in md.splitlines() if re.match(r"\d+\. ", x)]
     assert lines[0].startswith("1. **Users can create Fabric items**") and lines[1].startswith("2. **Users can create Ontology")
-    assert "could not be read; ask your admin" in lines[0] and "**Unverified**" not in lines[0]
+    assert "could not be read; ask your admin" in lines[0] and "our reading" not in lines[0]
     assert "Nothing: these outputs need no tenant setting." in ts.markdown(["report"])
 
 

@@ -1212,7 +1212,7 @@ until this date and are moved, not resolved.
   reference views; the SIE, bank, Peppol and Zendesk drafts; the advanced analytics and analysis notebooks; the health
   history, its alerts, its semantic model and report; the drift monitor; `cost_sweep`; the guide to Krusgraph in a
   notebook; the two example companies; the tutorial on public data.
-- **Not read by the workload:** a real mirrored database (Azure SQL, Snowflake, open mirroring) or SAP data mirrored
+- **Not read by the app in Fabric:** a real mirrored database (Azure SQL, Snowflake, open mirroring) or SAP data mirrored
   through SAP Datasphere. The landing shapes, the `~` names and the CSN reader are tested on synthetic files.
 - **Not run on the source system:** SAP, Dynamics 365 and Business Central, Salesforce, Younium, Fortnox, Visma,
   ServiceNow, Zendesk, Odoo, Stripe, Adyen, WooCommerce, Dolibarr and a customer's Qlik; Databricks and Snowflake (mocked at their APIs); dbt on the generated files.

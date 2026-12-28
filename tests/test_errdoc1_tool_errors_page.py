@@ -63,10 +63,10 @@ def test_the_check_notices_a_missing_and_an_extra_kind(monkeypatch):
         raise AssertionError("an extra kind was not noticed")
 
 
-def test_the_page_names_the_switch_and_says_not_yet_tried_live():
+def test_the_page_names_the_switch_and_how_it_is_tested():
     text = PAGE.read_text(encoding="utf-8")
     assert tool_result.IS_ERROR in text and "isError: true" in text
-    assert "## Not yet tried live" in text and "\nNot yet tried live." in text
+    assert "## How it is tested" in text and "unit-tested with the python-sdk's in-process client" in text
     assert "retry_after" in text and "`started`" in text
 
 

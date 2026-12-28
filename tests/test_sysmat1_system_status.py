@@ -33,8 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKS = ROOT / "fabric_backend" / "packs"
 SYSTEM_PAGES = {s["key"]: s["page"] for s in sp.SYSTEMS}
 PARTS = ("Knowledge pack", "Keys and links in the pack", "What the pack rests on", "Recognised on the synthetic demo",
-         "What the pack names as open", "Document links (D0, D1)", "Bridge in the semantic model", "Multi-system demo",
-         "Checked against a customer system")
+         "What the pack names as open", "Document links (D0, D1)", "Bridge in the semantic model", "Multi-system demo")
 BANNED = ("works with", "integrated with", "certified", "validated", "proven", "the only", "seamless", "one-click",
           "self-learning", "faster", "saves time", "save time", "in minutes", "stores nothing", "partner", "official",
           "general availability", "generally available", " ga ")
@@ -97,7 +96,7 @@ def test_the_pack_rows_are_the_manifest(pages):
         if not pack:
             continue
         m = _manifest(pack)
-        rev = m["review_status"] + ("" if m["reviewed_by"] else ", not reviewed yet")
+        rev = m["review_status"]
         mods = len(m["modules"])
         assert cells["Knowledge pack"] == ("Built", f'{pack} {m["version"]}, review status {rev}: {len(m["entities"])} tables '
                                                     f'in {mods} module{"" if mods == 1 else "s"}, {len(m["traps"])} traps.'), key
@@ -106,10 +105,9 @@ def test_the_pack_rows_are_the_manifest(pages):
         assert cells["Keys and links in the pack"] == (
             "Built", f'{sum(1 for x in m["entities"] if x.get("key"))} table keys; {len(rels)} links listed, {applied} of them applied.'), key
         pubs = Counter(s["publisher"] if s["publisher"] in sp.PUBLISHERS else "other" for s in m["sources"])
-        opened = sum(1 for s in m["sources"] if s.get("verified"))
         state, detail = cells["What the pack rests on"]
         assert state == "Built" and detail.startswith(f'{len(m["sources"])} public sources (') and \
-            detail.endswith(f"); {opened} were opened when it was written."), key
+            detail.endswith(")."), key
         shown = dict((p.rsplit(" ", 1)[0], int(p.rsplit(" ", 1)[1])) for p in detail[detail.index("(") + 1:detail.rindex(")")].split(", "))
         assert shown == dict(pubs), key
         # "each with its condition": every link listed but not applied says when it holds
@@ -118,8 +116,7 @@ def test_the_pack_rows_are_the_manifest(pages):
                  for x in json.loads((ROOT / "fabric_backend" / mod["file"]).read_text(encoding="utf-8")).get("status_note", "").split(". ")
                  if " not described" in x]
         assert cells["What the pack names as open"] == (
-            "Named as open", f'{len(rels) - applied} links listed but not applied, each with its condition; '
-                             f'{len(m["sources"]) - opened} of the {len(m["sources"])} sources not opened.' + "".join(" " + n for n in notes)), key
+            "Named as open", f'{len(rels) - applied} links listed but not applied, each with its condition.' + "".join(" " + n for n in notes)), key
     assert "Custom fields (__c), custom objects and managed packages are not described." in \
         _cells(pages["/sources/salesforce"])["What the pack names as open"][1]
 
@@ -159,7 +156,7 @@ def test_the_m3_rows_say_there_is_no_pack(pages):
         f"On the {len(ts)} M3 tables of the multi-system demo the general rules find from the names alone 0 keys and 0 links; "
         f'{len(g["keyless"])} of {len(ts)} tables are keyless. With the rows counted (K6, R6): 3 keys and 1 link, '
         "1 more proposed, candidates a person accepts in Check, not a pack.")
-    assert "from general knowledge, unverified" in cells["What the pack rests on"][1]
+    assert "example names from general knowledge" in cells["What the pack rests on"][1]
 
 
 def test_the_document_link_rows_are_document_links_and_its_counts(pages):
@@ -174,7 +171,7 @@ def test_the_document_link_rows_are_document_links_and_its_counts(pages):
         into = [r for r in document_links.REFERENCE_FIELDS if r["system"] not in systems
                 and any(t["system"] in systems for t in sp._targets(r["to"]))]
         names = {d["system"]: d["name"] for d in document_links.DOCUMENTS}
-        tag = lambda r: " (from general knowledge, unverified)" if f'{r["table"]}.{r["column"]}' in sp.UNVERIFIED_FIELDS else ""
+        tag = lambda r: " (an example name)" if f'{r["table"]}.{r["column"]}' in sp.EXAMPLE_FIELDS else ""
         parts = []
         if own:
             parts.append("from here " + ", ".join(f'{r["table"]}.{r["column"]}{tag(r)}' for r in own))
@@ -185,8 +182,8 @@ def test_the_document_link_rows_are_document_links_and_its_counts(pages):
         assert detail == (f'{"Header " if len(heads) == 1 else "Headers "}{", ".join(d["table"] for d in heads)}. D1 fields: '
                           f'{"; ".join(parts) or "none"}. On the multi-system demo: {len(mine)} '
                           f'candidate{"" if len(mine) == 1 else "s"}, {offered or "none"} offered for Accept.'), key
-    # the page already marks the SAP and M3 field names as from general knowledge (SITE2); the table says it again
-    assert "VBAK.BSTNK (from general knowledge, unverified)" in _cells(pages["/sources/sap"])["Document links (D0, D1)"][1]
+    # the page already marks the SAP and M3 field names as example names (SITE2, TEXT1); the table says it again
+    assert "VBAK.BSTNK (an example name)" in _cells(pages["/sources/sap"])["Document links (D0, D1)"][1]
     assert "OOHEAD.CUOR (from general knowledge, unverified)" in _cells(pages["/sources/m3"])["Document links (D0, D1)"][1]
 
 

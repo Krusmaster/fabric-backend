@@ -156,7 +156,7 @@ def test_the_facts_each_link_their_source_and_the_status_ones_come_from_tool_sta
 def test_the_facts_move_with_tool_status(monkeypatch):
     """No status fact is written by hand: a tool that is created live moves from one list to the other."""
     before = answers.built_live()
-    tool = next(t for t, s in ts.STATUS.items() if s.kind == ts.CREATES and ts.short(t).startswith("draft"))
+    tool = next(t for t, s in ts.STATUS.items() if s.kind == ts.CREATES and ts.short(t) == "experimental")
     monkeypatch.setattr(ts, "short", lambda name, _o=ts.short: "created live" if name == tool else _o(name))
     after = answers.built_live()
     assert answers.ITEMS[tool] in before[2] and answers.ITEMS[tool] in after[0]

@@ -215,7 +215,7 @@ def test_the_flow_marks_follow_tool_status():
     assert concepts.mark("create_views")[0] == "dry" and concepts.mark("create_data_agent")[0] == "dry"
     assert concepts.mark("domain_draft")[0] == "draft"
     for tool in ("create_silver_notebook", "create_gold_views", "create_drift_monitor"):
-        assert concepts.mark(tool)[1] == "created live; not yet run in Fabric"
+        assert concepts.mark(tool)[1] == "created live"
     for name, tool in concepts.OUTPUTS:
         m, _w = concepts.mark(tool)
         bw = ts.build_word(tool)

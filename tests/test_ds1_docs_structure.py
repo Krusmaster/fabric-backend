@@ -318,7 +318,7 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
         elif "joule" in path:
             svg = c.get("/static/assistant-business-flow.svg").text
             assert "Live in SAP" in svg and "Analysis in OneLake" in svg and "Planned: intent-driven design" in svg
-            assert "not Krusgraph" in r.text and "Not built and not tried" in r.text
+            assert "not Krusgraph" in r.text and "Not built" in r.text
         elif "intent-driven" in path:
             assert 'id="on-the-roadmap"' in r.text and "Joule as the first step: planned." in r.text
             # INTENT2 (26 December 2026): the part on how to work with it in data stays, after the old headings
@@ -334,7 +334,7 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
                            "Revenue per customer and month", "quantity × list price", "**Order amount**",
                            "does not create a measure named\nRevenue", "6 of 6 keys unique and 6 of 6 relationships hold",
                            "22 610.90", "1 666.60", "order_items | order_id + line_no | K5", "(#on-the-roadmap)",
-                           "not yet tried live", "Starting from the tables", "Guessing joins", "Building before counting"):
+                           "Starting from the tables", "Guessing joins", "Building before counting"):
                 assert phrase in part, phrase
             for tool in ("requirements_draft", "plan_backend", "validate_plan", "verify_build", "plan_drift",
                          "create_drift_monitor"):

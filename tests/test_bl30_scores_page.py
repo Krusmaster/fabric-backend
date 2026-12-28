@@ -89,7 +89,7 @@ def test_says_synthetic_or_public_and_links_how_to_run_again(client):
     page = client.get("/scores").text
     t = _plain(page)
     assert "The corpora are synthetic rows or public schemas, never a customer's data" in t
-    assert "nothing here was run in Fabric" in t
+    assert "They run in SQLite." in t
     assert 'href="https://github.com/Krusmaster/fabric-backend/blob/main/docs/SCORES.md"' in page
 
 

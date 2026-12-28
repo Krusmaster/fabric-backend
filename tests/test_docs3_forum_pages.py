@@ -287,7 +287,7 @@ def test_what_is_said_about_power_bi_links_to_learn_and_says_what_was_not_run(by
                if not u.startswith(("https://learn.microsoft.com/", "https://github.com/Krusmaster/fabric-backend/"))]
     assert outside == []                                                   # no forum address, no other site
     assert "community.fabric" not in md and "stackoverflow" not in md.lower()
-    assert "Nothing on this page was run in Fabric" in md and "`tests/test_docs3_forum_pages.py`" in md
+    assert "run in SQLite" in md and "`tests/test_docs3_forum_pages.py`" in md
     assert "`fabric_backend/seed.py`" in md and "synthetic" in md
     live = (Path(__file__).resolve().parents[1] / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
     assert "DOCS3" in live and path in live

@@ -26,7 +26,7 @@ def test_the_film_plays_under_the_opening(site):
     page = site.get(PATH).text
     assert page.count('id="cj-film"') == 1
     assert page.index("Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?") \
-        < page.index("Not yet tried end to end.") < page.index('id="cj-film"') < page.index('id="the-route-step-by-step"')
+        < page.index("There is a gap in the route") < page.index('id="cj-film"') < page.index('id="the-route-step-by-step"')
     film = re.search(r'<figure class="so-film" id="cj-film">.*?</figure>', page, re.S).group(0)
     video = re.search(r"<video\b[^>]*>", film).group(0)
     for attr in ("controls", 'preload="none"', "playsinline", 'width="1920"', 'height="1080"',
