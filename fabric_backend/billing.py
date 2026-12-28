@@ -404,8 +404,8 @@ def decide(tid: str | None, oid: str | None = None, *, write: bool, product: str
     tid = tid.lower()
     if exempt(tid):
         return {"allowed": True, "state": "exempt", "words": "", "offer_url": url}
-    t = trials()
     try:
+        t = trials()                                  # BILL1: here too, since no table set is a store that cannot be read
         sub = _subscription(tid)
         row = t.touch(tid, oid, product, subscribed=sub is not None)
     except Exception as e:  # noqa: BLE001 — an unreadable store closes writing for this call, never reading
