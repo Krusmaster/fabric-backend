@@ -42,10 +42,18 @@ def turned_on(environ=None) -> list[str]:
     return [n for n in names() if n not in NOT_COUNTED and environ.get(n, "").strip().lower() in _TRUE]
 
 
+def groups() -> list[dict]:
+    """tests/default_switches.json: {about, switches, tests}, one group per thing the tests take for granted."""
+    return json.loads((ROOT / "tests" / "default_switches.json").read_text(encoding="utf-8"))["groups"]
+
+
 def listed() -> dict[str, tuple[str, ...]]:
-    """tests/default_switches.json as {"test_file.py::test_name": the switches it is about}."""
-    groups = json.loads((ROOT / "tests" / "default_switches.json").read_text(encoding="utf-8"))["groups"]
-    return {t: tuple(g["switches"]) for g in groups for t in g["tests"]}
+    """{"test_file.py::test_name": the switches it is about}; a test can be in several groups."""
+    out: dict[str, tuple[str, ...]] = {}
+    for g in groups():
+        for t in g["tests"]:
+            out[t] = tuple(dict.fromkeys((*out.get(t, ()), *g["switches"])))
+    return out
 
 
 ON = turned_on()                           # as the run was started, before any test changes the environment
