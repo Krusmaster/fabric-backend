@@ -56,6 +56,7 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 ## Work on the code
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the engine and the platform adapters.
+- [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric): each call, when it runs, its permission and its switch.
 - [SITE.md](SITE.md) and [BLOG.md](BLOG.md): the website.
 - [WORKLOAD-DEV.md](WORKLOAD-DEV.md): the item inside Fabric.
 - The rules for a change: [CONTRIBUTING.md](../CONTRIBUTING.md).
