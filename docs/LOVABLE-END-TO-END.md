@@ -1,8 +1,9 @@
 # Lovable on Fabric, end to end: every step, who does it, what blocks
 
 Goal: someone with a Microsoft Fabric lakehouse builds an app in Lovable (or a similar builder) on that data,
-with sign-in and real data, without getting stuck. This document walks the whole chain as it is on 26 October
-2026, names the owner of each step (Krusgraph, Lovable, the Fabric or Entra admin, the builder), says whether it is
+with sign-in and real data, without getting stuck. The short guide for a builder is https://krusgraph.com/lovable; this
+document has the sources behind it. It walks the whole chain as it was on 26 October
+2026 (what has run live since then is said at each step), names the owner of each step (Krusgraph, Lovable, the Fabric or Entra admin, the builder), says whether it is
 automated or manual, and marks what blocks. Facts come from Microsoft's documentation (MicrosoftDocs/fabric-docs at
 commit 6b1f955, read offline on 26 October 2026) and Lovable's documentation (docs.lovable.dev, read through search
 excerpts on the same day because the pages could not be fetched from this environment). Anything we could not read
@@ -14,8 +15,8 @@ in full is marked **unconfirmed**.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Lovable connects to the Krusgraph MCP server (so the builder's chat can plan and create) | builder, Lovable, Krusgraph | manual add, then automatic | no, since 30 October 2026 (Tested end to end since the founder's decision of 2 November 2026; Experimental before) | Lovable signed in at `https://krusgraph.com/mcp/connect` through Krusgraph's OAuth with dynamic client registration (Entra sign-in, from a phone) on 30 October 2026 and ran `plan_backend`, `validate_plan`, `create_backend`, `create_semantic_model` and `create_report` against the demo workspace (`docs/LIVE-TEST.md` section 6). Before that Entra alone had no dynamic client registration and Lovable's OAuth path could not register (`docs/CLIENT-REGISTRATION.md`); the fix is `KRUSGRAPH_CLIENT_REGISTRATION=1`, on at krusgraph.com since 27 October 2026 |
 | 2 | Find the source and plan: `list_workspaces`, `list_sources`, `plan_backend`, `sample_rows`, `validate_plan`, `suggest_relationships` | Krusgraph | automatic | no | Run live on 25 and 26 October against `demo` / `demo_lh` / `shop` |
-| 3 | Create the API for GraphQL item: `create_backend` (`plan_drift` first on an existing one) | Krusgraph | automatic | no | Updating an existing API in place is tested end to end (27 October 2026, `shop_api` with `confirmed`; again from Lovable on 30 October 2026, and a Lovable app read the API live the same day); creating a new one has not run live (Experimental); querying an existing API with `describe_backend` and `query_graphql` is tested end to end; it keeps an existing API's field names and refuses to drop relationships it has (`allow_removals`) |
-| 4 | Turn on introspection on the item | Fabric workspace admin | **manual** | blocks only tools that read the schema | "By default, introspection is disabled ... This setting can only be toggled by workspace admins" (api-graphql-introspection-schema-export.md). No REST route for it in microsoft/fabric-rest-api-specs (read 26 October). `app_readiness` probes it and gives the click path |
+| 3 | Create the API for GraphQL item: `create_backend` (`plan_drift` first on an existing one) | Krusgraph | automatic | no | Updating an existing API in place is tested end to end (27 October 2026, `shop_api` with `confirmed`; again from Lovable on 30 October 2026, and a Lovable app read the API live the same day); creating a new one ran live on 26 November 2026 (`shop_api_2`, read back by `verify_build`; `docs/LIVE-TEST.md`, LV1); querying an existing API with `describe_backend` and `query_graphql` is tested end to end; it keeps an existing API's field names and refuses to drop relationships it has (`allow_removals`) |
+| 4 | Turn on introspection on the item | Fabric workspace admin | **manual** | blocks only tools that read the schema; Lovable's connection test is one | "By default, introspection is disabled ... This setting can only be toggled by workspace admins" (api-graphql-introspection-schema-export.md). No REST route for it in microsoft/fabric-rest-api-specs (read 26 October). `app_readiness` probes it and gives the click path |
 | 5 | Create the app's own Entra app registration with a client secret | Entra admin or the builder with rights | manual | yes, once | api-graphql-service-principal.md step 1: skip redirect URIs and API permissions, create a client secret, note tenant id, client id, secret |
 | 6 | Tenant setting *Service principals can use Fabric APIs* | Fabric tenant admin | manual, once per tenant | yes, for any service-principal app | OneLake catalog -> Govern -> Configurations -> Tenant settings -> Developer settings (same page, step 2) |
 | 7 | Grant the app *Run Queries and Mutations* on the API (or Contributor on the workspace) and read access to the data source | Fabric workspace admin | **manual** | yes | Same page, step 3. No REST route to read or set item permissions in the spec (read 26 October); `app_readiness` reports "unknown" with the click path |
@@ -39,10 +40,8 @@ excerpt). Whether Lovable's OAuth client registers dynamically or accepts a type
 unconfirmed. With Entra as the authorization server there is no registration endpoint, so an automatic registration
 fails. `KRUSGRAPH_CLIENT_REGISTRATION=1` with `KRUSGRAPH_CLIENT_REGISTRATION_DCR=1` adds one at
 `https://krusgraph.com/mcp/connect` (`docs/CLIENT-REGISTRATION.md`); Lovable's https callback then needs nothing on the
-Entra app, as long as it is an https address (unverified for Lovable).
-
-Until that is deployed and verified, the builder plans and creates in Claude (works today) and switches to Lovable
-at step 10, or uses the bearer-token option with a token minted by the user for the Krusgraph app (unconfirmed).
+Entra app. Both are on at krusgraph.com since 27 October 2026, and Lovable signed in there on 30 October 2026 (row 1
+above). The builder can also plan and create in Claude and switch to Lovable at step 10.
 
 ### 2 and 3. Plan and create
 
@@ -54,9 +53,9 @@ In Claude today: "Plan the tables in schema shop of demo_lh in workspace demo", 
 
 Click path (api-graphql-introspection-schema-export.md): the API's **Settings** gear -> **Introspection** page ->
 toggle -> **Confirm**. "Enabling introspection exposes schema information to all users with access to the API
-endpoint." Needed by builders that read the schema; not needed by an app that sends the queries `app_starter`
-wrote. Is Lovable's Fabric connector such a builder? The README has said so since the first live run, but the
-connector's page excerpt does not say it: **unconfirmed**; `app_readiness` reports the setting either way.
+endpoint." Needed by builders that read the schema, and Lovable's Fabric connector is one: its connection test sends an
+introspection query (https://krusgraph.com/lovable, step 2). Not needed by an app that sends the queries `app_starter`
+wrote. `app_readiness` reports the setting either way.
 
 Can Krusgraph set it through the REST API? No. The API for GraphQL item definition in microsoft/fabric-rest-api-specs
 (`graphQLApi/definitions.json`, read 26 October 2026) has no introspection or settings field; `updateDefinition`
@@ -121,11 +120,14 @@ Two ways:
   a checklist that now starts with the app's own Entra registration and the tenant setting. Unit-tested; the parts
   that existed before ran live on 26 October.
 - `KRUSGRAPH_CLIENT_REGISTRATION`: sign-in for MCP clients other than Claude at `/mcp/connect`
-  (`docs/CLIENT-REGISTRATION.md`). Unit-tested, off by default.
+  (`docs/CLIENT-REGISTRATION.md`). Off by default for anyone who runs the server; on at krusgraph.com since 27 October
+  2026.
 
 ## Live test script (for the maintainer, against `demo` / `demo_lh` / `shop_api`)
 
-Nothing below has been run yet. Expected answers come from the unit tests and the 25 and 26 October runs.
+Written on 26 October 2026, before any of it had run. Since then `app_starter` and `app_readiness` ran on 27 October and a
+Lovable app read `shop_api` live on 30 October 2026 (`docs/LIVE-TEST.md`, section 6); the per-user sign-in (step 6) has no
+recorded run. Expected answers come from the unit tests and the 25 and 26 October runs.
 
 1. In Claude with the Krusgraph connector: "What does an app still need on shop_api in workspace demo?"
    Expected: `app_readiness` answers with `api` ok (7 types), `introspection` off or on with the probe's detail,
@@ -143,8 +145,7 @@ Nothing below has been run yet. Expected answers come from the unit tests and th
    `order_items` with product and customer names; no secret appears in the frontend bundle (search the project for
    `ENTRA_CLIENT_SECRET`: it must occur only in `supabase/functions/fabric-graphql/index.ts`).
 5. Alternative check of step 4 with Lovable's own connector: Connectors -> Microsoft Fabric -> the same four values.
-   Expected: the same queries work without the edge function. Note which fields the dialog asks for and whether it
-   needs introspection on; that settles the two unconfirmed points above.
+   Expected: the same queries work without the edge function. Note which fields the dialog asks for.
 6. Per-user (optional): Supabase Auth -> Azure provider with shop-app's client id and secret; add the delegated
    permission Power BI Service -> GraphQLApi.Execute.All to shop-app; grant your own user Run Queries and Mutations
    on shop_api; sign in to the app with Microsoft; expected: `session.provider_token` is set and the query through

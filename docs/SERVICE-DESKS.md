@@ -8,7 +8,8 @@ only (see "The gate" below).
 
 Everything is behind the operator switch **`KRUSGRAPH_SERVICE_DESKS`**, off by default. Off, every plan, card list, pack
 list, demo, golden file and answer is byte for byte as before, also with `KRUSGRAPH_CROSS_PRODUCTS` and
-`KRUSGRAPH_CARD_MASTERS` on. The code is in `fabric_backend/service_desks.py`, the cards in
+`KRUSGRAPH_CARD_MASTERS` on. The cards are read by `ingest_plan_draft`, which needs `KRUSGRAPH_INGEST_PLAN=1` too. The
+code is in `fabric_backend/service_desks.py`, the cards in
 `fabric_backend/sources/service/`, the pack in `fabric_backend/gated_packs/zendesk/`, and the tests in
 `tests/test_svc1_service_desks.py`. Nothing is called in Zendesk, ServiceNow or Fabric.
 
