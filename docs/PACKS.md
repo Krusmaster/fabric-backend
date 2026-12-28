@@ -19,7 +19,8 @@ Five more packs are read only with their operator switch, from folders of their 
 [NORDIC-PACK.md](NORDIC-PACK.md)), `bank_files` (`KRUSGRAPH_BANK_FILES`, `bank_data/packs/`, [BANK-FILES.md](BANK-FILES.md))
 and `sie4` (`KRUSGRAPH_SIE4`, `sie_data/packs/`, [SIE4.md](SIE4.md)). Since round SWALL3 each has a manifest beside its
 module file, in the same shape, with rows from `fabric_backend/gated_pack_demos.py` and its true links in
-`tests/fixtures/swall3/facit.json`; `python -m fabric_backend.pack_manifest <pack>` needs the pack's switch on. A manifest
+`tests/fixtures/swall3/facit.json`. Round SYS5 added four in the same way, `odoo`, `stripe`, `woocommerce` and `dolibarr`,
+all behind `KRUSGRAPH_SOURCE_CARDS3` (`gated_packs/`, [SOURCE-CARDS-3.md](SOURCE-CARDS-3.md)). `python -m fabric_backend.pack_manifest <pack>` needs the pack's switch on. A manifest
 describes the module files as shipped: what `KRUSGRAPH_SAP_LINKS` adds to the SAP pack is in `fabric_backend/sap_links.py`,
 with its sources, and not in the SAP manifest. The catalog of data products maps only the packs that are read with every
 switch off.

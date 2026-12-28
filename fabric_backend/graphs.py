@@ -190,7 +190,8 @@ def roles(plan: Plan, es: list[dict], bc: dict[str, float]) -> dict[str, dict]:
                 result[n] = {"role": "dimension", "why": f"{i} reference(s) in, {o} out; " + r["why"]}
             elif i == 0 and o >= 1:
                 result[n] = {"role": "dimension", "why": f"a leaf that only refers to others (a child entity without measures); " + r["why"]}
-    return result
+    from .source_cards3 import pack_roles                # SYS5: what the pack says a table is; only with its switch
+    return pack_roles(plan, result, share)
 
 
 # ------------------------------------------------------------------ communities ------------------
@@ -297,7 +298,9 @@ COUNTED_RULE = ("The active set follows validate_plan's counts (BL51) and keeps 
 COUNTED_ORIGIN = {"R0": 4, "confirmed": 4, "decided": 4, "SAP pack": 3, "CSN metadata": 3, "R1": 2, "R2": 1}
 DECLARED = ("R0", "confirmed", "decided")
 SHAPES = {2: "an item to its header (the link's columns are part of its own key)", 1: "a link to a dimension",
-          0: "one table to another that is not a dimension"}
+          0: "one table to another that is not a dimension",
+          3: "a line to its document, as the pack says",      # SYS5: 3 and -1 only by the packs of KRUSGRAPH_SOURCE_CARDS3
+          -1: "a table that only ties two documents together, as the pack says"}
 
 
 class FilterPaths:
@@ -519,9 +522,14 @@ def counted_forest(plan: Plan, es: list[dict], counted: dict[int, dict], basis: 
     def declared(e: dict) -> bool:
         return e["rule"] in DECLARED
 
+    from .source_cards3 import link_shapes
+    by_pack = link_shapes(plan)                         # SYS5: empty with its switch off
+
     def shape(e: dict) -> int:
         r = basis.get(id(e["rel"]), e["rel"])
         own = {c.lower() for c in keys.get(r.source, ([], ""))[0]}
+        if id(r) in by_pack:
+            return by_pack[id(r)]
         if own and all(c.lower() in own for c in r.source_cols):
             return 2
         return 1 if role_of.get(r.target) == "dimension" else 0

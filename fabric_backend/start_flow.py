@@ -823,7 +823,9 @@ def _since_check(out: dict, actions: list, since: dict | None, c: dict) -> None:
 def sample_products() -> dict | None:
     """DP2: the catalog data products on the synthetic shop, counted on its rows (demo.py's SQLite), as on your data.
     Worked out once per process; None when it cannot be (the step stands without it)."""
-    if "products" not in _SAMPLE:
+    from . import product_suggestions as _more
+    if "products" not in _SAMPLE or _SAMPLE.get("products_more", False) != _more.on():        # DPROD1: one answer per setting
+        _SAMPLE["products_more"] = _more.on()
         try:
             from . import data_product_match as dpm, demo, seed
             from .infer import plan
@@ -846,6 +848,11 @@ def products_line(products: dict | None, found: dict) -> list[str]:
     found["data_products"] = ([p["line"] for p in products.get("processes") or []]
                               + [f"{t['table']}: {t['product'].replace('_', ' ')} ({t['role']}), {t['confidence']}. "
                                  + "; ".join(t.get("evidence") or []) + "." for t in products.get("tables") or []])
+    if products.get("suggestions"):                                     # DPROD1: what can be built, its gaps and what to do next
+        from . import product_suggestions as _more
+        said = _more.lines(products["suggestions"])
+        found["data_products"] = said[1:] + found["data_products"]
+        return [products["line"], said[0]]
     return [products["line"]]
 
 

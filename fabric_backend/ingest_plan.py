@@ -121,12 +121,13 @@ def cards() -> dict[str, dict]:
     KRUSGRAPH_FORTNOX_PAYMENTS on, the Fortnox card with its suppliers and payments (fortnox_payments.py). CARD2: with
     KRUSGRAPH_SOURCE_CARDS2 on, the cards in sources/cards2/ (source_cards2.py). DBPATH1: with KRUSGRAPH_DB_EXPORT on, the
     database cards in sources/databases/ (source_databases.py)."""
-    from . import peppol, reference, service_desks, sie4, source_cards2, source_databases
+    from . import peppol, reference, service_desks, sie4, source_cards2, source_cards3, source_databases
     from .card_switches import readable
     from .fortnox_payments import extend
     extra = {**service_desks.cards(), **sie4.cards(), **peppol.cards(),
              **(reference.cards() if reference.on() else {}),   # PEPPOL1, REG1: only with their switches
              **source_cards2.cards(),                         # CARD2: only with its switch
+             **source_cards3.cards(),                         # SYS5: only with its switch
              **source_databases.cards()}                      # DBPATH1: only with KRUSGRAPH_DB_EXPORT
     base = _all(_bank())[0]
     every = base if not extra else dict(sorted({**base, **extra}.items()))
@@ -187,7 +188,7 @@ def problems() -> list[str]:
 def _extra_reads(c: dict) -> tuple[str, ...]:
     """CARD2: a card of sources/cards2/ may also be read in the vendor's own file or a third party's copy of it."""
     from .source_cards2 import READS
-    return READS if str(c.get("card_path") or "").startswith("sources/cards2/") else ()
+    return READS if str(c.get("card_path") or "").startswith(("sources/cards2/", "sources/cards3/")) else ()
 
 
 # ------------------------------------------------------------------ reading the need ------------------------------

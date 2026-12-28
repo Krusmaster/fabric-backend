@@ -1,0 +1,343 @@
+{
+  "card": "dolibarr",
+  "system": "Dolibarr",
+  "aliases": [
+    "dolibarr"
+  ],
+  "category": "ERP",
+  "written": "2026-12-28, round SYS5",
+  "pack": "dolibarr",
+  "objects": [
+    {
+      "id": "llx_societe",
+      "what": "third parties: customers, prospects and suppliers in one table",
+      "covers": [
+        "customer"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "number": "code_client",
+      "change_columns": [
+        "tms"
+      ],
+      "fact": "societe"
+    },
+    {
+      "id": "llx_product",
+      "what": "products and services",
+      "covers": [
+        "product"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "number": "ref",
+      "change_columns": [
+        "tms"
+      ],
+      "require_columns": [
+        "barcode"
+      ],
+      "gtin_columns": [
+        "barcode"
+      ],
+      "fact": "product"
+    },
+    {
+      "id": "llx_commande",
+      "what": "customer orders",
+      "covers": [
+        "order"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "number": "ref",
+      "change_columns": [
+        "tms"
+      ],
+      "fact": "commande"
+    },
+    {
+      "id": "llx_commandedet",
+      "what": "customer order lines",
+      "covers": [
+        "order_line"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "fact": "commande"
+    },
+    {
+      "id": "llx_facture",
+      "what": "customer invoices, credit notes, deposits and pro forma invoices",
+      "covers": [
+        "invoice"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "number": "ref",
+      "change_columns": [
+        "tms"
+      ],
+      "fact": "facture"
+    },
+    {
+      "id": "llx_facturedet",
+      "what": "customer invoice lines",
+      "covers": [
+        "invoice_line"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "fact": "facture"
+    },
+    {
+      "id": "llx_paiement",
+      "what": "payments from customers",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "number": "ref",
+      "change_columns": [
+        "tms"
+      ],
+      "fact": "paiement"
+    },
+    {
+      "id": "llx_paiement_facture",
+      "what": "how much of a payment went to which invoice",
+      "covers": [
+        "receivable"
+      ],
+      "key": [
+        "rowid"
+      ],
+      "fact": "paiement"
+    }
+  ],
+  "links": [
+    {
+      "from": "llx_commande",
+      "to": "llx_societe",
+      "how": "fk_soc is the third party's rowid",
+      "fact": "commande"
+    },
+    {
+      "from": "llx_facture",
+      "to": "llx_societe",
+      "how": "fk_soc is the third party's rowid",
+      "fact": "facture"
+    },
+    {
+      "from": "llx_facturedet",
+      "to": "llx_facture",
+      "how": "fk_facture is the invoice's rowid",
+      "fact": "facture"
+    },
+    {
+      "from": "llx_facturedet",
+      "to": "llx_product",
+      "how": "fk_product is the product's rowid",
+      "fact": "facture"
+    },
+    {
+      "from": "llx_paiement_facture",
+      "to": "llx_paiement",
+      "how": "fk_paiement is the payment's rowid",
+      "fact": "paiement"
+    },
+    {
+      "from": "llx_paiement_facture",
+      "to": "llx_facture",
+      "how": "fk_facture is the invoice's rowid",
+      "fact": "paiement"
+    }
+  ],
+  "routes": [
+    {
+      "route": "copy_job",
+      "rule": "I5",
+      "status": "listed",
+      "what": "Copy job from Dolibarr's MySQL, MariaDB or PostgreSQL database, through a gateway where the server is behind a firewall",
+      "fact": "my_overview"
+    },
+    {
+      "route": "notebook_draft",
+      "rule": "I7",
+      "status": "listed",
+      "what": "Dolibarr's REST API, read by a notebook in your Fabric or by a data-movement tool you have, where the database cannot be reached",
+      "fact": "no_connector"
+    }
+  ],
+  "credentials": [
+    {
+      "what": "a database sign-in that may read the llx_ tables",
+      "who": "whoever runs the Dolibarr server",
+      "where": "in a Fabric connection created by the customer",
+      "fact": "my_overview"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Learn's pages disagree on incremental copy from MySQL: the Copy job connector table lists it, the MySQL connector's own page says full load only",
+      "fact": "copy_connectors"
+    }
+  ],
+  "traps": [
+    {
+      "what": "llx_facture holds drafts (fk_statut 0), pro forma invoices (type 4) and replaced invoices (close_code replaced) beside the real ones: a plain sum adds them",
+      "fact": "facture"
+    },
+    {
+      "what": "a credit note (type 2) is stored negative: it is not to be turned once more",
+      "fact": "facture"
+    },
+    {
+      "what": "deposit invoices (type 3) count as revenue or only as payments: the setting FACTURE_DEPOSITS_ARE_JUST_PAYMENTS decides. The suggested sum counts them, as Dolibarr does with the setting off",
+      "fact": "statistics"
+    },
+    {
+      "what": "entity is the company: ref is unique within it, not in the table",
+      "fact": "facture"
+    },
+    {
+      "what": "a payment can cover several invoices: the share per invoice is llx_paiement_facture.amount, and llx_paiement.amount joined to its invoices repeats",
+      "fact": "paiement"
+    },
+    {
+      "what": "ext_payment_id holds several ids in one text for a Stripe payment: the payment intent is the part before the first colon",
+      "fact": "paiement"
+    },
+    {
+      "what": "the prefix llx_ can be another in your installation: the names here are the default ones",
+      "fact": "prefix"
+    },
+    {
+      "what": "what idprof1 to idprof6 hold depends on the country of the third party: in Switzerland idprof1 is the UID number, in Germany the VAT number",
+      "fact": "idprof"
+    }
+  ],
+  "questions": [
+    {
+      "ask": "Do deposit invoices count as revenue in your installation, or is FACTURE_DEPOSITS_ARE_JUST_PAYMENTS on, so that they are only payments? The suggested sum counts them.",
+      "always": true
+    },
+    {
+      "ask": "Is one entity used, or several companies?",
+      "always": true
+    },
+    {
+      "ask": "Which database is under it: MySQL, MariaDB or PostgreSQL?",
+      "always": true
+    }
+  ],
+  "match": {
+    "table": "llx_societe",
+    "key": [
+      "rowid"
+    ],
+    "number": "code_client",
+    "name_column": "nom",
+    "identifier_columns": [
+      "tva_intra"
+    ],
+    "domain_columns": [
+      "url",
+      "email"
+    ],
+    "require_columns": [
+      "fournisseur"
+    ],
+    "fact": "societe"
+  },
+  "facts": {
+    "no_connector": {
+      "says": "Dolibarr is not in Fabric's connector overview",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-25"
+    },
+    "my_overview": {
+      "says": "MySQL connector: Copy job with full load only; gateway none, on-premises or virtual network; basic authentication",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-mysql-database-overview",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-03-13"
+    },
+    "copy_connectors": {
+      "says": "the Copy job connector table has PostgreSQL, MySQL and MariaDB as sources, full load and incremental load by a watermark column",
+      "url": "https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors",
+      "read": "learn",
+      "unverified": false,
+      "read_on": "2026-12-28",
+      "page_updated": "2026-11-09"
+    },
+    "societe": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: llx_societe has rowid, nom, code_client, code_fournisseur (each unique per entity), client, fournisseur, tva_intra, idprof1 to idprof6, email, phone, url, address, tms",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "product": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: llx_product has rowid, ref (unique per entity), label, barcode, price, tms",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "commande": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: llx_commande has rowid, ref (unique per entity), fk_soc, date_commande, total_ht, total_ttc, fk_statut (-1 cancelled, 0 draft), tms; llx_commandedet has rowid, fk_commande, fk_product, qty, total_ht",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "facture": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: llx_facture has rowid, ref (unique per entity), type (0 standard, 1 replacement, 2 credit note, 3 deposit, 4 pro forma, 5 situation), fk_soc, fk_facture_source, datef, total_ht, total_tva, total_ttc, fk_statut (0 draft, 1 validated, 2 closed, 3 abandoned), close_code, tms; llx_facturedet has rowid, fk_facture, fk_product, qty, total_ht, total_ttc",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "statistics": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: its own invoice statistics leave out replaced and pro forma invoices, and deposits when the setting FACTURE_DEPOSITS_ARE_JUST_PAYMENTS is on; drafts are in them",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "paiement": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: llx_paiement has rowid, ref, datep, amount, ext_payment_id, ext_payment_site, tms; llx_paiement_facture has rowid, fk_paiement, fk_facture, amount",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "prefix": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: the table prefix llx_ is the default and is set in the installation",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    },
+    "idprof": {
+      "says": "Dolibarr 24.0.4 (GPL-3.0-or-later), read on 28 December 2026: the Swiss and German language files name idprof1 UID number and VAT number",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-28"
+    }
+  }
+}

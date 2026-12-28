@@ -174,12 +174,13 @@ def test_visma_business_customers_and_suppliers_share_a_table():
 
 def test_netsuite_the_links_have_to_be_confirmed_and_the_main_line_doubles():
     p, v, ex = _run("netsuite")
-    assert _links(p) == {"transaction.tranid -> transactionline"}
-    assert v["relationships"][0]["verdict"] == "3 of 3 rows (100.0%) point at nothing"        # a guess the count turns down
+    assert _links(p) == set() and p.ambiguous == []                       # LINKR1: tranid is the document's own number
+    assert {(x["source"], x["source_cols"][0], x["target"]) for x in p.proposed} >= {
+        ("transaction", "entity", "customer"), ("transactionline", "transaction", "transaction")}    # offered, not applied
     link = [{"source": "transaction", "source_cols": ["entity"], "target": "customer", "target_cols": ["id"]},
             {"source": "transactionline", "source_cols": ["transaction"], "target": "transaction", "target_cols": ["id"]}]
     p, v, ex = _run("netsuite", confirmed=link)
-    assert v["summary"] == "3 of 3 keys unique, 2 of 3 relationships hold without orphans"
+    assert v["summary"] == "3 of 3 keys unique, 2 of 2 relationships hold without orphans"
     assert _repeats(p, ex) == {"transaction on transactionline": 2.5}
     lines = _one(ex, "SELECT SUM(amount) FROM netsuite.transactionline")
     items = _one(ex, "SELECT SUM(amount) FROM netsuite.transactionline WHERE mainline = 'F' AND taxline = 'F'")

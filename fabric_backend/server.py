@@ -2106,6 +2106,9 @@ def _products_short(products: dict | None) -> dict | None:
         out["tables"] = {t["table"]: t["product"] for t in tables}
     if products.get("tables_not_shown"):
         out["tables_not_shown"] = products["tables_not_shown"]
+    if products.get("suggestions"):                                        # DPROD1: one sentence per suggested product
+        from . import product_suggestions as _more
+        out["suggestions"] = _more.lines(products["suggestions"])
     out["more"] = ("detail=\"full\" (or validate_plan) has each process's questions and each table's role, confidence "
                    "and evidence")
     return out
@@ -2119,6 +2122,9 @@ def _with_products(body: dict, products: dict | None) -> None:
     size = len(json.dumps(body, indent=2, default=str))
     if size + len(json.dumps(products, indent=2)) < MAX_RESULT_CHARS - 2000:
         body["data_products"] = products
+    elif products.get("suggestions") and size + len(json.dumps(_products_short(products), indent=2)) < MAX_RESULT_CHARS - 2000 \
+            and "products" in products:
+        body["data_products"] = _products_short(products)                  # DPROD1: the sentences before the line alone
     elif size + 600 < MAX_RESULT_CHARS - 2000:
         body["data_products"] = {"line": products["line"], "more": "validate_plan's answer has each table's product, "
                                                                    "confidence and evidence; tables=[...] narrows it"}
@@ -3849,6 +3855,9 @@ def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
     out["note"] = ("A proposal from keys and relationships, not a decision: review the names and the boundaries. "
                    "Krusgraph creates no Fabric domain; that is POST /v1/admin/domains, which needs a Fabric administrator "
                    "(Tenant.ReadWrite.All), so the customer's admin creates domains from this proposal.")
+    from . import product_suggestions as _more
+    if _more.on():                                                         # DPROD1: the suggested products and their contracts
+        out.update(_more.draft_part(p, schema, source, validation, len(json.dumps(out, indent=2)), MAX_RESULT_CHARS - 2000))
     return _bounded(out, MAX_RESULT_CHARS)
 
 

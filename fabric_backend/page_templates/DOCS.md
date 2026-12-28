@@ -2899,6 +2899,269 @@ Status: {{CONCEPT_DOMAIN_STATUS}}. The domain proposals and their contracts are 
 Fabric is created from them. On [/check](/check?example=sample) the example shows the same domains on its map under
 **Proposed domains**.
 
+#### Which data products can your tables give?
+
+A catalog of classic data products says what one row is, what makes it unique, and what is easy to add up wrongly.
+{{PRODUCT}} matches your tables to it by their names, keys and links, and counts the rows. Some of the products, and
+systems whose tables hold what they need:
+
+| Data product | It answers | Systems whose tables give it |
+| --- | --- | --- |
+| Sales order | What is the order intake per customer and month? | SAP, Salesforce, Dynamics 365, Infor M3, Oracle E-Business Suite, Odoo, WooCommerce, Dolibarr |
+| Customer invoice | What is the revenue per customer and month? | SAP, Dynamics 365, Fortnox, Peppol invoices, Odoo, Stripe, Dolibarr |
+| Open receivables | Which invoices are not fully paid, and how much is left? | SAP, Dynamics 365, Odoo; or worked out from invoices and payments |
+| Payment and bank transaction | Which payments are not matched to an invoice? | Fortnox, Dolibarr; bank files and Stripe, with the invoices from another system |
+| Ledger and account balance | What was the balance per account at the end of the period? | Ledger: SAP, Dynamics 365, Odoo; both: SIE files |
+| Case | Which customers open the most cases? | Salesforce, Dynamics 365, Zendesk, ServiceNow |
+
+The tables have to be in Fabric already: {{PRODUCT}} reads them there and connects to none of these systems. The
+table names come from {{PRODUCT}}'s packs and source cards.
+
+When the operator of the server has turned suggestions on (`KRUSGRAPH_PRODUCT_SUGGESTIONS`, off by default), each product comes
+with what can be done about it. On a small invented company the answer had these two lines:
+
+> Sales order: can be built now, from Auftraege and Auftragspositionen. Counted: every key is unique, and every row of
+> Auftragspositionen finds its header. Not in the plan yet, for a person to confirm: 3 of its keys and links.
+
+> Customer invoice: can be built with a gap, from Rechnungen. Gap: no table with its lines was found; Rechnungen: the key
+> RechnungsNr is not unique: 3 rows with a key, 2 different.
+
+Fixed rules decide, not an AI model, and nothing is created: the next call is a draft, or the keys a person has to confirm
+first. Who owns the product is for you to appoint. The whole catalog and the table per system are in
+[DATA-PRODUCT-CATALOG.md](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-PRODUCT-CATALOG.md).
+
+More: [Domain-driven design for data](/docs/concepts/domain-driven-design-for-data), where such a proposal is right and
+wrong, and [Data mesh on Microsoft Fabric](/docs/concepts/data-mesh-on-microsoft-fabric), who owns what between the domains.
+[Intent-driven design](/docs/concepts/intent-driven-design) starts from the question a product should answer.
+
+### Domain-driven design for data
+
+Domain-driven design is a way to cut a large system into parts that each have one model and one set of words. It was
+written for software. This page says what its main ideas mean in tables, what {{PRODUCT}} proposes from a schema, and
+where that proposal is wrong or cannot know. A schema shows how tables are coupled through keys. It does not show how
+people work, or what they mean by a word.
+
+#### The ideas, in tables
+
+The words in quotation marks are Microsoft Learn's, read on 28 December 2026
+([domain analysis](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis),
+[tactical DDD](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd)). The third column is our
+reading for data: Learn writes about services, and describes an aggregate as a boundary for transactions.
+
+| Idea | What it is | In tables |
+| --- | --- | --- |
+| Bounded context | "The boundary within a domain where a specific domain model applies" | A group of tables in which every name has one meaning, and one team can say what it is |
+| Shared (ubiquitous) language | "A shared vocabulary" that developers and domain experts make "within each bounded context" | Table and column names. The same word may mean two things in two contexts, and then the contexts need to say so |
+| Aggregate | "A consistency boundary around one or more entities", with exactly one of them as the root | A header with its lines: the lines have no life without the header, and their key starts with the header's key |
+| Reference by identity | "Reference other aggregates by identity only" | A key column: `order_lines` holds a `product_id`, not the product's name |
+| Context map | "Documents the relationships between bounded contexts" | The list of key columns that cross from one group to another, and which side owns each key |
+
+#### An example, run
+
+**Synthetic data.** Alpha AB is made up: thirteen tables for orders, invoices, stock and shipments, with no declared
+keys. `domain_draft`'s code gives this for them. The list is written by the engine when the page is made.
+
+<!-- figure:ddd-map -->
+{{CONCEPT_DDD_DRAFT}}
+<!-- /figure -->
+
+Read it as a context map. There are two proposed contexts and two links between them, and the links go in opposite
+directions: an order line needs a product, and a shipment needs an order. Neither side is only a supplier to the other.
+
+**The aggregates.** A table whose key holds its reference to another table is kept with that table, so a header and its
+lines never land in two domains:
+
+{{CONCEPT_DDD_AGGREGATES}}
+
+#### Where the proposal is right, wrong, or cannot know
+
+- **Right: headers and lines.** Orders, invoices and shipments each stay with their lines. That follows from the keys,
+  and it is what most people would draw.
+- **Wrong: `stock_levels` is no part of a product.** Its key is a warehouse and a product, so it is a table between two
+  others, not the lines of one. The rule keeps it with the target whose name comes first in the alphabet. Here it
+  makes no difference to the domains, because `warehouses` is in the same one. In your schema it may.
+- **Wrong for many companies: invoices beside orders.** Invoices point at orders and at customers, so by keys they
+  belong there. If finance answers for invoices and payments, the boundary goes between them, and no key says that.
+- **Wrong name: products.** Four of the five tables in that domain are about warehouses and shipments. The name is the
+  table the others point at most, not what the group does. People at Alpha AB would say logistics.
+- **Cannot know: words.** `quantity` is in `order_lines`, where it is what was ordered, and in `shipment_lines`, where
+  it is what was sent. `amount` is in `invoice_lines`, where it is billed, and in `payments`, where it is paid, and
+  those two sit in the same proposed domain. `name` is in three tables. The draft does not list such words and does not
+  warn about them.
+- **Cannot know: a link no name shows.** `returns.document_no` holds an order number. No naming rule reads it that way,
+  so `returns` is left unassigned instead of guessed.
+- **Left out on purpose: `status_log`.** It has no key, so a contract cannot promise that its rows are unique.
+
+**The proposal depends on names.** Take the draft with `returns` linked, as in step 1 below: still two domains. Rename
+`products.product_id` to `sku`, change nothing else, and the same code finds no key in `products`. The two domains
+become three, invoices leave orders for a domain of their own, and
+`products` and `stock_levels` are unassigned. A small change in one table moved a boundary somewhere else, and
+real schemas often have less regular names than this one. Use the
+draft to start a discussion about the boundaries, and keep the boundaries people agree on written down.
+
+#### How a person changes it
+
+1. **Confirm a link.** Pass `returns.document_no` → `orders.order_id` in `confirmed`, and `returns` joins the orders
+   domain. On the made-up rows all 5 returns find their order. A link that is wrong is fixed the same way: a confirmed
+   link replaces what the rules would have said about that column.
+2. **Rename.** The names are proposals. Use the words the people in the domain use.
+3. **Move a table.** `domain_draft` has no setting for this. Move the table's part of the contract to the other
+   domain's file by hand, and add each link that now crosses to both sides. A domain can also be a single table, which
+   the draft never proposes. The same example with a person's four domains is on
+   [Data mesh on Microsoft Fabric](/docs/concepts/data-mesh-on-microsoft-fabric#a-worked-example-with-counts).
+4. **Write the words down.** For each word used in two contexts, one sentence per context. The ontology is one place for
+   them ([Ontologies](/docs/concepts/ontologies)).
+
+#### Sources
+
+Read on 28 December 2026: Microsoft Learn,
+[Use domain analysis to model microservices](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis)
+(dated 23 February 2026) and
+[Use tactical DDD to design microservices](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd)
+(dated 25 February 2026). How the split is made, step by step:
+[DOMAINS.md]({{GITHUB}}/blob/main/docs/DOMAINS.md).
+
+Next: [Data products](/docs/concepts/data-products), what each domain offers the others, and
+[Intent-driven design](/docs/concepts/intent-driven-design), which starts from the question instead of the tables.
+
+### Data mesh on Microsoft Fabric
+
+A data mesh is a way to organise who answers for data: the teams that know it own it, and the rest of the organisation
+uses it as a product. It is mostly about people. This page goes through its four principles, says what Fabric has for
+each, what {{PRODUCT}} drafts, and what stays with you.
+
+Microsoft Learn is careful about what Fabric does: "Currently, Microsoft Fabric's data mesh architecture primarily
+supports organizing data into domains and enabling data consumers to be able to filter and find content by domain", and
+some governance "can be delegated to domain-level control"
+([Fabric domains](https://learn.microsoft.com/en-us/fabric/governance/domains), read on 28 December 2026).
+
+#### The four principles
+
+The names of the principles are from
+[AWS Prescriptive Guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-mesh/introduction.html).
+What the table says about Fabric follows Microsoft Learn, read on 28 December 2026.
+
+| Principle | In Fabric | What {{PRODUCT}} drafts | What stays with people |
+| --- | --- | --- | --- |
+| **Domain ownership** | A domain groups workspaces, and a subdomain groups them further. A Fabric administrator creates domains and names their admins | Which tables belong together, with the reason for each | Creating the domain, and naming who owns it |
+| **Data as a product** | A workspace holds the items. The OneLake catalog lets people pick a domain and filter on endorsement | A contract per domain: columns, keys, links and the checks for them. With an owner you name, a catalog entry | What the product promises, to whom, and how fresh it is |
+| **Self-service platform** | One OneLake for every workspace. A shortcut shows another domain's table without a copy | The same plan, checks and drafts for each domain, by fixed rules | Which workspaces and capacities each team gets |
+| **Federated governance** | Some tenant settings can be overridden per domain, such as who reviews items and the default sensitivity label | The rules a contract can check, and a drift monitor that reports changed keys and columns | The policy: which rules everyone follows, and what happens when one is broken |
+
+Five details from Learn that change how you plan:
+
+- **A domain gives no access.** "Domain assignment doesn't affect item visibility or accessibility"
+  ([Fabric domains](https://learn.microsoft.com/en-us/fabric/governance/domains)). Roles and item permissions do that.
+- **A workspace is the unit.** Workspaces are assigned to domains, and every item in the workspace follows. Tables of two
+  domains in one lakehouse cannot be in two Fabric domains.
+- **Endorsement has three badges.** Anyone who can write to an item can mark it as ready to share. The other two are
+  given only by people a Fabric administrator names, and the review of quality can be delegated to a domain
+  ([Endorsement](https://learn.microsoft.com/en-us/fabric/governance/endorsement-overview)).
+- **A shortcut reads as the person who asks.** That person needs permission on the target table. Some engines pass the
+  item owner's identity instead. "If you move, rename, or delete a target path, the shortcut can break"
+  ([OneLake shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts)).
+- **Fabric does not hold the link for you.** A primary or foreign key in a Fabric warehouse is declared as "NOT ENFORCED"
+  ([Table constraints](https://learn.microsoft.com/en-us/fabric/data-warehouse/table-constraints)). A link between two
+  domains is true only as long as somebody counts it.
+
+#### Who owns the relationship between two domains
+
+Each side owns its half, and somebody has to own the agreement. This is our advice, not a rule from Fabric or from Learn:
+
+- **The domain that owns the key** promises that the key is unique, that it keeps its name and meaning, and that a row
+  others refer to is marked as withdrawn, not deleted.
+- **The domain that holds the reference** promises to use the key as it is given, and to count the rows that find
+  nothing. The rule for that is in its contract.
+- **The agreement** names one person on each side and what happens when the count is not zero. The two teams write it.
+  In domain-driven design this is the Customer-Supplier pattern, where "the teams negotiate the contract between them"
+  ([domain analysis](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis)).
+
+#### A worked example, with counts
+
+**Synthetic data.** Alpha AB is the made-up company from
+[Domain-driven design for data](/docs/concepts/domain-driven-design-for-data): thirteen tables, for which the draft
+proposes two domains and two links between them. Suppose the people there cut it their own way, into four. The cut is
+theirs; the links and the counts below are the engine's, from made-up rows.
+
+<!-- figure:mesh-cut -->
+{{CONCEPT_MESH_CUT}}
+<!-- /figure -->
+
+{{CONCEPT_MESH_CROSSING}}
+
+Three things to read from it:
+
+1. **A finer cut has more agreements.** Two domains had 2 links between them. Four domains have 6, between four pairs of
+   teams. Each is something to agree on and to count.
+2. **The owner of the key sees nothing wrong.** The catalogue has deleted product 11. Its own key is unique in all 10
+   rows, so its own contract holds. The 5 rows that find nothing are in logistics: 3 shipment lines and 2 stock levels.
+   Only a count across the boundary shows it, and only an agreement says who puts it right.
+3. **The draft hid it.** In the proposed two domains, products and shipments sit together, so those links are not listed
+   as an interface. The count was the same; the question of who answers for it was not asked.
+
+The check in the contract the engine wrote for the shipment lines, with the last count:
+
+```yaml
+{{CONCEPT_MESH_RULE}}
+```
+
+Nothing runs this rule by itself. The query names both tables in one schema, so if the two domains keep their tables in
+different lakehouses, logistics needs the catalogue's table in its own first, for example as a shortcut.
+
+**A count can change the draft.** With the rows counted, the same proposal calls the second domain warehouses instead of
+products: a link with rows that find nothing weighs half, so another table is now the one pointed at most. The contract
+takes its id from that name. Decide the names once and keep them, and do not let a new draft rename an agreed product.
+
+#### What {{PRODUCT}} does not do
+
+- It does not create a Fabric domain or assign a workspace. That takes a Fabric administrator.
+- It does not appoint an owner, or guess one. A name you give is written in the draft.
+- It does not enforce a contract. `validate_plan` counts when you ask, and the drift monitor reports what changed. A
+  broken rule stops nothing.
+- It does not decide policy, and sets no badge, label or permission.
+- `domain_draft` reads one schema at a time, so a link to a table in another lakehouse is not in its map. Whether the
+  same customer is in two systems is a separate count
+  ([Match records across systems](/docs/explore-and-check/match-records-across-systems)).
+
+#### When a mesh is not worth it
+
+A mesh means more meetings: each link between two domains is an agreement someone keeps. AWS says that it "adds complexities
+to architecture", and that it may suit organisations with "decoupled business units that operate autonomously"
+([Data Analytics Lens](https://docs.aws.amazon.com/wellarchitected/latest/analytics-lens/data-mesh.html)). Our advice is
+to leave it when:
+
+- **One small team does all of it.** The people who own the key and the people who use it are the same people. Agree on
+  names, count the links, and stop there.
+- **There is one source system.** One system has one data model. Splitting it makes boundaries that the system does
+  not have.
+- **Nobody will own a domain.** A domain without an owner is a folder.
+
+The parts are useful without the rest: shared words, a header kept with its lines, a contract for the two or three
+tables others read, and a count of the links between them.
+
+#### Sources
+
+Read on 28 December 2026. Microsoft Learn:
+[Fabric domains](https://learn.microsoft.com/en-us/fabric/governance/domains) (dated 30 November 2026),
+[Domain analysis](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis) (23 February 2026),
+[Best practices for planning and creating domains](https://learn.microsoft.com/en-us/fabric/governance/domains-best-practices)
+(15 October 2024), [Create Domain](https://learn.microsoft.com/en-us/rest/api/fabric/admin/domains/create-domain) in the
+REST API, [Endorsement](https://learn.microsoft.com/en-us/fabric/governance/endorsement-overview) (11 July 2024),
+[OneLake catalog, Explore](https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-explore) (8 October 2026),
+[OneLake shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts) (5 November 2026),
+[Workspaces](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces) (9 November 2026),
+[Delegate tenant settings](https://learn.microsoft.com/en-us/fabric/admin/delegate-settings) (16 November 2023) and
+[Table constraints](https://learn.microsoft.com/en-us/fabric/data-warehouse/table-constraints) (8 September 2026).
+AWS: [Prescriptive Guidance on data mesh](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-mesh/introduction.html)
+and the [Data Analytics Lens](https://docs.aws.amazon.com/wellarchitected/latest/analytics-lens/data-mesh.html).
+
+Next: [Data products](/docs/concepts/data-products), with a contract to read, and
+[Intent-driven design](/docs/concepts/intent-driven-design), which decides which product to make first.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or Amazon. Microsoft, Microsoft
+Fabric and OneLake are trademarks of the Microsoft group of companies. AWS is a trademark of Amazon.com, Inc. or its
+affiliates.*
+
 ### How they connect
 
 Everything comes from the same reviewed plan: {{CONCEPT_PLAN_COUNTS}} on the shop schema, each with the rule behind
@@ -4106,6 +4369,11 @@ trademarks of the Microsoft group of companies. Monitor and Monitor ERP are trad
 Someone in the business writes down what they want to know, "revenue per customer and month", and the work runs
 backwards from there: which tables and fields answer it, which joins it needs, what is missing, and finally what the
 end user gets.
+
+The question decides which tables matter. Which domain each table belongs to, and who answers for it, is on
+[Domain-driven design for data](/docs/concepts/domain-driven-design-for-data) and
+[Data mesh on Microsoft Fabric](/docs/concepts/data-mesh-on-microsoft-fabric); what a domain offers others is on
+[Data products](/docs/concepts/data-products).
 
 This page follows the order Microsoft uses for its reference architectures: the picture, the steps, then what is built
 and what is not.

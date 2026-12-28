@@ -19,6 +19,7 @@ HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/con
                 "/docs/concepts/mathematics",                     # MATH1
                 "/docs/concepts/worked-example",                  # CASE1
                 "/docs/concepts/ontologies", "/docs/concepts/data-products",
+                "/docs/concepts/domain-driven-design-for-data", "/docs/concepts/data-mesh-on-microsoft-fabric",   # MESH1
                 "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs",
                 "/docs/concepts/krusgraph-as-a-tree",             # SR1
                 "/docs/concepts/sources",
@@ -135,7 +136,7 @@ def test_no_images_from_outside_no_logos_no_sales_words_and_no_claims_of_benefit
     for path in CONCEPTS:
         main = _main(client.get(path).text)
         assert "<img" not in main and "http://" not in main and not re.search(r'src="https?://', main), path
-        low = _plain(main).lower()
+        low = _plain(main).lower().replace("data mesh on microsoft fabric", "")   # MESH1: the title of the page about it, as a link
         for w in SALES + ("logo", "faster", "minutes", "hours", "days", "save time", "data mesh"):
             assert w not in low, (path, w)
 

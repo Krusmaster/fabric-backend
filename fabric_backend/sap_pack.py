@@ -63,11 +63,12 @@ def available() -> list[str]:
     (private_ext.py; without one, exactly the ones in packs/)."""
     from . import peppol, private_ext, service_desks, sie4
     from . import fortnox_payments              # E2E1: the Fortnox pack, with KRUSGRAPH_FORTNOX_PAYMENTS only
-    from . import bank_files                    # BANK1: the bank_files pack, with KRUSGRAPH_BANK_FILES only
+    from . import bank_files, source_cards3     # BANK1: the bank_files pack, with KRUSGRAPH_BANK_FILES only
     return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs())
                   | set(service_desks.packs())            # SVC1: the Zendesk pack, only with KRUSGRAPH_SERVICE_DESKS
                   | set(bank_files.packs()) | set(fortnox_payments.packs())
                   | set(sie4.packs())                     # SIE1: the sie4 pack, only with KRUSGRAPH_SIE4
+                  | set(source_cards3.packs())            # SYS5: Odoo, Stripe, WooCommerce, Dolibarr, with KRUSGRAPH_SOURCE_CARDS3
                   | set(peppol.packs()))                  # PEPPOL1: the Peppol pack, only with KRUSGRAPH_PEPPOL
 
 
@@ -75,9 +76,10 @@ def pack_dir(pack: str) -> Path:
     """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
     installed (it wins over the public one, private_ext.py), else packs/<pack>."""
     from . import peppol, private_ext, service_desks, sie4
-    from . import bank_files, fortnox_payments
+    from . import bank_files, fortnox_payments, source_cards3
     return (private_ext.plugin_packs().get(pack) or service_desks.packs().get(pack) or bank_files.packs().get(pack)
             or sie4.packs().get(pack) or peppol.packs().get(pack) or fortnox_payments.packs().get(pack)
+            or source_cards3.packs().get(pack)
             or PACKS / pack)
 
 
@@ -439,7 +441,8 @@ def initial_columns(source: str, source_cols: list[str], target: str, pack: str 
     s, t = pack_table(source, pack), pack_table(target, pack)
     from .prefixed_names import plain                # TB3: VBPA~KUNNR in VBPA is KUNNR
     if not s or not t or (s, tuple(_norm(plain(source, c)) for c in source_cols), t) not in _optional_links(pack, _more(pack)):
-        return []
+        from .source_cards3 import packs as five     # SYS5: WooCommerce writes 0 for a guest and for "no parent"; switch on only
+        return next((got for p in five() if (got := initial_columns(source, source_cols, target, p))), []) if pack == "sap" else []
     return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
 
 

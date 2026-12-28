@@ -589,14 +589,16 @@ class Profile:
         def apart(a: str, b: str) -> bool:
             return across and not multi_schema.same_part(schema.schema, a, b)
 
+        from .infer import _names_its_own_table, _stem, _strip_prefix
+
         def targets_for(table: str, column: str, only: list[str] | None = None, same_name: bool = False) -> list[tuple[int, str, str]]:
             cls = type_class(types[table][column])
             out = []
             for b, k in single.items():
                 if only is not None and b not in only:
                     continue
-                if b == table and k.lower() == column.lower():
-                    continue
+                if b == table and (k.lower() == column.lower() or only is not None):
+                    continue                                        # LINKR1: an ambiguous column's own table is no target
                 if apart(table, b):
                     continue
                 if table in self.pack_tables and b in self.pack_tables:
@@ -608,6 +610,8 @@ class Profile:
                 a = affinity(column, prefixes[table], b, k, prefixes[b])
                 if b == table:
                     a = 0                                           # the table's own name says nothing about a self-reference
+                elif 0 < a < 2 and _names_its_own_table(_stem(_strip_prefix(column, prefixes[table]))[0], table, [b]) == "own":
+                    a = 0                                           # LINKR1: tranid in transaction says nothing about transactionline
                 if same_name and a < 2:
                     continue
                 out.append((a, b, k))
