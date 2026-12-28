@@ -419,7 +419,7 @@ def _staging(plan: Plan, table: str, model: str, source_name: str, validation: d
 
 def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[str, str], domain: dict | None,
           validation: dict, business: dict[str, str], not_templated: list[dict], todo: list[dict],
-          ren: dict[str, dict[str, str]] | None = None) -> tuple[str | None, dict | None]:
+          ren: dict[str, dict[str, str]] | None = None, source_name: str = "") -> tuple[str | None, dict | None]:
     from . import amounts, privacy
     from .gold import safest_tree
     ren = ren or {t.name: {c: c for c in t.column_names} for t in plan.schema}
@@ -457,6 +457,14 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
                 continue
             cols.append(f"{alias[t]}.{_sq(ren[t][c])}")
             names.append(ren[t][c] if t == fact else f"{snake(t)}_{ren[t][c]}")
+    from . import draft_totals as _draft                                 # DRAFTSUM1: None for every table with the switch off
+    at = lambda t: f"{{{{ ref({_q(models[t])}) }}}}" if t in models else f"{{{{ source({_q(source_name)}, {_q(t)}) }}}}"      # noqa: E731
+    said = lambda t, c: ren[t][c] if t in ren else c                     # noqa: E731
+    live = {t: _draft.source_sql(plan, t, at, _sq, said, tsql=True, indent="    ") for t in [fact, *dict.fromkeys(r.source for r in children)]}
+    rows = live[fact]
+    for c, n in (rows["signed"] if rows else {}).items():
+        cols.append(f"f.{_sq(ren[fact][c] + n[len(c):])}")
+        names.append(ren[fact][c] + n[len(c):])
     agg_sql, agg_cols = [], []
     for i, r in enumerate(sorted(children, key=lambda r: (r.source.lower(), r.source_cols)), 1):
         a = f"a{i}"
@@ -465,11 +473,15 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
         group = ", ".join(_sq(rs[c]) for c in r.source_cols)
         sel = [*(_sq(rs[c]) for c in r.source_cols), f"count(*) as {_sq(child + '_rows')}"]
         sel += [f"sum({_sq(rs[m])}) as {_sq(f'{child}_{rs[m]}_sum')}" for m in measures]
+        mine = live[r.source]
+        plus = [rs[m] + mine["signed"][m][len(m):] for m in measures if mine and m in mine["signed"]]
+        sel += [f"sum({_sq(m)}) as {_sq(f'{child}_{m}_sum')}" for m in plus]
+        frm = f"(\n    {mine['sql']}\n    ) as c" if mine else at(r.source)
         on = " and ".join(f"f.{_sq(ren[fact][b])} = {a}.{_sq(rs[c])}" for c, b in zip(r.source_cols, r.target_cols))
         agg_sql.append("left join (\n" + _note(f"    -- {r.source} summed to one row per {fact} before the join ({_rel_text(r)}), so no {fact} row repeats") + "\n"
-                       f"    select {', '.join(sel)}\n    from {{{{ ref({_q(models[r.source])}) }}}}\n    group by {group}\n) as {a}\n    on {on}")
-        agg_cols += [f"{a}.{_sq(child + '_rows')}"] + [f"{a}.{_sq(f'{child}_{rs[m]}_sum')}" for m in measures]
-        names += [f"{child}_rows"] + [f"{child}_{rs[m]}_sum" for m in measures]
+                       f"    select {', '.join(sel)}\n    from {frm}\n    group by {group}\n) as {a}\n    on {on}")
+        agg_cols += [f"{a}.{_sq(child + '_rows')}"] + [f"{a}.{_sq(f'{child}_{m}_sum')}" for m in [*(rs[m] for m in measures), *plus]]
+        names += [f"{child}_rows"] + [f"{child}_{m}_sum" for m in [*(rs[m] for m in measures), *plus]]
     out_names = _unique_names(names)
     select = ",\n    ".join(f"{c} as {_sq(n)}" for c, n in zip(cols + agg_cols, out_names))
     joins = []
@@ -486,6 +498,10 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
         head.append(f"--   {_rel_text(r)}: {c.get('verdict', 'counted')}")
     for line in left_out:
         head.append(f"-- Left out: {line}.")
+    for t, x in live.items():
+        head += [f"-- {line}" for line in _draft.comments(x, t)]
+    if _draft.on():
+        head += [f"-- Not known here: {x}." for x in _draft.notes(plan, list(live))]
     oa = amounts.order_amount_measures(checked_plan, tables=set(alias) | {r.source for r in children})
     for m in oa["measures"]:
         head.append(f"-- TODO (customer): what counts as revenue or an order amount. {m['table']}.{m['column']} is a quantity and "
@@ -494,14 +510,15 @@ def _mart(plan: Plan, checked_plan: Plan, fact: str, model: str, models: dict[st
                 "cancelled or returned rows, currency); add them as filters and columns here.")
     todo.append({"table": fact, "model": model, "what": "business rules",
                  "why": "what counts as revenue, which statuses and which rows count are the customer's to decide"})
-    sql = ("\n".join(_note(h) for h in head) + "\n\n{{ config(materialized='table') }}\n\n" + f"select\n    {select}\nfrom {{{{ ref({_q(models[fact])}) }}}} as f"
+    frm = f"(\n    {rows['sql']}\n)" if rows else at(fact)
+    sql = ("\n".join(_note(h) for h in head) + "\n\n{{ config(materialized='table') }}\n\n" + f"select\n    {select}\nfrom {frm} as f"
            + "".join("\n" + j for j in joins) + "".join("\n" + j for j in agg_sql) + "\n")
     info = {"model": model, "fact": fact, "grain": [ren[fact][c] for c in key], "domain": domain["slug"] if domain else None,
             "joins": [_rel_text(s["rel"]) for s in steps],
             "aggregated_before_join": [{"table": r.source, "to": fact, "by": [ren[r.source][c] for c in r.source_cols],
                                         "summed": [ren[r.source][m] for m in _summable(plan, r.source)]}
                                        for r in sorted(children, key=lambda r: (r.source.lower(), r.source_cols))],
-            "left_out": left_out}
+            "left_out": left_out, **({"true_totals": x} if (x := _draft.said(plan, live)) else {})}
     return sql, info
 
 
@@ -621,7 +638,7 @@ def project(plan: Plan, source_name: str, schema: str, database: str | None = No
         for fact in facts:
             d = where.get(fact)
             m = _free_name(used, f"fct_{_slug(fact)}")        # TTLFIX1: orders and Orders, or order-lines and order_lines
-            sql, info = _mart(plan, checked_plan, fact, m, models, d, validation, business, not_templated, todo, ren)
+            sql, info = _mart(plan, checked_plan, fact, m, models, d, validation, business, not_templated, todo, ren, source_name)
             if sql is None:
                 continue
             used.add(m)

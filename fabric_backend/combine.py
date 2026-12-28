@@ -332,21 +332,27 @@ def normal(expr: str, rule: str, d: Dialect = TSQL) -> str:
     return f"CASE WHEN {letter(1)} AND {letter(2)} THEN SUBSTRING({x}, 3, 4000) ELSE {x} END"
 
 
-def _tenant_pick(to: dict, d: Dialect, alias: str = "x") -> str:
+def _live(plan, table: str, d: Dialect) -> str:
+    """DRAFTSUM1: a source table in a FROM, or its rows that count with KRUSGRAPH_TRUE_TOTALS on."""
+    from .draft_totals import from_sql
+    return d.table("+", table) if plan is None else from_sql(plan, table, d)
+
+
+def _tenant_pick(to: dict, d: Dialect, alias: str = "x", plan=None) -> str:
     """The tenant with the most rows (ties: the lowest), as a scalar subquery; no value is written into the SQL."""
     q = d.quote
-    ten, tbl = q(to["tenant"]), d.table("+", to["table"])
+    ten, tbl = q(to["tenant"]), _live(plan, to["table"], d)
     body = f"{alias}.{ten} FROM {tbl} AS {alias} GROUP BY {alias}.{ten} ORDER BY {d.count}(*) DESC, {alias}.{ten}"
     return f"(SELECT TOP (1) {body})" if d.limit_style == "top" else f"(SELECT {body} LIMIT 1)"
 
 
-def count_sql(c: dict, d: Dialect = TSQL) -> tuple[str, str]:
+def count_sql(c: dict, d: Dialect = TSQL, plan=None) -> tuple[str, str]:
     """The two statements of one candidate: (referencing side, side pointed at)."""
     q, n = d.quote, d.count
     fr, to, rule = c["from"], c["to"], c["rule"]
-    a, b = d.table("+", fr["table"]), d.table("+", to["table"])
+    a, b = _live(plan, fr["table"], d), _live(plan, to["table"], d)
     col, num = q(fr["column"]), q(to["column"])
-    scope = f" WHERE t.{q(to['tenant'])} = {_tenant_pick(to, d)}" if to.get("tenant") else ""
+    scope = f" WHERE t.{q(to['tenant'])} = {_tenant_pick(to, d, plan=plan)}" if to.get("tenant") else ""
     has = f"s.{col} IS NOT NULL AND LTRIM(RTRIM({_text('s.' + col, d)})) <> ''"
     one = (f"SELECT {n}(*) AS a_rows, SUM(CASE WHEN {has} THEN 1 ELSE 0 END) AS filled, {n}(r.k) AS found_raw, "
            f"{n}(m.k) AS found, SUM(CASE WHEN m.k IS NOT NULL AND (m.n > 1 OR g.n > 1) THEN 1 ELSE 0 END) AS ambiguous"
@@ -356,7 +362,7 @@ def count_sql(c: dict, d: Dialect = TSQL) -> tuple[str, str]:
            f" GROUP BY {normal('t.' + num, rule, d)}) AS m ON {normal('s.' + col, rule, d)} = m.k"
            f" LEFT JOIN (SELECT {normal('s.' + col, rule, d)} AS k, {n}(*) AS n FROM {a} AS s WHERE {has}"
            f" GROUP BY {normal('s.' + col, rule, d)}) AS g ON {normal('s.' + col, rule, d)} = g.k")
-    on_scope = f" AND t.{q(to['tenant'])} = {_tenant_pick(to, d)}" if to.get("tenant") else ""
+    on_scope = f" AND t.{q(to['tenant'])} = {_tenant_pick(to, d, plan=plan)}" if to.get("tenant") else ""
     two = (f"SELECT {n}(*) AS b_rows, {n}(m.k) AS b_found, SUM(CASE WHEN m.n > 1 THEN 1 ELSE 0 END) AS b_shared, "
            f"{n}(DISTINCT m.k) AS distinct_found FROM {b} AS t"
            f" LEFT JOIN (SELECT {normal('s.' + col, rule, d)} AS k, {n}(*) AS n FROM {a} AS s WHERE {has}"
@@ -380,7 +386,7 @@ def count(plan, execute, dialect: Dialect = TSQL, concept: str = "customer") -> 
     out: list[dict] = []
     queries = 0
     for c in cands[:MAX_CANDIDATES]:
-        one, two = count_sql(c, dialect)
+        one, two = count_sql(c, dialect, plan)
         try:
             r1 = list(execute(one))[0]
             r2 = list(execute(two))[0]
@@ -513,11 +519,11 @@ def gold_sql(c: dict, plan, fact_list: list[dict], gold: str = "gold", d: Dialec
     fr, to, rule = c["from"], c["to"], c["rule"]
     m_s, o_s = to["schema"], fr["schema"]
     mk, ok = to["key"], fr["key"]
-    mt, ot = d.table("+", to["table"]), d.table("+", fr["table"])
+    mt, ot = _live(plan, to["table"], d), _live(plan, fr["table"], d)
     g = lambda name: f"{q(gold)}.{q(name)}"
     mcols = ", ".join(f"t.{q(k)} AS {q(_xcol(m_s, k))}" for k in mk)
     ocols = ", ".join(f"s.{q(k)} AS {q(_xcol(o_s, k))}" for k in ok)
-    in_scope = (f"t.{q(to['tenant'])} = {_tenant_pick(to, d, 'x')}" if to.get("tenant") else "TRUE")
+    in_scope = (f"t.{q(to['tenant'])} = {_tenant_pick(to, d, 'x', plan)}" if to.get("tenant") else "TRUE")
     mx = [q(_xcol(m_s, k)) for k in mk]
     ox = [q(_xcol(o_s, k)) for k in ok]
     on_m = " AND ".join(f"b.{x} = m.{x}" for x in mx)
@@ -553,7 +559,7 @@ def gold_sql(c: dict, plan, fact_list: list[dict], gold: str = "gold", d: Dialec
         xs = [q(_xcol(s, k)) for k in f["party_cols"]]
         on = " AND ".join(f"f.{q(src)} = x.{q(_xcol(s, k))}" for src, k in zip(f["cols"], f["party_cols"]))
         out[f["name"]] = (f"CREATE OR REPLACE VIEW {g(f['name'])} AS\n"
-                          f"SELECT x.{ck}, f.* FROM {d.table('+', f['table'])} AS f\n"
+                          f"SELECT x.{ck}, f.* FROM {_live(plan, f['table'], d)} AS f\n"
                           f"LEFT JOIN (SELECT DISTINCT {ck}, {', '.join(xs)} FROM {g(xref)} "
                           f"WHERE {xs[-1]} IS NOT NULL) AS x ON {on}")
     return out
@@ -564,6 +570,7 @@ def model_schema(c: dict, plan, fact_list: list[dict], gold: str = "gold", conce
     """The conformed gold as a Schema for the model: dim_customer keyed on customer_key, each fact with customer_key
     pointing at it (a declared foreign key), and no link between facts. ON1: `concept` names the dimension and key.
     ON2: `apart` adds the dimension's `ambiguous` column (gold_sql with apart)."""
+    from .draft_totals import live_columns                                                    # DRAFTSUM1
     dim, ck = f"dim_{concept}", f"{concept}_key"
     fr, to = c["from"], c["to"]
     s = Schema(schema=gold)
@@ -580,6 +587,7 @@ def model_schema(c: dict, plan, fact_list: list[dict], gold: str = "gold", conce
         src = plan.schema[f["table"]]
         keys = list((plan.keys.get(f["table"]) or ([], ""))[0])
         fcols = [Column(ck, "bigint")] + [Column(x.name, x.data_type) for x in src.columns if x.name.lower() != ck]
+        fcols += [Column(n, ty) for n, ty in live_columns(plan, f["table"])]
         s.tables[f["name"]] = Table(f["name"], fcols, keys, [([ck], dim, [ck])], schema=gold)
     return s
 
@@ -592,11 +600,11 @@ def _gold_sql_apart(c: dict, plan, fact_list: list[dict], gold: str, d: Dialect,
     fr, to, rule = c["from"], c["to"], c["rule"]
     m_s, o_s = to["schema"], fr["schema"]
     mk, ok = to["key"], fr["key"]
-    mt, ot = d.table("+", to["table"]), d.table("+", fr["table"])
+    mt, ot = _live(plan, to["table"], d), _live(plan, fr["table"], d)
     g = lambda name: f"{q(gold)}.{q(name)}"
     mcols = ", ".join(f"t.{q(k)} AS {q(_xcol(m_s, k))}" for k in mk)
     ocols = ", ".join(f"s.{q(k)} AS {q(_xcol(o_s, k))}" for k in ok)
-    in_scope = (f"t.{q(to['tenant'])} = {_tenant_pick(to, d, 'x')}" if to.get("tenant") else "TRUE")
+    in_scope = (f"t.{q(to['tenant'])} = {_tenant_pick(to, d, 'x', plan)}" if to.get("tenant") else "TRUE")
     mx = [q(_xcol(m_s, k)) for k in mk]
     ox = [q(_xcol(o_s, k)) for k in ok]
     on = lambda left, right, cols: " AND ".join(f"{left}.{x} = {right}.{x}" for x in cols)
@@ -641,7 +649,7 @@ def _gold_sql_apart(c: dict, plan, fact_list: list[dict], gold: str, d: Dialect,
         xs = [q(_xcol(s, k)) for k in f["party_cols"]]
         cond = " AND ".join(f"f.{q(src)} = x.{q(_xcol(s, k))}" for src, k in zip(f["cols"], f["party_cols"]))
         out[f["name"]] = (f"CREATE OR REPLACE TABLE {g(f['name'])} AS\n"
-                          f"SELECT x.{ck}, f.* FROM {d.table('+', f['table'])} AS f\n"
+                          f"SELECT x.{ck}, f.* FROM {_live(plan, f['table'], d)} AS f\n"
                           f"LEFT JOIN (SELECT DISTINCT {ck}, {', '.join(xs)} FROM {g(xref)} "
                           f"WHERE {xs[-1]} IS NOT NULL) AS x ON {cond}")
     return out

@@ -240,10 +240,11 @@ def draft(plan: Plan, info: dict, name: str = "semantic_view", tables: list[str]
                          **_ossie.counts_data(e)})
     out_metrics = []
     metrics = []
+    live = _ossie._live_counts(plan, measures, [r for r in emitted if orig(r) is r])      # DRAFTSUM1: {} with KRUSGRAPH_TRUE_TOTALS off
     for m in measures:
         ds = dataset[m["table"]]
-        expr = f"COUNTROWS({_sm._dax_table(ds)})"
-        metrics.append({"name": m["name"], "description": "The number of rows in " + ds + ".",
+        expr = _ossie.live_dax(live, m["table"], ds)
+        metrics.append({"name": m["name"], "description": "The number of rows in " + ds + live.get(m["table"], {}).get("said", "") + ".",
                         "expression": {"dialects": [{"dialect": "DAX", "expression": _ossie.Q(expr)}]}})
         out_metrics.append({"name": m["name"], "dax": expr, "why": m["why"]})
     doc = {"#": header, "version": _ossie.Raw(VERSION), "name": name,

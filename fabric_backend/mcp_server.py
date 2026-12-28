@@ -848,6 +848,8 @@ def create_views(schema: str = "dbo", views_schema: str = "krusgraph", keys: dic
             out["personal_data"] = {"left_out": [f"{x['table']}.{x['column']} ({x['rule']}: {x['what']})" for x in stmts["personal_left_out"]],
                                     "notice": "left out of every view by name (privacy rules); the keys stay. Add such a column to a "
                                               "view by hand where you need it."}
+        if stmts.get("true_totals"):                             # DRAFTSUM1: only with KRUSGRAPH_TRUE_TOTALS on
+            out["true_totals"] = stmts["true_totals"]
         if dry_run or not stmts["views"]:
             if not stmts["views"]:
                 out["note"] = "No fact table and no hard-to-read relationship in the plan: nothing to create."

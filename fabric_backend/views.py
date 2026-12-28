@@ -122,6 +122,9 @@ def wide_view_sql(plan: Plan, fact: str, target: str, dialect: Dialect = TSQL, w
     cast = _guid_cast(plan, dialect)                             # GUID1: uniqueidentifier as text, with the switch on
     cols = [cast(fact, c, f"f.{qi(c)}") for c in plan.schema[fact].column_names if (fact, c) not in hidden]
     aliases = [safe(fact, c) for c in plan.schema[fact].column_names if (fact, c) not in hidden]   # TB3: VBAK~VBELN AS VBELN
+    frm, note, signed = _rows(plan, fact, dialect, hidden)       # DRAFTSUM1: the table itself with KRUSGRAPH_TRUE_TOTALS off
+    cols += [f"f.{qi(n)}" for n in signed]
+    aliases += [in_schema(plan.schema, fact, n) for n in signed]
     joins = []
     tables = [fact]
     for src_alias, r, tgt_alias in chain:
@@ -135,9 +138,22 @@ def wide_view_sql(plan: Plan, fact: str, target: str, dialect: Dialect = TSQL, w
             aliases.append(f"{r.target}_{safe(r.target, c)}")
     aliases = _unique(aliases)
     select = ",\n    ".join(f"{expr} AS {qi(a)}" for expr, a in zip(cols, aliases))
-    sql = (f"{dialect.create_view} {dialect.table(target, 'vw_' + fact)}{dialect.view_comment(why)} AS\nSELECT\n    {select}\n"
-           f"FROM {dialect.table(schema, fact)} AS f\n" + "\n".join(joins))
+    sql = (f"{dialect.create_view} {dialect.table(target, 'vw_' + fact)}{dialect.view_comment(why)} AS\n{note}SELECT\n    {select}\n"
+           f"FROM {frm} AS f\n" + "\n".join(joins))
     return sql.rstrip(), tables
+
+
+def _rows(plan: Plan, table: str, dialect: Dialect, hidden=frozenset()) -> tuple[str, str, list[str]]:
+    """DRAFTSUM1: (what a view reads for `table`, comment lines, signed columns): the rows that count toward a total and the
+    amounts with SAP's sign, with KRUSGRAPH_TRUE_TOTALS on; the table itself, nothing and nothing with it off."""
+    from . import draft_totals as _draft
+    from .codegen import one_line
+    at = lambda t: dialect.table(plan.schema.schema, t)          # noqa: E731
+    got = _draft.source_sql(plan, table, at, dialect.quote, tsql=dialect is TSQL, indent="    ")
+    if not got:
+        return at(table), "", []
+    return (f"(\n    {got['sql']}\n)", "".join(f"-- {one_line(x)}\n" for x in _draft.comments(got, table)),
+            [n for c, n in got["signed"].items() if (table, c) not in hidden])
 
 
 def _guid_cast(plan: Plan, dialect: Dialect):
@@ -174,11 +190,13 @@ def relationship_view_sql(plan: Plan, r: Relationship, target: str, dialect: Dia
     cast = _guid_cast(plan, dialect)                             # GUID1
     cols = [(cast(r.source, c, f"s.{qi(c)}"), safe(r.source, c)) for c in plan.schema[r.source].column_names if (r.source, c) not in hidden]
     cols += [(cast(r.target, c, f"t.{qi(c)}"), f"{r.target}_{safe(r.target, c)}") for c in plan.schema[r.target].column_names if (r.target, c) not in hidden]
+    frm, note, signed = _rows(plan, r.source, dialect, hidden)   # DRAFTSUM1
+    cols += [(f"s.{qi(n)}", safe(r.source, n)) for n in signed]
     aliases = _unique([a for _, a in cols])
     name = f"vw_{r.source}_{r.field_name}"
-    return (f"{dialect.create_view} {dialect.table(target, name)}{dialect.view_comment(why)} AS\nSELECT\n    "
+    return (f"{dialect.create_view} {dialect.table(target, name)}{dialect.view_comment(why)} AS\n{note}SELECT\n    "
             + ",\n    ".join(f"{expr} AS {qi(a)}" for (expr, _), a in zip(cols, aliases))
-            + f"\nFROM {dialect.table(schema, r.source)} AS s\n    LEFT JOIN {dialect.table(schema, r.target)} AS t ON {on}")
+            + f"\nFROM {frm} AS s\n    LEFT JOIN {dialect.table(schema, r.target)} AS t ON {on}")
 
 
 def statements(plan: Plan, target: str = DEFAULT_SCHEMA, dialect: Dialect = TSQL, show_personal_data: bool = False) -> dict:
@@ -216,7 +234,10 @@ def statements(plan: Plan, target: str = DEFAULT_SCHEMA, dialect: Dialect = TSQL
                       "tables": [r.source, r.target], "why": why})
     in_views = {t for v in views for t in v["tables"]}
     left_out = [f for f in privacy.findings(flagged) if f["table"] in in_views]
-    return {"schema": target, "schema_sql": schema_sql(target, dialect), "views": views, "personal_left_out": left_out}
+    from . import draft_totals as _draft
+    live = {t: _draft.source_sql(plan, t, str, str) for t in dict.fromkeys(v["tables"][0] for v in views)} if _draft.on() else {}
+    return {"schema": target, "schema_sql": schema_sql(target, dialect), "views": views, "personal_left_out": left_out,
+            **({"true_totals": x} if (x := _draft.said(plan, live)) else {})}
 
 
 def apply(stmts: dict, run, log: list[dict] | None = None) -> list[dict]:

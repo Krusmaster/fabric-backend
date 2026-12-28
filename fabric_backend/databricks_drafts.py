@@ -49,7 +49,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import gold as _gold, privacy as _privacy, silver as _silver
+from . import draft_totals as _draft, gold as _gold, privacy as _privacy, silver as _silver
 from .codegen import one_line as _one_line
 from .dialects import DATABRICKS
 from .infer import RULES, Plan, PlanInputError
@@ -195,6 +195,12 @@ def _struct(cols: list[str], masked: set[str], alias: str = "") -> str:
     return "to_json(named_struct(" + ", ".join(parts) + "))"
 
 
+def _no_reference(chk: dict) -> list[str]:
+    """The values SAP writes for "no reference" in this check's columns, as predicates ({a} is the alias): a blank outside
+    the client column, and the initial value the SAP pack names (silver.has_reference reads the same two lists)."""
+    return ([f"trim({{a}}{Q(c)}) = ''" for c in chk.get("blank") or []] + [f"trim({{a}}{Q(c)}) RLIKE '^0+$'" for c in chk.get("initial") or []])
+
+
 def _silver_cells(plan: Plan, s: dict, catalog: str) -> tuple[list[str], list[str]]:
     """(cells, quarantine selects) of the silver notebook, one cell per table in the spec's order."""
     schema, silver_schema = s["source"]["schema"], s["silver_schema"]
@@ -244,14 +250,22 @@ def _silver_cells(plan: Plan, s: dict, catalog: str) -> tuple[list[str], list[st
             why = (f"-- {chk['rule']}: {t}.{'+'.join(chk['columns'])} points at {parent}.{'+'.join(chk['parent_columns'])} "
                    f"({_rule_text(chk['rule'])}{'; ' + chk['note'] if chk.get('note') else ''}), checked against the {where} table; "
                    "a row whose reference finds nothing is dropped, a NULL reference stays (unknown, not wrong)")
+            keep = bool(chk.get("keep"))                                  # DRAFTSUM1: set only with KRUSGRAPH_TRUE_TOTALS on
+            if keep:
+                why = why.replace("a row whose reference finds nothing is dropped", "a row whose reference finds nothing is kept, so no "
+                                  "amount goes missing, and the expectation counts it")
             cond = "(" + " OR ".join(f"{Q(c)} IS NULL" for c in chk["columns"]) + f") OR {Q(helper)} IS NOT NULL"
-            expectations.append((why, f"CONSTRAINT {_name(t, *chk['columns'], 'in', parent)} EXPECT ({cond}) ON VIOLATION DROP ROW"))
+            blank = _no_reference(chk) if _draft.on() else []             # DRAFTSUM1: an empty SAP field is no reference
+            if blank:
+                cond = f"{cond} OR " + " OR ".join(x.format(a="") for x in blank)
+            expectations.append((why, f"CONSTRAINT {_name(t, *chk['columns'], 'in', parent)} EXPECT ({cond})" + ("" if keep else " ON VIOLATION DROP ROW")))
             q_sel = (f"SELECT {DATABRICKS.literal(t)} AS source_table, {DATABRICKS.literal(chk['rule'])} AS rule, "
-                     f"{DATABRICKS.literal('reference ' + '+'.join(chk['columns']) + ' finds no row in ' + parent)} AS reason, "
+                     f"{DATABRICKS.literal('reference ' + '+'.join(chk['columns']) + ' finds no row in ' + parent + ('; kept in silver as it is' if keep else ''))} AS reason, "
                      f"{_struct(cols, masked, 'r.')} AS row_json, current_timestamp() AS checked_at\n"
                      f"FROM {ranked} AS r {lookups[-1]}\nWHERE r._krusgraph_rank = 1"
                      + "".join(f" AND r.{Q(c)} IS NOT NULL" for c in key)
                      + "".join(f" AND r.{Q(c)} IS NOT NULL" for c in chk["columns"])
+                     + "".join(f" AND NOT ({x.format(a='r.')})" for x in blank)
                      + f" AND p{i}.{Q(chk['parent_columns'][0])} IS NULL")
             quarantine.append(q_sel)
         stage1 = (f"CREATE OR REFRESH PRIVATE MATERIALIZED VIEW {ranked}\n"
@@ -329,7 +343,8 @@ def pipeline(plan: Plan, catalog: str, silver_schema: str = "silver", gold_schem
     _never_a_source(plan, catalog, targets)
     cells, quarantine = _silver_cells(plan, s, catalog)
     if quarantine:
-        cells.append("-- The rows the expectations above drop, with the rule and the reason (personal columns masked unless\n"
+        kept = any(chk.get("keep") for t in s["tables"] for chk in t["checks"])
+        cells.append("-- The rows the expectations above drop" + (" or note" if kept else "") + ", with the rule and the reason (personal columns masked unless\n"
                      "-- show_personal_data); Databricks also counts them per expectation in the pipeline's event log.\n"
                      f"CREATE OR REFRESH MATERIALIZED VIEW {_full(catalog, silver_schema, _silver.QUARANTINE)}\n"
                      f"COMMENT 'Krusgraph quarantine: the rows the silver rules dropped, with the rule'\nAS\n"
@@ -348,7 +363,8 @@ def pipeline(plan: Plan, catalog: str, silver_schema: str = "silver", gold_schem
             "silver_tables": [f"{catalog}.{silver_schema}.{t['table']}" for t in s["tables"]],
             "quarantine": f"{catalog}.{silver_schema}.{_silver.QUARANTINE}",
             "gold_views": [f"{catalog}.{v['name']}" for v in g["views"]],
-            "steps": _silver.steps(s), "not_checked": s["not_checked"], "personal_data": g["personal_data"]}
+            "steps": _silver.steps(s), "not_checked": s["not_checked"], "personal_data": g["personal_data"],
+            **({"true_totals": g["true_totals"]} if g.get("true_totals") else {})}
 
 
 # ------------------------------------------------------------------ metric views ----------------------------------
@@ -396,13 +412,15 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
     facts = sorted((t.name for t in plan.schema if role_of.get(t.name) == "fact"), key=str.lower)
     ref_cols = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
     flagged = {} if show_personal_data else _privacy.personal_columns(plan.schema)
-    views, omitted = [], []
+    views, omitted, live = [], [], {}
     checked_keys = {k["table"]: k for k in (validation or {}).get("keys", [])}
     checked_rels = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r for r in (validation or {}).get("relationships", [])}
     _never_a_source(plan, catalog, [(metrics_schema, f"{f}_metrics") for f in facts])
     for fact in facts:
         t = plan.schema[fact]
         measures = semantic_model.suggested_measures(plan, [t], role_of, ref_cols)
+        rows = live[fact] = _draft.source_sql(plan, fact, lambda x: _full(catalog, schema, x), Q)       # DRAFTSUM1
+        signed = rows["signed"] if rows else {}
         joins = [r for r in plan.relationships if r.source == fact and r.target in plan.keys and r.target != fact]
         seen: set[str] = set()
         join_lines, dims, relied, not_relied = [], [], [], []
@@ -438,14 +456,15 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
                 if c.lower() not in tk:
                     dims.append((f"{target} {c}", f"{_ref(target)}.{Q(c)}"))
         yaml = ["version: 1.1", f"comment: {_yaml_str(f'Krusgraph metric view of {schema}.{fact}, generated from the plan')}",
-                f"source: {_yaml_name(catalog, schema, fact)}"]
+                *(f"# {_yaml_comment(x)}" for x in _draft.comments(rows, fact)),
+                f"source: {_yaml_str(' '.join(rows['sql'].split())) if rows else _yaml_name(catalog, schema, fact)}"]
         if join_lines:
             yaml += ["joins:"] + join_lines
         if dims:
             yaml += ["fields:"] + [line for n, e in dims for line in (f"  - name: {_yaml_str(n)}", f"    expr: {_yaml_str(e)}")]
         yaml += ["measures:"]
         for m in measures:
-            expr = "COUNT(1)" if m["column"] is None else f"SUM({Q(m['column'])})"
+            expr = "COUNT(1)" if m["column"] is None else f"SUM({Q(signed.get(m['column'], m['column']))})"
             yaml += [f"  - name: {_yaml_str(m['name'])}", f"    expr: {_yaml_str(expr)}", f"    comment: {_yaml_str(m['why'])}"]
         body = "\n".join(yaml)
         target = _full(catalog, metrics_schema, f"{fact}_metrics")
@@ -456,6 +475,7 @@ def metric_views(plan: Plan, catalog: str, metrics_schema: str = "krusgraph", sh
     script = "\n\n".join([f"CREATE SCHEMA IF NOT EXISTS {Q(catalog)}.{Q(metrics_schema)};"] + [v["sql"] + ";" for v in views]) + "\n"
     return {"catalog": catalog, "schema": schema, "metrics_schema": metrics_schema, "views": views, "sql": script,
             "validated": validation is not None, "personal_data": {"shown": bool(show_personal_data), "omitted": omitted},
+            **({"true_totals": x} if (x := _draft.said(plan, live)) else {}),
             "query": ("SELECT `<field>`, MEASURE(`<measure>`) FROM <metric view> GROUP BY ALL" if views else "")}
 
 

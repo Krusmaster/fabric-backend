@@ -886,6 +886,74 @@ def test_goldsum1_kept_rows_and_signed_totals_run_in_pyspark(tmp_path, monkeypat
         spark.stop()
 
 
+def _written_out(df) -> int:
+    """The characters of every expression in Spark's optimised plan: what the planner holds, whatever the number of rows."""
+    size, left = 0, [df._jdf.queryExecution().optimizedPlan()]
+    while left:
+        node = left.pop()
+        parts, below = node.expressions(), node.children()
+        size += sum(len(parts.apply(i).toString()) for i in range(parts.size()))
+        left += [below.apply(i) for i in range(below.size())]
+    return size
+
+
+def test_draftsum1_the_shared_rows_and_the_payment_sql_run_in_pyspark(tmp_path, monkeypatch):
+    """DRAFTSUM1: the SELECT that the Databricks, dbt, view and shared customer drafts read a table through (KRUSGRAPH_TRUE_TOTALS)
+    gives the second example company's known totals, and a payment that a BgMax and a camt.054 file both give is one payment in the
+    drafted gold view and none of the listed doubts."""
+    pytest.importorskip("pyspark")
+    from decimal import Decimal
+    from fabric_backend import bank_parse, draft_totals, payment_refs
+    from fabric_backend.dialects import DATABRICKS as spark_sql
+    from fabric_backend.schema import Schema
+    from fixtures import second_company as Z
+    monkeypatch.setenv("KRUSGRAPH_TRUE_TOTALS", "1")
+    spark = _spark(tmp_path, "krusgraph-draftsum1")
+    try:
+        total = {}
+        for sc, asked in (("sap", {"VBRK": "NETWR_signed", "VBRP": "NETWR_signed", "VBAP": "NETWR"}), ("crm", {"opportunity": "actualvalue"}),
+                          ("portal", {"Bestellungen": "Betrag"})):
+            tables = Z.data((sc,))[sc]
+            schema = Schema.from_information_schema([(sc, t, c, k, i) for t, (cols, kinds, _) in tables.items()
+                                                     for i, (c, k) in enumerate(zip(cols, kinds), 1)], schema=sc)
+            spark.sql(f"CREATE SCHEMA IF NOT EXISTS {sc}")
+            for t, (cols, kinds, rows) in tables.items():
+                typed = {"bit": bool, "date": lambda v: datetime.date.fromisoformat(str(v))}
+                spark.createDataFrame([tuple(typed[k](v) if k in typed and v is not None else v for v, k in zip(r, kinds)) for r in rows],
+                                      ", ".join(f"`{c}` {'boolean' if k == 'bit' else k}" for c, k in zip(cols, kinds))) \
+                    .write.format("parquet").mode("overwrite").saveAsTable(f"{sc}.{t}")
+            p = plan(schema)
+            for t, c in asked.items():
+                sql = draft_totals.source_sql(p, t, lambda x, sc=sc: spark_sql.table(sc, x), spark_sql.quote)["sql"]
+                only = " WHERE statecode = 1" if t == "opportunity" else ""
+                total[t] = spark.sql(f"SELECT SUM({c}) AS total FROM ({sql}) AS v{only}").collect()[0]["total"]
+        truth = {k: sum(v.values()) for k, v in Z.truth().items() if isinstance(v, dict)}
+        assert total == {"VBRK": truth["invoiced"], "VBRP": truth["invoiced"], "VBAP": truth["ordered"], "opportunity": truth["won"],
+                         "Bestellungen": truth["portal_ordered"]}
+
+        rows = {t: [] for t in bank_parse.TABLES}
+        for sid, kind in (("bg", "bgmax"), ("n", "camt.054")):
+            of = {"STATEMENT_ID": sid, "ENTRY_NO": 1, "TX_NO": 1, "CURRENCY": "SEK"}
+            rows["BANK_STATEMENT"].append({"STATEMENT_ID": sid, "MESSAGE_TYPE": kind})
+            rows["BANK_ENTRY"].append({**of, "ACCOUNT_ID": sid, "ACCT_SVCR_REF": "BGC000000001", "BOOKING_DATE": "2027-01-18",
+                                       "AMOUNT": Decimal("500.00"), "SIGNED_AMOUNT": Decimal("500.00")})
+            rows["BANK_TRANSACTION"].append(of)
+        spark.sql("CREATE SCHEMA IF NOT EXISTS pay")
+        kind = lambda c: ("decimal(18,2)" if c in bank_parse.DECIMAL_COLUMNS else "int" if c in bank_parse.INTEGER_COLUMNS else "string")   # noqa: E731
+        for t, cols in bank_parse.TABLES.items():
+            spark.createDataFrame([tuple(r.get(c) for c in cols) for r in rows[t]], ", ".join(f"`{c}` {kind(c)}" for c in cols)) \
+                .write.format("parquet").mode("overwrite").saveAsTable(f"pay.{t.lower()}")
+        spark.createDataFrame([], ", ".join(f"`{c}` {'decimal(18,2)' if c == 'AMOUNT' else 'string'}" for c in payment_refs.INVOICE_COLUMNS)) \
+            .write.format("parquet").saveAsTable("pay.payment_invoice")
+        view = spark.sql(payment_refs.view_sql(spark_sql, silver="pay"))
+        assert _written_out(view) < 1_000_000          # 0.24 million; 7.6 million, and no memory left, while the check digits were inlined
+        got = view.collect()
+        assert [r["PAYMENT_KEY"].split("|")[0] for r in got] == ["bg"]
+        assert spark.sql(payment_refs.maybe_sql(spark_sql, silver="pay")).collect() == []
+    finally:
+        spark.stop()
+
+
 def test_nbdoc1_the_notebook_guide_runs_as_written(tmp_path, monkeypatch):
     """Round NBDOC1: the PySpark cells of docs/USE-IN-A-NOTEBOOK.md, one after another in one namespace, print what the
     page says they print. Step 9 meets invented answers from Fabric; its dry run sends no write, its create exactly one.

@@ -186,8 +186,10 @@ def queries(show_personal_data: bool = False, schema: str = "silver") -> list[di
     """Drafted SQL over the flattened tables (T-SQL for the lakehouse's SQL analytics endpoint). The counterparty's
     NAME, IBAN, OTHER_ID and ORG_NUMBER are left out unless show_personal_data=true."""
     cp = ["c.ROLE", "c.BANKGIRO"] + (["c.ORG_NUMBER", "c.NAME", "c.IBAN", "c.OTHER_ID"] if show_personal_data else [])
-    q1 = (f"SELECT e.ACCOUNT_ID, e.CURRENCY, SUM(e.SIGNED_AMOUNT) AS NET_AMOUNT, COUNT(*) AS ENTRIES\n"
-          f"FROM {schema}.bank_entry AS e\nGROUP BY e.ACCOUNT_ID, e.CURRENCY;")
+    # DRAFTSUM1: per kind of file too; a camt.054 notification or a BgMax deposit is often on the camt.053 statement as well
+    q1 = (f"SELECT e.ACCOUNT_ID, e.CURRENCY, s.MESSAGE_TYPE, SUM(e.SIGNED_AMOUNT) AS NET_AMOUNT, COUNT(*) AS ENTRIES\n"
+          f"FROM {schema}.bank_entry AS e\nJOIN {schema}.bank_statement AS s ON s.STATEMENT_ID = e.STATEMENT_ID\n"
+          f"GROUP BY e.ACCOUNT_ID, e.CURRENCY, s.MESSAGE_TYPE;")
     q2 = (f"SELECT e.STATEMENT_ID, e.ENTRY_NO, e.BOOKING_DATE, e.AMOUNT, e.CURRENCY, e.CDT_DBT_IND,\n"
           f"       r.REFERENCE, r.REFERENCE_KIND, r.CHECK_RESULT, {', '.join(cp)}\n"
           f"FROM {schema}.bank_entry AS e\n"
@@ -198,7 +200,7 @@ def queries(show_personal_data: bool = False, schema: str = "silver") -> list[di
             if show_personal_data else
             "The counterparty's NAME, IBAN, OTHER_ID and ORG_NUMBER are left out (personal data when a person pays: P1, P7, P4); "
             "ask again with show_personal_data=true to draft them in.")
-    return [{"what": "net amount per account and currency (never over currencies)", "sql": q1},
+    return [{"what": "net amount per account, currency and kind of file (never over currencies, and never over kinds of file: one booking can be in two)", "sql": q1},
             {"what": "entries with their references and counterparty, one row per transaction detail and reference "
                      "(do not sum AMOUNT over this query: an entry repeats per detail)", "sql": q2, "note": note}]
 
