@@ -165,6 +165,9 @@ ALLOW: list[tuple[str, str, str, str]] = [
     # --- BANNED1 (26 December 2026): the words the list gained, and the captions and diagrams it now reads ---------
     ("banned", "fabric_backend/page_templates/DOCS.md", r"never sets an endorsement|endorsement: never set by",
      "Fabric's own name for item endorsement (Promoted, Certified), in a denial: publish_catalog never sets one."),
+    ("banned", "fabric_backend/page_templates/DOCS.md",
+     r"filter on endorsement|Endorsement has three badges|\[Endorsement\]\(https://learn\.microsoft\.com/",
+     "MESH1: Fabric's own name for the badges people set on their items, described from Microsoft Learn; no claim about Krusgraph."),
     ("banned", "fabric_backend/page_templates/TRUST.md", r"claims a certification, an audit or a partnership",
      "A denial: the page claims no partnership with Microsoft or anyone else."),
     # a denial, in a diagram or a caption

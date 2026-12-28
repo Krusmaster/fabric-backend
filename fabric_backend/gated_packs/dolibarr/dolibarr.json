@@ -1,0 +1,477 @@
+{
+  "pack": "dolibarr",
+  "module": "dolibarr",
+  "format_version": 1,
+  "title": "Dolibarr: third parties, products, orders, invoices with their lines and payments",
+  "rule": "Dolibarr pack",
+  "status": "documented",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Table and column names were read in the table definitions of Dolibarr 24.0.4. The table prefix is llx_ unless the installation chose another; the pack reads the names with llx_. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "variants": {
+    "v24": "Dolibarr 24, the tables of its MySQL, MariaDB or PostgreSQL database"
+  },
+  "sources": {
+    "dolibarr_source": {
+      "title": "Dolibarr ERP CRM 24.0.4",
+      "url": "https://sourceforge.net/projects/dolibarr/files/",
+      "publisher": "The Dolibarr project (GPL-3.0-or-later)",
+      "fetched": true,
+      "note": "Read 2026-12-28. Facts only (table and column names, keys, type and status codes); no text or code is copied."
+    }
+  },
+  "tables": [
+    {
+      "name": "LLX_SOCIETE",
+      "level": "master",
+      "area": "third parties",
+      "en": "Third parties: customers, prospects and suppliers in one table",
+      "sv": "Kunder, prospekt och leverantörer i en tabell",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "CODE_CLIENT",
+        "CODE_FOURNISSEUR"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "personal": [
+        {
+          "column": "NOM",
+          "rule": "P1"
+        },
+        {
+          "column": "EMAIL",
+          "rule": "P2"
+        },
+        {
+          "column": "PHONE",
+          "rule": "P3"
+        },
+        {
+          "column": "ADDRESS",
+          "rule": "P5"
+        }
+      ],
+      "note": "CLIENT and FOURNISSEUR say what a row is. CODE_CLIENT and CODE_FOURNISSEUR are unique per ENTITY. TVA_INTRA is the VAT number; what IDPROF1 to IDPROF6, SIREN and SIRET hold depends on the country.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_PRODUCT",
+      "level": "master",
+      "area": "products",
+      "en": "Products and services",
+      "sv": "Produkter och tjänster",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "REF"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_COMMANDE",
+      "level": "header",
+      "area": "sales",
+      "en": "Customer orders",
+      "sv": "Kundorder",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "REF"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_HT",
+          "level": "header",
+          "currency": "the company's own currency"
+        },
+        {
+          "column": "TOTAL_TTC",
+          "level": "header",
+          "currency": "the company's own currency"
+        }
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_COMMANDEDET",
+      "level": "item",
+      "area": "sales",
+      "en": "Customer order lines",
+      "sv": "Kundorderrader",
+      "key": [
+        "ROWID"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_HT",
+          "level": "item",
+          "currency": "the company's own currency"
+        }
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_FACTURE",
+      "level": "header",
+      "area": "invoicing",
+      "en": "Customer invoices, credit notes, deposits and pro forma invoices",
+      "sv": "Kundfakturor, kreditfakturor, förskott och proforma",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "REF"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_HT",
+          "level": "header",
+          "currency": "the company's own currency"
+        },
+        {
+          "column": "TOTAL_TVA",
+          "level": "header",
+          "currency": "the company's own currency"
+        },
+        {
+          "column": "TOTAL_TTC",
+          "level": "header",
+          "currency": "the company's own currency"
+        }
+      ],
+      "note": "TYPE: 0 standard, 1 replacement, 2 credit note, 3 deposit, 4 pro forma, 5 situation. FK_STATUT: 0 draft, 1 validated, 2 closed, 3 abandoned; CLOSE_CODE replaced says that a TYPE 1 invoice took its place.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_FACTUREDET",
+      "level": "item",
+      "area": "invoicing",
+      "en": "Customer invoice lines",
+      "sv": "Kundfakturarader",
+      "key": [
+        "ROWID"
+      ],
+      "amounts": [
+        {
+          "column": "TOTAL_HT",
+          "level": "item",
+          "currency": "the company's own currency"
+        },
+        {
+          "column": "TOTAL_TTC",
+          "level": "item",
+          "currency": "the company's own currency"
+        }
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_FACTURE_FOURN",
+      "level": "header",
+      "area": "purchase",
+      "en": "Supplier invoices",
+      "sv": "Leverantörsfakturor",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "REF",
+        "REF_SUPPLIER"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_PAIEMENT",
+      "level": "header",
+      "area": "cash",
+      "en": "Payments from customers",
+      "sv": "Inbetalningar",
+      "key": [
+        "ROWID"
+      ],
+      "number_columns": [
+        "REF"
+      ],
+      "delta": [
+        "TMS"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "the company's own currency"
+        }
+      ],
+      "note": "EXT_PAYMENT_ID is an online payment's id; for Stripe it holds the payment intent, the customer and the account's public key in one text.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_PAIEMENT_FACTURE",
+      "level": "document_flow",
+      "area": "cash",
+      "en": "How much of a payment went to which invoice",
+      "sv": "Hur en betalning delats på fakturor",
+      "key": [
+        "ROWID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "item",
+          "currency": "the company's own currency"
+        }
+      ],
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "name": "LLX_ELEMENT_ELEMENT",
+      "level": "document_flow",
+      "area": "links",
+      "en": "Links between documents: an order and its invoice",
+      "sv": "Länkar mellan dokument",
+      "key": [
+        "ROWID"
+      ],
+      "note": "FK_SOURCE and FK_TARGET point at the tables SOURCETYPE and TARGETTYPE name (commande, facture).",
+      "sources": [
+        "dolibarr_source"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "LLX_COMMANDE",
+      "source_cols": [
+        "FK_SOC"
+      ],
+      "target": "LLX_SOCIETE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_COMMANDEDET",
+      "source_cols": [
+        "FK_COMMANDE"
+      ],
+      "target": "LLX_COMMANDE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "order",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_COMMANDEDET",
+      "source_cols": [
+        "FK_PRODUCT"
+      ],
+      "target": "LLX_PRODUCT",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_FACTURE",
+      "source_cols": [
+        "FK_SOC"
+      ],
+      "target": "LLX_SOCIETE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "customer",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_FACTURE",
+      "source_cols": [
+        "FK_FACTURE_SOURCE"
+      ],
+      "target": "LLX_FACTURE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "source_invoice",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_FACTUREDET",
+      "source_cols": [
+        "FK_FACTURE"
+      ],
+      "target": "LLX_FACTURE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_FACTUREDET",
+      "source_cols": [
+        "FK_PRODUCT"
+      ],
+      "target": "LLX_PRODUCT",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "product",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_FACTURE_FOURN",
+      "source_cols": [
+        "FK_SOC"
+      ],
+      "target": "LLX_SOCIETE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "supplier",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_PAIEMENT_FACTURE",
+      "source_cols": [
+        "FK_PAIEMENT"
+      ],
+      "target": "LLX_PAIEMENT",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "payment",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "source": "LLX_PAIEMENT_FACTURE",
+      "source_cols": [
+        "FK_FACTURE"
+      ],
+      "target": "LLX_FACTURE",
+      "target_cols": [
+        "ROWID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "invoice",
+      "sources": [
+        "dolibarr_source"
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "dolibarr_types",
+      "title": "Pro forma, drafts and replaced invoices are rows too",
+      "text": "A sum of TOTAL_HT over LLX_FACTURE adds drafts, pro forma invoices (TYPE 4) and an invoice together with the one that replaced it. Dolibarr's own statistics leave out pro forma and replaced invoices.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "id": "dolibarr_credit_sign",
+      "title": "A credit note is stored negative",
+      "text": "TYPE 2 has negative totals, so it is not to be turned once more.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "id": "dolibarr_deposit",
+      "title": "Deposits are counted by a setting",
+      "text": "A deposit invoice (TYPE 3) is revenue or only a payment, by a setting in the installation. Ask before the totals are compared with Dolibarr's.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "id": "dolibarr_entity",
+      "title": "Several companies share the tables",
+      "text": "ENTITY is the company. REF is unique within an ENTITY, not in the table.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "id": "dolibarr_payment_split",
+      "title": "One payment, several invoices",
+      "text": "LLX_PAIEMENT.AMOUNT joined to its invoices repeats; the share per invoice is LLX_PAIEMENT_FACTURE.AMOUNT.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    },
+    {
+      "id": "dolibarr_ext_payment",
+      "title": "EXT_PAYMENT_ID is several ids in one text",
+      "text": "For Stripe the payment intent is the part before the first colon. Compared whole it matches nothing in Stripe.",
+      "sources": [
+        "dolibarr_source"
+      ]
+    }
+  ]
+}

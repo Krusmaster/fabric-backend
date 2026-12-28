@@ -1100,6 +1100,7 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 | `KRUSGRAPH_CARD_MASTERS` | `0` | XSRC1: the match across systems also reads the customer masters the source cards name (Fortnox, HubSpot, Finance and Supply Chain), and Business Central's sales headers and lines as order facts and document headers ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) |
 | `KRUSGRAPH_CONCEPT_MASTERS` | `0` | XL1: the match across systems also counts products (GTIN with its GS1 check digit) and suppliers by the customer's rules; an accepted match builds `gold.xref_<concept>`, `gold.dim_<concept>` and a shared `Product` or `Supplier` in the ontology ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) |
 | `KRUSGRAPH_SOURCE_CARDS2` | `0` | CARD2: seven more source cards (SuperOffice, Pipedrive, Visma.net, Spiris, Visma Business, Shopify, NetSuite) for the ingest plan, with their customer and product masters for the match across systems and their personal-data columns ([SOURCE-CARDS-2.md](SOURCE-CARDS-2.md)) |
+| `KRUSGRAPH_SOURCE_CARDS3` | `0` | SYS5: source cards for Odoo, Stripe, Adyen, WooCommerce and Dolibarr, knowledge packs for all but Adyen, links from a payment to the sale by the provider's reference, and suggested sums that turn credit notes, leave out drafts and failed payments and divide amounts given in the currency's smallest unit ([SOURCE-CARDS-3.md](SOURCE-CARDS-3.md)) |
 | `KRUSGRAPH_ID_CHECKS` | `0` | IDCHK1: rule M1 checks the check digit of Swedish and Norwegian organisation numbers and VAT ids, LEI, IBAN and GLN; a value whose check fails never matches and is a finding; LEI and IBAN become identifiers, and an IBAN is only "same bank account" for review ([ID-CHECKS.md](ID-CHECKS.md)) |
 | `KRUSGRAPH_FORTNOX_PAYMENTS` | `0` | FNX2: the Fortnox source card also lists suppliers, supplier invoices, invoice payments and supplier invoice payments with their keys, three links and the invoices' OCR as a payment reference; with `KRUSGRAPH_CONCEPT_MASTERS` on, Fortnox `suppliers` is a supplier master; nothing calls Fortnox's API ([NORDIC-PACK.md](NORDIC-PACK.md), "Fortnox") |
 | `KRUSGRAPH_CAS_GENESISWORLD` | `0` | SYSDOC1: the CAS genesisWorld source card is read by `ingest_plan_draft` (no fixed object list, no customer master; mirroring or Copy job only when the customer says the database is SQL Server) ([systems/CAS-GENESISWORLD.md](systems/CAS-GENESISWORLD.md)) |
@@ -1154,8 +1155,8 @@ default" is on with `1`, `true`, `yes` or `on` unless its row says otherwise.
 every switch whose default is `0` in this file). [SWITCHES.md](SWITCHES.md) has a row per switch: what it needs, which others
 it touches, what has been tested and what has not been run in Fabric.
 
-- The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS` and `KRUSGRAPH_SIE4` are read
-  beside the pack a schema already had, never instead of it (`fabric_backend/packs_together.py`). `plan.pack` stays the
+- The packs behind `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_SERVICE_DESKS`, `KRUSGRAPH_SIE4` and
+  `KRUSGRAPH_SOURCE_CARDS3` are read beside the pack a schema already had, never instead of it (`fabric_backend/packs_together.py`). `plan.pack` stays the
   SAP pack, for example, and the others are under `plan.pack.also` with their own tables. Two packs never read one table.
 - When an ingest plan is over 60 000 characters, its long drafts give way before any system is cut: a notebook that both
   bank cards name is written once, the match view of `KRUSGRAPH_PAYMENT_REFS` is named by its digest, and then the

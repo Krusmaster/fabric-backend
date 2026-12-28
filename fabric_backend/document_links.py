@@ -70,6 +70,7 @@ MAX_COUNTED = 20                   # statements per Check; the rest are named "n
 D0, D1 = "D0", "D1"
 RULES = (D0, D1)
 RULE_NAMES = {D0: "declared", D1: "reference field"}
+KINDS = ("crm", "erp", "payment")      # what a document header's system is; a reference field names one of these, or a system
 NORMS = {"S1": "trimmed, upper case, leading zeros removed", "ID": "trimmed, compared as it is"}
 WORDING = ("A link between two systems' documents is found by a column that holds the other system's number, counted on "
            "the rows; you decide. A link that holds for 95 % or more, with 10 or more values and a unique number, can be "
@@ -159,7 +160,7 @@ def documents(s: Schema) -> dict[str, list[dict]]:
             if t is None:
                 continue
             cols = _cols(t)
-            need = (*d["key"], d["number"], *((d["company"],) if d.get("company") else ()))
+            need = (*d["key"], d["number"], *d.get("require", ()), *((d["company"],) if d.get("company") else ()))
             if not all(c.lower() in cols for c in need):
                 continue
             found.append({"schema": part, "system": d["system"], "system_name": d["name"], "kind": d["kind"],
@@ -189,7 +190,8 @@ def _cand(rule: str, a: dict, col: str, b: dict, tcol: str, norm: str, why: str)
 
 
 def _reference(doc: dict, column: str) -> dict | None:
-    for r in REFERENCE_FIELDS:
+    from .source_cards3 import reference_fields          # SYS5: a payment provider's id and the merchant's reference, switch on
+    for r in reference_fields(REFERENCE_FIELDS):
         if r["system"] == doc["system"] and r["table"].lower() == doc["table"].split(".", 1)[1].lower() \
                 and r["column"].lower() == column.lower():
             return r
@@ -221,10 +223,10 @@ def candidates(s: Schema, docs: dict[str, list[dict]] | None = None) -> list[dic
                             continue
                         if ref is not None:
                             kind, concepts = ref["to"]
-                            if (kind in ("crm", "erp") and b["kind"] != kind) or (kind not in ("crm", "erp") and b["system"] != kind) \
+                            if (kind in KINDS and b["kind"] != kind) or (kind not in KINDS and b["system"] != kind) \
                                     or b["concept"] not in concepts:
                                 continue
-                            out.append(_cand(D1, a, col, b, b["number"], "S1",
+                            out.append(_cand(D1, a, col, b, b["number"], ref.get("norm", "S1"),
                                              f"{col} is {a['system_name']}'s field for the other party's number; compared with "
                                              f"{b['system_name']}'s {b['concept']} number"))
                             continue

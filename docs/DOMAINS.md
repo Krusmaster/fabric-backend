@@ -6,6 +6,12 @@ reads metadata (and, with `check_rows=true`, runs validate_plan's counting queri
 tests on the shop schema, the synthetic SAP demo and the Salesforce + ERP example. A contract for the tables of a plan
 that has been counted is [DATA-CONTRACT.md](DATA-CONTRACT.md), in version 3.1.0 of the standard.
 
+On the website: [Domain-driven design for data](https://krusgraph.com/docs/concepts/domain-driven-design-for-data) runs an
+example and says where the proposal is wrong or cannot know, [Data mesh on Microsoft
+Fabric](https://krusgraph.com/docs/concepts/data-mesh-on-microsoft-fabric) says who owns the links between two domains,
+[Data products](https://krusgraph.com/docs/concepts/data-products) shows a contract, and [Intent-driven
+design](https://krusgraph.com/docs/concepts/intent-driven-design) starts from the question.
+
 ## What is proposed
 
 - **Domains**: groups of tables with a key, each with a proposed name, the reason for the name and, per table, why it
@@ -146,6 +152,20 @@ schema:
         from: products.category_id
         to: categories.id
 ```
+
+## Known limits
+
+Seen when the example on the website was run (round MESH1, `fabric_backend/mesh_pages.py`):
+
+- **A table between two others** (`stock_levels`, whose key is a warehouse and a product) is kept with one of them as if
+  it were its lines: the target whose name comes first in the alphabet. With the two targets in different domains, that
+  choice decides where the table goes.
+- **A count can rename a domain.** With `check_rows=true` a link with orphans weighs half, so another table can be the one
+  pointed at most. The name, `dataProduct` and the contract's `id` follow it. Keep the agreed name when drafting again.
+- **One renamed key can move a boundary** elsewhere, because the split is made over the whole graph.
+- **Moving a table** from one domain to another has no setting; it is done by hand in the YAML.
+- **The orphan rule names both tables in one schema.** When two domains keep their tables in different lakehouses, the
+  consuming side needs the other table in its own, for example as a shortcut.
 
 ## Who creates the Fabric domains
 

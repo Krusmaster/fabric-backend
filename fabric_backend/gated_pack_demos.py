@@ -1,5 +1,6 @@
 """SWALL3 (28 December 2026): the synthetic rows behind the manifests of the knowledge packs an operator switch turns on
-(sie4, bank_files, peppol_bis3, zendesk, fortnox; docs/PACKS.md).
+(sie4, bank_files, peppol_bis3, zendesk, fortnox; docs/PACKS.md). SYS5: odoo, stripe, woocommerce and dolibarr too, from
+card3_demos.
 
 A pack manifest names a module that builds the pack's tables with rows (`fixtures`). The rows of these five exist
 already, each in its own round's module: the two SIE files, the bank files, the Peppol invoices and the Zendesk and
@@ -94,6 +95,44 @@ def fortnox_sqlite():
     return _sqlite("fortnox", fortnox_tables())
 
 
+def _five(pack: str) -> dict:
+    """SYS5: the pack's own tables in card3_demos (Odoo's order-to-invoice bridge is one; WooCommerce's schema is `woo`)."""
+    from . import card3_demos
+    return card3_demos.BUILD[{"woocommerce": "woo"}.get(pack, pack)]()
+
+
+def odoo_tables() -> dict:
+    return _five("odoo")
+
+
+def odoo_sqlite():
+    return _sqlite("odoo", odoo_tables())
+
+
+def stripe_tables() -> dict:
+    return _five("stripe")
+
+
+def stripe_sqlite():
+    return _sqlite("stripe", stripe_tables())
+
+
+def woocommerce_tables() -> dict:
+    return _five("woocommerce")
+
+
+def woocommerce_sqlite():
+    return _sqlite("woo", woocommerce_tables())
+
+
+def dolibarr_tables() -> dict:
+    return _five("dolibarr")
+
+
+def dolibarr_sqlite():
+    return _sqlite("dolibarr", dolibarr_tables())
+
+
 # What validate_plan's checks find on the rows: no row whose link finds nothing, and the links
 # with no value to count.
 SIE4_EXPECTED = {"tables": 12, "rows": 66, "orphans": {}, "no_value": [("SIE_DIMENSION", "PARENT_DIM_NO")]}
@@ -101,3 +140,8 @@ BANK_FILES_EXPECTED = {"tables": 6, "rows": 45, "orphans": {}, "no_value": []}
 PEPPOL_BIS3_EXPECTED = {"tables": 6, "rows": 26, "orphans": {}, "no_value": []}
 ZENDESK_EXPECTED = {"tables": 3, "rows": 115, "orphans": {}, "no_value": []}
 FORTNOX_EXPECTED = {"tables": 5, "rows": 43, "orphans": {}, "no_value": []}
+# SYS5
+ODOO_EXPECTED = {"tables": 13, "rows": 216, "orphans": {}, "no_value": []}
+STRIPE_EXPECTED = {"tables": 9, "rows": 68, "orphans": {}, "no_value": []}
+WOOCOMMERCE_EXPECTED = {"tables": 6, "rows": 113, "orphans": {}, "no_value": []}
+DOLIBARR_EXPECTED = {"tables": 9, "rows": 140, "orphans": {}, "no_value": []}

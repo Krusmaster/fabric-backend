@@ -1147,6 +1147,8 @@ REG1 (27 December 2026, tested locally only; Not yet tried live): with `KRUSGRAP
 
 CARD2 (27 December 2026, tested locally only; Not yet tried live): with `KRUSGRAPH_SOURCE_CARDS2=1`, the seven source cards in `fabric_backend/sources/cards2/` (SuperOffice, Pipedrive, Visma.net ERP, Spiris, Visma Business, Shopify, NetSuite) are read by the ingest plan, and their customer and product masters by the match across systems, on invented tables (`tests/test_card2_source_cards.py`). No system's API was called, nothing was landed or mirrored in Fabric, and no card's field names were compared with a real tenant's tables; the Visma.net, Spiris and Visma Business names are from third parties.
 
+SYS5 (28 December 2026, tested locally only; Not yet tried live): with `KRUSGRAPH_SOURCE_CARDS3=1`, the cards and packs for Odoo, Stripe, Adyen, WooCommerce and Dolibarr are read on invented rows in SQLite (`tests/test_sys5_source_cards.py`), and the suggested sums are compared with an answer key by a small DAX reader in the test (`tests/test_sys5_totals.py`), not by Power BI. No such system was called, nothing was landed in Fabric, no semantic model was created from these tables, and no table was compared with a real installation. What Stripe's own export and Adyen's settlement report call their tables and columns was not read.
+
 FIRST3 (27 December 2026, tested locally only; Not yet tried live): the query /check shows for listing the columns of a lakehouse's SQL analytics endpoint or a warehouse has not been run in Fabric, and the paste from the SQL query editor's Copy menu has not been tried; the shapes are read from invented lists (`tests/test_first3_first_answer.py`).
 
 SELFHOST5 (27 December 2026, tested locally only; Not yet tried live): the start check that refuses a self-hosted or single-tenant server without the complete Entra sign-in ([OPERATIONS.md](OPERATIONS.md) section 10) has been run in local processes with invented settings, not in a container host: how Azure Container Apps shows a revision that refuses to start, and that the reason can be read in its console log, have not been tried.
@@ -1194,6 +1196,8 @@ SYSPAGE1 (28 December 2026, docs; Not yet tried live): the first step on each pa
 
 SYSPAGE2 (28 December 2026, tested locally only; Not yet tried live): the deeper cards behind `KRUSGRAPH_SOURCE_CARDS2` and `KRUSGRAPH_REGISTERS` and the pages for SuperOffice, Pipedrive, Visma.net, Spiris, Visma Business, Shopify, NetSuite, Peppol, GLEIF, Enhetsregisteret and Monitor ERP in [docs/systems](systems/). Their examples are invented rows in SQLite (`tests/test_syspage2_systems.py`). Not yet tried live: a table landed in Fabric from any of these systems, its real column names after landing, and the match on them.
 
+MESH1 (28 December 2026, docs; Not yet tried live): the examples on [Domain-driven design for data](https://krusgraph.com/docs/concepts/domain-driven-design-for-data) and [Data mesh on Microsoft Fabric](https://krusgraph.com/docs/concepts/data-mesh-on-microsoft-fabric) ran on a made-up company's rows in SQLite (`fabric_backend/mesh_pages.py`, `tests/test_mesh1_pages.py`). No Fabric domain, workspace assignment, endorsement or shortcut was made or read, and `domain_draft` has not been run in Fabric.
+
 ## Limits moved here from the guides (TEXT1, 28 December 2026)
 
 The guides and the website say what a part does. What has not been tried is said here. These lines stood in the guides
@@ -1211,7 +1215,7 @@ until this date and are moved, not resolved.
 - **Not read by the workload:** a real mirrored database (Azure SQL, Snowflake, open mirroring) or SAP data mirrored
   through SAP Datasphere. The landing shapes, the `~` names and the CSN reader are tested on synthetic files.
 - **Not run on the source system:** SAP, Dynamics 365 and Business Central, Salesforce, Younium, Fortnox, Visma,
-  ServiceNow, Zendesk and a customer's Qlik; Databricks and Snowflake (mocked at their APIs); dbt on the generated files.
+  ServiceNow, Zendesk, Odoo, Stripe, Adyen, WooCommerce, Dolibarr and a customer's Qlik; Databricks and Snowflake (mocked at their APIs); dbt on the generated files.
 - **Local server:** SQL Server on Windows with Windows sign-in, and Claude Desktop starting the server.
 - **Database export:** any SQL Server but 2022, any PostgreSQL but 16, Azure SQL, a managed PostgreSQL service and a
   customer's database.
@@ -1222,5 +1226,6 @@ until this date and are moved, not resolved.
 - **Guests:** the guest trial with a guest, and `Krusgraph.Modeler` in a customer's tenant.
 - **Pages of vendors not opened when a pack or card was written:** help.sap.com and api.sap.com, the Salesforce Help
   article on queues, Younium's, ServiceNow's, Fortnox's, Visma's and Oracle's own pages, docs.snowflake.com,
-  docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu and SIE 4C. Each pack's or card's source
+  docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu, SIE 4C, the API
+  documentation of Odoo, WooCommerce and Dolibarr, and the documentation sites of Stripe, Adyen and Klarna. Each pack's or card's source
   entries keep the flag.
