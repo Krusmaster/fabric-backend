@@ -137,7 +137,8 @@ def _part(name: str) -> str:
 
 
 def _cols(t) -> dict[str, str]:
-    return {c.name.lower(): c.name for c in t.columns}
+    from .prefixed_names import plain                              # LEFT1: KNA1~KUNNR in KNA1 is KUNNR
+    return {plain(t.name, c.name).lower(): c.name for c in t.columns}
 
 
 def documents(s: Schema) -> dict[str, list[dict]]:

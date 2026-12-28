@@ -585,6 +585,10 @@ its lists cut to the same number of leading items with a `truncated` note that s
 from the whole schema, so relationships into tables outside the filter are kept. The same switches exist on the local
 stdio server.
 
+A model draft (`semantic_model_draft`) is files, so a list cannot be cut to fit. When its files pass the limit, the answer
+says so in `one_answer` (round LEFT1): the limit in characters, how many tables the model has, a call with `tables` whose
+draft fits, and the tables with the most links to start from. The local stdio server has no limit.
+
 Round HARDEN1 (27 December 2026): the rules read each table's names once (`fabric_backend/name_index.py`), so the work
 of `plan()` grows with the number of tables, also when many tables have no key (`tests/test_harden1_many_tables.py`
 counts calls, not seconds). The keys, links and notes are the same as before.

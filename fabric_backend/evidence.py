@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from .dialects import TSQL, Dialect, of as dialect_of
 from .infer import _HISTORY, _norm, Plan
+from .sap_pack import blank_columns
 
 
 def qi(name: str) -> str:
@@ -44,7 +45,7 @@ def _rel_parts(schema: str, source_cols: list[str], target: str, target_cols: li
     on = " AND ".join(f"s.{q(a)} = {t}.{q(b)}" for a, b in zip(source_cols, target_cols))
     has_value = " AND ".join(f"s.{q(a)} IS NOT NULL" for a in source_cols)
     if blank_is_none:
-        has_value += "".join(f" AND LTRIM(RTRIM(s.{q(a)})) <> ''" for a in source_cols if a.upper() not in ("MANDT", "RCLNT", "CLIENT"))
+        has_value += "".join(f" AND LTRIM(RTRIM(s.{q(a)})) <> ''" for a in blank_columns(source_cols))
     has_value += initial_sql(initial, "s", q)
     tcs = ", ".join(q(c) for c in target_cols)
     # DISTINCT on the target side: a duplicated target key must not multiply the source rows being counted. A target key
@@ -149,7 +150,7 @@ def extended_sql(schema: str, r, dialect: Dialect = TSQL) -> str:
     cond = [f"t.{q(b)} = s.{q(a)}" for a, b in zip(r.source_cols, r.target_cols)]
     has_value = [f"s.{q(a)} IS NOT NULL" for a in r.source_cols]
     # SAP writes "no value" as a blank, not NULL: a blank source column is no reference (VBPA.ADRNR without an own address)
-    has_value += [f"COALESCE(LTRIM(RTRIM(s.{q(a)})), '') <> ''" for a in r.source_cols if a.upper() not in ("MANDT", "RCLNT", "CLIENT")]
+    has_value += [f"COALESCE(LTRIM(RTRIM(s.{q(a)})), '') <> ''" for a in blank_columns(r.source_cols)]
     if r.rule == "SAP pack":                       # AP2: zeros only in an optional partner field (the pack's "optional")
         from .sap_pack import initial_columns
         has_value += [x[5:] for x in [initial_sql(initial_columns(r.source, r.source_cols, r.target), "s", q)] if x]

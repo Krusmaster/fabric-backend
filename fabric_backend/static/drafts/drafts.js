@@ -86,18 +86,26 @@
       el('p', { cls: 'drafts-place', text: c.place || '' }), list, said]);
   }
 
-  /* On the calm page (CLEAN1, .clean-talk) the next choices stand under the answer in the same scrolling box, and the
-     card comes after that box has scrolled to them. It waits for the scroll to end and keeps the end in view, so the
-     card never pushes the choices out of sight; a person who has scrolled up stays where they are. */
+  /* On the calm page (CLEAN1, .clean-talk) the next choices stand under the answer, and the card comes after the page has
+     scrolled to them: in the chat's own box, or in the window where the audit, the Clean up view or "My data is not in
+     Fabric yet" makes the page scroll (LEFT1). It waits for the scroll to end and keeps the choices in view, so the card
+     never pushes them out of sight; a person who has scrolled up stays where they are. */
   function place(bub, node) {
-    var talk = document.querySelector('.clean-talk');
+    var talk = document.querySelector('.clean-talk'), next = document.getElementById('app-input');
     if (!talk) { bub.appendChild(node); return; }
-    var last = -1, tries = 0;
+    var last = '', tries = 0;
     (function settle() {
-      if (talk.scrollTop !== last && tries++ < 20) { last = talk.scrollTop; setTimeout(settle, 100); return; }
+      var now = talk.scrollTop + ' ' + window.scrollY;
+      if (now !== last && tries++ < 20) { last = now; setTimeout(settle, 100); return; }
       var atEnd = talk.scrollHeight - talk.clientHeight - talk.scrollTop < 4;
+      var was = next && next.getBoundingClientRect();
+      var seen = !!was && was.height > 0 && was.top < window.innerHeight && was.bottom > 0;
       bub.appendChild(node);
       if (atEnd) talk.scrollTop = talk.scrollHeight;
+      if (!seen) return;
+      var is = next.getBoundingClientRect(), pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 16;
+      var by = Math.min(is.bottom - window.innerHeight, is.top - pad);          // their end, but never past their beginning
+      if (by > 0) window.scrollBy({ top: by, behavior: 'instant' });
     })();
   }
 

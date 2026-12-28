@@ -252,7 +252,7 @@ def test_a_credit_memo_request_is_subtracted_as_a_credit_memo_is(monkeypatch):
         assert con.execute(f"SELECT SUM(NETWR_signed), SUM(NETWR) FROM ({got['sql']}) AS v").fetchone() == (1500, 2500), fact
     assert GT.codes(p, "VBAP") == (("K", "H"), ()) and "VBTYP for orders alone" in " ".join(DT.notes(p, ["VBAK"]))
     said = " ".join(answers.draft(p, "total NETWR of VBAK", ["VBAK"])["assumptions"])
-    assert "has no sign" in said and "K, H" in said
+    assert "VBAK.NETWR counts as minus where VBAK.VBTYP is K, H" in said and "without a sign" in said       # LEFT1: the query does it
     without, _ = _requests(category=False)
     assert "cannot be told from an order" in " ".join(DT.notes(without, ["VBAK"]))
     _off(monkeypatch)
@@ -354,7 +354,7 @@ def test_the_drafted_query_keeps_a_row_whose_link_finds_nothing(monkeypatch):
     total = lambda a: sum(D(str(r[-1] or 0)) for r in con.execute(sqlite_sql(a["tsql"])).fetchall())       # noqa: E731
     a = ask()
     whole = D(str(con.execute("SELECT SUM(NETWR) FROM sap.VBRK").fetchone()[0]))
-    assert "LEFT JOIN" in a["tsql"] and total(a) == whole
+    assert "LEFT JOIN" in a["tsql"] and total(a) == whole - 2 * 500 == sum(TRUE["invoiced"].values())      # LEFT1: and the credit memo is minus
     assert any("LEFT JOIN: VBRK -> BKPF" in x for x in a["assumptions"])
     _off(monkeypatch)
     b = ask()
@@ -364,7 +364,7 @@ def test_the_drafted_query_keeps_a_row_whose_link_finds_nothing(monkeypatch):
 def test_the_drafted_query_still_leaves_out_a_line_without_its_document():
     p, con, _ = _company("portal")
     a = answers.draft(p, "How many BestellPositionen per Bestellungen?", ["BestellPositionen", "Bestellungen"])
-    assert "LEFT JOIN" not in a["tsql"] and any("a BestellPositionen row whose Bestellungen is missing" in x for x in a["assumptions"])
+    assert "LEFT JOIN [" not in a["tsql"] and any("a BestellPositionen row whose Bestellungen is missing" in x for x in a["assumptions"])
 
 
 # ------------------------------------------------------------------------------------------------ the analysis notebook

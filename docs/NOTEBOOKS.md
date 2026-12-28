@@ -118,14 +118,16 @@ Activator by REST with `Item.ReadWrite.All`, but its sources are eventstreams, K
 not a lakehouse table, and Learn says to copy a rule's template from one made in the portal.
 
 The logic is the library's (`fabric_backend.monitor`, `lineage`, `drift`), installed in the notebook with
-`%pip install "fabric-backend @ git+https://github.com/Krusmaster/fabric-backend@v<version>"` (the version in `pyproject.toml`, `v0.8.1` today): by
-default the tag of the server's own version, so every night runs the code that drafted the notebook and saved its first plan, and nothing
-pushed later changes what the monitor does until you choose it. `library_ref` names another tag or a commit, or
-`main` to follow the main branch (which moves with every push). The tag is made with each release
-([RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)); without it the `%pip` cell fails and the run stops there. **Look for the
-version in the [list of tags](https://github.com/Krusmaster/fabric-backend/tags) first.** When it is not there (`v0.8.1` was not on
-28 December 2026), set `library_ref` to a commit on `main`. The pipeline passes
-`_inlineInstallationEnabled = true`, which a pipeline run needs for `%pip`. The notebook needs
+`%pip install "fabric-backend @ https://github.com/Krusmaster/fabric-backend/archive/v<version>.zip"` (the version in `pyproject.toml`, `v0.8.1` today).
+That is GitHub's archive of the tag: the package with its site and films, and not the marketing films that a `git+https`
+line also fetches. The package asks for no other package. By default it is the tag of the server's own version, so every
+night runs the code that drafted the notebook and saved its first plan, and nothing pushed later changes what the monitor
+does until you choose it. `library_ref` names another tag or a commit, or `main` to follow the main branch (which moves
+with every push). The tag is made with each release ([RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)); without it the `%pip`
+cell fails and the run stops there. **Look for the version in the [list of
+tags](https://github.com/Krusmaster/fabric-backend/tags) first.** When it is not there (`v0.8.1` was not on 28 December
+2026), set `library_ref` to a commit on `main`. The pipeline passes `_inlineInstallationEnabled = true`, which a pipeline
+run needs for `%pip`. The notebook needs
 [Python 3.12 or later](USE-IN-A-NOTEBOOK.md#1-choose-the-notebook), so not Fabric Runtime 1.3.
 
 **No secret in the code.** The webhook address is a pipeline parameter with an empty default; you set it in Fabric

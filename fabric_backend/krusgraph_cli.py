@@ -422,6 +422,19 @@ def skill_text() -> str:
 
 # ------------------------------------------------------------------ human text ------------------------------------------
 
+def _plan_head(r: dict) -> str:
+    """LEFT1: the verdict line of `plan` for a person. Nothing counted is not a pass: no key or link in the plan, only
+    empty tables, or queries that failed. The JSON's `passed` and the exit code are as before."""
+    from .evidence import _key_status, _rel_status
+    v = r["validation"]
+    status = [_key_status(k) for k in v["keys"]] + [_rel_status(x) for x in v["relationships"]]
+    if not r["passed"] or any(s != "not_counted" for s in status):
+        return ("PASSED: " if r["passed"] else "NEEDS A LOOK: ") + r["summary"]
+    if status or v.get("not_counted"):
+        return "NOTHING WAS CHECKED: no key or link could be counted. " + r["summary"]
+    return "NOTHING WAS CHECKED: no key and no link was found in these tables, so there was nothing to count."
+
+
 def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
     label = label or (lambda rule, table=None: rule)
     lines = []
@@ -446,7 +459,7 @@ def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
         lines.append("next: " + r["next"])
     elif command == "plan":
         v = r["validation"]
-        lines.append(("PASSED: " if r["passed"] else "NEEDS A LOOK: ") + r["summary"])
+        lines.append(_plan_head(r))
         lines += [f"  key {k['table']}({', '.join(k['columns'])}): {k.get('verdict', '')}" for k in v["keys"]]
         lines += [f"  {x.get('source')}.{'+'.join(x.get('columns', []))} -> {x.get('target')}: {x.get('verdict', '')}"
                   for x in v["relationships"]]
