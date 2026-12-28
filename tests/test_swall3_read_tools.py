@@ -115,3 +115,14 @@ def test_an_answer_without_sign_in_names_is_untouched_and_one_name_is_not_read_i
         assert ra.without_logins(text) == text
     got = json.loads(ra.without_logins(json.dumps({"readers": [{"login_name": "sam"}], "says": "the same sample, as login sam, program X"})))
     assert got["says"] == "the same sample, as login user 1, program X"
+
+
+def test_the_docs_describe_what_the_server_registered_when_a_switch_is_set_after_the_import(monkeypatch):
+    """KRUSGRAPH_SWEEP is also read on each request (/app's Clean up view); the docs page then raised KeyError."""
+    from fabric_backend import pages, tool_status
+    before = pages.docs_md()
+    if "cost_sweep" in tool_status.STATUS:
+        monkeypatch.delenv("KRUSGRAPH_SWEEP")
+    else:
+        monkeypatch.setenv("KRUSGRAPH_SWEEP", "1")
+    assert pages.docs_md() == before and ("- **`cost_sweep`** (switch" in before) is ("cost_sweep" in tool_status.STATUS)

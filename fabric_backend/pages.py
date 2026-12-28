@@ -251,10 +251,25 @@ def _match_records_vars() -> dict[str, str]:
     from . import ingest_plan, sweep_apply, sweep_readers                     # SWALL3: their rows in the tool table
     # DOCSGAP1: a tool whose status exists only with its switch (tool_status: LFD5, GR1, SCAN2) is named in the docs'
     # entry for switch-registered tools only while that switch is on
-    tools = {"MATCH_RECORDS_ON": on(), "CHANGES_ON": changes_on(), "REPO_HINTS_ON": repo_on(), "MIGRATION_TOOLS_ON": migration_on(),
-             "INGEST_PLAN_ON": ingest_plan.on(), "SWEEP_ON": sweep_readers.on(), "SWEEP_APPLY_ON": sweep_apply.on()}
-    return {name: "1" if is_on else "" for name, is_on in {**tools, "MATCH_RECORDS_OFF": not on(),
+    return _switch_tools({"MATCH_RECORDS_ON": on(), "CHANGES_ON": changes_on(), "REPO_HINTS_ON": repo_on(),
+                          "MIGRATION_TOOLS_ON": migration_on(), "INGEST_PLAN_ON": ingest_plan.on(), "SWEEP_ON": sweep_readers.on(),
+                          "SWEEP_APPLY_ON": sweep_apply.on()})
+
+
+def _switch_tools(tools: dict[str, bool]) -> dict[str, str]:
+    return {name: "1" if is_on else "" for name, is_on in {**tools, "MATCH_RECORDS_OFF": not tools["MATCH_RECORDS_ON"],
                                                            "NO_SWITCH_TOOLS": not any(tools.values())}.items()}
+
+
+def _registered_vars() -> dict[str, str]:
+    """SWALL3: the same variables from what this server registered. A tool's switch is read when the server is imported, and
+    some are also read on each request (/app's Clean up view reads KRUSGRAPH_SWEEP): the docs' tool table and its entries
+    describe the tools that have a status here, whatever the environment says later."""
+    from .tool_status import STATUS
+    return _switch_tools({var: tool in STATUS for var, tool in (
+        ("MATCH_RECORDS_ON", "match_records"), ("CHANGES_ON", "propose_change"), ("REPO_HINTS_ON", "analyze_repo"),
+        ("MIGRATION_TOOLS_ON", "migration_plan"), ("INGEST_PLAN_ON", "ingest_plan_draft"), ("SWEEP_ON", "cost_sweep"),
+        ("SWEEP_APPLY_ON", "sweep_apply"))})
 
 
 def _default_tools() -> tuple[str, ...]:
@@ -2403,7 +2418,7 @@ def docs_md() -> str:
     from . import answer_pages                                               # AI1: "Krusgraph in brief", from tool_status
     if "{{FACTS}}" in md:
         md = md.replace("{{FACTS}}", answer_pages.facts_md(_vars(), site_url(), _registration_on()))
-    md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()).replace("{{GLOSSARY_RULES}}", _glossary_rules()), _vars())
+    md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()).replace("{{GLOSSARY_RULES}}", _glossary_rules()), {**_vars(), **_registered_vars()})
     md = _fill(concepts.fill(_tool_statuses(md)), escape=False)            # n86b: the Concepts pages' examples and statuses
     md = md.replace("{{SAP_PACK_TABLE}}", sap_pack_table_md())                # SAPDOC1: the pack's tables, keys and links
     return md.replace("{{TOOL_EXAMPLES}}", tool_examples_md())               # EXAMPLES1: last, so nothing rewrites an answer
