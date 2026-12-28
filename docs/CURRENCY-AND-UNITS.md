@@ -42,6 +42,15 @@ The code is in `fabric_backend/amounts.py` (the names) and `fabric_backend/level
    amount measure says so. The sum adds the values as they are stored. Where the source stores them without a sign,
    a credit adds up like a debit. The expression is not changed, because the sign convention differs between tables.
 
+With `KRUSGRAPH_TRUE_TOTALS` on (round GOLDSUM1, off by default) three more things are read:
+
+- **A currency in a table of its own.** Dynamics 365 keeps `transactioncurrencyid` on the row and the code in
+  `transactioncurrency`. The measure is guarded by the reference, and the report shows the code.
+- **SAP billing.** `NETWR` in `VBRK` and `VBRP` has no sign. The measure subtracts the categories (`VBTYP`) N, O and 6 and
+  leaves out U, 3 and 4 (pro forma, invoice lists). A cancelled bill stays plus and its cancellation is minus, so the two
+  add up to nothing. No extra filter on `FKSTO` or `SFAKN` is needed, and one would count the cancellation twice.
+- **Rows marked deleted** are left out of every sum and row count.
+
 ## What changed in the drafts
 
 - The SAP demo (`sap_demo.py`, full): every suggested `SUM` and `SUMX` over an amount or a quantity is either counted
