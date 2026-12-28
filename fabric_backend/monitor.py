@@ -35,7 +35,10 @@ from .drift import plan_snapshot as _plan_snapshot, snapshot_diff as _snapshot_d
 
 PLANS = ("krusgraph", "plans")                     # schema, table on a lakehouse with schemas
 PLANS_FLAT = "krusgraph_plans"                     # the table on a lakehouse without schemas (left out of the snapshot)
-LIBRARY = "git+https://github.com/Krusmaster/fabric-backend@{ref}"
+# LEFT1: GitHub's archive of the ref, not git+https. The code is the same, and the package names no other package to install
+# (pyproject.toml, dependencies = []); git fetched the whole repository, with the films under social/, which the archive
+# leaves out (.gitattributes). The notebook imports only this library and what the runtime has (tests/test_drift_monitor.py).
+LIBRARY = "https://github.com/Krusmaster/fabric-backend/archive/{ref}.zip"
 # What a drafted notebook installs unless library_ref says otherwise: the tag of the release this server is (v and the
 # package version). A tag names one state of the library, the one that drafted the notebook and saved its first plan,
 # so a nightly run does not change behaviour because something was pushed that day; `main` moves with every push and
@@ -358,7 +361,7 @@ def notebook_cells(source: dict, library_ref: str | None = None) -> list[tuple[s
     """source: workspace_id, item_id, item_name, schema, schemas_enabled, source_id (SQL endpoint), source_type.
     library_ref None is DEFAULT_REF."""
     library_ref = DEFAULT_REF if library_ref is None else library_ref
-    if not _REF.match(library_ref or ""):
+    if not _REF.match(library_ref or "") or ".." in library_ref:      # no ".." in a Git ref either; in a path it would leave the repository
         from .infer import PlanInputError
         raise PlanInputError("library_ref: a branch, tag or commit of github.com/Krusmaster/fabric-backend (letters, digits, . _ / -)")
     label = f"{source['item_name']}.{source['schema']}"
@@ -467,7 +470,7 @@ def schedule_body(at: str = "02:00", time_zone: str = "W. Europe Standard Time",
 def library_note(library_ref: str | None = None) -> str:
     """One sentence on what the notebook installs, for the drafting tools' answers."""
     library_ref = DEFAULT_REF if library_ref is None else library_ref
-    where = "This library is installed from GitHub with %pip (allowed in pipeline runs by _inlineInstallationEnabled)"
+    where = "This library is installed from GitHub's archive with %pip (allowed in pipeline runs by _inlineInstallationEnabled)"
     if library_ref == DEFAULT_REF:
         return (f"{where} at the tag {library_ref}, this server's version, so every night runs the code that drafted the notebook; "
                 "the install fails if that tag is not on GitHub. library_ref=\"main\" follows main instead, or names another tag or a commit.")

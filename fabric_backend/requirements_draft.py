@@ -232,7 +232,8 @@ class _Plan:
             found = sap_pack.pack_table(t.name)
             if found and found not in self.by_pack:
                 self.by_pack[found] = t.name
-        self.cols = {t.name: {c.upper(): c for c in t.column_names} for t in plan.schema}
+        from .prefixed_names import plain                          # LEFT1: VBAK~KUNNR in VBAK is KUNNR
+        self.cols = {t.name: {plain(t.name, c).upper(): c for c in t.column_names} for t in plan.schema}
         self.personal = {(t.lower(), c.lower()) for t, c in privacy.personal_columns(plan.schema)}
         self.validation = validation
         self.links = {}
@@ -255,12 +256,13 @@ class _Plan:
         return c
 
     def relationship(self, src_pack: str, tgt_pack: str, first: str | None = None):
+        from .prefixed_names import plain
         s, t = self.table(src_pack), self.table(tgt_pack)
         if not s or not t:
             return None
         found = [r for r in self.plan.relationships if r.source == s and r.target == t]
         if first:
-            found = [r for r in found if any(c.upper() == first.upper() for c in r.source_cols)] or found
+            found = [r for r in found if any(plain(s, c).upper() == first.upper() for c in r.source_cols)] or found
         return found[0] if found else None
 
     def link_evidence(self, r) -> dict:
@@ -496,6 +498,8 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     select, group, cols_used, missing, traps, joins = [], [], [], [], [], []
     hc = lambda c: P.col(ds["header"], c)                          # noqa: E731
     ic = lambda c: P.col(ds["item"], c)                            # noqa: E731
+    from . import draft_totals as _draft                         # LEFT1: KRUSGRAPH_TRUE_TOTALS, the rows and the sign of the other drafts
+    counts = _draft.source_sql(P.plan, fact, lambda t: _t(schema, t), qi, tsql=True)
     client = hc("MANDT")
     if client:
         select.append(f"{a}.{qi(client)} AS client")
@@ -554,7 +558,8 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
         if not amt:
             missing.append(_missing(ds["what"], fact_pack, ds["amount"]))
         else:
-            select.insert(0, f"SUM({alias}.{qi(amt)}) AS net_value")
+            signed = (counts or {}).get("signed", {}).get(amt)
+            select.insert(0, f"SUM({alias}.{qi(_draft.signed_as(amt, amt, signed) if signed else amt)}) AS net_value")
             cols_used.insert(0, f"{fact_pack}.{ds['amount']} ({FIELDS.get((fact_pack, ds['amount']), 'amount')})")
             if cur:
                 select.append(f"{a}.{qi(cur)} AS currency")
@@ -587,7 +592,7 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
                              "and kilograms.")
     if missing:
         return {**out, "state": "missing", "missing": missing}
-    frm = f"FROM {qi(schema)}.{qi(fact)} AS {alias}" if schema else f"FROM {qi(fact)} AS {alias}"
+    frm = f"FROM {'(' + counts['sql'] + ')' if counts else _t(schema, fact)} AS {alias}"
     if line_level:
         r = P.relationship(ds["item"], ds["header"], "VBELN")
         if not r:
@@ -603,10 +608,10 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     if any(x.startswith("k.") for x in group):
         r = P.relationship(ds["header"], "KNA1", cust_col or "KUNNR")
         on = " AND ".join(f"{a}.{qi(x)} = k.{qi(y)}" for x, y in zip(r.source_cols, r.target_cols))
-        frm += f"\nJOIN {_t(schema, P.table('KNA1'))} AS k ON {on}"
+        frm += f"\n{'LEFT ' if _draft.on() else ''}JOIN {_t(schema, P.table('KNA1'))} AS k ON {on}"
         if joins and joins[-1]["state"] == "failed":
-            traps.append(f"{joins[-1]['orphans']} {ds['header']} row(s) name a customer that is not in KNA1: the join "
-                         "leaves them out.")
+            traps.append(f"{joins[-1]['orphans']} {ds['header']} row(s) name a customer that is not in KNA1: "
+                         + ("they are kept, with no country." if _draft.on() else "the join leaves them out."))
     sql = (f"-- {req['id']}: {req['text']}\n-- {ds['what']}; rules {ds['rule']} ({RULE_VERSION}); no row value here\n"
            f"SELECT {', '.join(select)}\n{frm}\nGROUP BY {', '.join(group)}")
     out["key"] = P.key_evidence(fact)
@@ -615,7 +620,7 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     out["traps"] = traps if any("repeats" in t or "point at no" in t or "units" in t or "name a customer" in t
                                 for t in traps) else []
     out["notes"] = [t for t in traps if t not in out["traps"]]
-    out["notes"] += _total_notes(P.plan, fact, h, u, ds, m)
+    out["notes"] += _total_notes(P.plan, fact, ds, m, counts)
     out["state"] = "trap" if out["traps"] else "answerable"
     out["tables"] = sorted({fact, h} | ({P.table("KNA1")} if "country" in u["dims"] else set()))
     out["query"] = sql
@@ -628,14 +633,15 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     return out
 
 
-def _total_notes(plan, fact: str, header: str, u: dict, ds: dict, m: str) -> list[str]:
-    """DRAFTSUM1: what this total still counts, in answer_query_draft's words; [] with KRUSGRAPH_TRUE_TOTALS off."""
+def _total_notes(plan, fact: str, ds: dict, m: str, counts: dict | None) -> list[str]:
+    """DRAFTSUM1: what this total leaves out or still counts, in answer_query_draft's words; [] with KRUSGRAPH_TRUE_TOTALS off."""
     from . import gold_totals
+    from .prefixed_names import plain
     if not gold_totals.on():
         return []
-    amt = next((c for c in plan.schema[fact].column_names if c.upper() == ds["amount"].upper()), None) if m in ("revenue", "order_value") else None
-    out = gold_totals.assumptions(plan, fact, (fact, amt) if amt else None, "sum") + gold_totals.sign_notes(plan, [fact])
-    return [x[0].upper() + x[1:] + "." for x in out]
+    amt = next((c for c in plan.schema[fact].column_names if plain(fact, c).upper() == ds["amount"].upper()), None) if m in ("revenue", "order_value") else None
+    out = gold_totals.assumptions(plan, fact, (fact, amt) if amt else None, "sum", {fact: counts}) + gold_totals.sign_notes(plan, [fact])
+    return [x[0].upper() + x[1:] + "." for x in dict.fromkeys(out)]
 
 
 def _t(schema: str, table: str) -> str:
@@ -727,14 +733,10 @@ def _general_said(a: dict, grain: str | None) -> str:
     return what + (f" by {by}" if by else "") + (f" per {grain}" if grain else "")
 
 
-def _with_period(sql: str, schema: str, table: str, column: str, grain: str) -> str | None:
+def _with_period(sql: str, alias: str | None, once: bool, column: str, grain: str) -> str | None:
     """answers' T-SQL with a period column added in front and grouped and ordered by it; None where the query sums
     once per row in a sub-select (the date would have to enter it) or the date's table is not in the query."""
-    from .multi_schema import qt
-    if "(SELECT DISTINCT" in sql:
-        return None
-    alias = next((a for name, a in re.findall(r"(?:FROM|JOIN) (\S+) AS (t\d+)", sql) if name == qt(schema, table, qi)), None)
-    if alias is None:
+    if once or alias is None:
         return None
     per = _period(f"{alias}.{qi(column)}", grain)
     lines = sql.split("\n")
@@ -847,7 +849,7 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
     sql = a["sql"]
     assumptions = list(a["assumptions"])
     if grain:
-        sql = _with_period(sql, plan.schema.schema, date[0], date[1], grain)
+        sql = _with_period(sql, a["_alias"].get(date[0]), a["_once_per_row"], date[1], grain)
         if sql is None:
             return {**base, "state": "unclear", "understood": _general_said(a, grain), "rule": "RQ-G5",
                     "question": f"Per {grain} and summed once per {a['measure'][0] if a.get('measure') else 'row'}: "
@@ -859,12 +861,14 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
     said = _general_said(a, grain)
     ev = [P.link_evidence(st["rel"]) for st in a["_steps"]]
     failed = [e for e in ev if e["state"] == "failed"]
-    traps = [f"{e['orphans']} row(s) of {e['join']} point at nothing: the join leaves them out." for e in failed]
+    keeps = [a["_kept"] and i in a["_kept"] for i, e in enumerate(ev) if e["state"] == "failed"]       # LEFT1: a LEFT JOIN keeps them
+    traps = [f"{e['orphans']} row(s) of {e['join']} point at nothing: " + ("they are kept, grouped under NULL." if k else "the join leaves them out.")
+             for e, k in zip(failed, keeps)]
     vc = a.get("value_column") or {}
     if vc.get("found") is False:
         traps.append(vc["said"])
         assumptions = [x for x in assumptions if x != vc["said"]]
-    if "(SELECT DISTINCT" in sql:
+    if a["_once_per_row"]:
         traps += [x for x in assumptions if "different levels" in x]
         assumptions = [x for x in assumptions if "different levels" not in x]
     key = P.key_evidence(a["root"])

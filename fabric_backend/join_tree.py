@@ -67,6 +67,7 @@ class Graph:
         from .graphs import certainty
         from .paths import _role_of, _role_score, is_conditional, CLIENT_COLUMNS
         from .infer import _words
+        from .prefixed_names import field
         self.names = sorted(t.name for t in plan.schema)
         self.index = {t: i for i, t in enumerate(self.names)}
         rels = list(plan.relationships) + (list(getattr(plan, "extended", None) or []) if conditional else [])
@@ -78,8 +79,8 @@ class Graph:
             c = round(1 / w, 4) + (CONDITIONAL_EXTRA if is_conditional(r) else 0.0)
             feats = set()
             for col in r.source_cols:
-                if col.lower() not in CLIENT_COLUMNS:
-                    feats.update(_words(col))
+                if field(col).lower() not in CLIENT_COLUMNS:
+                    feats.update(_words(field(col)))
             feats.update(_words(_role_of(r, roles)))
             score = _role_score(role_words, feats - {"id", "key", "no", "nr"})[0] if role_words else 0
             a, b = sorted((self.index[r.source], self.index[r.target]))

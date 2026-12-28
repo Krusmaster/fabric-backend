@@ -60,6 +60,8 @@ runtime dependencies; `argparse` does the job), and session files (nothing is st
 Sources: `--sample sap|sap36|shop` (in the package), `--folder DIR` (CSV/xlsx, one table each), `--columns FILE`
 (an INFORMATION_SCHEMA.COLUMNS export, names only), `--odbc-from-env` (the connection string in `FABRIC_ODBC`, the
 same one the local MCP server uses; docs/LOCAL.md). `plan --strict` exits 6 when a key or link fails, for CI.
+When no key or link could be counted, the text of `plan --human` says NOTHING WAS CHECKED; the exit code is still 0, also
+with `--strict`, and the JSON has empty or uncounted lists under `validation`.
 
 `krusgraph receipt` (round BL1) lists every number `plan` states with the exact SQL that counted it: [RECEIPTS.md](RECEIPTS.md).
 

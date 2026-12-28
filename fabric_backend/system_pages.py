@@ -19,7 +19,8 @@ GROUP = "Systems"
 BASE = "/docs/systems"
 # the kinds, in the order the menu and the overview show them: (id in the front matter, heading)
 KINDS = (("erp", "Business systems"), ("crm", "CRM"), ("service", "Service desks"), ("shop", "Webshops"),
-         ("payment", "Payments"), ("database", "Databases"), ("file", "Files and formats"), ("platform", "Data platforms"))
+         ("payment", "Payments"), ("database", "Databases"), ("file", "Files and formats"), ("register", "Open registers"),
+         ("platform", "Data platforms"))
 # name: the page's title. menu: its short name in the menu (default: name). repo: the file under docs/systems. The table:
 # options, keys, across (data products with other systems), switch. The flow sketch: route and lands.
 FIELDS = ("name", "menu", "kind", "repo", "options", "keys", "across", "switch", "route", "lands")

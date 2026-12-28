@@ -203,12 +203,12 @@ def sources(sc: dict, s) -> list[dict]:
             continue
         system = side["system"]
         m = meaning(system, f["table"])
-        cols = {c.name.lower(): c.name for c in s[f["table"]].columns}
+        cols = _X._cols(s[f["table"]])
         line = None
         if m.get("line_amount"):
             ln = next(((n, x) for n, x in facts.items() if x["kind"] == "line" and x.get("header_fact") == name), None)
             if ln:
-                lcols = {c.name.lower(): c.name for c in s[ln[1]["table"]].columns}
+                lcols = _X._cols(s[ln[1]["table"]])
                 parts = [p.strip() for p in m["line_amount"].split("*")]
                 if all(p.lower() in lcols for p in parts):
                     line = {"fact": ln[0], "table": ln[1]["table"], "cols": list(ln[1]["cols"]),

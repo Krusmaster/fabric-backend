@@ -161,7 +161,7 @@ def problems() -> list[str]:
             for x in c.get(part) or []:
                 refs += [y.get("fact") for y in x.get("first") or []]
         if c.get("match"):
-            refs.append(c["match"].get("fact"))
+            refs += [m.get("fact") for m in (c["match"], *c.get("match_also", []))]
         for r in refs:
             if r not in facts:
                 out.append(f"{cid}: fact {r!r} is named but not in the card")

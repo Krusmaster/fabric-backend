@@ -21,6 +21,8 @@ Deterministic: the same plan and counts give the same files. Nothing is run here
 """
 from __future__ import annotations
 
+from .prefixed_names import field as _tilde_field
+
 FOLDER = "tests/krusgraph_checks"
 _CLIENT = ("MANDT", "RCLNT", "CLIENT")
 
@@ -91,7 +93,7 @@ def _orphan_test(dbt, source_name: str, r, counted: str) -> str:
     blank = r.rule in ("SAP pack", "SAP DDIC")          # SR2: the dictionary's links read the blank as SAP does
     has = [f"c.{dbt._sq(a)} is not null" for a in r.source_cols]
     if blank:                       # as validate_plan counts it: SAP writes "no value" as a blank, not NULL
-        has += [f"ltrim(rtrim(c.{dbt._sq(a)})) <> ''" for a in r.source_cols if a.upper() not in _CLIENT]
+        has += [f"ltrim(rtrim(c.{dbt._sq(a)})) <> ''" for a in r.source_cols if _tilde_field(a).upper() not in _CLIENT]
     on = " and ".join(f"p.{dbt._sq(b)} = c.{dbt._sq(a)}" for a, b in zip(r.source_cols, r.target_cols))
     head = [f"-- From Krusgraph's relationship check (validate_plan, relationships): {dbt._rel_text(r)}; {counted}.",
             "-- Returns the rows whose reference has no row in the parent (orphans); passes when it returns none.",

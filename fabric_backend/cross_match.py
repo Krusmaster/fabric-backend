@@ -142,7 +142,8 @@ def _schema_of(key: str) -> str:
 
 
 def _cols(t) -> dict[str, str]:
-    return {c.name.lower(): c.name for c in t.columns}
+    from .prefixed_names import plain                              # LEFT1: KNA1~KUNNR in KNA1 is KUNNR
+    return {plain(t.name, c.name).lower(): c.name for c in t.columns}
 
 
 def _with_own(s: Schema, part: str, tables: dict, concept: str, ms):

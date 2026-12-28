@@ -95,7 +95,7 @@ def currencies(plan, measure: list, group: list[str], alias: dict[str, str]) -> 
     switches off (this one, KRUSGRAPH_TRUE_TOTALS), and for a quantity. `group` holds the grouping columns as the query writes them (`t0.[WAERK]`)."""
     from . import amounts, gold_totals
     t, c = measure
-    if not (on() or gold_totals.on()) or t not in plan.schema or amounts.is_quantity_like(c):
+    if not (on() or gold_totals.on()) or t not in plan.schema or amounts.is_quantity_like(c.rpartition("~")[2]):
         return []
     lab = amounts.label_columns(plan, t, c, "currency")
     cols = lab["columns"] + ([lab["code"]] if lab.get("code") else [])        # GOLDSUM1: a currency in a table of its own, by its code

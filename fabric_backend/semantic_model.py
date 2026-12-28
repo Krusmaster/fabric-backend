@@ -919,9 +919,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     the model read the silver tables the pipeline writes (info["silver_schema"], else silver; on a lakehouse without
     schemas the prefixed tables), so a filter_rows reaches it after a run. Off, the output is exactly as before."""
     from . import combined_keys as _combined, graphs
-    from .prefixed_names import safe_plan
+    from .prefixed_names import safe_plan, safe_validation
     # TB3: a source column VBAK~VBELN is the model column VBELN; its sourceColumn stays VBAK~VBELN (source_of)
     plan, source_of = safe_plan(plan)
+    validation = safe_validation(validation, source_of)            # LEFT1: the counts under the names the model uses
     if source_of:
         whole_quantities = {(t, next((s for (tt, s), o in source_of.items() if tt == t and o == c), c)) for t, c in whole_quantities}
     # BIN1: Direct Lake refuses a binary column on any table; without one the plan is the same object, untouched
