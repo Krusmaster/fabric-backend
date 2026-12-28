@@ -112,9 +112,9 @@ def test_browser_the_verify_card_says_its_counts_once(run):
     v = run["verify"]
     assert len(v["tiles"]) == 4 and v["tiles"][0] == "6 items read back"
     said = " ".join(b["text"] for b in v["before"])
-    assert not re.search(r"\d+ items?: \d+ verified", said), v["before"]
+    assert not re.search(r"\d+ items?: \d+ (?:verified|match)", said), v["before"]
     assert all(b["text"] and b["height"] > 0 for b in v["before"]), v["before"]     # no empty paragraph is drawn
-    assert [b["text"] for b in v["before"]] in ([], ["Figures: 0 verified, 0 differ, 4 not checked."]), v["before"]
+    assert [b["text"] for b in v["before"]] in ([], ["Figures: 0 agree with the rows, 0 differ, 4 not checked."]), v["before"]
 
 
 def test_browser_a_one_line_chip_keeps_its_height_next_to_one_with_a_hint(run):
