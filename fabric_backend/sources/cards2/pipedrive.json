@@ -4,30 +4,42 @@
   "aliases": ["pipedrive"],
   "category": "CRM",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "objects": [
     {"id": "organizations", "what": "organisations (the customer)", "covers": ["customer"], "key": ["id"], "change_columns": ["update_time"], "personal_columns": ["owner_name", "address", "address_street_number", "address_route", "address_postal_code", "address_formatted_address"], "fact": "pd_org"},
     {"id": "deals", "what": "deals (open, won and lost)", "covers": ["opportunity"], "key": ["id"], "change_columns": ["update_time"], "fact": "pd_deal"},
+    {"id": "deal_products", "what": "the products on a deal (its lines)", "covers": ["opportunity_line"], "key": ["id"], "fact": "pd_line"},
+    {"id": "products", "what": "products", "covers": ["product"], "key": ["id"], "number": "code", "change_columns": ["update_time"], "require_columns": ["code", "is_linkable", "visible_to"], "fact": "pd_product"},
     {"id": "persons", "what": "people", "covers": [], "personal_object": true, "fact": "pd_deal"}
   ],
   "links": [
-    {"from": "deals", "to": "organizations", "how": "deals.org_id is the organisation's id", "fact": "pd_deal"}
+    {"from": "deals", "to": "organizations", "how": "deals.org_id is the organisation's id", "fact": "pd_deal"},
+    {"from": "deal_products", "to": "deals", "how": "deal_products.deal_id is the deal's id", "fact": "pd_line"},
+    {"from": "deal_products", "to": "products", "how": "deal_products.product_id is the product's id", "fact": "pd_line"}
   ],
   "routes": [
     {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Pipedrive's REST API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
   ],
   "traps": [
     {"what": "a deal's value is in the deal's own currency; a sum across deals needs one currency", "fact": "pd_deal"},
-    {"what": "open, won and lost deals are told apart by status; a sum of value without it mixes them", "fact": "pd_deal"}
+    {"what": "open, won and lost deals are told apart by status; a sum of value without it mixes them", "fact": "pd_deal"},
+    {"what": "the list of deals holds only deals that are not archived; archived deals are a list of their own, so won deals can be missing from a history that reads one list", "fact": "pd_v2_deal"},
+    {"what": "a deal's value and the sum of its products are two numbers: the value repeats on every line in a join, and a line's tax can be inside its sum, on top of it or none (tax_method)", "fact": "pd_line"},
+    {"what": "a custom field's name is a 40-character key, not its label: land the field list next to the data to read it", "fact": "pd_v2_org"}
   ],
   "questions": [
     {"ask": "Which organisation field holds the organisation number? Pipedrive's organisation has no standard field for it; a custom field has its own key.", "when_matching": true},
     {"ask": "How is API access to your Pipedrive given (token, limits)? Not read in this round.", "always": true}
   ],
-  "match": {"table": "organizations", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": "name", "identifier_columns": [], "domain_columns": [], "require_columns": ["owner_id", "people_count", "open_deals_count", "update_time"], "fact": "pd_org"},
+  "match": {"table": "organizations", "key": ["id"], "number": "id", "number_is_row_id": true, "name_column": "name", "identifier_columns": [], "domain_columns": [], "require_columns": ["owner_id", "add_time", "update_time", "visible_to"], "fact": "pd_v2_org"},
   "facts": {
     "no_connector": {"says": "Pipedrive is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
     "pd_org": {"says": "OrganizationItem: id, name, owner_id, owner_name, update_time, people_count, open_deals_count, cc_email, address, address_street_number, address_route, address_postal_code, address_formatted_address and other address parts; no organisation number or web site field. Read on 27 December 2026 in the vendor's own API client (generated from its API description)", "url": "https://github.com/pipedrive/client-php/blob/master/docs/versions/v1/Model/OrganizationItem.md", "read": "vendor_file", "unverified": false},
-    "pd_deal": {"says": "a deal: id, title, value, currency, status, org_id (the organisation's id), person_id, update_time, won_time. Read on 27 December 2026 in the vendor's own API client", "url": "https://github.com/pipedrive/client-php/blob/master/docs/versions/v1/Model/BaseDeal.md", "read": "vendor_file", "unverified": false}
+    "pd_deal": {"says": "a deal: id, title, value, currency, status, org_id (the organisation's id), person_id, update_time, won_time. Read on 27 December 2026 in the vendor's own API client", "url": "https://github.com/pipedrive/client-php/blob/master/docs/versions/v1/Model/BaseDeal.md", "read": "vendor_file", "unverified": false},
+    "pd_v2_org": {"says": "API v2 organisation: id, name, owner_id, add_time, update_time, is_deleted, visible_to, address, website, custom_fields (keyed by 40-character hashes); people_count is not in it, and open_deals_count comes only on request. API v1's organisation has id, name, owner_id, add_time, update_time and visible_to too. In this client organisations, deals, persons and products are listed by API v2 only. Read on 28 December 2026 in the vendor's own package pipedrive 43.0.2 (MIT, generated from its API description)", "url": "https://www.npmjs.com/package/pipedrive", "read": "vendor_file", "unverified": false},
+    "pd_v2_deal": {"says": "API v2 deal: id, title, value, currency, status, org_id, person_id, pipeline_id, stage_id, update_time, won_time, lost_time, is_deleted, is_archived; the list of deals gives those not archived, and archived deals have their own list. Same package, read on 28 December 2026", "url": "https://www.npmjs.com/package/pipedrive", "read": "vendor_file", "unverified": false},
+    "pd_line": {"says": "API v2 deal product: id, deal_id, product_id, quantity, item_price, discount, discount_type (amount or percentage), sum, tax, tax_method (inclusive, exclusive or none), currency, is_enabled, billing_frequency. Same package, read on 28 December 2026", "url": "https://www.npmjs.com/package/pipedrive", "read": "vendor_file", "unverified": false},
+    "pd_product": {"says": "API v2 product: id, name, code, unit, tax, is_deleted, is_linkable, visible_to, owner_id, add_time, update_time, category, prices (a list, one per currency). Same package, read on 28 December 2026", "url": "https://www.npmjs.com/package/pipedrive", "read": "vendor_file", "unverified": false}
   }
 }

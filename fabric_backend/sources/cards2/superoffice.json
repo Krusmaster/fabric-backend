@@ -4,26 +4,50 @@
   "aliases": ["superoffice", "super office"],
   "category": "CRM",
   "written": "2026-12-27, round CARD2",
+  "updated": "2026-12-28, round SYSPAGE2",
   "pack": null,
   "objects": [
     {"id": "Contact", "what": "companies and organisations (SuperOffice calls a company a contact)", "covers": ["customer"], "key": ["ContactId"], "change_columns": ["UpdatedDate"], "personal_columns": ["Emails", "Phones", "Address"], "personal_rules": {"Emails": "P2", "Phones": "P3"}, "fact": "so_contact"},
+    {"id": "Sale", "what": "sales (what other CRM systems call deals or opportunities)", "covers": ["opportunity"], "key": ["SaleId"], "change_columns": ["UpdatedDate"], "fact": "so_sale"},
     {"id": "Person", "what": "the people at a company", "covers": [], "personal_object": true, "fact": "so_contact"}
   ],
+  "links": [
+    {"from": "Sale", "to": "Contact", "how": "Sale.Contact holds the company; keep its ContactId when the entity is flattened (in the database, sale.contact_id)", "fact": "so_sale"}
+  ],
   "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_any": ["sql_on_premises"], "what": "An installation of your own with its database on SQL Server: mirroring for SQL Server (2016-2022 with change data capture through a gateway; 2025 with Azure Arc)",
+     "first": [{"what": "change data capture turned on, and an on-premises or virtual network data gateway", "who": "database administrator", "fact": "sql_mirror"},
+               {"what": "the yes of whoever supports your SuperOffice before change data capture is turned on in its database", "who": "the customer, with its SuperOffice supplier", "fact": "so_database"}],
+     "fact": "sql_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "requires_any": ["sql_on_premises"], "what": "An installation of your own with its database on SQL Server: Copy job through the gateway, with updated as the watermark", "fact": "copy_sql"},
     {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "SuperOffice's REST Web API, read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
   ],
   "traps": [
     {"what": "OrgNr is described as \"VAT number or similar\": one company may hold a VAT id, another an organisation number, and the two do not compare until the country prefix and the VAT suffix are handled", "fact": "so_contact"},
     {"what": "a contact with Deleted not zero is deleted and should not be counted", "fact": "so_contact"},
-    {"what": "Emails, Phones, Urls and Domains are lists on the entity; how a landed table holds them depends on the notebook or tool", "fact": "so_contact"}
+    {"what": "Emails, Phones, Urls and Domains are lists on the entity; how a landed table holds them depends on the notebook or tool", "fact": "so_contact"},
+    {"what": "in the database SaleHist holds a copy of a sale for each edit: landed next to sale, a sum over both counts an edited sale more than once", "fact": "so_database"},
+    {"what": "a sale's status is 1 open, 2 sold, 3 lost or 4 stalled, and its amount is in the sale's own currency", "fact": "so_database"},
+    {"what": "a sale has one quote, a quote several versions, a version several alternatives, and only the alternative has lines: a sum over quote lines counts every version and alternative", "fact": "so_quote"},
+    {"what": "the ERP's own keys are in ErpExternalKey, reached through ErpInternalKey, whose recordId points at a contact, person or other table by tableId: a join on recordId alone mixes them", "fact": "so_database"}
   ],
   "questions": [
     {"ask": "Does Number1 or Number2 hold the ERP's customer number in your SuperOffice? Both are free user fields.", "when_matching": true},
+    {"ask": "Is your SuperOffice in the vendor's cloud (then the API), or an installation of your own with its database on SQL Server?", "unless": ["sql_on_premises"]},
+    {"ask": "Is SuperOffice connected to your ERP? Then the ERP's own keys may be in DbiKey or in the ErpExternalKey table.", "when_matching": true},
     {"ask": "How is API access to your SuperOffice given (sign-in, limits)? Not read in this round.", "always": true}
   ],
   "match": {"table": "Contact", "key": ["ContactId"], "number": "ContactId", "number_is_row_id": true, "name_column": "Name", "identifier_columns": ["OrgNr"], "domain_columns": [], "fact": "so_contact"},
+  "match_also": [
+    {"table": "contact", "key": ["contact_id"], "number": "contact_id", "number_is_row_id": true, "name_column": "name", "identifier_columns": ["orgNr"], "domain_columns": [], "fact": "so_database"}
+  ],
   "facts": {
     "no_connector": {"says": "SuperOffice is not in Fabric's connector overview", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
-    "so_contact": {"says": "GET Contact/{id} returns a ContactEntity: ContactId (primary key), Name, Department, OrgNr (\"VAT number or similar\"), Number1 and Number2 (alphanumeric user fields), UpdatedDate, Emails, Phones, Urls, Domains, Address, Persons, Deleted (non-zero is deleted). Read on 27 December 2026 in the vendor's documentation source", "url": "https://github.com/SuperOfficeDocs/superoffice-docs/blob/main/docs/en/api/reference/restful/rest/Contact/v1ContactEntity_GetContactEntity.md", "read": "vendor_file", "unverified": false}
+    "so_contact": {"says": "GET Contact/{id} returns a ContactEntity: ContactId (primary key), Name, Department, OrgNr (\"VAT number or similar\"), Number1 and Number2 (alphanumeric user fields), UpdatedDate, Emails, Phones, Urls, Domains, Address, Persons, Deleted (non-zero is deleted). Read on 27 December 2026 in the vendor's documentation source", "url": "https://github.com/SuperOfficeDocs/superoffice-docs/blob/main/docs/en/api/reference/restful/rest/Contact/v1ContactEntity_GetContactEntity.md", "read": "vendor_file", "unverified": false},
+    "so_sale": {"says": "SaleEntity: SaleId, Contact, Person, Project, Heading, Number, Amount, Currency, Earning, Status, Saledate, UpdatedDate, Completed; ContactEntity also has ContactId, DbiKey (the record's key in an outside source) and ActiveErpLinks. Read on 28 December 2026 in the vendor's own packages @superoffice/webapi 12.8.1437 (ISC) and SuperOffice.WebApi (NuGet, Apache-2.0)", "url": "https://www.npmjs.com/package/@superoffice/webapi", "read": "vendor_file", "unverified": false},
+    "so_quote": {"says": "a Sale has one Quote, a Quote has QuoteVersion rows, a version QuoteAlternative rows and an alternative QuoteLine rows (QuoteLineId, QuoteAlternativeId, ERPProductKey, Quantity, TotalPrice). Read on 28 December 2026 in the database dictionary of the vendor's own package SuperOffice.NetServer.Core 11.13.1541 (NuGet)", "url": "https://www.nuget.org/packages/SuperOffice.NetServer.Core", "read": "vendor_file", "unverified": false},
+    "so_database": {"says": "the database dictionary: contact (contact_id, name, department, number1, number2, orgNr, updated, deleted, dbi_key), sale (sale_id, contact_id, amount, currency_id, status 1 open, 2 sold, 3 lost, 4 stalled, saledate, updated), SaleHist (salehist_id; a copy of a sale for each edit, by sale_id), ErpExternalKey (ErpInternalKeyId, ErpConnectionId, ErpKey), ErpInternalKey (tableId, recordId), Quote (SaleId, ERPOrderKey); the package's configuration example names MSSQL as the database. Read on 28 December 2026 in the vendor's own package SuperOffice.NetServer.Core 11.13.1541 (NuGet, the vendor's licence: only names are taken)", "url": "https://www.nuget.org/packages/SuperOffice.NetServer.Core", "read": "vendor_file", "unverified": false},
+    "sql_mirror": {"says": "SQL Server 2016-2022 mirrors with change data capture; SQL Server 2025 on premises with Azure Arc and the change feed; an on-premises or virtual network data gateway is set up", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sql-server", "read": "learn", "unverified": false},
+    "copy_sql": {"says": "Copy job has SQL Server as source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false}
   }
 }
