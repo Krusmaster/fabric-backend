@@ -1172,6 +1172,7 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_STUDIO_VIEW` | `0` | VL4: the studio view in `/app`, read-only ([STUDIO-VIEW.md](STUDIO-VIEW.md)) |
 | `KRUSGRAPH_STUDIO_SPLIT` | `0` | VL6: with `KRUSGRAPH_STUDIO_VIEW` on, chat on the left and the map on the right from 1100 px wide |
 | `KRUSGRAPH_AGENT_PANE` | `0` | VL6: the agent pane in `/app`, which asks a Fabric data agent of the chosen workspace with the person's own sign-in; it never creates anything |
+| `KRUSGRAPH_APP_CLEAN` | `0` | CLEAN1: a calmer `/app` page: a slim bar in place of the site's menu and footer, the conversation from the bar to the bottom of the window, and a button that hides the map ([STUDIO-VIEW.md](STUDIO-VIEW.md)); no other page changes |
 | `KRUSGRAPH_APP_HANDOFF` | `0` | APLLM2: the "Continue in your assistant" card after the check and the dry run, a prompt of names only |
 | `KRUSGRAPH_AUDIT` | `0` | AUD1: the data audit in `/app` ([DATA-AUDIT.md](DATA-AUDIT.md)) |
 | `KRUSGRAPH_BUILD_ALL` | `0` | BLD1: the build screen in `/app`, "Build from this audit" ([BUILD-ALL.md](BUILD-ALL.md)) |

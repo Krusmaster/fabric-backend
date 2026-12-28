@@ -218,7 +218,7 @@ def test_the_calm_page_on_the_samples_path(served, w, h, scheme):
 def _plan(links: list[tuple[str, str]], alone: tuple[str, ...] = ()) -> dict:
     names = list(dict.fromkeys([x for link in links for x in link] + list(alone)))
     return {"graph": {"nodes": [{"id": "t:" + n, "type": "table", "name": n, "key": {"columns": ["id"], "rule": "K2"}} for n in names],
-                      "edges": [{"id": f"rel:{i}", "type": "relationship", "from": "t:" + a, "to": "t:" + b, "columns": ["ref"], "rule": "R2", "check": "pass"}
+                      "edges": [{"id": f"rel:{i}", "type": "relationship", "from": "t:" + a, "to": "t:" + b, "columns": ["ref"], "rule": "R2", "check": "passed"}
                                 for i, (a, b) in enumerate(links)]}}
 
 

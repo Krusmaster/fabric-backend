@@ -103,7 +103,7 @@ body.clean .app-face { width: 28px; height: 28px }
 body.clean .app-bub { background: none; border: 0 !important; border-radius: 0; padding: 0; gap: 8px }
 body.clean .app-who { font-size: 13px; line-height: 28px; height: 26px }
 body.clean .app-line { font-weight: 700 }
-body.clean .app-line + .app-line { font-weight: 400 }                                /* a paragraph right after the answer's own line */
+body.clean .app-sample-note { font-weight: 400 }
 body.clean .app-you { font-weight: 600; font-size: 15px; padding: 6px 14px; border-radius: 16px }
 body.clean .app-bub .check-kpis { gap: 8px }
 body.clean .app-def { max-height: none }
@@ -169,7 +169,7 @@ body.clean .studio-tools .btn[aria-pressed="true"] { background: var(--studio-ac
 body.clean .studio-graph { border: 0; padding: 0; background: none; margin: 0 0 16px }
 body.clean .studio-graph-h { font-size: 15px }
 body.clean .studio-graph-scroll { padding: 6px 0 }
-body.clean .studio-graph-svg { width: 100% !important; min-width: 560px; max-width: 1040px; margin: 0 auto }
+body.clean .studio-graph-svg { width: 100% !important; min-width: min(560px, var(--g-w, 560px)); max-width: calc(var(--g-w, 640px) * 1.6); margin: 0 auto }
 body.clean .studio-graph-svg .g-table rect { stroke: var(--line-strong) }
 body.clean .studio-graph-svg .g-table.g-keyless rect { stroke: var(--muted) }
 body.clean .studio-graph-hint { display: none }

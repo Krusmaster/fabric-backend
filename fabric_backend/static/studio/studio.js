@@ -907,6 +907,7 @@
     var pic = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'studio-graph-svg', role: 'img',
                            'aria-label': 'Drawn map: ' + said.join(', ') + '.', focusable: 'false' });
     pic.style.width = W + 'px';
+    pic.style.setProperty('--g-w', W + 'px');                 // CLEAN1: clean.css draws it larger, up to 1.6 times
     var lines = svg('g', { 'class': 'g-lines' });
     edges.forEach(function (e) {
       var route = plan.route(e);
