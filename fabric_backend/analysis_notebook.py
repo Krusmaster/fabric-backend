@@ -71,6 +71,7 @@ def _intro(s: dict) -> str:
               + ", ".join(f"{k} {v}" for k, v in th.items() if k in ("months", "customers", "repeat_share", "materials",
                                                                       "xyz_months_per_item", "ready", "partial")) + ".",
               "",
+              *([" ".join(["**What the totals leave out.**", *s["dataset"]["true_totals"]]), ""] if s["dataset"].get("true_totals") else []),
               f"Reads `{s['dataset']['item']}` joined to `{s['dataset']['header']}` in `{s['source']['schema']}` and writes one table, "
               f"`{s['output_schema']}.{s['output_table']}`. Krusgraph wrote this notebook and ran nothing: you run it, read the ML "
               "experiment and decide. Fabric Data Science does the modelling and tracking (MLflow experiments; AutoML for A7; "
@@ -111,13 +112,17 @@ def _read(s: dict) -> str:
     f = ds["field_columns"]
     alias = lambda x: ("h" if x["table"] == ds["header"] else "i") + ".`" + x["column"].replace("`", "``") + "`"  # noqa: E731
     cols = {k: alias(f[k]) if f.get(k) else "NULL" for k in ("date", "customer", "material", "amount", "quantity", "currency", "doc_type")}
+    live = ds.get("live") or {}                              # DRAFTSUM1: only with KRUSGRAPH_TRUE_TOTALS on
+    at = lambda t: "(" + " ".join(live[t].split()) + ")" if t in live else f"{{source({_py(t)})}}"      # noqa: E731
+    if ds.get("signed"):
+        cols["amount"] = alias({**f["amount"], "column": ds["signed"]})
     doc_cols = [c for c in ds["join"]["target_cols"] if c.upper() not in ("MANDT", "RCLNT", "CLIENT")] if ds["join"] else []
     doc = ("h.`" + doc_cols[-1] + "`") if doc_cols else "NULL"
     if ds["join"]:
         on = " AND ".join(f"i.`{a}` = h.`{b}`" for a, b in zip(ds["join"]["source_cols"], ds["join"]["target_cols"]))
-        src = f'{{source({_py(ds["item"])})}} AS i JOIN {{source({_py(ds["header"])})}} AS h ON {on}'
+        src = f'{at(ds["item"])} AS i JOIN {at(ds["header"])} AS h ON {on}'
     else:
-        src = f'{{source({_py(ds["item"] or ds["header"])})}} AS ' + ("i" if ds["item"] else "h")
+        src = f'{at(ds["item"] or ds["header"])} AS ' + ("i" if ds["item"] else "h")
     return f'''# Read: the item rows joined to their header by the plan's relationship (the client column in the join), at item
 # grain: amounts are summed from the items, never from the header repeated over its items.
 from pyspark.sql import functions as F

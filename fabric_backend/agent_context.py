@@ -248,6 +248,14 @@ def _safe_steps(safe: list[dict], plan: Plan) -> set[tuple]:
     return keys
 
 
+def _totals_note(answer: dict) -> str:
+    """DRAFTSUM1: what an example's total still counts (answer_query_draft's own words); "" with KRUSGRAPH_TRUE_TOTALS off."""
+    from . import draft_totals
+    said = [x for x in answer.get("assumptions") or [] if x.startswith(("rows marked deleted", "the rows of every SAP client", "a row whose reference", "not in the total"))
+            or "has no sign" in x] if draft_totals.on() else []
+    return "".join(f"\n-- {x}" for x in said)
+
+
 def _comment(answer: dict, safe: list[dict]) -> str:
     if not answer.get("path"):
         return "-- One table, no join."
@@ -351,7 +359,7 @@ def examples(plan: Plan, safe: list[dict], amounts_: list[dict], show_personal_d
                 continue
             seen_sql.add(sql)
             groups_taken[group] = groups_taken.get(group, 0) + 1
-            picked.append({"question": q, "query": _comment(a, safe) + "\n" + sql, "tables": list(a.get("tables", tables)),
+            picked.append({"question": q, "query": _comment(a, safe) + _totals_note(a) + "\n" + sql, "tables": list(a.get("tables", tables)),
                            "joins": [f"{s['from']} -> {s['to']}" for s in a.get("path", [])]})
     order = {"path": 0, "line_amount": 1, "header_amount": 2, "join": 3, "table": 4}
     group_of = {c[1]: c[0] for c in cands}
@@ -449,6 +457,8 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     if plan.ambiguous:
         unsafe_lines += [f"- {a['table']}.{a['column']} could point at {' or '.join(a['candidates'])}: ask which before joining"
                          for a in plan.ambiguous]
+    from .draft_totals import rule_lines
+    total_lines = rule_lines(plan)                                   # DRAFTSUM1: [] with KRUSGRAPH_TRUE_TOTALS off
     amount_lines = [f"- {a['instruction']} ({a['status']}; {a['via']})" for a in amts]
     used = {plan.keys.get(t.name, ([], "K3"))[1] for t in plan.schema} | {r.rule for r in plan.relationships}
     rules = [f"- {k}: {v.split(' (')[0]}" for k, v in RULES.items() if k in used and k != "confirmed"]
@@ -464,6 +474,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
             ("## Safe paths", path_lines, 4, "safe paths"),
             ("## Joins that are not safe", unsafe_lines, 2, "joins that are not safe"),
             ("## Amounts that must not be summed over lines", amount_lines, 1, "repeated amounts"),
+            *([("## Rows and signs for a total", total_lines, 1, "rules for a total")] if total_lines else []),
             ("## Rules behind the keys and joins", rules, 0, ""),
         ]
     ds_text, cut_ds = _fit(ds_sections(tables_full), MAX_DATASOURCE_INSTRUCTIONS)

@@ -142,6 +142,21 @@ What the switch does:
 By default a gold view keeps only rows whose links are found. With the wrong link on the pay category, the views over the employees and
 over the portal's orders and order lines were **empty**. That is why the links are now counted first.
 
+**The other drafts.** Since round DRAFTSUM1 the same switch gives the same rules outside Fabric's gold views. The tests run each
+draft's SQL in SQLite:
+
+| Draft | By default | With `KRUSGRAPH_TRUE_TOTALS` on |
+| --- | --- | --- |
+| Databricks pipeline, invoiced in EUR | 15,238 | 16,038 |
+| Databricks metric view, Snowflake semantic view and dbt, invoiced in EUR | 17,038: the credit memo is added | 16,038 |
+| Databricks metric view, dbt and T-SQL views, won in EUR | 20,669 | 10,670 |
+| Snowflake semantic view and shared customer, ordered in SAP | 77,777 too much: an order in a test client | The known answer |
+| Shared customer, ordered in the portal | 3,600 too much: a deleted order | The known answer |
+| Customer 360, invoiced | 1,000 too much | The known answer |
+
+A shared customer that is marked deleted is left out, and its orders are kept without a `customer_key`. An SAP order that is a
+credit memo request (`VBTYP` K) or a return (H) gets a minus in `NETWR_signed`, from the same SAP page.
+
 **Next:** the dry run for the semantic model, the report and the ontology.
 
 ### 6. The semantic model, the report, the ontology and the data dictionary
@@ -175,15 +190,14 @@ These were drafted and read, not opened in Fabric or Power BI.
   gold SQL and the check for SAP and Dynamics 365 are run on a local Spark by the tests.
 - The links between the portal's orders and SAP's orders are not found. `Bestellungen.SapAuftrag` holds the number, but
   the rows are too few and the portal has no document table that Krusgraph knows.
-- Several totals are still not adjusted: the shared customer views keep deleted rows, an SAP order that is a credit memo
-  request is added, and a bill between two company codes counts as a sale. The Databricks, dbt and semantic view drafts do
-  not keep the rows without a link.
+- Some totals are still not adjusted: a bill between two company codes counts as a sale, and the drafted query adds deleted
+  rows and credit memos and says so in its answer.
 - Nothing is corrected in the source. Every finding is for a person.
 
 ## Run it yourself
 
 ```bash
-python -m pytest -q tests/test_e2e2_second_company.py tests/test_goldsum1_gold_totals.py
+python -m pytest -q tests/test_e2e2_second_company.py tests/test_goldsum1_gold_totals.py tests/test_draftsum1_totals.py
 ```
 
 The company is in `tests/fixtures/second_company.py`: `data()` gives the tables, `export()` the portal's file, `ERRORS`

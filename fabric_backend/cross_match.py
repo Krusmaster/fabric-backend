@@ -216,6 +216,9 @@ def sides(s: Schema, concept: str = "customer") -> dict[str, dict]:
                          **({"declared": [cols[c.lower()] for c in m["declared"] if c.lower() in cols]}
                             if m.get("declared") else {}),      # SVC1: a key the customer fills in (Zendesk external_id)
                          **({"concept": concept} if concept != "customer" else {})}
+            from . import draft_totals as _draft                        # DRAFTSUM1: the rows that count, with KRUSGRAPH_TRUE_TOTALS
+            if _draft.on() and (live := _draft.side_tables(s, out[part])):
+                out[part]["live"] = live
             if concept != "customer" and not m["name_column"]:      # E2E1: compared by no name, but the shared row needs one to read
                 said = next((cols[n] for n in ("name", "description") if n in cols), None)
                 if said:
@@ -384,14 +387,19 @@ def steps(norm: str, d: Dialect = TSQL) -> list:
     raise ValueError(norm)
 
 
+def _at(side: dict, table: str, d: Dialect) -> str:
+    """DRAFTSUM1: a system's table in a FROM, or its rows that count (not marked deleted, say) where the switch names some."""
+    return ((side.get("live") or {}).get(table) or {}).get(d.name) or d.table("+", table)
+
+
 def side_sql(side: dict, ref: dict, norm: str, d: Dialect = TSQL) -> str:
     """SELECT k0.., v FROM the master (and its parent), v the column normalised; one subquery layer per step."""
     q = d.quote
     keys = ", ".join(f"t.{q(k)} AS k{i}" for i, k in enumerate(side["key"]))
-    frm = f"{d.table('+', side['table'])} AS t"
+    frm = f"{_at(side, side['table'], d)} AS t"
     if side.get("parent") and ref["alias"] == "u":
         p = side["parent"]
-        frm += f" LEFT JOIN {d.table('+', p['table'])} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
+        frm += f" LEFT JOIN {_at(side, p['table'], d)} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
     sql = f"SELECT {keys}, {ref['alias']}.{q(ref['column'])} AS v FROM {frm}"
     ks = ", ".join(f"x.k{i}" for i in range(len(side["key"])))
     for n, f in enumerate(steps(norm, d)):
@@ -791,11 +799,11 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
     nodes = []
     for x in order:
         side = sd[x]
-        frm = f"{d.table('+', side['table'])} AS t"
+        frm = f"{_at(side, side['table'], d)} AS t"
         nm = side["name"] or side.get("label")
         if side.get("parent") and nm and nm[0] == "u":
             p = side["parent"]
-            frm += f" LEFT JOIN {d.table('+', p['table'])} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
+            frm += f" LEFT JOIN {_at(side, p['table'], d)} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
         name = f"{nm[0]}.{q(nm[1])}" if nm else "NULL"
         nodes.append(f"SELECT {_node(x, _keytext('t', side['key'], d))} AS id, {_lit(x)} AS source_system, "
                      f"{_lit(side['table'])} AS source_table, {_keytext('t', side['key'], d)} AS source_key, "
@@ -842,7 +850,7 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
                    f"FROM {g('xref_customer')} WHERE source_system = {_lit(f['schema'])} GROUP BY source_key")
             out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
                          f"SELECT x.customer_key, f.*{_gk.select(_gk.of(combined, f['table']), 'f', q)} "
-                         f"FROM {d.table('+', f['table'])} AS f\n"
+                         f"FROM {_at(sd[f['schema']], f['table'], d)} AS f\n"
                          f"LEFT JOIN ({one}) AS x ON x.source_key = {fk}")
         else:
             hk = ", ".join(q(c) for c in f["header_cols"])
@@ -851,7 +859,7 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
             on = " AND ".join(f"h.{q(b)} = l.{q(a)}" for a, b in zip(f["cols"], f["header_cols"]))
             out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
                          f"SELECT h.customer_key, l.*{_gk.select(_gk.of(combined, f['table']), 'l', q)} "
-                         f"FROM {d.table('+', f['table'])} AS l\n"
+                         f"FROM {_at(sd[f['schema']], f['table'], d)} AS l\n"
                          f"LEFT JOIN ({one}) AS h ON {on}")
     return out
 
@@ -909,6 +917,14 @@ def never_joined(acc: list[dict]) -> list[str]:
     return out
 
 
+def left_out(acc: list[dict], s: Schema, sd: dict[str, dict]) -> list[str]:
+    """DRAFTSUM1: what the shared customer's tables do not hold, in words; [] with KRUSGRAPH_TRUE_TOTALS off."""
+    joined = {x for m in acc for x in (m["from"]["schema"], m["to"]["schema"])}
+    live = [sd[x]["live"] for x in sd if x in joined and sd[x].get("live")]
+    out = [line for v in live for t in v.values() for line in t["said"]]
+    return out + (["An order of a customer that is left out is kept, without a customer_key, so the total does not shrink."] if out else [])
+
+
 def checks(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRICKS) -> list[list[str]]:
     """MLC2: [label, SQL that counts what breaks it] for the shared customer, run by the gold notebook after the build
     (any count above 0 fails the run) and by verify_build on what was built: no source row with two keys, no key that is
@@ -925,9 +941,10 @@ def checks(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRIC
             f"SELECT {n}(*) - {n}(DISTINCT {ck}) AS broken FROM {g(dm)}"],
            [f"a {ck} did not settle", f"SELECT {n}(*) AS broken FROM {g(xr)} WHERE "
                                              + ("NOT settled" if d.name == "databricks" else "settled = 0")]]
-    for name, f in facts_of(acc, s).items():
+    sd = sides(s, c)
+    for name, f in facts_of(acc, s, sd).items():
         out.append([f"{name} has another number of rows than {f['table']}",
-                    f"SELECT ABS((SELECT {n}(*) FROM {g(name)}) - (SELECT {n}(*) FROM {d.table('+', f['table'])})) AS broken"])
+                    f"SELECT ABS((SELECT {n}(*) FROM {g(name)}) - (SELECT {n}(*) FROM {_at(sd[f['schema']], f['table'], d)}{' AS live' if f['table'] in (sd[f['schema']].get('live') or {}) else ''})) AS broken"])
     return out
 
 
@@ -953,6 +970,7 @@ def build_spec(acc: list[dict], s: Schema, gold: str = "gold", combined: dict | 
             "links": [m["id"] for m in acc], "systems": se.get("systems", []),
             "names": se.get("names", {}), "survivorship": survivorship(acc, s),
             "never_joined": never_joined(acc), **({"combined": keyed} if keyed else {}),
+            **({"true_totals": x} if (x := left_out(acc, s, sd)) else {}),
             **({"concept": concept} if concept != "customer" else {})}
 
 
@@ -974,7 +992,8 @@ def conformed_tables(acc: list[dict], s: Schema, combined: dict | None = None) -
     for name, f in facts_of(acc, s, sd).items():
         t = s[f["table"]]
         out[name] = ([("customer_key", "bigint"), *((c.name, c.data_type) for c in t.columns if c.name.lower() != "customer_key"),
-                      *_gk.typed(_gk.of(combined, f["table"]))], [])
+                      *_gk.typed(_gk.of(combined, f["table"])),
+                      *((sd[f["schema"]].get("live") or {}).get(f["table"]) or {}).get("signed", [])], [])
     return out
 
 
@@ -1032,7 +1051,8 @@ def dry_run(matches: list[dict], s: Schema, gold: str = "gold", combined: dict |
     names = [se["names"].get(x, x) for x in se["systems"]]
     return {"shared": se, "builds": [f"{gold}.{n}" for n in sql], "gold_sql": sql,
             "model": model_tables(acc, s, gold), "ontology": ontology_entity(acc, s, gold),
-            "survivorship": survivorship(acc, s), "never_joined": never_joined(acc), "checks": [c[0] for c in checks(acc, s, gold)],
+            "survivorship": survivorship(acc, s), "never_joined": never_joined(acc),
+            **({"true_totals": x} if (x := left_out(acc, s, sides(s, concept))) else {}), "checks": [c[0] for c in checks(acc, s, gold)],
             "line": (f"1 shared Customer across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
                      f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)}"
                      + (f", and {other} case or invoice {_pl('table', other)}," if other else "") + " re-keyed to it."
@@ -1076,7 +1096,7 @@ def readback(acc: list[dict], s: Schema, execute, gold: str = "gold", d: Dialect
                 "why": f"the shared {concept}'s gold tables could not be read ({_why(e)}); run the pipeline once"}
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     for x in order:
-        want = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {d.table('+', sd[x]['table'])}")), {}).get("n") or 0)
+        want = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {_at(sd[x], sd[x]['table'], d)}{' AS live' if sd[x]['table'] in (sd[x].get('live') or {}) else ''}")), {}).get("n") or 0)
         got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g(xr)} WHERE source_system = {_lit(x)}")), {}).get("n") or 0)
         counts[f"{xr}.{x}"] = got
         if got != want:

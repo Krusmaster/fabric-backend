@@ -615,6 +615,7 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     out["traps"] = traps if any("repeats" in t or "point at no" in t or "units" in t or "name a customer" in t
                                 for t in traps) else []
     out["notes"] = [t for t in traps if t not in out["traps"]]
+    out["notes"] += _total_notes(P.plan, fact, h, u, ds, m)
     out["state"] = "trap" if out["traps"] else "answerable"
     out["tables"] = sorted({fact, h} | ({P.table("KNA1")} if "country" in u["dims"] else set()))
     out["query"] = sql
@@ -625,6 +626,16 @@ def _amounts(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
     else:
         out["checked"] = True
     return out
+
+
+def _total_notes(plan, fact: str, header: str, u: dict, ds: dict, m: str) -> list[str]:
+    """DRAFTSUM1: what this total still counts, in answer_query_draft's words; [] with KRUSGRAPH_TRUE_TOTALS off."""
+    from . import gold_totals
+    if not gold_totals.on():
+        return []
+    amt = next((c for c in plan.schema[fact].column_names if c.upper() == ds["amount"].upper()), None) if m in ("revenue", "order_value") else None
+    out = gold_totals.assumptions(plan, fact, (fact, amt) if amt else None, "sum") + gold_totals.sign_notes(plan, [fact])
+    return [x[0].upper() + x[1:] + "." for x in out]
 
 
 def _t(schema: str, table: str) -> str:

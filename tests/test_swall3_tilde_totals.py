@@ -69,3 +69,44 @@ def test_a_lines_document_is_found_by_the_field_too():
                                                  for t, cs in cols.items() for i, c in enumerate(cs, 1)], schema="sap"))
         assert gold_totals.documents(p, "VBEP") == ["VBAP"] and gold_totals.documents(p, "VBAP") == []
         assert [gold_totals.keeps(p, r) for r in p.relationships] == [False]
+
+
+SALES = {"VBAK": ["MANDT", "VBELN", "VBTYP", "WAERK", "NETWR"], "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR"], "T001": TABLES["T001"]}
+ORDERS = {"T001": ROWS["T001"], "VBAK": [("100", "1", "C", "XTS", 100), ("100", "2", "K", "XTS", 30), ("800", "3", "C", "XTS", 5000)],
+          "VBAP": ROWS["VBRP"]}
+
+
+@pytest.mark.parametrize("tables, rows", [(TABLES, ROWS), (SALES, ORDERS)], ids=["billing", "sales"])
+def test_the_other_drafts_read_the_same_rows_and_signs(tables, rows):
+    """DRAFTSUM1's drafts (Databricks, Snowflake, dbt, views) read a fact through draft_totals.source_sql: the signed column
+    has the name the rest of the draft uses, and the total is the same."""
+    from fabric_backend import dbt, draft_totals, evidence
+    q = lambda n: '"' + n + '"'
+    made = []
+    for tilde in (False, True):
+        p = plan(Schema.from_information_schema([("sap", t, f"{t}~{c}" if tilde else c, "decimal" if c == "NETWR" else "nvarchar", i)
+                                                 for t, cs in tables.items() for i, c in enumerate(cs, 1)], schema="sap"))
+        con = sqlite3.connect(":memory:")
+        for t, rs in rows.items():
+            con.execute(f"CREATE TABLE {t} ({', '.join(q(c.name) for c in p.schema[t].columns)})")
+            con.executemany(f"INSERT INTO {t} VALUES ({', '.join('?' * len(rs[0]))})", rs)
+        for t in tables:
+            if t != "T001":
+                got = draft_totals.source_sql(p, t, q, q)
+                assert [n for n, _ in draft_totals.live_columns(p, t)] == list(got["signed"].values()) == ["NETWR_signed"]
+                assert con.execute(f"SELECT SUM(NETWR_signed) FROM ({got['sql']})").fetchone() == (70,), t
+        v = evidence.validate(p, _Counts(con), max_items=400)
+        marts = "\n".join(x for k, x in dbt.project(p, "data", "sap", validation=v)["files"].items() if "/fct_" in k and k.endswith(".sql"))
+        names = set(re.findall(r"\w*netwr\w*", marts.lower()))
+        assert any(n.endswith("netwr_signed") for n in names) and not any(re.search(r"netwr[^_\W]", n) for n in names), names
+
+
+class _Counts:
+    """evidence.validate's counts on the SQLite rows."""
+    def __init__(self, con):
+        self.con = con
+
+    def __call__(self, sql):
+        from fabric_backend.dialects import sqlite_sql
+        cur = self.con.execute(sqlite_sql(sql).replace("sap.", "").replace('"sap".', "").replace("[sap].", ""))
+        return [dict(zip([d[0] for d in cur.description], r)) for r in cur.fetchall()]

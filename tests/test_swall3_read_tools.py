@@ -126,3 +126,17 @@ def test_the_docs_describe_what_the_server_registered_when_a_switch_is_set_after
     else:
         monkeypatch.setenv("KRUSGRAPH_SWEEP", "1")
     assert pages.docs_md() == before and ("- **`cost_sweep`** (switch" in before) is ("cost_sweep" in tool_status.STATUS)
+
+
+def test_a_long_bank_plan_is_fitted_twice_without_an_error(monkeypatch):
+    """With KRUSGRAPH_BANK_FILES and KRUSGRAPH_TRUE_TOTALS the tool shortens its answer and the hosted limit then shortens
+    it again; the statements already named by their digest stay as they are."""
+    from fabric_backend import directory
+    from test_swall2_switches import NEED, PACK_SWITCHES
+    for name in (*PACK_SWITCHES, "KRUSGRAPH_TRUE_TOTALS"):
+        monkeypatch.setenv(name, "1")
+    systems = ["bank_iso20022", "bgmax"]
+    answer = server.ingest_plan_draft(NEED, systems=systems)
+    out = json.loads(directory.bounded(answer, "ingest_plan_draft", directory.takes(server.ingest_plan_draft)))
+    kept = out["payment_references"]["gold_view_draft"]["maybe_read_twice"]["sql"]
+    assert kept and all(isinstance(x, str) or len(x["sha256"]) == 64 for x in kept.values())

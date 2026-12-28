@@ -51,6 +51,7 @@ from . import views as _views, data_agent as _data_agent, app_starter as _app_st
 from . import lineage as _lineage, compact as _compact, sap_pack as _sap_pack
 from . import security_roles as _security_roles                   # BL46: role candidates in the model dry run
 from . import coverage as _coverage
+from . import draft_totals as _draft_totals                       # DRAFTSUM1: KRUSGRAPH_TRUE_TOTALS in the other drafts
 from . import multi_schema as _multi_schema  # SM5: a plan over several schemas of one item
 from . import refused_names as _refused_names  # HARDEN1: tables and columns left out for their names
 from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
@@ -181,6 +182,9 @@ def workload_tokens(tokens):
 
 
 _PLAN_SCOPE = contextvars.ContextVar("krusgraph_plan_scope", default=None)
+# APPDL1: the most characters of one draft while /app makes it a file to download (guided_drafts.py); None for every
+# other call, where a draft stays within MAX_RESULT_CHARS as before.
+DRAFT_CHARS: contextvars.ContextVar = contextvars.ContextVar("krusgraph_draft_chars", default=None)
 # SCAN2: the checked repo_hints of a plan_backend or validate_plan call (repo_hints.parse_hints), set only while that call
 # runs and only with KRUSGRAPH_REPO_HINTS on. None for every other call: the plan is made exactly as before.
 REPO_HINTS = contextvars.ContextVar("krusgraph_repo_hints", default=None)
@@ -1418,6 +1422,8 @@ def _combined_model(workspace: str, source: str, schema: str, name: str, dry_run
            "first": (f"Build the conformed gold first: the model reads {gold}.dim_customer and the fact views in "
                      f"{info['item_name']}, which the gold SQL below creates. The pipeline does not run it yet."),
            "gold_sql": _combine.gold_sql(chosen, p, found["facts"], gold),
+           **({"true_totals": x} if (x := _draft_totals.said(p, {t: _draft_totals.source_sql(p, t, str, str) for t in dict.fromkeys(
+               [chosen["to"]["table"], chosen["from"]["table"], *(f["table"] for f in found["facts"])])})) else {}),   # DRAFTSUM1
            "summary": draft["summary"],
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
                     "delegated_scope": "SemanticModel.ReadWrite.All or Item.ReadWrite.All"},
@@ -3756,7 +3762,7 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
                                    + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
                                       if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
-    return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
+    return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="dbt schema.yml with source tests", annotations=RO)
@@ -3822,7 +3828,7 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
     out = {"path": _dbt.sources_path(src), "yaml": yml, "summary": p.summary()}
     if quality:
         out["quality"] = _quality.suites(p, schema, quality, validation, tables)
-    return _compact.bounded_text(out, "yaml", MAX_RESULT_CHARS)
+    return _compact.bounded_text(out, "yaml", DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Draft domains and contracts", annotations=RO)
@@ -5050,6 +5056,8 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
                        + _tool_status.answer_note("create_views")}
         if stmts["personal_left_out"]:
             out["personal_data"] = _views_personal(stmts)
+        if stmts.get("true_totals"):                          # DRAFTSUM1: only with KRUSGRAPH_TRUE_TOTALS on
+            out["true_totals"] = stmts["true_totals"]
         if dry_run or not stmts["views"]:
             if not stmts["views"]:
                 out["note"] = "No fact table (two or more references out, none in) and no hard-to-read relationship in the plan: nothing to create. " + out["note"]
@@ -5980,7 +5988,7 @@ def gold_views_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Sche
     p, info, spec, refusal = _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed, tables, show_personal_data, ctx)
     if refusal:
         return refusal
-    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), MAX_RESULT_CHARS)
+    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1

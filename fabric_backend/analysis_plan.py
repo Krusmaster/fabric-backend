@@ -151,15 +151,21 @@ def base_sql(plan, ds: dict, dialect=TSQL, returns: list[str] | None = None) -> 
     q = dialect.quote
     f, schema = ds["fields"], plan.schema.schema
     alias = {"header": "h", "item": "i"}
+    from . import draft_totals as _draft                       # DRAFTSUM1: the rows that count, with KRUSGRAPH_TRUE_TOTALS
+
+    def at(t):
+        plain = lambda n: dialect.table(schema, n)            # noqa: E731
+        got = _draft.source_sql(plan, t, plain, q, tsql=dialect is TSQL)
+        return f"({got['sql']})" if got else plain(t)
     use_item = any(x and x["where"] == "item" for x in f.values()) and ds["item"]
     use_header = any(x and x["where"] == "header" for x in f.values()) and ds["header"]
     if use_item and use_header:
         on = " AND ".join(f"i.{q(a)} = h.{q(b)}" for a, b in zip(ds["join"]["source_cols"], ds["join"]["target_cols"]))
-        src = f"{dialect.table(schema, ds['item'])} AS i INNER JOIN {dialect.table(schema, ds['header'])} AS h ON {on}"
+        src = f"{at(ds['item'])} AS i INNER JOIN {at(ds['header'])} AS h ON {on}"
     elif use_item:
-        src = f"{dialect.table(schema, ds['item'])} AS i"
+        src = f"{at(ds['item'])} AS i"
     else:
-        src = f"{dialect.table(schema, ds['header'])} AS h"
+        src = f"{at(ds['header'])} AS h"
 
     def col(name):
         x = f.get(name)
@@ -176,6 +182,29 @@ def base_sql(plan, ds: dict, dialect=TSQL, returns: list[str] | None = None) -> 
     mk = _month_key(col("date"))
     return (f"SELECT {mk} AS mk, {_month_index(mk)} AS mi, {doc} AS doc, {col('customer')} AS cust, {col('material')} AS mat, "
             f"{col('currency')} AS cur, {ret} AS ret FROM {src} WHERE {col('date')} IS NOT NULL")
+
+
+def _live_dataset(plan, ds: dict) -> dict:
+    """DRAFTSUM1: what the notebook reads for the item and the header: {live: {table: Spark SQL with {source("T")} for a
+    table}, signed: the amount's signed column, said: [...]}; {} with KRUSGRAPH_TRUE_TOTALS off or nothing to leave out."""
+    import json
+
+    from . import draft_totals as _draft
+    tables = [t for t in (ds["item"], ds["header"]) if t]
+    got = {t: x for t in tables if (x := _draft.source_sql(plan, t, lambda n: "{source(" + json.dumps(n) + ")}",
+                                                            lambda c: "`" + c.replace("`", "``") + "`"))}
+    if not _draft.on():
+        return {}
+    a = ds["fields"].get("amount")
+    signed = (got.get(a["table"]) or {}).get("signed", {}).get(a["column"]) if a else None
+    said = [line for t, x in got.items() for line in _draft.comments(x, t)] + _g_notes(plan, tables)
+    return {**({"live": {t: x["sql"] for t, x in got.items()}} if got else {}), **({"signed": signed} if signed else {}),
+            **({"true_totals": said + ["Quantities have no sign: a returned quantity is added."]} if said else {})}
+
+
+def _g_notes(plan, tables: list[str]) -> list[str]:
+    from .gold_totals import sign_notes
+    return [f"{x}." for x in sign_notes(plan, tables)]
 
 
 def count_sql(plan, ds: dict, dialect=TSQL, returns: list[str] | None = None) -> dict[str, str]:
@@ -626,11 +655,12 @@ def recommend(plan, execute=None, weights: dict | None = None, document_types: d
     land = sorted(({"land": cat["land"][u]["text"], "unlocks": sorted(ids, key=order.index), "value": sum(values[i] for i in ids)}
                    for u, ids in unlock.items()), key=lambda x: (-x["value"], x["land"]))
     key, ds = _dataset(roles)
+    live = _live_dataset(plan, ds) if ds else {}
     signals = {"pack_tables": {t: roles["names"][t] for t in sorted(roles["names"])},
                "dataset": ({"name": key, "header": ds["header"], "item": ds["item"],
                             "fields": {k: _ref(v) for k, v in ds["fields"].items() if v},
                             "field_columns": {k: {"table": v["table"], "column": v["column"]} for k, v in ds["fields"].items() if v},
-                            "join": ds["join"], "customer_link": bool(ds["customer_link"]), "material_link": bool(ds["material_link"])}
+                            "join": ds["join"], "customer_link": bool(ds["customer_link"]), "material_link": bool(ds["material_link"]), **live}
                            if ds else None),
                "counts": ({k: {x: v for x, v in c.items() if x != "statements"} for k, c in counts.items()} if counts is not None else
                           "not counted (profile=false or no connection)")}

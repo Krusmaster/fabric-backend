@@ -83,6 +83,10 @@ def questions(plan: Plan, checks: dict) -> dict:
     header_level = {(f["header"], c) for f in findings for c in f["amount_columns"]}
     traps: list[dict] = []
     plain: list[dict] = []
+    from . import draft_totals as _draft                          # DRAFTSUM1: the rows that count, with KRUSGRAPH_TRUE_TOTALS
+    live = {t: x for t in plan.schema.tables if (x := _draft.source_sql(plan, t, lambda n: _t(schema, n), qi, tsql=True))}
+    rows = lambda t, a="": f"({live[t]['sql']}) AS {a or 'r'}" if t in live else _t(schema, t) + (f" AS {a}" if a else "")      # noqa: E731
+    amount = lambda t, c: qi((live.get(t) or {"signed": {}})["signed"].get(c, c))                                              # noqa: E731
 
     for f in findings:                                            # a header amount that a join with its lines repeats
         h, line = f["header"], f["line"]
@@ -92,13 +96,13 @@ def questions(plan: Plan, checks: dict) -> dict:
                     "mistake": f"summing {h}.{col} over the joined {line} rows counts it once per line, so the total "
                                f"comes out too high; it belongs to {h}, one row per {h}."}
             traps.append({"question": f"What is the total {col} over all {h}?",
-                          "sql": f"SELECT SUM(h.{qi(col)}) AS {qi('total_' + col)} FROM {_t(schema, h)} AS h",
+                          "sql": f"SELECT SUM(h.{amount(h, col)}) AS {qi('total_' + col)} FROM {rows(h, 'h')}",
                           "expected": _shape("sum", "total_" + col), "trap": trap})
             dim = next((r for r in safe if r["source"] == h and len(r["columns"]) == 1), None)
             if dim:
                 g = dim["columns"][0]
                 traps.append({"question": f"What is the total {col} per {dim['target']}.{dim['target_columns'][0]}?",
-                              "sql": f"SELECT h.{qi(g)}, SUM(h.{qi(col)}) AS {qi('total_' + col)} FROM {_t(schema, h)} AS h "
+                              "sql": f"SELECT h.{qi(g)}, SUM(h.{amount(h, col)}) AS {qi('total_' + col)} FROM {rows(h, 'h')} "
                                      f"GROUP BY h.{qi(g)} ORDER BY h.{qi(g)}",
                               "expected": _shape("sum_per_group", "total_" + col, [g]),
                               "trap": {**trap, "path": [rel_id(h, dim["columns"], dim["target"])]}})
@@ -107,14 +111,14 @@ def questions(plan: Plan, checks: dict) -> dict:
         s, t = r["source"], r["target"]
         fid = rel_id(s, r["columns"], t)
         traps.append({"question": f"How many {s} rows are there, including those whose {'+'.join(r['columns'])} finds no {t} row?",
-                      "sql": f"SELECT COUNT_BIG(*) AS row_count FROM {_t(schema, s)}",
+                      "sql": f"SELECT COUNT_BIG(*) AS row_count FROM {rows(s)}",
                       "expected": _shape("count", "row_count"),
                       "trap": {"kind": "orphan", "finding": fid,
                                "mistake": f"an inner join of {s} with {t} drops the {s} rows whose "
                                           f"{'+'.join(r['columns'])} finds no {t}, so the count comes out too low."}})
         cond = " AND ".join(f"s.{qi(c)} IS NOT NULL" for c in r["columns"])
         traps.append({"question": f"How many {s} rows have a {'+'.join(r['columns'])} that finds no {t} row?",
-                      "sql": f"SELECT COUNT_BIG(*) AS orphan_rows FROM {_t(schema, s)} AS s WHERE {cond} AND NOT EXISTS "
+                      "sql": f"SELECT COUNT_BIG(*) AS orphan_rows FROM {rows(s, 's')} WHERE {cond} AND NOT EXISTS "
                              f"(SELECT 1 FROM {_t(schema, t)} AS t WHERE {_on('s', 't', r)})",
                       "expected": _shape("count", "orphan_rows"),
                       "trap": {"kind": "orphan", "finding": fid,
@@ -125,7 +129,7 @@ def questions(plan: Plan, checks: dict) -> dict:
         fid = rel_id(s, r["columns"], t)
         g = r["columns"]
         traps.append({"question": f"How many {s} rows are there per {s}.{'+'.join(g)}?",
-                      "sql": f"SELECT {', '.join(qi(c) for c in g)}, COUNT_BIG(*) AS row_count FROM {_t(schema, s)} "
+                      "sql": f"SELECT {', '.join(qi(c) for c in g)}, COUNT_BIG(*) AS row_count FROM {rows(s)} "
                              f"GROUP BY {', '.join(qi(c) for c in g)} ORDER BY {', '.join(qi(c) for c in g)}",
                       "expected": _shape("count_per_group", "row_count", list(g)),
                       "trap": {"kind": "many_to_many", "finding": fid, "also": key_id(t) if not r.get("kind") else None,
@@ -136,7 +140,7 @@ def questions(plan: Plan, checks: dict) -> dict:
     for t in plan.schema:                                         # plain questions over unique keys and safe joins
         if t.name in unique and t.name not in {r["source"] for r in orphans}:   # asked above, as a trap
             plain.append({"question": f"How many {t.name} are there?",
-                          "sql": f"SELECT COUNT_BIG(*) AS row_count FROM {_t(schema, t.name)}",
+                          "sql": f"SELECT COUNT_BIG(*) AS row_count FROM {rows(t.name)}",
                           "expected": _shape("count", "row_count"), "trap": None})
     for r in safe:
         if len(r["columns"]) != 1:
@@ -145,11 +149,11 @@ def questions(plan: Plan, checks: dict) -> dict:
         path = [rel_id(s, r["columns"], t)]
         plain.append({"question": f"How many {s} rows does each {t}.{k} have, including those with none?",
                       "sql": f"SELECT t.{qi(k)}, COUNT_BIG(s.{qi(r['columns'][0])}) AS row_count FROM {_t(schema, t)} AS t "
-                             f"LEFT JOIN {_t(schema, s)} AS s ON {_on('s', 't', r)} GROUP BY t.{qi(k)} ORDER BY t.{qi(k)}",
+                             f"LEFT JOIN {rows(s, 's')} ON {_on('s', 't', r)} GROUP BY t.{qi(k)} ORDER BY t.{qi(k)}",
                       "expected": _shape("count_per_group", "row_count", [k]), "trap": None, "path": path})
         for col in [c for c in _plain_columns(plan, s) if (s, c) not in header_level][:1]:
             plain.append({"question": f"What is the total {col} of {s} per {t}.{k}?",
-                          "sql": f"SELECT t.{qi(k)}, SUM(s.{qi(col)}) AS {qi('total_' + col)} FROM {_t(schema, s)} AS s "
+                          "sql": f"SELECT t.{qi(k)}, SUM(s.{amount(s, col)}) AS {qi('total_' + col)} FROM {rows(s, 's')} "
                                  f"JOIN {_t(schema, t)} AS t ON {_on('s', 't', r)} GROUP BY t.{qi(k)} ORDER BY t.{qi(k)}",
                           "expected": _shape("sum_per_group", "total_" + col, [k]), "trap": None, "path": path})
 
@@ -164,6 +168,7 @@ def questions(plan: Plan, checks: dict) -> dict:
            "questions": [{k: q[k] for k in ("id", "question", "sql", "expected", "trap", "path") if k in q} for q in picked],
            "safe_paths": [rel_id(r["source"], r["columns"], r["target"]) for r in safe],
            "scoring": SCORING,
+           **({"true_totals": x} if (x := _draft.said(plan, live)) else {}),
            "note": ("The right answer comes from running each sql yourself; Krusgraph does not run it, does not run the agent "
                     "and keeps no answer. Joins in the sql use only the relationships in safe_paths (checked: no orphans, a "
                     "unique target key); questions about a finding are answered from one table. The checks are counts at the "

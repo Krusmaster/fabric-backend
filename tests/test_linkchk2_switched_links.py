@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 import ap1_support as s  # noqa: E402
-from fabric_backend import (build_all, guided_agent, guided_app, guided_audit, guided_handoff, guided_studio,  # noqa: E402
+from fabric_backend import (build_all, guided_agent, guided_app, guided_audit, guided_drafts, guided_handoff, guided_studio,  # noqa: E402
                             outside_fabric, pages, sweep_readers)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,7 +93,7 @@ def test_a_sign_in_redirect_counts_as_an_answer_and_is_not_followed():
 
 # ------------------------------------------------------------------ /app, signed in --------------------------------
 
-APP_SWITCHES = (guided_studio.ENV, guided_studio.SPLIT_ENV, guided_agent.ENV, guided_audit.ENV, guided_handoff.ENV,
+APP_SWITCHES = (guided_studio.ENV, guided_studio.SPLIT_ENV, guided_agent.ENV, guided_audit.ENV, guided_handoff.ENV, guided_drafts.ENV,
                 build_all.ENV, sweep_readers.FLAG, outside_fabric.ENV)
 
 
@@ -132,7 +132,7 @@ def test_the_static_links_of_app_answer_with_its_switches_off_and_on(monkeypatch
         assert any(r.startswith("/static/app.js") for r in refs)
         if on:
             added = {r.split("?")[0] for r in refs} - {r.split("?")[0] for r in off_refs}
-            for sub in ("studio", "audit", "handoff", "buildall", "cleanup"):      # each switch's own files were read
+            for sub in ("studio", "audit", "handoff", "drafts", "buildall", "cleanup"):      # each switch's own files were read
                 assert any(r.startswith(f"/static/{sub}/") for r in added), (sub, sorted(added))
         off_refs = refs
     assert os.environ.get(guided_studio.ENV) == "1"                 # monkeypatch undoes it after the test

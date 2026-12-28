@@ -28,7 +28,7 @@ named in [COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md) only to say that it is 
 | M5, M6 | The same by name or web domain: for a person to review, never joined by a rule | [MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md) | `cross_match.py` |
 | D0, D1 | One document that became another in the next system | [MULTI-SOURCE.md](MULTI-SOURCE.md) | `document_links.py` |
 | D3, D4 | A payment to an invoice: by its reference, or by the invoice number in free text (review only) | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
-| PR1–PR8 | What is wrong with a payment, a reference or an invoice; PR8 lists the credit notes | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
+| PR1–PR9 | What is wrong with a payment, a reference or an invoice; PR8 lists the credit notes, PR9 a payment that may be in two files | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
 | C1 | A column bound to a shared code list (currency, country, unit, date) | [CODE-LISTS.md](CODE-LISTS.md) | `code_lists.py` |
 | S1, `ID`, `NAME`, `DOMAIN` | How a value is cleaned before the comparison | [XSYS1-DESIGN.md](XSYS1-DESIGN.md) | `cross_match.py` |
 

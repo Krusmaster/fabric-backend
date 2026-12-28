@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import privacy as _privacy
+from . import draft_totals as _draft, privacy as _privacy
 from .infer import RULES, Plan, PlanInputError
 
 _PLAIN_UPPER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
@@ -126,14 +126,20 @@ def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", n
     flagged = {} if show_personal_data else _privacy.personal_columns(plan.schema)
     lines = [f"name: {view}", f"description: {_y(f'Krusgraph semantic view of {database}.{schema}, generated from the plan (Draft only)')}",
              "tables:"]
-    omitted, metrics, keyed = [], [], {}
+    omitted, metrics, keyed, live = [], [], {}, {}
     for t in sorted(plan.schema, key=lambda x: x.name.lower()):
         key = plan.keys.get(t.name, ([], ""))
         measures = semantic_model.suggested_measures(plan, [t], roles, ref_cols)
         summed = {m["column"] for m in measures if m["column"]}
+        rows = _draft.source_sql(plan, t.name, lambda x: f"{col_expr(database)}.{col_expr(schema)}.{col_expr(x)}", col_expr) if measures else None
+        signed = rows["signed"] if rows else {}                       # DRAFTSUM1
+        if measures:
+            live[t.name] = rows
         lines += [f"  - name: {logical(t.name)}",
                   f"    description: {_y(f'{t.name} ({roles.get(t.name, 'table')})')}",
-                  "    base_table:", f"      database: {_y(database)}", f"      schema: {_y(schema)}", f"      table: {_y(t.name)}"]
+                  *(f"    # {_comment(x)}" for x in _draft.comments(rows, t.name)),
+                  "    base_table:", *([f"      definition: {_y(' '.join(rows['sql'].split()))}"] if rows else
+                                       [f"      database: {_y(database)}", f"      schema: {_y(schema)}", f"      table: {_y(t.name)}"])]
         if key[0]:
             keyed[t.name] = [c.lower() for c in key[0]]
             lines += [f"    # {key[1]}: {_rule_text(key[1])}", "    primary_key:", "      columns:"]
@@ -144,6 +150,8 @@ def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", n
                 omitted.append({"table": t.name, "column": c.name, **flagged[(t.name, c.name)]})
                 continue
             entry = (logical(f"{t.name}_{c.name}") if logical(c.name) in ("name", "id") else logical(c.name), col_expr(c.name), sf_type(c.data_type))
+            if c.name in signed:                                      # the signed column is the fact that is summed
+                facts.append((logical(signed[c.name]), col_expr(signed[c.name]), entry[2]))
             (facts if c.name in summed else times if entry[2] in ("DATE", "TIMESTAMP") else dims).append(entry)
         for section, entries in (("dimensions", dims), ("time_dimensions", times), ("facts", facts)):
             if entries:
@@ -152,7 +160,7 @@ def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", n
                     lines += [f"      - name: {n}", f"        expr: {_y(e)}", f"        data_type: {dt}"]
         table_metrics = []
         for m in measures:
-            expr = "COUNT(1)" if m["column"] is None else f"SUM({logical(t.name)}.{logical(m['column'])})"
+            expr = "COUNT(1)" if m["column"] is None else f"SUM({logical(t.name)}.{logical(signed.get(m['column'], m['column']))})"
             table_metrics.append((logical(m["name"]), expr, m["why"]))
         if table_metrics:
             lines.append("    metrics:")
@@ -213,6 +221,7 @@ def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", n
             "tables": len(plan.schema), "relationships": len(rels), "relationships_left_out": skipped,
             "validated": validation is not None, "counts": counts, "relationships_not_counted": not_counted,
             "relationships_held_back": held_back, "metrics": metrics,
+            **({"true_totals": x} if (x := _draft.said(plan, live)) else {}),
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted}}
 
 

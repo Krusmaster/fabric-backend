@@ -60,6 +60,7 @@ EXCLUDED = {
     "guided_build.py": _WORKLOAD,
     "guided_care.py": _WORKLOAD,
     "guided_cleanup.py": _WORKLOAD,
+    "guided_drafts.py": _APP,
     "guided_handoff.py": _APP,
     "guided_lakehouses.py": _APP,
     "guided_outside.py": _APP,

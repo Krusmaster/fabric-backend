@@ -109,6 +109,9 @@ def instructions(plan: Plan, source_name: str, schema: str, personal_data: dict 
         lines.append("\nColumns that look like personal data by name, left out of the lists above: "
                      + "; ".join(f"{f['table']}.{f['column']} ({f['rule']}: {f['what']})" for f in privacy.findings(personal_data))
                      + ". Do not select, group by or show them; group by the table's key instead.")
+    from .draft_totals import rule_lines
+    if (more := rule_lines(plan)):                                       # DRAFTSUM1: only with KRUSGRAPH_TRUE_TOTALS on
+        lines += ["", "Rows and signs for a total:", *more]
     lines += ["", "Rules: " + "; ".join(f"{k} = {v.split(' (')[0]}" for k, v in RULES.items() if k != "confirmed"),
               "", "Always quote identifiers with square brackets, qualify tables with the schema, and prefer the relationships above over guessing joins."]
     return "\n".join(lines)

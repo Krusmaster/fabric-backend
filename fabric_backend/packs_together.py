@@ -145,6 +145,12 @@ def fit(plan: dict, limit: int, size=_size) -> dict:
             first[d["source"]] = sid
     if size(plan) <= limit:
         return plan
+    pairs = (view.get("maybe_read_twice") or {}).get("sql")        # DRAFTSUM1: the listing SELECT goes first; the view matters more
+    if pairs and not all(isinstance(x, dict) for x in pairs.values()):      # SWALL3: the tool and then the hosted limit both fit it
+        view["maybe_read_twice"]["sql"] = {name: {"characters": len(x), "sha256": _digest(x)} for name, x in pairs.items()}
+        view["maybe_read_twice"]["sql_note"] = "Left out so that the plan's systems fit in one answer. It is payment_refs.maybe_sql() in the Krusgraph package."
+    if size(plan) <= limit:
+        return plan
     sql = view.get("sql")
     if sql:
         view["sql"] = {name: [x if len(x) <= LONG_SQL else {"view": v, "characters": len(x), "sha256": _digest(x)}
