@@ -1,6 +1,6 @@
 ---
 name: fabric-graph-backend
-description: Build or document a backend on Microsoft Fabric data with the Krusgraph connector. Use when the user names a Fabric lakehouse, warehouse or SQL database and wants a GraphQL API, an app on Fabric data, keys and relationships explained, a Power BI semantic model, a data dictionary or dbt tests from it. This skill runs the connector's tools; general knowledge of how SAP, Dynamics 365, Salesforce or Younium tables relate is the skill krusgraph-data-architecture.
+description: Builds a backend on Microsoft Fabric data with the Krusgraph connector. Use when the user names a Fabric lakehouse, warehouse or SQL database and wants a GraphQL API or an app on it, an ontology, a data agent, a drift monitor, dbt tests, or the whole chain from source to API. The questions of someone who builds reports (a wrong total, which tables join, reviewing a model, getting tables ready, documentation) have skills of their own. This skill runs the connector's tools; general knowledge of how SAP, Dynamics 365, Salesforce or Younium tables relate is the skill krusgraph-data-architecture.
 ---
 
 # Fabric tables to a graph, an API and hand-over documents

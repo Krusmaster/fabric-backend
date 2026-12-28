@@ -1,5 +1,5 @@
 ---
-description: "Explain an unknown Fabric source as a graph: table roles, central tables, subject areas, and how two tables connect"
+description: "Typed command. Explain an unknown Fabric source as a graph: table roles, central tables, subject areas, and how two tables connect"
 argument-hint: "[workspace] [source] [schema] [table A] [table B]"
 ---
 

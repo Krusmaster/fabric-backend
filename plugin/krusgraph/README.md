@@ -2,7 +2,31 @@
 
 Turn the tables of a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and a GraphQL
 API, from a conversation with Claude. The plugin bundles the Krusgraph connector (`https://krusgraph.com/mcp`) with
-a skill that walks Claude through the work in the right order and three commands for the common asks.
+twelve skills for the person who builds reports, a skill for the whole chain from source to API, and three commands.
+
+## Ask in your own words
+
+For the person who builds reports in Power BI and Fabric. Say it in English, Swedish, German or another language.
+
+| You say | Skill |
+| --- | --- |
+| "Why is this total too high?" | `wrong-total` |
+| "Which tables belong together?" | `connect-tables` |
+| "What can I answer with this data?" | `what-can-i-answer` |
+| "Review my Power BI model" | `review-power-bi-model` |
+| "What data products can we build?" | `suggest-data-products` |
+| "Prepare the meeting about our data" | `prepare-data-meeting` |
+| "Get these tables ready for a report" | `prepare-report-tables` |
+| "Explain this model to a new colleague" | `explain-model` |
+| "What changed since last time?" | `what-changed` |
+| "Match our customers across two systems" | `match-customers` |
+| "Hand over the documentation" | `handover-documentation` |
+| "Check before I create anything" | `check-before-create` |
+
+Every one of them reads with your own sign-in, shows names and counts instead of rows, says what was not counted, and
+creates nothing before a dry run and a yes from you that names the item. The rules they share are in
+`reference/ground-rules.md`. Each skill can be tried on an invented shop, without Fabric: say "show me on the sample".
+`match-customers` needs a tool that is off unless the operator turns it on; without it the skill says so.
 
 ## What it does
 
@@ -17,14 +41,14 @@ a skill that walks Claude through the work in the right order and three commands
 - **Large schemas**: above 60 tables the answers come in summary form; `detail="full"` and a `tables` filter
   (`["sales_*"]`) give the full answer for one area at a time.
 
-Skills: `fabric-graph-backend` runs the connector's tools in the right order; `krusgraph-data-architecture` is
+The other two skills: `fabric-graph-backend` runs the connector's tools from a source to an API; `krusgraph-data-architecture` is
 reference knowledge about how SAP, Dynamics 365, Salesforce and Younium tables relate (grain, keys, candidate links
 with their public sources, totals that double), generated from Krusgraph's knowledge packs, and works without the
 connector. Every pack it is generated from is `proposed`, and each of its files says so.
 
 Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` (data dictionary and dbt file),
-`/krusgraph:explain-schema` (the source as a graph, and how two tables connect). The skill
-`fabric-graph-backend` loads on its own when you talk about Fabric data.
+`/krusgraph:explain-schema` (the source as a graph, and how two tables connect). The skills load on their own when
+what you say fits one of them.
 
 ## Requirements
 
@@ -42,7 +66,7 @@ Commands: `/krusgraph:plan` (plan and validate a source), `/krusgraph:document` 
 - **Sign-in in Claude Code:** the plugin's own connector address, `https://krusgraph.com/mcp`, has no sign-in that Claude
   Code's local redirect can use, so its tools do not answer there today. Add the connector yourself:
   `claude mcp add --transport http krusgraph https://krusgraph.com/mcp/connect` (Claude Code registers itself at that
-  address and signs in with Microsoft; not tried yet). The skills and the commands' texts load either way.
+  address and signs in with Microsoft). The skills and the commands' texts load either way.
 - **claude.ai and Cowork**: once the plugin is listed in Anthropic's directory, add it from there; until then, zip
   the `plugin/krusgraph` folder and upload it under Customize > Plugins > Add > Upload plugin. Connect the Krusgraph
   connector from the plugin's Connectors tab and sign in with Microsoft.

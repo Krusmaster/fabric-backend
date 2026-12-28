@@ -1,0 +1,186 @@
+/// Invented model over Krusgraph's synthetic shop, with planted faults. Sample data, no real company.
+relationship 6d1b8c64-7b0e-4f5e-9f3c-1a2b3c4d5e01
+	fromColumn: orders.customer_id
+	toColumn: Customer.customer_id
+
+relationship 6d1b8c64-7b0e-4f5e-9f3c-1a2b3c4d5e02
+	fromColumn: 'Order Lines'.order_id
+	toColumn: orders.order_id
+
+relationship 6d1b8c64-7b0e-4f5e-9f3c-1a2b3c4d5e03
+	fromColumn: 'Order Lines'.product_id
+	toColumn: products.product_id
+
+relationship 6d1b8c64-7b0e-4f5e-9f3c-1a2b3c4d5e04
+	fromColumn: addresses.customer_id
+	toColumn: Customer.customer_id
+
+relationship 6d1b8c64-7b0e-4f5e-9f3c-1a2b3c4d5e05
+	fromColumn: products.category_id
+	toColumn: Customer.customer_id
+
+table Customer
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	column customer_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name
+
+	column country
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country
+
+	partition Customer = entity
+		mode: directLake
+		source
+			entityName: customers
+			schemaName: shop
+			expressionSource: DatabaseQuery
+
+table 'Order Lines'
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	measure '# Lines' = COUNTROWS('Order Lines')
+		formatString: #,##0
+
+	column order_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column line_no
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: line_no
+
+	column product_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column quantity
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: quantity
+
+	partition 'Order Lines' = entity
+		mode: directLake
+		source
+			entityName: order_items
+			schemaName: shop
+			expressionSource: DatabaseQuery
+
+table addresses
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	column address_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: address_id
+
+	column customer_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: city
+
+	partition addresses = entity
+		mode: directLake
+		source
+			entityName: addresses
+			schemaName: shop
+			expressionSource: DatabaseQuery
+
+table categories
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	column id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: id
+
+	column name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name
+
+	partition categories = entity
+		mode: directLake
+		source
+			entityName: categories
+			schemaName: shop
+			expressionSource: DatabaseQuery
+
+table orders
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	measure 'Total order id' = SUM(orders[order_id])
+		formatString: #,##0
+
+	column order_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column order_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column ship_to_id
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: ship_to_id
+
+	partition orders = entity
+		mode: directLake
+		source
+			entityName: orders
+			schemaName: shop
+			expressionSource: DatabaseQuery
+
+table products
+	lineageTag: 3f0c2a51-9e7d-4c11-8a55-0d2e6b7c8f90
+
+	column product_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name
+
+	column category_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: category_id
+
+	partition products = entity
+		mode: directLake
+		source
+			entityName: products
+			schemaName: shop
+			expressionSource: DatabaseQuery

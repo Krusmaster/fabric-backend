@@ -1,5 +1,5 @@
 ---
-description: Plan and validate the keys and relationships of a Fabric source with Krusgraph (nothing is created)
+description: Typed command. Plan and validate the keys and relationships of a Fabric source with Krusgraph (nothing is created)
 argument-hint: "[workspace] [source] [schema]"
 ---
 
