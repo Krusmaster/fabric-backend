@@ -294,6 +294,30 @@ def test_an_initialize_through_the_app_counts_a_session_and_its_client(fresh, mo
     assert day["sessions"] == 1 and day["clients"] == {"claude-ai": 1}
 
 
+@pytest.mark.parametrize("path,counted", [("/mcp/connect", 1), ("/mcp/connect/", 1), ("/mcp/read", 1), ("/mcp", 1),
+                                          ("/mcp/other", 0), ("/register", 0)])
+def test_a_session_is_counted_once_at_each_mcp_address(path, counted):
+    """SWALL3: only /mcp was counted; clients that register themselves sign in at /mcp/connect."""
+    from starlette.testclient import TestClient as TC
+    seen, body = [], {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"clientInfo": {"name": "cursor"}}}
+
+    async def app(scope, receive, send):
+        got = await receive()
+        seen.append(json.loads(got["body"]))
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"{}"})
+
+    class Fake:
+        def session(self, client):
+            self.sessions.append(client)
+    fake = Fake()
+    fake.sessions = []
+    c = TC(um.asgi(app, get_counts=lambda: fake))
+    c.post(path, json=body)
+    c.post(path, json={**body, "method": "tools/list"})
+    assert fake.sessions == ["cursor"] * counted and seen[0] == body
+
+
 def test_workload_routes_are_counted_by_name_only():
     seen = []
 
