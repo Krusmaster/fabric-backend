@@ -98,16 +98,16 @@ krusgraph plan --folder data --human
 
 ```text
 source: 3 table(s) from data (schema data, 3 tables)
-NEEDS A LOOK: 3 of 3 keys unique, 0 of 1 relationships hold without orphans
+PASSED: 3 of 3 keys unique, 0 of 0 relationships hold without orphans
   key customer(id): unique in all 2 rows
   key transaction(id): unique in all 3 rows
   key transactionline(id): unique in all 5 rows
-  transaction.tranid -> transactionline: 3 of 3 rows (100.0%) point at nothing
 Counts and verdicts only, never a row value. Read-only.
 ```
 
-This is where the count earns its place. By the names alone the plan took a link that is wrong, and missed the two that are right.
-The count turns the wrong one down. Confirm the right ones to `plan_backend`:
+The keys hold, and that is all `PASSED` says here: there is no link to count. The names say too little about the two that exist.
+`entity` names no table, and a column called `transaction`, next to a key called `id`, could as well hold the document's number.
+`tranid` is that number, not a link. A person who knows the system confirms the two to `plan_backend`:
 
 ```json plan_backend
 {"confirmed": [{"source": "transaction", "source_cols": ["entity"],
@@ -117,16 +117,15 @@ The count turns the wrong one down. Confirm the right ones to `plan_backend`:
 ```
 
 ```text
-3 tables, 3 with keys, 3 relationships
+3 tables, 3 with keys, 2 relationships
   key customer(id)  [K2]
   key transaction(id)  [K2]
   key transactionline(id)  [K2]
   transaction.entity -> customer.id  [confirmed]
   transactionline.transaction -> transaction.id  [confirmed]
-  transaction.tranid -> transactionline.id  [R4]
 ```
 
-The wrong link stays in the plan until a person rejects it. And the sums:
+Now the lines meet their documents, and the documents their customers. And the sums:
 
 | Question | Amount |
 |---|---|

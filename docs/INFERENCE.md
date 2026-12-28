@@ -58,6 +58,25 @@ not named after its table (AdventureWorks' `rowguid`) is never a key candidate, 
 differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
 other, with `keys` or `confirmed`.
 
+## A weak name that fits the column's own table (round LINKR1, 28 December 2026; unit tests only)
+
+R4 looked for the other tables a role or an abbreviation fits, and left the column's own table out before it counted
+them. One of two fits then looked like the only one: in NetSuite-shaped tables, `transaction.tranid` (the number of the
+document) became a link to `transactionline`, and the count found 3 of 3 rows pointing at nothing. The own table now
+counts as one of the tables the name fits. It is a correction of R4, with no switch and no new rule.
+
+| The name also fits the column's own table, and … | What R4 does | Example |
+| --- | --- | --- |
+| the own table is named after the other one | links, as before | `customer_orders.cust_id` → `customers`; `transactionline.tranid` → `transaction` |
+| every other table is named after the own table | no link: the column is the table's own number. The row profile (R6) gives that name no weight either | `transaction.tranid` next to `transactionline`; `shipment.shipid` next to `shipment_line` |
+| neither | ambiguous, with the own table among the candidates; the rows (R6) can still decide between the others | `products.prod_id` next to `producers`; `orders.original_order_id` next to `order_header` |
+
+R1, R2, the synonym table and the table's name without a suffix are as before. Two links in the same tables are still not
+found by name. `transaction.entity` names no table. `transactionline.transaction` is a table's whole name, but the key it would
+point at is called `id`: such a column can hold the document's number or its name instead, and only the rows or a person
+can say. `unlinked_references` lists it, and with rows `plan.proposed` holds both links with their counts, ready to confirm.
+Tests: `tests/test_linkr1_own_table.py`.
+
 ## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
 
 An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`

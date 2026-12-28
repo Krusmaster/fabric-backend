@@ -105,7 +105,10 @@ $$
 
 and R4 tries the same shapes through the synonym table, a role word before the name and an abbreviation. The first
 non-empty set in the order R1, R2, R4 is $\mathcal{T}(c)$; when it has more than one table, the one whose key carries
-$c$'s suffix is kept if that leaves one. Then
+$c$'s suffix is kept if that leaves one.
+A role or an abbreviation can fit the column's own table too. If the own table is named after one of the others, nothing
+changes. If every other table is named after the own one, the column is unlinked: `transaction.tranid` is the document's own
+number, not a `transactionline`. Otherwise it is ambiguous. Then
 
 $$
 \text{outcome}(c) =
