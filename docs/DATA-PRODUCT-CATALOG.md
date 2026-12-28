@@ -300,10 +300,120 @@ files (`tests/golden/dp2_*.json`); `tests/test_dp2_product_match.py`. Nothing ha
 own) relies on the packs. Products across two systems (the conformed key above) are not matched. The review file of
 `review_plan` does not carry the products.
 
+## DPROD1 (28 December 2026): what to build from the tables you have
+
+The matcher above says which products a schema holds. With the operator switch `KRUSGRAPH_PRODUCT_SUGGESTIONS` on (off by
+default) the same `data_products` field also says what to do about it: `suggestions`, one per product, from rules and
+counts (`fabric_backend/product_suggestions.py`). No AI model takes part, and off, every answer is byte for byte as before.
+
+**What a suggestion says.**
+
+- **Its state**: *can be built now*; *can be built with a gap*, naming the table, the field, the key or the link that is
+  missing or failed; or *not from these tables*, for a product that belongs to a process the schema already holds.
+- **What was counted**: each key unique in how many rows, each line with its header, or how many rows find none. A
+  product read from names alone says that its keys and links are not counted yet.
+- **The questions it answers**, from the catalog, those that need a decision first (which column is the amount), and those
+  it cannot answer yet, with the table they lack.
+- **Grain, key, measures with their level, and traps**, the double count first.
+- **The proposed domain**, and that nobody owns the product yet: a person appoints the owner.
+- **The next call**: a draft (`semantic_model_draft` or `gold_views_draft`), or first the keys and links a person has to
+  confirm, or the check that lists a fix. A draft creates nothing.
+
+The order is: can be built before a gap, counted before not counted, fewer gaps first, then more questions answered, then
+the title. There is no score.
+
+**An example, really run** (invented rows, German names, no pack; `tests/test_dprod1_product_suggestions.py`). The schema has
+customers, articles, orders and deliveries with their lines, invoices without lines, payments, and a copy of the orders:
+
+> Suggested data products: 4 can be built (4 with keys and links counted), 2 with a named gap. First: Payment.
+>
+> Payment: can be built now, from Zahlungen. Counted: every key is unique. Not in the plan yet, for a person to confirm: 2 of its keys and links.
+>
+> Product or material: can be built now, from Artikel. Counted: every key is unique.
+>
+> Sales order: can be built now, from Auftraege and Auftragspositionen. Counted: every key is unique, and every row of Auftragspositionen finds its header. Not in the plan yet, for a person to confirm: 3 of its keys and links.
+>
+> Customer: can be built now, from Kunden. Counted: every key is unique.
+>
+> Delivery: can be built with a gap, from Lieferungen and Lieferungspositionen. Gap: Lieferungspositionen.LieferscheinNr to Lieferungen: 1 of 3 rows find no row in Lieferungen.
+>
+> Customer invoice: can be built with a gap, from Rechnungen. Gap: no table with its lines was found; Rechnungen: the key RechnungsNr is not unique: 3 rows with a key, 2 different.
+
+The order's keys and its link to the lines are not in the plan the names gave, so the suggestion's next call is
+`plan_backend` with `keys` and `confirmed` filled in for a person to agree to. After that it is `semantic_model_draft`. The copy
+`Auftraege_Backup` is left out, with the reason. What is still open on the invoices is counted but not suggested: invoice
+number 7002 stands twice, so a payment would be drawn from more than one invoice.
+
+**Names that mislead.** A table of customer accounts holds customers, not ledger accounts; an account with a website is a
+CRM company; invoice payments are payments, not lines of an invoice; work orders, logs and backups are left out with a
+reason. A schema with nothing of the kind gets the answer "Suggested data products: none."
+
+**Two systems together.** Shown only when the plan has the link, or the rows were counted and some meet (from names alone it
+says "not counted yet"): what is open on invoices less their payments, invoices with the bank's payments by payment
+reference, and orders or invoices with support cases through the customer. Each says how many rows meet and the trap: joined
+row by row, an invoice is repeated once per payment and an order once per case. A match between two systems is accepted by
+a person. The products of [DATA-PRODUCTS-ACROSS-SYSTEMS.md](DATA-PRODUCTS-ACROSS-SYSTEMS.md) are as before.
+
+**Where it shows.** `plan_backend` (names and keys), `validate_plan` (with counts), the start card's Check step (one line, the
+sentences under Details), and `domain_draft`, which also drafts a data contract (ODCS) per product that can be built, with the owner
+"not appointed" and the keys still to confirm; with `check_rows` it has the counts. The domains' own contracts are unchanged. The page `/check` and the
+item's editor in Fabric show the proposed domains only, not these suggestions.
+
+**Which systems give which product.** From the packs and from the tables the source cards name. A system in the
+middle column has a table for every part the product needs; that is what its documentation or the pack says, not that a
+system was seen. The bank, SIE, Peppol, Zendesk and Fortnox packs each have an operator switch of their own. Nothing here
+connects to a system: the tables have to be in Fabric already.
+
+<!-- systems:start -->
+| Product | Systems with every table it needs | Systems with some of them |
+| --- | --- | --- |
+| Customer | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | – |
+| Supplier | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, Peppol BIS Billing 3.0 invoices, Fortnox, Infor M3 | – |
+| Product or material | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain, HubSpot, Visma.net, Infor M3 | – |
+| Employee or user | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, ServiceNow | – |
+| Organisation and company | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), SIE type 4 files (bookkeeping) | – |
+| Chart of accounts (G/L accounts) | SAP ERP and S/4HANA tables, SIE type 4 files (bookkeeping), Fortnox | – |
+| Cost centre and profit centre | SAP ERP and S/4HANA tables, SIE type 4 files (bookkeeping) | – |
+| Currency and exchange rate | Dynamics 365 Sales and Customer Service (Dataverse) | – |
+| Sales order (header and line) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Dynamics 365 Finance and Supply Chain, Visma Business, Infor M3, Oracle E-Business Suite | Fortnox (no line) |
+| Delivery (outbound shipment) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views | – |
+| Customer invoice (billing) | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central, Younium with Salesforce, Peppol BIS Billing 3.0 invoices, Fortnox, Dynamics 365 Finance and Supply Chain | – |
+| Receivables and payables (open and cleared items) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central, Dynamics 365 Finance and Supply Chain | – |
+| Payment | Younium with Salesforce, Bank files (camt.053, camt.054, BgMax), Fortnox | SAP ERP and S/4HANA tables (no header), Dynamics 365 Business Central (no header) |
+| General ledger journal entry | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Dynamics 365 Business Central, SIE type 4 files (bookkeeping), Dynamics 365 Finance and Supply Chain | Fortnox (no line) |
+| Budget and plan | – | – |
+| Purchase order (header and line) | SAP ERP and S/4HANA tables, Dynamics 365 Business Central | – |
+| Goods receipt | – | SAP ERP and S/4HANA tables (no header), Dynamics 365 Business Central (no header) |
+| Supplier invoice | SAP ERP and S/4HANA tables, Peppol BIS Billing 3.0 invoices | Fortnox (no line) |
+| Inventory movement and stock | Dynamics 365 Business Central | – |
+| Price and condition | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce | SAP ERP and S/4HANA tables (no master) |
+| Account (CRM) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, Zendesk, HubSpot, ServiceNow | – |
+| Contact | SAP ERP and S/4HANA tables, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, Zendesk, HubSpot | – |
+| Lead | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse) | – |
+| Opportunity (pipeline) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Younium with Salesforce, HubSpot | – |
+| Quote | SAP ERP and S/4HANA tables, SAP S/4HANA released CDS views, Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Dynamics 365 Business Central | – |
+| Case or ticket (customer service) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse), Zendesk, ServiceNow | – |
+| Marketing campaign | Salesforce standard objects | – |
+| Activity (calls, meetings, tasks, e-mails) | Salesforce standard objects, Dynamics 365 Sales and Customer Service (Dataverse) | – |
+| Subscription or contract | Younium with Salesforce | Salesforce standard objects (no line) |
+| Bank transaction (entries on a bank account) | Bank files (camt.053, camt.054, BgMax) | – |
+| Account balance (opening, closing and per period) | SIE type 4 files (bookkeeping) | – |
+<!-- systems:end -->
+
+Two products came with this round: **bank transaction** (one entry on a bank account) and **account balance** (one account and
+period). They are in `catalog_more.yaml`, the new packs' tables and the source cards' tables in `mapping_more.yaml`, beside the
+files of DP1, which are unchanged. A table named only by a card needs its key columns too before it is read as that table.
+
+**Not done and not known.** Nothing has been run on a customer system or in Fabric. Every table of a source card is at
+medium confidence. The counts share the matcher's 20 statements, so on a large schema some products say "not counted".
+Column names that are codes are asked about, not guessed.
+
 ## Checking and changing it
 
 - `python -m pytest tests/test_dp1_data_product_catalog.py -q` runs the checks.
 - A new pack table: add its row to `mapping.yaml` (or to `not_a_data_product` with a reason); the test says which
   tables are missing. The evidence column must be what the pack's sources say; `render_mapping` writes it.
+- A pack added later: put its tables in `mapping_more.yaml`; `product_suggestions.pack_gaps()` names those that have no place, and
+  a test keeps that list empty. The table of systems is `product_suggestions.systems_markdown()`, checked the same way.
 - The coverage matrix above is `data_product_catalog.matrix_markdown()`; the test fails when it differs, so change
   the mapping and paste the new table.

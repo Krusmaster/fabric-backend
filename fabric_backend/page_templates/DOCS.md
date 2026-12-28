@@ -2841,6 +2841,37 @@ Status: {{CONCEPT_DOMAIN_STATUS}}. The domain proposals and their contracts are 
 Fabric is created from them. On [/check](/check?example=sample) the example shows the same domains on its map under
 **Proposed domains**.
 
+#### Which data products can your tables give?
+
+A catalog of classic data products says what one row is, what makes it unique, and what is easy to add up wrongly.
+{{PRODUCT}} matches your tables to it by their names, keys and links, and counts the rows. Some of the products, and
+systems whose tables hold what they need:
+
+| Data product | It answers | Systems whose tables give it |
+| --- | --- | --- |
+| Sales order | What is the order intake per customer and month? | SAP, Salesforce, Dynamics 365, Infor M3, Oracle E-Business Suite |
+| Customer invoice | What is the revenue per customer and month? | SAP, Dynamics 365, Fortnox, Peppol invoices |
+| Open receivables | Which invoices are not fully paid, and how much is left? | SAP, Dynamics 365; or worked out from invoices and payments |
+| Payment and bank transaction | Which payments are not matched to an invoice? | Bank files, with the invoices from another system |
+| Ledger and account balance | What was the balance per account at the end of the period? | SAP, SIE files |
+| Case | Which customers open the most cases? | Salesforce, Dynamics 365, Zendesk, ServiceNow |
+
+The tables have to be in Fabric already: {{PRODUCT}} reads them there and connects to none of these systems. What the table
+says comes from the vendors' documentation and invented rows, not from a system that was seen.
+
+When the operator of the server has turned suggestions on (`KRUSGRAPH_PRODUCT_SUGGESTIONS`, off by default), each product comes
+with what can be done about it. On a small invented company the answer had these two lines:
+
+> Sales order: can be built now, from Auftraege and Auftragspositionen. Counted: every key is unique, and every row of
+> Auftragspositionen finds its header. Not in the plan yet, for a person to confirm: 3 of its keys and links.
+
+> Customer invoice: can be built with a gap, from Rechnungen. Gap: no table with its lines was found; Rechnungen: the key
+> RechnungsNr is not unique: 3 rows with a key, 2 different.
+
+Fixed rules decide, not an AI model, and nothing is created: the next call is a draft, or the keys a person has to confirm
+first. Who owns the product is for you to appoint. The whole catalog and the table per system are in
+[DATA-PRODUCT-CATALOG.md](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-PRODUCT-CATALOG.md).
+
 ### How they connect
 
 Everything comes from the same reviewed plan: {{CONCEPT_PLAN_COUNTS}} on the shop schema, each with the rule behind

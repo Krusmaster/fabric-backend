@@ -297,7 +297,8 @@ def _telling(key: list[str]) -> bool:
 def links(plan, good: dict[str, list[dict]], rows, keys: dict[str, list[str]]) -> tuple[list[Link], dict]:
     """The plan's links, then links the plan does not hold: a table to a document's header or a master by that
     table's whole key under the same column names, and the ones cross_match.MASTERS names for known systems. One of the
-    latter is kept while most of its rows meet (the ones that do not are said), and is always shown as one for a person to confirm. The second answer: {(table, table): why} for the ones that mostly fail."""
+    latter is kept while most of its rows meet (the ones that do not are said), and is always shown as one for a person to
+    confirm. The second answer: {(table, table): why} for the ones that mostly fail."""
     from . import cross_match
     out = [Link(r.source, tuple(r.source_cols), r.target, tuple(r.target_cols)) for r in plan.relationships]
     have = {(x.source, x.target) for x in out}
@@ -476,7 +477,8 @@ def _one(pid: str, plan, mine: list[dict], prods: dict, rows, of: dict, domains:
                         "and they are not matched here.")
     notes = list(dict.fromkeys(x["note"] for x in mine if x.get("note") and x["table"] in main))
     state = GAP if gaps else BUILD
-    how = "counted" if counted and not uncounted else "partly counted" if counted else "not counted"
+    seen = counted or any(g["kind"] in ("failed", "empty") for g in gaps)            # a count that failed was counted too
+    how = "counted" if seen and not uncounted else "partly counted" if seen else "not counted"
     watch = [x["words"][1] for xs in near.values() for x in xs if x["out"] and x["words"][0] == "failed"]
     area = [domains[t] for t in main if t in domains]
     confirm = [{"source": x.source, "source_cols": list(x.source_cols), "target": x.target,
@@ -484,7 +486,8 @@ def _one(pid: str, plan, mine: list[dict], prods: dict, rows, of: dict, domains:
     other_keys = {t: keys[t] for t in dict.fromkeys(main + roles.get("line", [])) if keys.get(t)
                   and [c.lower() for c in keys[t]] != [c.lower() for c in dpm._plan_key(plan, t)]}
     unseen = [f"{t}: the key {' + '.join(k)}" + (f"; the plan has {' + '.join(dpm._plan_key(plan, t))}" if dpm._plan_key(plan, t) else
-                                               "; the plan has none") for t, k in sorted(other_keys.items())] + [f"{x.source}.{' + '.join(x.source_cols)} to {x.target}" for x in known if not x.in_plan and x.source in tables]
+                                               "; the plan has none") for t, k in sorted(other_keys.items())]
+    unseen += [f"{x.source}.{' + '.join(x.source_cols)} to {x.target}" for x in known if not x.in_plan and x.source in tables]
     notes += [f"The amount is worked out as {priced[t]}, the price as it stands today." for t in tables if t in priced
               and present.get("amount") == [priced[t]]]
     with_dims = sorted(set(tables) | {x["table"] for q in p["dimensions"] + ["crm_account"] for x in near.get(q, []) if x["out"]
@@ -570,6 +573,12 @@ def together(plan, good: dict[str, list[dict]], rows, known: list[Link], execute
                 how, said = _count(rows, r)
                 if how in ("failed", "empty"):
                     none.append(f"Open receivables from invoices and payments: {said}.")
+                    continue
+                key = _spelled(plan.schema[r.target], list(r.target_cols))
+                once = rows.key(r.target, key) if key else None
+                if once and once.get("rows") and once["rows"] - (once.get("nulls") or 0) > (once.get("distinct") or 0):
+                    none.append(f"Open receivables from invoices and payments: {_key_words(r.target, key, once, False)[1]}, so a payment "
+                                "would be drawn from more than one invoice.")
                     continue
                 add("Open receivables, worked out from the invoices and their payments",
                     ["Which invoices are not fully paid, and how much is left?"], [r.target, r.source],
@@ -724,7 +733,8 @@ def build(plan, validation: dict | None, execute, tables: list[dict], rows, left
     else:
         line = (f"Suggested data products: {n_build} can be built" + (f" ({len(counted)} with keys and links counted)" if n_build else "")
                 + f", {len(found) - n_build} with a named gap"
-                + (f", {len(pairs['suggestions'])} from two sources together" if pairs["suggestions"] else "") + "."
+                + (f", {len(pairs['suggestions'])} that combine{'s' if len(pairs['suggestions']) == 1 else ''} two of them"
+                   if pairs["suggestions"] else "") + "."
                 + (f" First: {found[0]['says'].split(':')[0]}." if n_build else ""))
     return {"version": VERSION, "line": line, "products": found, "together": pairs["suggestions"], "counted_not_suggested": pairs["none"],
             "not_from_these_tables": absent, "only_a_name": hints,
@@ -759,6 +769,42 @@ def lines(s: dict | None, limit: int = MAX_SHORT) -> list[str]:
 
 # ------------------------------------------------------------------ the contract -------------------------------------
 
+def systems_markdown() -> str:
+    """docs/DATA-PRODUCT-CATALOG.md's table: per product, the systems whose tables hold every part it needs, and those with
+    only some of them (with the part that is missing). From the two mapping files alone; the test checks the docs' copy."""
+    from . import data_product_catalog as dpc
+    base, more, prods = _base()[1], _files()[1], products()
+    has: dict[str, dict[str, set[str]]] = {}
+    names: list[str] = []
+    for m in (base, more):
+        for sid, src in m["sources"].items():
+            title, modules, ents = src["title"], set(src["modules"]), dpc._entities(src["pack"])
+            names.append(title)
+            for t, xs in dpc.tables(src["pack"], m).items():
+                if ents[t]["module"] in modules:
+                    for x in xs:
+                        has.setdefault(x["product"], {}).setdefault(title, set()).add(x["role"])
+    for x in more["known_tables"]:
+        same = {"Fortnox": "Fortnox", "Dynamics 365 (Dataverse)": "Dynamics 365 Sales and Customer Service (Dataverse)"}
+        title = same.get(x["system"], x["system"])
+        if title not in names:
+            names.append(title)
+        has.setdefault(x["product"], {}).setdefault(title, set()).add(x["role"])
+    out = ["| Product | Systems with every table it needs | Systems with some of them |", "| --- | --- | --- |"]
+    for pid, p in prods.items():
+        need = p["roles"]["required"]
+        if not need:
+            continue
+        full, some = [], []
+        for title in names:
+            roles = has.get(pid, {}).get(title)
+            if roles:
+                gone = [r for r in need if r not in roles]
+                (some if gone else full).append(title + (f" (no {_join(gone)})" if gone else ""))
+        out.append(f"| {p['title']} | {', '.join(full) or '–'} | {', '.join(some) or '–'} |")
+    return "\n".join(out)
+
+
 def _with_suggested(plan, keys: dict[str, list[str]], more: list[Link]):
     """The plan as a suggestion reads it: its keys for these tables, and its links in place of the plan's between the same two."""
     from .infer import Relationship
@@ -787,8 +833,9 @@ def contracts(plan, schema: str, source: str, validation: dict | None, answer: d
                  *({"property": f"trap.{i}", "value": t} for i, t in enumerate(s["traps"], 1))]
         pseudo = {"name": title, "slug": "-".join(x for x in (s.get("source", "").lower(), s["product"].replace("_", "-")) if x), "tables": tables,
                   "name_reason": f"suggested from {_join(tables)}", "reasons": {t: f"a table of {_low(title)}" for t in tables}}
-        out[".".join(x for x in (s.get("source"), s["product"]) if x)] = _domains.contract(_with_suggested(plan, s["_plan"][0], [Link(**x) for x in s["_plan"][1]]), pseudo, [], schema, source, validation, extra,
-                                              of_domain=d["name"] if d else "none proposed")
+        read = _with_suggested(plan, s["_plan"][0], [Link(**x) for x in s["_plan"][1]])
+        out[".".join(x for x in (s.get("source"), s["product"]) if x)] = _domains.contract(
+            read, pseudo, [], schema, source, validation, extra, of_domain=d["name"] if d else "none proposed")
     return out
 
 

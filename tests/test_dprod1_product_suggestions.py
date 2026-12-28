@@ -119,6 +119,8 @@ def test_the_answer_key_of_an_unknown_erp(on):
     assert "header" in order["traps"][0] and "repeats" in order["traps"][0]          # the double count is told
     assert got["delivery"]["next"]["tool"] == "validate_plan" and got["delivery"]["next"]["arguments"]["fixes"] is True
     assert "3 rows with a key, 2 different" in got["invoice"]["gaps"][1]
+    # every payment finds an invoice number, but number 7002 stands twice: what is open would be wrong, so it is not suggested
+    assert a["together"] == [] and "so a payment would be drawn from more than one invoice" in a["counted_not_suggested"][0]
     assert [x["table"] for x in a["left_out"]] == ["Auftraege_Backup"] and "backup" in a["left_out"][0]["why"]
     assert all(s["owner"].startswith("Nobody yet. A person has to appoint") for s in a["products"])
     assert a["line"].startswith("Suggested data products: 4 can be built (4 with keys and links counted), 2 with a named gap")
@@ -468,6 +470,17 @@ def test_the_server_image_has_no_yaml_library(setting, found):
     env = {k: v for k, v in os.environ.items() if k != PS.SWITCH} | {PS.SWITCH: setting}
     run = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
     assert run.stdout.strip() == str(found), run.stderr[-2000:]
+
+
+def test_the_docs_show_what_the_code_answers(packs):
+    text = (ROOT / "docs" / "DATA-PRODUCT-CATALOG.md").read_text(encoding="utf-8")
+    assert text.split("<!-- systems:start -->\n")[1].split("\n<!-- systems:end -->")[0] == PS.systems_markdown()
+    said = PS.lines(PS.brief(suggested(rows_of(BETA))[2]))
+    for x in said:
+        assert "> " + x in text, x
+    site = " ".join((ROOT / "fabric_backend" / "page_templates" / "DOCS.md").read_text(encoding="utf-8").replace("\n> ", " ").split())
+    for x in (y for y in said if y.startswith(("Sales order:", "Customer invoice:"))):
+        assert x in site, x
 
 
 def test_the_texts_promise_nothing(packs):
