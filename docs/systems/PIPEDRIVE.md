@@ -1,43 +1,128 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/pipedrive.md: edit that file -->
 # Pipedrive
 
-Written 28 December 2026 by round SYSPAGE2. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor. A card or pack is not a connector.
+Pipedrive has no field for a company's organisation number. That decides how it meets your ERP: by name, for a person to review,
+unless you made a custom field for the number, and then its column is named by a 40-character key.
 
-**Category:** CRM. **Keys:** `organizations`, `deals`, `products`, `deal_products`: `id`; the product number is `code`. **Switch:** `KRUSGRAPH_SOURCE_CARDS2` (the source card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products).
+**Kind:** CRM. **Keys:** `organizations`, `deals`, `deal_products`, `products`: `id`; the product number is `code`. **Switch:** `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products).
 
-**In depth:** [Source cards 2](../SOURCE-CARDS-2.md).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/pipedrive](https://krusgraph.com/docs/systems/pipedrive).
+
+## From the system to Fabric items
+
+```mermaid
+flowchart LR
+  S["Pipedrive"] --> P["A notebook or tool over the API, or a file export"]
+  P --> L["OneLake: tables in a lakehouse, named by whoever loads them"]
+  L --> K["Krusgraph: plan, check, decisions"]
+  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
+```
+
+## The way into Fabric
+
+- **No connector.** Pipedrive is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
+- **[The REST API](https://www.npmjs.com/package/pipedrive)** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. The lists of
+  API v2 take a time, to read what changed since.
+- **The generic REST source** in Copy job and pipelines may do. Whether it fits Pipedrive's paging and sign-in was not read.
+- **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+
+## Keys to expect
+
+- `organizations`, `deals`, `deal_products` and `products`: `id`, which is Pipedrive's own row id. A product's number is `code`.
+- `deals.org_id` is the organisation and `deals.person_id` a person.
+- `deal_products.deal_id` and `deal_products.product_id` are the deal and the product.
+- **Two versions of the API, two sets of names.** An organisation of v2 has `website` and `is_deleted`, and no `people_count`.
+  Krusgraph looks for the columns both have (`owner_id`, `add_time`, `update_time`, `visible_to`), so either landing is read.
 
 ## What Krusgraph knows
 
-A source card, no pack. It names `organizations`, `deals`, `deal_products` and `products`; `persons` is left out unless you ask, since it is personal data.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the four objects, the route and the questions. `persons` is left out unless
+you ask, since it is personal data. **A customer master** with `KRUSGRAPH_CARD_MASTERS` and **a product master** with
+`KRUSGRAPH_CONCEPT_MASTERS`. There is no pack: the general rules find the links.
 
-### Keys and links
+## Traps
 
-| Table | Key | Points at |
-|---|---|---|
-| `organizations` | `id` (Pipedrive's own row id) | – |
-| `deals` | `id` | `org_id` to `organizations`, `person_id` to a person |
-| `deal_products` | `id` | `deal_id` to `deals`, `product_id` to `products` |
-| `products` | `id`, number `code` | – |
+- **Archived deals are another list.** The list of deals gives those that are not archived. Won deals that were archived are
+  missing from a history built on it: land both.
+- **A deal has a value, its products have sums.** The two need not agree, and in a join the deal's `value` repeats on every line.
+- **Tax can be inside a line's `sum`, on top or none** (`tax_method`), line by line.
+- **The currency is per deal.** A sum of `value` over all deals adds kronor to euros.
+- **`is_deleted` is a flag**, not a missing row.
+- **A custom field's name is a 40-character key.** Land the list of fields next to the data to know which is which.
 
-### Two versions of the API, two sets of names
+## Data products
 
-Pipedrive's own client lists organisations, deals, persons and products by API v2 only; older loads use v1. The names differ. A v2 organisation has no `people_count`, gives `open_deals_count` only on request, and has `website` and `is_deleted`, which v1's does not. Krusgraph takes the table as Pipedrive's by the columns both have (`owner_id`, `add_time`, `update_time`, `visible_to`), so either landing is read.
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. What these tables carry: the pipeline, won and lost deals,
+and the products sold on them.
 
-### Traps
+With other systems, once a person has accepted the links:
 
-- **Archived deals are another list.** The list of deals gives those that are not archived. Won deals that were archived are missing from a history built on that list: land both.
-- **A deal has a value, its products have sums.** The two need not agree. In a join the deal's `value` repeats on every line.
-- **Tax can be inside, on top of or none** in a line's `sum` (`tax_method`), line by line.
-- **Currency is per deal.** A sum of `value` over all deals adds kronor to euros.
-- **`status` tells open, won and lost apart**, and `is_deleted` is a flag, not a missing row.
-- **A custom field's name is a 40-character key.** The organisation number is usually one of them, because Pipedrive has no field for it. Land the field list next to the data to know which.
-- **No organisation number, so the match rests on the name.** That gives a proposal for you to review, never a link on its own.
+- **One customer**, with `KRUSGRAPH_CARD_MASTERS`: by name, for your review.
+- **Products**, with `KRUSGRAPH_CONCEPT_MASTERS`: `products` by `code`.
+- Next to an ERP, won deals and invoiced amounts are two measures and are never added.
 
-### An example on invented rows
+## A first step
 
-The rows are invented (`tests/fixtures/system_rows.py`) and run through the plan, the counts and the doubled totals in SQLite (`tests/test_syspage2_systems.py`), not in Fabric.
+Three organisations, four deals and five lines. Save the four files:
 
-Three organisations, four deals, five lines. The plan finds all three links, one of them (`org_id`) by an abbreviation. The count says: 4 of 4 keys unique, 3 of 3 relationships hold without orphans. The doubled total check says that `deals.value` repeats: 1.25 lines per deal on average.
+`data/organizations.csv`:
+
+```csv data/organizations.csv
+id,name
+1,Alpha AB
+2,Bravo AB
+3,Charlie AB
+```
+
+`data/deals.csv`:
+
+```csv data/deals.csv
+id,org_id,currency,status,value
+101,1,SEK,won,10000
+102,1,SEK,open,4000
+103,2,EUR,won,5000
+104,3,SEK,lost,3000
+```
+
+`data/deal_products.csv`:
+
+```csv data/deal_products.csv
+id,deal_id,product_id,sum
+1001,101,51,8000
+1002,101,52,2000
+1003,102,52,4000
+1004,103,51,5000
+1005,104,52,3000
+```
+
+`data/products.csv`:
+
+```csv data/products.csv
+id,name,code
+51,Machine,M-1
+52,Service hour,S-1
+```
+
+[Install the command](https://krusgraph.com/local) and run:
+
+```bash
+krusgraph plan --folder data --human
+```
+
+```text
+source: 4 table(s) from data (schema data, 4 tables)
+PASSED: 4 of 4 keys unique, 3 of 3 relationships hold without orphans
+  key deal_products(id): unique in all 5 rows
+  key deals(id): unique in all 4 rows
+  key organizations(id): unique in all 3 rows
+  key products(id): unique in all 2 rows
+  deal_products.deal_id -> deals: holds for all 5 rows with a value
+  deal_products.product_id -> products: holds for all 5 rows with a value
+  deals.org_id -> organizations: holds for all 4 rows with a value
+Counts and verdicts only, never a row value. Read-only.
+```
+
+All three links hold. What the totals say is another matter:
 
 | Question | Answer |
 |---|---|
@@ -45,42 +130,19 @@ Three organisations, four deals, five lines. The plan finds all three links, one
 | Won deals in SEK | 10,000 |
 | The same after a join with the lines | 20,000 |
 
-### Not read and not tried
+The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
 
-- Pipedrive's documentation site was not reachable: the sign-in and the limits are not read. Whether the vendor has closed API v1 for these lists is not read either; its client no longer has them.
-- Nothing has been landed in Fabric. Not yet tried live.
+## Not read, not tried
 
-### Where the names come from
+- Pipedrive's documentation site could not be opened: the sign-in and the limits were not read. Nor was whether the vendor has
+  closed API v1 for these lists; its own client no longer has them.
+- Not yet tried live: nothing from Pipedrive has been landed in Fabric.
 
-Read on 28 December 2026 in Pipedrive's own package on npm, [pipedrive](https://www.npmjs.com/package/pipedrive) 43.0.2 (MIT, made from its API description); API v1's older names on 27 December 2026 in [its PHP client](https://github.com/pipedrive/client-php). Names only.
+## Sources
 
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Connector | Pipedrive is in neither Fabric's connector overview (page date 30 October 2026) nor Power Query's list (8 October 2026) | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 28 Dec 2026 |
-| A notebook or tool over the REST API (I7) | a notebook in your Fabric, or a data-movement tool you already have (third party); API v2 lists take a time to read what changed since | [npmjs.com](https://www.npmjs.com/package/pipedrive) | O | 28 Dec 2026 |
-| REST connector | Copy job and pipelines have a generic REST source; whether it fits Pipedrive's paging and sign-in is not read | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 28 Dec 2026 |
-| File export (I8) | exported tables uploaded or put in a lakehouse's Files | Krusgraph's file path | repo | 28 Dec 2026 |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- **The shared customer** (`customer_key` across systems, from the customer links a person accepts) ([MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md)), with `KRUSGRAPH_CARD_MASTERS`: by name (rule M5), for your review
-- **The shared product**, with `KRUSGRAPH_CONCEPT_MASTERS`: `products` by `code`
-- Together with an ERP: won deals next to invoiced amounts, as two measures. They are never added
-
-## Flow sketch
-
-```mermaid
-flowchart LR
-  S["Pipedrive"] --> P["Notebook or tool over the API"]
-  P --> L["OneLake: lakehouse or mirrored database"]
-  L --> K["Krusgraph: plan, check, decisions"]
-  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
-```
+- Pipedrive's own packages: [pipedrive](https://www.npmjs.com/package/pipedrive) 43.0.2 on npm (MIT), read 28 December 2026, and [its PHP client](https://github.com/pipedrive/client-php) for the names of
+  API v1, read 27 December 2026. Names only.
+- Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) (page date 30 October 2026) and [Power Query's list of connectors](https://learn.microsoft.com/en-us/power-query/connectors/)
+  (8 October 2026), read 28 December 2026.
+- In the repository: [source cards 2](../SOURCE-CARDS-2.md).
+- Krusgraph is independent and not affiliated with Pipedrive.

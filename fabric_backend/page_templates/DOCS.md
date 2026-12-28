@@ -6333,8 +6333,8 @@ Microsoft Learn.
 - **Identifiers.** Organisation numbers, VAT ids, LEI, IBAN, GLN, ISIN, BIC, bankgiro and plusgiro numbers can have their
   check digits counted before a match, behind `KRUSGRAPH_ID_CHECKS`:
   [the check digits](https://github.com/Krusmaster/fabric-backend/blob/main/docs/ID-CHECKS.md).
-- **Monitor ERP and Visma.net** have no card or pack, so the general rules run on whatever lands:
-  [Monitor ERP and Krusgraph](/docs/concepts/monitor-erp-and-krusgraph).
+- **Monitor ERP** has [a page](/docs/systems/monitor) but no card and no pack, so the general rules run on whatever lands. What
+  a pack would take: [Monitor ERP and Krusgraph](/docs/concepts/monitor-erp-and-krusgraph).
 - **Several systems together**: [one customer across your systems](/sources) and
   [the synthetic demo of several systems](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MULTI-SYSTEM-DEMO.md).
 - **Data that is not in Fabric yet**: [the path from a database outside Fabric to a checked

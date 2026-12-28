@@ -1,37 +1,132 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/netsuite.md: edit that file -->
 # Oracle NetSuite
 
-Written 28 December 2026 by round SYSPAGE2. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor. A card or pack is not a connector.
+NetSuite keeps every document in one table: orders, invoices, purchase orders and receipts. Among the lines of each is one that
+stands for the document itself. Sum all of it and the same sale counts several times.
 
-**Category:** ERP. **Keys:** none on the card; `id` on each table in the names third parties give. **Switch:** `KRUSGRAPH_SOURCE_CARDS2` (the source card).
+**Kind:** Business systems. **Keys:** None on the card; `id` on each table, in the names third parties give. **Switch:** `KRUSGRAPH_SOURCE_CARDS2` (the card).
 
-**In depth:** [Source cards 2](../SOURCE-CARDS-2.md).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/netsuite](https://krusgraph.com/docs/systems/netsuite).
+
+## From the system to Fabric items
+
+```mermaid
+flowchart LR
+  S["Oracle NetSuite"] --> P["A data-movement tool you have, or a file export"]
+  P --> L["OneLake: tables in a lakehouse or a mirrored database, named by the tool that loads them"]
+  L --> K["Krusgraph: plan, check, decisions"]
+  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
+```
+
+## The way into Fabric
+
+- **No connector.** NetSuite is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
+- **Open mirroring by a third party's tool**: [Learn's page on open mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem)
+  names one that reads NetSuite. It is a product you buy from someone else.
+- **A data-movement tool you already have** (rule I7): the card proposes it when you say you have one.
+- **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+
+## Keys to expect
+
+These names come from third parties' packages, not from Oracle. Use them to read your own tables, not instead of doing so.
+
+- `transaction`: `id`. The number people see is `tranid`. `entity` is the customer or the supplier.
+- `transactionline`: the line, with `mainline`, `taxline` and `shipping`.
+- `customer`, `vendor`, `item`, `subsidiary`, `currency` and `account`: `id`.
 
 ## What Krusgraph knows
 
-A source card with a route, traps and questions, and no object list. Oracle's catalog of records was not reachable, so the card proposes no table. What third parties' open packages say about the tables is below, to help you read your own.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`, with the routes, the traps and the questions, and no list of objects: Oracle's
+catalogue of records could not be opened, so the card proposes no table. There is no pack and no customer master.
 
-### What third parties say about the tables
+## Traps
 
-| Table | One row is | Columns named |
-|---|---|---|
-| `transaction` | a document of any type | `id`, `tranid`, `trandate`, `type`, `entity`, `foreigntotal`, `status` |
-| `transactionline` | a line of a document | `mainline`, `taxline`, `shipping` |
-| `customer`, `vendor`, `item`, `subsidiary`, `currency`, `account` | what the name says | – |
-
-### Traps
-
-- **One table for every document.** Sales orders, invoices, purchase orders and receipts are all in `transaction`, told apart by `type` (`SalesOrd`, `CustInvc`, `PurchOrd`, `VendBill`, `ItemShip`). An order and its invoice are two rows for one sale.
-- **The main line.** Among the lines of a document there is one, `mainline` 'T', that stands for the document itself. Next to it are the item lines, and lines for tax and shipping. A sum over all lines counts the sale twice.
+- **One table for every document**, told apart by `type`: `SalesOrd`, `CustInvc`, `PurchOrd`, `VendBill`, `ItemShip`. An order
+  and its invoice are two rows for one sale.
+- **The main line.** The line with `mainline` 'T' is the document. Next to it are the item lines, and lines for tax and shipping.
 - **True and false are 'T' and 'F'**, as text. A filter on 1 or `true` finds nothing.
 - **`entity` can be a customer or a supplier**, by the document's type.
-- **Subsidiaries and currencies.** One NetSuite can hold several companies. `foreigntotal` is in the document's own currency.
-- **Custom fields** have names that begin `custbody_`, `custcol_` or `custentity_`; the label is somewhere else.
+- **Subsidiaries and currencies.** One NetSuite can hold several companies, and `foreigntotal` is in the document's own currency.
+- **Custom fields** have names that begin `custbody_`, `custcol_` or `custentity_`. The label is somewhere else.
 
-### An example on invented rows
+## Data products
 
-The rows are invented (`tests/fixtures/system_rows.py`) and run through the plan, the counts and the doubled totals in SQLite (`tests/test_syspage2_systems.py`), not in Fabric. The line's `transaction` and `amount` and the customer's `companyname` are assumed: the packages do not list them.
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. What these tables carry: orders, invoices, purchases and
+receipts by customer, supplier, item and subsidiary.
 
-Two customers, one order, two invoices, five lines. This is where the count earns its place. From the names alone the plan proposes a link that is wrong, from `tranid` to `transactionline`, and misses the two that are right. The count turns the wrong one down: 3 of 3 rows point at nothing. With `entity` to `customer` and the line's `transaction` to `transaction` confirmed, 2 of 3 relationships hold without orphans, and the third is the wrong one, to reject.
+With other systems: not by itself, since the card names no customer table. A customer table of your own can be a side in the
+match by [the names it has](../SWITCHES.md), with `KRUSGRAPH_OWN_MASTERS`.
+
+## A first step
+
+Two customers, one order, two invoices and five lines. On the line, `transaction` and `amount` are assumed names, and so is
+`companyname`. Save the three files:
+
+`data/customer.csv`:
+
+```csv data/customer.csv
+id,companyname
+7,Alpha AB
+8,Bravo AB
+```
+
+`data/transaction.csv`:
+
+```csv data/transaction.csv
+id,tranid,type,entity,foreigntotal
+1,SO1,SalesOrd,7,1250
+2,INV1,CustInvc,7,1250
+3,INV2,CustInvc,8,500
+```
+
+`data/transactionline.csv`:
+
+```csv data/transactionline.csv
+id,transaction,mainline,taxline,amount
+1,2,T,F,1250
+2,2,F,F,1000
+3,2,F,T,250
+4,3,T,F,500
+5,3,F,F,500
+```
+
+[Install the command](https://krusgraph.com/local) and run:
+
+```bash
+krusgraph plan --folder data --human
+```
+
+```text
+source: 3 table(s) from data (schema data, 3 tables)
+NEEDS A LOOK: 3 of 3 keys unique, 0 of 1 relationships hold without orphans
+  key customer(id): unique in all 2 rows
+  key transaction(id): unique in all 3 rows
+  key transactionline(id): unique in all 5 rows
+  transaction.tranid -> transactionline: 3 of 3 rows (100.0%) point at nothing
+Counts and verdicts only, never a row value. Read-only.
+```
+
+This is where the count earns its place. By the names alone the plan took a link that is wrong, and missed the two that are right.
+The count turns the wrong one down. Confirm the right ones to `plan_backend`:
+
+```json plan_backend
+{"confirmed": [{"source": "transaction", "source_cols": ["entity"],
+    "target": "customer", "target_cols": ["id"]},
+  {"source": "transactionline", "source_cols": ["transaction"],
+    "target": "transaction", "target_cols": ["id"]}]}
+```
+
+```text
+3 tables, 3 with keys, 3 relationships
+  key customer(id)  [K2]
+  key transaction(id)  [K2]
+  key transactionline(id)  [K2]
+  transaction.entity -> customer.id  [confirmed]
+  transactionline.transaction -> transaction.id  [confirmed]
+  transaction.tranid -> transactionline.id  [R4]
+```
+
+The wrong link stays in the plan until a person rejects it. And the sums:
 
 | Question | Amount |
 |---|---|
@@ -40,41 +135,19 @@ Two customers, one order, two invoices, five lines. This is where the count earn
 | Sum of `foreigntotal` over all documents | 3,000 |
 | Invoices alone, with tax | 1,750 |
 
-### Not read and not tried
+The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
 
-- Oracle's own documentation. Its packages on npm for developers were read and name no table.
-- Whether a line's amount is negative on a sale: not read. Look before you sum.
-- Nothing has been landed in Fabric. Not yet tried live.
+## Not read, not tried
 
-### Where the names come from
+- Oracle's own documentation. Its packages for developers on npm were read, and name no table.
+- Whether a line's amount is negative on a sale. Look before you sum.
+- Not yet tried live: nothing from NetSuite has been landed in Fabric.
 
-Third parties' open packages on npm, read on 28 December 2026: [@lysi/netsuite-mcp](https://www.npmjs.com/package/@lysi/netsuite-mcp) 0.1.0 and netsuite-dev-mcp 1.2.1 (both MIT).
+## Sources
 
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Connector | NetSuite is in neither Fabric's connector overview (page date 30 October 2026) nor Power Query's list (8 October 2026) | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 28 Dec 2026 |
-| Open mirroring by a third party's tool | Learn's page on the open mirroring ecosystem (29 May 2026) names one that reads NetSuite | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem) | L | 28 Dec 2026 |
-| A data-movement tool you already have (I7) | proposed when you say you have one | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem) | L | 28 Dec 2026 |
-| File export (I8) | exported tables uploaded or put in a lakehouse's Files | Krusgraph's file path | repo | 28 Dec 2026 |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- Not in the match yet: the card names no customer table, since no name was read in Oracle's own text. A schema of your own can be matched by the names it has, with `KRUSGRAPH_OWN_MASTERS` ([SWITCHES.md](../SWITCHES.md))
-
-## Flow sketch
-
-```mermaid
-flowchart LR
-  S["Oracle NetSuite"] --> P["Your data-movement tool or file export"]
-  P --> L["OneLake: lakehouse or mirrored database"]
-  L --> K["Krusgraph: plan, check, decisions"]
-  K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
-```
+- Third parties' open packages on npm, read 28 December 2026: [@lysi/netsuite-mcp](https://www.npmjs.com/package/@lysi/netsuite-mcp) 0.1.0 and netsuite-dev-mcp 1.2.1 (both MIT).
+- Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) (page date 30 October 2026) and [Power Query's list of connectors](https://learn.microsoft.com/en-us/power-query/connectors/)
+  (8 October 2026), read 28 December 2026.
+  Also [open mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem) (29 May 2026).
+- In the repository: [source cards 2](../SOURCE-CARDS-2.md).
+- Krusgraph is independent and not affiliated with Oracle.

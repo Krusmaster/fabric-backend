@@ -1,70 +1,129 @@
+<!-- written by tools/system_pages.py from fabric_backend/page_templates/systems/monitor.md: edit that file -->
 # Monitor ERP
 
-Written 28 December 2026 by round SYSPAGE2. One page of [the systems overview](../SYSTEMS.md); every system page has the same four parts. Krusgraph reads these tables when the data is in Fabric; it never connects to the system itself, and it is not affiliated with the system's vendor. A card or pack is not a connector.
+Monitor ERP is a Swedish ERP for manufacturing companies. Krusgraph has no card and no pack for it, so everything here rests on the
+general rules and on what lands. The first question is which database engine your installation runs on, because that decides
+which ways into Fabric exist.
 
-**Category:** ERP. **Keys:** none known: inferred from the names and the rows. **Switch:** none (no card, no pack).
+**Kind:** Business systems. **Keys:** None known: inferred from the names and the rows. **Switch:** None: no card, no pack.
 
-**In depth:** [Monitor ERP and Krusgraph](https://krusgraph.com/docs/concepts/monitor-erp-and-krusgraph), [the plan for Monitor customers](../NORDIC-PACK.md#monitor-erp-customers).
+One page of [the systems overview](../SYSTEMS.md); the same page is on the site at [krusgraph.com/docs/systems/monitor](https://krusgraph.com/docs/systems/monitor).
 
-## What Krusgraph knows
-
-No card and no pack. The two pages above say what would be needed to build one, how the data can reach Fabric, and which questions the vendor has to answer. This page adds what was read on 28 December 2026 and what to look at first.
-
-### What third parties' open packages say
-
-| | Read | Second hand from |
-|---|---|---|
-| The database | SQL Anywhere or PostgreSQL, by installation | [@monitor-china/monitor-erp-db-mcp-server](https://www.npmjs.com/package/@monitor-china/monitor-erp-db-mcp-server) 1.0.0 (ISC) |
-| The API | one address per language and company, a session after sign-in, OData-style filters | [monitor-erp-mcp](https://www.npmjs.com/package/monitor-erp-mcp) 0.1.0 (no licence given) |
-| Customer | `Id`, `Code` (the customer number), `Name` | the same |
-| Order | `CustomerId`, `OrderNumber`, `OrderDate` | the same |
-| Invoice | `CustomerId`, `InvoiceNumber`, `InvoiceDate`, `DueDate` | the same |
-
-The second package says itself that some addresses follow a common convention and can differ in your version. Nothing here is a source for a pack.
-
-### What follows for Fabric
-
-- **The engine decides the way in.** SQL Anywhere is not on Fabric's mirroring list. PostgreSQL is, but from Azure Database for PostgreSQL flexible server, not from a server of your own. So ask first: which engine, and where does it run?
-- **`Id` and `Code` are two numbers.** Orders point at `Id`; people, invoices and other systems use `Code`. A match with a CRM has to use `Code`.
-- **The company is in the address, not in the rows.** With two companies in one lakehouse, add a company column when you land them, or the same customer number is two customers.
-- **One session per user**, says the package: a load that signs in with a person's user can sign that person out. Use a user of its own.
-
-### An example
-
-None. An example needs table names from a source that can be named, and there is none yet. The general rules run on whatever lands, and [the ERP in Swedish names](../NORDIC-PACK.md) shows what they find on a made-up one.
-
-### Not read and not tried
-
-- The vendor's own documentation, its terms for the API and whether direct reads of the database are allowed. The questions are listed in [NORDIC-PACK.md](../NORDIC-PACK.md#open-vendor-questions).
-- No Monitor database, API or export has been read. Not yet tried live.
-
-## Integration options
-
-Grade L: read on Microsoft Learn; O: another public page (second hand where it is a search result); repo: Krusgraph's own code; –: no source, "not read". A route marked I1 to I8 is the one the source card proposes, first rule that fits wins ([INGEST-PLAN.md](../INGEST-PLAN.md#the-route-rules)).
-
-| Option | What | Source | Grade | Read |
-|---|---|---|---|---|
-| Connector | Monitor ERP is in neither Fabric's connector overview (page date 30 October 2026) nor Power Query's list (8 October 2026) | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 28 Dec 2026 |
-| Mirroring | SQL Anywhere is not on the list; PostgreSQL only from Azure Database for PostgreSQL flexible server | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/mirroring/overview) | L | 28 Dec 2026 |
-| Dataflow Gen2 or pipeline for SQL Anywhere | the connector overview lists Sybase and ODBC; whether either reads SQL Anywhere is not read | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) | L | 28 Dec 2026 |
-| Copy job or Dataflow Gen2 from PostgreSQL | where the installation runs on PostgreSQL and direct reads are allowed; through a gateway | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview) | L | 27 Dec 2026 (round DBPATH1) |
-| A notebook or tool over the API | designed, not built, in Krusgraph | [CONNECT-DESIGN.md](../CONNECT-DESIGN.md) | repo | 28 Dec 2026 |
-| File export (I8) | exported tables uploaded or put in a lakehouse's Files | Krusgraph's file path | repo | 28 Dec 2026 |
-
-## Data products
-
-From this system's tables alone, once the plan is checked: the API for GraphQL, the Power BI semantic model (Direct Lake) and report, the Fabric IQ ontology (preview), T-SQL views, the silver notebook, gold views, a pipeline, the data agent and a drift monitor. Each answers with a dry run first and is created only when you say yes ([Choose what to build](https://krusgraph.com/docs/items)).
-
-With other systems:
-
-- By the names that land: a customer table of your own can be matched with `KRUSGRAPH_OWN_MASTERS` ([SWITCHES.md](../SWITCHES.md))
-
-## Flow sketch
+## From the system to Fabric items
 
 ```mermaid
 flowchart LR
-  S["Monitor ERP"] --> P["File export, or a notebook or tool over the API"]
-  P --> L["OneLake: lakehouse or mirrored database"]
+  S["Monitor ERP"] --> P["A file export, or a notebook or tool over the API"]
+  P --> L["OneLake: tables in a lakehouse, named by whoever loads them"]
   L --> K["Krusgraph: plan, check, decisions"]
   K --> I["Fabric items: API for GraphQL, semantic model, report, Fabric IQ ontology, views, notebooks, data agent"]
 ```
+
+## The way into Fabric
+
+- **No connector.** Monitor ERP is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
+- **The database engine is SQL Anywhere or PostgreSQL**, by installation, says a third party's package. SQL Anywhere is not on
+  [the mirroring list](https://learn.microsoft.com/en-us/fabric/mirroring/overview). PostgreSQL is, but only from Azure Database for PostgreSQL
+  flexible server, not from a server of your own.
+- **Copy job or Dataflow Gen2** read [PostgreSQL](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview) through a gateway, if direct reads are allowed. The
+  overview also lists Sybase and ODBC; whether either reads SQL Anywhere was not read.
+- **A notebook or tool over the API**: designed, not built, in Krusgraph.
+- **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+
+## Keys to expect
+
+None can be promised. A third party's package gives these names, second hand:
+
+- The customer: `Id`, `Code` (the customer number) and `Name`.
+- The order: `CustomerId`, `OrderNumber`, `OrderDate`.
+- The invoice: `CustomerId`, `InvoiceNumber`, `InvoiceDate`, `DueDate`.
+
+## What Krusgraph knows
+
+No card and no pack: the general rules read the names and the rows, and `validate_plan` counts what they propose. What it would
+take to build a pack, and what we would ask the vendor, is on [Monitor ERP and
+Krusgraph](https://krusgraph.com/docs/concepts/monitor-erp-and-krusgraph).
+
+## Traps
+
+These follow from the third party's names, so look for them in your own tables:
+
+- **`Id` and `Code` are two numbers.** Orders point at `Id`; people and other systems use `Code`. A match with a CRM has to use
+  `Code`.
+- **The company is in the API's address, not in the rows.** With two companies in one lakehouse, add a company column when you
+  land them, or the same customer number is two customers.
+- **One session per user**, says the package. A load that signs in as a person can sign that person out: use a user of its own.
+
+## Data products
+
+Krusgraph drafts [every item it builds](https://krusgraph.com/docs/items) from the checked plan. What it can carry depends on the tables you land.
+
+With other systems: a customer table of your own can be a side in the match by [the names it
+has](../SWITCHES.md), with `KRUSGRAPH_OWN_MASTERS`.
+
+## A first step
+
+These are invented tables with the third party's column names, not Monitor's own tables. Order 5003 is for a customer who was not
+landed. Save the three files:
+
+`data/Customer.csv`:
+
+```csv data/Customer.csv
+Id,Code,Name
+9001,100,Alpha AB
+9002,101,Bravo AB
+```
+
+`data/CustomerOrder.csv`:
+
+```csv data/CustomerOrder.csv
+Id,OrderNumber,CustomerId,OrderDate
+1,5001,9001,2026-11-02
+2,5002,9002,2026-11-03
+3,5003,9009,2026-11-03
+```
+
+`data/Invoice.csv`:
+
+```csv data/Invoice.csv
+Id,InvoiceNumber,CustomerId,InvoiceDate
+1,7001,9001,2026-11-20
+2,7002,9002,2026-11-21
+```
+
+[Install the command](https://krusgraph.com/local) and run:
+
+```bash
+krusgraph plan --folder data --human
+```
+
+```text
+source: 3 table(s) from data (schema data, 3 tables)
+NEEDS A LOOK: 3 of 3 keys unique, 1 of 2 relationships hold without orphans
+  key Customer(Id): unique in all 2 rows
+  key CustomerOrder(Id): unique in all 3 rows
+  key Invoice(Id): unique in all 2 rows
+  CustomerOrder.CustomerId -> Customer: 1 of 3 rows (33.3%) point at nothing
+  Invoice.CustomerId -> Customer: holds for all 2 rows with a value
+Counts and verdicts only, never a row value. Read-only.
+```
+
+The general rules find both links to `Id`, and the count finds the order without a customer. Nothing says that `Code` is the number
+your CRM knows: that is for you to say.
+
+## Not read, not tried
+
+- The vendor's own documentation, its terms for the API, and whether direct reads of the database are allowed: [the open
+  questions](../NORDIC-PACK.md#open-vendor-questions).
+- The package with the names says itself that some addresses can differ in your version.
+- Not yet tried live: no Monitor database, API or export has been read.
+
+## Sources
+
+- Third parties' packages on npm, read 28 December 2026: [monitor-erp-mcp](https://www.npmjs.com/package/monitor-erp-mcp) 0.1.0 (no licence given; the names) and
+  [@monitor-china/monitor-erp-db-mcp-server](https://www.npmjs.com/package/@monitor-china/monitor-erp-db-mcp-server) 1.0.0 (ISC; the two engines).
+- Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) (page date 30 October 2026) and [Power Query's list of connectors](https://learn.microsoft.com/en-us/power-query/connectors/)
+  (8 October 2026), read 28 December 2026.
+  Also [the mirroring overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview), and [PostgreSQL](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview), read 27 December 2026.
+- In the repository: [the plan for Monitor customers](../NORDIC-PACK.md#monitor-erp-customers).
+- Krusgraph is independent and not affiliated with Monitor ERP System AB.

@@ -29,8 +29,13 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 | [Dynamics 365 Finance and Supply Chain](systems/FINANCE-SUPPLY-CHAIN.md) | Link to Microsoft Fabric through Dataverse (I3); Copy job with Dynamics AX (I5) | `CustTable`: `DataAreaId` + `AccountNum` | Shared customer (switch); products | `KRUSGRAPH_CARD_MASTERS` |
 | [Fortnox](systems/FORTNOX.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `customers`: `CustomerNumber`; `invoices`: `DocumentNumber`; a voucher needs series + number + year | Shared customer; products; suppliers (switches) | `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_FORTNOX_PAYMENTS` (the pack, suppliers and payments) |
 | [Infor M3](systems/INFOR-M3.md) | No connector (L); the database underneath through SQL Server mirroring, ODBC or Db2; open mirroring | `OCUSMA`: `CONO` + `CUNO` | Shared customer; Customer 360 and Quote to cash (orders); products and suppliers | – |
+| [Monitor ERP](systems/MONITOR.md) | No connector in Fabric (L); depends on the database engine; a notebook or tool over the API; file export (I8) | None known: inferred from the names and the rows | None by name; a customer table of your own (`KRUSGRAPH_OWN_MASTERS`) | None: no card, no pack |
 | [Oracle E-Business Suite](systems/ORACLE-EBS.md) | Mirroring for Oracle; Copy job; Dataflow Gen2 (Oracle database) | `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID`; the number people know is `ACCOUNT_NUMBER` | Shared customer; Customer 360 and Quote to cash (orders) | – |
+| [Oracle NetSuite](systems/NETSUITE.md) | No connector in Fabric (L); a third party's tool for open mirroring (L); a tool you have (I7); file export (I8) | None on the card; `id` on each table, in the names third parties give | None by name; a customer table of your own (`KRUSGRAPH_OWN_MASTERS`) | `KRUSGRAPH_SOURCE_CARDS2` (the card) |
 | [SAP S/4HANA or SAP ECC](systems/SAP.md) | Mirroring through SAP Datasphere (I4); Copy job with SAP Table or SAP HANA (I5); Dataflow Gen2 (SAP HANA, SAP BW) | `KNA1`: `MANDT` + `KUNNR`; `VBAK`: `MANDT` + `VBELN`; the pack has the rest | Shared customer; Customer 360 and Quote to cash; products and suppliers | – |
+| [Spiris (formerly Visma eEkonomi)](systems/SPIRIS.md) | No connector in Fabric (L); a notebook or tool over the API (I7); SIE type 4 file or other export (I8) | `customers`, `customerinvoices`, `articles`: `Id`; people see `CustomerNumber`, `InvoiceNumber` and `Number` | Shared customer; products (switches) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
+| [Visma Business](systems/VISMA-BUSINESS.md) | SQL Server of your own: mirroring (I4), Copy job (I5); file export (I8) | `Actor`: `CustNo`, for customers alone; `Ord`: `OrdNo`; `OrdLn`: `OrdNo` + `LnNo` | Shared customer, by name (switch) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match) |
+| [Visma.net](systems/VISMA-NET.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `customer`: `number`; `customerdocument`: `documentType` + `referenceNumber`; `salesorder`: `orderType` + `orderNo` | Shared customer; products (switches) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
 
 ### CRM
 
@@ -39,7 +44,9 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 | [CAS genesisWorld](systems/CAS-GENESISWORLD.md) | No connector in Fabric (L); SQL Server mirroring or Copy job if its database is SQL Server (not read); file export (I8) | None read | None yet | `KRUSGRAPH_CAS_GENESISWORLD` |
 | [Dataverse (Dynamics 365 Sales, Customer Service)](systems/DATAVERSE.md) | Link to Microsoft Fabric (I3); Copy job (I5); Dataflow Gen2; OneLake shortcut | `account`: `accountid`; the number people know is `accountnumber` | Shared customer; Customer 360 and Quote to cash; products | – |
 | [HubSpot](systems/HUBSPOT.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `companies`: `hs_object_id`, HubSpot's own row id | Shared customer; products (switches) | `KRUSGRAPH_CARD_MASTERS` |
+| [Pipedrive](systems/PIPEDRIVE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `organizations`, `deals`, `deal_products`, `products`: `id`; the product number is `code` | Shared customer, by name; products (switches) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
 | [Salesforce (and Younium beside it)](systems/SALESFORCE.md) | Copy job (I5); Dataflow Gen2 (I6); not on the mirroring list | `Account`: `Id`; the number people know is `AccountNumber` | Shared customer; Customer 360 and Quote to cash; products | – |
+| [SuperOffice](systems/SUPEROFFICE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); mirroring (I4) or Copy job (I5) for a SQL Server of your own; file export (I8) | API: `Contact`: `ContactId`, `Sale`: `SaleId`; database: `contact`: `contact_id`, `sale`: `sale_id` | Shared customer (switch) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match) |
 
 ### Service desks
 
@@ -47,6 +54,12 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 |---|---|---|---|---|
 | [ServiceNow](systems/SERVICENOW.md) | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | `sys_id`, not read in ServiceNow's documentation | None yet | `KRUSGRAPH_SERVICE_DESKS` |
 | [Zendesk](systems/ZENDESK.md) | Dataflow Gen2 with the Zendesk Data connector (I6); not in Copy job; not on the mirroring list | `organizations`: `id`, Zendesk's row id; `external_id` for the match | Shared customer; Customer 360 cases (switches) | `KRUSGRAPH_SERVICE_DESKS` |
+
+### Webshops
+
+| System | Way into Fabric | Keys | With other systems | Switch |
+|---|---|---|---|---|
+| [Shopify](systems/SHOPIFY.md) | No connector in Fabric (L); a notebook or tool over the Admin API (I7); file export (I8) | `orders`, `line_items`, `customers`, `products`, `variants`: `id`; the product number is the variant's `sku` | Shared customer; products (switches) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
 
 ### Databases
 
@@ -64,7 +77,15 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 |---|---|---|---|---|
 | [Bank files (camt.053, camt.054, pain.001, BgMax)](systems/BANK-FILES.md) | Shortcut to the file folder (I2); Dataflow Gen2 for XML (I6); upload (I8) | `BANK_ENTRY`: `STATEMENT_ID` + `ENTRY_NO`, the entry's place in its statement | Payments matched to invoices (switch) | `KRUSGRAPH_BANK_FILES` |
 | [Files (Excel or CSV exports)](systems/FILES.md) | Shortcut to SharePoint or OneDrive (I2); upload (I8); Dataflow Gen2 | From the names and the rows | By what the files hold | – |
+| [Peppol BIS Billing 3.0 (e-invoices)](systems/PEPPOL.md) | OneLake shortcut to the folder (I2); Dataflow Gen2 with the XML connector (I6); upload (I8) | `PEPPOL_INVOICE`: `SELLER_ENDPOINT_SCHEME` + `SELLER_ENDPOINT_ID` + `INVOICE_ID` | Shared customer; suppliers; products; payments matched to invoices (switches) | `KRUSGRAPH_PEPPOL` |
 | [SIE type 4 files (Swedish accounting export)](systems/SIE4.md) | File export from the accounting program, uploaded (I8) | `SIE_VOUCHER`: `COMPANY_ID` + `YEAR_NO` + `SERIES` + `VOUCHER_NO` | None yet | `KRUSGRAPH_SIE4` |
+
+### Open registers
+
+| System | Way into Fabric | Keys | With other systems | Switch |
+|---|---|---|---|---|
+| [Brønnøysundregistrene (Enhetsregisteret)](systems/BRREG.md) | File download and upload (I8) | `enheter`: `organisasjonsnummer` | Evidence on a match by organisation number | `KRUSGRAPH_REGISTERS` |
+| [GLEIF (the LEI register)](systems/GLEIF.md) | File download and upload (I8) | LEI records: `LEI`; relationships: child + type + parent | Evidence on a match by LEI; the group tree | `KRUSGRAPH_REGISTERS`; the match on LEI also needs `KRUSGRAPH_ID_CHECKS` |
 
 ### Data platforms
 
@@ -80,9 +101,9 @@ Identifiers (organisation numbers, VAT ids, LEI, IBAN, GLN, ISIN, BIC, bankgiro,
 
 The whole path from a database outside Fabric to a checked plan (export, plan, count, land, build), with a section for the database administrator who approves the scripts: [NOT-IN-FABRIC-YET.md](NOT-IN-FABRIC-YET.md).
 
-## Described, with no card or pack
+## A page, with no card or pack
 
-Visma.net and Monitor ERP are described in [NORDIC-PACK.md](NORDIC-PACK.md) and on the website ([Monitor ERP and Krusgraph](https://krusgraph.com/docs/concepts/monitor-erp-and-krusgraph)). Krusgraph has no pack or card for them: the general rules run on whatever lands.
+[Monitor ERP](systems/MONITOR.md) has a page but no card and no pack: the general rules run on whatever lands. What a pack would take is in [NORDIC-PACK.md](NORDIC-PACK.md) and on the website ([Monitor ERP and Krusgraph](https://krusgraph.com/docs/concepts/monitor-erp-and-krusgraph)).
 
 ## Add a system
 
@@ -112,5 +133,5 @@ Other systems and formats are being looked at. None is in this list until it is 
 
 ## Sources
 
-- The table is read from the repository on 27 December 2026: `fabric_backend/sources/*.json`, `fabric_backend/packs/`, `fabric_backend/sources/service/`, `fabric_backend/bank_data/`, `cross_match.MASTERS`, `card_masters.py`, `concept_masters.py`, `cross_products.py`, `id_checks.py`.
+- The table is read from the repository on 27 December 2026: `fabric_backend/sources/*.json`, `fabric_backend/packs/`, `fabric_backend/sources/service/`, `fabric_backend/bank_data/`, `cross_match.MASTERS`, `card_masters.py`, `concept_masters.py`, `cross_products.py`, `id_checks.py`; and on 28 December 2026 (round SYSPAGE2): `fabric_backend/sources/cards2/`, `fabric_backend/sources/registers/`, `fabric_backend/sources/peppol/`.
 - Microsoft Learn, read 27 December 2026: the connector overview (updated 25 November 2026), the mirroring overview (updated 2 December 2026) and mirroring from SQL Server (updated 6 July 2026). The cards' own Learn facts were read on 22 December 2026 (round SRC2); Infor M3's on 21 December 2026 (round XSYS1). The pages behind PostgreSQL, Oracle Database, MySQL, IBM Db2 and Azure SQL were read on 27 December 2026 (round DBPATH1).
