@@ -1,0 +1,173 @@
+# What KRUSGRAPH_PRODUCT_SUGGESTIONS adds to the catalog of data products (round DPROD1, 28 December 2026). Read by
+# fabric_backend/product_suggestions.py only with that switch on; catalog.yaml is unchanged. Written by this project from
+# general data-modelling knowledge, like catalog.yaml, and no industry model is copied.
+#
+# products: the same fields as in catalog.yaml. Two were added, because the SIE and bank file packs hold them and the
+# catalog had no place for them. Open receivables (open_item), support cases (case), subscriptions (subscription) and
+# supplier spend (supplier_invoice, purchase_order) were in the catalog already.
+#
+# must_have: the kinds of column a product is of little use without (amount, date, quantity). amount is also met by a
+# quantity and a unit price.
+#
+# question_needs: per product, what each of its questions needs, in the order of the catalog's questions:
+#   line, header, master ...  a table in that role of the product
+#   amount, date, quantity    a column of that kind in the product's own tables
+#   product <id>              the other product's table, or its number in this one
+#   beside <id>               the other product's table, linked or not
+#   ask <words>               something the column names cannot settle: said, never guessed
+version: 0.1.0
+review_status: proposed
+
+products:
+- id: bank_transaction
+  title: Bank transaction (entries on a bank account)
+  area: finance
+  kind: transaction
+  grain: one entry the bank booked on an account; the transactions inside it are rows below the entry
+  business_key: [tenant_id, bank_account, statement_number, entry_number, transaction_number]
+  dimensions: [organisation, date, currency]
+  measures:
+  - {name: booked amount with its sign, level: entry}
+  - {name: transaction amount, level: transaction}
+  traps:
+  - {kind: double_count, text: "An entry's amount is the sum of the transactions inside it: add the entries or the transactions, never both."}
+  - {kind: other, text: "The same payment can be in two files (a payment file and an account statement); choose one file kind per account before adding."}
+  - {kind: currency, text: "Every entry has its account's currency; accounts in different currencies cannot be added as they are."}
+  - {kind: personal_data, text: "The counterparty's name and account number are personal data when the payer is a person."}
+  questions:
+  - What came in and went out per bank account and week?
+  - Which bank payments carry no reference?
+  roles: {required: [header], optional: [line, bridge, snapshot, master]}
+
+- id: account_balance
+  title: Account balance (opening, closing and per period)
+  area: finance
+  kind: transaction
+  grain: one balance of one general ledger account, of one kind, for one fiscal year or period
+  business_key: [tenant_id, company, fiscal_year, period, balance_kind, account_number]
+  dimensions: [chart_of_accounts, organisation, cost_centre, date]
+  measures:
+  - {name: balance, level: "account, year or period, and kind"}
+  traps:
+  - {kind: other, text: "Opening balances, closing balances and results are kinds in one table; a sum over the kinds means nothing."}
+  - {kind: double_count, text: "A balance is the sum of the journal's lines: use it to check the journal, never add the two."}
+  - {kind: other, text: "A balance is a state on a date; adding the balances of several periods counts the same money again."}
+  questions:
+  - What was the balance per account at the end of the period?
+  - Do the journal's lines add up to the closing balances?
+  roles: {required: [snapshot], optional: []}
+
+must_have:
+  sales_order: [date, amount]
+  delivery: [date, quantity]
+  invoice: [date, amount]
+  open_item: [date, amount]
+  payment: [date, amount]
+  gl_journal_entry: [date, amount]
+  budget: [amount]
+  purchase_order: [date, amount]
+  goods_receipt: [date, quantity]
+  supplier_invoice: [date, amount]
+  inventory_movement: [date, quantity]
+  price: [amount]
+  opportunity: [amount]
+  quote: [amount]
+  case: [date]
+  activity: [date]
+  bank_transaction: [date, amount]
+  account_balance: [amount]
+
+question_needs:
+  customer:
+  - [master, "ask what counts as an active customer, and which column is the country"]
+  - [product sales_order, "ask which column on the order is the company"]
+  supplier:
+  - [master, product purchase_order]
+  - [master, product customer, "ask which number the two have in common"]
+  product:
+  - [master, product sales_order]
+  - [master, product sales_order]
+  employee:
+  - [master, product organisation, "ask which columns are the first and last day"]
+  - [master, product opportunity]
+  organisation:
+  - [master]
+  - [master, "ask which column on the record is the unit"]
+  chart_of_accounts:
+  - [master, "ask which accounts are revenue and which are cost of sales"]
+  - [master, "ask which chart is the group's"]
+  cost_centre:
+  - [master, product gl_journal_entry, product budget]
+  - [master, product gl_journal_entry]
+  currency:
+  - [master, product invoice, "ask which rate type and date apply"]
+  date:
+  - [product invoice]
+  sales_order:
+  - [header, product customer, date, amount]
+  - [line, product delivery]
+  - [header, amount, product organisation]
+  delivery:
+  - [header, date, "ask which column is the promised date and which the actual one"]
+  - [line, quantity, product sales_order, date]
+  invoice:
+  - [header, product customer, date, amount]
+  - [line, product product, "ask which value marks a credit memo"]
+  open_item:
+  - [line, product customer, date, amount, "ask which column is the due date and which value means settled"]
+  - [line, product supplier, date, amount, "ask which column is the due date and which value means settled"]
+  payment:
+  - [header, date, product invoice]
+  - [header, product invoice]
+  gl_journal_entry:
+  - [line, amount, date, product chart_of_accounts]
+  - [line, amount, date, product chart_of_accounts]
+  budget:
+  - [line, amount, product gl_journal_entry]
+  - [line, amount, "ask which column is the plan version"]
+  purchase_order:
+  - [header, product supplier, date, amount]
+  - [line, date, product goods_receipt]
+  goods_receipt:
+  - [header, date, product purchase_order, "ask which date the supplier confirmed"]
+  - [line, quantity, product supplier_invoice]
+  supplier_invoice:
+  - [line, amount, product purchase_order]
+  - [header, product supplier, amount]
+  inventory_movement:
+  - [line, quantity, date, product product]
+  - [line, date, product product]
+  price:
+  - [master, amount, product sales_order]
+  - [master, amount, "ask which columns are valid from and valid to"]
+  crm_account:
+  - [master, product opportunity]
+  - [master, product employee]
+  contact:
+  - [master, product activity]
+  lead:
+  - [master, date, "ask which value means converted"]
+  - [master, date, "ask which date the lead was qualified"]
+  opportunity:
+  - [header, amount, "ask which columns are the probability and the closing date"]
+  - [line, product product, "ask which stage means won"]
+  quote:
+  - [header, product sales_order]
+  - [line, amount, "ask which column is the discount"]
+  case:
+  - [header, product product, "ask which date is the day it was resolved"]
+  - [header, product customer]
+  campaign:
+  - [header, product opportunity]
+  - [bridge, amount]
+  activity:
+  - [header, product employee, date]
+  subscription:
+  - [line, product customer, amount, "ask the start, the end and the billing period of a charge"]
+  - [line, amount, "ask which value means ended"]
+  bank_transaction:
+  - [header, date, amount]
+  - [bridge]
+  account_balance:
+  - [snapshot, amount]
+  - [snapshot, amount, beside gl_journal_entry]
