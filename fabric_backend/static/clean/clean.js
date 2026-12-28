@@ -126,7 +126,12 @@
     frame = 0;
     if (input.hidden || input.getAttribute('aria-busy') === 'true' || !input.firstChild) return;
     var box = talk.scrollHeight > talk.clientHeight + 1 ? talk : null;
-    if (!box) return;
+    if (!box) {                                              // nothing to scroll here, or the page scrolls instead of the chat
+      if (log.children.length < 2 || document.documentElement.scrollHeight <= window.innerHeight + 1) return;
+      var goal = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts') || input;
+      goal.scrollIntoView({ block: goal.getBoundingClientRect().height > window.innerHeight ? 'start' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+      return;
+    }
     var to = box.scrollHeight - box.clientHeight;
     var ask = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts');       // a card that waits comes first
     if (ask) to = Math.min(to, ask.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 16);

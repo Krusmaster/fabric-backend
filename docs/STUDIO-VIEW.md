@@ -338,7 +338,8 @@ page does, its words and its steps are the same, and every other page keeps the 
   ordinary page, and so does `/app` with `KRUSGRAPH_AUDIT`, `KRUSGRAPH_SWEEP` or `KRUSGRAPH_OUTSIDE_FABRIC` on.
 
 The code is `fabric_backend/guided_clean.py` and `fabric_backend/static/clean/`; it moves the page's own parts and sends no
-request. With the switch off the page is byte for byte as before and the two files are the site's 404.
+request. With the switch off the page is as before, apart from the version number in the address of two
+shared scripts that this round changed, and the two files are the site's 404.
 
 **Not behind the switch**: in the drawn map a link over several columns now runs between the tables instead of behind
 them, and the tables of a column are ordered so that fewer links cross (`arrange` in `static/studio/studio.js`).

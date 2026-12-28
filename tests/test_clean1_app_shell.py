@@ -213,6 +213,13 @@ def test_the_calm_page_on_the_samples_path(served, w, h, scheme):
         assert back["map"] and back["chat"] < w * 0.6 and back["word"] == "Hide map" and back["said"] == "true"
 
 
+@pytest.mark.parametrize("w,h", [(360, 225), (844, 390)], ids=["zoomed to 400%", "a phone on its side"])
+def test_a_low_window_scrolls_as_a_page_and_shows_the_next_choice(served, w, h):
+    got = _node(served, w, h, "light", "low")
+    assert got["errors"] == [] and got["stops"]["check"]["page"]["x"] <= 0 < got["stops"]["check"]["page"]["y"]
+    assert got["low"]["y"] > 0 and 0 <= got["low"]["top"] and got["low"]["bottom"] <= h, got["low"]
+
+
 # ------------------------------------------------------------------ the map's lines ---------------------------------------
 
 def _plan(links: list[tuple[str, str]], alone: tuple[str, ...] = ()) -> dict:

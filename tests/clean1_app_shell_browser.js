@@ -89,6 +89,11 @@ function crossings() {
     }
     await browser.close(); process.stdout.write(JSON.stringify(out)); return;
   }
+  if (mode === 'low') {                                       // a window too low for the frame: the page scrolls, to the choices
+    await chip('Try the sample').click(); await chip('Next: Decide').waitFor(); await stop('check');
+    out.low = await page.evaluate(() => { const r = document.querySelector('#app-input .app-chip').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight, y: scrollY }; });
+    await browser.close(); process.stdout.write(JSON.stringify(out)); return;
+  }
   await stop('start');
   await chip('Try the sample').click(); await chip('Next: Decide').waitFor(); await stop('check'); await check('check');
   await chip('Next: Decide').click(); await page.locator('.app-dec-opts button').first().waitFor(); await stop('decide');
