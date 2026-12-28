@@ -214,7 +214,7 @@ def test_the_personal_columns_against_the_known_list():
     assert got["sap"]["missed"] <= 4 and got["portal"]["missed"] <= 1            # user names in SAP, and Ansprechpartner
 
 
-def test_seven_of_the_ten_planted_errors_are_found_and_nothing_else(monkeypatch):
+def test_the_ten_planted_errors_are_found_and_nothing_else(monkeypatch):
     """The list in ERRORS against what validate_plan answers over the three systems in one call."""
     from fabric_backend import server as S
     Z.install(monkeypatch)
@@ -238,9 +238,14 @@ def test_seven_of_the_ten_planted_errors_are_found_and_nothing_else(monkeypatch)
         found.add("deleted_won_opportunity")
     if checks.get(("RC2", "portal.CustomerHistory")) == 1:
         found.add("two_current_rows")
-    assert set(Z.ERRORS) - found == {"wrong_currency", "duplicate_supplier_invoice", "unbalanced_document"}
+    for name, check in {"wrong_currency": ("RC3", "sap.VBRK"), "duplicate_supplier_invoice": ("RC4", "sap.RBKP"),
+                        "unbalanced_document": ("RC5", "sap.BSEG")}.items():       # GOLDSUM1
+        if checks.get(check) == 1:
+            found.add(name)
+    assert set(Z.ERRORS) == found
     # the two other marks are true too: a customer and an order that the portal itself deleted
-    assert set(checks) == {("RC1", "crm.opportunity"), ("RC2", "portal.CustomerHistory"), ("RC1", "portal.Kunden"), ("RC1", "portal.Bestellungen")}
+    assert set(checks) == {("RC1", "crm.opportunity"), ("RC2", "portal.CustomerHistory"), ("RC1", "portal.Kunden"), ("RC1", "portal.Bestellungen"),
+                           ("RC3", "sap.VBRK"), ("RC4", "sap.RBKP"), ("RC5", "sap.BSEG")}
 
 
 def test_the_first_companys_links_are_the_same_with_the_new_switches_on(monkeypatch):

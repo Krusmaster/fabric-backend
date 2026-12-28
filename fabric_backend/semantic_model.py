@@ -1029,6 +1029,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     from .peppol import signed_measures                          # E2E1: a credit note credits; only with KRUSGRAPH_PEPPOL
     measures = signed_measures(chosen, measures)
     measures = _levels.pack_rules(chosen, measures)              # REPAMT1: bank files and SIE 4, only with their switches
+    from . import gold_totals as _totals                         # GOLDSUM1: only with KRUSGRAPH_TRUE_TOTALS
+    measures, true_totals = _totals.measures(plan, measures, active, (on_gold or {}).get("kinds"))
+    if _totals.on():
+        true_totals = _totals.summary(plan, measures, true_totals, bool(on_gold))
     flow = (on_gold or {}).get("sap_flow")                       # SR3: the flow view's counting measures, nothing else on it
     if flow:
         measures = [m for m in measures if m["table"] != flow["table"]] + [dict(m) for m in flow["measures"]]
@@ -1348,6 +1352,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         readme += ["", "## Changes", "", "The change list (docs/CHANGES.md) as it applies to this model; each measure's DAX is built "
                    "from the change's form, not from text.", ""]
         readme += [f"- `{x['id']}` ({x['type']}): {x['said']}." for x in changed["summary"]]
+    if _totals.on():                                               # GOLDSUM1
+        readme += ["", *_totals.readme(true_totals)]
     readme += ["", "## Files", ""] + [f"- `{p}`" for p in parts] + [""]
     parts["README.generated.md"] = "\n".join(readme)
     summary = {"tables": len(chosen), "roles": {t.name: role_of.get(t.name) for t in chosen},
@@ -1374,6 +1380,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                                "not_related": [{"fact": f, "column": c, "why": "datetime with a time of day"} for f, c in timed],
                                "range": (f"{cal_first}-01-01 to {cal_last}-12-31 (the data's years, {date_range[0]} to {date_range[1]})" if cal_from_data
                                          else f"{CALENDAR_FIRST_YEAR}-01-01 to {CALENDAR_LAST_YEAR}-12-31 (placeholder; see README)")} if calendar else None)}
+    if _totals.on():                                               # GOLDSUM1
+        summary["true_totals"] = true_totals
     if on_gold:                                                    # DPM1
         summary["reads"] = {"layer": "gold", "schema": on_gold["schema"], "said": on_gold["said"]}
         summary.update({k: on_gold[k] for k in ("data_products", "interfaces_list", "left_out", "fact_to_fact_left_out", "not_in_gold",

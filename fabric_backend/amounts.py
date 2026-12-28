@@ -591,6 +591,9 @@ def is_currency_column(column: str, sql_type: str = "nvarchar") -> bool:
         return False
     if column.lower() in _CURRENCY_SAP:
         return True
+    if column.lower().endswith("isocurrencycode"):                     # GOLDSUM1: transactioncurrency_isocurrencycode in a gold view
+        from . import gold_totals
+        return gold_totals.on()
     return words[-1] in _CURRENCY_WORDS or words[-1] in ("code", "iso", "isocode") and any(w in _CURRENCY_WORDS for w in words)
 
 
@@ -715,6 +718,10 @@ def label_columns(plan: Plan, table: str, column: str, kind: str) -> dict:
         if found:
             return {"columns": [(t, c) for c in found], "where": where,
                     "why": f"{table}.{column} is in the {kind} of " + " and ".join(f"{t}.{c}" for c in found)}
+    if kind == "currency":                                             # GOLDSUM1: a currency in a table of its own
+        from . import gold_totals
+        if gold_totals.on() and (near := gold_totals.near_currency(plan, table, column, pair)):
+            return near
     if pair:
         return {"columns": [], "where": "missing",
                 "why": f"{table}.{column} is in the currency of a {pair.upper()} column that is not in {table} or its header"}

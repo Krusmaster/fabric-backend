@@ -676,6 +676,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
     if measure and u["aggregate"] == "sum":                    # E2E2: only with KRUSGRAPH_ROW_CHECKS on
         from . import row_checks
         assumptions += row_checks.currencies(plan, measure, group, alias)
+    from . import gold_totals                                  # GOLDSUM1: only with KRUSGRAPH_TRUE_TOTALS on
+    assumptions += gold_totals.assumptions(plan, root, measure, u["aggregate"])
     if u["not_used"]:
         assumptions.append(f"not applied: {', '.join(u['not_used'])} — conditions (dates, amounts, filters) are not read from the "
                            "question; add a WHERE to the query")
