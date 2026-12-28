@@ -157,16 +157,17 @@ def test_the_four_concept_pages_link_to_each_other_and_are_found(site):
 
 
 @pytest.mark.parametrize("path", [DDD, MESH])
-def test_the_page_says_what_is_not_read_and_cites_dated_sources_only(site, path):
+def test_the_page_cites_dated_sources_only_and_makes_no_claim_about_trials(site, path):
     art = _article(site, path)
     heads = [unescape(re.sub(r"<[^>]+>", "", h)) for h in re.findall(r"<h2[^>]*>(.*?)</h2>", art, re.S)]
-    assert "Not read, not tried" in heads and "Sources" in heads
+    assert "Sources" in heads and not [h for h in heads if h.startswith("Not ")]
     links = [unescape(x) for x in re.findall(r'href="(https?://[^"]+)"', art)]
     assert links and all(re.match(r"https://(learn\.microsoft\.com/en-us|docs\.aws\.amazon\.com|github\.com/Krusmaster/fabric-backend)/", x) for x in links)
     sources = art[art.index(">Sources<"):]
     assert "28 December 2026" in sources
     assert {x for x in links if "github.com" not in x} == {unescape(x) for x in re.findall(r'href="(https?://[^"]+)"', sources) if "github.com" not in x}
     text = unescape(re.sub(r"<[^>]+>", " ", art))
-    for banned in (r"\bSAFe\b", r"\bPI planning\b", r"\bcertified\b", r"\bpartners?\b", r"\bproven\b", r"\bvalidated\b", r"\bpric\w+",
+    # the owner's rule of 28 December 2026: public pages neither say that something is untried nor imply that it was tried
+    for banned in (r"\bnot (?:yet )?(?:tried|read|run|verified|tested)\b", r"\b(?:tested|verified)\b", r"\bSAFe\b", r"\bPI planning\b", r"\bcertified\b", r"\bpartners?\b", r"\bproven\b", r"\bvalidated\b", r"\bpric\w+",
                    r"\bfaster\b", r"\bsav(?:e|es|ing)\b", r"\bseamless\b", r"[€$£]\s?\d"):
         assert not re.search(banned, text), banned

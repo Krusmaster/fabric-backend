@@ -166,7 +166,7 @@ Seen when the example on the website was run (round MESH1, `fabric_backend/mesh_
 - **One renamed key can move a boundary** elsewhere, because the split is made over the whole graph.
 - **Moving a table** from one domain to another has no setting; it is done by hand in the YAML.
 - **The orphan rule names both tables in one schema.** When two domains keep their tables in different lakehouses, the
-  consuming side needs the other table in its own, for example as a shortcut. Not tried.
+  consuming side needs the other table in its own, for example as a shortcut.
 
 ## Who creates the Fabric domains
 

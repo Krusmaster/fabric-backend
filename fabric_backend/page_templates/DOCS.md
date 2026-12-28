@@ -2857,7 +2857,7 @@ people work, or what they mean by a word.
 The words in quotation marks are Microsoft Learn's, read on 28 December 2026
 ([domain analysis](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis),
 [tactical DDD](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd)). The third column is our
-reading for data.
+reading for data: Learn writes about services, and describes an aggregate as a boundary for transactions.
 
 | Idea | What it is | In tables |
 | --- | --- | --- |
@@ -2906,7 +2906,8 @@ lines never land in two domains:
 **The proposal depends on names.** Take the draft with `returns` linked, as in step 1 below: still two domains. Rename
 `products.product_id` to `sku`, change nothing else, and the same code finds no key in `products`. The two domains
 become three, invoices leave orders for a domain of their own, and
-`products` and `stock_levels` are unassigned. A small change in one table moved a boundary somewhere else. Use the
+`products` and `stock_levels` are unassigned. A small change in one table moved a boundary somewhere else, and
+real schemas often have less regular names than this one. Use the
 draft to start a discussion about the boundaries, and keep the boundaries people agree on written down.
 
 #### How a person changes it
@@ -2921,14 +2922,6 @@ draft to start a discussion about the boundaries, and keep the boundaries people
    [Data mesh on Microsoft Fabric](/docs/concepts/data-mesh-on-microsoft-fabric#a-worked-example-with-counts).
 4. **Write the words down.** For each word used in two contexts, one sentence per context. The ontology is one place for
    them ([Ontologies](/docs/concepts/ontologies)).
-
-#### Not read, not tried
-
-- **Not read:** Eric Evans's book *Domain-Driven Design*, which Learn names as the book that introduced the term, and
-  the community pages about context maps. The definitions here are Learn's, written for microservices. Learn describes
-  aggregates as a boundary for transactions; that a header and its lines are one is our reading for tables.
-- **Not tried:** `domain_draft` has been run on synthetic schemas in tests, and not yet in a Fabric workspace. The
-  example has thirteen tables with clear names; a real schema has more tables and worse names.
 
 #### Sources
 
@@ -2956,8 +2949,8 @@ some governance "can be delegated to domain-level control"
 #### The four principles
 
 The names of the principles are from
-[AWS Prescriptive Guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-mesh/introduction.html),
-because no page we found on Learn lists them.
+[AWS Prescriptive Guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-mesh/introduction.html).
+What the table says about Fabric follows Microsoft Learn, read on 28 December 2026.
 
 | Principle | In Fabric | What {{PRODUCT}} drafts | What stays with people |
 | --- | --- | --- | --- |
@@ -3057,16 +3050,6 @@ to leave it when:
 The parts are useful without the rest: shared words, a header kept with its lines, a contract for the two or three
 tables others read, and a count of the links between them.
 
-#### Not read, not tried
-
-- **Not read:** the articles that introduced data mesh and its four principles, whose site could not be opened from where
-  this page was written. Microsoft's own data mesh guidance in the Cloud Adoption Framework leads to a page about
-  a [unified data platform](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/data/executive-strategy-unified-data-platform),
-  which does not describe the principles.
-- **Not tried:** nothing on this page has been run in Fabric. The domains, the shortcut and the badges are described from
-  Learn. `domain_draft` has been run on synthetic schemas in tests only. The drift monitor's notebook and pipeline have
-  been created in Fabric but not run there.
-
 #### Sources
 
 Read on 28 December 2026. Microsoft Learn:
@@ -3078,10 +3061,8 @@ REST API, [Endorsement](https://learn.microsoft.com/en-us/fabric/governance/endo
 [OneLake catalog, Explore](https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-explore) (8 October 2026),
 [OneLake shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts) (5 November 2026),
 [Workspaces](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces) (9 November 2026),
-[Delegate tenant settings](https://learn.microsoft.com/en-us/fabric/admin/delegate-settings) (16 November 2023),
-[Table constraints](https://learn.microsoft.com/en-us/fabric/data-warehouse/table-constraints) (8 September 2026) and
-[Unified data platform](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/data/executive-strategy-unified-data-platform)
-(23 October 2026).
+[Delegate tenant settings](https://learn.microsoft.com/en-us/fabric/admin/delegate-settings) (16 November 2023) and
+[Table constraints](https://learn.microsoft.com/en-us/fabric/data-warehouse/table-constraints) (8 September 2026).
 AWS: [Prescriptive Guidance on data mesh](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-mesh/introduction.html)
 and the [Data Analytics Lens](https://docs.aws.amazon.com/wellarchitected/latest/analytics-lens/data-mesh.html).
 
