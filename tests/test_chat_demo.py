@@ -494,7 +494,7 @@ def _live_rows(tool: str) -> list[list[str]]:
 
 
 def test_the_chat_says_an_option_ran_live_only_when_live_test_has_it():
-    """The founder, 9 November 2026: the chat's 'Tested with unit tests, not yet against a live Fabric workspace' must
+    """The founder, 9 November 2026: the chat's 'Tested with unit tests, …' must
     match LIVE-TEST. The fixes step is validate_plan with fixes=true and the dbt step dbt_schema with project=true; the
     checklist's rows for both tools ran without them, so the chat says the option is unit-tested and the tool without it
     ran live. A dated row that names the option must come with tool_status.LIVE_OPTIONS, and the other way round."""

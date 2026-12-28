@@ -265,7 +265,7 @@ def test_chat_the_whole_flow_by_mouse_says_the_engines_numbers(chat):
         m_note, o_note, d_note = f["notes"][:3]
         for note in (m_note, o_note):
             assert note.endswith("Created in a live Fabric workspace and reviewed there."), (v, note)
-        assert d_note.endswith("the draft creates nothing in Fabric. Tested with unit tests, not yet against a live Fabric workspace."), (v, d_note)
+        assert d_note.endswith("the draft creates nothing in Fabric. Tested with unit tests."), (v, d_note)
         for tool in ("create_semantic_model", "create_ontology", "domain_draft", "semantic_model_draft", "ontology_draft", "Status of"):
             assert tool not in f["allText"], (v, tool)
         # n177: after the three results Onto asks what next, the steps left first; "That is the demo" comes after the last
@@ -365,11 +365,11 @@ def test_chat_fix_and_dbt_run_as_steps_with_the_engines_output(chat):
             flow_note, fx_note, dbt_note = f["notes"][3:]   # n224: the data flow's note first
             assert flow_note.startswith("This is a demo, so nothing was created or run."), (v, flow_note)
             assert fx_note.endswith("business decisions stay yours. Created in a live Fabric workspace."), (v, fx_note)
-            assert "Proposing fixes: tested with unit tests, not yet against a live Fabric workspace; the check itself ran against one." in fx_note, (v, fx_note)
+            assert "Proposing fixes: tested with unit tests; the check itself ran against a live Fabric workspace." in fx_note, (v, fx_note)
             assert "silver notebook it creates in your Fabric workspace" in fx_note, (v, fx_note)
             # n177: the dbt project itself has not run live (LIVE-TEST row 16 is the sources file alone), nor have proposed fixes
             assert "your agent drafts these files" in dbt_note and dbt_note.endswith(
-                "The dbt project: tested with unit tests, not yet against a live Fabric workspace; the sources file alone ran against one as a draft."), (v, dbt_note)
+                "The dbt project: tested with unit tests; the sources file alone ran against a live Fabric workspace as a draft."), (v, dbt_note)
             for tool in ("validate_plan", "dbt_schema", "create_silver_notebook", "fixes=true", "project=true"):
                 assert tool not in f["allText"], (v, tool)
         else:
