@@ -205,6 +205,24 @@ def test_an_unreadable_store_closes_writing_for_the_call_and_never_reading(world
     assert got["allowed"] is False and got["refusal"]["kind"] == "upgrade" and "Try again" in got["refusal"]["hint"]
 
 
+def test_a_trial_without_a_table_refuses_creating_in_words_and_never_reading(world, monkeypatch):
+    """BILL1: KRUSGRAPH_TRIAL=1 with no table set. The store could not be opened, and that error left decide() as an HTTP 500."""
+    for name in ("KRUSGRAPH_MARKETPLACE", "KRUSGRAPH_MARKETPLACE_STORE", "KRUSGRAPH_MARKETPLACE_TABLE", "KRUSGRAPH_ENTITLEMENTS_TABLE"):
+        monkeypatch.delenv(name, raising=False)
+    mp.set_store(None)
+    billing.set_trials(None)
+    ran = []
+    monkeypatch.setattr(workload_api, "run_build", lambda req: ran.append(req["dry_run"]) or {"dry_run": req["dry_run"]})
+    monkeypatch.setattr(workload_api, "build_request", lambda b: {**b, "dry_run": b.get("dry_run", True)})
+    c, h = _workload_client({"tid": BUYER, "oid": OID}), {"Authorization": "Bearer t"}
+    body = {"workspace": "ws", "source": "lh", "source_name": "lh"}
+    assert c.post("/workload/v1/build", json={**body, "dry_run": True}, headers=h).status_code == 200
+    r = c.post("/workload/v1/build", json={**body, "dry_run": False}, headers=h)
+    assert r.status_code == 402 and r.json()["kind"] == "upgrade" and "nothing was created or changed" in r.json()["error"]
+    assert "KRUSGRAPH_" not in r.text and ran == [True]                 # no setting is named to the caller, and nothing ran
+    assert billing.decide(PILOT, OID, write=True, product="mcp")["state"] == "exempt"       # exempt needs no table
+
+
 # ------------------------------------------------------------------ users per organisation ------------------------------
 
 def test_users_are_counted_by_a_salted_hash_only_and_age_out_after_30_days(world):

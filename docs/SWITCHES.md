@@ -16,8 +16,8 @@ left to try there. "Not run in Fabric" is a gap, and turning the switch on in a 
   are read on every request.
 - **Two stop the server at start, and say why**: `KRUSGRAPH_MARKETPLACE` without its own settings, and `KRUSGRAPH_SELF_HOSTED`
   without Entra sign-in or together with Krusgraph's own services.
-- **`KRUSGRAPH_TRIAL` needs a table.** Without `KRUSGRAPH_ENTITLEMENTS_TABLE` the server starts, and the engine's calls
-  answer HTTP 500.
+- **`KRUSGRAPH_TRIAL` needs a table.** Without `KRUSGRAPH_ENTITLEMENTS_TABLE` the server starts. Reading, checks and dry
+  runs work, and every create is refused with a sentence, because no trial or subscription can be read.
 - **`KRUSGRAPH_AUDIT` changes what `/app` opens on.** The page opens on the audit, and the chat is behind "Step by step".
 - **With `KRUSGRAPH_CONFIRM_WRITES` and `KRUSGRAPH_MCP_APPS` both on**, the calls that draw a Create button failed until SWALL2.
   Now the button on the card sends the dry run's token, because the second click on it is the person's yes.
@@ -160,7 +160,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | Switch | What it does | What it needs | Beside other switches | Tests | Not run in Fabric |
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_ENTITLEMENTS` | The paid-plan check | Entitlements in the environment or a table | `KRUSGRAPH_TRIAL` takes its place when both are on. Stops the start in self-hosted mode | `marketplace`, `inv1_invoiced_entitlements` | Nothing in it is a Fabric call |
-| `KRUSGRAPH_TRIAL` | The 30-day trial per organisation | `KRUSGRAPH_ENTITLEMENTS_TABLE`; without it the engine's calls answer HTTP 500 | Stops the start in self-hosted mode | `n213_trial` | Nothing in it is a Fabric call |
+| `KRUSGRAPH_TRIAL` | The 30-day trial per organisation | `KRUSGRAPH_ENTITLEMENTS_TABLE`; without it every create is refused, and reading still works | Stops the start in self-hosted mode | `n213_trial` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_INVOICES` | Invoiced organisations open Create | `KRUSGRAPH_ENTITLEMENTS_TABLE`; without it, or while it cannot be read, a create answers that Krusgraph is turned off for the organisation | Stops the start in self-hosted mode | `inv1_invoiced_entitlements` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE` | A trial started from `/app` without Marketplace | `KRUSGRAPH_ENTITLEMENTS_TABLE` | Stops the start in self-hosted mode | `apbuy1_app_trial` | Nothing in it is a Fabric call |
 | `KRUSGRAPH_TENANT_AUTO_TRIAL` | A first opening of the item starts a trial | `KRUSGRAPH_TENANT_ACCESS=table` | Does nothing alone | `onb1_onboarding`, `testgap2_tenant_access` | Nothing in it is a Fabric call |
@@ -270,9 +270,7 @@ tests, those of the drafts and the files that had failed were run again with 92 
 | The sign-in addresses and the site's pages are those of the default. | 14 | `KRUSGRAPH_CLIENT_REGISTRATION` |
 
 Most of the errors have one cause: with `KRUSGRAPH_AUDIT` on, `/app` opens on the audit, so a browser test that waits for the
-chat never sees it. Two tests are not in the list and still fail. One does with `KRUSGRAPH_CHANGES` or `KRUSGRAPH_SWEEP_APPLY` on, because
+chat never sees it. One test is not in the list and still fails, with `KRUSGRAPH_CHANGES` or `KRUSGRAPH_SWEEP_APPLY` on, because
 it shows a gap: it is not decided which plan `apply_change` and `sweep_apply` belong to
-(`tests/test_ent1_gate_covers_creators.py`). And with `KRUSGRAPH_TRIAL` on without
-`KRUSGRAPH_ENTITLEMENTS_TABLE`, `test_security.py::test_tokens_and_secrets_never_reach_logs_or_stdout` stops before it has checked
-anything, because of what is said about the table above. Three more showed that `ingest_plan_draft`, `cost_sweep` and `sweep_apply` had no
+(`tests/test_ent1_gate_covers_creators.py`). Three more showed that `ingest_plan_draft`, `cost_sweep` and `sweep_apply` had no
 status in `fabric_backend/tool_status.py`; SWALL3 gave them one.
