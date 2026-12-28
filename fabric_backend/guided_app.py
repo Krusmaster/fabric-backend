@@ -975,8 +975,9 @@ def page_html(name: str = "") -> str:
     if outside is not None:
         body = body.replace('\n  <noscript>', "\n" + outside["body"] + '\n  <noscript>', 1) + outside["script"]
         head += outside["head"]
-    return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
-                  nav="", noindex=True, head=head)
+    from .guided_clean import apply as clean     # CLEAN1: the page itself while KRUSGRAPH_APP_CLEAN is off
+    return clean(_shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
+                        nav="", noindex=True, head=head), name)
 
 
 def message_html(title: str, text: str, again: bool = True, detail: str = "") -> str:

@@ -129,13 +129,13 @@ def test_identical_definitions_are_verified_item_by_item(fabric):
                                                  "silver_shop", "gold_shop", "pipeline_shop_check"]
     assert {x["state"] for x in out["lines"]} == {"verified"}, out["result_lines"]
     assert out["counts"] == {"verified": 8, "differs": 0, "not_checked": 0, "items": 8}
-    assert out["summary"].startswith("8 items: 8 verified, 0 differ, 0 not checked. Figures: 3 verified")
+    assert out["summary"].startswith("8 items: 8 match the dry run, 0 differ, 0 not checked. Figures: 3 agree with the rows")
     assert out["writes"] == "nothing: every call is a read" and out["fixes"] == [] and "next_steps" not in out
     assert line(out, "shop_model")["checked"] == {"tables": 8, "relationships": 7, "active": 7, "inactive": 0, "measures": 5,
                                                    "combined_key_columns": 0}
     assert line(out, "shop_ontology")["checked"] == {"entity_types": 7, "with_key": 5, "relationship_types": 6, "data_bindings": 13}
     assert line(out, "pipeline_shop")["checked"] == {"steps": 3}
-    assert len(out["result_lines"]) == 8 and all(s.split(": ")[1].startswith("verified") for s in out["result_lines"])
+    assert len(out["result_lines"]) == 8 and all(s.split(": ")[1].startswith("matches the dry run") for s in out["result_lines"])
 
 
 def test_the_reports_cards_are_counted_again_from_the_rows_and_the_sql_is_shown(fabric):
@@ -167,7 +167,7 @@ def test_a_figure_that_differs_is_said_with_both_numbers(fabric):
     units = next(f for f in ln["figures"] if f["kpi"] == "Units")
     assert units["state"] == "differs" and units["said"] == "Units: the model says 648, the source rows give 324."
     assert ln["state"] == "differs" and "the model says 648" in ln["said"]
-    assert out["counts"]["differs"] == 1 and "Figures: 2 verified, 1 differs" in out["summary"]
+    assert out["counts"]["differs"] == 1 and "Figures: 2 agree with the rows, 1 differs" in out["summary"]
 
 
 def test_without_a_power_bi_answer_the_figure_is_shown_and_never_called_verified(fabric):
@@ -483,7 +483,7 @@ def test_with_the_cards_on_the_answer_carries_rows_in_the_cards_words(fabric, mo
     fabric.refreshes = []
     out = verify({"semantic_model": "shop_model", "report": "shop_model_report"})
     c = out["checks"]
-    assert c["words"] == {"passed": "verified", "failed": "differs", "not_checked": "not checked"} and c["sql_for_all"] is True
+    assert c["words"] == {"passed": "match", "failed": "differs", "not_checked": "not checked"} and c["sql_for_all"] is True
     assert c["label"] == vb.LABEL
     kinds = [r["kind"] for r in c["rows"]]
     assert kinds == ["item", "item", "figure", "figure", "figure"]

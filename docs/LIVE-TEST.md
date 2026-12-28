@@ -965,6 +965,10 @@ WORD2 (25 December 2026, unit-tested only): `KRUSGRAPH_PLAIN_STATES=1` changes s
 on its cards ("matches the dry run", "agrees with the rows"); no state, count or field changes. Not run in Fabric and not
 seen in a chat client: the cards' labels with the setting on are read from the card's HTML in the tests, not from a host.
 
+APPDL1, words (28 December 2026, unit-tested only): the setting above is on by default, and `KRUSGRAPH_PLAIN_STATES=0` gives
+"verified" in the text again. No state, count or field changes. Not yet tried live: a `verify_build` answer after a build in
+Fabric in the new wording, its card in a chat client, and the label "Matches" in the Fabric item's read-back view.
+
 TOKEN1 (25 December 2026, unit-tested only): texts only, no change to what the service keeps. Not read from the running service: that krusgraph.com has `KRUSGRAPH_CLIENT_REGISTRATION=1` and a Table Storage address in `KRUSGRAPH_REGISTRATION_STORE` today (the texts follow `docs/OPERATIONS.md` section 6), and that a refresh-token record in that table is gone 90 days after its first sign-in.
 
 TOKEN2 (25 December 2026, unit-tested only): texts, and one check in `Layer._refresh` (a renewal after the line's `until` is refused). Not read from the running service: when the sweep for expired sign-in records last ran in the table at krusgraph.com, whether any record there is past its 90 days, and whether the app's identity may delete rows (a sweep that fails writes no log line).
@@ -1173,6 +1177,8 @@ HARDEN1 (27 December 2026, tested locally only; Not yet tried live): a lakehouse
 E2E2 (27 December 2026, tested locally only; Not yet tried live): a second synthetic company, SAP, Dynamics 365 Sales and a SQL Server export, followed from the ingest plan to the drafts ([EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md)), with the drafted SQL run in SQLite (`tests/test_e2e2_second_company.py`). Nothing is called in Fabric. Not yet tried live: the counts behind `KRUSGRAPH_LINK_CHECK` and `KRUSGRAPH_ROW_CHECKS` on a SQL analytics endpoint or a SQL warehouse, their time on large tables, and the shared gold views over a database matched with `KRUSGRAPH_OWN_MASTERS`.
 
 GOLDSUM1 (28 December 2026, tested locally only; Not yet tried live): totals of the gold views and the semantic model draft behind `KRUSGRAPH_TRUE_TOTALS`, three SAP links and one key behind `KRUSGRAPH_SAP_LINKS`, and three accounting checks behind `KRUSGRAPH_ROW_CHECKS` ([EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md)). The view SQL, the rules of the silver notebook and the pipeline's check ran in SQLite and in memory (`tests/test_goldsum1_gold_totals.py`), and the silver notebook, the views' SELECTs and the check notebook on a local PySpark (`tests/test_spark_notebooks.py`). Nothing is called in Fabric. Not yet tried live: the notebooks in a workspace, creating and refreshing a materialized lake view with the `missing_links` column and with the subquery on the SAP company codes, the measures in Power BI, and the new checks on a SQL analytics endpoint and on large tables.
+
+CLEAN1 (28 December 2026, tested locally only; Not yet tried live): the calm `/app` page behind `KRUSGRAPH_APP_CLEAN` ([STUDIO-VIEW.md](STUDIO-VIEW.md)) and the map's links that run between the tables, in Chromium on the sample shop and invented plans (`tests/test_clean1_app_shell.py`). Not yet tried live: the page on a person's own workspace, with its longer names, many tables, a create and its read-back.
 
 APIDOC1 (28 December 2026, docs only; Not yet tried live): [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric) and the additions to [SCOPES.md](SCOPES.md) describe calls read from the code (`tests/test_apidoc1_fabric_apis.py` checks that each one is there). Nothing was called in Fabric; the section names the calls that have run against stand-ins only.
 

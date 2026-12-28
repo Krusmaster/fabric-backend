@@ -2,7 +2,8 @@
 
 *Round SWALL2, 27 December 2026.* Every `KRUSGRAPH_` switch whose default is `0` in [OPERATIONS.md](OPERATIONS.md), so off
 until the operator turns it on. This page says what each needs, how it behaves beside the others, which tests turn it on,
-and what has not been run in Fabric. OPERATIONS.md has the exact values, and each feature's own page has the detail.
+and what has not been run in Fabric. OPERATIONS.md has the exact values, and each feature's own page has the detail. `KRUSGRAPH_PLAIN_STATES` left this page on
+28 December 2026: it is on by default, and `0` turns it off (OPERATIONS.md, section 3).
 
 **How to read it.** "Tests" names the files in `tests/` (`test_<name>.py`) that turn the switch on. Those tests run on
 invented data against test doubles, SQLite and Chromium. They say nothing about a Fabric tenant: the last column says what is
@@ -55,8 +56,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_FK1` | `create_data_agent` drafts `NOT ENFORCED` keys as T-SQL | `validate=true` | None found | `fk1_key_constraints` | The drafted statements |
 | `KRUSGRAPH_IGNITE` | The semantic model as a source of the data agent; surge protection in capacity answers | A semantic model for the agent | None found | `igf1_ignite` | All of it |
 | `KRUSGRAPH_SEE2` | Four more reasons why a table is missing from an endpoint | Nothing | None found | `see2_endpoint_cases` | All of it |
-| `KRUSGRAPH_PLAIN_STATES` | Plain words for a read-back's states | Nothing | Changes words only; with `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` both apply | `word2_plain_states` | All of it |
-| `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | What `verify_build` may say about an ontology's graph | Nothing | See `KRUSGRAPH_PLAIN_STATES` | `onto2_honest_check` | All of it |
+| `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` | What `verify_build` may say about an ontology's graph | Nothing | With `KRUSGRAPH_PLAIN_STATES`, on by default, both apply | `onto2_honest_check` | All of it |
 
 ## Keys, types and the semantic model
 
@@ -123,6 +123,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_STUDIO_SPLIT` | Chat and map side by side from 1 100 pixels | `KRUSGRAPH_STUDIO_VIEW` | With `KRUSGRAPH_AUDIT` or `KRUSGRAPH_SWEEP` the chat was cut to about 200 pixels; corrected by SWALL2 | `vl6_split_agent`, `swall2_app_together` | All of it |
 | `KRUSGRAPH_OUTSIDE_FABRIC` | "My data is not in Fabric yet" in the start tool and `/app` | Nothing; the export way also needs `KRUSGRAPH_DB_EXPORT` and `KRUSGRAPH_MIGRATION_TOOLS` | Adds 37 characters to the listing | `dbstart1_outside`, `dbstart1_app` | All of it |
 | `KRUSGRAPH_AGENT_PANE` | Ask a Fabric data agent from `/app` | A data agent in the workspace | None found | `vl6_split_agent`, `appol3_pane_browser` | The call to a data agent |
+| `KRUSGRAPH_APP_CLEAN` | A slim bar in place of the site's menu on `/app`, and the conversation over the whole height | Nothing; made for `KRUSGRAPH_STUDIO_VIEW`, `KRUSGRAPH_STUDIO_SPLIT` and `KRUSGRAPH_AGENT_PANE` on | With `KRUSGRAPH_AUDIT`, `KRUSGRAPH_SWEEP` or `KRUSGRAPH_OUTSIDE_FABRIC` the page scrolls as an ordinary page | `clean1_app_shell` | All of it |
 | `KRUSGRAPH_APP_HANDOFF` | A card with a prompt for the person's own assistant | Nothing | None found | `apllm2_handoff` | All of it |
 | `KRUSGRAPH_AUDIT` | The data audit in `/app` | Nothing | `/app` then opens on the audit; the chat and the map are behind "Step by step" | `aud1_audit`, `aud1_audit_browser` | All of it |
 | `KRUSGRAPH_BUILD_ALL` | Build several items from one screen | A check in the same session | Creates items after a dry run and a confirm | `bld1_build_all` | No item has been created from this screen |
@@ -245,23 +246,31 @@ that fails there fails the run. So a run with switches on shows what a switch br
 with fewer on. A test can be in several groups, and the list also holds tests about two switches that came after the run
 (`KRUSGRAPH_TRUE_TOTALS` and `KRUSGRAPH_SAP_LINKS`). What was wrong in the code is corrected in the round's changelog line.
 
+SWALL3 ran it again with 90 switches on, among them those two and `KRUSGRAPH_SHORT_SCHEMAS`, in six parts: 15 314 passed,
+67 failed and 29 were skipped for the reasons they always are. 37 of the 67 state the default and are in the table now, 14 came
+from what one test file left in memory for the next, 11 were tests or a tool that read the SAP pack's files with a switch's additions, and 3 showed
+faults in the code, corrected in SWALL3's changelog line. The last two still fail; see below the table. After that, main's newer
+tests and the files that had failed were run again with 91 switches on (`KRUSGRAPH_APP_CLEAN` too), not the whole suite.
+
 | What the tests take for granted | Tests | Switches that change it |
 | --- | --- | --- |
 | The text of an answer is the tool's JSON alone. With the cards on it begins with the coach, and the JSON is the structured content. | 15 | `KRUSGRAPH_MCP_APPS` |
 | A dry run has no confirm_token, a create runs on dry_run=false alone, and the creating tools' schemas have no such parameter. | 44 | `KRUSGRAPH_CONFIRM_WRITES` |
 | A failed call is an ordinary result, not marked isError. | 3 | `KRUSGRAPH_TOOL_IS_ERROR` |
 | The tools, their number, the length of the listing, the tool pages and the examples are those of the default listing. | 64 | `KRUSGRAPH_CHANGES`, `KRUSGRAPH_IGNITE`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_JOIN_TREE`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP`, `KRUSGRAPH_SWEEP_APPLY` |
-| verify_build and the cards say what was read back in the default's words. | 20 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK`, `KRUSGRAPH_PLAIN_STATES` |
-| The counting statements, the fields of the check's answer, the keys and the drafted items are those of the default (golden answers, statement counts, digests). | 118 | `KRUSGRAPH_ALERT_GUARD`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BIN2_OWN`, `KRUSGRAPH_BIND1`, `KRUSGRAPH_CODE_LISTS`, `KRUSGRAPH_CRITICAL_TABLES`, `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_DLK1`, `KRUSGRAPH_FK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_GUID2`, `KRUSGRAPH_LINK_CHECK`, `KRUSGRAPH_MIGRATION_KEYS`, `KRUSGRAPH_PAGE_HOST`, `KRUSGRAPH_PATH_AGREEMENT`, `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT`, `KRUSGRAPH_RAYFIN_STUDIO_PAGES`, `KRUSGRAPH_REPORT_AMOUNTS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_TRUE_TOTALS` |
+| verify_build says of an ontology's graph what it says by default. | 5 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` |
+| The counting statements, the fields of the check's answer, the keys and the drafted items are those of the default (golden answers, statement counts, digests). | 120 | `KRUSGRAPH_ALERT_GUARD`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BIN2_OWN`, `KRUSGRAPH_BIND1`, `KRUSGRAPH_CODE_LISTS`, `KRUSGRAPH_CRITICAL_TABLES`, `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_DLK1`, `KRUSGRAPH_FK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_GUID2`, `KRUSGRAPH_LINK_CHECK`, `KRUSGRAPH_MIGRATION_KEYS`, `KRUSGRAPH_PAGE_HOST`, `KRUSGRAPH_PATH_AGREEMENT`, `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT`, `KRUSGRAPH_RAYFIN_STUDIO_PAGES`, `KRUSGRAPH_REPORT_AMOUNTS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_TRUE_TOTALS` |
 | The source cards, the packs, the masters and the candidates across systems are those of the default. | 55 | `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CAS_GENESISWORLD`, `KRUSGRAPH_CROSS_PRODUCTS`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_ID_CHECKS`, `KRUSGRAPH_OWN_MASTERS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_PLAN_MATCHES`, `KRUSGRAPH_REGISTERS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_SERVICE_DESKS`, `KRUSGRAPH_SIE4`, `KRUSGRAPH_SOURCE_CARDS2` |
-| /app opens on the chat and has only the default's parts, and /check has only its own. | 285 | `KRUSGRAPH_AGENT_PANE`, `KRUSGRAPH_AUDIT`, `KRUSGRAPH_CHECK_CHIPS`, `KRUSGRAPH_STUDIO_SPLIT`, `KRUSGRAPH_STUDIO_VIEW` |
+| /app opens on the chat and has only the default's parts, and /check has only its own. | 292 | `KRUSGRAPH_AGENT_PANE`, `KRUSGRAPH_APP_CLEAN`, `KRUSGRAPH_AUDIT`, `KRUSGRAPH_CHECK_CHIPS`, `KRUSGRAPH_STUDIO_SPLIT`, `KRUSGRAPH_STUDIO_VIEW` |
 | The item's engine reads and writes on each request as in the default, and its page has only the default's parts. | 11 | `KRUSGRAPH_CREATE_FRESH`, `KRUSGRAPH_PERF1`, `KRUSGRAPH_PRESCAN` |
 | The permissions the server asks for are the default's. | 7 | `KRUSGRAPH_PIPELINE_EXECUTE`, `KRUSGRAPH_TABLE_COMPARE` |
 | Creating is not decided by a trial, a plan or an invoice, and nothing is kept about an organisation. | 414 | `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_INVOICES`, `KRUSGRAPH_ONBOARDING_FUNNEL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_TRIAL` |
 | The sign-in addresses and the site's pages are those of the default. | 14 | `KRUSGRAPH_CLIENT_REGISTRATION` |
 
 Most of the errors have one cause: with `KRUSGRAPH_AUDIT` on, `/app` opens on the audit, so a browser test that waits for the
-chat never sees it. One test is not in the list and still fails with `KRUSGRAPH_CHANGES` or `KRUSGRAPH_SWEEP_APPLY` on, because
+chat never sees it. Two tests are not in the list and still fail. One does with `KRUSGRAPH_CHANGES` or `KRUSGRAPH_SWEEP_APPLY` on, because
 it shows a gap: it is not decided which plan `apply_change` and `sweep_apply` belong to
-(`tests/test_ent1_gate_covers_creators.py`). Three more showed that `ingest_plan_draft`, `cost_sweep` and `sweep_apply` had no
+(`tests/test_ent1_gate_covers_creators.py`). And with `KRUSGRAPH_TRIAL` on without
+`KRUSGRAPH_ENTITLEMENTS_TABLE`, `test_security.py::test_tokens_and_secrets_never_reach_logs_or_stdout` stops before it has checked
+anything, because of what is said about the table above. Three more showed that `ingest_plan_draft`, `cost_sweep` and `sweep_apply` had no
 status in `fabric_backend/tool_status.py`; SWALL3 gave them one.

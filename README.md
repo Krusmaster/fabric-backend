@@ -637,7 +637,7 @@ What is measured or recorded, and where; no claim beyond what these say.
 **What two tool names say.** `validate_plan` counts: whether each key is unique and filled, and how many references
 find no target. It does not say that the data is right. `verify_build` reads back what was built and compares it with
 the dry run. The state `verified` means no difference was found in what it read; it does not say that the data or the
-plan is right.
+plan is right. The text a person reads says "matches the dry run" for an item in that state.
 
 ## Status
 
