@@ -400,7 +400,7 @@ def test_the_card_in_a_browser_after_a_create_and_at_a_gated_dry_run(tmp_path, s
     assert c["done"] == ["Build the pipeline (silver, gold, check): already built (pipeline_shop)."] and c["groups"] == ["Next steps, in order", "Already built"]
     assert [x["name"] for x in c["verifyCalls"]] == ["verify_build"]
     assert c["verifyCalls"][0]["arguments"]["items"] == {"semantic_model": "shop_model", "pipeline": "pipeline_shop"}
-    assert c["pills"] == ["3 verified", "1 differs", "0 not checked"] and c["label"] == vb.LABEL
+    assert c["pills"] == ["3 match", "1 differs", "0 not checked"] and c["label"] == vb.LABEL
     assert c["rowStates"] == ["differs", "verified", "verified", "verified"]
     assert c["rowWhat"][0].startswith("Semantic model shop_model") and c["rowWhat"][2].startswith("Figure Orders")
     assert c["sqlButtons"] == ["Show the SQL", "Select", "Show the SQL", "Select"] and c["sqlHiddenFirst"] is True  # BL41: Select

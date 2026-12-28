@@ -37,7 +37,7 @@ def _graph(name: str, kind: str = "GraphModel") -> list:
 @pytest.fixture(autouse=True)
 def _off_unless_asked(monkeypatch):
     monkeypatch.delenv(SWITCH, raising=False)
-    monkeypatch.delenv(onto2.PLAIN, raising=False)
+    monkeypatch.setenv(onto2.PLAIN, "0")         # APPDL1: on by default; the record holds the state's name as its word
 
 
 @pytest.fixture

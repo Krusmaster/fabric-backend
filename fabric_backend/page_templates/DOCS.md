@@ -8170,7 +8170,7 @@ about something that is off by default, unless the line says otherwise; an opera
   that is the same in the model and in the source rows "agrees with the rows". Until now the text said the state's name.
   The words say what was compared, and with what; they do not say that the data or the plan is right. The fields a
   program reads are the same: `state`, `counts` and their values. `KRUSGRAPH_PLAIN_STATES=0` gives the earlier text
-  ([#PRNUM](https://github.com/Krusmaster/fabric-backend/pull/PRNUM)).
+  ([#722](https://github.com/Krusmaster/fabric-backend/pull/722)).
 
 #### 26 December 2026
 
