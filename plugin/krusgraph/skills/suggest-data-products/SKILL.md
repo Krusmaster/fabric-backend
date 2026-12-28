@@ -22,6 +22,9 @@ capacity, a failed sign-in, and how to report counts. The four that always hold:
 1. Ask for workspace, source and schema.
 2. `validate_plan(workspace, source, schema)`: `data_products.processes` has what is `present`, `partial` and `missing` per
    business process, and the questions each can answer.
+   When the answer also has `data_products.suggestions`, use that instead: each product has `state` ("can be built now" or
+   "can be built with a gap"), `gaps`, `answers`, `traps`, `to_confirm` and `next`, the call that comes next.
+   `not_from_these_tables` lists the rest.
 3. `domain_draft(workspace, source, schema, check_rows=true)`: groups of tables that belong together, what they exchange,
    and a draft data contract for each.
 4. Only if the user wants the products described in the OneLake catalog:
@@ -29,6 +32,9 @@ capacity, a failed sign-in, and how to report counts. The four that always hold:
 
 ## If a tool is not in your list
 
+- Without `suggestions` in the answer (the operator has not turned them on): group by business process from `present`,
+  `partial` and `missing`. Do not say "can be built now" yourself; say what is present and what is missing.
+- `next` can name a drafting tool that is not in your list: say what the step is, and leave the call out.
 - Without `domain_draft`: use `validate_plan` alone and group by business process. Say that the draft contracts are left out.
 - Without `publish_catalog` (the read-only address does not have it): describe the cards in words. Nothing else is lost.
 
@@ -39,9 +45,11 @@ those names. An owner is a person the user names; never choose one.
 
 ## The answer
 
-- At most five products, each with: a name, the tables, one question it answers now, and what is missing.
+- At most five products, each with: a name, the tables, one question it answers now, and the gap or what is missing. With
+  suggestions, keep their order and add what comes next for each.
+- `to_confirm` is a question for the user. For a product with a failed key or link, say that first.
 - Say that a grouping is a proposal by rules. Who owns a product is a decision for people.
-- Start with the one that has the fewest gaps.
+- Without suggestions, start with the one that lacks the least.
 
 ## Try it without Fabric
 

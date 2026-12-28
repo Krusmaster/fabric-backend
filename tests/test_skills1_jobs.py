@@ -220,6 +220,29 @@ def test_suggest_data_products():
     assert call("start", sample=True, step="check")["found"]["data_products"][0].startswith("Order to cash: 3 of 7 products present")
 
 
+@pytest.mark.parametrize("on", [False, True])
+def test_suggest_data_products_with_the_operators_suggestions_off_and_on(on, monkeypatch):
+    """DPROD1's switch: off, the answer has no suggestions and the skill groups by process; on, it uses their fields."""
+    from fabric_backend import product_suggestions
+    monkeypatch.delenv(product_suggestions.SWITCH, raising=False)
+    if on:
+        monkeypatch.setenv(product_suggestions.SWITCH, "1")
+    md = text("suggest-data-products")
+    with fabric("sap") as f:
+        dp = call("validate_plan", **SAP)["data_products"]
+        assert ("suggestions" in dp) is on and dp["processes"]
+        assert ("product_suggestions" in call("domain_draft", check_rows=True, **SAP)) is on and not f.writes()
+    if on:
+        by = {p["product"]: p for p in dp["suggestions"]["products"]}
+        assert by["product"]["state"] == "can be built now" and by["quote"]["state"] == "can be built with a gap"
+        assert "1 of 6 rows" in by["quote"]["gaps"][0] and by["quote"]["to_confirm"]     # one order line without its order
+        for p in by.values():
+            assert f'"{p["state"]}"' in " ".join(md.split()) and p["next"]["tool"] in registered()
+        for field in ("state", "gaps", "answers", "traps", "to_confirm", "next", "not_from_these_tables"):
+            assert f"`{field}`" in md and (field == "not_from_these_tables" or any(field in p for p in by.values())), field
+        assert "not_from_these_tables" in dp["suggestions"]
+
+
 def test_prepare_data_meeting():
     with fabric("sap") as f:
         r = call("review_plan", validate=True, **SAP)
