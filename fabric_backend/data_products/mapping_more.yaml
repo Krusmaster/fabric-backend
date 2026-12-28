@@ -156,6 +156,15 @@ known_tables:
 - {system: "Oracle E-Business Suite", named_in: cross_match, table: OE_ORDER_HEADERS_ALL, columns: [HEADER_ID], product: sales_order, role: header, key: [HEADER_ID], confidence: medium}
 - {system: "Oracle E-Business Suite", named_in: cross_match, table: OE_ORDER_LINES_ALL, columns: [LINE_ID, HEADER_ID], product: sales_order, role: line, key: [LINE_ID], confidence: medium}
 not_known_tables:
+- {card: pipedrive, table: products, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: pipedrive, table: deal_products, reason: "The lines of a deal; the catalog's opportunity has no line role. A card's table that came later; the name rule does not place it, so no product is suggested from it yet."}
+- {card: shopify, table: orders, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: shopify, table: line_items, reason: "A card's table that came later; the name rule does not place it, so no product is suggested from it yet."}
+- {card: spiris, table: customerinvoices, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: superoffice, table: Sale, reason: "A card's table that came later; the name rule does not place it, so no product is suggested from it yet."}
+- {card: visma_net, table: customerinvoice, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: visma_net, table: salesorder, reason: "An ordinary word with the key id: the name rule reads it instead."}
+- {card: visma_net, table: customerdocument, reason: "A card's table that came later; the name rule does not place it, so no product is suggested from it yet."}
 - {card: pipedrive, table: organizations, reason: "An ordinary word with the key id: the name rule reads it instead."}
 - {card: pipedrive, table: deals, reason: "An ordinary word with the key id: the name rule reads it instead."}
 - {card: pipedrive, table: persons, reason: "An ordinary word with the key id: the name rule reads it instead."}
