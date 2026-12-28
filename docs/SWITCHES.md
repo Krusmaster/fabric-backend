@@ -38,6 +38,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_READ_ONLY` | No tool that creates or changes anything is registered | Nothing | Takes out `apply_change` and `sweep_apply` too, so `KRUSGRAPH_SWEEP_APPLY` does nothing and `KRUSGRAPH_CHANGES` leaves only `propose_change` | `n123_switches` | All of it |
 | `KRUSGRAPH_NO_ROW_VALUES` | `sample_rows` is not registered and row values are taken out of the other answers | Nothing | Shortens what every other switch's answers show | `n123_switches` | All of it |
 | `KRUSGRAPH_ADVANCED_TOOLS` | `tools/list` holds every registered tool, not only the guided path's | Nothing | The listing is over its ceiling with most tool switches, see below | `sm4_fewer_doors` | A client's own handling of the longer list |
+| `KRUSGRAPH_SHORT_SCHEMAS` | `tools/list` without the argument titles that only repeat the argument's name (SWALL3) | Nothing | Makes the listing 6 700 to 7 700 characters shorter with `KRUSGRAPH_ADVANCED_TOOLS`; see below | `swall3_short_schemas` | How a live client's own form names the arguments |
 | `KRUSGRAPH_MCP_APPS` | Cards beside the answers for clients that draw MCP Apps | A client that draws them | The text of a tool with a card is a summary; the full answer is the structured content. Makes the listing about 4 600 characters shorter (no output schemas) | `n119_mcp_apps`, `n137_card_reads_result` | The start card's steps 1 to 5 were run on 26 November 2026; the other switches' cards were not |
 | `KRUSGRAPH_CONFIRM_WRITES` | A write asks the person first, or needs the dry run's `confirm_token` | `KRUSGRAPH_CONFIRM_KEY` when there is more than one replica | Every creating tool's dry run gains three fields. `KRUSGRAPH_PROGRESS` reports the steps after the yes | `confirm1_confirm_writes`, `follow1_confirm_progress` | The elicitation in a live client, and a confirmed write in Fabric |
 | `KRUSGRAPH_TOOL_IS_ERROR` | A failed call is marked `isError` | Nothing | None found | `mcperr1_is_error_progress` | How a live client shows it |
@@ -76,7 +77,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 
 | Switch | What it does | What it needs | Beside other switches | Tests | Not run in Fabric |
 | --- | --- | --- | --- | --- | --- |
-| `KRUSGRAPH_INGEST_PLAN` | Registers `ingest_plan_draft` | Nothing; the card switches below add systems to it | Not served at `/mcp/read` (no status in `tool_status.py`). +1 598 characters | `src2_ingest_plan` | It reads and creates nothing |
+| `KRUSGRAPH_INGEST_PLAN` | Registers `ingest_plan_draft` | Nothing; the card switches below add systems to it | Served at `/mcp/read` since SWALL3. +1 598 characters | `src2_ingest_plan` | It reads and creates nothing |
 | `KRUSGRAPH_CARD_MASTERS` | The match reads the customer masters the source cards name | Two or more schemas | None found | `card2_source_cards`, `mlc_cross_match` | All of it |
 | `KRUSGRAPH_SAP_LINKS` | Three more links in the SAP pack, and the storage location in the key of `MARD` | Nothing | Changes keys and links in an SAP plan; a product already built from the old plan shows drift | `goldsum1_gold_totals` | All of it |
 | `KRUSGRAPH_OWN_MASTERS` | The match takes in a database without a pack or card | Two or more schemas, and one customer, product or supplier table by name | None found | `e2e2_second_company` | All of it |
@@ -109,7 +110,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 
 | Switch | What it does | What it needs | Beside other switches | Tests | Not run in Fabric |
 | --- | --- | --- | --- | --- | --- |
-| `KRUSGRAPH_SWEEP` | Registers `cost_sweep` and shows the Clean up view in `/app` | Nothing | Not served at `/mcp/read` (no status in `tool_status.py`). In `/app` the view comes after the audit and below the split view (corrected by SWALL2). +1 005 characters | `sw4_cost_sweep`, `swv1_cleanup_view`, `swall2_app_together` | It runs billable statements on the workspace's endpoints |
+| `KRUSGRAPH_SWEEP` | Registers `cost_sweep` and shows the Clean up view in `/app` | Nothing | Served at `/mcp/read` since SWALL3, with each sign-in name replaced by a number; `sweep_apply` never is. In `/app` the view comes after the audit and below the split view (corrected by SWALL2). +1 005 characters | `sw4_cost_sweep`, `swv1_cleanup_view`, `swall2_app_together` | It runs billable statements on the workspace's endpoints |
 | `KRUSGRAPH_SWEEP_APPLY` | Registers `sweep_apply`, which switches a schedule off after a dry run and a yes | Findings from `KRUSGRAPH_SWEEP` | Writes to Fabric. Not registered with `KRUSGRAPH_READ_ONLY` | `sw5_sweep_apply` | No schedule has been switched off in Fabric |
 | `KRUSGRAPH_PIPELINE_EXECUTE` | Tells the server its Entra app may run pipelines | The permission `DataPipeline.Execute.All`, granted first | Without the permission, sign-in asks for something the app does not have | `n220_run_from_chat`, `ops1_keep_fresh` | Scheduling a pipeline |
 | `KRUSGRAPH_TABLE_COMPARE` | Tells the server its Entra app may list tables and OneLake paths | The permissions `Lakehouse.Read.All` and `OneLake.Read.All`, granted first | As above | `perm1_permissions` | All of it |
@@ -174,24 +175,34 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 `tools/list` for the read-only tools has a ceiling of 86 250 characters in the tests
 (`tests/test_tool_descriptions.py`), measured with `KRUSGRAPH_ADVANCED_TOOLS=1`. Without that switch the listing is the guided
 path's: 21 257 characters with the others off and 24 615 with everything on, far under the ceiling. The figures below are
-for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 27 December 2026.
+for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 28 December 2026. The last two columns are with `KRUSGRAPH_SHORT_SCHEMAS` on
+as well.
 
-| Turned on | Read-only tools | `/mcp/read` |
-| --- | --- | --- |
-| nothing more | 85 747 | 80 756 |
-| `KRUSGRAPH_OUTSIDE_FABRIC` | 85 784 | 80 793 |
-| `KRUSGRAPH_JOIN_TREE` | 85 982 | 80 991 |
-| `KRUSGRAPH_SWEEP` | 86 760, over | 80 756 |
-| `KRUSGRAPH_INGEST_PLAN` | 87 353, over | 80 756 |
-| `KRUSGRAPH_CHANGES` | 87 514, over | 82 523 |
-| `KRUSGRAPH_MATCH_RECORDS` | 87 532, over | 82 355 |
-| `KRUSGRAPH_REPO_HINTS` | 87 973, over | 82 982 |
-| `KRUSGRAPH_MIGRATION_TOOLS` | 89 711, over | 84 720 |
-| `KRUSGRAPH_MCP_APPS` | 81 136 | 76 431 |
-| everything | 92 927, over | 85 414 |
+| Turned on | Read-only tools | `/mcp/read` | Read-only tools, short | `/mcp/read`, short |
+| --- | --- | --- | --- | --- |
+| nothing more | 85 747 | 80 756 | 79 045 | 74 549 |
+| `KRUSGRAPH_OUTSIDE_FABRIC` | 85 784 | 80 793 | 79 082 | 74 586 |
+| `KRUSGRAPH_JOIN_TREE` | 85 982 | 80 991 | 79 263 | 74 767 |
+| `KRUSGRAPH_SWEEP` | 86 760, over | 81 769 | 79 976 | 75 480 |
+| `KRUSGRAPH_INGEST_PLAN` | 87 353, over | 82 362 | 80 550 | 76 054 |
+| `KRUSGRAPH_CHANGES` | 87 514, over | 82 523 | 80 669 | 76 173 |
+| `KRUSGRAPH_MATCH_RECORDS` | 87 532, over | 82 355 | 80 698 | 76 045 |
+| `KRUSGRAPH_REPO_HINTS` | 87 973, over | 82 982 | 81 127 | 76 631 |
+| `KRUSGRAPH_MIGRATION_TOOLS` | 89 721, over | 84 730 | 82 679 | 78 183 |
+| `KRUSGRAPH_MCP_APPS` | 81 136 | 76 431 | 74 434 | 70 224 |
+| everything but `KRUSGRAPH_MCP_APPS` | 98 436, over | 92 967, over | 90 775, over | 85 886 |
+| everything | 92 927, over | 87 744, over | 85 266 | 80 663 |
 
-So without `KRUSGRAPH_MCP_APPS`, only `KRUSGRAPH_JOIN_TREE` and `KRUSGRAPH_OUTSIDE_FABRIC` fit. `KRUSGRAPH_MCP_APPS` leaves out the output schemas and makes room.
-With it on, these are the largest sets that fit; a smaller set of the same switches fits too:
+So **with `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_SHORT_SCHEMAS` on, every tool switch fits at once**. Until SWALL3 `/mcp/read` left out
+`ingest_plan_draft` and `cost_sweep`; now that it serves them, everything on is over there too without the short schemas.
+
+**With `KRUSGRAPH_SHORT_SCHEMAS` and without `KRUSGRAPH_MCP_APPS`**, any one of the switches fits, but not all. Leaving one of these
+pairs or threes out makes the rest fit: `KRUSGRAPH_MIGRATION_TOOLS` with `KRUSGRAPH_SWEEP` (86 164) or with `KRUSGRAPH_INGEST_PLAN` (85 590), or
+`KRUSGRAPH_REPO_HINTS` with `KRUSGRAPH_SWEEP` and `KRUSGRAPH_CHANGES` (86 138) or `KRUSGRAPH_MATCH_RECORDS` (86 109).
+
+**Without `KRUSGRAPH_SHORT_SCHEMAS`** and without `KRUSGRAPH_MCP_APPS`, only `KRUSGRAPH_JOIN_TREE` and `KRUSGRAPH_OUTSIDE_FABRIC` fit.
+`KRUSGRAPH_MCP_APPS` leaves out the output schemas and makes room. With it on, these are the largest sets that fit; a smaller set
+of the same switches fits too:
 
 | With `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_JOIN_TREE` | Read-only tools |
 | --- | --- |
@@ -209,11 +220,13 @@ With it on, these are the largest sets that fit; a smaller set of the same switc
 `KRUSGRAPH_IGNITE` lengthen only the creating tools, which this ceiling does not count. No other switch changes the
 listing's length.
 
-**A proposal for the rest, not built.** The input schemas carry a `title` per argument that repeats the argument's name
-(`"title": "Workspace"` for `workspace`). Without those titles the base would be about 79 000 characters and everything
-on about 85 200, so all of it would fit while `KRUSGRAPH_MCP_APPS` is on. Without `KRUSGRAPH_MCP_APPS` the output schemas, which only
-say that the answer is a text, would have to go as well: about 84 200. Two read-only tools, `ingest_plan_draft` and `cost_sweep`,
-are not served at `/mcp/read` because `fabric_backend/tool_status.py` gives them no status; adding them needs the same room.
+**What `KRUSGRAPH_SHORT_SCHEMAS` takes out.** The input schemas carry a `title` per argument that repeats the argument's name
+(`"title": "Workspace"` for `workspace`), and one for the schema (`sample_rowsArguments`). Only those go. The tools' own titles
+and annotations, the descriptions, types and defaults, and a title that says something else, stay
+(`fabric_backend/short_schemas.py`, `tests/test_swall3_short_schemas.py`). The MCP specification (revision 2025-11-25) asks
+for no title on an argument, JSON Schema calls it a decoration for a user interface, and the MCP Python SDK's main branch
+leaves the same titles out. A client that draws a form from the schema may then show `workspace` where it showed
+"Workspace"; no client's form has been tried.
 
 ## Running the tests with switches on
 
