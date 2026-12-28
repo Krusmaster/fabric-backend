@@ -95,16 +95,21 @@ def _of(measures: list[dict], table: str, column: str) -> dict:
     return hit[0]
 
 
-@pytest.mark.parametrize("build", [_source, _gold], ids=["source", "gold"])
-@pytest.mark.parametrize("schema", demo.SCHEMAS)
+@pytest.mark.parametrize("schema,build", [(s, _source) for s in demo.SCHEMAS] + [(s, _gold) for s in demo.SCHEMAS if s != "adyen"],
+                         ids=lambda x: getattr(x, "__name__", x))
 def test_every_total_is_the_answer_keys(schema, build):
-    if schema == "adyen" and build is _gold:
-        pytest.skip("one table without a key: no gold view is drafted, said on docs/systems/ADYEN.md")
     measures, dax = build(schema)
     for s, table, column, where, want in demo.ANSWER:
         if s == schema:
             m = _of(measures, table, column)
             assert dax.value(m["expression"], table, where) == want, (table, column, where, m["expression"][:400])
+
+
+def test_adyens_one_table_gives_no_gold_view_and_the_answer_says_why():
+    g = gold.spec(infer_plan(demo.sqlite("adyen")[0]), INFO, dimensions=True)
+    why = g["no_fact"]
+    assert g["views"] == [] and g["dimension_views"] == [] and (why["tables"], why["keyed"], why["links"]) == (1, 0, 0)
+    assert "Gold will hold 0 views: no table has a key" in why["words"] and why["why"] and why["fix"]
 
 
 @pytest.mark.parametrize("schema", demo.SCHEMAS)
