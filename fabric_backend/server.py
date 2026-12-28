@@ -5924,6 +5924,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
            **({"no_fact": spec["no_fact"]} if spec.get("no_fact") else {}),          # GOLD2: why no fact view, and what changes it
            **({"renamed_views": _gold_mod.renamed_views(spec)} if _gold_mod.renamed_views(spec) else {}),   # NAMEFIX3: only on a collision
            **({"image_columns": spec["image_columns"]} if spec.get("image_columns") else {}),   # BIN2: only with the switch on
+           **({"true_totals": spec["true_totals"]} if spec.get("true_totals") else {}),         # GOLDSUM1: only with the switch on
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
            **({"target": info["gold_target"]} if info.get("gold_target") else {}),
@@ -5932,7 +5933,9 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                    "Open this notebook in Fabric (it is attached to the lakehouse, Fabric Runtime 1.3) and Run all; each cell creates or replaces "
                    "one view, after a guard that stops before any table it did not create.",
                    "Schedule the refresh in the lakehouse (Manage materialized lake views -> Manage schedules); the lineage view shows the "
-                   "rows the key rule dropped, and the pipeline's check the rows the join rules (the WHERE) left out."],
+                   "rows the key rule dropped, and the pipeline's check the rows the join rules (the WHERE) left out."
+                   + (" Run the SQL in true_totals (counts) to see how many rows, and what amount, were kept without a link or left out."
+                      if spec.get("true_totals") else "")],
            "refresh": MLV_REFRESH,
            "status": ("Materialized lake views are generally available (September 2026, fabric-docs whats-new.md); the data quality "
                       "constraints, optimal refresh and time-based schedules used here carry no preview label. REFRESH_HINT, event-triggered "

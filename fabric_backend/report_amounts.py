@@ -37,6 +37,13 @@ _SIGNED = re.compile(rf"^SUMX\(('(?:[^']|'')+'), {_REF} \* (?:{_REF}|IF\({_REF} 
 _PRODUCT = re.compile(rf"^SUMX\(('(?:[^']|'')+'), {_REF} \* RELATED\({_REF}\)\)$")
 _ONCE = re.compile(rf"^SUMX\(VALUES\({_REF}\), CALCULATE\(MAX\({_REF}\)\)\)$")
 
+# GOLDSUM1 (gold_totals.measures): a deleted row at weight 0, SAP's sign by document category
+_AT = rf"(?:{_REF}|RELATED\({_REF}\))"
+_GONE = rf"IF\((?:{_AT} = (?:TRUE\(\)|1)|UPPER\(TRIM\({_AT}\)\) IN \{{[^}}]*\}}), 0, 1\)"
+_BY_CODE = rf"SWITCH\({_AT}(?:, \"[^\"]*\", -?\d+)+, 1\)"
+_WEIGHTED = re.compile(rf"^SUMX\(('(?:[^']|'')+'), {_REF}(?P<price> \* RELATED\({_REF}\))?(?P<w>(?: \* (?:{_GONE}|{_BY_CODE}))+)\)$")
+_GONE_REF = re.compile(rf"IF\((?:UPPER\(TRIM\()?(?:RELATED\()?{_REF}")
+
 _SAP_AMOUNTS = {"netwr", "mwsbk", "mwsbp", "wrbtr", "dmbtr", "hsl", "ksl", "osl", "tsl", "wsl", "wavwr", "kzwi1", "brtwr", "rmwwr"}
 _TYPE_WORDS = {"type", "kind", "stage", "status", "typ", "art", "statustext", "stagename"}
 _SAP_TYPES = {"auart", "fkart", "vbtyp", "bsart", "bstyp", "bewtp", "vgabe", "blart", "koart", "rldnr"}
@@ -80,6 +87,9 @@ def parse(expression: str) -> dict | None:
         guards, e = [(_t(a), _c(b)) for a, b in _ONE.findall(g.group(1))], g.groups()[-1].strip()
     if m := _SUM.match(e):
         return {"form": "sum", "table": _t(m.group(1)), "column": _c(m.group(2)), "guards": guards}
+    if m := _WEIGHTED.match(e):
+        return {"form": "product" if m.group("price") else "signed" if "SWITCH(" in m.group("w") else "sum", "table": _t(m.group(2)), "column": _c(m.group(3)),
+                "guards": guards, "leaves_out": [(_t(a), _c(b)) for a, b in _GONE_REF.findall(m.group("w"))]}
     if m := _SIGNED.match(e):
         return {"form": "signed", "table": _t(m.group(2)), "column": _c(m.group(3)), "guards": guards}
     if m := _PRODUCT.match(e):
@@ -143,6 +153,9 @@ def _split_columns(model: dict, table: str, spec_guards: list[tuple[str, str]]) 
     from .row_checks import DELETED                              # E2E2: one list of the names of a deletion mark (IsDelete, IstGeloescht)
     private = _personal(model)
     out = [(t, c, "currency" if A.is_currency_column(c) else "guard") for t, c in spec_guards]
+    from . import gold_totals                                    # GOLDSUM1: a guard on the reference to a currency table shows its code
+    if gold_totals.on():
+        out = [(t, c, "currency") if k == "guard" and gold_totals.carried_currency(c) else gold_totals.shown_currency(model, t, c) or (t, c, k) if k == "guard" else (t, c, k) for t, c, k in out]
     have = {(t, c) for t, c, _ in out}
     headers = [r["to_table"] for r in _ups(model, table)
                if set(_words(r["to_table"])) & {"header", "document", "order", "orders", "invoice", "invoices", "statement", "voucher"}
@@ -249,6 +262,8 @@ def plan(model: dict) -> dict:
         splits: list[tuple[str, str, str]] = []
         for m in ms:
             splits += [x for x in _split_columns(model, t, m["spec"]["guards"]) if x[:2] not in {y[:2] for y in splits}]
+        gone = {x for m in ms for x in m["spec"].get("leaves_out", [])}          # GOLDSUM1: not in the sum, so no split by it
+        splits = [x for x in splits if x[:2] not in gone]
         signed = any(m["spec"]["form"] == "signed" or _joined(m["spec"]["column"]).startswith("signed") for m in ms)
         if signed:
             splits = [x for x in splits if x[2] != "sign"]
