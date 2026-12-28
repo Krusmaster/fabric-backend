@@ -8,7 +8,7 @@ Written 27 December 2026 by round DBPATH1. One page of [the systems overview](..
 
 ## What Krusgraph knows
 
-A generic source card (with the switch on): no fixed object list. Name the tables, or land the schema and let `plan_backend` read the names and the rows. For Oracle E-Business Suite there is a pack with its own tables ([ORACLE-EBS.md](ORACLE-EBS.md)).
+A generic source card (with the switch on): no fixed object list. Name the tables, or land the schema and let `plan_backend` read the names and the rows. Oracle E-Business Suite has its own page; its customer master is known, and there is no pack ([ORACLE-EBS.md](ORACLE-EBS.md)).
 
 Krusgraph has no export script for Oracle yet, so its declared keys and links are not planned or counted before the move; after landing, `plan_backend` finds them by its rules and `validate_plan` counts them.
 

@@ -1,5 +1,9 @@
 # Migrations, coached: existing platforms, ERP moves, Qlik Sense and Tableau (design, W7)
 
+*Status, 28 December 2026: built since are the three Qlik tools ([QLIK-MIGRATION-PRODUCT.md](QLIK-MIGRATION-PRODUCT.md)) and
+the Snowflake and Databricks plan ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md)). The tools `migrate`,
+`platform_inventory`, `erp_map` and those for Tableau are not built.*
+
 Round W7. A design text, with one small proof in code (part 6). Written 15 November 2026 by a scheduled Claude session
 with no live user, from the founder's note of 11 November 2026: many customers already have a platform with notebooks
 and data products; others move from one ERP to another, or from SAP ECC into SAP S/4HANA; many move from Qlik Sense

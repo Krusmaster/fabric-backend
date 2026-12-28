@@ -1,5 +1,9 @@
 # Selling Krusgraph through Microsoft Marketplace: setup
 
+*Status, 28 December 2026: the Marketplace offer `krusgraph` is live since 8 December 2026, with the plans Team and Business
+(a one-month free trial each). This page is the setup as it was written in November; "off by default" and "not created"
+below describe that time. `deploy/krusgraph.sh --doctor` shows what is on.*
+
 Round n171, 8 November 2026. The code is in `fabric_backend/marketplace.py` (landing page, connection webhook, the
 store) and `fabric_backend/entitlements.py` (the licence check), all **off by default**: with `KRUSGRAPH_MARKETPLACE`
 unset no `/marketplace` route exists and nothing on the site or in the tools changes. This page is what the founder

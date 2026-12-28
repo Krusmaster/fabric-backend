@@ -120,8 +120,6 @@ match.
 
 ## Blockers, ranked
 
-| # | Blocker | Stage | Who |
-| --- | --- | --- | --- |
 Re-ranked 7 December 2026 (PV3). Ranked by what a Preview review cannot pass without, then by how long it takes.
 
 | # | Blocker | Stage | Who |
@@ -204,7 +202,7 @@ The proposal as PV3 wrote it:
 | Microsoft requires | Status | Evidence | Smallest fix | Who |
 | --- | --- | --- | --- | --- |
 | `[Publisher].[Workload]` name, workload part ≤ 32 characters, reserved for good at first upload | met | `Krusgraph.Modeler` 1.0.1987 uploaded and confirmed 3 Dec 2026, Active in tenant (`docs/WORKLOAD-PUBLISH.md` step 1, ticket log) | none | — |
-| Publishing tenant defined | met | company tenant (`docs/WORKLOAD-PUBLISH.md:14`) | none | — |
+| Publishing tenant defined | met | company tenant (`docs/WORKLOAD-PUBLISH.md`) | none | — |
 | Verified custom domain, no `*.onmicrosoft`; frontend a subdomain with at most one extra segment; HTTPS | met | `build_package.py` `check_frontend_url`; `workload.krusgraph.com` | none | — |
 | Entra app multitenant, redirect `{frontend}/close`, Application ID URI on the verified domain | met (Org.Krusgraph); unknown (Krusgraph.Modeler URIs added?) | `docs/WORKLOAD-PUBLISH.md` A1 | run A1 once, then check | founder |
 | App type "Web" | unknown | the app has SPA redirects (`docs/HUB-READINESS.md` 1a) | ask Microsoft whether SPA passes 2.1.3 | founder asks |
@@ -224,7 +222,7 @@ The proposal as PV3 wrote it:
 | A registered name to publish beyond the own tenant | met | as stage 0 (3 Dec 2026) | none | — |
 | Up to 20 tenant ids on the Publish tab; target admin turns on the "not validated" setting and consents | ready on paper | `docs/WORKLOAD-PUBLISH.md` steps 4–5; `docs/PILOT-ONBOARDING.md` | follow the runbook | founder, target admins |
 | Our server answers the target tenant | ready on paper | `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md` A2) | add each tenant id, redeploy | founder |
-| Microsoft's test tenant in the audience for a Preview request | met (published 3 Dec 2026); whether the form needs more is unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md:133`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
+| Microsoft's test tenant in the audience for a Preview request | met (published 3 Dec 2026); whether the form needs more is unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
 | Validator run, ideally from another tenant | **gap** | not run (`docs/WORKLOAD-PUBLISH.md` step 7); CI pre-check `.github/workflows/hub-readiness.yml` | run it after the first selected-tenant publish | founder |
 
 ## Stage 2. Preview listing in the Workload Hub [R4][R5][R6]
@@ -278,10 +276,10 @@ changes are updated; the other rows are the 15 November checklist and were not r
 
 | Microsoft requires | Status | Evidence | Smallest fix | Who |
 | --- | --- | --- | --- | --- |
-| Partner Center account enrolled in the commercial marketplace, verification complete | met (founder's report) | `docs/WORKLOAD-PUBLISH.md:39` | none | — |
-| Separate DEV and production offers; offer id ≤ 50 characters, lowercase, cannot change after Create | production met: `krusgraph`, live since 8 Dec 2026 | `docs/MARKETPLACE-SETUP.md:237` (`krusgraph-dev`, never Go live) | create the production offer with a final offer id | founder |
+| Partner Center account enrolled in the commercial marketplace, verification complete | met (founder's report) | `docs/WORKLOAD-PUBLISH.md` | none | — |
+| Separate DEV and production offers; offer id ≤ 50 characters, lowercase, cannot change after Create | production met: `krusgraph`, live since 8 Dec 2026 | `docs/MARKETPLACE-SETUP.md` section 5 (`krusgraph-dev`, never Go live) | none | — |
 | Listing option: Contact me / Free trial / Get it now / Sell through Microsoft; transactable cannot become listing-only later | decided: transactable from the start (decision PUB-2) | the live offer | none; no listing-only exception for 1.3.1 needed | — |
-| Transactable: landing page, connection webhook, Entra tenant id and app id, MSA + Entra sign-in | met in code, off by default | `fabric_backend/marketplace.py`; `docs/MARKETPLACE-SETUP.md` sections 2–4; `tests/test_marketplace.py`, `tests/test_n204_marketplace_personal_accounts.py` | switch on after the DEV offer test | founder |
+| Transactable: landing page, connection webhook, Entra tenant id and app id, MSA + Entra sign-in | met in code; the live offer uses it (what is on now: `--doctor`, `docs/OPERATIONS.md` section 8) | `fabric_backend/marketplace.py`; `docs/MARKETPLACE-SETUP.md` sections 2–4; `tests/test_marketplace.py`, `tests/test_n204_marketplace_personal_accounts.py` | none | — |
 | At least one plan; pricing model cannot change after publishing | met | two plans, Team and Business, each with a one-month free trial and auto activation; prices are in Microsoft Marketplace and the private repository | none | — |
 | Listing text: name ≤ 200, summary ≤ 100, description ≤ 5,000, getting started ≤ 3,000, privacy URL | gap (not drafted for Partner Center) | the Hub texts in `translations.json` are a start | draft the listing texts in the private repository | round (Opus/Fable) then founder |
 | Support and engineering contacts, public support URL | partly | https://krusgraph.com/support | founder names the contacts | founder |

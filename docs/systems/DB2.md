@@ -8,7 +8,7 @@ Written 27 December 2026 by round DBPATH1. One page of [the systems overview](..
 
 ## What Krusgraph knows
 
-A generic source card (with the switch on): no fixed object list. Name the tables, or land the schema and let `plan_backend` read the names and the rows. For an Infor M3 whose database is Db2 there is a pack ([INFOR-M3.md](INFOR-M3.md)).
+A generic source card (with the switch on): no fixed object list. Name the tables, or land the schema and let `plan_backend` read the names and the rows. An Infor M3 can have Db2 as its database; a pack for it is designed, not built ([INFOR-M3.md](INFOR-M3.md)).
 
 Krusgraph has no export script for Db2 yet, so its declared keys and links are not planned or counted before the move; after landing, `plan_backend` finds them by its rules and `validate_plan` counts them.
 

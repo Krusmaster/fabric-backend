@@ -4,7 +4,8 @@
 - a page that lists the hosted app's Fabric permissions one by one lists Dataset.Read.All too;
 - no page says that no version is tagged; docs/OPERATIONS.md section 7 names the tags;
 - the CLI's skill file states the package's version and every command in COMMANDS
-  (`demo` is left out on purpose, krusgraph_cli.EXTRA_COMMANDS).
+  (`demo` is left out on purpose, krusgraph_cli.EXTRA_COMMANDS);
+- a system page that says another system has a pack links to a page that does not deny it.
 """
 import re
 import tomllib
@@ -43,3 +44,12 @@ def test_the_cli_skill_states_the_version_and_every_command():
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     assert f"\nversion: {version}\n" in head
     assert set(re.findall(r"^  - name: (\S+)", head, re.M)) == set(krusgraph_cli.COMMANDS)
+
+
+def test_a_system_page_promises_no_pack_that_the_linked_page_denies():
+    systems = ROOT / "docs" / "systems"
+    denied = re.compile(r"\bno pack\b|pack is designed, not built", re.I)
+    bad = [(p.name, to) for p in sorted(systems.glob("*.md"))
+           for to in re.findall(r"there is a pack.*?\]\(([\w-]+\.md)\)", p.read_text(encoding="utf-8"))
+           if denied.search((systems / to).read_text(encoding="utf-8"))]
+    assert not bad, bad

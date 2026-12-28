@@ -18,6 +18,8 @@ strong and the biggest obstacle to be trust, not technology).
 
 ## After this round's push
 
+*28 December 2026: the first item is done; a merge to `main` deploys on its own now (`docs/AUTO-DEPLOY.md`).*
+
 - Redeploy so that krusgraph.com serves `/trust`, the new footer link, the paragraph on `/pricing`, the comparison on
   `/choose` and the "(experimental)" titles in the tool list: `bash deploy/krusgraph.sh --update`.
 - The repository stays public under the MIT licence (the founder's decision of 10 November 2026).

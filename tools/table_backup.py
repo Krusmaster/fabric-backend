@@ -14,7 +14,7 @@ Which tables. Not a list typed in here: `list` and `export` read the server's ow
 fabric_backend/) for the environment variables it reads a table address from
 (`os.environ.get("KRUSGRAPH_..._STORE" | "KRUSGRAPH_..._TABLE")`): today KRUSGRAPH_REGISTRATION_STORE (the client
 registration's records, the editor's operations, the chat's flow state, the demo capacity's times, the usage counts),
-KRUSGRAPH_ENTITLEMENTS_TABLE and KRUSGRAPH_MARKETPLACE_TABLE (off in the live configuration), and
+KRUSGRAPH_ENTITLEMENTS_TABLE and KRUSGRAPH_MARKETPLACE_TABLE (the Marketplace subscriptions), and
 KRUSGRAPH_MARKETPLACE_STORE, which is only ever `memory` and so never exported. Their values come from this shell's environment, the same names the container app has; a value
 that is not a table address (`memory`, unset) is skipped. Two settings with the same address are exported once.
 

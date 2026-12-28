@@ -75,7 +75,7 @@ resource group does not include data access).
 
 | Role | Scope | Why |
 | --- | --- | --- |
-| Storage Table Data Reader | the table `krusgraphoauth` in the live storage account (and the entitlements table, if one is ever switched on) | read the records |
+| Storage Table Data Reader | the table `krusgraphoauth` in the live storage account (and the subscription table, `KRUSGRAPH_ENTITLEMENTS_TABLE`, when one is set) | read the records |
 | Storage Blob Data Contributor | the container `table-backup` in the backup account | write the backup |
 | Reader | the live resource group | only if `KRUSGRAPH_BACKUP_CONFIG` is `on`: rebuild `deploy/krusgraph.json` from the running app |
 
@@ -305,7 +305,8 @@ the real figure.
 2. Delete the temporary client secret (C5) and, if added, the rehearsal redirect address (C12) in Entra.
 3. Remove the `dr` DNS records at the registrar.
 4. Delete `~/restore` in Cloud Shell.
-5. Write the measured RTO and RPO into `docs/BCDR.md` §6 and the date into its status line, and add a CHANGELOG entry.
+5. Write the measured RTO and RPO into `docs/BCDR.md` §6 and the date into its status line, and add a fragment in
+   `changelog.d/`.
 
 ## Part G. In a real loss of the region: what differs from the rehearsal
 

@@ -20,7 +20,7 @@ CLI-Anything accepts a standalone repository with a registry-only pull request t
 {
   "name": "krusgraph",
   "display_name": "Krusgraph",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Read-only keys, relationships and row checks for Microsoft Fabric and SAP-shaped tables; SAP pack and analysis readiness by rules",
   "requires": "Python 3.12+; pyodbc and ODBC Driver 18 only for live SQL endpoints",
   "homepage": "https://krusgraph.com",
