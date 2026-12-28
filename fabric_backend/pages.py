@@ -1608,6 +1608,10 @@ def static_file(path: str) -> Path | None:
         from .guided_handoff import on as handoff_on
         if not handoff_on():
             return None
+    if path.split("/")[0] == "drafts":                     # APPDL1: the card's files, only while KRUSGRAPH_APP_DOWNLOADS is on
+        from .guided_drafts import on as drafts_on
+        if not drafts_on():
+            return None
     if path.split("/")[0] == "clean":                      # CLEAN1: the calm page's files, only while KRUSGRAPH_APP_CLEAN is on
         from .guided_clean import on as clean_on
         if not clean_on():

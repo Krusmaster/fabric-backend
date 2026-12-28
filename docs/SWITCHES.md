@@ -124,6 +124,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_AGENT_PANE` | Ask a Fabric data agent from `/app` | A data agent in the workspace | None found | `vl6_split_agent`, `appol3_pane_browser` | The call to a data agent |
 | `KRUSGRAPH_APP_CLEAN` | A slim bar in place of the site's menu on `/app`, and the conversation over the whole height | Nothing; made for `KRUSGRAPH_STUDIO_VIEW`, `KRUSGRAPH_STUDIO_SPLIT` and `KRUSGRAPH_AGENT_PANE` on | With `KRUSGRAPH_AUDIT`, `KRUSGRAPH_SWEEP` or `KRUSGRAPH_OUTSIDE_FABRIC` the page scrolls as an ordinary page | `clean1_app_shell` | All of it |
 | `KRUSGRAPH_APP_HANDOFF` | A card with a prompt for the person's own assistant | Nothing | None found | `apllm2_handoff` | All of it |
+| `KRUSGRAPH_APP_DOWNLOADS` | The data dictionary, the gold views' SQL and dbt's sources file as downloads after the dry run | A dry run in the same session | With `KRUSGRAPH_APP_CLEAN` the card stands above the next choices, which stay in view | `appdl1_app_downloads` | All of it |
 | `KRUSGRAPH_AUDIT` | The data audit in `/app` | Nothing | `/app` then opens on the audit; the chat and the map are behind "Step by step" | `aud1_audit`, `aud1_audit_browser` | All of it |
 | `KRUSGRAPH_BUILD_ALL` | Build several items from one screen | A check in the same session | Creates items after a dry run and a confirm | `bld1_build_all` | No item has been created from this screen |
 | `KRUSGRAPH_BUILD_PATH` | The question "How do you build today?" | Nothing | None found | `dbtc1_build_path` | All of it |

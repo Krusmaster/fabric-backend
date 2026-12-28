@@ -181,6 +181,9 @@ def workload_tokens(tokens):
 
 
 _PLAN_SCOPE = contextvars.ContextVar("krusgraph_plan_scope", default=None)
+# APPDL1: the most characters of one draft while /app makes it a file to download (guided_drafts.py); None for every
+# other call, where a draft stays within MAX_RESULT_CHARS as before.
+DRAFT_CHARS: contextvars.ContextVar = contextvars.ContextVar("krusgraph_draft_chars", default=None)
 # SCAN2: the checked repo_hints of a plan_backend or validate_plan call (repo_hints.parse_hints), set only while that call
 # runs and only with KRUSGRAPH_REPO_HINTS on. None for every other call: the plan is made exactly as before.
 REPO_HINTS = contextvars.ContextVar("krusgraph_repo_hints", default=None)
@@ -3754,7 +3757,7 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
                                    + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
                                       if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
-    return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
+    return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="dbt schema.yml with source tests", annotations=RO)
@@ -3820,7 +3823,7 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
     out = {"path": _dbt.sources_path(src), "yaml": yml, "summary": p.summary()}
     if quality:
         out["quality"] = _quality.suites(p, schema, quality, validation, tables)
-    return _compact.bounded_text(out, "yaml", MAX_RESULT_CHARS)
+    return _compact.bounded_text(out, "yaml", DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Draft domains and contracts", annotations=RO)
@@ -5978,7 +5981,7 @@ def gold_views_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Sche
     p, info, spec, refusal = _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed, tables, show_personal_data, ctx)
     if refusal:
         return refusal
-    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), MAX_RESULT_CHARS)
+    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), DRAFT_CHARS.get() or MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE, confirm=True)   # FOLLOW1

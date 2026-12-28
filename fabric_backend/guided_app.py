@@ -97,6 +97,7 @@ OUTSIDE = PATH + "/api/outside"           # DBSTART1: data not in Fabric yet (gu
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
 CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
+DRAFTS = PATH + "/api/drafts"             # APPDL1: the drafts as files (guided_drafts.py), behind KRUSGRAPH_APP_DOWNLOADS
 ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
 ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
 ADMIN_API = PATH + "/api/admin/tenants"   # TENANT1: the same as JSON
@@ -948,6 +949,11 @@ def page_html(name: str = "") -> str:
     if handoff is not None:
         body = body.replace('\n  <noscript>', "\n" + handoff["body"] + '\n  <noscript>', 1) + handoff["script"]
         head += handoff["head"]
+    from .guided_drafts import page_parts as drafts_parts
+    drafts = drafts_parts()                  # APPDL1: None while KRUSGRAPH_APP_DOWNLOADS is off, and the page is as before
+    if drafts is not None:
+        body = body.replace('\n  <noscript>', "\n" + drafts["body"] + '\n  <noscript>', 1) + drafts["script"]
+        head += drafts["head"]
     from .build_all import page_parts as build_parts
     build = build_parts()                    # BLD1: None while KRUSGRAPH_BUILD_ALL is off, and the page is as before
     if build is not None:
@@ -1833,6 +1839,12 @@ class App:
         from .guided_handoff import endpoint
         return endpoint(self, request, body)
 
+    def drafts(self, request, body: bytes):
+        """POST /app/api/drafts {action} (APPDL1, guided_drafts.py): the drafts of this session's dry run as files, with
+        the hand-off card's locks, only while KRUSGRAPH_APP_DOWNLOADS is on (else the site's 404). Reads only."""
+        from .guided_drafts import endpoint
+        return endpoint(self, request, body)
+
     # -- TENANT1: tenant access (tenant_admin.py). Every check is here, on every request, not in the page.
     def admin_session(self, request) -> dict | None:
         """The session when it is an admin's (KRUSGRAPH_APP_ADMINS names its tenant and object id), else None."""
@@ -1971,6 +1983,7 @@ class App:
                 route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
                 route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
+                route(DRAFTS, "POST", self.drafts, threaded=True, body=True, api=True),        # APPDL1
                 route(AUDIT, "POST", self.audit, threaded=True, body=True, api=True),             # AUD1
                 route(OUTSIDE, "POST", self.outside, threaded=True, body=True, api=True),         # DBSTART1
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
