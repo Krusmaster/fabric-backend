@@ -22,7 +22,8 @@ flowchart LR
 ## The way into Fabric
 
 - **Link to Microsoft Fabric** (rule I3): an administrator adds the finance and operations tables to the Dataverse link, and
-  they appear in a lakehouse as shortcuts: [Learn, link to Fabric](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric).
+  they appear in a lakehouse as shortcuts: the Microsoft Learn
+  page is linked from [the Dynamics 365 source page](https://krusgraph.com/sources/dynamics365).
 - **Copy job or pipeline** (I5) reads the data entities through the Dynamics AX connector (OData): [the connector
   overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 
@@ -129,7 +130,8 @@ The last link was not in your answer: rule R3 found it from the order's key.
 
 ## Sources
 
-- Microsoft Learn: [link to Microsoft Fabric](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric), read 22 December 2026; [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read
+- Microsoft Learn: "Link your Dataverse environment to Microsoft Fabric" (its address is on
+  [the Dynamics 365 source page](https://krusgraph.com/sources/dynamics365)), read 22 December 2026; [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read
   27 December 2026.
 - The card: [source cards](../INGEST-PLAN.md#the-source-cards), and
   [the Nordic guide](../NORDIC-PACK.md#d365-finance-and-supply-chain-management).

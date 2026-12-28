@@ -22,7 +22,8 @@ flowchart LR
 ## The way into Fabric
 
 - **Link to Microsoft Fabric** (rule I3): an administrator sets it up in Power Apps. The tables appear in a lakehouse as
-  shortcuts and stay in Dataverse's storage. One environment links to one workspace: [Learn, link to Fabric](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric).
+  shortcuts and stay in Dataverse's storage. One environment links to one workspace: the Microsoft Learn
+  page is linked from [the Dynamics 365 source page](https://krusgraph.com/sources/dynamics365).
 - **Copy job or pipeline** (I5) and **Dataflow Gen2** have Dataverse connectors: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **A OneLake shortcut** can point at Dataverse: [Learn, create a shortcut](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut).
 
@@ -122,7 +123,8 @@ lists it as a filtered link for a person to use, and does not apply it to every 
 
 ## Sources
 
-- Microsoft Learn: [link to Microsoft Fabric](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric) and [create a shortcut](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut), read 22 December 2026; [the connector
+- Microsoft Learn: "Link your Dataverse environment to Microsoft Fabric" (its address is on
+  [the Dynamics 365 source page](https://krusgraph.com/sources/dynamics365)) and [create a shortcut](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut), read 22 December 2026; [the connector
   overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
 - The pack's own sources, table by table: [the Dynamics 365 pack](../DYNAMICS365.md).
 - Krusgraph is independent and not affiliated with Microsoft.

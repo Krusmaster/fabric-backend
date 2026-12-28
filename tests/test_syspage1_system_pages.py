@@ -204,7 +204,10 @@ def test_human_text_names_the_pack_that_was_used(tmp_path, capsys):
 # ------------------------------------------------------------------ in a browser -------------------------------------
 
 def _need(why: str):
-    (pytest.fail if os.environ.get("CI") == "true" else pytest.skip)(why)
+    """In CI a missing browser or axe-core fails the test; elsewhere it is skipped with the reason."""
+    if os.environ.get("CI") == "true":
+        pytest.fail(why)
+    pytest.skip(why)
 
 
 def _node():
@@ -244,7 +247,7 @@ def test_axe_finds_nothing_on_the_system_pages():
         r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=AXE_JS.parents[2],
                            capture_output=True, text=True, timeout=300)
         if r.returncode or not AXE_JS.is_file():
-            _need(f"npm ci failed: {r.stderr[-800:]}")
+            _need(f"npm ci in {AXE_JS.parents[2]} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     with live_server() as base:
         r = subprocess.run(["node", str(ROOT / "tests" / "a11y1_site_axe.js"), base, json.dumps(IN_BROWSER), str(AXE_JS)]
                            + ([CHROMIUM] if CHROMIUM else []), cwd=ROOT, capture_output=True, text=True, timeout=900)
