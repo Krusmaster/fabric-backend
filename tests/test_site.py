@@ -472,6 +472,8 @@ def test_server_json_matches_the_package_and_the_card():
     assert sj["name"] == "com.krusgraph/krusgraph" and sj["version"] == version and len(sj["description"]) <= 100
     import fabric_backend
     assert fabric_backend.__version__ == version                                          # the card and serverInfo read this
+    from changelog_text import changelog_text
+    assert changelog_text().split("\n## ")[1].split()[0] == version       # REL081: the SBOM workflow needs the section on the tag
     assert sj["remotes"] == [{"type": "streamable-http", "url": "https://krusgraph.com/mcp/connect"}]   # SE1: clients register there
     from fabric_backend.discovery import DESCRIPTION
     assert sj["description"] == DESCRIPTION

@@ -49,6 +49,7 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 
 - [SELF-HOSTING.md](SELF-HOSTING.md): Krusgraph in your own Azure tenant.
 - [OPERATIONS.md](OPERATIONS.md): limits, logs and every operator switch.
+- [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md): the maintainer's steps to release a version.
 - [SCOPES.md](SCOPES.md): the permissions each tool uses.
 - [TRUST.md](TRUST.md), [SECURITY.md](SECURITY.md) and [LICENSING.md](LICENSING.md).
 
