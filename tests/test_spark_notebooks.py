@@ -886,6 +886,17 @@ def test_goldsum1_kept_rows_and_signed_totals_run_in_pyspark(tmp_path, monkeypat
         spark.stop()
 
 
+def _written_out(df) -> int:
+    """The characters of every expression in Spark's optimised plan: what the planner holds, whatever the number of rows."""
+    size, left = 0, [df._jdf.queryExecution().optimizedPlan()]
+    while left:
+        node = left.pop()
+        parts, below = node.expressions(), node.children()
+        size += sum(len(parts.apply(i).toString()) for i in range(parts.size()))
+        left += [below.apply(i) for i in range(below.size())]
+    return size
+
+
 def test_draftsum1_the_shared_rows_and_the_payment_sql_run_in_pyspark(tmp_path, monkeypatch):
     """DRAFTSUM1: the SELECT that the Databricks, dbt, view and shared customer drafts read a table through (KRUSGRAPH_TRUE_TOTALS)
     gives the second example company's known totals, and a payment that a BgMax and a camt.054 file both give is one payment in the
@@ -934,7 +945,9 @@ def test_draftsum1_the_shared_rows_and_the_payment_sql_run_in_pyspark(tmp_path, 
                 .write.format("parquet").mode("overwrite").saveAsTable(f"pay.{t.lower()}")
         spark.createDataFrame([], ", ".join(f"`{c}` {'decimal(18,2)' if c == 'AMOUNT' else 'string'}" for c in payment_refs.INVOICE_COLUMNS)) \
             .write.format("parquet").saveAsTable("pay.payment_invoice")
-        got = spark.sql(payment_refs.view_sql(spark_sql, silver="pay")).collect()
+        view = spark.sql(payment_refs.view_sql(spark_sql, silver="pay"))
+        assert _written_out(view) < 1_000_000          # 0.24 million; 7.6 million, and no memory left, while the check digits were inlined
+        got = view.collect()
         assert [r["PAYMENT_KEY"].split("|")[0] for r in got] == ["bg"]
         assert spark.sql(payment_refs.maybe_sql(spark_sql, silver="pay")).collect() == []
     finally:

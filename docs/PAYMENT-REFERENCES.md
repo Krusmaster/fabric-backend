@@ -111,7 +111,7 @@ is created and nothing runs. PR6 (the bookings) is computed in Python only, with
 
 ### How long the statement is, and which limits are documented
 
-The match view is about 15,000 characters in each dialect (155,000 before round REPAMT1, when the check digits had one
+The match view is about 14,800 characters in each dialect (155,000 before round REPAMT1, when the check digits had one
 branch per length). The reference is now written as one string of digits, right-aligned with leading zeros to a fixed
 width, so each position has one fixed weight; leading zeros change neither a Luhn sum nor a remainder mod 97. The rows
 are the same (`tests/test_payref1_payment_refs.py`, with references of every length against Python's own check).
@@ -133,6 +133,12 @@ What Microsoft Learn says (read 27 December 2026):
 So the length was within the limits that are documented, for SQL Server and Synapse. What it did not fit was one answer
 of the hosted server (60,000 characters), which named the view by its digest instead. Now the ingest plan carries the
 T-SQL in full, and the Spark SQL too when there is room. The views have not been created in Fabric.
+
+Spark had a limit of its own. It writes a derived column out at every place that reads it, and the check digits read one
+column at 73 places. On a local Spark with 1 GB, planning the view took two minutes for a handful of rows, or ran out of
+memory. Since round DRAFTSUM1 the digits are worked out once per reference in a window, and the sums per payment and per
+invoice are windows instead of joins. The rows are the same. Spark's optimised plan went from 7.6 million characters of
+expressions to 0.24 million (`tests/test_spark_notebooks.py` holds it under 1 million). It has not been run in Fabric.
 
 ## The demo
 
