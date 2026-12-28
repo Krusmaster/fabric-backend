@@ -255,7 +255,8 @@ def _rule(name: str, own, header):
         at = own if name == "doli" else (lambda c: header("llx_facture", c))
         refs = [at("fk_statut"), at("type"), at("close_code")]
         return None if None in refs else ([_switch(refs[0], {0: 0}, 1), _switch(refs[1], {4: 0}, 1), f'IF({refs[2]} = "replaced", 0, 1)'], None, ["entity" if name == "doli" else ("llx_facture", "entity")],
-                                          "drafts, pro forma invoices and invoices replaced by another are rows too and are left out; a credit note is already negative")
+                                          "drafts, pro forma invoices and invoices replaced by another are rows too and are left out; a credit note is already negative; deposit invoices "
+                                          "(type 3) are counted as revenue, as Dolibarr does until FACTURE_DEPOSITS_ARE_JUST_PAYMENTS is on: that setting decides, so ask, and leave type 3 out where it is on")
     if name == "doli_payment":
         return [], None, ["entity"], "one payment can cover several invoices: the share per invoice is in llx_paiement_facture"
     if name == "doli_share":

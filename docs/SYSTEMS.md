@@ -26,9 +26,11 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 | System | Way into Fabric | Keys | With other systems | Switch |
 |---|---|---|---|---|
 | [Dynamics 365 Business Central](systems/BUSINESS-CENTRAL.md) | Its own mirroring (I3, preview); SQL Server mirroring on premises (I4); Dataflow Gen2 (I6) | the company + `No.`; the company + `Document Type` + `No.` for sales and purchase headers | Shared customer; Customer 360 and Quote to cash; products and suppliers | `KRUSGRAPH_CARD_MASTERS` (its orders in the match) |
+| [Dolibarr](systems/DOLIBARR.md) | No connector in Fabric (L); Copy job from its MySQL, MariaDB or PostgreSQL database (I5); a notebook or tool over the API (I7) | `rowid` in every table; the number people know is `ref`, on third parties `code_client` | Shared customer; products (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card and pack), `KRUSGRAPH_CARD_MASTERS` and `KRUSGRAPH_CONCEPT_MASTERS` (the match) |
 | [Dynamics 365 Finance and Supply Chain](systems/FINANCE-SUPPLY-CHAIN.md) | Link to Microsoft Fabric through Dataverse (I3); Copy job with Dynamics AX (I5) | `CustTable`: `DataAreaId` + `AccountNum` | Shared customer (switch); products | `KRUSGRAPH_CARD_MASTERS` |
 | [Fortnox](systems/FORTNOX.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `customers`: `CustomerNumber`; `invoices`: `DocumentNumber`; a voucher needs series + number + year | Shared customer; products; suppliers (switches) | `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_FORTNOX_PAYMENTS` (the pack, suppliers and payments) |
 | [Infor M3](systems/INFOR-M3.md) | No connector (L); the database underneath through SQL Server mirroring, ODBC or Db2; open mirroring | `OCUSMA`: `CONO` + `CUNO` | Shared customer; Customer 360 and Quote to cash (orders); products and suppliers | – |
+| [Odoo](systems/ODOO.md) | No connector in Fabric (L); Copy job from its PostgreSQL database (I5); a notebook or tool over the API (I7) | `id` in every table; the number people know is `name` on orders and invoices, `ref` on contacts | Shared customer; products; payments tied to Stripe or Adyen (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card and pack), `KRUSGRAPH_CARD_MASTERS` and `KRUSGRAPH_CONCEPT_MASTERS` (the match) |
 | [Oracle E-Business Suite](systems/ORACLE-EBS.md) | Mirroring for Oracle; Copy job; Dataflow Gen2 (Oracle database) | `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID`; the number people know is `ACCOUNT_NUMBER` | Shared customer; Customer 360 and Quote to cash (orders) | – |
 | [SAP S/4HANA or SAP ECC](systems/SAP.md) | Mirroring through SAP Datasphere (I4); Copy job with SAP Table or SAP HANA (I5); Dataflow Gen2 (SAP HANA, SAP BW) | `KNA1`: `MANDT` + `KUNNR`; `VBAK`: `MANDT` + `VBELN`; the pack has the rest | Shared customer; Customer 360 and Quote to cash; products and suppliers | – |
 
@@ -47,6 +49,19 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 |---|---|---|---|---|
 | [ServiceNow](systems/SERVICENOW.md) | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | `sys_id`, not read in ServiceNow's documentation | None yet | `KRUSGRAPH_SERVICE_DESKS` |
 | [Zendesk](systems/ZENDESK.md) | Dataflow Gen2 with the Zendesk Data connector (I6); not in Copy job; not on the mirroring list | `organizations`: `id`, Zendesk's row id; `external_id` for the match | Shared customer; Customer 360 cases (switches) | `KRUSGRAPH_SERVICE_DESKS` |
+
+### Webshops
+
+| System | Way into Fabric | Keys | With other systems | Switch |
+|---|---|---|---|---|
+| [WooCommerce](systems/WOOCOMMERCE.md) | No connector in Fabric (L); Copy job from the shop's MySQL or MariaDB database (I5); a notebook or tool over the API (I7) | `wp_wc_orders`: `id`; `wp_wc_customer_lookup`: `customer_id`; `wp_wc_product_meta_lookup`: `product_id` | Products; payments tied to Adyen or Stripe (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card and pack), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
+
+### Payments
+
+| System | Way into Fabric | Keys | With other systems | Switch |
+|---|---|---|---|---|
+| [Adyen](systems/ADYEN.md) | No connector in Fabric (L); a notebook or service that lands the webhook (I7); file export (I8) | `pspReference`, which you give: the plan proposes none | Payments tied to Odoo, WooCommerce or Dolibarr (switch) | `KRUSGRAPH_SOURCE_CARDS3` (card and payment links) |
+| [Stripe](systems/STRIPE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `id` in every table, a text such as `pi_…` or `ch_…` | Payments tied to Odoo or WooCommerce; shared customer, for review (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card, pack and payment links), `KRUSGRAPH_CARD_MASTERS` (the match) |
 
 ### Databases
 
@@ -113,4 +128,5 @@ Other systems and formats are being looked at. None is in this list until it is 
 ## Sources
 
 - The table is read from the repository on 27 December 2026: `fabric_backend/sources/*.json`, `fabric_backend/packs/`, `fabric_backend/sources/service/`, `fabric_backend/bank_data/`, `cross_match.MASTERS`, `card_masters.py`, `concept_masters.py`, `cross_products.py`, `id_checks.py`.
+- Odoo, Stripe, Adyen, WooCommerce and Dolibarr: `fabric_backend/sources/cards3/` and `fabric_backend/gated_packs/`, read from the repository on 28 December 2026 ([SOURCE-CARDS-3.md](SOURCE-CARDS-3.md)).
 - Microsoft Learn, read 27 December 2026: the connector overview (updated 25 November 2026), the mirroring overview (updated 2 December 2026) and mirroring from SQL Server (updated 6 July 2026). The cards' own Learn facts were read on 22 December 2026 (round SRC2); Infor M3's on 21 December 2026 (round XSYS1). The pages behind PostgreSQL, Oracle Database, MySQL, IBM Db2 and Azure SQL were read on 27 December 2026 (round DBPATH1).

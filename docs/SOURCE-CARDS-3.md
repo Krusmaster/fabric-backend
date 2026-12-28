@@ -4,8 +4,8 @@
 
 Five source cards in `fabric_backend/sources/cards3/` and four small knowledge packs, read only with the operator switch
 `KRUSGRAPH_SOURCE_CARDS3=1` (off by default; off, every answer is the same as before). One page per system:
-[Odoo](systems/next/ODOO.md), [Stripe](systems/next/STRIPE.md), [Adyen](systems/next/ADYEN.md),
-[WooCommerce](systems/next/WOOCOMMERCE.md) and [Dolibarr](systems/next/DOLIBARR.md). Krusgraph is not affiliated with any of
+[Odoo](systems/ODOO.md), [Stripe](systems/STRIPE.md), [Adyen](systems/ADYEN.md),
+[WooCommerce](systems/WOOCOMMERCE.md) and [Dolibarr](systems/DOLIBARR.md). Krusgraph is not affiliated with any of
 their vendors, calls none of these systems and creates no connection. A card or pack is not a connector.
 
 ## What the switch turns on
@@ -27,6 +27,9 @@ the five invented sets: every key is called `id` or `rowid`.
   (Odoo's `_signed` columns, Dolibarr, WooCommerce's refunds).
 - **Status.** Drafts, cancelled and void documents, failed payments and refused authorisations are left out.
 - **Kind.** Supplier bills, plain journal entries and pro forma invoices are not revenue.
+- **Deposits.** In Dolibarr the setting `FACTURE_DEPOSITS_ARE_JUST_PAYMENTS` decides whether a deposit invoice (`type` 3) is
+  revenue. The card asks. The suggested sum counts deposits, as Dolibarr does with the setting off, and its `why` says so. The
+  answer key has both: 10,250 with the deposit, 9,750 where it is only a payment.
 - **Smallest unit.** Stripe's and Adyen's amounts are divided by what the row's currency has: 100 for most, 1 for JPY, 1,000
   for KWD. The exceptions come from Odoo 19.0's source; the providers' own lists were not read.
 - **One unit.** A total is given only where the rows share one currency or, for amounts in the company's currency, one company.
@@ -49,7 +52,7 @@ and compare them with the answer key, over the source tables and over the drafte
 | Stripe | 9 of 9 unique | 11 | 0 | 9 |
 | Adyen | none proposed | – | – | 3 |
 | WooCommerce | 6 of 6 unique | 9 | 0 | 3 |
-| Dolibarr | 9 of 9 unique | 9 | 0 | 3 |
+| Dolibarr | 9 of 9 unique | 9 | 0 | 4 |
 
 Across them, three document links hold and are offered to a person: Odoo's payment to Stripe's payment intent, WooCommerce's
 order to Adyen's payment, and Adyen's merchant reference to WooCommerce's order. Odoo and Dolibarr share 12 of 13 customers by

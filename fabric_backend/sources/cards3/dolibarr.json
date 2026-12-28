@@ -201,7 +201,7 @@
       "fact": "facture"
     },
     {
-      "what": "deposit invoices (type 3) count as revenue or as payments, by a setting: ask before the totals are compared",
+      "what": "deposit invoices (type 3) count as revenue or only as payments: the setting FACTURE_DEPOSITS_ARE_JUST_PAYMENTS decides. The suggested sum counts them, as Dolibarr does with the setting off",
       "fact": "statistics"
     },
     {
@@ -227,8 +227,8 @@
   ],
   "questions": [
     {
-      "ask": "Are deposit invoices counted as revenue in your installation?",
-      "when_role": "invoice"
+      "ask": "Do deposit invoices count as revenue in your installation, or is FACTURE_DEPOSITS_ARE_JUST_PAYMENTS on, so that they are only payments? The suggested sum counts them.",
+      "always": true
     },
     {
       "ask": "Is one entity used, or several companies?",

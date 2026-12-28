@@ -144,4 +144,4 @@ FORTNOX_EXPECTED = {"tables": 5, "rows": 43, "orphans": {}, "no_value": []}
 ODOO_EXPECTED = {"tables": 13, "rows": 216, "orphans": {}, "no_value": []}
 STRIPE_EXPECTED = {"tables": 9, "rows": 68, "orphans": {}, "no_value": []}
 WOOCOMMERCE_EXPECTED = {"tables": 6, "rows": 113, "orphans": {}, "no_value": []}
-DOLIBARR_EXPECTED = {"tables": 9, "rows": 137, "orphans": {}, "no_value": []}
+DOLIBARR_EXPECTED = {"tables": 9, "rows": 140, "orphans": {}, "no_value": []}

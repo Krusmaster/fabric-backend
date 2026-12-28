@@ -248,6 +248,7 @@ def dolibarr() -> dict:
     invoice(15, "FA2611-0013", 0, 6, D(2000), 16, 3, close="replaced")                     # planted: replaced by the next one
     invoice(16, "FA2611-0014", 1, 6, D(2100), 17, 1, source=15)
     invoice(17, "FA2611-0015", 4, 7, D(3000), 18, 1)                                       # planted: a pro forma invoice
+    invoice(18, "AC2611-0001", 3, 8, D(500), 19, 2)                                        # a deposit: revenue or only a payment, by a setting
     return {
         "llx_societe": _t("rowid nom code_client code_fournisseur client fournisseur tva_intra email url entity", "isssiisssi", societe),
         "llx_product": _t("rowid ref label barcode price entity", "isssdi", products),
@@ -290,8 +291,9 @@ ANSWER = (
     ("woo", "wp_wc_orders", "total_amount", {}, D(3875)),                                    # 3,900 and a guest's 75, less 100 paid back
     ("woo", "wp_wc_order_stats", "net_total", {}, D(3100)),
     ("woo", "wp_wc_order_product_lookup", "product_net_revenue", {}, D(3100)),
-    ("dolibarr", "llx_facture", "total_ht", {}, D(9750)),                                    # 7,800, less 150 credited, and the replacement's 2,100
-    ("dolibarr", "llx_facturedet", "total_ht", {}, D(9750)),
+    ("dolibarr", "llx_facture", "total_ht", {}, D(10250)),                                   # 7,800, less 150 credited, the replacement's 2,100 and the deposit's 500
+    ("dolibarr", "llx_facture", "total_ht", {"type": 3}, D(500)),                            # the deposit alone: 9,750 where the setting says deposits are just payments
+    ("dolibarr", "llx_facturedet", "total_ht", {}, D(10250)),
     ("dolibarr", "llx_paiement", "amount", {}, D(5940)),
 )
 # what the plain sum of the column gives instead: (schema, table, column, the wrong total, the planted reason)
@@ -306,7 +308,7 @@ TRAPS = (
     ("stripe", "credit_notes", "total", D(22500), "a void credit note, in the smallest unit"),
     ("adyen", "notification_items", "amount_value", D(906000 - 8000), "every event of a payment added, a refused one and yen in it"),
     ("woo", "wp_wc_orders", "total_amount", D(4925), "a cancelled and a failed order"),
-    ("dolibarr", "llx_facture", "total_ht", D(19750), "a draft, a replaced invoice and a pro forma invoice"),
+    ("dolibarr", "llx_facture", "total_ht", D(20250), "a draft, a replaced invoice and a pro forma invoice"),
 )
 
 

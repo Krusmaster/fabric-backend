@@ -167,22 +167,15 @@ def test_customers_and_products_across_the_systems(env):
 
 
 # ------------------------------------------------------------------------------------------------ the pages
-def test_the_system_pages_have_the_parts_of_the_others():
-    """docs/systems/next/: what tests/test_sysdoc1_systems.py asks of a system page, for the five the overview does not list yet;
-    docs/SOURCE-CARDS-3.md links each of them instead."""
+def test_the_five_have_a_page_each_and_the_guide_links_it():
+    """The parts, the words and the first step of a page are asked for in tests/test_syspage1_system_pages.py."""
+    from fabric_backend import system_pages
     from test_sysdoc1_systems import BANNED
-    files = sorted((S.DIR.parents[2] / "docs" / "systems" / "next").glob("*.md"))
     guide = (S.DIR.parents[2] / "docs" / "SOURCE-CARDS-3.md").read_text(encoding="utf-8")
-    assert [f.stem.lower() for f in files] == sorted(NEW)
-    for f in files:
-        t = f.read_text(encoding="utf-8")
-        assert re.findall(r"^## (.+)$", t, flags=re.M) == ["What Krusgraph knows", "Integration options", "Data products", "Flow sketch"]
-        assert re.findall(r"^### (.+)$", t, flags=re.M) == ["Traps", "Not read, and not yet tried live"]
-        assert t.count("```mermaid\nflowchart LR\n") == 1 and '  L --> K["Krusgraph: plan, check, decisions"]' in t
-        assert f"(systems/next/{f.name})" in guide and "not affiliated" in t and S.FLAG in t
-        for row in re.findall(r"^\| (?!Option|---).*\|$", t.split("## Integration options")[1].split("## Data products")[0], flags=re.M):
-            grade, read = [c.strip() for c in row.strip("|").split("|")][3:5]
-            assert grade in ("L", "O", "repo", "–") and (read == "28 Dec 2026") == (grade != "–"), (f.name, row)
-    for t in [guide, *(f.read_text(encoding="utf-8") for f in files)]:
-        prose = re.sub(r"https?://\S+|\([^)]*\.md[^)]*\)", "", t)
-        assert not [b for b in BANNED if re.search(b, prose, re.IGNORECASE)]
+    pages = {s["slug"]: s for s in system_pages.systems() if s["slug"] in {n.lower() for n in NEW}}
+    assert sorted(pages) == sorted(n.lower() for n in NEW)
+    assert {k: s["kind"] for k, s in pages.items()} == {"odoo": "erp", "dolibarr": "erp", "woocommerce": "shop", "stripe": "payment", "adyen": "payment"}
+    for s in pages.values():
+        assert f"(systems/{s['repo']})" in guide and S.FLAG in s["switch"], s["slug"]
+    prose = re.sub(r"https?://\S+|\([^)]*\.md[^)]*\)", "", guide)
+    assert not [b for b in BANNED if re.search(b, prose, re.IGNORECASE)]

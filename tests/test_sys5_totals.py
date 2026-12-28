@@ -8,7 +8,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from fabric_backend import card3_demos as demo, evidence, gold, multi_system_demo, semantic_model as sm, source_cards3 as S
+from fabric_backend import card3_demos as demo, evidence, gold, ingest_plan as ip, multi_system_demo, semantic_model as sm, source_cards3 as S
 from fabric_backend.infer import plan as infer_plan
 
 INFO = {"item_kind": "Lakehouse", "item_name": "invented"}
@@ -158,3 +158,15 @@ def test_no_code_or_rank_is_offered_as_a_sum():
         for m in _source(schema)[0] + ([] if schema == "adyen" else _gold(schema)[0]):
             assert not re.search(r"SUM\('[^']+'\[(\w*_)?(fk_\w+|entity|customer_rank|supplier_rank|is_company|active|rounding|decimal_places|created|arrival_date|"
                                  r"available_on)\]\)", m["expression"]), m["expression"]
+
+
+@pytest.mark.parametrize("build", [_source, _gold], ids=lambda f: f.__name__)
+def test_the_sum_says_which_way_dolibarrs_deposits_count(build):
+    """A setting in the installation decides, so nothing is assumed in silence: the sum says it counts them, and the card asks."""
+    measures, dax = build("dolibarr")
+    for table in ("llx_facture", "llx_facturedet"):
+        assert "(type 3) are counted as revenue" in (why := _of(measures, table, "total_ht")["why"]) and "FACTURE_DEPOSITS_ARE_JUST_PAYMENTS" in why
+    m = _of(measures, "llx_facture", "total_ht")["expression"]
+    assert dax.value(m, "llx_facture", {}) - dax.value(m, "llx_facture", {"type": 3}) == D(9750)      # the answer where the setting is on
+    asked = ip.build("Revenue per customer from Dolibarr")["systems"][0]["questions"]
+    assert any("FACTURE_DEPOSITS_ARE_JUST_PAYMENTS" in str(q) for q in asked)
