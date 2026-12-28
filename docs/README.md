@@ -49,12 +49,14 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 
 - [SELF-HOSTING.md](SELF-HOSTING.md): Krusgraph in your own Azure tenant.
 - [OPERATIONS.md](OPERATIONS.md): limits, logs and every operator switch.
+- [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md): the maintainer's steps to release a version.
 - [SCOPES.md](SCOPES.md): the permissions each tool uses.
 - [TRUST.md](TRUST.md), [SECURITY.md](SECURITY.md) and [LICENSING.md](LICENSING.md).
 
 ## Work on the code
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the engine and the platform adapters.
+- [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric): each call, when it runs, its permission and its switch.
 - [SITE.md](SITE.md) and [BLOG.md](BLOG.md): the website.
 - [WORKLOAD-DEV.md](WORKLOAD-DEV.md): the item inside Fabric.
 - The rules for a change: [CONTRIBUTING.md](../CONTRIBUTING.md).

@@ -240,7 +240,7 @@ The receipt after the yes (abridged), and its Markdown row:
 
 ### What it never does
 
-- Delete anything: Krusgraph never deletes a schedule or an item. It never runs, refreshes or adds anything either.
+- Delete anything: `sweep_apply` never deletes a schedule or an item. It never runs, refreshes or adds anything either.
 - Change a schedule before a dry run and that item's own yes, or change anything but `enabled`.
 - Change who owns a model, a capacity's state or size, or anything in Entra or Azure.
 

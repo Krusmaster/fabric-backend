@@ -13,3 +13,9 @@ _spec.loader.exec_module(tool)
 
 def changelog_text(root: Path = ROOT) -> str:
     return tool.read(root)
+
+
+def changelog_file(root: Path = ROOT) -> str:
+    """The file alone, as a tag has it (REL081). Only for a test about the file itself, never to look for a round's line:
+    that line may still be a fragment."""
+    return (root / "CHANGELOG.md").read_text(encoding="utf-8")

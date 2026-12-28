@@ -5056,8 +5056,8 @@ your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-f
 - **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
   saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
   been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default. The
-  notebook installs the library at the tag of the server's version. On 27 December 2026 the tag for 0.8.1 has not been
-  made, so give `library_ref` a commit of the repository (or `main`) for now.
+  notebook installs the library at the tag of the server's version. When the
+  repository has no tag for that version yet, give `library_ref` a commit of the repository (or `main`).
 - **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
   tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
   stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on
@@ -5493,7 +5493,7 @@ never writes rows, and gives a read-only API unless you ask for `writable=true`.
 - **Build:** `plan_backend`, `validate_plan`, then `create_backend` (a dry run), then `create_backend` with `dry_run=false`.
 - **Check:** `verify_build` with `items={"api": "<name>"}` reads the types, fields and relationships back;
   `describe_backend` lists the exact field names; `app_readiness` checks what an app needs.
-- **Remove:** {{PRODUCT}} never deletes. Delete the item in the Fabric portal, after checking with `lineage` and your
+- **Remove:** {{PRODUCT}}'s tools never delete. Delete the item in the Fabric portal, after checking with `lineage` and your
   app owners that nothing calls it.
 
 ### Power BI semantic model (Direct Lake)
@@ -6581,6 +6581,20 @@ between, and the Fabric items it creates after your yes. Each Fabric item is sho
 <!-- figure:fabric-diagram -->
 {{CONCEPT_FABRIC_DIAGRAM}}
 <!-- /figure -->
+
+#### Which APIs it calls in Fabric
+
+{{PRODUCT}} calls four APIs in your Fabric, each as the signed-in person and each with its own delegated permission.
+
+- **Fabric REST API:** lists workspaces and items, reads definitions, creates and updates items after your yes.
+- **SQL analytics endpoint:** table and column names, counting queries, sample rows you ask for, views after your yes.
+- **Power BI REST API:** how a semantic model's refresh ended, and DAX figures to check a report.
+- **OneLake:** files under `Files/krusgraph` in a lakehouse. The {{PRODUCT}} item asks for this permission; the hosted
+  server does not.
+
+A create is sent only after your yes to its dry run. If Fabric gives no answer, {{PRODUCT}} does not send it again; it
+asks you to look for the item first. Each call, when it runs and what switches it on:
+[The APIs Krusgraph calls in Fabric]({{GITHUB}}/blob/main/docs/ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric).
 
 **Go deeper.**
 
