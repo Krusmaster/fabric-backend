@@ -226,3 +226,28 @@ and with the switches that change it; the marker `@pytest.mark.default_switches(
 test (`tests/default_switches.py`). With no switch on, neither does anything. With one on, those tests of a file run in
 one child process without the switches, because many are read when the server is imported. Nothing is skipped: a test
 that fails there fails the run. So a run with switches on shows what a switch breaks, not what it was built to change.
+
+**What the run with everything on showed.** On 28 December 2026 the suite was run once with 87 switches on: 673 tests failed,
+706 stopped with an error and 13 869 passed, in 853 test functions with a failure. Each was traced to a switch by running it
+with fewer on. A test can be in several groups, and the list also holds tests about two switches that came after the run
+(`KRUSGRAPH_TRUE_TOTALS` and `KRUSGRAPH_SAP_LINKS`). What was wrong in the code is corrected in the round's changelog line.
+
+| What the tests take for granted | Tests | Switches that change it |
+| --- | --- | --- |
+| The text of an answer is the tool's JSON alone. With the cards on it begins with the coach, and the JSON is the structured content. | 15 | `KRUSGRAPH_MCP_APPS` |
+| A dry run has no confirm_token, a create runs on dry_run=false alone, and the creating tools' schemas have no such parameter. | 44 | `KRUSGRAPH_CONFIRM_WRITES` |
+| A failed call is an ordinary result, not marked isError. | 3 | `KRUSGRAPH_TOOL_IS_ERROR` |
+| The tools, their number, the length of the listing, the tool pages and the examples are those of the default listing. | 61 | `KRUSGRAPH_CHANGES`, `KRUSGRAPH_IGNITE`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_JOIN_TREE`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP`, `KRUSGRAPH_SWEEP_APPLY` |
+| verify_build and the cards say what was read back in the default's words. | 20 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK`, `KRUSGRAPH_PLAIN_STATES` |
+| The counting statements, the fields of the check's answer, the keys and the drafted items are those of the default (golden answers, statement counts, digests). | 103 | `KRUSGRAPH_ALERT_GUARD`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BIN2_OWN`, `KRUSGRAPH_BIND1`, `KRUSGRAPH_CODE_LISTS`, `KRUSGRAPH_CRITICAL_TABLES`, `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_DLK1`, `KRUSGRAPH_FK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_GUID2`, `KRUSGRAPH_LINK_CHECK`, `KRUSGRAPH_MIGRATION_KEYS`, `KRUSGRAPH_PAGE_HOST`, `KRUSGRAPH_PATH_AGREEMENT`, `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT`, `KRUSGRAPH_RAYFIN_STUDIO_PAGES`, `KRUSGRAPH_REPORT_AMOUNTS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_TRUE_TOTALS` |
+| The source cards, the packs, the masters and the candidates across systems are those of the default. | 48 | `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CAS_GENESISWORLD`, `KRUSGRAPH_CROSS_PRODUCTS`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_ID_CHECKS`, `KRUSGRAPH_OWN_MASTERS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_PLAN_MATCHES`, `KRUSGRAPH_REGISTERS`, `KRUSGRAPH_SERVICE_DESKS`, `KRUSGRAPH_SIE4`, `KRUSGRAPH_SOURCE_CARDS2` |
+| /app opens on the chat and has only the default's parts, and /check has only its own. | 285 | `KRUSGRAPH_AGENT_PANE`, `KRUSGRAPH_AUDIT`, `KRUSGRAPH_CHECK_CHIPS`, `KRUSGRAPH_STUDIO_SPLIT`, `KRUSGRAPH_STUDIO_VIEW` |
+| The item's engine reads and writes on each request as in the default, and its page has only the default's parts. | 11 | `KRUSGRAPH_CREATE_FRESH`, `KRUSGRAPH_PERF1`, `KRUSGRAPH_PRESCAN` |
+| The permissions the server asks for are the default's. | 7 | `KRUSGRAPH_PIPELINE_EXECUTE`, `KRUSGRAPH_TABLE_COMPARE` |
+| Creating is not decided by a trial, a plan or an invoice, and nothing is kept about an organisation. | 410 | `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_INVOICES`, `KRUSGRAPH_ONBOARDING_FUNNEL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_TRIAL` |
+| The sign-in addresses and the site's pages are those of the default. | 14 | `KRUSGRAPH_CLIENT_REGISTRATION` |
+
+Most of the errors have one cause: with `KRUSGRAPH_AUDIT` on, `/app` opens on the audit, so a browser test that waits for the
+chat never sees it. Four tests are not in the list and still fail with switches on, because they show a gap: `ingest_plan_draft`,
+`cost_sweep` and `sweep_apply` have no status in `fabric_backend/tool_status.py`, and it is not decided which plan
+`apply_change` and `sweep_apply` belong to.
