@@ -113,6 +113,17 @@ def test_json_is_the_default_when_not_a_terminal_and_human_is_text(capsys):
         json.loads(out)
 
 
+@pytest.mark.parametrize("csv, reason", [("note,memo\nx,y\nx,y\n", "no key and no link was found"),
+                                         ("id,name\n", "no key or link could be counted")], ids=("no key", "empty table"))
+def test_a_plan_that_counted_nothing_does_not_say_passed(capsys, tmp_path, csv, reason):
+    """LEFT1: "PASSED: 0 of 0 keys unique" read as a pass. The JSON and the exit code are as they were."""
+    (tmp_path / "notes.csv").write_text(csv, encoding="utf-8")
+    code, out, _ = run(capsys, "plan", "--folder", str(tmp_path), "--human")
+    assert code == 0 and "NOTHING WAS CHECKED: " + reason in out and "PASSED" not in out and "0 of 0 keys" not in out
+    code, d, _ = run_json(capsys, "plan", "--folder", str(tmp_path))
+    assert code == 0 and d["result"]["passed"] is True
+
+
 # ------------------------------------------------------------------ exit codes -----------------------------------------
 
 def test_exit_codes_are_stable(capsys, tmp_path):
