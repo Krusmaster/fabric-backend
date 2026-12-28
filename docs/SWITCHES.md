@@ -69,6 +69,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_DLK1` | Says whether a model runs in Direct Lake | Nothing | None found | `dlk1_direct_lake` | All of it |
 | `KRUSGRAPH_BIND1` | Says whether a model and a report point at their own workspace | Nothing | None found | `bind1_model_binding` | All of it |
 | `KRUSGRAPH_ROW_CHECKS` | `validate_plan` counts rows marked deleted and records with several current rows, and a drafted sum names several currencies | Nothing | None found; one statement more per table that has such a column | `e2e2_second_company` | All of it |
+| `KRUSGRAPH_TRUE_TOTALS` | Gold views, silver notebook and model sums keep a row whose link finds nothing, leave out deleted rows and sign SAP billing amounts | Nothing | Create the silver notebook, the gold views and the pipeline again after changing it. `KRUSGRAPH_REPORT_AMOUNTS` then draws these sums | `goldsum1_gold_totals`, `spark_notebooks` | All of it |
 | `KRUSGRAPH_REPORT_AMOUNTS` | A page "Amounts" on the report draft | Nothing | None found | `repamt1_report_amounts`, `dl1_document_links` | The two-page report in Power BI |
 
 ## Sources and the match across systems
@@ -77,6 +78,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | --- | --- | --- | --- | --- | --- |
 | `KRUSGRAPH_INGEST_PLAN` | Registers `ingest_plan_draft` | Nothing; the card switches below add systems to it | Not served at `/mcp/read` (no status in `tool_status.py`). +1 598 characters | `src2_ingest_plan` | It reads and creates nothing |
 | `KRUSGRAPH_CARD_MASTERS` | The match reads the customer masters the source cards name | Two or more schemas | None found | `card2_source_cards`, `mlc_cross_match` | All of it |
+| `KRUSGRAPH_SAP_LINKS` | Three more links in the SAP pack, and the storage location in the key of `MARD` | Nothing | Changes keys and links in an SAP plan; a product already built from the old plan shows drift | `goldsum1_gold_totals` | All of it |
 | `KRUSGRAPH_OWN_MASTERS` | The match takes in a database without a pack or card | Two or more schemas, and one customer, product or supplier table by name | None found | `e2e2_second_company` | All of it |
 | `KRUSGRAPH_CONCEPT_MASTERS` | The match also counts products and suppliers | Two or more schemas | Adds suppliers from `KRUSGRAPH_FORTNOX_PAYMENTS` and `KRUSGRAPH_PEPPOL` | `xl1_concept_masters` | All of it |
 | `KRUSGRAPH_PLAN_MATCHES` | `plan_backend` and `validate_plan` name the same record across systems | Several schemas in one call | Uses the masters of the two switches above | `e2e1_one_company` | All of it |
