@@ -82,7 +82,8 @@ and `account_id` both read as the pack's `ACCOUNT_ID`. A system prefix in front 
 - `sap_pack.load("younium_salesforce")`, `sap_pack.problems(...)`, `sap_pack.match(schema, "younium_salesforce")`: the
   pack's view of a schema (tables, keys, applied and listed relationships, missing tables), as for SAP.
 - **The engine reads the pack.** Since round n78 (2 November 2026) `infer._pack` calls `sap_pack.match_any(schema)` in
-  place of `sap_pack.match(schema)`: the pack that recognises most of a schema's tables, SAP or this one. A schema it
+  place of `sap_pack.match(schema)`: the pack that recognises most of a schema's tables, of every pack the build has
+  ([PACKS.md](PACKS.md)). A schema it
   recognises gets the pack's keys and applied relationships in the plan, with the rule `SAP pack` (one rule for every
   pack, so the answers keep their shape) and the pack's name, module and public source on each relationship's note
   (`younium_salesforce pack (younium): source: ...`). Where a person reads the rule (the `/check` map, panel and

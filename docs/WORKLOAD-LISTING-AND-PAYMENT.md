@@ -1,5 +1,8 @@
 # Reaching other Fabric tenants, and getting paid
 
+*Status, 28 December 2026: the research of 8 November. The name `Krusgraph.Modeler` is registered (3 December 2026) and
+the Marketplace offer is live (8 December 2026); [PUBLISHING-READINESS.md](PUBLISHING-READINESS.md) says what is left.*
+
 Round n167, 8 November 2026. Documentation only: no product code, nothing created, signed up for or changed in Partner
 Center, Fabric, Entra or Azure. This continues `docs/WORKLOAD-FEASIBILITY.md` (n153, sources `[Sn]`) and
 `docs/WORKLOAD-DEV.md` (n166, phase 1: the item "Krusgraph" as `Org.Krusgraph` through DevGateway). It answers

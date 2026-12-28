@@ -400,7 +400,7 @@
   }
  ],
  "not_present": {
-  "sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is not on main at the time of this round; it is added here when it is"
+  "sap_cds": "n230's CDS-shaped sample (seed(spark, schema='sap_cds')) is on main but not scored here yet"
  },
  "guid2": {
   "switch": "KRUSGRAPH_GUID2",

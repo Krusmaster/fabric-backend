@@ -1,7 +1,7 @@
 ---
 name: "krusgraph"
 description: "Read-only command-line access to Krusgraph's engine: the keys and relationships of a set of tables with the rule behind each, those keys and links checked against the rows (counts only), the SAP pack's view of SAP-shaped tables, and which SAP order-to-cash analyses the data supports. JSON output, stable exit codes, works offline on synthetic samples. Never writes to Microsoft Fabric."
-version: 0.8.0
+version: 0.8.1
 category: database
 tags: [microsoft-fabric, sap, data-modeling, relationships, data-quality, read-only]
 commands:

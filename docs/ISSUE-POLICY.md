@@ -4,10 +4,12 @@ Written by round B3 on 15 November 2026 from `fabric_backend/issue_catalogue.py`
 data; a test keeps the two tables below equal to the code (`tests/test_b3_issue_catalogue.py`). The design is
 `LIFECYCLE-DESIGN.md`, sections 2 to 4.
 
-**Status.** The catalogue and its recognisers exist and are unit-tested on synthetic data. Nothing else of the
-Lifecycle is built: no proposal, approval, autonomy level, automatic action, Undo or audit log runs today, in the
-hosted service or in the workload. So today nothing is ever applied by itself, for any class. The table says what the
-design allows once those parts exist, so that a reader can hold Krusgraph to it. It ran against no Fabric workspace.
+**Status.** The catalogue and its recognisers exist and are unit-tested on synthetic data. Since 20 to 22 December 2026
+`/app`'s caretaker and the Krusgraph item's Lifecycle tab use its classes: they propose a fix, and approve, reject and
+Undo are kept in a record ([PIPELINE-CARE.md](PIPELINE-CARE.md)). That is level 0, suggest only: no higher autonomy
+level, owner's rule or automatic action is built, in the hosted service or in the workload. So today nothing is ever
+applied by itself, for any class. The table says what the design allows once those parts exist, so that a reader can
+hold Krusgraph to it. It ran against no Fabric workspace.
 
 ## The policy per issue class
 
@@ -98,6 +100,7 @@ Where the design left a choice open, the code does the following, and the design
 
 ## Not built
 
-The proposals of section 3, the levels and rules of section 4 (only the table of what each level may do is here), the
-approvals, audit log and notifications of section 5, the Lifecycle view of section 6, and this table on the site and
-in the Model editor. No tool, pipeline cell or screen calls the catalogue yet.
+The levels above 0 and the owner's rules of section 4 (only the table of what each level may do is here), the
+notifications of section 5, and this table on the site and in the Model editor. Proposals, approvals, the record and
+the Lifecycle view are built as [PIPELINE-CARE.md](PIPELINE-CARE.md) says, for the classes it names; no MCP tool or
+pipeline cell calls the catalogue.

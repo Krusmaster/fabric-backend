@@ -105,7 +105,7 @@ applies (`Contact.ReportsToId`, `Opportunity.ContactId`, `Opportunity.PartnerAcc
 columns, and the Salesforce sources of that pack are the ones read on 17 November 2026; its Younium sources are still
 unread (docs/YOUNIUM-SALESFORCE.md).
 
-`sap_pack.match_any` now chooses among three packs: the one that recognises most tables, of those with a table of the
+`sap_pack.match_any` chooses among the packs the build has ([PACKS.md](PACKS.md)): the one that recognises most tables, of those with a table of the
 system's own among them. Account, Contact, Lead, Case, Campaign, Order, OrderItem, Contract, Quote, Asset, User, Task
 and Event are ordinary words and marked `common_name`, so a schema of such tables alone never becomes Salesforce;
 OpportunityLineItem, OpportunityContactRole, CampaignMember, Product2, Pricebook2, PricebookEntry and QuoteLineItem

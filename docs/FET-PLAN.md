@@ -1,6 +1,7 @@
 # Plan: a native Fabric Extensibility Toolkit workload on the same `plan()` engine
 
-Status: plan only, no code. Written 2026-10-25 from Microsoft's public documentation and starter kit (sources at
+Status: history. The workload has been built since ([WORKLOAD-DEV.md](WORKLOAD-DEV.md)); this is the plan before it, with
+no code. Written 2026-10-25 from Microsoft's public documentation and starter kit (sources at
 the end; everything marked *unverified* could not be confirmed from a primary page and must be checked before it
 drives a decision). The Learn pages were read from the source Markdown in `MicrosoftDocs/fabric-docs`
 (`docs/extensibility-toolkit/`), because learn.microsoft.com itself was not reachable from the environment this

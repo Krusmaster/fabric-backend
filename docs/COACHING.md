@@ -138,6 +138,7 @@ The founder's second phone test of 19 November showed "Step 1 of 8" next to the 
 above are kept as the coach's stages, but every card and every Coach block now numbers them on the start path's nine
 steps (`coach.step_of`): Choose data is step 1, 2 or 3, the map 4, the check 5, the decisions 6, the doubled totals 7,
 the dry runs and builds 8 and done 9; the start card says its own step ("Step 7 of 9: Doubled totals"). The examples
-above with "of 8" are from CO1 and kept as history. The start card now draws the mascot at the top of each step itself
+above with "of 8" are from CO1 and kept as history. Since round SM2 the start path has five steps, and every card and
+Coach block says "Step N of 5" (`coach.step_of`); the numbers above are history too. The start card now draws the mascot at the top of each step itself
 (`mcp_apps_start.py`), as the demo chat does: one sentence, two or three buttons, Next, and one Details fold.
 

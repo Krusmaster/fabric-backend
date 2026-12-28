@@ -36,7 +36,8 @@ split is replaced by `billing.py`'s, which already counted every creating tool a
 
 Steps, in order, when the decision is taken:
 
-1. Publish the pricing page and the terms (`termsOfServiceUrl` in the plugin manifest). The hint links to
+1. Check that the pricing page (`/pricing`) and the terms (`/terms`), both published, say what the decision is
+   (`termsOfServiceUrl` in the plugin manifest). The hint links to
    `KRUSGRAPH_UPGRADE_URL`, or to `/pricing` on the server's own domain when that is unset.
 2. Choose where the entitlements live:
    - `KRUSGRAPH_ENTITLEMENTS_SOURCE=env` (default) with `KRUSGRAPH_ENTITLED_TENANTS='{"<tenant id>": ["create", "lineage"], "<tenant id>": ["*"]}'`:

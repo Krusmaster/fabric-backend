@@ -22,7 +22,8 @@ Nothing was built, no code was copied, nothing was installed or run, and no Fabr
 At most seven. Ideas 2 and 3 of n118 are built (the MCP Apps review card; the server-wide switches, round n123), so
 they are not repeated. Each idea is written from documentation or from what a server does; **no idea needs code from
 another project**, so the licence column is about the source of the idea, and about what could ever be reused under
-Process 3 below.
+Process 3 below. (28 December 2026: ideas 1 and 4 were already built when this was written, in rounds n122 and n125:
+`fabric_backend/quality_suites.py` and `lineage` with `format="openlineage"`. Their rows ask for a decision that is made.)
 
 | # | Idea | Seen in | Value | Effort | Licence of what it is seen in | Recommended |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -1,5 +1,10 @@
 # Migrating into Microsoft Fabric with Krusgraph: Databricks, Snowflake and Qlik Sense (design, W10)
 
+*Status, 28 December 2026: W7's text and reader are on `main` ([MIGRATION-DESIGN.md](MIGRATION-DESIGN.md)). A first slice of this
+design is built ([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md)), the Qlik part has its tools
+([QLIK-MIGRATION-PRODUCT.md](QLIK-MIGRATION-PRODUCT.md)), and there is a Snowflake adapter ([SNOWFLAKE.md](SNOWFLAKE.md)), a draft
+never run against an account. Section 6 is the state of 12 November.*
+
 Round W10. A design text, docs only, nothing implemented here. Written 12 November 2026 by a scheduled Claude session
 with no live user, from the founder's line of the same day: "we need to be able to sell how to migrate from Databricks
 and Snowflake by using Krusgraph; the same with migrating from Qlik to Power BI by using Krusgraph."

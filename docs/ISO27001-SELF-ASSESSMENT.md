@@ -14,6 +14,9 @@ policy at `/security`, and the data product page's Delete from Fabric. Rows 5.19
 Updated 11 December 2026 (round MLF): row 5.30 names the BCDR plan (`docs/BCDR.md`, targets, not rehearsed) instead of
 "no recovery time stated"; its status stays partly.
 
+Updated 28 December 2026 (round DOCREAD2): rows 5.3, 5.21, 8.19 and 8.32 follow the automatic deployment
+(`docs/AUTO-DEPLOY.md`), pull requests and the Actions pinned by commit; no status changed.
+
 The context: one maintainer (Kruse Consulting AB), no employees, a hosted service in Azure that stores no table
 contents, and an open-source repository changed by the maintainer and by coding agents under `CONTRIBUTING.md`.
 
@@ -35,7 +38,7 @@ Microsoft's (Microsoft Trust Center) and are not claimed here.
 | --- | --- | --- | --- |
 | 5.1 | Policies for information security | partly | `SECURITY.md` (reporting, what is stored, supported versions), `PRIVACY.md`, `CONTRIBUTING.md` (what never goes into the repository, what an agent must not do). No policy document that names itself as the information security policy, no review cycle. |
 | 5.2 | Information security roles and responsibilities | partly | One maintainer is named in `SECURITY.md` and `CONTRIBUTING.md`; areas and owners per round in `CONTRIBUTING.md` ("Who works on what"); `docs/OPERATIONS.md` §9 says what a successor needs. No second named person. |
-| 5.3 | Segregation of duties | missing | One person develops, reviews, deploys and operates. CI runs the tests on every push, but a person who can push can also deploy (`deploy/krusgraph.sh --update`). |
+| 5.3 | Segregation of duties | missing | One person develops, reviews, deploys and operates. CI runs the tests on every push, but whoever can merge to `main` also decides what is deployed (`docs/AUTO-DEPLOY.md`, or `deploy/krusgraph.sh --update` by hand). |
 | 5.4 | Management responsibilities | partly | The maintainer is the management; the rules are written (`CONTRIBUTING.md`) and partly enforced by tests (`tests/test_site.py`, `tests/test_architecture.py`). |
 | 5.5 | Contact with authorities | missing | No procedure for contact with a supervisory authority (for example on a personal-data breach). |
 | 5.6 | Contact with special interest groups | missing | Vulnerability feeds arrive through Dependabot and `pip-audit` (`.github/dependabot.yml`, `.github/workflows/audit.yml`); no membership or contact beyond that. |
@@ -53,7 +56,7 @@ Microsoft's (Microsoft Trust Center) and are not claimed here.
 | 5.18 | Access rights | partly | Revocation for customers is documented and needs nothing from Krusgraph (`fabric_backend/page_templates/it.html`); the roles a successor needs are listed (`docs/OPERATIONS.md` §9). No periodic review of the maintainer's own access rights. |
 | 5.19 | Information security in supplier relationships | partly | Subprocessors are listed with what each holds (`docs/TRUST.md`); the subcontractors and what each is used for, for customers under NIS2, in `docs/SECURITY-SUPPLIER.md` §5. No supplier assessment beyond pointing at Microsoft's own material. |
 | 5.20 | Addressing information security within supplier agreements | partly | Azure is used under Microsoft's standard terms; nothing negotiated. The AI client is the customer's own supplier (`docs/TRUST.md`). Toward customers: `docs/DPA-DRAFT.md` is a draft, not signed. |
-| 5.21 | Managing information security in the ICT supply chain | partly | Exact pins for the image (`deploy/constraints.txt`), weekly `pip-audit`, the SBOM, Dependabot for packages and Actions, licence notices generated from the pins (`THIRD_PARTY_NOTICES.md`), rules for copying code (`CONTRIBUTING.md`, "Reusing external code"). GitHub Actions are pinned by major version, not by commit; the vendored Pyodide bundle has recorded SHA-256 sums (`fabric_backend/static/pyodide/README.txt`) but no automated check of them. |
+| 5.21 | Managing information security in the ICT supply chain | partly | Exact pins for the image (`deploy/constraints.txt`), weekly `pip-audit`, the SBOM, Dependabot for packages and Actions, licence notices generated from the pins (`THIRD_PARTY_NOTICES.md`), rules for copying code (`CONTRIBUTING.md`, "Reusing external code"). GitHub Actions are pinned by commit (`tests/test_b2_supply_chain.py`); the vendored Pyodide bundle has recorded SHA-256 sums (`fabric_backend/static/pyodide/README.txt`) but no automated check of them. |
 | 5.22 | Monitoring, review and change management of supplier services | partly | Dependency changes arrive as Dependabot pull requests merged after green CI (`CONTRIBUTING.md` table, Deployment area). No review of Azure's or Fabric's service changes beyond the preview notes (`docs/RISK-REGISTER.md` R7, `docs/ECOSYSTEM-WATCHLIST.md`). |
 | 5.23 | Information security for use of cloud services | partly | One region, deployment as code, the resources and settings in `deploy/azure_containerapp.py`; a customer can run the code in their own subscription (`deploy/KRUSGRAPH-START.md`). No exit plan beyond that, no written cloud-use requirements. |
 | 5.24 | Information security incident management planning and preparation | partly | How to report (`SECURITY.md`, the disclosure policy at `/security`, `/.well-known/security.txt`); a written process with steps and notification (`docs/INCIDENT-RESPONSE.md`, round n211). One person holds every role; the time to notify customers is a proposal not yet confirmed by the founder; the process has not been exercised. |
@@ -128,7 +131,7 @@ Microsoft's, and Microsoft's attestations are not claimed here.
 | 8.16 | Monitoring activities | partly | `/health` without sign-in (`fabric_backend/server.py`); the `az` commands for a 5xx alert and an availability test (`docs/OPERATIONS.md` §4), checked against the azure-cli source but not run. |
 | 8.17 | Clock synchronisation | not applicable | Container Apps hosts are Microsoft's; no leeway is applied to token times (`docs/SECURITY.md` open question 7). |
 | 8.18 | Use of privileged utility programs | not applicable | None in the image beyond what the `Dockerfile` installs; the server runs as an unprivileged user (`USER 10001`). |
-| 8.19 | Installation of software on operational systems | in place | The image is built from the repository with exact pins and deployed only through `deploy/krusgraph.sh --update` by the maintainer (`Dockerfile`, `CONTRIBUTING.md`). |
+| 8.19 | Installation of software on operational systems | in place | The image is built from the repository with exact pins and deployed from `main` after green CI (`docs/AUTO-DEPLOY.md`) or by the maintainer with `deploy/krusgraph.sh --update` (`Dockerfile`, `CONTRIBUTING.md`). |
 | 8.20 | Networks security | partly | HTTPS ingress with a managed certificate and HSTS; the MCP endpoint reachable only at `/mcp` (`docs/SECURITY.md`). No private networking; ingress limits are Microsoft's and not verified (open question 2). |
 | 8.21 | Security of network services | partly | Microsoft's for ingress and DNS; the app's own services are documented (`docs/OPERATIONS.md`). |
 | 8.22 | Segregation of networks | not applicable | One container app, no internal network of Krusgraph's. |
@@ -141,7 +144,7 @@ Microsoft's, and Microsoft's attestations are not claimed here.
 | 8.29 | Security testing in development and acceptance | in place | `tests/test_security.py`, `tests/test_entra.py`, `tests/test_client_registration.py`, `tests/test_operations.py`, run by CI on every push (`.github/workflows/ci.yml`). |
 | 8.30 | Outsourced development | partly | Coding agents change the repository under `CONTRIBUTING.md`, with the same identity, the same tests and the same prohibitions (no deployment, no publishing). No agreement with a supplier of development. |
 | 8.31 | Separation of development, test and production environments | partly | Tests run locally and in CI against doubles and a synthetic schema; the demo workspace holds synthetic data (`fabric_backend/seed.py`, `docs/LIVE-TEST.md`); one production. The demo workspace is in the same tenant as production. |
-| 8.32 | Change management | in place | Every change is a commit on `main` after `git pull --rebase` and a green suite, with an area claimed in `CONTRIBUTING.md`; CI runs on every push; `CHANGELOG.md` per version; deployment is a separate, manual step by the maintainer (`CONTRIBUTING.md`, `docs/OPERATIONS.md` §0). |
+| 8.32 | Change management | in place | Every change reaches `main` after a green suite, with an area claimed in `CONTRIBUTING.md`; CI runs on every push; `CHANGELOG.md` per version; `main` is deployed automatically after green CI, with a rollback when the checks fail (`docs/AUTO-DEPLOY.md`), or by hand (`docs/OPERATIONS.md` §0). |
 | 8.33 | Test information | in place | Only synthetic data: the shop schema (`fabric_backend/seed.py`), the SAP and Younium demos, the benchmark sets; customer data is forbidden in the repository (`CONTRIBUTING.md`) and screenshots are cropped of ids (`docs/MISSING-EVIDENCE.md`). |
 | 8.34 | Protection of information systems during audit testing | missing | No audit has taken place and nothing is written about how one would be run against the service. |
 

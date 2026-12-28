@@ -1,5 +1,8 @@
 # Krusgraph Migrate as a Fabric workload of its own (design, Q2)
 
+*Status, 28 December 2026: `Krusgraph.Modeler` was registered on 3 December 2026, so "registration is still blocked" below
+is November's state. No build uses the name `Krusgraph.Migrate`.*
+
 Round Q2, 16 November 2026, written by a scheduled Claude session with no live user. A design: no workload code was
 written, no package was built, nothing was uploaded, and no name was used in a build. Prices, bundles and sales are
 business material and are kept outside this repository.

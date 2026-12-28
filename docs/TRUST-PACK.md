@@ -130,8 +130,8 @@ registrations → API permissions); the customer's admin sees the exact list on 
 
 ### Krusgraph for Claude: the Krusgraph app
 
-Generated from `fabric_backend/access.py`, equal to `REQUIRED_SCOPES` in `deploy/azure_containerapp.py` (kept equal by
-`tests/test_n146_one_source.py`). Detail per tool: `docs/SCOPES.md`.
+From `fabric_backend/access.py`. All rows but `Dataset.Read.All` equal `REQUIRED_SCOPES` in
+`deploy/azure_containerapp.py` (kept equal by `tests/test_n146_one_source.py`). Detail per tool: `docs/SCOPES.md`.
 
 | Permission (API) | Why |
 | --- | --- |
@@ -144,6 +144,7 @@ Generated from `fabric_backend/access.py`, equal to `REQUIRED_SCOPES` in `deploy
 | `DataPipeline.ReadWrite.All` (Fabric) | Create or update a pipeline definition, only with `dry_run=false` |
 | `Item.ReadWrite.All` (Fabric) | Create or update a semantic model, report, ontology or data agent, only with `dry_run=false`; read semantic model definitions |
 | `user_impersonation` (Azure SQL Database) | Column names, counting queries, up to 20 sample rows on request, and `create_views` with `dry_run=false` |
+| `Dataset.Read.All` (Power BI Service, since 24 November 2026) | Read-only: `verify_build` reads a semantic model's refresh history and runs the report cards' DAX figures. An organisation that consented before that date grants admin consent again; until then those lines say not checked |
 
 Opt-in on this app (round n220, 11 November 2026), demanded by the deploy check only when `pipeline_execute` is on in
 `deploy/krusgraph.json` (`OPTIONAL_SCOPES` in `deploy/azure_containerapp.py`, `OPT_IN` in `fabric_backend/access.py`):

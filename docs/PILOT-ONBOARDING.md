@@ -50,16 +50,16 @@ If there is no suitable data, Krusgraph's synthetic shop schema can be loaded (`
 
    The consent screen lists the delegated permissions. They are, with why, in `docs/TRUST-PACK.md` section 5
    ("Krusgraph for Claude"): `User.Read`; Fabric `Workspace.Read.All`, `Item.Read.All`, `GraphQLApi.ReadWrite.All`,
-   `GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All`; Azure SQL
-   Database `user_impersonation`. All are delegated: every call runs as the signed-in person.
-3. **User** adds the connector `https://krusgraph.com/mcp` in Claude (custom connector), or signs in from another MCP
-   client at `https://krusgraph.com/mcp/connect` where that is switched on. Steps: `https://krusgraph.com/start`.
+   `GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All`; Power
+   BI Service `Dataset.Read.All` (since 24 November 2026); Azure SQL Database `user_impersonation`. All are delegated: every call runs as the signed-in person.
+3. **User** adds the connector `https://krusgraph.com/mcp/connect` in Claude (custom connector) or another MCP client. A
+   connector added earlier at `https://krusgraph.com/mcp` keeps working. Steps: `https://krusgraph.com/start`.
 4. **User** may also use `https://krusgraph.com/check`: it runs in the browser, and files dropped there are not uploaded
    (`fabric_backend/browser_check.py`).
 5. **Data note for the customer.** On this path, the tools' answers (names, counts, and any sample rows or query results
    the user asks for) go to the user's MCP client and its AI provider (Anthropic for Claude). That is the customer's
    own vendor, under the customer's own agreement. If that is not acceptable, use Path B, or self-host
-   (`deploy/KRUSGRAPH-START.md`).
+   (`docs/SELF-HOSTING.md`).
 6. **To revoke:** Entra admin centre → **Enterprise applications** → the Krusgraph app → **Permissions** (remove), or
    **Properties → Delete**. Tokens already issued expire within 60 to 90 minutes.
 
@@ -150,8 +150,8 @@ Write down what was unclear. Krusgraph keeps the notes without table contents. K
   data owner's written yes. `docs/CONNECT-DESIGN.md` §1.5 describes the read-only query. Where Krusgraph keeps such a
   file, and for how long: **To confirm by the founder**; it is deleted at the end of the pilot.
 - **Feedback**: what worked, what did not, what is missing.
-- A data processing agreement, if the customer's process needs one before the pilot: a template is to be drafted with a
-  lawyer (`docs/TRUST-PACK.md` section 9).
+- A data processing agreement, if the customer's process needs one before the pilot: `docs/DPA-DRAFT.md` is a project draft,
+  not legal text; the template is to be drafted with a lawyer (`docs/TRUST-PACK.md` section 9).
 
 ## How the pilot ends
 
@@ -180,7 +180,7 @@ Write down what was unclear. Krusgraph keeps the notes without table contents. K
 **Path A**
 
 - [ ] Admin consent granted for the Krusgraph app
-- [ ] Connector added at `https://krusgraph.com/mcp` (or `/mcp/connect`)
+- [ ] Connector added at `https://krusgraph.com/mcp/connect`
 - [ ] Customer told where the tools' answers go (their AI client)
 
 **Path B**

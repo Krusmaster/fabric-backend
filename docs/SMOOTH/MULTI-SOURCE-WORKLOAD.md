@@ -8,6 +8,9 @@ This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.
 
 ## Where we are
 
+The table is the state of 1 December 2026, before the rounds below. MLB and MLC have since changed each "No" in the editor's
+column; the status at the top says what is built.
+
 | Part | Chat (start card, MCP tools) | Workload editor |
 |---|---|---|
 | Several schemas of one lakehouse | **Works** (SM5): `schema="sap+crm"`, tables keyed `sap.KNA1`, one connection, join checks across schemas | **Works** (MLA): `SchemaChoice` (`ModelItemViews.tsx`) is checkboxes; the ticked schemas are one plan |

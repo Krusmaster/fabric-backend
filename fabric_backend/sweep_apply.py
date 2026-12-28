@@ -190,7 +190,7 @@ def consent(scope: str, typ: str, why: str, app_id: str | None = None, consent_u
         f"Add a permission > APIs my organization uses > {API_NAME} > Delegated permissions > tick {scope} > Add permissions.",
         "Grant admin consent for the organisation (the button on the same page)"
         + (f"; in another organisation its admin opens {consent_url}" if consent_url else "") + ".",
-        "Reconnect Krusgraph in Claude (Settings > Connectors > Krusgraph > Disconnect, then Connect) so the new permission "
+        "Reconnect Krusgraph in Claude (Customize > Connectors > Yours > Reconnect) so the new permission "
         "is in the token.",
     ]
     where = ("the model's settings > Scheduled refresh > Off" if typ == "SemanticModel"

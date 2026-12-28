@@ -116,8 +116,7 @@ token is accepted too, never asked for. Steps for an Entra admin, in the portal:
 2. Add a permission > APIs my organization uses > Power BI Service > Delegated permissions > `DataPipeline.Execute.All` >
    Add permissions.
 3. Grant admin consent for the organisation.
-4. Reconnect Krusgraph in Claude (Settings > Connectors > Krusgraph > Disconnect, then Connect), so the new permission is
-   in the token.
+4. Reconnect Krusgraph in Claude (Customize > Connectors > Yours > Reconnect), so the new permission is in the token.
 
 Until then a token without it gets no bare 403: the dry run already says the permission is missing, Create makes the
 items and does not ask Fabric to run them, and the answer gives the steps above and "Run it in the Fabric portal".
@@ -165,8 +164,9 @@ exchange as for Fabric):
 `Dataset.ReadWrite.All`; without it the answer is `refresh.status = "not_run"` with the permission's name and "refresh it
 once in Fabric". None of the three is in `REQUIRED_SCOPES`: the hosted app works without them, and each answer says what
 it could not read. To add them: the steps of the section above with `Dataset.Read.All` (and `Dataset.ReadWrite.All` for
-the refresh) in step 2. Unit-tested with the calls replaced by test doubles; none of the three has run against Power BI
-from the hosted server.
+the refresh) in step 2. The hosted app has `Dataset.Read.All` since 24 November 2026 (W7 below), and `verify_build` read a
+model's refresh state live on 26 and 29 November 2026 (`docs/LIVE-TEST.md`, LV1 and VF1); it does not have
+`Dataset.ReadWrite.All`, so the refresh has not run from the hosted server.
 
 **W4 (24 November 2026).** In the founder's tenant test, reading a semantic model's refresh history answered HTTP 401:
 the MCP app's registration has no Power BI dataset permission. The server now asks for the two reads' token with the
@@ -183,8 +183,8 @@ once, in the Microsoft Entra admin centre (Krusgraph changes nothing in Entra):
    **Dataset.Read.All** (under Dataset) > Add permissions.
 3. **Grant admin consent** for the organisation (a Global Administrator, Application Administrator or Cloud Application
    Administrator) > Yes. The status column shows "Granted".
-4. Reconnect Krusgraph in Claude (Settings > Connectors > Krusgraph > Disconnect, then Connect), so the next token carries
-   the permission; then call `verify_build` again.
+4. Reconnect Krusgraph in Claude (Customize > Connectors > Yours > Reconnect), so the next token carries the permission;
+   then call `verify_build` again.
 
 **W7 (24 November 2026).** The hosted app has `Dataset.Read.All` since 24 November 2026, and the table at the top
 (`access.BEYOND_DEPLOY_CHECK`) lists it with /it, /start and /privacy: read-only, nothing is run or scheduled with it. An

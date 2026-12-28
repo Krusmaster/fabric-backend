@@ -47,7 +47,8 @@ The change: the model's expression points at **`silver_lh`**, not `gold_lh`, bec
 per fact table and the model's star (dimensions and facts, related) is the silver tables. A model over `gold_lh` needs
 star tables in gold first; that is the founder's call (AUDIT.md section 14). Without the new parameters nothing changes.
 
-**SM7 is done in part** (21 November 2026; the rest is issue #152). On the fixture, layout (b): the match rules find
+**SM7 is done in part** (21 November 2026; the rest is issue #152. Since then the schema shortcuts were built in the
+workload editor, 10 December 2026: [MULTI-SOURCE-WORKLOAD.md](MULTI-SOURCE-WORKLOAD.md), MLB2). On the fixture, layout (b): the match rules find
 `crm.Account.SAP_Customer_No__c` → `sap.KNA1.KUNNR` (M0; the party tables come from DP1's catalog, `customer` and
 `crm_account`) and count it on the rows: 3 of 4 filled values as written, 4 after normalising. The Check card says it in
 24 words ("SAP has 4 customers, the CRM 5 accounts. 4 accounts match on SAP_Customer_No__c after normalising. 1 only in
