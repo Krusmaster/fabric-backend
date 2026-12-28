@@ -5,8 +5,8 @@ the tools or the Krusgraph item, and no call to Fabric.
 
 **What this rests on.** The catalog is written from general data-modelling knowledge (facts and dimensions, grain,
 business keys). The mapping of the packs' tables to it rests on the packs, and the packs rest on public documentation
-and synthetic demos (docs/PACKS.md). Nothing here has been verified on a customer system. Where a table outside a pack
-is named below (in "What is missing"), it is named from general knowledge and has not been checked.
+and synthetic demos (docs/PACKS.md). Where a table outside a pack is named below (in "What is
+missing"), it is an example name from general knowledge.
 
 The goal, in the founder's words: "Vi vill kunna ge rekommendationer på dataprodukter för alla tabeller som kan tänkas
 finnas". The way there is to start from the data products a business usually wants and the keys that make them
@@ -91,7 +91,7 @@ business key, a confidence, and the evidence the pack itself gives:
   pages were not).
 - **unverified**: none was. The SAP tables (help.sap.com could not be reached) and the Younium tables are here.
 
-Read is not tested: "verified" says the documentation was read, not that a system was seen.
+"verified" is about the documentation: it was read. Your own rows decide the rest.
 
 A table can belong to more than one product (VBAK holds sales orders and quotations; VBFA links orders, deliveries and
 invoices). Seven tables are no data product of their own: ADR2 and ADR6 (phone numbers and e-mail of an address), T685
