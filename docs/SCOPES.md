@@ -222,6 +222,65 @@ Permissions: only what `compare_semantic_model` already needs. `verify_build` us
 `verify_build`. A build Create made in another workspace than the source, on purpose (`source_workspace`), is not a
 mismatch for reading the source's workspace; its model's own SQL endpoint may then not be placed and says "not checked".
 
+## Calls that no MCP tool makes: deleting, schedules, refreshes and the rest (round APIDOC1)
+
+The generated table above is about the hosted app and its tools. The item in Fabric (the workload) and the app at `/app`
+also make the calls below, as the signed-in person. [ARCHITECTURE.md](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric)
+shows every API side by side; this section adds the permissions. The workload app's own list, output by output, is in
+[WORKLOAD-DEV.md](WORKLOAD-DEV.md), section 7, step 1.
+
+### What can be deleted, and from where
+
+No MCP tool deletes an item, a view or a table. A person can remove two things, from two places:
+
+| What | Where | Call | Delegated permission | What it takes |
+| --- | --- | --- | --- | --- |
+| An item Krusgraph made | the data product page of the Krusgraph item, Delete from Fabric (`fabric_backend/product_life.py`) | *Items - Delete Item* (`DELETE /v1/workspaces/{ws}/items/{id}`), [Learn](https://learn.microsoft.com/rest/api/fabric/core/items/delete-item) | the item type's `ReadWrite.All`, or `Item.ReadWrite.All` | a dry run that lists each item, its confirmation, and the data product's name typed |
+| A schedule Krusgraph made | the same page, and Keep it fresh in the item and in `/app` (`fabric_backend/keep_fresh.py`) | *Background Jobs - Delete Execute Schedule* (`DELETE /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{scheduleId}`) | `DataPipeline.ReadWrite.All` or `Item.ReadWrite.All` | a dry run and its confirmation |
+
+- **Which items.** Only one that carries Krusgraph's plan marker in its Fabric description and is listed in that
+  Krusgraph item's `outputs.json`; or a leftover: an item with the marker that no Krusgraph item lists. An item without
+  the marker is skipped and named. The types are notebook, pipeline, semantic model, report, API for GraphQL, ontology,
+  data agent and App.
+- **Never.** A lakehouse, a warehouse, a SQL database, a mirrored database or a SQL analytics endpoint, marker or not. A
+  schedule Krusgraph did not make is not removed.
+- **Soft delete.** Krusgraph never sends `hardDelete`, so Fabric soft-deletes the item types that support it. The answer
+  shows the call that puts an item back,
+  [*Recover Item*](https://learn.microsoft.com/rest/api/fabric/core/recoverable-items/recover-item)
+  (`POST /v1/workspaces/{ws}/recoverableItems/{id}/recover`); Krusgraph does not send it.
+- **No switch.** Both are part of the code as published. Neither has been run against a live workspace; the tests use a
+  stand-in for Fabric.
+
+### The other calls outside the tools table
+
+| Call | Used by | Delegated permission | When |
+| --- | --- | --- | --- |
+| *Items - Create Lakehouse* (`POST /v1/workspaces/{ws}/lakehouses`, with schemas) | the item in Fabric and `/app` | `Lakehouse.ReadWrite.All` or `Item.ReadWrite.All` | a new lakehouse for the outputs or for the shortcuts, only when chosen; dry run and yes |
+| *OneLake Shortcuts - Create Shortcut* (`POST /v1/workspaces/{ws}/items/{id}/shortcuts`) | the item in Fabric and `/app` | `OneLake.ReadWrite.All`; without it the answer is `kind: consent` and the dry run still works | several lakehouses met as schemas; at most 10; conflict policy Abort, so none is replaced |
+| *Folders - List Folders*, *Create Folder* (preview) | the item in Fabric | `Workspace.ReadWrite.All`; without it the items go to the top of the workspace | the folder a Create puts its items in |
+| *Items - Create App Backend* (`POST /v1/workspaces/{ws}/appBackends`, preview) | the item in Fabric | `Item.ReadWrite.All` | an empty App item; you deploy the package with your own commands |
+| *Items - Update Item* (`PATCH /v1/workspaces/{ws}/items/{id}`) | the item in Fabric, Keep it fresh | `Item.ReadWrite.All` | the plan marker, or the schedule's id, in the description |
+| the same, *Tags - List Tags* and *Tags - Apply Tags* (`POST /v1/workspaces/{ws}/items/{id}/applyTags`) | `publish_catalog`, an MCP tool | `Item.ReadWrite.All`; `Tag.Read.All` to list the tags, which no app here has: the ids then come from the tags already on the workspace's items | a description and existing tags; dry run and yes, and only in a workspace that `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` names (none by default). [CATALOG-WRITE-SCOPE.md](CATALOG-WRITE-SCOPE.md) |
+| *Datasets - Refresh Dataset In Group* (Power BI) | the item in Fabric once after a new model, Keep it fresh, `create_semantic_model` with `refresh=true` | `Dataset.ReadWrite.All`; the hosted app does not ask for it | one refresh; without the permission the answer says to refresh in Fabric |
+| *Job Scheduler - Run On Demand Item Job* (`POST /v1/workspaces/{ws}/items/{id}/jobs/{jobType}/instances`) | the item in Fabric, Run now | `Notebook.Execute.All`, `DataPipeline.Execute.All` or `Item.Execute.All` | one run of a notebook or pipeline Krusgraph made, one click |
+| *Workspaces - List Workspace Role Assignments* (`GET /v1/workspaces/{ws}/roleAssignments`) | the data product page | `Workspace.Read.All` | the names to pick an owner from; only the chosen one is kept, in the item |
+| *Workspaces - Get Workspace*, *Capacities - List Capacities*, *Tenants - List Tenant Settings* | the checks before a data agent or an App is published | `Workspace.Read.All`; `Capacity.Read.All` and `Tenant.Read.All`, both optional | reads; a line that cannot be read says so |
+| the data agent's own address (`POST /v1/mcp/workspaces/{ws}/dataagents/{id}/agent`) | `/app`, behind `KRUSGRAPH_AGENT_PANE` (off by default; experimental) | not confirmed against Fabric | one question to a data agent |
+
+### OneLake: Azure Storage `user_impersonation`
+
+The item in Fabric's app asks for it; the hosted app does not. It lets the server call OneLake
+(`onelake.dfs.fabric.microsoft.com`) as the person, whose own rights in the workspace decide what can be read or written.
+
+| Folder or file | Reads or writes | Without the permission |
+| --- | --- | --- |
+| `Files/krusgraph/csn` (`fabric_backend/csn_onelake.py`; on unless `KRUSGRAPH_LAKEHOUSE_CSN=0`) | reads SAP CSN files | the plan is made without them and says so |
+| `Files/krusgraph/unused` (`fabric_backend/unused_objects.py`; on unless `KRUSGRAPH_LAKEHOUSE_UNUSED=0`) | reads lists of unused measures and columns | the dry run is made without them |
+| `Files/krusgraph/lifecycle` (`fabric_backend/lifecycle.py`; the Lifecycle tab) | writes new files after you confirm; never overwrites or deletes one | the record is kept in the server's memory for two hours at most |
+| a file you save with Save to lakehouse Files (`KRUSGRAPH_ONELAKE_SAVE`, off by default) | your browser writes it; replaces one only when you choose Replace | Download stays |
+
+The server's OneLake calls have not been run against a live OneLake.
+
 ## Reading an existing semantic model: why getDefinition (round n12)
 
 `compare_semantic_model` needs a model's relationships with cardinality, direction and active state. The paths checked
@@ -309,7 +368,8 @@ carries the scope. `deploy/krusgraph.sh --check` compares the registration again
   lakehouse's SQL analytics endpoint.
 - `Workspace.ReadWrite.All` is not needed by any tool of the hosted app. Only the workload's own app asks for it: to
   create workspace folders and, when Archive is switched on, to move Krusgraph's own items into `_Archive` and back;
-  nothing is deleted (the workload paragraph in the generated table above).
+  nothing is deleted with it (the workload paragraph in the generated table above; what can be deleted, and with which
+  permission: [What can be deleted, and from where](#what-can-be-deleted-and-from-where)).
 
 ## Verified publisher (30 October 2026)
 

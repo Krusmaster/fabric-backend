@@ -5493,7 +5493,7 @@ never writes rows, and gives a read-only API unless you ask for `writable=true`.
 - **Build:** `plan_backend`, `validate_plan`, then `create_backend` (a dry run), then `create_backend` with `dry_run=false`.
 - **Check:** `verify_build` with `items={"api": "<name>"}` reads the types, fields and relationships back;
   `describe_backend` lists the exact field names; `app_readiness` checks what an app needs.
-- **Remove:** {{PRODUCT}} never deletes. Delete the item in the Fabric portal, after checking with `lineage` and your
+- **Remove:** {{PRODUCT}}'s tools never delete. Delete the item in the Fabric portal, after checking with `lineage` and your
   app owners that nothing calls it.
 
 ### Power BI semantic model (Direct Lake)
@@ -6581,6 +6581,20 @@ between, and the Fabric items it creates after your yes. Each Fabric item is sho
 <!-- figure:fabric-diagram -->
 {{CONCEPT_FABRIC_DIAGRAM}}
 <!-- /figure -->
+
+#### Which APIs it calls in Fabric
+
+{{PRODUCT}} calls four APIs in your Fabric, each as the signed-in person and each with its own delegated permission.
+
+- **Fabric REST API:** lists workspaces and items, reads definitions, creates and updates items after your yes.
+- **SQL analytics endpoint:** table and column names, counting queries, sample rows you ask for, views after your yes.
+- **Power BI REST API:** how a semantic model's refresh ended, and DAX figures to check a report.
+- **OneLake:** files under `Files/krusgraph` in a lakehouse. The {{PRODUCT}} item asks for this permission; the hosted
+  server does not.
+
+A create is sent only after your yes to its dry run. If Fabric gives no answer, {{PRODUCT}} does not send it again; it
+asks you to look for the item first. Each call, when it runs and what switches it on:
+[The APIs Krusgraph calls in Fabric]({{GITHUB}}/blob/main/docs/ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric).
 
 **Go deeper.**
 
