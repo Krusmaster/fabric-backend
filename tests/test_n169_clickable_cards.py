@@ -281,7 +281,7 @@ def test_start_and_docs_give_claude_mcp_connect_with_register_automatically(site
     assert "Register automatically" in start and "Why /mcp/connect" in start
     assert "added earlier with <code>https://krusgraph.com/mcp</code> keep working" in start
     docs = site.docs_md()
-    assert "Add custom connector, with the URL\n   `https://krusgraph.com/mcp/connect`. Keep **Register automatically**" in re.sub(r"\n +", "\n   ", docs)
+    assert "Add custom connector, with the URL\n   `https://krusgraph.com/mcp/connect`. Keep **Register automatically**" in docs
     assert "Why /mcp/connect" in docs and "added earlier with `https://krusgraph.com/mcp` keep working" in docs
     chooser = site.connect_menu_html("start")
     assert 'data-copy-text="https://krusgraph.com/mcp/connect"' in chooser and "Register automatically" in chooser

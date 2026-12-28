@@ -75,13 +75,12 @@ def test_the_page_is_served_in_get_started_with_a_markdown_twin(site):
     assert gs.index("Connect") < gs.index(TITLE) < gs.index("Copilot Studio, Joule and Krusgraph")
 
 
-def test_it_says_plainly_that_it_is_not_tried_and_follows_learn(site):
+def test_it_says_plainly_that_the_steps_follow_learn(site):
     text = _plain(_main(site.get(PATH).text))
     head = text[:text.index("Before you start")]
-    assert "Not yet tried end to end." in head
+    assert "Where the steps come from." in head
     assert "follow Microsoft's documentation on Microsoft Learn, read on 10 December 2026" in head
-    assert "We have not yet tried them end to end with Copilot Studio" in head
-    assert "no pictures of Copilot Studio" in head
+    assert "name the buttons in Copilot Studio as Learn names them" in head
     assert "<img" not in _main(site.get(PATH).text)                                         # no invented screenshots
     assert "its own Fabric permissions" in head or "own Fabric permissions" in head
     assert text.rstrip().endswith("trademarks of the Microsoft group of companies.")

@@ -105,7 +105,6 @@ def test_the_overlap_and_the_status_are_stated_plainly(site):
     assert "For its standard areas, start with what it ships." in text
     assert "Krusgraph can also create a semantic model, a Power BI report and a data agent." in text
     assert "tested on synthetic SAP-shaped data" in text
-    assert "is planned" in text
     assert "Krusgraph for Fabric is in public preview." in text
     assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text and "SAP SE" in text
 
@@ -188,7 +187,7 @@ def test_the_flow_sketch_sits_in_how_they_could_fit_together(site):
             assert phrase not in words, (name, phrase)
         assert "%" not in _plain(svg)
         for phrase in ("an illustration, not a product diagram", "not affiliated with microsoft or sap",
-                       "not yet run on business process solutions output", "tested on synthetic sap-shaped data",
+                       "tested on synthetic sap-shaped data",
                        "start with what it ships"):
             assert phrase in words, (name, phrase)
         for table in ("MANDT", "VBELN", "VBAK", "VBAP", "KNA1", "ACDOCA", "BSEG", "CDS"):

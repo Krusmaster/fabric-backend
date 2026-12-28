@@ -747,8 +747,9 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 2. **In Claude:** {{#IF CLAUDE_DIRECTORY}}{{PRODUCT}} is listed in Claude's connector directory as a community connector.
    The easiest way: open [{{PRODUCT}}'s listing in Claude's connector directory]({{CLAUDE_DIRECTORY}}), choose **Connect**
    and sign in with your Microsoft work account. The listing's server address is `{{CLAUDE_DIRECTORY_SERVER}}`. Or add it
-   as a custom connector: {{/IF}}{{CLAUDE_PATH}}, with the URL `{{CLAUDE_URL}}`. {{#IF CLIENT_REGISTRATION}}Keep
-   **Register automatically** selected (no client ID or secret), add it, and sign in with your Microsoft work account now.
+   as a custom connector: {{/IF}}{{CLAUDE_PATH}}, with the URL
+   `{{CLAUDE_URL}}`. {{#IF CLIENT_REGISTRATION}}Keep **Register automatically** selected (no client ID or secret), add it, and
+   sign in with your Microsoft work account now.
    {{CLAUDE_WHY}} VS Code, Cursor and other MCP clients that sign in on their own use the same `{{CONNECT_URL}}`
    ([below](#other-mcp-clients)).{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}Sign in with your Microsoft work account.
    {{/IF}}{{#IF NO_CLIENT_REGISTRATION}}The hosted service supports Claude, and Claude is the client it has been tested
@@ -4132,7 +4133,8 @@ Made with AI. No data from Monitor ERP or from any customer is shown.
 #### What Monitor ERP is
 
 Monitor ERP is a Swedish ERP system for manufacturing companies, made by Monitor ERP System AB. This page describes it
-only that far; [Monitor ERP System AB's own site](https://www.monitorerp.com/) is the reference for the product.
+only that far; [Monitor ERP System AB's own site](https://www.monitorerp.com/) is the reference for the product. We found no public field
+reference for Monitor ERP.
 
 #### How Monitor data could reach Fabric
 

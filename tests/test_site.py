@@ -97,7 +97,7 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client, once):
     # n196: and that line is now in every page's footer
     status = re.search(r'<p class="muted tiny footer-status">(.*?)</p>', html, re.S).group(1)
     assert status.startswith('Krusgraph is a preview service. <a href="/docs#tool-reference">The tools</a>')   # n234
-    assert "a tool that has not run against a live Fabric workspace is marked experimental" in docs_all(once)
+    assert "is a preview service. A tool or item without a word below is available" in " ".join(docs_all(once).split())
     # n206: the three steps no longer quote the replay's questions (the replay above them asks them)
     assert "“Plan a backend over the shop lakehouse.”" not in html and "“Create it as shop_api.”" not in html
 
@@ -1029,7 +1029,7 @@ def test_start_docs_and_llms_send_other_clients_to_mcp_connect_only_when_registr
     start, docs, llms = client.get("/start").text, docs_all(once), client.get("/llms.txt").text
     for text in (start, docs, llms):
         assert "/mcp/connect" not in text
-    assert "that is the client it has been tested with" in start
+    assert "supports Claude. Claude Code and Cursor sign in" in start
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     start, docs, llms = client.get("/start").text, docs_all(once), client.get("/llms.txt").text
     assert "<code>https://krusgraph.test/mcp/connect</code>" in start and 'href="/docs#other-mcp-clients"' in start

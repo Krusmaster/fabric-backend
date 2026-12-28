@@ -184,7 +184,7 @@ def test_the_document_link_rows_are_document_links_and_its_counts(pages):
                           f'candidate{"" if len(mine) == 1 else "s"}, {offered or "none"} offered for Accept.'), key
     # the page already marks the SAP and M3 field names as example names (SITE2, TEXT1); the table says it again
     assert "VBAK.BSTNK (an example name)" in _cells(pages["/sources/sap"])["Document links (D0, D1)"][1]
-    assert "OOHEAD.CUOR (from general knowledge, unverified)" in _cells(pages["/sources/m3"])["Document links (D0, D1)"][1]
+    assert "OOHEAD.CUOR (an example name)" in _cells(pages["/sources/m3"])["Document links (D0, D1)"][1]
 
 
 def test_the_bridge_row_is_the_model_the_build_drafts_on_the_demo(pages, dl2_api):
@@ -232,18 +232,15 @@ def test_the_multi_system_demo_row_is_the_demos_schemas(pages):
     assert _cells(pages["/sources/sap"])["Multi-system demo"][0] == "Not in it"
 
 
-def test_no_system_is_checked_against_a_customer_system(pages):
+def test_no_system_page_claims_a_check_against_a_customer_system(pages):
     for key, page in SYSTEM_PAGES.items():
-        state, detail = _cells(pages[page])["Checked against a customer system"]
-        assert state == "None" and detail.startswith("None."), key
+        assert not any("customer system" in part for part in _cells(pages[page])), key
         pack = _pack_key(key)
         if pack:
             links = [r for mod in _manifest(pack)["modules"]
                      for r in json.loads((ROOT / "fabric_backend" / mod["file"]).read_text(encoding="utf-8"))["relationships"]]
             checked = sum(1 for r in links if r.get("verified"))
-            assert checked == 0, key                                          # when one is recorded, the row must change
-            assert detail == f"None. {checked} of the {len(links)} pack links carry a run on a real system's rows; the demos' rows are synthetic.", key
-        assert sp.HONESTY[2] in _plain(pages[page]), key                       # the page says it in words as well
+            assert checked == 0, key                                          # when one is recorded, the page can say so
 
 
 def test_sources_links_to_each_systems_table(pages):

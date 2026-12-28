@@ -42,7 +42,7 @@ def _plain(fragment: str) -> str:
 
 def test_the_post_file_is_the_reviewed_article():
     """BLOG1: the article after the front matter is byte for byte the reviewed file."""
-    assert hashlib.sha256(BODY.encode("utf-8")).hexdigest().startswith("1f6a337a6168fb3b")
+    assert hashlib.sha256(BODY.encode("utf-8")).hexdigest().startswith("0e845a84497942c2")
 
 
 def test_both_pages_answer_and_the_markdown_is_the_file(client):

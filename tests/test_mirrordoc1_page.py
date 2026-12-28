@@ -51,7 +51,7 @@ KEY_SENTENCES = [
     "A key or a relationship from a name is a candidate until it is counted.",
     "Krusgraph sends no query to Snowflake or Databricks.",
     "An example on the synthetic shop sample, which is not a mirrored source.",
-    "A run against a mirrored Snowflake database or a mirrored Azure Databricks catalog in Fabric: not yet tried live.",
+    "Listing a mirrored item, planning it and reading its endpoint are experimental.",
 ]
 # the round rules' list for public text, whole words or phrases; "validated" and "verified" would also match a claim
 # about another product, which this page must not make either

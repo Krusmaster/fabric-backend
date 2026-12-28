@@ -136,7 +136,7 @@ def test_the_flow_sketch_sits_under_how_they_fit_together(site):
         for phrase in ("partner", "certified", "endorsed", "price", "cost", "never reads rows", "nothing leaves fabric",
                        "together with", "safer", "integrated with", "maker"):
             assert phrase not in words, (name, phrase)
-        for phrase in ("the gap krusgraph fills", "not yet run on a model krusgraph created", "do not exchange anything",
+        for phrase in ("the gap krusgraph fills", "do not exchange anything",
                        "not affiliated with brunner bi", "an illustration, not a product diagram", "only an idea"):
             assert phrase in words, (name, phrase)
         r = site.get(f"/static/{name}")

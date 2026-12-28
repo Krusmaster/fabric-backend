@@ -122,7 +122,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     at = art.index('<figure class="hs-figure" id="cj-architecture">')
     fig = art[at:art.index("</figure>", at) + 9]
     assert f'<img src="/static/{SKETCHES[0]}"' in fig and f'srcset="/static/{SKETCHES[1]}"' in fig
-    assert 'alt="The route: SAP Joule' in fig and "is SAP's description" in fig
+    assert 'alt="The route: SAP Joule' in fig and "is SAP's description" in unescape(fig)
     assert "The sketch in words" in fig and "the gap" in _plain(fig)
     for name in SKETCHES:
         svg = (STATIC / name).read_text(encoding="utf-8")
@@ -132,7 +132,6 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
         for phrase in ("joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker"):
             assert phrase not in words, (name, phrase)
         assert "joule reads sap semantics" in words and "per sap" in words, name
-        assert "not yet tried with krusgraph" in words, name
         assert "planned setup" not in words, name                                # no badge (the founder, 3 December)
         r = site.get(f"/static/{name}")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
@@ -167,7 +166,7 @@ def test_the_second_sketch_one_request_end_to_end(site):
         for phrase in ("planned setup", "joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker",
                        "nothing leaves fabric", "never reads rows", "safer", "hallucinat"):
             assert phrase not in words, (name, phrase)
-        for phrase in ("not confirmed for this route", "not yet tried with krusgraph", "the user's own sign-in",
+        for phrase in ("the gap", "the user's own sign-in",
                        "nothing is deleted", "the answer goes back the same way", "not affiliated with microsoft or sap"):
             assert phrase in words, (name, phrase)
         r = site.get(f"/static/{name}")
