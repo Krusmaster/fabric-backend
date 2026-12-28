@@ -1,8 +1,8 @@
 {
   "name": "krusgraph",
   "displayName": "Krusgraph",
-  "version": "0.7.1",
-  "description": "Turn the tables of a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and a GraphQL API: plan keys and relationships with the rule behind each one, check them against the data, create the API, and hand over a semantic model, data dictionary and dbt tests from the same plan. Includes the knowledge skill krusgraph-data-architecture: how SAP, Dynamics 365, Salesforce and Younium tables relate, usable without the connector.",
+  "version": "0.8.0",
+  "description": "Turn the tables of a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and a GraphQL API: plan keys and relationships with the rule behind each one, check them against the data, create the API, and hand over a semantic model, data dictionary and dbt tests from the same plan. Twelve skills answer the questions of someone who builds reports in Power BI and Fabric: why a total is too high, which tables belong together, what the data can answer, what changed. Includes the knowledge skill krusgraph-data-architecture: how SAP, Dynamics 365, Salesforce and Younium tables relate, usable without the connector.",
   "author": {
     "name": "Kruse Consulting AB",
     "url": "https://krusgraph.com"

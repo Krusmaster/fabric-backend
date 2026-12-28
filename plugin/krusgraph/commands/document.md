@@ -1,5 +1,5 @@
 ---
-description: Data dictionary and dbt sources file for a Fabric source, from the Krusgraph plan (nothing is created)
+description: Typed command. Data dictionary and dbt sources file for a Fabric source, from the Krusgraph plan (nothing is created)
 argument-hint: "[workspace] [source] [schema]"
 ---
 

@@ -683,6 +683,8 @@ You can try today's version: [use it in Claude](#connect), or start with the [gu
 
 New to a Fabric lakehouse? Start with how its tables fit together. Connect the hosted server to Claude, then ask a first question. The [guided demo](/check?example=sample&guide=1) runs the engine on a synthetic shop in your browser. It needs no account. Onto leads four steps over its map. The first three show how the tables connect, the total that doubles and a suggestion to decide on. The fourth leads on to Power BI or an app.
 
+Do you build reports? [Work with {{PRODUCT}} in Claude](/docs/get-started/work-in-claude) lists twelve jobs you can ask for in your own words.
+
 The start card is what *start Krusgraph* answers with in your assistant. Its five steps are today's path; [Where Krusgraph is heading](#where-krusgraph-is-heading) sketches where it is going.
 
 **Bought {{PRODUCT}} in Microsoft Marketplace?** The page Microsoft opens after the purchase (**Configure Account**)
@@ -1463,6 +1465,62 @@ confirm the link, and the check counts it like the others. That run is not shown
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or Anthropic. Microsoft,
 Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies. Claude is a trademark of Anthropic.*
+
+### Work with Krusgraph in Claude
+
+**You build reports in Power BI and Fabric. Say what you need in your own words, and Claude picks the job.** The
+plugin in the repository (`plugin/krusgraph`) has twelve jobs for you, each a skill: a short instruction that says which
+of {{PRODUCT}}'s tools to call, in which order, and where to stop and ask you.
+
+| You say | You get |
+| --- | --- |
+| *"Why is this total too high?"* | The join that repeats the amount, how many rows it adds, and how to sum it instead |
+| *"Which tables belong together?"* | The columns that link them, and how many rows each link holds for |
+| *"What can I answer with this data?"* | Your questions in three lists: can answer, can answer with care, data is missing |
+| *"Review my Power BI model."* | Where the model and the source disagree: missing links, wrong links, id columns that are summed |
+| *"What data products can we build?"* | Groups of tables, one question each can answer now, and what each one lacks |
+| *"Prepare the meeting about our data."* | One page: what is known, at most five decisions, and what is not checked |
+| *"Get these tables ready for a report."* | A dry run of the cleaned tables, the model and the report, and a create only after your yes |
+| *"Explain this model to a new colleague."* | A short tour: the tables to know first, how they connect, what to watch out for |
+| *"What changed since last time?"* | New and removed tables, columns and links since your last review file |
+| *"Match our customers across two systems."* | How many are in both, in one only or used twice. Nothing is merged |
+| *"Hand over the documentation."* | A data dictionary and a review file, with the counts and the open questions |
+| *"Check before I create anything."* | Go or not yet, with the reasons, and what would be replaced |
+
+You can ask in Swedish or German too, for example *"Varför är summan för hög?"* and *"Welche Tabellen gehören
+zusammen?"*.
+
+**What every job does.**
+
+- It reads with your own Microsoft sign-in. You see what you may already see in Fabric.
+- It shows names and counts, and row values only when you ask for them.
+- It says what was counted and what was not.
+- It creates nothing before a dry run and a yes from you that names the item.
+- It ends with one answer and one next step.
+
+**A worked example, on the invented shop.** No Fabric is needed for this one.
+
+You: *"Show me on the sample shop: why is the total of list prices too high?"*
+
+Claude calls `start(sample=true, step="check")`. The answer has this line, counted by {{PRODUCT}}:
+
+> products.list_price summed over the joined order_items rows: 22 610.90; once per products row: 1 666.60 (about 13.6x).
+
+Claude then says something like: *"The list price sits once per product, but the join repeats it on every order line. So
+each product is counted once per line it was sold on. Sum the price per product first, or sum quantity times price on
+the order lines. Next step: tell me the workspace and the tables, and I count the same thing on yours."*
+
+**When something is in the way.** If the capacity is paused or the sign-in fails, nothing is counted, and the answer
+says so and who can fix it ([First-time errors](/docs/get-started/first-time-errors)). If the check ran out of time, the
+answer says how many checks are left.
+
+**What a job may lack.** A server can leave tools out of its list. Each skill says what it does without them. Matching
+customers needs a tool that is off unless the operator turns it on. Without it, the skill says that the match is not counted.
+
+**Add it.** In Claude Code: `/plugin marketplace add Krusmaster/fabric-backend`, then
+`/plugin install krusgraph@krusgraph`. In Claude on the web: zip the folder `plugin/krusgraph` and upload it under
+Customize > Plugins. Then [connect](/docs/get-started/connect) {{PRODUCT}} and sign in with your work account. The plugin
+is not in Anthropic's plugin directory. {{PRODUCT}} is independent and not affiliated with Anthropic or Microsoft.
 
 ### First-time errors
 
@@ -7135,8 +7193,9 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 [/llms-full.txt](/llms-full.txt) has every page in one file. MCP clients can read the server's identity and transport
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
-A Claude plugin that bundles this connector with a skill for the whole workflow and the commands `/krusgraph:plan`,
-`/krusgraph:document` and `/krusgraph:explain-schema` is built and tested in the repository (`plugin/krusgraph`). In
+A Claude plugin that bundles this connector with [twelve jobs for report builders](/docs/get-started/work-in-claude), a skill
+for the whole workflow and the commands `/krusgraph:plan`, `/krusgraph:document` and `/krusgraph:explain-schema` is in the
+repository (`plugin/krusgraph`). In
 Claude Code it can be added from there: `/plugin marketplace add Krusmaster/fabric-backend`, then
 `/plugin install krusgraph@krusgraph`. A listing in Anthropic's plugin directory is planned and not published yet.
 
