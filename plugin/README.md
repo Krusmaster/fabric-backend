@@ -1,7 +1,7 @@
 # Claude plugin packages
 
 `krusgraph/` is the Claude plugin for Krusgraph: the hosted connector (`https://krusgraph.com/mcp`) bundled with the
-twelve skills for people who build Power BI reports, the skill `fabric-graph-backend` and the commands
+thirteen skills for people who build Power BI reports, the skill `fabric-graph-backend` and the commands
 `/krusgraph:plan`, `/krusgraph:document` and `/krusgraph:explain-schema`. It plans keys and relationships for a Microsoft Fabric source, checks them against the
 data, creates the GraphQL API when you say so, and writes the hand-over documents from the same plan.
 

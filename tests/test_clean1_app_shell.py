@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 
 pytest.importorskip("jwt")
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
@@ -111,10 +112,8 @@ def test_the_files_name_no_colour_and_send_nothing():
 
 def need_axe() -> None:
     """The pinned axe-core, installed when it is missing; without it a run in CI fails and is never skipped."""
-    if vl4c.AXE_JS.is_file():
-        return
-    r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, text=True, timeout=300)
-    if not vl4c.AXE_JS.is_file():
+    r = axe_core(vl4c.AXE_DIR)
+    if r:
         if os.environ.get("CI"):
             pytest.fail(f"CLEAN1: the pinned axe-core is not installed ({r.stderr[-500:]})")
         pytest.skip("the pinned axe-core is not installed")

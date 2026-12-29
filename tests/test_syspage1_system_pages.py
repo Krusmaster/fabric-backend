@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, krusgraph_cli, pages, system_pages as sp
@@ -241,13 +242,11 @@ def test_no_sideways_scroll_on_a_phone_and_the_flow_fits():
 
 def test_axe_finds_nothing_on_the_system_pages():
     _node()
-    if not AXE_JS.is_file():
+    r = axe_core(AXE_JS.parents[2])
+    if r:
         if not shutil.which("npm"):
             _need("npm is needed to install the pinned axe-core")
-        r = subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=AXE_JS.parents[2],
-                           capture_output=True, text=True, timeout=300)
-        if r.returncode or not AXE_JS.is_file():
-            _need(f"npm ci in {AXE_JS.parents[2]} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+        _need(f"npm ci in {AXE_JS.parents[2]} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     with live_server() as base:
         r = subprocess.run(["node", str(ROOT / "tests" / "a11y1_site_axe.js"), base, json.dumps(IN_BROWSER), str(AXE_JS)]
                            + ([CHROMIUM] if CHROMIUM else []), cwd=ROOT, capture_output=True, text=True, timeout=900)

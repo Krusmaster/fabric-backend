@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 
 from fabric_backend.discovery import sitemap_paths
 from live_server import live_server
@@ -60,14 +61,11 @@ def _playwright() -> bool:
 def axe() -> Path:
     if not _playwright():
         _need("node + playwright not available")
-    if not AXE_JS.is_file():
-        npm = shutil.which("npm")
-        if not npm:
+    r = axe_core(AXE_DIR)
+    if r:
+        if not shutil.which("npm"):
             _need("npm is needed to install the pinned axe-core")
-        r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=AXE_DIR, capture_output=True,
-                           text=True, timeout=300)
-        if r.returncode != 0 or not AXE_JS.is_file():
-            _need(f"npm ci in {AXE_DIR} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+        _need(f"npm ci in {AXE_DIR} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     return AXE_JS
 
 

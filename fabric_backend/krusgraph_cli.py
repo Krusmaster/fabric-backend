@@ -323,6 +323,19 @@ def cmd_skill(a) -> dict:
     return {"path": "fabric_backend/skills/SKILL.md", "text": skill_text()}
 
 
+def cmd_topics(a) -> dict:
+    """TOPICS1: the topic drafts and AI instructions for the semantic model drafted from this source (topic_drafts.py),
+    counted first when the source has rows. --human prints the review file: `krusgraph topics --sample shop --human > topics.md`."""
+    from . import evidence, semantic_model, topic_drafts
+    src = a._src
+    p = _plan(src)
+    counts = evidence.validate(p, src.execute, 60) if src.has_data else None
+    info = {"workspace_id": "", "item_id": "", "item_name": "source", "item_kind": "Lakehouse", "schema": src.schema.schema,
+            "sql_endpoint": "", "sql_db": "source", "schemas_enabled": True}         # names only: no file of the model is shown
+    result = topic_drafts.draft(p, semantic_model.draft(p, info, "semantic_model", validation=counts), counts)
+    return {**result, "markdown": topic_drafts.markdown(result)}
+
+
 # ------------------------------------------------------------------ demo (BL21) ----------------------------------------
 
 DEMOS = {"faults": "the synthetic shop with five planted faults (fabric_backend/shop_faults.py, docs/PLANTED-FAULTS.md)",
@@ -503,7 +516,7 @@ def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
                   for x in v["relationships"]]
         lines += _not_counted_lines(v)
         lines.append(r["note"])
-    elif command == "receipt":
+    elif command in ("receipt", "topics"):
         return r["markdown"]
     elif command == "sap":
         lines.append(r.get("summary", ""))
@@ -560,8 +573,21 @@ EXTRA_COMMANDS = {
 }
 
 
+# TOPICS1: a command only with KRUSGRAPH_TOPICS on; off, the parser and the help are as before.
+TOPIC_COMMANDS = {
+    "topics": {"fn": cmd_topics, "source": True,
+               "help": "topic drafts and AI instructions for Copilot on the drafted semantic model, for a person to review (preview)",
+               "examples": ["krusgraph topics --sample shop --human > topics.md", "krusgraph topics --columns columns.csv --human"]},
+}
+
+
+def _extra() -> dict:
+    from .topic_drafts import on
+    return {**EXTRA_COMMANDS, **(TOPIC_COMMANDS if on() else {})}
+
+
 def _spec(name: str) -> dict:
-    return COMMANDS.get(name) or EXTRA_COMMANDS[name]
+    return COMMANDS.get(name) or _extra()[name]
 
 
 def _epilog(name: str) -> str:
@@ -578,7 +604,7 @@ def build_parser() -> argparse.ArgumentParser:
                "exit codes:\n" + "\n".join(f"  {k}  {v}" for k, v in EXIT_CODES.items()) + "\n\ndocs/CLI.md; agents: krusgraph skill")
     ap.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     sub = ap.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    for name, spec in {**COMMANDS, **EXTRA_COMMANDS}.items():
+    for name, spec in {**COMMANDS, **_extra()}.items():
         s = sub.add_parser(name, help=spec["help"], description=spec["help"], epilog=_epilog(name),
                            formatter_class=argparse.RawDescriptionHelpFormatter)
         out = s.add_mutually_exclusive_group()

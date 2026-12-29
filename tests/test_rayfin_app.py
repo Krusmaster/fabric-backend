@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from npm_fixture import npm_ci
 
 from fabric_backend import Schema, plan
 from fabric_backend.rayfin import (BLANKAPP_APP_DIR, RAYFIN_TSCONFIG, RAYFIN_TSCONFIG_PATH, in_app_dir, rayfin_files,
@@ -245,14 +246,11 @@ def node_modules():
                 return False
         return True
 
-    if not installed():
-        npm = shutil.which("npm")
-        if not shutil.which("node") or not npm:
+    r = npm_ci(CHECK, installed, timeout=900)     # one process at a time: three test files share the folder
+    if r:
+        if not shutil.which("node") or not shutil.which("npm"):
             _need("node and npm are needed to compile the generated Rayfin project")
-        r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=CHECK, capture_output=True,
-                           text=True, timeout=900)
-        if r.returncode != 0 or not installed():
-            _need(f"npm ci in {CHECK} failed:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
+        _need(f"npm ci in {CHECK} failed:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
     return CHECK / "node_modules"
 
 

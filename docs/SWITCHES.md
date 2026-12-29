@@ -50,6 +50,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_ALERT_GUARD` | The drift monitor's e-mail is escaped, and recipients outside the organisation are refused | Nothing | Refuses a create that was accepted before | `sec4c_hardening` | The e-mail as Fabric sends it |
 | `KRUSGRAPH_CHANGES` | Registers `propose_change` and `apply_change` | Nothing; the diff card needs `KRUSGRAPH_MCP_APPS` | `apply_change` writes to Fabric after a dry run and a confirm value. +1 767 characters | `lfd5_propose`, `lfd6_apply` | No change has been applied in Fabric |
 | `KRUSGRAPH_REPO_HINTS` | Registers `analyze_repo`; `repo_hints` on `plan_backend` and `validate_plan` | Dbt or TMDL files from the caller | +2 226 characters | `scan2_repo_hints` | A team's own repository |
+| `KRUSGRAPH_TOPICS` | `topics` on `semantic_model_draft`: drafts of topics and AI instructions for a semantic model (TOPICS1). Lists that tool in the guided path's listing, and adds `krusgraph topics` to the command line | `validate=true` for counted drafts | +187 characters with `KRUSGRAPH_ADVANCED_TOOLS`, +2 921 without it | `topics1_topic_drafts` | Saving a draft with Microsoft's context-authoring skill |
 | `KRUSGRAPH_JOIN_TREE` | `join_path` takes several tables | Nothing | +235 characters | `graph2a_join_tree` | All of it |
 | `KRUSGRAPH_PATH_AGREEMENT` | `validate_plan` counts whether two paths lead to the same row | Nothing | Adds counting statements to the check. Only `1` or `true` turns it on | `path_agreement` | All of it |
 | `KRUSGRAPH_CRITICAL_TABLES` | `analyze_schema` and `lineage` name the bearing tables | Nothing | None found | `graph2d_critical` | All of it |
@@ -186,6 +187,7 @@ as well.
 | --- | --- | --- | --- | --- |
 | nothing more | 85 582 | 80 591 | 78 862 | 74 366 |
 | `KRUSGRAPH_OUTSIDE_FABRIC` | 85 619 | 80 628 | 78 899 | 74 403 |
+| `KRUSGRAPH_TOPICS` | 85 769 | 80 778 | 79 032 | 74 536 |
 | `KRUSGRAPH_JOIN_TREE` | 85 817 | 80 826 | 79 080 | 74 584 |
 | `KRUSGRAPH_SWEEP` | 86 595, over | 81 604 | 79 793 | 75 297 |
 | `KRUSGRAPH_INGEST_PLAN` | 87 188, over | 82 197 | 80 367 | 75 871 |
@@ -224,6 +226,11 @@ of the same switches fits too:
 `KRUSGRAPH_IGNITE` lengthen only the creating tools, which this ceiling does not count. No other switch changes the
 listing's length.
 
+`KRUSGRAPH_TOPICS` adds 187 characters, 170 with the short schemas. The figures for "everything" and the sets above are without
+it. Each set above still fits with it, and so does everything with `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_SHORT_SCHEMAS` (85 188). `KRUSGRAPH_INGEST_PLAN`
+with `KRUSGRAPH_MIGRATION_TOOLS` and the cards is then 47 characters over. In the guided path's listing it adds the tool
+itself: 24 102 characters with nothing else on.
+
 **What `KRUSGRAPH_SHORT_SCHEMAS` takes out.** The input schemas carry a `title` per argument that repeats the argument's name
 (`"title": "Workspace"` for `workspace`), and one for the schema (`sample_rowsArguments`). Only those go. The tools' own titles
 and annotations, the descriptions, types and defaults, and a title that says something else, stay
@@ -261,7 +268,7 @@ tests, those of the drafts and the files that had failed were run again with 92 
 | The text of an answer is the tool's JSON alone. With the cards on it begins with the coach, and the JSON is the structured content. | 15 | `KRUSGRAPH_MCP_APPS` |
 | A dry run has no confirm_token, a create runs on dry_run=false alone, and the creating tools' schemas have no such parameter. | 44 | `KRUSGRAPH_CONFIRM_WRITES` |
 | A failed call is an ordinary result, not marked isError. | 3 | `KRUSGRAPH_TOOL_IS_ERROR` |
-| The tools, their number, the length of the listing, the tool pages and the examples are those of the default listing. | 64 | `KRUSGRAPH_CHANGES`, `KRUSGRAPH_IGNITE`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_JOIN_TREE`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP`, `KRUSGRAPH_SWEEP_APPLY` |
+| The tools, their number, the length of the listing, the tool pages and the examples are those of the default listing. | 64 | `KRUSGRAPH_CHANGES`, `KRUSGRAPH_IGNITE`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_JOIN_TREE`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP`, `KRUSGRAPH_SWEEP_APPLY`, `KRUSGRAPH_TOPICS` |
 | verify_build says of an ontology's graph what it says by default. | 5 | `KRUSGRAPH_ONTOLOGY_HONEST_CHECK` |
 | The counting statements, the fields of the check's answer, the keys and the drafted items are those of the default (golden answers, statement counts, digests). | 141 | `KRUSGRAPH_ALERT_GUARD`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BIN2_OWN`, `KRUSGRAPH_BIND1`, `KRUSGRAPH_CODE_LISTS`, `KRUSGRAPH_CRITICAL_TABLES`, `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_DLK1`, `KRUSGRAPH_FK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_GUID2`, `KRUSGRAPH_LINK_CHECK`, `KRUSGRAPH_MIGRATION_KEYS`, `KRUSGRAPH_PAGE_HOST`, `KRUSGRAPH_PATH_AGREEMENT`, `KRUSGRAPH_PRODUCT_SUGGESTIONS`, `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT`, `KRUSGRAPH_RAYFIN_STUDIO_PAGES`, `KRUSGRAPH_REPORT_AMOUNTS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_TRUE_TOTALS` |
 | The source cards, the packs, the masters and the candidates across systems are those of the default. | 56 | `KRUSGRAPH_BANK_FILES`, `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CAS_GENESISWORLD`, `KRUSGRAPH_CROSS_PRODUCTS`, `KRUSGRAPH_FORTNOX_PAYMENTS`, `KRUSGRAPH_ID_CHECKS`, `KRUSGRAPH_OWN_MASTERS`, `KRUSGRAPH_PEPPOL`, `KRUSGRAPH_PLAN_MATCHES`, `KRUSGRAPH_REGISTERS`, `KRUSGRAPH_SAP_LINKS`, `KRUSGRAPH_SERVICE_DESKS`, `KRUSGRAPH_SIE4`, `KRUSGRAPH_SOURCE_CARDS2`, `KRUSGRAPH_SOURCE_CARDS3` |
