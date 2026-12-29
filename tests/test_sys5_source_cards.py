@@ -66,10 +66,10 @@ def test_each_card_loads_and_is_sound(env):
     assert set(cs) == old | set(NEW) and ip.problems() == []
     for cid in NEW:
         c = cs[cid]
-        assert c["card_path"] == f"sources/cards3/{cid}.json" and c["written"] == "2026-12-28, round SYS5"
+        assert c["card_path"] == f"sources/cards3/{cid}.json" and c["written"].startswith("2026-12-28, round SYS5")
         assert c["traps"] and c["limits"] and c["questions"]
         for f in c["facts"].values():
-            assert f["url"].startswith("https://") and f["read_on"] == "2026-12-28"
+            assert f["url"].startswith("https://") and f["read_on"] == ("2026-12-29" if re.match(r"https://docs\.(stripe|adyen)\.com/", f["url"]) else "2026-12-28")
             assert (f["read"] == "learn") == ("learn.microsoft.com" in f["url"]) == bool(f.get("page_updated"))
             assert f["unverified"] is (f["read"] == "third_party_file")
 

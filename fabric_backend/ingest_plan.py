@@ -176,7 +176,7 @@ def problems() -> list[str]:
         for o in c.get("objects") or []:
             if any(x not in known_roles for x in o.get("covers") or []):
                 out.append(f"{cid}: object {o['id']} covers an unknown role")
-            if not o.get("pack_table") and not o.get("key") and not o.get("personal_object"):
+            if not o.get("pack_table") and not o.get("key") and not o.get("no_key") and not o.get("personal_object"):
                 out.append(f"{cid}: object {o['id']} has no key")
             if o.get("pack_table"):
                 from . import sap_pack
@@ -267,7 +267,7 @@ def _from_card(o: dict, c: dict) -> dict:
             "key_from": "source card" + (" (unverified)" if f.get("unverified") else ""),
             "covers": list(o.get("covers") or []), "change_columns": list(o.get("change_columns") or []),
             "personal_columns": list(o.get("personal_columns") or []), "unverified": bool(f.get("unverified")),
-            "fact": o.get("fact")}
+            "fact": o.get("fact"), **({"no_key": o["no_key"]} if o.get("no_key") else {})}
 
 
 def _sap_lines(roles: list[str], need: dict) -> list[str]:
@@ -511,7 +511,8 @@ def _table_list(objs: list[dict]) -> dict:
                                                                 for p in o["personal_columns"]],
               "load": "initial_and_delta" if o["change_columns"] else "initial", "status": "missing",
               "needed_by": list(o.get("needed_by") or o["covers"]),
-              **({"key_note": "unverified: read the key on the vendor's page first"} if o.get("unverified") else {})}
+              **({"key_note": "unverified: read the key on the vendor's page first"} if o.get("unverified") else {}),
+              **({"key_note": o["no_key"]} if o.get("no_key") else {})}
         rows.append(source_landing._table(so))
     return {"format": source_landing.TABLE_LIST_FORMAT, "state": source_landing.STATE, "tables": rows,
             "note": ("keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or "

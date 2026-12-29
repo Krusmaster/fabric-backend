@@ -172,7 +172,8 @@ def _psp(i: int) -> str:
 
 
 def adyen() -> dict:
-    """The standard webhook's items landed one row each, the amount in two columns (that landing is this demo's own choice)."""
+    """The standard webhook's items landed one row each, the amount in two columns (that landing is this demo's own choice),
+    and the Settlement details report of one batch with the report's own column titles. The costs are invented."""
     rows = []
 
     def item(psp, original, merchant, event, day, ok, value, currency="EUR"):
@@ -183,12 +184,37 @@ def adyen() -> dict:
         item(_psp(100 + i), _psp(i), str(1000 + i), "CAPTURE", i, "true", value)
     item(_psp(200), None, "1003", "AUTHORISATION", 3, "false", 15000)                       # planted: a refused payment, with its amount
     item(_psp(201), _psp(6), "1006", "REFUND", 20, "true", 10000)                           # planted: money back, stored positive
+    item(_psp(202), _psp(7), "1007", "REFUND", 20, "true", 35000)                           # planted: a refund that failed later, with the same reference
     item(_psp(202), _psp(7), "1007", "REFUND_FAILED", 21, "true", 35000)
     item(_psp(203), _psp(8), "1008", "CHARGEBACK", 22, "true", 40000)
     item(_psp(204), None, "1013", "AUTHORISATION", 23, "true", 9000, "JPY")                 # planted: 9000 yen, not 90
     item(_psp(205), _psp(204), "1013", "CAPTURE", 23, "true", 9000, "JPY")
+    batch = []
+
+    def entry(kind, day, debit=None, credit=None, psp=None, modification=None, merchant=None, costs=(None,) * 4, currency="EUR"):
+        """One row of the report: gross as given, net after the costs (added to a debit, taken off a credit)."""
+        cost = sum((c for c in costs if c is not None), D(0))
+        gross = (None, None) if kind in ("Fee", "MerchantPayout") else (debit, credit)
+        batch.append(("NordlysetAB", "NordlysetECOM", psp, merchant, "visa" if psp else None, f"{DAY.format(day)} 21:00:00", "CET", kind, modification, currency, *gross,
+                      D(1), currency, None if debit is None else debit + cost, None if credit is None else credit - cost, *costs, 71))
+    for i in range(1, N + 1):                                          # the costs in one column, or in three for a rate split in its parts
+        entry("Settled", i, credit=D(50 * i), psp=_psp(i), modification=_psp(100 + i), merchant=str(1000 + i),
+              costs=(None, D("0.60"), D("1.80"), D("3.60")) if i == 12 else (D(i) / 2, None, None, None))
+    entry("Refunded", 20, debit=D(100), psp=_psp(6), modification=_psp(201), merchant="1006")
+    entry("Refunded", 20, debit=D(350), psp=_psp(7), modification=_psp(202), merchant="1007")
+    entry("RefundFailed", 21, credit=D(350), psp=_psp(7), modification=_psp(202), merchant="1007")
+    entry("Chargeback", 22, debit=D(400), psp=_psp(8), modification=_psp(203), merchant="1008", costs=(None, D(5), D(10), None))      # planted: a cost on top of the debit
+    entry("Fee", 24, debit=D(12), modification="Transaction Fees November 2026")                                # planted: belongs to no payment
+    entry("MerchantPayout", 25, debit=D(3334), modification="TX71000001XT batch 71, NordlysetECOM")               # planted: the payout is a row of its own batch
+    entry("Settled", 23, credit=D(9000), psp=_psp(204), modification=_psp(205), merchant="1013", costs=(D(90), None, None, None), currency="JPY")
+    entry("MerchantPayout", 25, debit=D(8910), modification="TX71000002XT batch 71, NordlysetECOM", currency="JPY")      # planted: a second currency in the same batch
+    names = ("Company Account|Merchant Account|Psp Reference|Merchant Reference|Payment Method|Creation Date|TimeZone|Type|Modification Reference|Gross Currency|Gross Debit (GC)|"
+             "Gross Credit (GC)|Exchange Rate|Net Currency|Net Debit (NC)|Net Credit (NC)|Commission (NC)|Markup (NC)|Scheme Fees (NC)|Interchange (NC)|Batch Number").split("|")
+    kinds = ["string"] * 10 + ["decimal(18,2)"] * 3 + ["string"] + ["decimal(18,2)"] * 6 + ["bigint"]
+    assert all(len(r) == len(names) == len(kinds) for r in batch)
     return {"notification_items": _t("pspReference originalReference merchantReference merchantAccountCode eventCode eventDate success paymentMethod amount_value amount_currency",
-                                     "ssssssssis", rows)}
+                                     "ssssssssis", rows),
+            "settlement_details": (names, kinds, batch)}
 
 
 # ------------------------------------------------------------------------------------------------ WooCommerce
@@ -287,7 +313,13 @@ ANSWER = (
     ("stripe", "credit_notes", "total", {}, D(125)),
     ("adyen", "notification_items", "amount_value", {"eventCode": "AUTHORISATION", "amount_currency": "EUR"}, D(3900)),
     ("adyen", "notification_items", "amount_value", {"eventCode": "AUTHORISATION", "amount_currency": "JPY"}, D(9000)),
-    ("adyen", "notification_items", "amount_value", {"eventCode": "REFUND"}, D(100)),
+    ("adyen", "notification_items", "amount_value", {"eventCode": "REFUND"}, D(450)),                      # 100, and 350 that failed later
+    ("adyen", "notification_items", "amount_value", {"eventCode": "REFUND_FAILED"}, D(350)),
+    ("adyen", "settlement_details", "Gross Credit (GC)", {"Gross Currency": "EUR"}, D(4250)),                    # 3,900 settled and 350 of a refund that failed
+    ("adyen", "settlement_details", "Net Credit (NC)", {"Net Currency": "EUR"}, D(4211)),                        # less 39 in costs
+    ("adyen", "settlement_details", "Net Debit (NC)", {"Net Currency": "EUR"}, D(877)),                          # 450 back, 415 for a chargeback and 12 in fees
+    ("adyen", "settlement_details", "Net Credit (NC)", {"Net Currency": "JPY"}, D(8910)),
+    ("adyen", "settlement_details", "Net Debit (NC)", {"Net Currency": "JPY"}, D(0)),
     ("woo", "wp_wc_orders", "total_amount", {}, D(3875)),                                    # 3,900 and a guest's 75, less 100 paid back
     ("woo", "wp_wc_order_stats", "net_total", {}, D(3100)),
     ("woo", "wp_wc_order_product_lookup", "product_net_revenue", {}, D(3100)),
@@ -306,10 +338,15 @@ TRAPS = (
     ("stripe", "balance_transactions", "net", D(0), "the payout itself is one of the rows"),
     ("stripe", "invoices", "total", D(625000), "a void invoice and a draft, in the smallest unit"),
     ("stripe", "credit_notes", "total", D(22500), "a void credit note, in the smallest unit"),
-    ("adyen", "notification_items", "amount_value", D(906000 - 8000), "every event of a payment added, a refused one and yen in it"),
+    ("adyen", "notification_items", "amount_value", D(906000 - 8000 + 35000), "every event of a payment added, a refused one and yen in it"),
+    ("adyen", "settlement_details", "Net Debit (NC)", D(13121), "the payouts themselves are rows, and two currencies"),
     ("woo", "wp_wc_orders", "total_amount", D(4925), "a cancelled and a failed order"),
     ("dolibarr", "llx_facture", "total_ht", D(20250), "a draft, a replaced invoice and a pro forma invoice"),
 )
+
+
+# Adyen's batch: {currency: the MerchantPayout row}, which is what the net credits less the net debits above must give
+PAYOUTS = {"EUR": D(3334), "JPY": D(8910)}
 
 
 def tables(schemas=SCHEMAS) -> dict:

@@ -5,7 +5,7 @@
     "adyen"
   ],
   "category": "payments",
-  "written": "2026-12-28, round SYS5",
+  "written": "2026-12-28, round SYS5; completed from Adyen's documentation 2026-12-29, round PAYDOC1",
   "pack": null,
   "objects": [
     {
@@ -15,10 +15,20 @@
         "receivable"
       ],
       "key": [
-        "pspReference"
+        "pspReference",
+        "eventCode"
       ],
-      "fact": "item",
+      "fact": "duplicates",
       "number": "pspReference"
+    },
+    {
+      "id": "settlement_details",
+      "what": "the Settlement details report: one row per entry of a payout batch, with the fees, the refunds, the chargebacks and the payout itself (the table's name is this card's; land the file with the report's own column titles)",
+      "covers": [
+        "ledger"
+      ],
+      "no_key": "Adyen's documentation names no column or set of columns that is unique per row",
+      "fact": "settlement"
     }
   ],
   "links": [
@@ -27,6 +37,18 @@
       "to": "notification_items",
       "how": "originalReference is the pspReference of the payment a capture, refund or chargeback belongs to",
       "fact": "item"
+    },
+    {
+      "from": "settlement_details",
+      "to": "notification_items",
+      "how": "Psp Reference is the payment's reference: the webhook's originalReference, or pspReference on the AUTHORISATION",
+      "fact": "references"
+    },
+    {
+      "from": "settlement_details",
+      "to": "notification_items",
+      "how": "Modification Reference is the capture's, refund's or chargeback's own reference: the webhook's pspReference",
+      "fact": "references"
     }
   ],
   "routes": [
@@ -40,8 +62,16 @@
   ],
   "limits": [
     {
-      "what": "the settlement report, which has the fees and the payout per payment, was not read (docs.adyen.com was refused): this card says nothing about its columns, and a payout cannot be taken apart from the webhook's items alone",
-      "fact": "report"
+      "what": "the webhook has no fees and no payout: Adyen sends no webhook when a payment is settled, so a payout is taken apart in the Settlement details report",
+      "fact": "payout"
+    },
+    {
+      "what": "payments settled by another acquirer are in Adyen's External settlement detail report, not in this one",
+      "fact": "settlement"
+    },
+    {
+      "what": "which columns the report has, and in which order, is set in your Adyen account: Payment Fees (NC), Booking Date and Dispute Reference are among the ones that are added there",
+      "fact": "settlement"
     }
   ],
   "traps": [
@@ -50,12 +80,24 @@
       "fact": "item"
     },
     {
-      "what": "Adyen and ISO 4217 can count decimals differently (another vendor's source gives ISK and CLP two decimals and CVE and IDR none at Adyen): check one known payment per such currency",
+      "what": "Adyen's own table of decimals leads, not ISO 4217: CLP and ISK have two decimals at Adyen, CVE and IDR none",
       "fact": "decimals"
     },
     {
+      "what": "the same event can arrive more than once, with the same eventCode and pspReference and another eventDate: keep the latest before you count or sum",
+      "fact": "duplicates"
+    },
+    {
+      "what": "pspReference alone is not unique: a REFUND_FAILED has the reference of the REFUND it is about",
+      "fact": "refund_failed"
+    },
+    {
+      "what": "success true on a REFUND says that the request was accepted and sent, not that the money arrived: a REFUND_FAILED or a REFUNDED_REVERSED can follow",
+      "fact": "success"
+    },
+    {
       "what": "a refused authorisation is a row with success false and the full amount",
-      "fact": "item"
+      "fact": "success"
     },
     {
       "what": "an authorisation, its capture and its refund are three rows, all positive: sum one eventCode at a time",
@@ -64,6 +106,30 @@
     {
       "what": "merchantReference is what your own system sent, an order or invoice number: Adyen recommends that it is unique and does not require it",
       "fact": "item"
+    },
+    {
+      "what": "the settlement report's amounts are in whole currency with decimals, not in the smallest unit: never divide them by 100",
+      "fact": "settlement"
+    },
+    {
+      "what": "the payout is a row of its own batch, Type MerchantPayout: with it the net debits equal the net credits, so leave it out and compare it with the rest",
+      "fact": "payout"
+    },
+    {
+      "what": "Net Credit and Net Debit already have the fees in them: Commission, Markup, Scheme Fees and Interchange explain the difference to gross and are not taken off again",
+      "fact": "fees"
+    },
+    {
+      "what": "the two references change places: Psp Reference in the report is the payment, pspReference in the webhook is the event",
+      "fact": "references"
+    },
+    {
+      "what": "Fee, InvoiceDeduction and MerchantPayout rows belong to no payment: a join to the payments loses them, and the payout no longer adds up",
+      "fact": "payout"
+    },
+    {
+      "what": "one batch can pay out in several currencies: compare per Batch Number, Merchant Account and Net Currency",
+      "fact": "payout"
     }
   ],
   "questions": [
@@ -76,7 +142,11 @@
       "always": true
     },
     {
-      "ask": "Can you export the settlement report? It has what the bank line is made of.",
+      "ask": "Is the Settlement details report switched on, and for which merchant accounts? It has what the bank line is made of.",
+      "always": true
+    },
+    {
+      "ask": "Are captures automatic? Then the CAPTURE event is only sent when it has been switched on.",
       "always": true
     }
   ],
@@ -90,25 +160,67 @@
       "page_updated": "2026-11-25"
     },
     "item": {
-      "says": "Adyen's Node library 32.3.0 (MIT licence), read on 28 December 2026: the standard webhook's item has pspReference (unique, 16 characters), originalReference, merchantReference, merchantAccountCode, eventCode (AUTHORISATION, CAPTURE, REFUND, CHARGEBACK, REPORT_AVAILABLE, ...), eventDate, success, paymentMethod, reason and amount with currency and value in minor units",
-      "url": "https://www.npmjs.com/package/@adyen/api-library/v/32.3.0",
-      "read": "vendor_file",
-      "unverified": false,
-      "read_on": "2026-12-28"
-    },
-    "report": {
-      "says": "Adyen's Node library 32.3.0 (MIT licence), read on 28 December 2026: REPORT_AVAILABLE is an event of the standard webhook; the report's columns are not in the library",
+      "says": "Adyen's Node library 32.3.0 (MIT licence), read on 28 December 2026: the standard webhook's item has pspReference (16 characters), originalReference, merchantReference, merchantAccountCode, eventCode (AUTHORISATION, CAPTURE, REFUND, CHARGEBACK, REPORT_AVAILABLE, ...), eventDate, success, paymentMethod, reason and amount with currency and value in minor units",
       "url": "https://www.npmjs.com/package/@adyen/api-library/v/32.3.0",
       "read": "vendor_file",
       "unverified": false,
       "read_on": "2026-12-28"
     },
     "decimals": {
-      "says": "Odoo 19.0's Adyen module, read on 28 December 2026, sends CLP and ISK with two decimals and CVE and IDR with none",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/odoo/",
-      "read": "third_party_file",
-      "unverified": true,
-      "read_on": "2026-12-28"
+      "says": "Adyen's page of currency codes lists the decimals per currency and says to follow it where it differs from ISO 4217. Two: CLP, ISK. None: CVE, DJF, GNF, IDR, JPY, KMF, KRW, PYG, RWF, UGX, VND, VUV, XAF, XOF, XPF. Three: BHD, IQD, JOD, KWD, LYD, OMR, TND",
+      "url": "https://docs.adyen.com/development-resources/currency-codes",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "duplicates": {
+      "says": "The same webhook event can be delivered more than once. Duplicates have the same eventCode and pspReference; eventDate and other fields can differ, and the latest one is to be used",
+      "url": "https://docs.adyen.com/development-resources/webhooks/handle-webhook-events",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "refund_failed": {
+      "says": "The REFUND_FAILED event carries the pspReference of the refund request, the same as the REFUND event",
+      "url": "https://docs.adyen.com/online-payments/refund",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "success": {
+      "says": "success is the text true or false: whether the request the event is about succeeded. A REFUND with success true was validated and sent on, and can still fail (REFUND_FAILED) or come back (REFUNDED_REVERSED)",
+      "url": "https://docs.adyen.com/online-payments/refund",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "settlement": {
+      "says": "The Settlement details report has one row per entry of a closed payable batch and merchant account: Company Account, Merchant Account, Psp Reference, Merchant Reference, Payment Method, Creation Date, TimeZone, Type, Modification Reference, Gross Currency, Gross Debit (GC), Gross Credit (GC), Exchange Rate, Net Currency, Net Debit (NC), Net Credit (NC), Commission (NC), Markup (NC), Scheme Fees (NC), Interchange (NC), Payment Method Variant, Modification Merchant Reference, Batch Number. Amounts have decimals. A REPORT_AVAILABLE event says when it is ready",
+      "url": "https://docs.adyen.com/reporting/settlement-reconciliation/transaction-level/settlement-details-report",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "payout": {
+      "says": "The net credits of a batch less its net debits are the payout, which is itself a row with Type MerchantPayout. Its Modification Reference has the payout's reference (TX...XT), which is also on the bank statement. Fee, InvoiceDeduction and MerchantPayout rows have no Psp Reference",
+      "url": "https://docs.adyen.com/reporting/settlement-reconciliation/transaction-level",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "fees": {
+      "says": "Commission (NC) is filled for a blended rate, and Markup (NC), Scheme Fees (NC) and Interchange (NC) for a rate split in its parts, never both on one row. The net amount is the gross amount with them taken off, or added to a chargeback's debit",
+      "url": "https://docs.adyen.com/reporting/settlement-reconciliation/transaction-level/settlement-details-report",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "references": {
+      "says": "In the report Psp Reference is the original payment's reference and Modification Reference the capture's, refund's or chargeback's own; Merchant Reference is the reference sent with the payment",
+      "url": "https://docs.adyen.com/reporting/settlement-reconciliation/transaction-level/settlement-details-report",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
     }
   }
 }

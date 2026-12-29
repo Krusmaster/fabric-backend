@@ -1,6 +1,6 @@
 # Source cards 3: Odoo, Stripe, Adyen, WooCommerce and Dolibarr
 
-*Written 28 December 2026, round SYS5.*
+*Written 28 December 2026, round SYS5. Stripe and Adyen completed from their own documentation 29 December 2026, round PAYDOC1.*
 
 Five source cards in `fabric_backend/sources/cards3/` and four small knowledge packs, read only with the operator switch
 `KRUSGRAPH_SOURCE_CARDS3=1` (off by default; off, every answer is the same as before). One page per system:
@@ -18,7 +18,8 @@ their vendors, calls none of these systems and creates no connection. A card or 
 | Document links | a payment tied to the sale by the provider's reference, rule D1 ([MULTI-SOURCE.md](MULTI-SOURCE.md)) | tables of two systems in one plan |
 | Masters | customers and products across systems, rules M1 to M6 ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) | `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CONCEPT_MASTERS` |
 
-Adyen has a card and no pack: the card has one table. The packs exist because the general name rules find **no** link in any of
+Adyen has a card and no pack: its two tables, the webhook's events and the Settlement details report, hold rows of events and
+entries. The packs exist because the general name rules find **no** link in any of
 the five invented sets: every key is called `id` or `rowid`.
 
 ## The rules for the sums
@@ -31,10 +32,18 @@ the five invented sets: every key is called `id` or `rowid`.
   revenue. The card asks. The suggested sum counts deposits, as Dolibarr does with the setting off, and its `why` says so. The
   answer key has both: 10,250 with the deposit, 9,750 where it is only a payment.
 - **Smallest unit.** Stripe's and Adyen's amounts are divided by what the row's currency has: 100 for most, 1 for JPY, 1,000
-  for KWD. The exceptions come from Odoo 19.0's source: check one known payment per such currency.
+  for KWD. The exceptions are ISO 4217's, and each provider's own where its page differs:
+  [Stripe](https://docs.stripe.com/currencies) writes ISK and UGX with two decimals and MGA with none;
+  [Adyen](https://docs.adyen.com/development-resources/currency-codes) gives CLP and ISK two, and CVE and IDR none. Stripe's page
+  names no currency with three decimals, so the divisor for one is ISO 4217's.
 - **One unit.** A total is given only where the rows share one currency or, for amounts in the company's currency, one company.
-- **Payout.** The payout's own row is left out of the balance transactions, so `net` is what the bank receives.
+- **Payout.** The payout's own row is left out of Stripe's balance transactions, so `net` is what the bank receives. It is left
+  out of Adyen's settlement report too, so net credits less net debits are the payout, per currency. The report's amounts have
+  decimals and are not divided.
 - **No codes.** Statuses, ranks and references are never offered as a sum.
+
+An Adyen payment is linked to the sale on its `AUTHORISATION` row only: a refund and its later failure share one
+`pspReference`, and a number on two rows is never offered as a link. The key of an event is `pspReference` with `eventCode`.
 
 Two smaller rules come with the packs. A line's link to its own document is the active one in the semantic model, before a
 customer they share. And a table is a fact or a dimension as the pack says, since in Odoo everything points at the contacts.
@@ -44,13 +53,17 @@ customer they share. And a table is a fact or a dimension as the pack says, sinc
 `fabric_backend/card3_demos.py` has the rows, the answer key and what a plain sum gives instead. The names are invented, such
 as Alpha AB. The tests plan it, count every key and link in SQLite, read the drafted sums with a small DAX reader of their own
 and compare them with the answer key, over the source tables and over the drafted gold views
-(`tests/test_sys5_totals.py`, `tests/test_sys5_source_cards.py`).
+(`tests/test_sys5_totals.py`, `tests/test_sys5_source_cards.py`, and for the payout `tests/test_paydoc1_payout.py`).
+
+Adyen's part has one payout batch in two currencies, with the report's own column titles: twelve settled payments, two refunds of
+which one failed, a chargeback with a cost, a fee row and the two payouts. 4,211.00 in net credits less 877.00 in net debits is the
+payout, 3,334.00.
 
 | System | Keys | Links | Orphans | Totals compared |
 |---|---|---|---|---|
 | Odoo | 13 of 13 unique | 25 | 0 | 8 |
 | Stripe | 9 of 9 unique | 11 | 0 | 9 |
-| Adyen | none proposed | – | – | 3 |
+| Adyen | none proposed | – | – | 9 |
 | WooCommerce | 6 of 6 unique | 9 | 0 | 3 |
 | Dolibarr | 9 of 9 unique | 9 | 0 | 4 |
 

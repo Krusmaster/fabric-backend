@@ -78,6 +78,7 @@ WORDING = ("A link between two systems' documents is found by a column that hold
 
 # The document headers by system. `number` is what another system writes (an opportunity has no number: its key);
 # `company` the column a number is unique within (M3's company, SAP's client, an E-Business Suite operating unit).
+# `rows` (column, value): the rows that are documents, where the table holds other rows too (Adyen's events).
 # Names case-insensitive; a table is taken only when its key and number columns are all there.
 DOCUMENTS = (
     {"system": "salesforce", "name": "Salesforce", "words": ("sfdc", "salesforce", "sf"), "kind": "crm",
@@ -167,7 +168,8 @@ def documents(s: Schema) -> dict[str, list[dict]]:
                           "words": sorted({w for w in (_words(part) + list(d["words"])) if len(w) >= 2}),
                           "table": t.name, "key": [cols[k.lower()] for k in d["key"]], "number": cols[d["number"].lower()],
                           "company": cols[d["company"].lower()] if d.get("company") else None, "concept": d["concept"],
-                          "columns": [c.name for c in t.columns]})
+                          "columns": [c.name for c in t.columns],
+                          **({"rows": [cols[d["rows"][0].lower()], d["rows"][1]]} if d.get("rows") else {})})
         if found:
             out[part] = found
     rank = {x.lower(): i for i, x in enumerate(parts(s.schema))}
@@ -176,7 +178,8 @@ def documents(s: Schema) -> dict[str, list[dict]]:
 
 def _end(doc: dict, column: str) -> dict:
     return {"schema": doc["schema"], "system": doc["system"], "system_name": doc["system_name"], "table": doc["table"],
-            "concept": doc["concept"], "key": list(doc["key"]), "company": doc["company"], "column": column}
+            "concept": doc["concept"], "key": list(doc["key"]), "company": doc["company"], "column": column,
+            **({"rows": list(doc["rows"])} if doc.get("rows") else {})}
 
 
 def link_id(source: str, col: str, target: str, tcol: str) -> str:
@@ -269,7 +272,8 @@ def _side(end: dict, column: str, prefix: str, d: Dialect, company: bool = False
     q = d.quote
     keys = ", ".join(f"t.{q(k)} AS {prefix}{i}" for i, k in enumerate(end["key"]))
     co = (f", {_text('t.' + q(end['company']), d)} AS co" if end.get("company") else ", '' AS co") if company else ""
-    inner = f"SELECT {keys}{co}, t.{q(column)} AS v FROM {d.table('+', end['table'])} AS t"
+    only = f" WHERE t.{q(end['rows'][0])} = {d.literal(end['rows'][1])}" if end.get("rows") else ""     # PAYDOC1: the rows that are documents
+    inner = f"SELECT {keys}{co}, t.{q(column)} AS v FROM {d.table('+', end['table'])} AS t{only}"
     ks = ", ".join(f"x.{prefix}{i}" for i in range(len(end["key"])))
     return f"SELECT {ks}{', x.co' if company else ''}, {_norm(end['norm'], d)('x.v')} AS v FROM ({inner}) AS x"
 
@@ -538,6 +542,7 @@ def evidence(c: dict) -> list[str]:
     fr, to = c["from"], c["to"]
     out = [f"{c['rule']} ({c['rule_name']}): {c['why']}. {fr['table']}.{fr['column']} = {to['table']}.{to['column']}, "
            f"compared after: {c['norm_words']}."]
+    out += [f"Of {e['table']}, only the rows with {e['rows'][0]} {e['rows'][1]} are read." for e in (fr, to) if e.get("rows")]
     if c.get("not_counted"):
         return out + [f"Not counted: {c['not_counted']}."]
     k = c["counts"]
