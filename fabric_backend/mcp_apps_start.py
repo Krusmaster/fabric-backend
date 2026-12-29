@@ -48,7 +48,7 @@ from __future__ import annotations
 import json
 
 from . import mcp_apps
-from . import mcp_apps_map as card_map
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 from . import start_flow
 
@@ -93,7 +93,7 @@ def card_html() -> str:
     from . import stuck                                  # COACH1: the offer under the step, KRUSGRAPH_STUCK_COACH=1 only
     return plain_states.card(stuck.start_card(_HTML).replace("__SIZE_JS__", SIZE_JS).replace("__PROTOCOL__", mcp_apps.PROTOCOL_VERSION)
             .replace("__ALLOWED__", json.dumps(ALLOWED, separators=(",", ":"))).replace("__PICTURES__", pic["section"])
-            .replace("__READ_JS__", card_map.lean(mcp_apps.READ_JS + mcp_apps.call_js() + mcp_apps.RESULT_JS + nxt.js()) + pic["js"])
+            .replace("__READ_JS__", mcp_apps.READ_JS + mcp_apps.call_js() + mcp_apps.RESULT_JS + nxt.js() + pic["js"])
             .replace("__MASCOT_CSS__", mascots.CSS).replace("__RESULT_CSS__", mcp_apps.RESULT_CSS + nxt.NEXT_CSS + pic["css"] + START_CSS)
             .replace("__MASCOT_TOGGLE__", mascots.TOGGLE).replace("__MASCOTS__", mascots.section())
             .replace("__MASCOT_JS__", mascots.JS))
@@ -655,4 +655,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-""".replace("__PALETTE__", card_map.PALETTE)
+""".replace("__PALETTE__", colours.PALETTE)

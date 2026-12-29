@@ -38,7 +38,7 @@ import json
 import sys
 
 from . import mcp_apps
-from . import mcp_apps_map as card_map
+from . import mcp_apps_colours as colours
 from .mcp_apps_size import SIZE_JS
 
 CARD_URI = "ui://krusgraph/change-card.html"
@@ -636,4 +636,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-""".replace("__PALETTE__", card_map.PALETTE)
+""".replace("__PALETTE__", colours.PALETTE)

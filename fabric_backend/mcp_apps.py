@@ -46,7 +46,7 @@ import functools
 import json
 import os
 
-from . import mcp_apps_map as card_map
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 from . import mcp_apps_result as _result
 from . import mcp_apps_verify as _verify_card
@@ -786,4 +786,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-""".replace("__PALETTE__", card_map.PALETTE)
+""".replace("__PALETTE__", colours.PALETTE)

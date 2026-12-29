@@ -9,21 +9,20 @@ in Claude draw the same pictures as the chat demo. Code: `fabric_backend/mcp_app
 
 | Picture | Cards | What it shows, all from the tool's own result |
 | --- | --- | --- |
-| Map of the tables and links | `plan_backend` (build card), `validate_plan` (Plan check), `review_plan` (Plan review) | each table with its key columns, or "no key"; each relationship as a thin grey line. Nothing is written on a line that passed: its columns and its rule show on hover, focus and tap, and in the list. After `validate_plan`: a failed link in red with the orphan count (✕ 3 orphans), a link whose target key repeats in amber (! key not unique), a key that failed marked on its table (✕), not checked dotted. After `review_plan`: also an open link (! open), a rejected link dashed |
-| Ontology proposal | `ontology_draft`, `create_ontology`'s dry run (build card) | the entity types (key marked, "no key" otherwise, a composite key named under the entity), the relationship types as lines; under the picture the tool's own sentence on why each keyless entity type has no key (a composite key, or no key found under K3) |
-| Data products | `domain_draft` (build card, new in n170) | the proposed domains named on each table and as light grey groups over the map, the interfaces between them, the tables left out; then one card per product with its tables, the reason for its name, "Owner: not chosen yet" and the Builder's two dry-run buttons over that product's tables: **Create an API for GraphQL for …** and **Build a semantic model for …** (each a dry run under a free name, then Create, as in n169) |
+| Map of the tables and links | `plan_backend` (build card), `validate_plan` (Plan check), `review_plan` (Plan review) | each table with its key columns, or "no key"; each relationship as a line with a label: the rule as a pill (R1, R5 ...) and the column pair. After `validate_plan`: passed in green (✓), failed in red with the orphan count (✕ 3 orphans), a link whose target key repeats in amber (! key repeats), not checked in grey (dotted). After `review_plan`: also the review status, a rejected link dashed |
+| Ontology proposal | `ontology_draft`, `create_ontology`'s dry run (build card) | the entity types (key marked, "no key" tag otherwise, a composite key named under the entity), the relationship types as lines; under the picture the tool's own sentence on why each keyless entity type has no key (a composite key, or no key found under K3) |
+| Data products | `domain_draft` (build card, new in n170) | the proposed domains as tinted groups over the map, the interfaces between them, the tables left out; then one card per product with its tables, the reason for its name, "Owner: not chosen yet" and the Builder's two dry-run buttons over that product's tables: **Create an API for GraphQL for …** and **Build a semantic model for …** (each a dry run under a free name, then Create, as in n169) |
 
 "Data products" is what the chat demo calls `domain_draft`'s domains: the chat demo's list comes from
 `/demo/plan.json`, `drafts.as_is.domains`, which `fabric_backend/demo.py` builds with the same `domains.draft()` the
 tool uses. The card shows only the products the tool returned; owners are not invented (the tool proposes none).
 
-A label covers no table and no other label, and a link R5 could not count is drawn grey and dotted, "not counted"
-(`docs/MCP-APPS-POLISH.md`). The legend names only the states that are drawn, with the line's own colour and dash.
+Since n172 each label sits on its own line and never covers a table, a plan of more than 9 tables is improved by
+swapping tables between cells, and a link R5 could not count is drawn grey, "not counted" (`docs/MCP-APPS-POLISH.md`).
 
 Under each picture is the same content as a list ("The map as a list", folded), reachable by keyboard and read by a
 screen reader; focusing or pointing at a line marks its table or link in the picture. The picture itself is an
-`<svg role="group">` with a one-sentence description, which is also what Onto says on the card; each line in it is one
-image with its columns, rule and state as its name. Tab reaches the lines once and the arrow keys go between them.
+`<svg role="img">` with a one-sentence description, which is also what Onto says on the card.
 
 Screenshots (Chromium under a fake host, the shop schema, 8 November 2026): `screenshots/n170-map-plan.png` (the plan),
 `screenshots/n170-map-check.png` (the Plan check; one check set to fail by the test, to show the red line),
@@ -39,22 +38,26 @@ full check result before the summary, the ontology's bindings); nothing is kept 
 fails to build is left out without touching the answer. Nothing reads Fabric again for a picture. `review_plan`'s map is
 built from its own answer (`review.snapshot` and `review.items`).
 
-## The drawing (since ERCLEAN1, 29 December 2026)
+## The drawing is the chat demo's
 
-`fabric_backend/mcp_apps_map.py` draws every map: the five cards' and the Model editor's in the Fabric item
-(`workload/scripts/build_card_map.py` copies it; `tests/test_workload_check.py` fails when the copy is stale). A white
-ground, tables as white boxes with a thin grey border, right-angled lines in the gaps between them, and colour only where
-something failed or needs a decision, always with a sign and words. `erLayout` (round n138) places the tables in rows and
-columns; `kgPlace` moves them between the cells while that gives fewer crossings, shorter lines and a lower picture, at
-the width the card has, and the map is drawn again when that width changes. A long name takes two lines, then is cut; the
-whole name is in the list and on hover. The site's chat demo keeps its own drawing (`static/chat-demo.js`).
+The card does not carry its own renderer. `mcp_apps_pictures.picture_js()` cuts the part of
+`fabric_backend/static/chat-demo.js` headed "pictures, drawn from the plan" (the placement search: two columns, the
+shortest lines, no line crossing another or running through a table, each data product's tables together; and
+`picture()`, which draws the tables, the key marks, the "no key" tags, the lines and the groups) when the card is built,
+with four marked additions: bigger cells (room for the key columns and the labels), a `data-table` and a `data-id` on
+each table and line, and a second line under a table's name. If `chat-demo.js` changes so that the cut or an addition no
+longer fits, building the card raises and the tests fail. The labels on the lines are the card's own: the chat demo has
+no room for them. Like the chat demo, a plan of more than 9 tables is placed in plan order instead of searched; above 60
+tables the picture shows the first 60 and says so (the list and the answer have them all).
 
-A plan of more than 8 tables is first drawn as its 8 most linked tables. When a link that failed or needs a decision is
-not among them, the card says how many are in the whole map.
-
-The cards have no purple: the panels, lines and quiet text are neutral greys, and the Thinker is dark green on the cards
-(`mcp_apps_mascots.CARD_COLOURS`; the site's figure is unchanged). `tests/test_erclean1_clean_map.py` holds the colours,
-the contrast, the legend, the labels and 7, 15 and 24 tables at three widths.
+Since ERCLEAN1 (29 December 2026) no card has purple: the tables are white with a thin grey border, the key mark is dark
+grey, panels and quiet text are neutral greys (`mcp_apps_colours.PALETTE`, `mcp_apps_pictures.TOKENS`), and the Thinker is
+dark green on the cards (`mcp_apps_mascots.CARD_COLOURS`; the site's figure is unchanged). The drawing, and the green, red
+and amber, are as before. The legend names only the states that are drawn, in the line's colour. A name too long for its
+box takes two lines, then is cut; a key that is too long is cut; the whole text is on hover and in the list. When a plan
+is first drawn as its 8 most linked tables, the card says how many links that failed or need a decision are only in the
+whole map. The Model editor in the Fabric item draws with the same code (`workload/scripts/build_card_map.py`).
+`tests/test_erclean1_clean_map.py` holds the colours, the contrast, the legend and the long names.
 
 ## Try in Claude (the home page's "Try it yourself" card, and step 3 of /start)
 
@@ -78,8 +81,8 @@ replayed session right under them (n149, n154).
 After a deploy with `"mcp_apps": true`:
 
 1. Ask *"Plan the shop schema of the demo lakehouse."* The plan card shows the map: seven tables, key columns under each
-   name, audit_log with "no key", seven grey lines; point at one, or tap it, for its columns.
-2. Click **Check against the rows**: the Plan check card's lines stay grey, with a red line and its orphan count where a
+   name, audit_log with "no key", seven lines labelled R1/R5 and their columns.
+2. Click **Check against the rows**: the Plan check card's map turns green, with a red line and its orphan count where a
    check fails.
 3. Ask *"Draft the ontology."* and *"Draft data products."*: the ontology picture with OrderItems and AuditLog marked
    and why; the data products with a card per product and its two dry-run buttons.

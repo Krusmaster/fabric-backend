@@ -1,9 +1,9 @@
-"""Round ERCLEAN1: the map on the cards is quiet, and no card has purple.
+"""Round ERCLEAN1: no card has purple, and the map says what it draws.
 
-What is held here: a line that passed has no words on it and says its columns on hover, focus and tap; a link or a key
-that failed has a colour, a sign and words; the legend's colour and dash are the line's; no table, label or line covers
-another at 7, 15 and 24 tables, narrow and wide; and every colour on a card is outside the purple hues and readable.
-All data is invented.
+What is held here: every colour on a card is outside the purple hues and readable; a table is a white box with a grey
+line and a passed link is green with its columns; the legend names only what is drawn, in the line's colour, the amber
+"!" too; a link whose target key repeats never says "0 orphans"; a long table name stays in its box; and a small map
+says when a failed link is only on the whole map. All data is invented.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from fabric_backend import mcp_apps, mcp_apps_build, mcp_apps_change, mcp_apps_map, mcp_apps_pictures, mcp_apps_review, mcp_apps_start
+from fabric_backend import mcp_apps, mcp_apps_build, mcp_apps_change, mcp_apps_colours, mcp_apps_pictures, mcp_apps_review, mcp_apps_start
 
 TESTS = Path(__file__).parent
 CARDS = {"check": mcp_apps, "build": mcp_apps_build, "change": mcp_apps_change, "review": mcp_apps_review, "start": mcp_apps_start}
@@ -66,13 +66,13 @@ def _contrast(a: str, b: str) -> float:
 
 
 def test_text_and_lines_are_readable_in_light_and_dark():
-    css = mcp_apps_map.PALETTE + mcp_apps_map.TOKENS
+    css = mcp_apps_colours.PALETTE + mcp_apps_pictures.TOKENS
     tok = {n: (a, b) for n, a, b in re.findall(r"--kg-([\w-]+):[^;]*?light-dark\((#\w{6}), (#\w{6})\)", css)}
     for i in (0, 1):
         for ground in ("bg", "card"):
             for ink in ("ink", "muted", "ok", "warn", "bad"):
                 assert _contrast(tok[ink][i], tok[ground][i]) >= 4.5, (ink, ground, i)
-        for line in ("pic-edge", "warn", "bad", "ink"):                 # a line carries meaning: 3 to 1
+        for line in ("pic-edge", "pic-key", "ok", "warn", "bad"):                 # a line carries meaning: 3 to 1
             assert _contrast(tok[line][i], tok["bg"][i]) >= 3, (line, i)
 
 
@@ -125,80 +125,76 @@ def _see(tmp_path, *jobs) -> list[dict]:
 
 # ------------------------------------------------------------------ in Chromium -----------------------------------------
 
+def _rgb(css: str) -> tuple[int, ...]:
+    return tuple(int(float(x)) for x in re.findall(r"[\d.]+", css)[:3])
+
+
+def _grey(css: str) -> bool:
+    return max(_rgb(css)) - min(_rgb(css)) <= 8
+
+
 @needs_browser
-def test_colour_and_words_only_where_something_is_wrong(tmp_path):
+def test_the_map_is_the_known_one_without_purple(tmp_path):
     m = _map(7, BAD)
-    m["tables"][1]["key_check"], m["tables"][3]["key_check"] = "passed", "failed"
     for o, theme in zip(_see(tmp_path, {"sc": _sc(m)}, {"sc": _sc(m), "theme": "dark"}), ("light", "dark")):
-        words = {x["id"]: x["text"] for x in o["labels"]}
-        assert words == {"orders.customers_id>customers": ["✕ 12 orphans", "customers_id"],
-                         "invoices.orders_id>orders": ["! key not unique", "orders_id"],
-                         "order_lines.products_id>products": ["not counted", "products_id"],
-                         "customers.regions_id>regions": ["! open", "regions_id"]}, theme
-        by = {x["id"]: x for x in o["lines"]}
-        quiet = [x for x in o["lines"] if x["id"] not in BAD]
-        grey = {x["stroke"] for x in quiet}
-        assert len(quiet) >= 3 and len(grey) == 1 and {x["dash"] for x in quiet} == {"none"}
-        r, g, b = map(int, re.findall(r"\d+", grey.pop())[:3])
-        assert max(r, g, b) - min(r, g, b) <= 8                                    # grey
-        assert by["order_lines.products_id>products"]["dash"] != "none"            # and not only by its colour
-        # a table is a white box (the page's own ground) with a thin grey line; the key mark has the quiet text's colour
         nodes = {x["t"]: x for x in o["nodes"]}
-        assert all(x["fill"] == o["bg"] for x in o["nodes"])
-        assert nodes["customers"]["stroke"] == nodes["regions"]["stroke"] == nodes["event_log"]["stroke"] != nodes["orders"]["stroke"]
-        assert nodes["orders"]["text"][-1] == "✕ orders_id failed" and nodes["event_log"]["text"][-1] == "no key"
-        assert nodes["customers"]["keyMark"] and not nodes["event_log"]["keyMark"]
-        assert "1 failed" in o["desc"] and "key failed: orders" in o["desc"] and "no key: event_log" in o["desc"]
+        assert all(x["fill"] == o["bg"] and _grey(x["stroke"]) for x in o["nodes"]), theme       # a white box, a grey line
+        assert all(_grey(x["key"]) for x in o["nodes"] if x["key"]) and nodes["customers"]["key"]
+        assert nodes["event_log"]["noKey"] == "no key" and nodes["event_log"]["dash"] != "none" and not nodes["event_log"]["key"]
+        by, words = {x["id"]: x for x in o["lines"]}, {x["id"]: x for x in o["labels"]}
+        assert all(x["fill"] == o["bg"] for x in o["labels"])
+        passed = f"{LONG}.customers_id>customers"
+        assert words[passed]["text"] == ["R1 \u2713", "customers_id"]                            # on every line: rule, state, columns
+        r, g, b = _rgb(by[passed]["stroke"])
+        assert g > r and g > b and words[passed]["ink"] == words[passed]["stroke"] == by[passed]["stroke"]
+        assert words["orders.customers_id>customers"]["text"][0] == "R1 \u2715 12 orphans"
+        repeats = words["invoices.orders_id>orders"]
+        assert repeats["text"][0] == "R1 ! key repeats" and repeats["ink"] == by["invoices.orders_id>orders"]["stroke"]
+        assert "1 failed, 0 not checked; 1 holds, but the target key is not unique" in o["desc"]
+        assert not any(re.search(r"\b0 orphans", x) for x in o["list"] if "not unique" in x)
 
 
 @needs_browser
 def test_the_legend_is_what_the_map_draws(tmp_path):
     states = {"orders.customers_id>customers": {"state": "failed", "orphans": 2}, "invoices.orders_id>orders": {"state": "warning"},
               "order_lines.products_id>products": {"state": "not_counted"}, "order_lines.orders_id>orders": {"state": "not_checked"},
-              "customers.regions_id>regions": {"state": "stale"}, f"{LONG}.customers_id>customers": {"review": "rejected"},
-              f"{LONG}.orders_id>orders": {"review": "open"}}
-    m = _map(9, states)
-    full, passed = _see(tmp_path, {"sc": {"summary": "s", "map": m}}, {"sc": _sc(_map(7))})
-    by = {x["id"]: x for x in full["lines"]}
-    legend = {x["text"]: x for x in full["legend"]}
-    pairs = {"✕ failed (orphans)": "orders.customers_id>customers", "! holds, but the target key is not unique": "invoices.orders_id>orders",
-             "not counted": "order_lines.products_id>products", "not checked": "order_lines.orders_id>orders", "! check is stale": "customers.regions_id>regions",
-             "rejected": f"{LONG}.customers_id>customers", "! open: you decide": f"{LONG}.orders_id>orders"}
-    assert set(legend) == {*pairs, "passed"}
-    for text, line in pairs.items():
-        assert [legend[text][k] for k in ("stroke", "dash", "width")] == [by[line][k] for k in ("stroke", "dash", "width")], text
+              "customers.regions_id>regions": {"state": "stale"}, f"{LONG}.customers_id>customers": {"review": "rejected"}}
+    full, passed = _see(tmp_path, {"sc": {"summary": "s", "map": _map(7, states)}}, {"sc": _sc(_map(7))})
+    by, legend = {x["id"]: x for x in full["lines"]}, {x["text"]: x for x in full["legend"]}
+    solid = {"passed": f"{LONG}.orders_id>orders", "failed (orphans)": "orders.customers_id>customers",
+             "! holds, but the target key is not unique": "invoices.orders_id>orders", "! check is stale": "customers.regions_id>regions"}
+    dashed = {"not counted": "order_lines.products_id>products", "not checked": "order_lines.orders_id>orders", "dashed: rejected": f"{LONG}.customers_id>customers"}
+    assert set(legend) == {*solid, *dashed}
+    for text, line in solid.items():
+        assert legend[text]["colour"] == by[line]["stroke"] and legend[text]["dash"] == "none" == by[line]["dash"], text
+    for text, line in dashed.items():
+        assert "gradient" in legend[text]["dash"] and by[line]["dash"] != "none", text
+    for text in ("not counted", "not checked"):
+        assert by[dashed[text]]["stroke"] in legend[text]["dash"], text
     assert [x["text"] for x in passed["legend"]] == ["passed"]                      # only what is drawn
 
 
 @needs_browser
-def test_a_lines_columns_show_on_hover_focus_and_tap_and_are_always_in_the_list(tmp_path):
-    [o] = _see(tmp_path, {"sc": _sc(_map(7)), "act": True})
-    says = [x["say"] for x in o["lines"]]
-    assert o["labels"] == [] and all("_id → " in s and "passed" in s for s in says)
-    assert o["hover"] == o["tap"] == says[1] and o["left"] is None
-    assert o["focus"] == says[0] and o["arrow"] == says[1] and o["escape"] is None and o["stops"] == 1
-    for r in _map(7)["relationships"]:
-        assert any(f"{r['source']}.{r['source_cols'][0]} → {r['target']}.{r['target_cols'][0]}" in x for x in o["list"]), r["id"]
-    # a narrower card: drawn again for its width, with the classes a host page (the Fabric item) put on it
-    assert o["narrow"]["width"] == o["narrow"]["room"] < o["width"] and o["narrow"]["scroll"] <= o["narrow"]["view"]
-    assert all("mine" in x["cls"].split() for x in o["narrow"]["lines"] + o["narrow"]["nodes"])
+def test_a_finding_beside_the_pictures_edge_keeps_its_label(tmp_path):
+    """The last column's vertical line, with a first line far too wide for the room to the edge: the sign stays."""
+    m = _map(7)
+    for r in m["relationships"]:
+        r.update(state="failed", orphans=123456789, review="open")
+    [o] = _see(tmp_path, {"sc": {"summary": "s", "map": m}})
+    assert {x["id"] for x in o["labels"]} == {r["id"] for r in m["relationships"]} and all("\u2715" in x["text"][0] for x in o["labels"])
 
 
 @needs_browser
-def test_7_15_and_24_tables_do_not_collide_at_any_width(tmp_path):
-    jobs = [{"sc": _sc(_map(n, BAD)), "width": w} for n in (7, 15, 24) for w in (360, 680, 1100)]
-    for job, o in zip(jobs, _see(tmp_path, *jobs)):
-        what = (len(job["sc"]["map"]["tables"]), job["width"])
-        assert len(o["nodes"]) == what[0] and len(o["lines"]) == len(job["sc"]["map"]["relationships"]), what
-        assert o["overlaps"] == [], what
-        assert [x["id"] for x in o["lines"] if x["through"]] == [], what               # no line runs through a table
-        assert o["scroll"] <= o["view"] and o["width"] <= o["room"], what
-        assert [x["t"] for x in o["nodes"] if x["spills"]] == [], what                   # a long name stays in its box
-        long = next(x for x in o["nodes"] if x["t"] == LONG)
-        assert long["title"].startswith(LONG) and len(long["text"]) == 3, what           # two lines; the whole name on hover
-        used = max(x["box"]["x"] + x["box"]["w"] for x in o["nodes"]) - min(x["box"]["x"] for x in o["nodes"])
-        if what != (24, 360):                                                             # there one column with its lines beside it
-            assert used >= 0.6 * o["width"], what                                         # the width is used
+def test_a_long_name_stays_in_its_box(tmp_path):
+    m = _map(15, BAD)
+    m["tables"][0]["key"] = ["company_code", "fiscal_year", "document_number"]
+    for o in _see(tmp_path, {"sc": _sc(m)}, {"sc": _sc(m), "width": 360}):
+        assert len(o["nodes"]) == 15 and [x["t"] for x in o["nodes"] if x["spills"]] == []
+        nodes = {x["t"]: x for x in o["nodes"]}
+        assert len(nodes[LONG]["text"]) == 3 and nodes[LONG]["title"].startswith(LONG)              # two lines; the whole name on hover
+        assert nodes["regions"]["text"][1].endswith("\u2026") and nodes["regions"]["title"] == "regions: company_code + fiscal_year + document_number"
+        assert nodes["orders"]["text"] == ["orders", "orders_id"] and nodes["orders"]["title"] == ""
+        assert any("company_code + fiscal_year + document_number" in x for x in o["list"])
 
 
 @needs_browser
@@ -208,4 +204,4 @@ def test_a_small_map_says_when_what_is_wrong_is_not_on_it(tmp_path):
     left = next(r for r in m["relationships"] if r["id"] not in small)
     left.update(state="failed", orphans=4)
     out = _see(tmp_path, {"sc": _sc(m)}, {"sc": _sc(_map(24))})
-    assert out[0]["out"] == ["! 1 link that failed or needs a decision is in the whole map below."] and out[1]["out"] == []
+    assert out[0]["out"] == ["! 1 link that failed or needs a decision is only in the whole map below."] and out[1]["out"] == []

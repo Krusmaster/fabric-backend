@@ -201,15 +201,14 @@ def test_the_diagram_has_every_table_and_relationship_of_the_shop(tmp_path, fabr
     assert audit["finding"] and "no key" in audit["text"]                  # the open question is highlighted
     assert [t["name"] for t in d["tables"] if t["finding"]] == ["audit_log"]
 
-    # every relationship, named with its rule and its counts (ERCLEAN1: in the line's name, not on the line: all passed)
+    # every relationship, labelled with its rule and its counts
     assert {r["id"] for r in d["rels"]} == SHOP_RELS == {it["id"] for it in rv["items"] if it["type"] == "relationship"}
     items = {it["id"]: it for it in rv["items"]}
-    assert d["labels"] == []
-    says = {r["id"]: r["say"] for r in d["rels"]}
-    assert set(says) == SHOP_RELS
-    for rid, say in says.items():
+    labels = {lb["for"]: lb["text"] for lb in d["labels"]}
+    assert set(labels) == SHOP_RELS
+    for rid, lines in labels.items():
         res = items[rid]["check"]["result"]
-        assert f"({items[rid]['rule']})" in say and f"{res['rows_with_value']} rows, {res['orphans']} orphans" in say, (rid, say)
+        assert lines == [items[rid]["rule"], f"{res['rows_with_value']} rows, {res['orphans']} orphans"], (rid, lines)
     assert d["overlaps"] == 0, d["labels"]                                   # no label over a table or another label
 
     # every word of the card is in the text answer: the summary, the attention lines, each item and its verdict
@@ -243,8 +242,6 @@ def test_findings_are_highlighted_and_the_card_fits_a_narrow_dark_screen(tmp_pat
     out = _browse(tmp_path, args, text, text, width=340, scheme="dark", shot=shot and f"{shot}-narrow-dark.png")
     d = out["diagram"]
     assert {t["name"] for t in d["tables"] if t["finding"]} == {"audit_log", "order_items"}
-    [audit] = [t for t in d["tables"] if t["name"] == "audit_log"]
-    assert "no key" in audit["text"]                                            # said in words, not by the border alone
     assert {r["id"] for r in d["rels"]} == {it["id"] for it in rv["items"] if it["type"] == "relationship"}
     assert d["overlaps"] == 0, json.dumps([d["labels"], [t["box"] | {"n": t["name"]} for t in d["tables"]]])
     assert d["docWidth"] <= d["viewWidth"] and d["svgWidth"] <= d["viewWidth"]  # no sideways scroll at 340 px

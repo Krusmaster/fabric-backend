@@ -214,11 +214,14 @@
   --kg-line: var(--colorNeutralStroke1);
   --kg-ok: var(--colorPaletteGreenForeground1);
   --kg-bad: var(--colorPaletteRedForeground1);
-  --kg-warn: var(--colorStatusWarningForeground2);
+  --kg-warn: var(--colorPaletteMarigoldForeground2);
   --kg-radius: var(--borderRadiusMedium);
-  --kg-pic-edge: var(--colorNeutralStrokeAccessible);
+  --kg-pic-edge: var(--colorNeutralForeground2);
   --kg-pic-box: var(--colorNeutralStroke1);
+  --kg-pic-key: var(--colorNeutralForeground2);
   --kg-pic-accent: var(--colorBrandForeground1);
+  --kg-pic-grp-a: var(--colorPaletteRedBackground1);
+  --kg-pic-grp-b: var(--colorPaletteGreenBackground1);
   color: var(--colorNeutralForeground1);
   font-family: var(--fontFamilyBase);
 
@@ -237,14 +240,23 @@
     padding: 0;
   }
 
-  // the editor's addition on top of the cards' drawing (cardMap.ts stateClasses): what is accepted has a firmer line.
-  // ERCLEAN1: a key that passed is not coloured, and one that failed is marked by the cards' own drawing
-  .kgc-e.kg-rv-accepted .line {
+  // the editor's additions on top of the cards' drawing (cardMap.ts stateClasses)
+  .kgc-n.kg-key-passed rect:first-of-type {
+    stroke: var(--colorPaletteGreenForeground1);
     stroke-width: 2;
   }
 
-  .kgc-n.kg-rv-accepted rect {
-    stroke-width: 1.8;
+  .kgc-n.kg-key-failed rect:first-of-type {
+    stroke: var(--colorPaletteRedForeground1);
+    stroke-width: 2.6;
+  }
+
+  .kgc-e.kg-rv-accepted line {
+    stroke-width: 2.6;
+  }
+
+  .kgc-n.kg-rv-accepted rect:first-of-type {
+    stroke-width: 2;
   }
 }
 
@@ -309,13 +321,6 @@
     fill: var(--kg-pic-accent);
     font-size: 15px;
     font-weight: 700;
-  }
-
-  .krusgraph-flow-legend .lg::before {
-    content: "";
-    width: 14px;
-    height: 3px;
-    background: var(--kg-pic-edge);
   }
 
   .krusgraph-flow-legend .lg.off::before {

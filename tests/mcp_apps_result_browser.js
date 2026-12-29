@@ -71,14 +71,8 @@ view.srcdoc = ${JSON.stringify(card).replace(/<\//g, "<\\/")};
       diagram: svg && shown(svg) ? {
         tables: [...svg.querySelectorAll("g.table")].map((g) => ({ name: g.getAttribute("data-table"), finding: g.classList.contains("finding"),
                                                                      text: [...g.querySelectorAll("text")].map((t) => t.textContent) })),
-        rels: [...svg.querySelectorAll("g.rel")].map((g) => ({ id: g.getAttribute("data-id"), rule: g.getAttribute("data-rule"),
-                                                               say: g.getAttribute("role") === "img" ? g.getAttribute("aria-label") : "" })),
-        svgRole: svg.getAttribute("role"),   // ERCLEAN1: "group": a screen reader goes into it and reads each link
+        rels: [...svg.querySelectorAll("g.rel")].map((g) => ({ id: g.getAttribute("data-id"), rule: g.getAttribute("data-rule") })),
         labels: [...svg.querySelectorAll("g.label")].map((g) => [...g.querySelectorAll("text")].map((t) => t.textContent).join(" ")) } : null,
-      // ERCLEAN1: the links where a person reads them without pointing: the card's list, the map's list, the map's lines
-      items: txt("#items .item"),
-      mapList: [...document.querySelectorAll("#pic-map .kg-list li")].map((li) => li.textContent),
-      mapLines: [...document.querySelectorAll("#pic-map .kgc-e")].map((g) => ({ say: g.getAttribute("aria-label"), role: g.getAttribute("role"), tab: g.getAttribute("tabindex") })),
       figures, mascotsShown: shown(box), text: document.body.innerText };
     return out;
   });

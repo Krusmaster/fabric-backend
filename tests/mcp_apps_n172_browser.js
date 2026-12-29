@@ -2,7 +2,7 @@
 // mascots and the card say. Usage:
 //   node mcp_apps_n172_browser.js <card.html> <result.json> <tool> <light|dark> <width> [screenshot.png]
 // result.json: the CallToolResult's structuredContent, with __args (the call's arguments).
-// Prints JSON {errors, nodes, labels, offEdge, outside, overlaps, nodeOverlaps, lines, svgWidth, bubbles, verdict,
+// Prints JSON {errors, nodes, labels, offEdge, outside, overlaps, nodeOverlaps, unlabelled, svgWidth, bubbles, verdict,
 // verdictShown, countsShown, title, buttons, more, afterToggle, colours, text}.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -42,18 +42,18 @@ const W = Number(width || 680);
     let overlaps = 0, nodeOverlaps = 0;
     labels.forEach((l, i) => { nodes.forEach(n => { if (meet(l.box, n.box)) overlaps++; }); labels.slice(i + 1).forEach(m => { if (meet(l.box, m.box)) overlaps++; }); });
     nodes.forEach((n, i) => nodes.slice(i + 1).forEach(m => { if (meet(n.box, m.box)) nodeOverlaps++; }));
-    // a label is on its edge: its own line runs into it, in screen coordinates (ERCLEAN1: the line is a path with corners)
+    // a label is on its edge: the label's centre lies on the drawn line (in screen coordinates, within 1.5 px)
     const offEdge = [], outside = [];
     labels.forEach(l => {
-      const line = document.querySelector('#pictures .kgc-e[data-id="' + CSS.escape(l.id) + '"] .line');
+      const line = document.querySelector('#pictures .kgc-e[data-id="' + CSS.escape(l.id) + '"] line');
       if (!line) { offEdge.push(l.id + ': no line'); return; }
       const m = line.getScreenCTM(), pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(m); };
-      let on = false;
-      for (let d = 0; d <= line.getTotalLength(); d += 1) {
-        const p = pt(line.getPointAtLength(d).x, line.getPointAtLength(d).y);
-        if (p.x > l.box.x + 2 && p.x < l.box.x + l.box.w - 2 && p.y > l.box.y + 2 && p.y < l.box.y + l.box.h - 2) on = true;
-      }
-      if (!on) offEdge.push(l.id + ': its line does not reach it');
+      const a = pt(+line.getAttribute('x1'), +line.getAttribute('y1')), b = pt(+line.getAttribute('x2'), +line.getAttribute('y2'));
+      const c = { x: l.box.x + l.box.w / 2, y: l.box.y + l.box.h / 2 };
+      const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len2)) : 0;
+      const d = Math.hypot(a.x + t * dx - c.x, a.y + t * dy - c.y);
+      if (d > 1.5) offEdge.push(l.id + ': ' + d.toFixed(1) + ' px off its line');
       if (svgBox && (l.box.x < svgBox.x - 0.5 || l.box.y < svgBox.y - 0.5 || l.box.x + l.box.w > svgBox.x + svgBox.w + 0.5 || l.box.y + l.box.h > svgBox.y + svgBox.h + 0.5)) outside.push(l.id);
     });
     const shown = (e) => !!e && e.getClientRects().length > 0 && e.checkVisibility();   // what is drawn, whatever the attributes say
@@ -64,8 +64,7 @@ const W = Number(width || 680);
     const css = (e, p) => e ? getComputedStyle(e)[p] : '';
     return {
       nodes: nodes.map(n => ({ table: n.table, text: n.text })), labels: labels.map(l => ({ id: l.id, cls: l.cls, text: l.text })),
-      overlaps, nodeOverlaps, offEdge, outside, 
-      lines: q('#pictures .kgc-e').map(g => ({ id: g.getAttribute('data-id'), cls: g.getAttribute('class'), say: g.getAttribute('aria-label') })),
+      overlaps, nodeOverlaps, offEdge, outside, unlabelled: svg ? (svg.getAttribute('data-unlabelled') || '') : '',
       svgWidth: svgBox ? svgBox.w : 0, bodyWidth: document.documentElement.scrollWidth,
       bubbles, verdict: verdict ? verdict.textContent : '', verdictShown: shown(verdict), countsShown: shown(counts),
       title: (document.getElementById('title') || document.querySelector('h1')).textContent,

@@ -34,11 +34,14 @@ counted 7 of 7.
 
 ## 2. The map's labels
 
-Since ERCLEAN1 (29 December 2026) only a line that failed or needs a decision has a label, and the map is drawn by
-`fabric_backend/mcp_apps_map.py` ([MCP-APPS-PICTURES.md](MCP-APPS-PICTURES.md#the-drawing-since-erclean1-29-december-2026)). The
-layout gives each label room on its own line, so it covers no table and no other label and none is left out. The browser
-tests draw a 7-table and a 12-table plan with every link failed at 640-720 px and check that no label meets a table or
-another label, no tables meet, and each label's own line runs into it.
+Each label is placed on the drawn segment of its own line (between the two tables' edges): at its middle, else slid
+along the line, else with its first line only (rule and state); it never covers a table, another label or the
+picture's edge. One that fits nowhere is left out of the picture (the line's id is in `data-unlabelled`) and stays in
+"The map as a list". The cells are wider apart (`GX = 210`), so the shop schema's map is 534 px wide and fits Claude's
+card at 640-720 px with every label drawn. A plan of more than 9 tables, which the chat demo places in plan order, is
+improved by swapping tables between cells while the chat demo's own cost falls (line length, lines through a table,
+crossings), bounded to 12 passes. The browser test checks, at 640 and 720 px, for the shop schema and a 12-table plan,
+that no label meets a table or another label, no tables meet, and each label's centre lies on its line.
 
 ## 3-6. What the card says
 
@@ -102,7 +105,7 @@ Screenshots (Chromium, fake host, 8 November 2026): `screenshots/n172-plan.png`,
 ## What the founder checks in Claude
 
 1. *"Plan the shop schema of the demo lakehouse."* Title "Plan"; Onto's three sentences; the Thinker's question and
-   **Check against the rows**; the Builder's sentence and three builds; the lines grey, with words only where something failed.
+   **Check against the rows**; the Builder's sentence and three builds; every label on its line.
 2. **Mascots: off**: the sentences appear as the card's status line; **on** again: only Onto says them.
-3. **Check against the rows**: "Plan check", the map without colour when all passed, the Builder's builds, the drafts under **More**.
+3. **Check against the rows**: "Plan check", the map green, the Builder's builds, the drafts under **More**.
 4. **Build a semantic model** → its dry run: no "Unit-tested" or "certainty" on the card.

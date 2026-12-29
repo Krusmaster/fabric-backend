@@ -51,7 +51,7 @@ import json
 import re
 
 from . import mcp_apps
-from . import mcp_apps_map as card_map
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 
 CARD_URI = "ui://krusgraph/build-card.html"
@@ -902,4 +902,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-""".replace("__PALETTE__", card_map.PALETTE)
+""".replace("__PALETTE__", colours.PALETTE)
