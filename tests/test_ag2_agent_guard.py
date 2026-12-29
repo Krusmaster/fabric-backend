@@ -114,7 +114,9 @@ def test_a_cte_used_twice_is_reported_once(sap):
     p, counts = sap
     out = _read(query_check.check(p, """WITH it AS (SELECT * FROM sap.sap_vbap)
 SELECT SUM(a.NETWR) FROM it a JOIN it b ON a.MANDT = b.MANDT AND a.VBELN = b.VBELN""", counts))
-    assert len(out["joins"]) == 1 and len(out.get("not_judged", [])) == 1
+    assert len(out["joins"]) == 1
+    [w] = out["fan_out"]                      # MEET1: said once, and judged now: two item rows meet only in their order
+    assert w["kind"] == "meet_in_parent" and w["parent"] == "sap_vbak" and "not_judged" not in out
 
 
 # ------------------------------------------------------------------ chains --------------------------------------------

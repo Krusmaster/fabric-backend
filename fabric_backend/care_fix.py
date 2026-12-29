@@ -470,6 +470,19 @@ def _table_of_ref(ref: str) -> str:
     return split_column_ref(ref)[0] or ""
 
 
+def _others_on(rels: list[dict], dimension: str, fact: str) -> list[str]:
+    """MEET1: the tables besides `fact` with an active many-to-one relationship to `dimension`, both in lower case."""
+    out = set()
+    for r in rels:
+        pr = r["props"]
+        if "fromColumn" not in pr or "toColumn" not in pr or (pr.get("isActive") or (None, "true"))[1].lower() == "false":
+            continue
+        a, b = _table_of_ref(pr["fromColumn"][1]).lower(), _table_of_ref(pr["toColumn"][1]).lower()
+        if b == dimension and (pr.get("fromCardinality") or (None, "many"))[1].lower() == "many":
+            out.add(a)
+    return sorted(out - {dimension, fact})
+
+
 def model_changes(text: str, joins: list[dict], unique: dict) -> tuple[str, list[dict]]:
     """The TMDL file with the rules' changes to the relationships between the joined tables, and what each change is.
     `unique` is {table (lower): True/False/None}: whether its key holds in the rows now (None: not counted).
@@ -484,7 +497,8 @@ def model_changes(text: str, joins: list[dict], unique: dict) -> tuple[str, list
     changed: list[dict] = []
     edits: dict[int, str] = {}
     inserts: dict[int, list[str]] = {}
-    for r in relationships(text):
+    rels = relationships(text)
+    for r in rels:
         if len(changed) >= MAX_RELATIONSHIPS:
             break
         pr = r["props"]
@@ -521,7 +535,10 @@ def model_changes(text: str, joins: list[dict], unique: dict) -> tuple[str, list
             why.append(f"{to}'s key holds in the rows now, so {to} is the \"one\" side")
         if str(cross) == "bothDirections" and "crossFilteringBehavior" not in set_props:
             set_props["crossFilteringBehavior"] = "oneDirection"
-            why.append(f"it filtered both ways, so a filter on {frm} reached {to} and back; one way from {to} to {frm}")
+            others = _others_on(rels, to, frm)                          # MEET1: what else the filter reached
+            why.append(f"it filtered both ways, so a filter on {frm} reached {to}"
+                       + (f" and, through it, {' and '.join(others)}, which also point{'s' if len(others) == 1 else ''} at {to}" if others else " and back")
+                       + f"; one way from {to} to {frm}")
         for prop, value in set_props.items():
             if prop in pr:
                 edits[pr[prop][0]] = f"\t{prop}: {value}"

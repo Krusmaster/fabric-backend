@@ -250,6 +250,30 @@ def _mrel(mr: dict) -> dict:
             "cardinality": f"{mr['from_cardinality']}-to-{mr['to_cardinality']}", "cross_filter": mr["cross_filter"], "active": mr["active"]}
 
 
+def _model_name_of(tmap: dict, plan_table: str) -> str:
+    return next((m for m, p in tmap.items() if p == plan_table), plan_table)
+
+
+def _shared(model: dict, mr: dict, dimension: str, fact: str) -> dict | None:
+    """MEET1: the other tables of the model a both-ways filter on `fact` also reaches, through the `dimension` they share:
+    those on the many side of an active relationship to it. None when the relationship is off, or nothing else hangs there."""
+    if not mr["active"]:
+        return None
+    others = []
+    for r in model["relationships"]:
+        ends = (r["from_table"], r["from_cardinality"]), (r["to_table"], r["to_cardinality"])
+        for (t, card), (o, _) in (ends, ends[::-1]):
+            if r["active"] and o == dimension and t not in (dimension, fact) and card == "many" and t not in others:
+                others.append(t)
+    if not others:
+        return None
+    others.sort()
+    names = others[0] if len(others) == 1 else ", ".join(others[:-1]) + " and " + others[-1]
+    return {"dimension": dimension, "tables": [fact, *others], "what_a_user_sees":
+            (f"{dimension} is shared by {fact} and {names}, so a filter on {fact} also cuts {names}: only the rows whose "
+             f"{dimension} row still has a row in {fact} are shown and summed")}
+
+
 def _confirmed(source: str, col: str, target: str, tcol: str) -> dict:
     return {"source": source, "source_cols": [col], "target": target, "target_cols": [tcol]}
 
@@ -274,6 +298,14 @@ def compare(plan: Plan, model: dict, validation: dict | None = None, data_checks
     out = {"missing_in_model": [], "contradicted": [], "cardinality_differences": [], "direction_differences": [],
            "active_differences": [], "not_in_plan": [], "outside_the_plan": [], "agrees": []}
     matched: set[int] = set()
+    found: list[list[dict]] = []
+
+    def cycles() -> list[dict]:
+        """The plan's cycles, read once and only when a relationship filters both ways (MEET1)."""
+        if not found:
+            from .graphs import analyze
+            found.append(analyze(plan, validation)["ambiguity"]["cycles"])
+        return found[0]
     for mr in model["relationships"]:
         ft, tt = tmap.get(mr["from_table"]), tmap.get(mr["to_table"])
         if not ft or not tt:
@@ -311,9 +343,14 @@ def compare(plan: Plan, model: dict, validation: dict | None = None, data_checks
                                                        f"{plan.keys.get(p.target, ([], '?'))[1]})"})
                 diffs += 1
             if mr["cross_filter"] == "bothDirections":
+                in_cycle = any({p.source, p.target} <= set(c["tables"]) for c in cycles())
+                shared = _shared(model, mr, _model_name_of(tmap, p.target), _model_name_of(tmap, p.source))
                 out["direction_differences"].append({**base, "why": "the model filters in both directions; the plan drafts a single direction "
-                                                     f"({p.target} filters {p.source}), because both directions on a model with more than one path "
-                                                     "make filters ambiguous (analyze_schema lists the cycles)"})
+                                                     f"({p.target} filters {p.source})"
+                                                     + (", because both directions on a model with more than one path make filters ambiguous "
+                                                        "(analyze_schema lists the cycle these tables are on)" if in_cycle else "")
+                                                     + (f". {shared['what_a_user_sees']}" if shared else ""),
+                                                     **({"shared_dimension": shared} if shared else {})})
                 diffs += 1
             plan_active = id(p) not in why_inactive
             if mr["active"] != plan_active:
