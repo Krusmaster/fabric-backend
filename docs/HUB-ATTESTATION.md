@@ -183,7 +183,9 @@ services can take advantage of it.
 > subscription's offer, plan, quantity and status) in Azure Table Storage (`docs/MARKETPLACE-SETUP.md`, "What the store
 > keeps"); and, with `KRUSGRAPH_ORG_LOG=1` (off by default), one row per tenant that signs in, also in Azure Table
 > Storage (tenant id, days of use, number of calls, latest error kind, a typed name, and people as salted hashes;
-> `fabric_backend/org_log.py`). Table and column names pass through the service's memory during a call and are not saved.
+> `fabric_backend/org_log.py`). Table and column names pass through the service's memory during a call. They
+> are saved only in the state and answers of the editor's background operations (`fabric_backend/operations.py`), in Azure
+> Table Storage under a keyed hash of the person and the tenant, readable for two days and then deleted by a sweep.
 
 #### Microsoft Entra Conditional Access
 
@@ -511,7 +513,8 @@ are. Define what your commitments are to the Data Residency of customer data.
 >   and counts (rows, orphans, duplicates, empty values); the user's token for the on-behalf-of exchange. **No row
 >   values**: the review and the check read names and counts only (`fabric_backend/review.py`, `ModelItemDefinition.ts`,
 >   `docs/TRUST.md`).
-> - **What it stores:** none of the above. The item's state and everything it builds stay in the customer's own
+> - **What it stores:** no token; names and counts only in the answers of background operations, for two days (see One
+>   Lake). The item's state and everything it builds stay in the customer's own
 >   workspace, in the customer's region. The records kept outside Fabric (see One Lake) stay in Sweden Central.
 > - **Consequence for a tenant outside the EU:** its metadata (names and counts) is processed in Sweden in transit.
 >   Krusgraph has no other region today. Self-hosting in the customer's own Azure region is possible with the same script

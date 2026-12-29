@@ -62,14 +62,15 @@ The editor gets every token from the Fabric host through the JavaScript APIs of 
 - [ ] All data and metadata is stored in One Lake or Fabric Data Stores
 - [x] Not all data and metadata is stored in One Lake or Fabric Data Stores
 
-The item's state is its own Fabric item definition (`review.json`, `source.json`, `outputs.json`, `item.json`), and everything it builds is an ordinary Fabric item in the customer's workspace. The workload writes nothing to OneLake itself. Table and column names pass through the service's memory during a call and are not saved. No row values are read for the review or the check, and none are stored.
+The item's state is its own Fabric item definition (`review.json`, `source.json`, `outputs.json`, `item.json`), and everything it builds is an ordinary Fabric item in the customer's workspace. The workload writes nothing to OneLake itself. Table and column names pass through the service's memory during a call; they are saved only in the answers of the editor's background operations (the last point below). No row values are read for the review or the check, and none are stored.
 
-Outside Fabric, Krusgraph keeps the following in Azure, Sweden Central; https://krusgraph.com/privacy describes each and how long it is kept:
+Outside Fabric, Krusgraph keeps the following in Azure, Sweden Central; https://krusgraph.com/privacy describes the first four and how long they are kept:
 
 - Usage records and technical logs without content (no table contents, query text, tokens or headers), in Azure Log Analytics.
 - Daily counts of use, in Azure Table Storage, with organisations and people counted by salted hashes.
 - With Marketplace switched on, one row per subscribing organisation, in Azure Table Storage: its Microsoft Entra tenant id, the subscription (id, offer, plan, quantity, status, term) and the dates of its first steps. A trial, when switched on, has a row of the same kind, with people as salted hashes.
 - When switched on, one row per organisation that signs in, in Azure Table Storage: its Microsoft Entra tenant id, days of use, the number of calls, the latest error kind, a name the publisher types, and people as salted hashes. A hash is deleted 30 days after that person's latest day and the row 180 days after the organisation's latest day.
+- The state and answer of each background operation the editor starts, such as a review, a check or a Create, in Azure Table Storage: item, table and column names, counts, Fabric's messages and, where the answer shows it, the owner's name; no row value and no token, under a keyed hash of the person and the organisation. They can be read for two days and are then deleted by a sweep.
 
 ### Microsoft Entra Conditional Access
 
@@ -231,7 +232,7 @@ Security contact: hello@krusgraph.com (also in https://krusgraph.com/.well-known
 
 Variance: the privacy assessment completed so far is the publisher's own. No review by a person independent of the author, and no review by a lawyer or a data protection specialist, has been done.
 
-What has been done: the publisher has written down what the workload receives, what passes through memory and what is stored, and checked it against the code (https://krusgraph.com/privacy and https://krusgraph.com/it). Table rows, query results and metadata are not stored by the workload; the item's state stays in the customer's own Fabric workspace. The workload's route logs and the usage records hold no user ID, IP address, table, column or item names, queries or results. A draft data processing agreement exists and is not yet legal text.
+What has been done: the publisher has written down what the workload receives, what passes through memory and what is stored, and checked it against the code (https://krusgraph.com/privacy and https://krusgraph.com/it). Table rows and query results are not stored by the workload; table and column names are kept outside Fabric only in the answers of background operations, which can be read for two days (see OneLake); the item's state stays in the customer's own Fabric workspace. The workload's route logs and the usage records hold no user ID, IP address, table, column or item names, queries or results. A draft data processing agreement exists and is not yet legal text.
 
 What is planned: a review of the privacy page, the record of processing and the data processing agreement by a lawyer; planned, no date fixed yet. The publisher's own assessment is repeated before each release that changes what is received or stored.
 
@@ -241,7 +242,7 @@ Privacy policy: https://krusgraph.com/privacy.
 
 - The service runs in Microsoft Azure, Sweden Central (EU), only.
 - What reaches it from the customer's tenant: lakehouse table and column names, data types, constraint metadata and counts; the person's token for the on-behalf-of exchange. No row values.
-- What it stores: none of that. The item's state and everything it builds stay in the customer's own workspace, in the customer's region. The records kept outside Fabric (see OneLake) stay in Sweden Central.
+- What it stores: no token; names and counts only in the answers of background operations, which can be read for two days (see OneLake). The item's state and everything it builds stay in the customer's own workspace, in the customer's region. The records kept outside Fabric (see OneLake) stay in Sweden Central.
 - For a tenant outside the EU, its metadata (names and counts) is processed in Sweden in transit. There is no other region today.
 - Details: https://krusgraph.com/it and https://krusgraph.com/privacy.
 
