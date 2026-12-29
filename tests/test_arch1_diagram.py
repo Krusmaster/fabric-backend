@@ -27,7 +27,7 @@ def _r(s: str) -> str:
 
 ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "fabric_backend" / "static" / "fabric-icons"
-PATH = "/docs/hosting-and-permissions/architecture"
+PATH = "/docs/concepts/architecture"
 BANNED = ("fast", "faster", "quick", "quickly", "time savings", "saves", "proven", "seamless", "one-click", "one click",
           "integrated with", "works with", "partner", "certified", "ga", "generally available", "validated by microsoft",
           "official", "the only", "lovable")
