@@ -33,7 +33,7 @@ What this module adds, all built on the server from the tool's own answer, never
 """
 from __future__ import annotations
 
-from . import mcp_apps_words as words
+from . import approval, mcp_apps_words as words
 
 MAX_STEPS = 4
 # n227: what the client model is asked to do after a card, in the result's lead and in the server's instructions. A
@@ -137,6 +137,9 @@ def error_steps(tool: str, args: dict, answer: dict) -> list[dict]:
     out = [x for x in (_from_answer(s, call) for s in answer.get("next_steps") or []) if x]
     err = str(answer.get("error") or "")[:200]
     kind = answer.get("kind")
+    if not out and answer.get("message_to_admin"):                    # CONSENT1: the app is not approved: no scope to name
+        out.append(_say_step("Show the text for our administrator", "Show me the whole text to send to our administrator "
+                                                                    "(message_to_admin in the answer), word for word."))
     if not out and kind == "consent":
         scope = answer.get("scope") or "the permission"
         out.append(_say_step("What the admin must add", f"Which Entra steps give Krusgraph {scope}? The error was: {err}"))
@@ -303,8 +306,9 @@ def start_lead(answer: dict) -> str:
     st = answer.get("step") if isinstance(answer.get("step"), dict) else {}
     name = f"Step {st.get('n')} of {st.get('of')}: {st.get('short') or st.get('title')}" if st.get("n") else "Start Krusgraph"
     head = f"Start Krusgraph, {name[:1].lower() + name[1:]}." if st.get("n") else "Start Krusgraph."
-    return "\n\n".join([head, START_AFTER_CARD.format(q=words.plain(q)[:300], head=name),
-                         "The full answer follows as JSON."])
+    ask = approval.text_of(answer)                                   # CONSENT1: longer, so its link is never cut
+    return "\n\n".join([head, START_AFTER_CARD.format(q=words.plain(q)[:600 if ask else 300], head=name),
+                         *([ask] if ask else []), "The full answer follows as JSON."])
 
 
 def lead(tool: str, answer: dict, next_steps: list[dict], actions: list | None = None) -> str:
@@ -315,6 +319,8 @@ def lead(tool: str, answer: dict, next_steps: list[dict], actions: list | None =
         return start_lead(answer)
     lines = _first_lines(tool, answer) if isinstance(answer, dict) else []
     out = [" ".join(words.plain(x) for x in lines)[:600]] if lines else []
+    if isinstance(answer, dict) and (ask := approval.text_of(answer)):  # CONSENT1: with its line breaks, for a text client
+        out.append(ask)
     todo = numbered(next_steps, actions)
     if todo:
         ns = [str(i) for i in range(1, len(todo) + 1)]

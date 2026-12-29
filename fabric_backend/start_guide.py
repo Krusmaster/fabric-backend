@@ -318,21 +318,16 @@ def scopes_listed() -> list[tuple[str, str]]:
 
 
 def it_email() -> tuple[str, str]:
-    """The e-mail a person copies to their IT department: subject and body, placeholders in brackets, no names."""
-    from . import pages
+    """The e-mail a person copies to their IT department: subject and body, placeholders in brackets, no names.
+    CONSENT1: what the app is, the link and the permissions are approval.request's, as in every other text for an admin."""
+    from . import approval, pages
     v = _v()
     p = v["PRODUCT"]
-    scopes = ", ".join(s for s, _ in scopes_listed())
     site = pages.site_url()
     body = (f"Hi [IT admin's name],\n\n"
             f"Could you approve {p} for our Microsoft Entra tenant? I want to connect it to [your AI client] so I "
             f"can map and check how the tables in our Microsoft Fabric lakehouse connect.\n\n"
-            f"Admin consent link (sign in with an administrator account): {_consent()}\n\n"
-            f"What it asks for: delegated permissions only ({scopes}), plus offline_access to stay signed in. Every call "
-            f"runs as the signed-in person, with that person's own Fabric permissions. The app has no application "
-            f"permissions, and its MCP tools never delete an item. The approval can be revoked at any time under Enterprise "
-            f"applications in Entra.\n\n"
-            f"Each permission and why, what is stored, and how to revoke it: {site}/it\n"
+            + approval.request(_consent(), f"{site}/it", name=p) + "\n"
             f"Security and data: {site}/trust\n\n"
             f"Thank you,\n[your name]")
     return EMAIL_SUBJECT.format(p=p), body

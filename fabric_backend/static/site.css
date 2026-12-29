@@ -369,6 +369,7 @@ details[open] summary{margin-bottom:8px}
 /* n196: a quiet blockquote in the docs (Markdown "> "): a rule on the left, no stars, no logo, no photo */
 .prose blockquote{margin:20px 0;padding:2px 0 2px 18px;border-left:3px solid var(--line-strong);color:var(--ink)}
 .prose blockquote p{margin:0 0 10px}
+.prose blockquote p,.prose blockquote a{overflow-wrap:anywhere}
 .prose blockquote .quote-by{margin:0;font-size:15px;color:var(--muted)}
 .table-wrap{overflow-x:auto;margin:14px 0;border-radius:var(--radius-s);border:1px solid var(--line);background:var(--card)}
 table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
