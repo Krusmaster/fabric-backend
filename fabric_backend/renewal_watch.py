@@ -347,9 +347,9 @@ def draft(end: str, trial: bool, lang: str = "en") -> dict:
         "Kind regards,\n[your name]\n")}
 
 
-PAGE_STYLE = ("<style>.guide-copy{margin:0 0 14px}.guide-copy input,.guide-copy textarea{display:block;width:100%;"
+PAGE_STYLE = (".guide-copy{margin:0 0 14px}.guide-copy input,.guide-copy textarea{display:block;width:100%;"
               "box-sizing:border-box;font:inherit;padding:8px;margin:4px 0}.guide-copied{margin-left:8px}"
-              ".facts td{white-space:normal;overflow-wrap:anywhere}</style>")
+              ".facts td{white-space:normal;overflow-wrap:anywhere}")
 
 
 def _field(fid: str, label: str, value: str, lang: str, rows: int = 0) -> str:
@@ -368,7 +368,7 @@ def draft_html(e: dict, key: str) -> str:
              ("Renewal", f"Renewal off, ends {day_words(e['ends'])}"), ("Days left", e["days_left"]), ("Kind", e["kind"]),
              ("Plan", e["plan"] or "not given"), ("First seen off", e["seen"] or "not recorded"),
              ("Last use", e["last_use"] or "none recorded"), ("How far", e["how_far"]))
-    parts = [PAGE_STYLE, "<h1>Draft mail: renewal off</h1>",
+    parts = ["<h1>Draft mail: renewal off</h1>",
              '<table class="facts">' + "".join(f"<tr><th>{k}</th><td>{_esc(v)}</td></tr>" for k, v in facts) + "</table>",
              f'<p class="note">{_esc(NOTE)} These facts are for you and are not in the draft. The app does not know who to '
              "write to and sends nothing: fill in the names, choose the address and send it yourself.</p>"]
@@ -379,7 +379,7 @@ def draft_html(e: dict, key: str) -> str:
     parts.append('<form method="post" action="/admin/customers">'
                  f'<input type="hidden" name="publish_key" value="{_esc(key)}"><button type="submit">Back to the list</button></form>'
                  '<script src="/static/guide.js" defer></script>')
-    return _page("Krusgraph draft mail", "".join(parts))
+    return _page("Krusgraph draft mail", "".join(parts), PAGE_STYLE)
 
 
 def find(store, tid: str, sid: str, now: float) -> dict | None:
