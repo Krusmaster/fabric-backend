@@ -12,7 +12,7 @@ service, how access tokens and technical logs are handled, and which other servi
 protection officer; write to the address above about anything on this page.
 
 Kruse Consulting AB is the *controller* for what the service and the website record themselves: the sign-in records,
-the usage records, the technical logs and e-mail you send us. For what your organisation's Microsoft Fabric returns
+the usage records, {{#IF ORG_LOG}}the list of organisations that use the service, {{/IF}}the technical logs and e-mail you send us. For what your organisation's Microsoft Fabric returns
 while you use a tool (names, counts, sample rows, query results), which passes through the service only to answer you,
 your organisation decides what is read and Kruse Consulting AB acts on its behalf as a *processor* (see *Data
 processing for organisations* below).
@@ -81,7 +81,8 @@ is then discarded. {{#IF NO_CLIENT_REGISTRATION}}The service has no database, no
 *Sign-in from MCP clients other than Claude* below, the service has no database, no cache on disk and no file storage
 of its own, and none of what Fabric returns is ever stored.{{/IF}} It counts how its
 tools are used, anonymously: which tool, how the call ended and how long it took (see *Usage statistics* below), never
-what you asked or what came back.
+what you asked or what came back.{{#IF ORG_LOG}} It also keeps a list of the organisations that use it, by tenant id (see
+*Organisations that use the service* below).{{/IF}}
 
 ## Access tokens
 
@@ -116,6 +117,7 @@ record is deleted.{{/IF}} Each token, per client:
 {{/IF}}| A usage record per tool call: the tool's name, the outcome (`ok` or the error kind), the duration, and for the creating tools whether it was a dry run{{#IF USAGE_ORG}}; plus a salted hash of your organisation's tenant id, so organisations can be counted{{/IF}} | counting use, errors and response times per tool | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; totals in memory until the server restarts{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only; totals in memory until the server restarts{{/IF}} |
 | A page-view record when one of the pages `/`, `/check`, `/start` or `/partners` is served: the path and nothing else (no IP address, referrer, browser or query string, except on `/check` the campaign tags `utm_source`, `utm_medium` and `utm_campaign`); on `/check`, a record that the engine loaded and one that a check finished (on an example or on your own input), without any file, file name, table or column name | counting visits to the site and how often /check is used | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only{{/IF}} |
 | Activity dates per organisation, when switched on: the day of the first and the latest check and Create, with the tenant id | seeing which organisations have stopped using the service or have not got started (see *Activity dates* below) | in the trial or subscription row, as long as that row |
+| A row per organisation that signs in, when switched on, with the tenant id written out: days of first and latest use, number of tool calls, the latest error kind, a name we type ourselves, and a salted hash per person | seeing which organisations use the service, how far each has come and where one is stuck (see *Organisations that use the service* below) | in our Azure table until 180 days after the organisation's latest day; each person's hash until 30 days after that person's latest day |
 {{#IF LOGS_NOT_KEPT}}| Technical console log: time, method, path, HTTP status and the connection's IP address — no headers, no tokens, no query text | operating and securing the service | not forwarded or stored by us; see *Technical logs* below |
 {{/IF}}{{#IF LOGS_KEPT_DAYS}}| Technical console log: the usage records above, server errors and the platform's start/stop messages — no IP addresses, headers, tokens or query text | operating and securing the service | in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; see *Technical logs* below |
 {{/IF}}
@@ -129,11 +131,11 @@ For each tool call the server records exactly these fields: `tool` (the tool's n
 (`ok`, or the error kind such as `not_found` or `rate_limited`), `ms` (the duration) and, for the tools that create
 something, `dry_run` (true or false){{#IF USAGE_ORG}}, and `org`: the first 16 characters of a SHA-256 hash of your
 organisation's tenant id combined with a secret salt that stays on the server, which lets us count organisations without
-writing the tenant id down{{/IF}}. Nothing else: no user id, no name or e-mail, no IP address, no workspace, item, table or
+writing the tenant id in this record{{/IF}}. Nothing else: no user id, no name or e-mail, no IP address, no workspace, item, table or
 column names, no queries, no plans and no results. The record is one line on the server's console; the totals since the
 server started are kept in memory and, when the operator turns it on, readable at a protected `/metrics` address.
 
-The server also adds these up per UTC day, for all its replicas together: how many organisations and how many signed-in users (each counted by a salted hash, never by the id itself; the hashes are kept 35 days, then only the number), how many MCP connections and the name the MCP client gives for itself (such as `claude-ai`), calls and errors per tool and error kind, and calls per route of the Fabric workload's API. The daily numbers are kept in our Azure storage for 400 days and only the operator can read them, at the protected `/metrics` address. Nothing else: no names, e-mail, IP addresses, workspace, table or column names, prompts or tool arguments.
+The server also adds these up per UTC day, for all its replicas together: how many organisations and how many signed-in users (each counted by a salted hash, never by the id itself; the hashes are kept 35 days, then only the number), how many MCP connections and the name the MCP client gives for itself (such as `claude-ai`), calls and errors per tool and error kind, and calls per route of the Fabric workload's API. The daily numbers are kept in our Azure storage for 400 days and only the operator can read them, at the protected `/metrics` address. Nothing else: no names, e-mail, IP addresses, workspace, table or column names, prompts or tool arguments. A list of organisations by tenant id is kept apart from these numbers, and only when it is switched on: see *Organisations that use the service* below.
 
 The site writes one more kind of line: `path` when `/`, `/check`, `/start` or `/partners` is served, and on
 `/check` a `step` that is either `loaded` (the engine started in your browser) or `done` (a check finished). `/check`
@@ -189,6 +191,37 @@ used the service for 30 days, have bought without an administrator's approval of
 a first check, or have a suspended subscription, so that it can offer help. The service sends nothing on the basis of
 these dates: no e-mail and no notification. The dates are kept as long as the row they are in.
 
+### Organisations that use the service
+
+{{#IF NO_ORG_LOG}}This list is not switched on yet. {{/IF}}{{#IF ORG_LOG}}This list is switched on. {{/IF}}When the operator
+switches it on, the service keeps one row per organisation that signs in, in our own Azure table in Sweden Central. The
+row is kept under your organisation's Microsoft Entra tenant id, written out and not as a hash. It holds:
+
+- **Days.** The day of the organisation's first sign-in, first tool call without an error, first check and first Create
+  that succeeded; the latest day; the latest 40 days with a sign-in or a call, and how many such days there have been.
+- **Calls.** How many tool calls the organisation has made and, when the latest one ended in an error, the kind of error
+  (such as `consent` or `capacity`).
+- **The number of people.** To count how many people used the service in the last 30 days, each person is kept only as a
+  salted hash (the first 24 characters of an HMAC-SHA256 of the tenant id and the person's object id, with a secret salt
+  that stays on the server) and the latest day seen. We read only the number. The hash is deleted 30 days after that
+  day, by a sweep that runs every six hours. With the salt, a known object id could be hashed and compared, so the hash
+  is a pseudonym and not anonymous.
+- **What we type ourselves.** The organisation's name, and a mark on the organisations that are our own. The service
+  looks no name up.
+
+Sign-ins and calls are counted from AI clients at {{DOMAIN}}/mcp{{#IF CLIENT_REGISTRATION}}, /mcp/connect{{/IF}} and /mcp/read, on the page {{DOMAIN}}/app
+and in the Krusgraph item in Fabric. Calls with no sign-in at all, if there are any, are one number in a row of its own that
+names no organisation. A day is a calendar day in UTC; we store no time of day, but Azure stamps each row
+with the time it was last written. The row holds no user id, no name or e-mail address of a person, no IP address, no
+workspace, item, table or column names, no row values, and nothing of what was asked or answered.
+
+Kruse Consulting reads the rows on a protected page that needs the operator's token, to see which organisations use the
+service, how far each has come and where one is stuck, so that it can improve the service and offer help. The service
+sends nothing on the basis of them. A row is deleted 180 days after the organisation's latest day. Your organisation can
+ask us to delete it sooner at {{CONTACT}}; if it uses the service again after that, a new row starts. If your organisation
+objects to the row, we delete it and count the organisation no more; its tenant id then stands in a setting of the
+service, for that purpose only.
+
 ## Signing up for a free trial on the website
 
 This section applies only when the website's signup form is switched on; it is not switched on yet.
@@ -236,7 +269,8 @@ resources: fonts, scripts and images are served from {{DOMAIN}}, and there is no
 The one exception is the demo film on the home page: it is hosted on YouTube, and your browser loads YouTube's player
 (from youtube-nocookie.com) only when you press play, after which YouTube's own terms and privacy policy apply to it.
 The service counts only what *Usage statistics* above lists: the tool-call records, the page-view records of four pages and
-the two /check events, written by the service itself to its own console{{#IF LOGS_KEPT_DAYS}} and its own Log Analytics workspace{{/IF}}.
+the two /check events, written by the service itself to its own console{{#IF LOGS_KEPT_DAYS}} and its own Log Analytics workspace{{/IF}}{{#IF ORG_LOG}}, and the list
+under *Organisations that use the service* above, in our Azure table{{/IF}}.
 
 Where the tools' answers go, hosted and self-hosted:
 
@@ -251,6 +285,7 @@ Where the tools' answers go, hosted and self-hosted:
 | Usage records, page-view records, technical logs | running, fixing and securing the service, counting use | (f) legitimate interest; the records carry no user id, name or e-mail |
 | Trial and subscription records (when switched on) | trials, plans, billing through Microsoft Marketplace | (b) contract, and (c) legal obligation for bookkeeping |
 | Activity dates per organisation (when switched on) | seeing which organisations have stopped using the service or have not got started, to offer help | (f) legitimate interest; dates per organisation, no user id, name or e-mail |
+| The row per organisation that uses the service (when switched on) | seeing which organisations use the service, how far each has come and where one is stuck, to improve it and offer help | (f) legitimate interest; per organisation, people only as salted hashes for 30 days |
 | Free-trial signups on the website (when switched on) | contacting you about the trial and giving your organisation the trial | (a) your consent, given with the form's checkbox |
 | E-mail you send us | answering you | (f) legitimate interest, or (b) when it concerns a contract |
 
@@ -260,7 +295,7 @@ You can object to processing based on legitimate interest by writing to {{CONTAC
 
 | Who | What for | Where |
 | --- | --- | --- |
-| Microsoft (Azure: Container Apps, Table Storage, Log Analytics; Microsoft Entra ID) | hosting the service, the sign-in records, the logs, signing you in | EU (Sweden Central) for the service; Entra ID per your organisation's tenant |
+| Microsoft (Azure: Container Apps, Table Storage, Log Analytics; Microsoft Entra ID) | hosting the service, the sign-in records, the logs, {{#IF ORG_LOG}}the list of organisations, {{/IF}}signing you in | EU (Sweden Central) for the service; Entra ID per your organisation's tenant |
 | Microsoft (Azure Communication Services Email; only when the automatic trial e-mails are switched on) | sending the automatic e-mails about a free trial you signed up for | EU |
 | Microsoft Marketplace (when you buy there) | the purchase, billing and invoices | under Microsoft's terms |
 | The AI client you connect (for example Anthropic, OpenAI, Microsoft, GitHub) | receives the tools' answers in your chat | your choice, under that provider's terms |
@@ -282,7 +317,7 @@ relies on them).
 In short: what Fabric returns, only for the request; access tokens, in memory until shortly before they expire;
 sign-in records, {{#IF CLIENT_REGISTRATION}}used for 10 minutes to 90 days and deleted once used or by a sweep after that,{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}10 minutes to 90 days{{/IF}} and approvals 180 days (see the table above); usage records, page-view records
 and logs{{#IF LOGS_KEPT_DAYS}} {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, not stored{{/IF}}; trial and subscription records while the subscription lasts and then as long as
-bookkeeping rules require; activity dates, as long as the row they are in; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
+bookkeeping rules require; activity dates, as long as the row they are in; the row per organisation that uses the service (when switched on), until 180 days after its latest day, and its hashes of people 30 days; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
 
 ## Data processing for organisations
 
@@ -297,7 +332,8 @@ code avoids us as a processor altogether.
 **Your rights.** Under the GDPR you can ask what we hold about you (access), have it corrected or deleted, restrict or
 object to its use, and receive data you gave us in a portable form; in practice we hold nothing
 about you beyond the console log described above{{#IF CLIENT_REGISTRATION}} and, when your client signs in at {{DOMAIN}}/mcp/connect, the
-sign-in records described above{{/IF}}, and the usage records carry no user id. Write to {{CONTACT}}; we answer within one month.
+sign-in records described above{{/IF}}{{#IF ORG_LOG}} and the salted hash described under *Organisations that use the
+service*{{/IF}}, and the usage records carry no user id. Write to {{CONTACT}}; we answer within one month.
 If you think we handle your data wrongly, you can complain to the Swedish Authority for Privacy Protection
 (Integritetsskyddsmyndigheten, IMY, imy.se), or to the authority where you live or work: in Switzerland the Federal
 Data Protection and Information Commissioner (FDPIC, edoeb.admin.ch), in the United Kingdom the Information
@@ -306,4 +342,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: {{#IF CLIENT_REGISTRATION}}2026-12-25 (wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14 (signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-29 (*Organisations that use the service*: a row per organisation, by tenant id, described before it is switched on; earlier, {{#IF CLIENT_REGISTRATION}}2026-12-25: wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14: signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).

@@ -1272,3 +1272,5 @@ until this date and are moved, not resolved.
   docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu, SIE 4C, the API
   documentation of Odoo, WooCommerce and Dolibarr, and the documentation site of Klarna. Each pack's or card's source
   entries keep the flag.
+
+ORGLOG1 (29 December 2026, tested locally only; Not yet tried live): with `KRUSGRAPH_ORG_LOG=1`, the row per organisation and the page `/admin/organisations` ([USAGE.md](USAGE.md#which-organisations-have-used-it-adminorganisations)). The counting, the page, the changes and the sweep were run against the in-memory store and invented tenant ids (`tests/test_orglog1_organisations.py`). Nothing in it is a Fabric call. Not run: against the Azure table, with two replicas in Azure, the write when a replica is stopped, and the sweep after 30 and 180 real days.
