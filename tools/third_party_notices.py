@@ -222,7 +222,7 @@ group of companies.
 
 ### Microsoft Fabric item icons in the docs architecture diagram
 
-The diagram "What the app reads and builds" on the docs page `/docs/hosting-and-permissions/architecture` (round
+The diagram "What the app reads and builds" on the docs page `/docs/concepts/architecture` (round
 ARCH1 (2), `fabric_backend/fabric_diagram.py`) shows nine of Microsoft's Fabric item icons from the npm package
 `@fabric-msft/svg-icons@13.0.0`, stored in `fabric_backend/static/fabric-icons/` and copied byte for byte from the
 package's `svg/` folder: `lakehouse_48_item.svg`, `data_warehouse_48_item.svg`, `sql_database_48_item.svg`,

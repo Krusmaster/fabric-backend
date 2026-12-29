@@ -60,6 +60,7 @@ OLD = {
     "/docs/hosting-and-permissions/what-it-accesses": "What it accesses",
     "/docs/hosting-and-permissions/cold-start-and-min-replicas-if-you-run-it-yourself": "Cold start, and min_replicas if you run it yourself",
     "/docs/hosting-and-permissions/support": "Support",
+    "/docs/hosting-and-permissions/architecture": "Architecture",
 }
 MOVED = {
     "/docs/concepts/how-it-works": "/docs/concepts/the-short-version",       # renamed: the group is "How it works"
@@ -71,6 +72,7 @@ MOVED = {
     "/docs/explore-and-check/sap-on-fabric": "/docs/concepts/sap-on-fabric",
     "/docs/krusgraph-for-fabric/troubleshooting": "/docs/troubleshooting",
     "/docs/hosting-and-permissions/support": "/docs/support",
+    "/docs/hosting-and-permissions/architecture": "/docs/concepts/architecture",       # ARCHUP1
 }
 RENAMED = {"/docs/concepts/how-it-works": "The short version"}
 GROUPS = ["Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Choose what to build",   # ITEMS1
@@ -178,8 +180,9 @@ def test_the_groups_hold_the_pages_asked_for():
                                                            "Use Krusgraph in your own notebook",    # NBDOC1
                                                            "Videos",
                                                            "Frequently asked questions"]            # FAQ2
-    assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
-    assert by("How it works")[3:] == ["The mathematics behind the rules and checks",   # MATH1
+    assert by("How it works")[:4] == ["The short version", "Architecture",        # ARCHUP1: moved up, as the owner asked
+                                         "How relationships are inferred", "How Krusgraph uses graph theory"]
+    assert by("How it works")[4:] == ["The mathematics behind the rules and checks",   # MATH1
                                          "A worked example: from seven tables to a checked plan",   # CASE1
                                          "Ontologies", "Data products",
                                          "Domain-driven design for data", "Data mesh on Microsoft Fabric",   # MESH1

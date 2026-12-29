@@ -14,7 +14,8 @@ from fabric_backend.infer import plan
 # DS1: the group is "How it works" (still at /docs/concepts); Vision moved to "Why" with "Where Krusgraph is heading" in it
 CONCEPTS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/ontologies", "/docs/concepts/data-products",
             "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/why/vision"]
-HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/how-relationships-are-inferred",
+HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/architecture",   # ARCHUP1
+                "/docs/concepts/how-relationships-are-inferred",
                 "/docs/concepts/how-krusgraph-uses-graph-theory",
                 "/docs/concepts/mathematics",                     # MATH1
                 "/docs/concepts/worked-example",                  # CASE1
