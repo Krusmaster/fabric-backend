@@ -183,8 +183,8 @@ def test_what_can_i_answer():
     assert [r["state"] for r in s["requirements"]] == ["answerable", "missing"]
     with fabric("shop") as f:
         r = call("requirements_draft", requirements="Quantity per product\nSum of quantity per product", **SHOP)["requirements"]
-        assert "number of order_items" in r[0]["understood"]                     # why step 2 reads `understood` back
-        assert "quantity" in r[1]["understood"] and "SUM(" in r[1]["query"]
+        assert [x["understood"] for x in r] == ["sum of order_items.quantity by products"] * 2      # what step 2 reads back
+        assert all("SUM(" in x["query"] for x in r)
         line = call("validate_plan", **SHOP)["data_products"]["processes"][0]
         assert line["can_answer"] and line["missing"] and not f.writes()
     with fabric("sap"):

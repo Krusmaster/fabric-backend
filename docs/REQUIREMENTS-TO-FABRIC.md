@@ -63,7 +63,7 @@ On the synthetic SAP demo, the list in the click script gives one of each state:
 
 ## General rules on any checked plan (round RQ2, 11 December 2026)
 
-On a plan with no SAP order-to-cash table, `requirements_draft` uses general rules (rule version `RQ2-1`). They are
+On a plan with no SAP order-to-cash table, `requirements_draft` uses general rules (rule version `RQ2-2`). They are
 fixed rules, with no AI model:
 
 - **Tables.** The words name the tables and columns, through the plan's own names and the inference's synonyms
@@ -75,6 +75,15 @@ fixed rules, with no AI model:
   (`RQ-G2`) or an average (`RQ-G3`), per the table or column after "per". A period (per day, month or year) groups by
   the date column the rules find on the tables, or one many-to-one step out (an order line's date is on its order);
   two date columns get a question. A week or quarter gets a question (`RQ-G5`).
+- **A quantity is a sum, not a count (round FIX6, 29 December 2026).** "Quantity per product" adds up the quantity
+  column (`RQ-G2`). The words are quantity, volume, units sold, pieces, kvantitet, volym, styck and antal sålda, a quantity
+  column's own name (`order_qty`), and the Swedish "antal" with nothing to count after it ("antal per artikel"). "Number
+  of orders", "number of order lines" and "antal order" stay a count. A column fits when it is numeric, is named as a
+  quantity and sits in a table that reaches what the line is per by many-to-one links; a table named in the line narrows
+  it to that table and the tables that point at it. When several columns fit, or none does, the answer asks and gives no
+  query: with order lines and shipment lines, "quantity per product" asks which one, and "total order_lines quantity per
+  product" answers it. A line that asks for a quantity and another measure asks for one measure per line. The words are
+  English and Swedish, as in the rest of the tool. The rules are in `fabric_backend/quantity_reading.py`.
 - **Evidence.** Each join and the key of the counted table carry validate_plan's counts, as for SAP. A value computed
   from quantity times a list price, or a join with rows that point at nothing, is a trap and says so.
 - **Words no rule reads are named.** A fixed list (`UNREAD`): a budget or a target, an earlier period ("last year"),
@@ -92,6 +101,7 @@ run in SQLite and compared with the same numbers counted in Python:
 | --- | --- | --- |
 | Number of orders per customer | answerable (`RQ-G1`) | `COUNT_BIG(*)` over `orders` joined to `customers`, by `customer_id` (the name is personal data and left out) |
 | Total quantity per product | answerable (`RQ-G2`) | `SUM(order_items.quantity)` by product |
+| Quantity per product | answerable (`RQ-G2`) | the same query: a quantity is summed |
 | Number of orders per month | answerable (`RQ-G1`) | the count grouped by the month of `orders.order_date` |
 | Order value per customer | trap (`RQ-G2`) | quantity times `products.list_price`: a list price, not the price paid, said as the trap |
 | Number of orders per customer vs budget | unclear | `not read: vs budget (no rule reads a budget ...)` |

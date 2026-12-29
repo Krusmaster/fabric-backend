@@ -4432,7 +4432,8 @@ Fabric only with `dry_run=false`, after your yes.
    the order given) and one of four states, by fixed word lists and the plan's names, with no AI: answerable; trap
    (answerable if the rule the answer states is followed); missing (the table or field is named); unclear (one
    question to answer first). The SAP word lists cover order-to-cash; on other tables, general rules read a count
-   (RQ-G1), a sum or a value (RQ-G2) and an average (RQ-G3). With `source_plan=true` and no source, it lists what the
+   (RQ-G1), a sum or a value (RQ-G2) and an average (RQ-G3). "Quantity per product" is the sum of the quantity column;
+   where several columns could be meant, the line gets a question. With `source_plan=true` and no source, it lists what the
    requests need before anything has landed. Its answer also says what to feed the next steps (`feeds`): the tables
    for the gold views and the semantic model, and one example query per answerable request for the data agent.
 3. **The plan: `plan_backend`.** Keys and relationships, each with the rule that produced it (such as K2 for a column

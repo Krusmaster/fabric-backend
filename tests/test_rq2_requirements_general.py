@@ -70,7 +70,7 @@ def test_three_shop_sentences_get_a_state_and_t_sql(answer):
     got = [(x["id"], x["state"], x["rule"]) for x in answer["requirements"]]
     assert got == [("R1", "answerable", "RQ-G1"), ("R2", "answerable", "RQ-G2"), ("R3", "answerable", "RQ-G1")]
     for x in answer["requirements"]:
-        assert x["query"].startswith(f"-- {x['id']}: {x['text']}\n") and "RQ2-1 (11 December 2026)" in x["query"]
+        assert x["query"].startswith(f"-- {x['id']}: {x['text']}\n") and "RQ2-2 (29 December 2026)" in x["query"]
         assert x["checked"] is True and x["not_read"] == [] and x["traps"] == []
         assert {j["state"] for j in x["joins"]} <= {"checked"}
     assert answer["counts"] == {"answerable": 3, "trap": 0, "missing": 0, "unclear": 0}
