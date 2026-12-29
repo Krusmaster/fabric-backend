@@ -9441,7 +9441,7 @@ The numbers on this page are the answers of the SQL above and of the code on the
 
 **Why the keys can be fine.** Take three tables. A customer has contacts, and a customer has invoices:
 
-| `contact_info` | belongs to | | `invoices` | belongs to |
+| Contact (contact_info) | belongs to | | Invoice (invoices) | belongs to |
 |---|---|---|---|---|
 | 1, email | Alpha AB | | 1, amount 100 | Alpha AB |
 | 2, phone | Alpha AB | | 2, amount 50 | Alpha AB |
