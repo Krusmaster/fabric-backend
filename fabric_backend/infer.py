@@ -1435,7 +1435,8 @@ def _pack_parts(m, by_signature: dict, unresolved: dict) -> tuple[dict, dict[str
                                    for t, n in by_signature.items() if t in m.tables}
     if unresolved and m.pack == "sap":
         summary["signature_unresolved"] = unresolved
-    return summary, m.keys, rels, set(m.tables)
+    # FIX7: the last set is where the pack alone decides; a pack with name_rules leaves what it does not settle to the name rules
+    return summary, m.keys, rels, set() if p.get("name_rules") else set(m.tables)
 
 
 def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, packs: bool = True,

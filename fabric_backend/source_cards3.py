@@ -181,6 +181,7 @@ _TABLES = {
     "refunds": ("charge balance_transaction currency status", {"amount": "stripe_paid"}, "created"),
     "balance_transactions": ("fee net currency type", {"amount net": "stripe_balance", "fee": "stripe"}, "created available_on exchange_rate"),
     "payouts": ("arrival_date balance_transaction currency status", {"amount": "stripe_payout"}, "created arrival_date"),
+    "transfers": ("date currency", {"amount": "stripe_transfer"}, "created date"),
     "credit_notes": ("invoice currency status", {"total amount subtotal": "stripe_credit"}, "created"),
     "invoices": ("number customer currency status", {"subtotal total amount_due amount_paid amount_remaining": "stripe_invoice"}, "created"),
     "invoice_line_items": ("invoice currency", {"amount subtotal": "stripe_invoice_line"}, ""),
@@ -199,8 +200,9 @@ _TABLES = {
     "llx_product": ("ref label", {}, "entity"),
     "llx_commandedet": ("fk_commande", {"total_ht total_tva total_ttc qty": "doli_order_line"}, ""),
 }
-_STRIPE_ONLY = {"charges", "refunds", "payouts", "credit_notes", "invoices", "invoice_line_items"}      # ordinary words: only beside a table of Stripe's own
+_STRIPE_ONLY = {"charges", "refunds", "payouts", "transfers", "credit_notes", "invoices", "invoice_line_items"}      # ordinary words: only beside a table of Stripe's own
 _STRIPE_OWN = {"payment_intents", "balance_transactions"}
+_STRIPE_REFERENCES = ("payment_intent", "balance_transaction", "latest_charge", "charge", "invoice", "customer")       # FIX7: Stripe's data export ends them in _id
 _UNIT = "the amount is in the smallest currency unit, so it is divided by the currency's own factor"
 
 
@@ -250,6 +252,8 @@ def _rule(name: str, own, header):
                   "stripe_balance": ([lambda: _switch(own("type"), {"payout": 0, "payout_cancel": 0, "payout_failure": 0}, 1)],
                                      "; the payouts themselves are left out, so the net is what the payouts are made of, after fees and refunds"),
                   "stripe_payout": ([lambda: _switch(own("status"), {"failed": 0, "canceled": 0}, 1)], "; a failed or cancelled payout is left out. A payout is net of fees and refunds: no revenue"),
+                  "stripe_transfer": ([lambda: _switch(own("status"), {"failed": 0, "canceled": 0}, 1)] if own("status") else [],
+                                      "; the export has the payouts here, net of fees and refunds: no revenue. A platform's transfers to connected accounts are rows here too"),
                   "stripe_credit": ([lambda: f'IF({own("status")} = "issued", 1, 0)'], "; a void credit note is left out. The amount is positive: take it from the invoices"),
                   "stripe_invoice": ([lambda: _switch(own("status"), {"draft": 0, "void": 0}, 1)], "; drafts and void invoices are left out. Credit notes are in credit_notes"),
                   "stripe_invoice_line": ([lambda: (r := header("invoices", "status")) and _switch(r, {"draft": 0, "void": 0}, 1)], "; the lines of drafts and void invoices are left out")}[name]
@@ -297,6 +301,8 @@ def card_measures(plan, chosen, measures: list[dict], active) -> list[dict]:
     for (part, bare), t in here.items():
         spec, titled = _TABLES.get(bare), bare == "settlement_details"            # a report's file has titles, not names
         cols = {_plain(c) if titled else c.lower(): c for c in t.column_names}
+        if bare in _STRIPE_ONLY | _STRIPE_OWN:
+            cols = {**{r: cols[f"{r}_id"] for r in _STRIPE_REFERENCES if f"{r}_id" in cols}, **cols}
         if spec and all(c in cols for c in spec[0].split()) and (
                 bare not in _STRIPE_ONLY or any((part, own) in here for own in _STRIPE_OWN)):
             known[t.name] = (part, spec, cols)

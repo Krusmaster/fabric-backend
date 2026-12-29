@@ -114,6 +114,10 @@
     "status_note": {
       "type": "string"
     },
+    "name_rules": {
+      "const": true,
+      "description": "The name rules also read the columns between two of the pack's tables that no relationship of the pack settles. Otherwise the pack alone decides there. For a source that names its references well (customer_id) in a landing whose full column list the pack does not have."
+    },
     "client_column": {
       "$ref": "#/definitions/name"
     },
@@ -294,6 +298,16 @@
           "common_alias": {
             "type": "boolean",
             "description": "An alias of the table is an ordinary word another system's table can carry (Customer, Product). Found by its alias, the table does not make a schema this pack's on its own (sap_pack.distinctive); found by its own name it does."
+          },
+          "column_aliases": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {"$ref": "#/definitions/columns"},
+            "description": "Other names a landing gives a column the pack names on the table: Stripe's data export writes CUSTOMER_ID where the API has CUSTOMER. Read only when the pack's own name is absent, and compared as it is."
+          },
+          "not_beside": {
+            "$ref": "#/definitions/name",
+            "description": "The table of the same pack this one stands in for in another landing (TRANSFERS for PAYOUTS in Stripe's data export). It is recognised only in a schema without that table, and neither is reported missing beside the other."
           },
           "source_columns": {
             "type": "array",

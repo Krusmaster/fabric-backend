@@ -1,6 +1,7 @@
 # Source cards 3: Odoo, Stripe, Adyen, WooCommerce and Dolibarr
 
-*Written 28 December 2026, round SYS5. Stripe and Adyen completed from their own documentation 29 December 2026, round PAYDOC1.*
+*Written 28 December 2026, round SYS5. Stripe and Adyen completed from their own documentation 29 December 2026, round PAYDOC1, and
+Stripe's pack with the names of its data export the same day, round FIX7.*
 
 Five source cards in `fabric_backend/sources/cards3/` and four small knowledge packs, read only with the operator switch
 `KRUSGRAPH_SOURCE_CARDS3=1` (off by default; off, every answer is the same as before). One page per system:
@@ -66,6 +67,11 @@ payout, 3,334.00.
 | Adyen | none proposed | – | – | 9 |
 | WooCommerce | 6 of 6 unique | 9 | 0 | 3 |
 | Dolibarr | 9 of 9 unique | 9 | 0 | 4 |
+
+Stripe's own data export names the same things another way (`charges.customer_id`, payouts in `transfers`). The pack reads both
+([PACKS.md](PACKS.md), `column_aliases` and `not_beside`), and what it does not settle is left to the name rules, so no link they
+find is lost with the switch on. The same invented rows with the export's names are in `tests/test_fix7_stripe_export.py`: every link
+holds, and the sums are the answer key's.
 
 Across them, three document links hold and are offered to a person: Odoo's payment to Stripe's payment intent, WooCommerce's
 order to Adyen's payment, and Adyen's merchant reference to WooCommerce's order. Odoo and Dolibarr share 12 of 13 customers by
