@@ -62,7 +62,7 @@ class CountingStore(mp.MemoryStore):
 def world(monkeypatch):
     monkeypatch.setenv(org_log.FLAG, "1")
     monkeypatch.setenv("KRUSGRAPH_USER_HASH_SALT", "test-only-salt")
-    for k in ("KRUSGRAPH_TRIAL", "KRUSGRAPH_ENTITLEMENTS", "KRUSGRAPH_MARKETPLACE", "KRUSGRAPH_ACTIVITY_DATES", onb.FLAG, org_log.SKIP):
+    for k in ("KRUSGRAPH_TRIAL", "KRUSGRAPH_ENTITLEMENTS", "KRUSGRAPH_MARKETPLACE", "KRUSGRAPH_ACTIVITY_DATES", onb.FLAG, org_log.SKIP, org_log.OURS):
         monkeypatch.delenv(k, raising=False)
     store, clock = CountingStore(), Clock()
     ta.use_store(store)
@@ -462,6 +462,17 @@ def test_a_typed_name_and_our_own_left_out_of_the_totals(client):
     assert "no row" in client.post(org_log.PATH, data={"publish_key": key, "action": "save", "tenant": "x", "name": "x"}).text
 
 
+def test_the_setting_marks_several_as_our_own_without_a_tick(client, world, monkeypatch):
+    monkeypatch.setenv(org_log.OURS, f"{A.upper()} , {C},{B}")
+    got = client.get(org_log.PATH, headers=AUTH).json()
+    assert [e["tenant"] for e in got["ours"]] == [B, A] and got["organisations"] == [] and got["totals"]["tool_calls"] == 0
+    r = client.post(org_log.PATH, data={"publish_key": _key(client), "action": "save", "tenant": A, "name": "Alpha AB"})
+    assert "Alpha AB" in r.text and "by the setting KRUSGRAPH_ORG_LOG_OURS" in r.text and 'name="ours"' not in r.text
+    assert len(client.get(org_log.PATH, headers=AUTH).json()["ours"]) == 2             # a save on the page does not unmark it
+    monkeypatch.setenv(org_log.OURS, C)
+    assert client.get(org_log.PATH, headers=AUTH).json()["ours"] == []
+
+
 def test_a_change_needs_the_token_or_the_days_key(client, world):
     world.o.flush()
     before = json.dumps(sorted(map(str, world.store.rows.items())))
@@ -500,6 +511,7 @@ def test_the_setting_can_be_changed_from_github():
     from tools import app_setting
     assert app_setting.plan(org_log.FLAG, "set", "1", [])[0] == org_log.FLAG + "=1"
     assert app_setting.plan(org_log.SKIP, "add", A, [])[0] == f"{org_log.SKIP}={A}"
+    assert app_setting.plan(org_log.OURS, "set", f"{A},{B}", [])[0] == f"{org_log.OURS}={A},{B}"
 
 
 # ------------------------------------------------------------------ the privacy text -----------------------------------

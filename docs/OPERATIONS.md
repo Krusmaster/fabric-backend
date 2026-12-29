@@ -298,7 +298,8 @@ organisation, marks their own, which are left out of the totals, and deletes a r
    list is not switched on yet".
 3. **Actions** → **App setting** → `KRUSGRAPH_ORG_LOG`, mode `set`, value `1`. That makes a new revision. `/privacy` then says
    "This list is switched on", and `/it`, `/trust` and the docs name the row.
-4. Open `/admin/organisations`, type the names and mark your own.
+4. Open `/admin/organisations`, type the names, and mark your own there or with `KRUSGRAPH_ORG_LOG_OURS`
+   (App setting, mode `add`, one tenant id at a time, or `set` with all of them separated by commas).
 
 To turn it off: first **Delete every row** at the bottom of the page, then set the variable to `0` or an empty value. The sweep
 that deletes old rows runs only while the switch is on, so rows left behind would stay.
@@ -1209,6 +1210,7 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_ONELAKE_SAVE` | `0` | WB14: "Save to lakehouse Files" in the editor ([ONELAKE-SAVE-SETUP.md](ONELAKE-SAVE-SETUP.md)) |
 | `KRUSGRAPH_PREVIEW` | `0` | only `1`: serves the noindex preview `/example/sales-planning` ([DEMO-SALES-PLANNING.md](DEMO-SALES-PLANNING.md)) |
 | `KRUSGRAPH_ORG_LOG` | `0` | ORGLOG1: a row per organisation (tenant id) that signs in: days, calls, the latest error kind and the number of people, in the entitlements table, shown at `/admin/organisations`; read when the server starts for the page, at every call for the counting (section 3 and [USAGE.md](USAGE.md#which-organisations-have-used-it-adminorganisations)) |
+| `KRUSGRAPH_ORG_LOG_OURS` | unset | ORGLOG1: the operator's own tenant ids, separated by commas: listed under "Our own" on `/admin/organisations` and left out of its totals |
 | `KRUSGRAPH_ORG_LOG_SKIP` | unset | ORGLOG1: tenant ids, separated by commas, that `KRUSGRAPH_ORG_LOG` never counts (an organisation that objected) |
 | `KRUSGRAPH_ONBOARDING_FUNNEL` | `0` | ONB1: per organisation, the day of its first sign-in, first tool call without an error and first `validate_plan` without an error, kept in the entitlements table and shown on `/app/admin/tenants`; days only |
 | `KRUSGRAPH_METRICS` | on | UM1: `off` counts nothing and writes nothing for the usage page; the page still shows what is stored |

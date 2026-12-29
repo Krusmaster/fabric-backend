@@ -19,6 +19,7 @@ One more row, NOBODY: the tool calls that came with no sign-in at all, as a numb
 The hosted addresses refuse such a call before any tool runs, so there it stays empty; a server run without Entra
 sign-in has only these. They are never guessed to be an organisation's.
 
+KRUSGRAPH_ORG_LOG_OURS lists the operator's own tenant ids: they are "ours" whatever the row says.
 KRUSGRAPH_ORG_LOG_SKIP lists tenant ids that are never counted (an organisation that objected).
 
 Never a user id, a name or e-mail address of a person, an IP address, a time of day, a workspace, item, table or column
@@ -52,6 +53,7 @@ from .onboarding_funnel import _GUID, PARTITION as FUNNEL_PARTITION, STEPS as FU
 
 FLAG = "KRUSGRAPH_ORG_LOG"
 SKIP = "KRUSGRAPH_ORG_LOG_SKIP"   # tenant ids that are never counted: an organisation that objected
+OURS = "KRUSGRAPH_ORG_LOG_OURS"   # tenant ids, separated by commas, that are the operator's own: "ours" without a tick
 PARTITION = "orglog"
 PATH = "/admin/organisations"
 NOBODY = "not-signed-in"        # RowKey of the one row for calls with no sign-in at all: a number, no organisation
@@ -80,9 +82,13 @@ def enabled(environ=None) -> bool:
     return (os.environ if environ is None else environ).get(FLAG, "0").strip().lower() in _ON
 
 
-def skipped(tid: str) -> bool:
+def _listed(setting: str, tid: str) -> bool:
     from .tenant_access import _ids
-    return tid in _ids(os.environ.get(SKIP, ""))
+    return tid in _ids(os.environ.get(setting, ""))
+
+
+def skipped(tid: str) -> bool:
+    return _listed(SKIP, tid)
 
 
 def _salt() -> str:
@@ -394,7 +400,8 @@ def _flush_at_exit() -> None:
 def _entry(tid: str, row: dict, now: float) -> dict:
     days = {f: str(row.get(f) or "") for f in FIELD.values()}
     reached = [(label, days[f]) for _, f, label in STEPS if days[f]]
-    return {"tenant": tid, "name": str(row.get("name") or ""), "ours": bool(row.get("ours")),
+    return {"tenant": tid, "name": str(row.get("name") or ""), "ours": bool(row.get("ours")) or _listed(OURS, tid),
+            "ours_by_setting": _listed(OURS, tid),
             "first_day": days["first_sign_in_at"], "last_day": str(row.get("last_day") or ""),
             "days_active": int(row.get("days_n") or 0), "tool_calls": int(row.get("calls") or 0),
             "people_30_days": len(_recent(_loads(row.get("users"), dict), now)) if _salt() else None,
@@ -481,8 +488,9 @@ def _edit(e: dict, key: str) -> str:
     return (f'<details><summary>Edit</summary><p class="note">Steps, by UTC day:{steps}</p>'
             + _hidden(key, "save", e["tenant"])
             + f'<label>Name <input name="name" maxlength="{NAME_MAX}" value="{_esc(e["name"])}"></label><br>'
-            f'<label><input type="checkbox" name="ours" value="1"{" checked" if e["ours"] else ""}> Ours (left out of the totals)</label><br>'
-            '<button type="submit">Save</button></form>' + _hidden(key, "delete", e["tenant"])
+            + ("Ours, by the setting KRUSGRAPH_ORG_LOG_OURS (left out of the totals)<br>" if e["ours_by_setting"] else
+               f'<label><input type="checkbox" name="ours" value="1"{" checked" if e["ours"] else ""}> Ours (left out of the totals)</label><br>')
+            + '<button type="submit">Save</button></form>' + _hidden(key, "delete", e["tenant"])
             + '<label><input type="checkbox" name="confirm" value="1" required> Delete this row for good</label><br>'
             '<button type="submit">Delete</button></form></details>')
 

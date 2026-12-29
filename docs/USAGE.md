@@ -179,7 +179,8 @@ kept only hashes of them.
 **The page.** The same form and token as `/admin/customers`: 404 without `KRUSGRAPH_METRICS_TOKEN`, 403 without the token. While
 the switch is off the address is an unknown address like any other. As JSON:
 `curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/organisations?format=json`. **Edit** on a row types a name or
-ticks **Ours**; our own organisations are listed apart and left out of the totals. The buttons post a key derived from the
+ticks **Ours**; `KRUSGRAPH_ORG_LOG_OURS` (tenant ids separated by commas) marks several without a tick, also before their
+first call. Our own organisations are listed apart and left out of the totals. The buttons post a key derived from the
 token and the day, never the token. With the token: `-d "action=save&tenant=<id>&name=<name>&ours=1"` (without `ours` the mark is
 cleared).
 
