@@ -152,7 +152,7 @@ def test_page_is_dated_no_longer_a_draft_and_stays_out_of_the_sitemap(client):
     # AT1 (9 December 2026, the founder: "ja, uppdatera attesteringssidan"): the "Draft." paragraph is removed and the
     # page is dated instead; without the marker the page is no longer noindex, and it stays out of the sitemap.
     md = attestation_md()
-    assert md.splitlines()[2].startswith("Last updated 9 December 2026.")
+    assert md.splitlines()[2].startswith("Last updated 29 December 2026.")
     assert ATTESTATION_DRAFT_MARKER not in md
     page = client.get(ATTESTATION_PATH).text
     assert "<strong>Draft.</strong>" not in _article(page)
@@ -214,7 +214,7 @@ def test_follows_the_template_and_carries_the_validator_terms(client):
 
 def test_states_the_facts_the_founder_asked_for():
     md = attestation_md()
-    assert "No row values" in md and "Delegated permissions only" in md and "no application permissions" in md
+    assert "No table rows, sample rows or tokens are in them." in md and "Delegated permissions only" in md and "no application permissions" in md
     assert "Azure Container Apps" in md and "Sweden Central" in md
     assert "hello@krusgraph.com" in md and _r("thfgni@") not in md       # SECURITY.md and security.txt (G1: the company address)
     for scope in ("Fabric.Extend", "Lakehouse.Read.All", "Item.ReadWrite.All", "user_impersonation", "DataPipeline.Execute.All"):

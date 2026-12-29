@@ -106,7 +106,7 @@ bring their own client" because Entra has no DCR — that would make every custo
 required, pasted in the portal by the maintainer. No extra request headers.
 
 **7 Data handling** — "we proxy a partner's API with permission" (Microsoft Fabric public APIs, delegated, on behalf
-of the user); personal health data "depends on configuration" (nothing collected or stored; a customer's own tables
+of the user); personal health data "depends on configuration" (no table contents stored; a customer's own tables
 pass through transiently under their permissions); no sponsored content.
 
 **8 Test & launch** — reviewer instructions in the portal (account, password, ten questions against `demo` with the

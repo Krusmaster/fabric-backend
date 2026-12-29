@@ -30,7 +30,7 @@
         <h3>For your admin: the permissions in detail</h3>
         <p>Delegated permissions only, approved by your admin once, all acting as the user. The same table is on <a href="/it#permissions">the page for your IT department</a>.</p>
         {{ACCESS_SCOPES}}
-        <p>What passes through {{PRODUCT}}: {{ACCESS_PLANNING}} {{ACCESS_CHECKS}} <code>sample_rows</code> returns up to 20 example rows of one table, and <code>query_graphql</code> returns the results you ask for. Metadata, counts, requested samples and query results pass through {{PRODUCT}} to your client and are not kept after the request. Tokens kept, per client and for how long: the <a href="/privacy#access-tokens">privacy policy</a>, with the usage records and the technical logs.</p>
+        <p>What passes through {{PRODUCT}}: {{ACCESS_PLANNING}} {{ACCESS_CHECKS}} <code>sample_rows</code> returns up to 20 example rows of one table, and <code>query_graphql</code> returns the results you ask for. Requested samples and query results pass through {{PRODUCT}} to your client and are not kept after the request. Names and counts are kept for up to two days by the item in Fabric and the guided path: <a href="/privacy#background-operations-and-the-guided-path">what, and when it is deleted</a>. Tokens kept, per client and for how long: the <a href="/privacy#access-tokens">privacy policy</a>, with the usage records and the technical logs.</p>
         <p>Two steps stay manual in the Fabric portal (no API for them yet); the connector tells you when: turning on <strong>introspection</strong> for the GraphQL item, and granting <strong>permissions</strong> on it to other apps.</p>
       </details>
     </div>

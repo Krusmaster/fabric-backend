@@ -112,7 +112,7 @@ Each line names the file or page that shows it.
 | Measure | What it is | Shown in |
 | --- | --- | --- |
 | Delegated permissions only | Every call runs as the signed-in person with that person's own Fabric rights (on-behalf-of); no application permissions | `fabric_backend/entra.py`, `docs/SCOPES.md`, `docs/TRUST-PACK.md` §4–5 |
-| No table contents stored | Names and counts pass through memory; the check returns counts, never values; up to 20 sample rows and read-only query results on the MCP path only when the person asks, not kept | `SECURITY.md`, `docs/TRUST-PACK.md` §2, `/trust` |
+| No table contents stored | The check reads counts, not rows; up to 20 sample rows and read-only query results on the MCP path only when the person asks, not kept. Names and counts are kept in background operations (2 days) and the guided path's decisions (4 hours) | `SECURITY.md`, `docs/TRUST-PACK.md` §2, `/trust` |
 | Content-free logs with a set retention | Route and usage lines with no token, body, table contents, item names, user id or IP; retention a setting of 30 to 730 days | `fabric_backend/usage.py`, `workload_api.py` (`log`), `deploy/azure_containerapp.py`; live value on `/it` |
 | Revoke | The customer's Entra admin removes consent or deletes the app; Kruse Consulting AB removes the tenant from its allow-list and the engine stops answering at once | `docs/TRUST-PACK.md` §8, `docs/WORKLOAD-PUBLISH.md` ("Withdrawing a pilot") |
 | Tenant allow-list | The workload engine answers only listed tenants | `fabric_backend/entra.py` |

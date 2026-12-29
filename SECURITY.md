@@ -17,8 +17,16 @@ most recent version in `CHANGELOG.md` (the `version` in `pyproject.toml`). Fixes
 
 ## What the service stores
 
-No customer data. The server reads a customer's Fabric metadata and data on the signed-in user's behalf, while a tool
-call runs, and keeps none of it: no tables, rows, queries or results. Access tokens and on-behalf-of tokens are held in
+No tables, rows, queries or query results. The server reads a customer's Fabric metadata and data on the signed-in user's
+behalf. Names and counts are kept for a short time in Azure Table Storage, under a hash of the user and the tenant:
+
+- the background operations of the Fabric editor and of `/app`, with their answers (names, counts, Fabric's messages, and
+  people's names where the answer shows them), for two days (`fabric_backend/operations.py`);
+- the guided path's step and decisions, with table and column names, for four hours (`fabric_backend/flow_state.py`);
+- a file downloaded from the editor, until it is fetched, at most ten minutes (`fabric_backend/file_links.py`).
+
+They hold no token. An expired one can no longer be read through the service; the sweep described below deletes it, and
+a new operation or sign-in starts that sweep. `PRIVACY.md` lists the few values from rows that an answer can hold. Access tokens and on-behalf-of tokens are held in
 memory only, keyed by a hash, until shortly before they expire. One kind of token is stored: for a client that signs in
 at `/mcp/connect` (`KRUSGRAPH_CLIENT_REGISTRATION=1`; on at krusgraph.com, where it is the address given for Claude's
 connector dialog and for other MCP clients), Microsoft's refresh token is kept encrypted, is used for at most 90 days

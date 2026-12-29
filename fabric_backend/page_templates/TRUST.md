@@ -13,8 +13,9 @@ everything below can be checked in the code.
 
 ## In short
 
-- No table contents are stored. Names, counts and the sample rows or query results you ask for pass through the
-  service's memory to your own tool and are not kept.
+- No table contents are stored. The sample rows or query results you ask for pass through the service's memory to your
+  own tool and are not kept. Names and counts are kept for up to two days by the item in Fabric and the guided
+  path: [what, and when it is deleted](/privacy#background-operations-and-the-guided-path).
 - Every call runs as the signed-in person, with that person's own Fabric rights (delegated permissions only).
 - The hosted service runs in Microsoft Azure, Sweden Central (EU).
 - Nothing is created in Fabric without a dry run first and your explicit go-ahead. The MCP tools never delete. In
@@ -35,6 +36,9 @@ them.
 | Table contents | Nowhere | Nothing: rows and results pass through memory during the call | Not kept |
 | The reviewed plan (Krusgraph for Fabric) | The Krusgraph item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
 | Items {{PRODUCT}} builds | Your own Fabric workspace | Ordinary Fabric items (notebooks, views, pipeline, semantic model, report, API, ontology, data agent) | Until you delete them, yourself or with Delete from Fabric on the data product page (a dry run, then the data product's name typed); never a lakehouse, a warehouse or a table |
+| Background operations of the Krusgraph item in Fabric and of the guided chat on {{DOMAIN}}, such as a check or a Create | Azure Table Storage, Sweden Central | The step, its state and its answer: item, table and column names, counts, Fabric's messages, and names of people where the answer shows them; you as a hash. No table rows, no token | Readable for two days, then deleted by a sweep that runs when a new operation or sign-in is written |
+| The guided path's decisions | Azure Table Storage, Sweden Central | The step, and the keys and links accepted or rejected, with table and column names; you as a hash | Four hours after the latest change, then deleted by the same sweep |
+| A file downloaded from the Krusgraph item | Azure Table Storage, Sweden Central | The file | Until it is fetched, at most ten minutes; then deleted by the same sweep |
 | Access tokens | Server memory only | The access token your client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
 | Usage and route logs | Azure Log Analytics, Sweden Central, when switched on | Tool or route, outcome, duration. No user id, no IP address, no table contents, no item names | The configured retention (shown on [For your IT department](/it#stored)) |
 {{#IF ORG_LOG}}| A row per organisation that signs in | Azure Table Storage, Sweden Central | The Microsoft Entra tenant id, days of first and latest use, the number of tool calls, the latest error kind, and people as salted hashes, read only as a number. No user id, no name of a person, no item names | 180 days after the organisation's latest day; the hashes 30 days |
@@ -46,7 +50,7 @@ them.
 
 - Microsoft Azure, region Sweden Central (EU), one Azure Container App.
 - Fabric public cloud. Customers in every Fabric region reach the same service in Sweden Central; names and counts are
-  processed there in transit.
+  processed there.
 - What {{PRODUCT}} builds stays in your workspace, in your region.
 - You can run the same open-source code in your own Azure subscription and region, so that nothing passes
   through Kruse Consulting. [The steps]({{GITHUB}}/blob/main/docs/SELF-HOSTING.md) are written, and have not been run
@@ -146,7 +150,7 @@ writing.
 | 5 | Can access be revoked? | Today | Remove admin consent or delete the app in Entra; existing tokens expire within 60 to 90 minutes |
 | 6 | Tenant isolation? | Today | Tokens are validated per tenant; the workload engine serves only allow-listed tenants; on-behalf-of tokens are cached per user, never shared |
 | 7 | Encryption in transit? | Today | HTTPS only; plain HTTP is refused; HSTS; storage TLS 1.2 minimum |
-| 8 | Encryption at rest? | Today, partly | No customer data is stored. MCP sign-in records are encrypted by the application with its own key. Azure's own encryption at rest for Storage and Log Analytics: Open |
+| 8 | Encryption at rest? | Today, partly | No table contents are stored. MCP sign-in records are encrypted by the application with its own key; background operations and the guided path's decisions (names and counts) are not. Azure's own encryption at rest for Storage and Log Analytics: Open |
 | 9 | Key and secret management? | Today, partly | The client secret can live in Azure Key Vault, read by managed identity, and is never logged. Whether the live service uses Key Vault: Open |
 | 10 | What customer data do you store? | Today | None from tables. Metadata and counts pass through memory during a call; the item's state stays in your workspace |
 | 11 | Do you use customer data to train AI models? | Not applicable | {{PRODUCT}} trains no model; Krusgraph for Fabric uses no AI model |

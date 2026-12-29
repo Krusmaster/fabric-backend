@@ -355,12 +355,13 @@ user's own Fabric permissions. The delegated permissions the Entra app asks for 
 `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All` (the last three since 28 October 2026); Azure SQL `user_impersonation`.
 Opt-in (round n220): `DataPipeline.Execute.All`, so that `create_pipeline` can run or schedule its pipeline after a dry
 run and your confirmation. Not requested: `Item.Execute.All`. What each tool uses them for:
-[docs/SCOPES.md](docs/SCOPES.md). Metadata, the counts from the checks, requested sample rows and query results pass
-through the server in memory only and are not kept; access tokens and the on-behalf-of tokens stay in memory. A client
+[docs/SCOPES.md](docs/SCOPES.md). Requested sample rows and query results pass through the server in memory only and are
+not kept; access tokens and the on-behalf-of tokens stay in memory. A client
 that signs in at `/mcp/connect` (described below; since 8 November 2026 also Claude's connector dialog) leaves encrypted
 sign-in records in Azure Table Storage, Microsoft's refresh token among them, used for at most 90 days from the first
-sign-in and deleted by a sweep after that; the same table holds the Fabric editor's background operations (2 days) and the
-guided chat's decisions (4 hours). Each tool call leaves an anonymous usage record, and `/privacy` says which technical
+sign-in and deleted by a sweep after that; the same table holds the background operations of the Fabric
+editor and of `/app`, with names and counts (2 days), a file downloaded from the editor (10 minutes) and the guided
+path's decisions (4 hours). Each tool call leaves an anonymous usage record, and `/privacy` says which technical
 logs the deployment keeps. MCP clients that register themselves as OAuth clients (VS Code, Cursor, Glama and, since 8
 November 2026, Claude's new connector dialog) need a registration that Entra cannot offer;
 `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at `/mcp/connect` through Krusgraph's own authorization server at `/oauth`

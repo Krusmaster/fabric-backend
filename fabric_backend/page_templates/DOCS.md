@@ -81,7 +81,7 @@ Planning uses schema metadata. If you ask for data checks, samples or queries, t
 
 ## Why {{PRODUCT}}
 
-**{{PRODUCT}} does not save rows or values from your tables; what it does keep, such as a usage record per tool call without table or column names, is listed on [the IT page](/it#stored).** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
+**{{PRODUCT}} does not save rows from your tables; what it does keep, such as a usage record per tool call without table or column names, is listed on [the IT page](/it#stored).** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
 databases are experimental). Plans come from table and column metadata
 and the bounded counts of rule R5 (below), checks run as counting queries in Fabric, and the samples and query results you ask for pass through to your MCP
 client without being kept. What it creates is created in Fabric.
@@ -2508,8 +2508,9 @@ The same three ways in, with the address each one reaches, who signs in, and wha
   beside the names Lakehouse, Warehouse and SQL database.
 - **Microsoft Entra ID.** You sign in with your Microsoft work account. The permissions are delegated only, so every
   call runs as you, with your own Fabric rights. An administrator approves the app once and can revoke it.
-- **Not kept.** No table contents are stored. Names, counts, sample rows and query results pass through to your MCP
-  client while a call runs and are not kept.
+- **Not kept.** No table contents are stored. Sample rows and query results pass through to your MCP client while a call
+  runs and are not kept. Names and counts are kept for a short time by the item in Fabric and the guided path:
+  [what, and how long](/privacy#background-operations-and-the-guided-path).
 - **The usage record.** Each tool call leaves one record: the tool's name, the outcome, the duration, whether it was a
   dry run and, at most, a salted hash of the tenant id. No user id, no IP address, no workspace, table or column
   names, no queries or results.
@@ -7115,8 +7116,9 @@ made for other arguments answers kind `confirm_needed`, and nothing is written. 
 the rows in Fabric with counting queries and return only the counts. {{ACCESS_CHECKS}} `sample_rows` returns up to 20 example rows of one table, and `query_graphql` returns the results you ask
 for. `describe_backend`, `plan_drift`, `app_starter` and `lineage` read the definitions of items in the workspace.
 
-Metadata, requested samples and query results pass through {{PRODUCT}} on their way to your MCP client. They are not
-kept after the request.
+Requested samples and query results pass through {{PRODUCT}} on their way to your MCP client. They are not kept after
+the request. Names and counts are kept only in the background operations of the Krusgraph item in Fabric and of the guided chat on {{DOMAIN}}
+(two days) and in the guided path's decisions (four hours): [the details](/privacy#background-operations-and-the-guided-path).
 Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only, never written to
 disk or logs.{{#IF CLIENT_REGISTRATION}}
 
@@ -7132,8 +7134,8 @@ service's own) in {{REGISTRATION_WHERE}}:
 
 A Claude connector added earlier at `/mcp` leaves no refresh token: Claude renews that sign-in with Microsoft itself.
 Details: [the sign-in records in the privacy policy](/privacy#sign-in-from-mcp-clients-other-than-claude). Apart from
-those sign-in records, the editor's background operations (2 days) and the guided chat's decisions (4 hours), there is
-no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft itself,
+those sign-in records, the background operations of the editor and of the guided chat on {{DOMAIN}} (2 days), a file downloaded from the editor
+(10 minutes) and the guided path's decisions (4 hours), there is no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft itself,
 so the service holds no refresh token. There is no database and no file storage.{{/IF}}
 
 Each tool call leaves an anonymous usage record (the tool, how the call ended, how long it took), and the service
@@ -7252,13 +7254,14 @@ you gave such a client on {{DOMAIN}} is kept for 180 days; write to {{CONTACT}} 
 From the [privacy policy](/privacy), [Security and data](/trust) and the
 [BCDR plan]({{GITHUB}}/blob/main/docs/BCDR.md):
 
-- **Table contents:** none. Names, counts, sample rows and query results pass through memory to your client and are not kept.
+- **Table contents:** none. Sample rows and query results pass through memory to your client and are not kept.
 - **Access tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
 - **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins at `/mcp/connect` (Claude's
   connector dialog and other MCP clients), encrypted (used for 10 minutes to at most 90 days and deleted once used or by a sweep after that; Microsoft's refresh
-  token is the one kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
-  operations such as a Create in progress (2 days: item names, states, counts and Fabric's messages, the owner as a
-  keyed hash); the decisions of the guided path in the chat (4 hours).
+  token is the one kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the background
+  operations of the editor and of the guided chat on {{DOMAIN}}, such as a check or a Create (2 days: item, table and column names, states,
+  counts and Fabric's messages, you as a hash); a file downloaded from the editor (at most 10 minutes); the decisions of
+  the guided path (4 hours). [What is in them, and when they are deleted](/privacy#background-operations-and-the-guided-path).
 - **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
   user id and no table contents; what the logs hold and how long they are kept is on
   [For your IT department](/it#stored). Daily totals (calls and errors per tool, and how many organisations and users,

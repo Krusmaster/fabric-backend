@@ -105,8 +105,8 @@ def facts(v: dict, origin: str, registration_on: bool) -> list[tuple[str, str]]:
          f"tables in a lakehouse, warehouse, SQL database or mirrored database, work out how they relate, check that "
          f"against the rows and build Fabric items from the result.", "/docs/concepts/the-short-version"),
         (f"It reads table and column names, declared keys and, when you run a check or ask for sample rows, the rows "
-         f"themselves. The checks answer with counts. Metadata, sample rows and query results pass through the server "
-         f"and are not kept after the request.", "/docs/hosting-and-permissions/what-it-accesses"),
+         f"themselves. The checks answer with counts. Sample rows and query results pass through the server and are "
+         f"not kept after the request; the guided path keeps its decisions, with table and column names, for four hours.", "/docs/hosting-and-permissions/what-it-accesses"),
         (f"Keys are inferred by the rules {k} and relationships by the rules {r}; every key and relationship names the "
          f"rule that produced it. Declared keys win, and a column that could point at two tables is reported, never "
          f"guessed.", "/docs/concepts/how-relationships-are-inferred"),
