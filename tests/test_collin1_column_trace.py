@@ -172,6 +172,39 @@ def test_values_that_can_be_about_a_person_are_hidden_and_all_of_them_on_request
 
 # ------------------------------------------------------------------ the file ------------------------------------------
 
+MAIN, REL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}", "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+
+
+def sheets_of(raw):
+    """[(sheet name, [[(value, quoted), ...] per row])], read as a spreadsheet does: workbook.xml, its relationships, the
+    sheets and styles.xml. With the standard library, so it runs wherever the tests do. An empty cell is (None, False)."""
+    book = zipfile.ZipFile(io.BytesIO(raw))
+    part = lambda name: ElementTree.fromstring(book.read(name))                         # noqa: E731
+    assert "xl/sharedStrings.xml" not in book.namelist()               # every text stands in its own cell
+    quoted = [x.get("quotePrefix") == "1" for x in part("xl/styles.xml").find(f"{MAIN}cellXfs")]
+    targets = {r.get("Id"): "xl/" + r.get("Target") for r in part("xl/_rels/workbook.xml.rels")}
+    out = []
+    for sheet in part("xl/workbook.xml").find(f"{MAIN}sheets"):
+        rows = []
+        for i, row in enumerate(part(targets[sheet.get(f"{REL}id")]).find(f"{MAIN}sheetData"), 1):
+            assert row.get("r") == str(i)
+            cells = []
+            for c in row:
+                letters, number = re.fullmatch(r"([A-Z]+)([0-9]+)", c.get("r")).groups()
+                at = 0
+                for x in letters:
+                    at = at * 26 + ord(x) - 64
+                assert number == str(i) and at > len(cells) and c.find(f"{MAIN}f") is None
+                cells += [(None, False)] * (at - 1 - len(cells))
+                assert c.get("t") in ("inlineStr", None)
+                value = "".join(t.text or "" for t in c.iter(f"{MAIN}t")) if c.get("t") else int(c.find(f"{MAIN}v").text)
+                cells.append((value, quoted[int(c.get("s"))]))
+            rows.append(cells)
+        width = len(rows[0])
+        out.append((sheet.get("name"), [r + [(None, False)] * (width - len(r)) for r in rows]))
+    return out
+
+
 def test_the_excel_file_opens_as_text_and_holds_no_formula(ask):
     a, = ask({**sql("CREATE VIEW dbo.[=cmd|x] AS SELECT s.[=1+1] AS [@SUM(1)], s.b AS [-2], s.å AS [+3], '<b>&\x07' AS t FROM dbo.s AS s WHERE s.b > 0;"), "take": True})
     raw = base64.b64decode(a["xlsx"])
@@ -180,25 +213,22 @@ def test_the_excel_file_opens_as_text_and_holds_no_formula(ask):
     for name in book.namelist():
         ElementTree.fromstring(book.read(name))                        # every part is well-formed
         assert b"<f>" not in book.read(name) and b"<f " not in book.read(name)
-    openpyxl = pytest.importorskip("openpyxl")
-    wb = openpyxl.load_workbook(io.BytesIO(raw))
-    assert len(wb.sheetnames) == 5
-    cells = [c for ws in wb for row in ws.iter_rows() for c in row if c.value is not None]
-    risky = [c for c in cells if isinstance(c.value, str) and c.value[:1] in "=+-@"]
-    assert {"@SUM(1)", "-2", "+3"} <= {c.value for c in risky}
-    assert all(c.quotePrefix and c.data_type != "f" for c in risky)
-    assert any("å" in str(c.value) for c in cells)
+    sheets = sheets_of(raw)
+    assert [n for n, _rows in sheets] == ["Mapping", "First sources", "Objects in order", "Joins and filters", "Not read"]
+    cells = [c for _n, rows in sheets for row in rows for c in row]
+    risky = [(v, quoted) for v, quoted in cells if isinstance(v, str) and v[:1] in ("=", "+", "-", "@")]
+    assert {"=1+1", "@SUM(1)", "-2", "+3"} <= {v for v, _q in risky}
+    assert all(quoted for _v, quoted in risky)
+    assert any("å" in str(v) for v, _q in cells)
 
 
 def test_no_step_is_missing_in_the_file_or_in_the_text(ask):
     a, = ask({"files": P.EXAMPLE, "take": True})
-    openpyxl = pytest.importorskip("openpyxl")
-    wb = openpyxl.load_workbook(io.BytesIO(base64.b64decode(a["xlsx"])))
-    ws, first = wb.worksheets[:2]
-    way = {(r[0], r[2]): r[3:] for r in first.iter_rows(values_only=True)}     # not only the last step: that one is a copy
+    (_m, rows), (_f, first) = sheets_of(base64.b64decode(a["xlsx"]))[:2]
+    way = {(r[0][0], r[2][0]): tuple(v for v, _q in r[3:]) for r in first}     # not only the last step: that one is a copy
     assert way[("report.top_customers", "order_year")] == ("bronze.sales_headers.OrderDate", "cast, calculated, copied", "yes")
     steps = sum(len(c["rows"]) for o in a["objects"] for c in o["columns"])
-    assert sum(1 for r in ws.iter_rows(values_only=True) if any(r)) >= steps + 1
+    assert len(rows) == steps + 1 and all(any(v for v, _q in r) for r in rows)
     assert a["text"].count(" <- ") == steps
 
 
