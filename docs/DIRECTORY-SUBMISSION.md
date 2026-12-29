@@ -72,7 +72,7 @@ From the reviewed plan it drafts, without creating anything: a Power BI semantic
 
 When the user confirms, it creates items in the user's own workspace: an API for GraphQL, a semantic model, a Power BI report, notebooks, a pipeline, views, an ontology or a data agent. Each creating tool shows a dry run first, and none deletes anything.
 
-Sign-in is with the user's own Microsoft Entra work account, and every call runs with that account's Fabric permissions. Metadata, sample rows and query results pass through and are not kept after the request. Open source under the MIT licence, made by Kruse Consulting AB. Not affiliated with Microsoft or SAP.
+Sign-in is with the user's own Microsoft Entra work account, and every call runs with that account's Fabric permissions. Sample rows and query results pass through and are not kept after the request; the guided path keeps its decisions, with table and column names, for four hours. Open source under the MIT licence, made by Kruse Consulting AB. Not affiliated with Microsoft or SAP.
 
 The same engine is also an item in Microsoft Fabric, Krusgraph for Fabric, in public preview: the review, the check and the build by clicks in Fabric's own editor, with no AI model.
 ```
@@ -166,7 +166,7 @@ submission page, opened 16 Nov 2026). Each row says what to enter. Text fields a
 | 4 Use cases | primary use cases, what users need before they connect, read or write | the three use cases below; prerequisites below; **read and write** |
 | 5 Company | company name, website, a primary contact for review updates | Kruse Consulting AB, `https://krusgraph.com/`, the founder with hello@krusgraph.com |
 | 6 Authentication | whether sign-in is required, how users sign in, the OAuth client Anthropic holds | **Required**. OAuth with **Anthropic-held client credentials**: the Entra app's client ID and a client secret, typed by the founder into the portal (section 3.1). No extra headers |
-| 7 Data handling | own API, a partner's with permission, or a third party's; personal health data; sponsored content | "proxied from a partner's API with permission" (Microsoft Fabric's public APIs, on behalf of the signed-in user). Personal health data: "depends on configuration" (nothing is stored; a customer's own tables pass through under their permissions). Sponsored content: none |
+| 7 Data handling | own API, a partner's with permission, or a third party's; personal health data; sponsored content | "proxied from a partner's API with permission" (Microsoft Fabric's public APIs, on behalf of the signed-in user). Personal health data: "depends on configuration" (no table contents are stored; a customer's own tables pass through under their permissions). Sponsored content: none |
 | 8 Test & launch | confirmation that every tool was run as a custom connector; **no credentials in the portal** | confirm only after the runs in section 5 are done. Test access is given by email when a reviewer asks (section 5.1) |
 | 9 Compliance | seven acknowledgements | the founder reads and ticks each one |
 | 10 Review and submit | a final check; quality warnings are shared with the review team | read every warning before submitting |

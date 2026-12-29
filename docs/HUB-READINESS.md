@@ -74,7 +74,7 @@ changes carry a note; the current status per requirement stays `docs/PUBLISHING-
 | Page load under 3 seconds | unknown | Not measured in the Fabric frame (F11) |
 | CORS for `*.powerbi.com`, `*.fabric.microsoft.com`; CSP frame-ancestors | met | `workload_api.py` (`FRAME_ANCESTORS`, `cors_headers`), `workload_host.py`; `tests/test_workload_api.py`, `tests/test_workload_host.py` |
 | OAuth 2.0, token validation, permission validation | met | `entra.py` `WorkloadConfig` (v2 tokens, workload audience); on-behalf-of, so Fabric enforces the user's permissions; `tests/test_workload_api.py` |
-| Encryption in transit and at rest; input validation; security headers | met (in transit, headers); unknown (at rest: no customer data stored, logs in Log Analytics with Azure's default encryption, not verified) | `workload_host.py`; `docs/TRUST.md` |
+| Encryption in transit and at rest; input validation; security headers | met (in transit, headers); unknown (at rest: no table contents stored; names and counts in Table Storage for two days; logs in Log Analytics with Azure's default encryption, not verified) | `workload_host.py`; `docs/TRUST.md` |
 
 ### 1b. Workload requirements [H2], Preview column
 

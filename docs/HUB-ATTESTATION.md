@@ -185,7 +185,8 @@ services can take advantage of it.
 > Storage (tenant id, days of use, number of calls, latest error kind, a typed name, and people as salted hashes;
 > `fabric_backend/org_log.py`). Table and column names pass through the service's memory during a call. They
 > are saved only in the state and answers of the editor's background operations (`fabric_backend/operations.py`), in Azure
-> Table Storage under a keyed hash of the person and the tenant, readable for two days and then deleted by a sweep.
+> Table Storage under a hash of the person and the tenant, readable for two days and then deleted by a sweep that runs
+> when a new operation or sign-in is written; a file downloaded from the editor is kept there for at most ten minutes.
 
 #### Microsoft Entra Conditional Access
 
