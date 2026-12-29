@@ -1204,6 +1204,7 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_AUDIT` | `0` | AUD1: the data audit in `/app` ([DATA-AUDIT.md](DATA-AUDIT.md)) |
 | `KRUSGRAPH_BUILD_ALL` | `0` | BLD1: the build screen in `/app`, "Build from this audit" ([BUILD-ALL.md](BUILD-ALL.md)) |
 | `KRUSGRAPH_BUILD_PATH` | `0` | DBTC1: the optional step "How do you build today?" after the check in `/app`; it only routes ([CHOOSE-DBT-OR-NOTEBOOKS.md](CHOOSE-DBT-OR-NOTEBOOKS.md)) |
+| `KRUSGRAPH_CHECK_POSTGRES` | `0` | SUPA1: a panel on `/check` for Supabase or any PostgreSQL database, without Fabric and without a sign-in ([CHECK-POSTGRES.md](CHECK-POSTGRES.md)) |
 | `KRUSGRAPH_CHECK_CHIPS` | `0` | CHK1: next-step chips and a link to `/app` in `/check`'s guided demo ([CHECK-CHIPS.md](CHECK-CHIPS.md)) |
 | `KRUSGRAPH_ARCHIVE` | `0` | ARCH1: the Archive and Restore steps on the editor's data product page (`fabric_backend/archive.py`) |
 | `KRUSGRAPH_PRESCAN` | `0` | PRESCAN1: suggested data products on open (section 3) |

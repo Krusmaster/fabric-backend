@@ -1,0 +1,31 @@
+{
+ "server": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+ "first_query": "053cf62d4b23c0faeaa944374f3c8cbdc8106f68173221f8743281ef50a3df05",
+ "counting_query": "014385f086739911b26589ed9e61f7eac7d5bd6edee818c28b02a0dca43feb77",
+ "broken_rows": {
+  "Invoice(Id)": {
+   "sql": "fc1dbd9f5e22b2aef47671095cdee70125484d8351474de65a7fef208b603e08",
+   "rows": [
+    "1|4",
+    "|2"
+   ]
+  },
+  "orders(customer_id) -> customers": {
+   "sql": "4aca000e0997d965b1d4bff80aff51ee0fa8944d1944538d6b3f21695ef659b3",
+   "rows": [
+    "1|9001",
+    "2|9002",
+    "3|9003",
+    "4|9004",
+    "5|9005",
+    "6|9006",
+    "7|9007"
+   ]
+  }
+ },
+ "add": "53db81ce2f9623b419d02eaceadea0e856f67c47e2ff203a4889d1f9931dc245",
+ "validate": "38449c931c0aceac6f57ddfd14c920b1d337e63cf3a528952a60601e29a5bc12",
+ "orders_before": "500|125250",
+ "orders_after": "500|125250",
+ "constraints_not_validated": 0
+}

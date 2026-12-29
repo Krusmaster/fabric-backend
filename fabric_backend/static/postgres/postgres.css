@@ -1,0 +1,34 @@
+/* SUPA1: /check's panel for Supabase and PostgreSQL. The site's own tokens only, so light and dark follow it. */
+.pg{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius);margin:0 0 18px;text-align:left;scroll-margin-top:90px}
+.pg>summary{cursor:pointer;padding:16px 20px;border-radius:var(--radius)}
+.pg>summary{font-weight:400}
+.pg>summary span{font:400 16px/1.4 var(--font-body)}
+.pg>summary strong{font:600 19px/1.3 var(--font-head)}
+.pg summary:focus-visible,.pg-sql:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pg-in{padding:0 20px 20px;min-width:0}
+.pg-in h2{margin:26px 0 6px;scroll-margin-top:90px}
+.pg-in h3{margin:20px 0 6px;font-size:18px;overflow-wrap:anywhere}
+.pg-in p{margin:0 0 10px}
+.pg-in label.check-paste-label{display:block;margin:12px 0 6px}
+.pg-in textarea{width:100%;box-sizing:border-box;font:14px/1.5 var(--mono);background:var(--card-2);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-s);padding:10px;resize:vertical}
+.pg-in textarea[aria-invalid]{border-color:var(--coral-d)}
+.pg-sql{max-height:240px;overflow:auto;background:var(--card-2);margin:0 0 8px;font-size:14px}
+.pg-in .pg-err{color:var(--coral-ink);font-weight:600;margin:6px 0}
+.pg-in .pg-err:empty,.pg-in .pg-status:empty{margin:0}
+.pg-private{background:var(--sage-soft);border-radius:var(--radius-s);padding:12px 14px;margin-top:14px!important}
+.pg-list{padding:8px 14px;margin:0 0 10px}
+.pg-list>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.pg-list ul,.pg-in fieldset ul{list-style:none;margin:6px 0;padding:0}
+.pg-list li{padding:6px 0;overflow-wrap:anywhere}
+.pg-in fieldset{border:0;margin:0 0 12px;padding:0;min-width:0}
+.pg-in legend{font-weight:700;padding:0}
+.pg-in fieldset li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 8px;align-items:start;padding:8px 0;overflow-wrap:anywhere}
+.pg-in fieldset input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--lav-ink)}
+.pg-in fieldset li>span{grid-column:2}
+.pg-tag{display:inline-block;font-size:13px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--lav-soft);color:var(--lav-ink)}
+.pg-tag.ok{background:var(--sage-soft);color:var(--sage-ink)}
+.pg-tag.bad{background:var(--coral-soft);color:var(--coral-ink)}
+.pg-sum{font-weight:700;font-size:18px}
+.pg-review{margin:0 0 18px}
+@media (max-width:759px){.pg>summary{padding:14px 16px}.pg-in{padding:0 16px 16px}}
+.pg .check-legend .l-bad{border-top-color:var(--coral-d)}

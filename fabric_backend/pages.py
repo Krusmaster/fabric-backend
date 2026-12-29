@@ -1551,7 +1551,7 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
             i += 1
             rendered = _md_to_html("\n".join(inner))
             out.append(figures[f.group(1)](rendered) if figures and f.group(1) in figures else rendered); continue
-        m = re.match(r"^(#{1,4}) (.*)", ln)                               # DOCV2: #### for a part of a docs page
+        m = re.match(r"^(#{1,5}) (.*)", ln)                               # DOCV2: #### for a part of a docs page; SUPA1: ##### inside one
         if m:
             flush(); n = len(m.group(1)); text = inline(m.group(2))
             out.append(f"<h{n} id=\"{_slug(m.group(2))}\">{text}</h{n}>" if n > 1 else f"<h1>{text}</h1>"); i += 1; continue
@@ -1617,6 +1617,10 @@ def static_file(path: str) -> Path | None:
     if path.split("/")[0] == "chips":                      # CHK1: /check's chips, only while KRUSGRAPH_CHECK_CHIPS is on
         from .check_chips import on as chips_on
         if not chips_on():
+            return None
+    if path.split("/")[0] == "postgres":                   # SUPA1: /check's PostgreSQL panel, only while KRUSGRAPH_CHECK_POSTGRES is on
+        from .check_postgres import on as postgres_on
+        if not postgres_on():
             return None
     if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
         from .guided_cleanup import on as cleanup_on
@@ -2285,6 +2289,8 @@ def render(path: str) -> str:
     if path == "/check":                                                   # CHK1: the chips and the card, only with their switch on
         from .check_chips import apply as chips_apply
         body, head = chips_apply(body, head)
+        from .check_postgres import apply as postgres_apply                # SUPA1: Supabase or PostgreSQL, only with its switch on
+        body, head = postgres_apply(body, head)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
@@ -3366,6 +3372,7 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2 or path == system_pages.BASE:                      # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+        body = re.sub(r"<(/?)h5\b", r"<\1h3", body)
     if path == system_pages.BASE:
         body = system_pages.table_html(body)                                # SYSPAGE1: the tables' own column widths
     from . import heading_order
