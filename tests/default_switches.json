@@ -408,7 +408,7 @@
     "test_sysdoc1_systems.py::test_off_the_card_is_not_read",
     "test_sysdoc1_systems.py::test_on_the_card_is_sound_and_asks_instead_of_guessing",
     "test_sysdoc1_systems.py::test_the_systems_part_lists_every_card_and_links_cas",
-    "test_sysmat1_system_status.py::test_no_system_is_checked_against_a_customer_system",
+    "test_sysmat1_system_status.py::test_no_system_page_claims_a_check_against_a_customer_system",
     "test_vl2_studio_state.py::test_goldens",
     "test_xdp1_cross_products.py::test_off_by_default_the_masters_and_the_demo_are_as_before",
     "test_xl1_concept_masters.py::test_check_adds_the_concept_cards_only_with_the_switch",

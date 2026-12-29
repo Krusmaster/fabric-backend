@@ -1216,9 +1216,9 @@ route's status is Microsoft's, as Learn states it, and says nothing about {{PROD
 
 | You have | Where you ask | Your steps after the Create | Microsoft's status |
 | --- | --- | --- | --- |
-| A semantic model | Microsoft 365 Copilot Chat, with the model's link | Paste the link | GA |
-| A semantic model | A named agent in Microsoft 365 Copilot (Fabric capability) | Paste the text into Agent Builder, or your admin uploads the package | GA |
-| A data agent | Microsoft 365 Copilot, once published to the Agent Store | One publish step in Fabric | The data agent: GA |
+| A semantic model | Microsoft 365 Copilot Chat, with the model's link | Paste the link | Available, on Microsoft Learn |
+| A semantic model | A named agent in Microsoft 365 Copilot (Fabric capability) | Paste the text into Agent Builder, or your admin uploads the package | Available, on Microsoft Learn |
+| A data agent | Microsoft 365 Copilot, once published to the Agent Store | One publish step in Fabric | The data agent: available, on Microsoft Learn |
 | An ontology | The data agent above, with the ontology as another data source | None more: `create_data_agent` adds it | Preview |
 | An ontology | An MCP client, with the ontology's MCP URL | Set up the client | Preview |
 | An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | See its page |
