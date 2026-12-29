@@ -100,7 +100,7 @@ def test_check_is_offline_and_lists_every_command_and_exit_code(capsys):
     r = d["result"]
     assert code == 0 and r["read_only"] is True and r["writes_to_fabric"] is False and r["telemetry"] is False
     assert set(r["commands"]) == set(cli.COMMANDS)
-    assert set(r["exit_codes"]) == {str(c) for c in range(7)}
+    assert set(r["exit_codes"]) == {str(c) for c in range(8)}
     assert r["sign_in"]["FABRIC_ODBC_set"] is False
 
 
@@ -127,7 +127,7 @@ def test_a_plan_that_counted_nothing_does_not_say_passed(capsys, tmp_path, csv, 
 # ------------------------------------------------------------------ exit codes -----------------------------------------
 
 def test_exit_codes_are_stable(capsys, tmp_path):
-    assert (cli.OK, cli.FAILED, cli.USAGE, cli.SOURCE, cli.NEEDS_ROWS, cli.REFUSED, cli.CHECKS_FAILED) == (0, 1, 2, 3, 4, 5, 6)
+    assert (cli.OK, cli.FAILED, cli.USAGE, cli.SOURCE, cli.NEEDS_ROWS, cli.REFUSED, cli.CHECKS_FAILED, cli.NOTHING_CHECKED) == (0, 1, 2, 3, 4, 5, 6, 7)
     with pytest.raises(SystemExit) as e:                                  # argparse: unknown command
         cli.main(["no-such-command"])
     assert e.value.code == 2

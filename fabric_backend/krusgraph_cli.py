@@ -39,7 +39,7 @@ SCHEMA_VERSION = "krusgraph-cli/1"
 PROG = "krusgraph"
 
 # Stable exit codes (docs/CLI.md and SKILL.md list them; tests/test_cl1_cli.py pins them).
-OK, FAILED, USAGE, SOURCE, NEEDS_ROWS, REFUSED, CHECKS_FAILED = 0, 1, 2, 3, 4, 5, 6
+OK, FAILED, USAGE, SOURCE, NEEDS_ROWS, REFUSED, CHECKS_FAILED, NOTHING_CHECKED = 0, 1, 2, 3, 4, 5, 6, 7
 EXIT_CODES = {
     OK: "ok",
     FAILED: "unexpected error inside Krusgraph (a bug: report it without customer data)",
@@ -48,6 +48,7 @@ EXIT_CODES = {
     NEEDS_ROWS: "the command counts rows and the source has none (a columns list): use --sample, --folder or --odbc-from-env",
     REFUSED: "refused on purpose: this command does not write to Fabric (--apply)",
     CHECKS_FAILED: "plan --strict only: the answer is complete and a key or a link failed its check",
+    NOTHING_CHECKED: "plan --strict only: the answer is complete and no key and no link was counted, so nothing passed",
 }
 
 SAMPLES = {
@@ -270,6 +271,7 @@ def cmd_plan(a) -> dict:
         "summary": out["summary"],
         "passed": not keys_failed and not rels_failed,
         "keys_failed": len(keys_failed), "relationships_with_orphans": len(rels_failed),
+        "links_in_plan": len(p.relationships) + len(getattr(p, "extended", None) or []),
         "validation": out,
         **({"dataverse": {k: p.dataverse[k] for k in ("files", "keys", "links", "filtered", "not_applied", "unmatched",
                                                        "unmapped_columns")}} if p.dataverse else {}),
@@ -422,15 +424,26 @@ def skill_text() -> str:
 
 # ------------------------------------------------------------------ human text ------------------------------------------
 
-def _plan_head(r: dict) -> str:
-    """LEFT1: the verdict line of `plan` for a person. Nothing counted is not a pass: no key or link in the plan, only
-    empty tables, or queries that failed. The JSON's `passed` and the exit code are as before."""
+def _counted(r: dict) -> tuple[bool, bool]:
+    """Whether any key, and any link, of `plan`'s answer was counted in rows."""
     from .evidence import _key_status, _rel_status
     v = r["validation"]
-    status = [_key_status(k) for k in v["keys"]] + [_rel_status(x) for x in v["relationships"]]
-    if not r["passed"] or any(s != "not_counted" for s in status):
-        return ("PASSED: " if r["passed"] else "NEEDS A LOOK: ") + r["summary"]
-    if status or v.get("not_counted"):
+    return any(_key_status(k) != "not_counted" for k in v["keys"]), any(_rel_status(x) != "not_counted" for x in v["relationships"])
+
+
+def _plan_head(r: dict) -> str:
+    """LEFT1: the verdict line of `plan` for a person. Nothing counted is not a pass: no key or link in the plan, only
+    empty tables, or queries that failed. FIX6: nor do unique keys alone say that the links passed."""
+    v = r["validation"]
+    keys, links = _counted(r)
+    if not r["passed"] or keys or links:
+        head, said = "PASSED: " if r["passed"] else "NEEDS A LOOK: ", r["summary"]
+        if not links and r["passed"]:
+            head = "ONLY THE KEYS PASSED: "
+        if not r["links_in_plan"]:
+            return head + said.replace(", 0 of 0 relationships hold without orphans", "") + ". No link was found between these tables, so no link was counted."
+        return head + said + ("" if links else ". No link could be counted.")
+    if v["keys"] or v["relationships"] or v.get("not_counted"):
         return "NOTHING WAS CHECKED: no key or link could be counted. " + r["summary"]
     return "NOTHING WAS CHECKED: no key and no link was found in these tables, so there was nothing to count."
 
@@ -560,7 +573,8 @@ def build_parser() -> argparse.ArgumentParser:
             s.add_argument("--max-items", type=int, default=60, help="the most checks or analyses listed (default 60)")
         if name == "plan":
             s.add_argument("--strict", action="store_true",
-                           help="exit 6 when a key is not unique or a link has orphans (for CI jobs); the JSON is the same")
+                           help="for CI jobs: exit 6 when a key is not unique or a link has orphans, 7 when nothing could be "
+                                "counted; the JSON is the same")
             s.add_argument("--dataverse-metadata", metavar="FILE",
                            help="a Dataverse $metadata file saved locally: its keys and lookups go into the plan as declared, "
                                 "and are counted like any other (never a URL)")
@@ -606,6 +620,8 @@ def main(argv: list[str] | None = None) -> int:
         _emit(payload, mode, _human(a.command, info, result, getattr(a, "_label", None)) if mode == "human" else None)
         if getattr(a, "strict", False) and not result.get("passed", True):
             return CHECKS_FAILED
+        if getattr(a, "strict", False) and not any(_counted(result)):
+            return NOTHING_CHECKED                 # FIX6: an empty source or a wrong schema is no green CI job
         return OK
     except CliError as e:
         err = {"kind": e.kind, "message": redact(e.message), "hint": redact(e.hint)}

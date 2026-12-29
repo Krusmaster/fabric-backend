@@ -72,7 +72,7 @@ Results by command:
 
 - `relationships`: `keys[]` (`table`, `columns`, `rule`), `relationships[]` (`source`, `columns`, `target`,
   `target_columns`, `rule`), `ambiguous[]`.
-- `plan`: `passed`, `keys_failed`, `relationships_with_orphans`, `summary`, and `validation` with every key's and
+- `plan`: `passed`, `keys_failed`, `relationships_with_orphans`, `links_in_plan`, `summary`, and `validation` with every key's and
   link's counts and `verdict`.
 - `receipt`: `summary`, `numbers`, `not_counted`, `rows[]` (`kind`, `item`, `sentence`, `sql`, `counts`, `dialect`,
   `generated_at`) and `markdown`; `--human` prints the Markdown receipt (docs/RECEIPTS.md).
@@ -90,12 +90,14 @@ Results by command:
 | 4 | the command counts rows and the source has none |
 | 5 | refused on purpose: `--apply` (this command does not write to Fabric) |
 | 6 | `plan --strict` only: a key is not unique or a link has orphans |
+| 7 | `plan --strict` only: no key and no link could be counted, so nothing was checked |
 
 ## Workflows
 
 1. Look before acting: `krusgraph check --json`.
 2. Model a source: `krusgraph relationships --folder ./export --json`, then `krusgraph plan --folder ./export --json`.
-3. In CI: `krusgraph plan --odbc-from-env --schema sap --strict` fails the job when a key or link breaks.
+3. In CI: `krusgraph plan --odbc-from-env --schema sap --strict` fails the job when a key or link breaks (6)
+   and when nothing was checked (7).
 4. SAP: `krusgraph sap --sample sap`, then `krusgraph analysis --sample sap36`.
 
 ## Safety (for agents)
