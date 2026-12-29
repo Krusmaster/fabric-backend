@@ -25,7 +25,7 @@ from an organisation without it runs nothing and answers:
 | `drift_monitor` | `drift_monitor_draft`, `create_drift_monitor` | always, the create's dry run included (it returns the same notebook and pipeline as the draft) |
 
 `create_backend` is not in the list: limiting it would need a count of created APIs per workspace, and that needs a
-store of call records, which does not exist (the server keeps nothing between calls). Until then `create_backend` stays
+store of call records, which does not exist (the server keeps no count of created APIs). Until then `create_backend` stays
 free.
 
 Every other creating tool (`switches.creates`: CREATES in `tool_status` or `readOnlyHint: false`) is in the table, so a

@@ -44,7 +44,7 @@ the logs (`fabric_backend/registration_store.py`, `fabric_backend/operations.py`
 | --- | --- | --- | --- |
 | `txn`, `code`, `used`, `family` (sign-ins of MCP clients other than Claude) | Table | 10 minutes to at most 90 days | Sign-ins in progress and Microsoft's tokens, encrypted with Krusgraph's registration key |
 | `consent` (a user approved a client for a redirect address) | Table | 180 days | A keyed hash of the user, the client id and name, the redirect address, a date |
-| `op` (the editor's background operations, such as a Create in progress) | Table | 2 days | Item names, states, counts and Fabric's messages; the owner as a keyed hash |
+| `op` (the background operations of the editor and of `/app`, such as a Create in progress; a file downloaded from the editor) | Table | 2 days; a file 10 minutes | Item, table and column names, states, counts and Fabric's messages; the owner as a hash |
 | `flow` (the guided path's decisions in the chat) | Table | 4 hours | Accepted and rejected keys and links, the step last shown |
 | `democap` (the demo capacity's last use and wake-ups) | Table | Up to 14 days | Times only |
 | `orglog` (a row per organisation that uses the service, off by default: `KRUSGRAPH_ORG_LOG`) | Table (`KRUSGRAPH_ENTITLEMENTS_TABLE`) | 180 days after the latest day; the people's hashes 30 days | The tenant id, days, the number of calls, the latest error kind, salted hashes, a typed name. Left out of the backup, so a deleted row stays deleted |

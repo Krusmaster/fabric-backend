@@ -391,7 +391,7 @@ and schema the product was built from, so the same product finds its record in e
 
 | Question | Answer |
 |---|---|
-| Written by | The signed-in person, with their own on-behalf-of token for OneLake (the Azure Storage audience, as `csn_onelake.py` reads CSN files). Krusgraph's server keeps no copy and no token |
+| Written by | The signed-in person, with their own on-behalf-of token for OneLake (the Azure Storage audience, as `csn_onelake.py` reads CSN files). Krusgraph's server keeps no token; an answer that shows the log in the item is kept with its background operation for two days (`operations.py`) |
 | Written when | Only after a confirm: the Create dialog (an approval), the Reject dialog or the Undo dialog. Reading a report or the Lifecycle view writes nothing |
 | Written how | OneLake's DFS calls (ADLS Gen2 Path - Create with If-None-Match: \*, then append and flush). A file is created once and never overwritten; nothing is deleted |
 | Holds | Who (display name and Entra object id, as the session has them), when (UTC), the kind, each proposal's rule, class, object and evidence fingerprint, the reason, the version ids; the versions hold notebook code. No row values and no tokens |

@@ -68,7 +68,10 @@ permissions and what each tool uses them for: [SCOPES.md](SCOPES.md). On-behalf-
 | What | Where | How long |
 | --- | --- | --- |
 | The on-behalf-of tokens for Fabric and SQL | memory of the replica, keyed by a hash of the user's token | until shortly before they expire; at most 5 000 entries |
-| Table and column names, counts, sample rows you ask for, query results | memory, for the length of the call | not kept after the answer |
+| Sample rows you ask for, query results | memory, for the length of the call | not kept after the answer |
+| Table and column names and counts | memory, for the length of the call, and the next two rows | as in the next two rows |
+| Background operations of the Fabric editor and of `/app`, with their answers (names, counts, Fabric's messages) | Azure Table Storage in your subscription when `KRUSGRAPH_REGISTRATION_STORE` names a table, else memory | readable for 2 days, then deleted by a sweep; a file downloaded from the editor 10 minutes |
+| The guided path's decisions, with table and column names | the same place | 4 hours after the latest change, then the same sweep |
 | One usage line per tool call: tool, outcome, duration, dry run or not (no user, name, table, query or result) | the container's console output (stdout) | as long as your log destination keeps it; `KRUSGRAPH_USAGE_LOG=0` turns it off |
 | Uvicorn's access line per request, with the client's IP address | console output | as above; `KRUSGRAPH_ACCESS_LOG=0` turns it off |
 | Encrypted sign-in records, Microsoft's refresh token among them | Azure Table Storage in your subscription, **only** if you turn on client registration (step 3.5) | 10 minutes to at most 90 days per record ([CLIENT-REGISTRATION.md](CLIENT-REGISTRATION.md)) |

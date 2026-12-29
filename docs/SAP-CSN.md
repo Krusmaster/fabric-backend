@@ -237,5 +237,5 @@ an amount.
 - An ON condition with a literal (a language, a text type) is not applied, even where the literal makes it a key
   join; confirm it by hand.
 - Structured elements are flattened with `_`, as CAP does; another landing's flattening is not recognised.
-- A CSN is the customer's metadata. Krusgraph keeps nothing: the file is read in the call and the plan returned.
+- A CSN is the customer's metadata. The file is read in the call and not kept. The plan is returned; the item in Fabric keeps that answer, with its names, for two days (`fabric_backend/operations.py`).
 - Reading the lakehouse's *Files* (CSN2) needs the Azure Storage delegated permission on the Entra app. The OneLake calls are the documented DFS forms. The workload's build reads only the default folder, not a `csn_path` given in the review.

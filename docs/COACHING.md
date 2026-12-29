@@ -142,3 +142,37 @@ above with "of 8" are from CO1 and kept as history. Since round SM2 the start pa
 Coach block says "Step N of 5" (`coach.step_of`); the numbers above are history too. The start card now draws the mascot at the top of each step itself
 (`mcp_apps_start.py`), as the demo chat does: one sentence, two or three buttons, Next, and one Details fold.
 
+## COACH1: when a person comes back to the same place
+
+Behind `KRUSGRAPH_STUCK_COACH` (off by default; it needs `KRUSGRAPH_MCP_APPS`). `coach.py` reads the latest answer only. `fabric_backend/stuck.py` also
+knows, for half an hour, that the same thing happened before. The Coach block then says so and offers up to three ways
+on: a label, one line on why, and a prompt in the person's own words. The cards show the same as buttons that put the
+prompt in the chat. Fixed rules and fixed texts, no AI.
+
+| Situation | When | Why then |
+| --- | --- | --- |
+| The same error, from the same tool on the same place | the 2nd time | a name, a permission or a capacity does not change by itself |
+| The same error of a kind that can pass (`timeout`, `time_limit`, `unreachable`, `fabric_unavailable`, `fabric_error`, `sql_error`, `unexpected`) | the 3rd time | one more try is reasonable |
+| The same keys or links fail again, with the same keys and confirmed links | the 2nd time for the same call, else the 3rd | a check, then its proposed fixes, is the normal way |
+| Plans or drafts of one schema and no check against the rows | the 4th, or the 3rd when one was made twice | a plan and one draft before the check is common |
+| Listings and no table read | the 5th, when two were seen before | reading many workspaces once each is looking |
+| The same call with the same answer | the 3rd time | a second look is common |
+
+"The same place" is as wide as the error: `not_found` counts per workspace, so three guessed names of a source are one
+problem. When the tool succeeds there, the count starts again.
+
+**Waiting is not being stuck.** For `rate_limited`, `throttled`, `capacity_starting`, `source_not_ready` and a create Fabric
+is still working on, the block says what to wait for and offers nothing else. Reading how a create went (`check`) is never counted.
+
+**What may be offered.** Only a step this server has, that the client's listing shows and that the address serves
+(`/mcp/read` serves no creating step), and never the call that was just made. A creating step is always a dry run. Where another person must act (an administrator, a capacity's owner), the offer says who and gives
+the text to send; Krusgraph sends nothing. A name from Fabric is used in a prompt only when it is short and plain,
+otherwise the prompt says "this workspace".
+
+**What is kept.** In the process's memory only, for 30 minutes: at most 40 entries per person and 1 000 persons. The
+person, the place, the arguments and the outcome are keyed hashes (HMAC-SHA256, a key drawn at start and never written
+down); the tool's name and the error's kind are in plain text. Nothing goes to a store or a log. Two replicas count separately, so an
+offer may come later. Without a signed-in person (the local server, a server without sign-in) nothing is counted,
+because the process could not tell two people apart.
+
+The app at `/app` and the item in Fabric have their own code for the path and do not show the offer.

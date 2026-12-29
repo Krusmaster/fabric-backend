@@ -11,7 +11,7 @@
     <thead><tr><th>Where you use it</th><th>Where the data goes</th></tr></thead>
     <tbody>
       <tr><td><a href="/check">/check</a></td><td>In the browser: the files are read there and nothing in them leaves it.</td></tr>
-      <tr><td>Hosted ({{DOMAIN}})</td><td>Azure, Sweden Central. Answers pass through memory during the call; no table contents are saved.{{#IF LOGS_KEPT_DAYS}} Logs are kept {{LOGS_KEPT_DAYS}} days, without content (no table contents, query text or tokens).{{/IF}}{{#IF LOGS_NOT_KEPT}} Console logs are not stored.{{/IF}}</td></tr>
+      <tr><td>Hosted ({{DOMAIN}})</td><td>Azure, Sweden Central. Rows pass through memory during the call; no table contents are saved. Names and counts are kept for up to two days in <a href="#stored">background operations</a>.{{#IF LOGS_KEPT_DAYS}} Logs are kept {{LOGS_KEPT_DAYS}} days, without content (no table contents, query text or tokens).{{/IF}}{{#IF LOGS_NOT_KEPT}} Console logs are not stored.{{/IF}}</td></tr>
       <tr><td>In your own Azure</td><td>The same open-source code and script (<code>deploy/krusgraph.sh</code>), in your tenant and your region. Nothing passes through Kruse Consulting; the answers still go to your AI client.</td></tr>
       <tr><td>Your AI client (such as Claude)</td><td>Receives the tools’ answers (names, counts, sample rows when asked for), under your organisation’s agreement with the AI provider.</td></tr>
     </tbody>
@@ -40,7 +40,8 @@
 
   <h2 id="stored">What is stored, where and for how long</h2>
   <ul>
-    <li><strong>No table contents.</strong> Metadata (workspace, item, table and column names and types), the counts from checks, sample rows and query results pass through {{PRODUCT}} to the person’s MCP client and are not kept after the request.</li>
+    <li><strong>No table contents.</strong> Sample rows and query results pass through {{PRODUCT}} to the person’s MCP client and are not kept after the request. Metadata (workspace, item, table and column names and types) and the counts from checks are kept only in background operations and the guided path’s decisions.</li>
+    <li><strong>Background operations and the guided path.</strong> A review, a check or a Create in the Krusgraph item in Fabric, and an item created or fixed in the guided chat on {{DOMAIN}}, is kept with its answer for two days: names, counts, Fabric’s messages, and names of people where the answer shows them. The guided path’s decisions, with table and column names, are kept for four hours, and a file downloaded from the item for at most ten minutes. The person is a hash; no table rows and no tokens are in them. Expired records are deleted by a sweep. The <a href="/privacy#background-operations-and-the-guided-path">privacy policy</a> has the details.</li>
     <li><strong>Tokens.</strong> Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are held in memory only, never written to disk or logs.{{#IF CLIENT_REGISTRATION}} A client that signs in at {{CONNECT_URL}}, the address this site gives for Claude’s connector dialog and for other MCP clients, also leaves sign-in records: Microsoft’s refresh token is kept encrypted in {{REGISTRATION_WHERE}} (AES-256-GCM, under a key of the service’s own), is never given to the client, and is used for as long as the client keeps renewing, at most 90 days from the first sign-in; it is deleted by a sweep after that. A Claude connector added earlier at /mcp leaves no refresh token here: Claude renews that sign-in with Microsoft itself. The <a href="/privacy#sign-in-from-mcp-clients-other-than-claude">privacy policy</a> has the details.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft itself, so the service holds no refresh token.{{/IF}} The table below gives each token and how long it lives.</li>
     <li><strong>A usage record per tool call</strong>: the tool’s name, the outcome, the duration and, for creating tools, whether it was a dry run{{#IF USAGE_ORG}}, plus a salted hash of the organisation’s tenant id{{/IF}}. No user id, no table or column names.</li>{{#IF ORG_LOG}}
     <li><strong>A row per organisation that signs in</strong>, under its Microsoft Entra tenant id: days of first and latest use, the number of tool calls, the latest error kind, and how many people used it in the last 30 days, counted by salted hashes. No user id, name or e-mail address, no table or column names. It is deleted 180 days after the organisation’s latest day; the hashes after 30 days. The <a href="/privacy#organisations-that-use-the-service">privacy policy</a> has the details.</li>{{/IF}}
@@ -77,7 +78,7 @@
   <h2 id="unavailable">If the founder is unavailable</h2>
   <ul>
     <li>The code is open: your team can run {{PRODUCT}} in your own Azure with your own Entra app. <a href="{{GITHUB}}/blob/main/docs/SELF-HOSTING.md" rel="noopener">The steps</a> are in the repository.</li>
-    <li>No customer data is stored with us, so there is nothing of yours to retrieve.</li>
+    <li>Your plan, your decisions and what you built are in your own Fabric workspace, so there is nothing of yours to retrieve from us. What is kept here, and for how long: <a href="#stored">What is stored</a>.</li>
     <li>Access is revoked in your own tenant (<a href="#revoke">How to revoke access</a>); it does not need us.</li>
     <li>What each tool is tested with, per version: <a href="/docs#test-status">test status per tool</a>.</li>
   </ul>

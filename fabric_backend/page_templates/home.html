@@ -54,7 +54,7 @@
 <section class="wrap faq" id="faq" aria-labelledby="faq-h" style="padding-top:0">
   <h2 id="faq-h">Questions</h2>
   <details><summary>Do you touch my data?</summary>
-    <p>Planning reads schema names and types and may run bounded counting queries that return counts only; <a href="/start#access">the limits</a>. Checks count in Fabric and return counts, not row values; <code>sample_rows</code> returns up to 20 rows of one table when you ask. Nothing is kept after the request. On <a href="/check">/check</a> your files are read in your browser, not uploaded. <a href="/privacy">Privacy policy</a>.</p></details>
+    <p>Planning reads schema names and types and may run bounded counting queries that return counts only; <a href="/start#access">the limits</a>. Checks count in Fabric and return counts, not row values; <code>sample_rows</code> returns up to 20 rows of one table when you ask. Rows are not kept; <a href="/privacy#background-operations-and-the-guided-path">names and counts are, for up to two days</a>. On <a href="/check">/check</a> your files are read in your browser, not uploaded. <a href="/privacy">Privacy policy</a>.</p></details>
   <details><summary>What does {{PRODUCT}} create in my Fabric, and when?</summary>
     <p>Nothing until you ask. It is your Fabric, not mine. Planning, checks and drafts only read. Creating tools show a dry run by default; only <code>dry_run=false</code> creates. <code>create_backend</code> creates or updates only the GraphQL API you name. Nothing is deleted or dropped.</p></details>
   <details><summary>What does my IT department need to approve?</summary>
