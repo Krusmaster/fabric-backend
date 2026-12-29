@@ -421,9 +421,9 @@ PAGE_CSS = ("body{font:15px/1.45 system-ui,-apple-system,sans-serif;margin:0;pad
 PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 
-def _page(title: str, body: str) -> str:
+def _page(title: str, body: str, css: str = "") -> str:
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<meta name="robots" content="noindex,nofollow"><title>{_esc(title)}</title><style>{PAGE_CSS}</style></head>'
+            f'<meta name="robots" content="noindex,nofollow"><title>{_esc(title)}</title><style>{PAGE_CSS}{css}</style></head>'
             f"<body><main>{body}</main></body></html>")
 
 

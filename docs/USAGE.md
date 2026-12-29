@@ -32,7 +32,8 @@ fix (round n42) has not run against Azure until the maintainer runs it again.
 | `krusgraph.check` | `step`: `loaded` (the engine started in the visitor's browser) or `done` (a check finished) | `/check`, as an image request to `/check/event?e=…` |
 
 Never content, files, file names, workspace, table or column names, queries, results, user ids, e-mail or IP
-addresses. Organisations are counted only as the salted hash; without the salt there is no `org` and that count is 0.
+addresses. In these lines organisations are only the salted hash; without the salt there is no `org` and that count is 0. The
+row per organisation, off by default, is described [at the end](#which-organisations-have-used-it-adminorganisations).
 
 Reading the numbers:
 
@@ -137,3 +138,68 @@ comparison is constant-time. The page loads no script and nothing from elsewhere
 
 **Switching it off.** `KRUSGRAPH_METRICS=off` counts nothing and writes nothing (the per-call console line
 `krusgraph.tool_call` and the Prometheus totals stop too); the page still shows what was stored before.
+
+## Which organisations have used it: /admin/organisations
+
+Off by default (round ORGLOG1, 29 December 2026). `/metrics` counts organisations as hashes, so it cannot say who they are or how
+far each got. With `KRUSGRAPH_ORG_LOG=1` the server also keeps one row per organisation (`fabric_backend/org_log.py`). The order
+for turning it on is in [OPERATIONS.md](OPERATIONS.md), section 3: the privacy text live first, then the switch.
+
+**What is counted.** Sign-ins and tool calls at `/mcp`, `/mcp/connect`, `/mcp/read` and `/app`, and in the Krusgraph item in
+Fabric. For the item, each request that ran, or that the licence check refused, is a call; its status polling, its sign-in check
+and rate-limited requests are not. A tool that another tool runs is a call too, as on `/metrics`. A
+connection that never signs in, and a sign-in that was refused, has no organisation and
+is not counted, so the MCP sessions of `/metrics` can be more than the organisations here explain.
+
+**What the page shows, per organisation.**
+
+| Column | Meaning |
+| --- | --- |
+| Organisation | the name the operator typed, and the Entra tenant id. Names are never looked up |
+| Latest day, First day | UTC days with a sign-in or a call. The newest activity comes first |
+| Days active | how many different days |
+| Tool calls | how many since the row began |
+| People, 30 days | how many different people, never who |
+| How far | the furthest of: first sign-in, first tool call without an error, first `validate_plan` (or Check in the item), first create in Fabric. **Edit** shows the day of each |
+| Latest call's error | the error's kind when the latest call written ended in one (`consent`, `capacity`, ...), else "none" |
+
+The guided path's own check (`start`, also on `/app`) is a tool call and not the step "First validate_plan": that is the
+`validate_plan` tool or the item's Check.
+
+**Calls the usage record has no `org` for.** The `krusgraph.tool_call` line, and the organisations of `/metrics`, know only the
+sign-in on the MCP request. A tool that `/app` runs for the signed-in person (`start`, the creates) or that the Fabric item runs
+(`create_*`) has none, and neither do the two Qlik drafts, so those lines have no `org`. This log counts them: `/app`'s under the
+session's tenant, the item's once by its request, the Qlik drafts by their request's sign-in. A call with no sign-in at all is on the line **Not signed in**, never
+guessed; the hosted addresses refuse such a call before a tool runs, so there the line should stay at 0.
+
+First days that other rows already hold (the onboarding funnel, the activity days of a subscription or trial) are used when
+they are earlier. Organisations that used Krusgraph before the switch was turned on, and not since, are not listed: `/metrics`
+kept only hashes of them.
+
+**The page.** The same form and token as `/admin/customers`: 404 without `KRUSGRAPH_METRICS_TOKEN`, 403 without the token. While
+the switch is off the address is an unknown address like any other. As JSON:
+`curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/organisations?format=json`. **Edit** on a row types a name or
+ticks **Ours**; our own organisations are listed apart and left out of the totals. The buttons post a key derived from the
+token and the day, never the token. With the token: `-d "action=save&tenant=<id>&name=<name>&ours=1"` (without `ours` the mark is
+cleared).
+
+**Deleting.** **Edit** → tick the box → **Delete** removes the organisation's row and its onboarding days at once (with the
+token: `-d "action=delete&tenant=<id>&confirm=1"`). A subscription, trial or invoice row is not touched. A second replica can
+still hold up to five minutes of calls and write them after the deletion: look again after five minutes. If the organisation
+calls again, a new row starts. For an organisation that objects to being counted, first add its tenant id to
+`KRUSGRAPH_ORG_LOG_SKIP` (App setting, mode `add`), then delete its row: it can still use Krusgraph and is never counted. **Delete every row** at the bottom
+empties the log before the switch is turned off.
+
+**How long.** A row is deleted 180 days after the organisation's latest day: long enough that an organisation that tried
+Krusgraph and comes back within half a year is recognised, and no longer. Each person's hash is deleted 30 days after that
+person's latest day, the trial's window. A sweep on each replica does both every six hours, while the switch is on.
+`tools/table_backup.py` leaves the rows out, so a deleted row does not live on in a backup.
+
+**Where, and how often.** The table of the trials and subscriptions (`KRUSGRAPH_ENTITLEMENTS_TABLE`), PartitionKey `orglog`: no
+new Azure resource or role. Each replica adds up in memory and writes an organisation's row at most once in five minutes. It adds
+to what the row holds, with the row's etag, so two replicas do not lose each other's counts. A table that cannot be reached
+never stops a call; the numbers wait in memory, and are lost if the replica stops before the table is back.
+
+**What is never kept.** A user id, a person's name or e-mail address, an IP address, a time of day (Azure stamps each row with
+the time it was last written), a workspace, item, table or column name, a row value, a prompt, a tool argument or an answer. No
+log line names a tenant id.
