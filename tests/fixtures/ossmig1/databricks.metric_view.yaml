@@ -1,0 +1,34 @@
+# Synthetic, written for tests/test_ossmig1_chain.py: a Databricks metric view of the same invented shop.
+version: 1.1
+source: demo.sales.order_lines
+joins:
+  - name: orders
+    source: demo.sales.orders
+    'on': source.order_id = orders.order_id
+    joins:
+      - name: customers
+        source: demo.sales.customers
+        'on': orders.customer_id = customers.customer_id
+  - name: products
+    source: demo.sales.products
+    'on': source.product_id = products.product_id
+  - name: shipments
+    source: demo.sales.shipments
+    'on': source.order_id = shipments.order_id AND source.line_no = shipments.line_no
+    cardinality: one_to_many
+dimensions:
+  - {name: Country, expr: orders.customers.country}
+  - {name: Contact email, expr: orders.customers.email}
+  - {name: Units, expr: quantity}
+  - {name: Order month, expr: "DATE_TRUNC('MONTH', orders.order_date)"}
+measures:
+  - {name: Total quantity, expr: SUM(quantity)}
+  - {name: Total units, expr: SUM(Units)}
+  - {name: Lines, expr: COUNT(*)}
+  - {name: Orders with a paid flag, expr: COUNT(orders.is_paid)}
+  - {name: Latest paid flag, expr: MAX(orders.is_paid)}
+  - {name: Buying customers, expr: COUNT(DISTINCT orders.customer_id)}
+  - {name: Lines per order, expr: COUNT(*) / COUNT(DISTINCT order_id)}
+  - {name: Median quantity, expr: PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY quantity)}
+  - {name: Shipments, expr: COUNT(shipments.shipment_id)}
+  - {name: Order amount, expr: SUM(orders.amount)}

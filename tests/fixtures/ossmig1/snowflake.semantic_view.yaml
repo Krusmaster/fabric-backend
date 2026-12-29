@@ -1,0 +1,85 @@
+# Synthetic, written for tests/test_ossmig1_chain.py: a Snowflake semantic view of one invented shop. Invented names only.
+name: shop
+tables:
+  - name: customers
+    base_table: {database: DEMO, schema: SALES, table: CUSTOMERS}
+    primary_key:
+      columns: [customer_id]
+    dimensions:
+      - {name: customer_id, expr: customer_id, data_type: NUMBER}
+      - {name: country, expr: country, data_type: VARCHAR}
+      - {name: contact_email, expr: email, data_type: VARCHAR}
+    metrics:
+      - {name: emails, expr: COUNT(DISTINCT contact_email)}
+  - name: orders
+    base_table: {database: DEMO, schema: SALES, table: ORDERS}
+    primary_key:
+      columns: [order_id]
+    dimensions:
+      - {name: order_id, expr: order_id, data_type: NUMBER}
+      - {name: customer_id, expr: customer_id, data_type: NUMBER}
+      - {name: paid, expr: is_paid, data_type: BOOLEAN}
+    time_dimensions:
+      - {name: ordered_on, expr: order_date, data_type: DATE}
+    facts:
+      - {name: order_amount, expr: amount, data_type: NUMBER}
+    metrics:
+      - {name: total_amount, expr: SUM(order_amount)}
+      - {name: orders_with_paid_flag, expr: COUNT(paid)}
+      - {name: latest_paid_flag, expr: MAX(paid)}
+      - {name: median_amount, expr: PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY order_amount)}
+  - name: order_lines
+    base_table: {database: DEMO, schema: SALES, table: ORDER_LINES}
+    primary_key:
+      columns: [order_id, line_no]
+    dimensions:
+      - {name: order_id, expr: order_id, data_type: NUMBER}
+      - {name: line_no, expr: line_no, data_type: NUMBER}
+      - {name: product_id, expr: product_id, data_type: NUMBER}
+    facts:
+      - {name: quantity, expr: quantity, data_type: NUMBER}
+    metrics:
+      - {name: total_quantity, expr: SUM(quantity)}
+      - {name: line_count, expr: COUNT(*)}
+  - name: products
+    base_table: {database: DEMO, schema: SALES, table: PRODUCTS}
+    primary_key:
+      columns: [product_id]
+    unique_keys:
+      - columns: [sku]
+    dimensions:
+      - {name: product_id, expr: product_id, data_type: NUMBER}
+      - {name: sku, expr: sku, data_type: VARCHAR}
+  - name: shipments
+    base_table: {database: DEMO, schema: SALES, table: SHIPMENTS}
+    primary_key:
+      columns: [shipment_id]
+    dimensions:
+      - {name: shipment_id, expr: shipment_id, data_type: NUMBER}
+      - {name: order_id, expr: order_id, data_type: NUMBER}
+      - {name: line_no, expr: line_no, data_type: NUMBER}
+relationships:
+  - name: orders_to_customers
+    left_table: orders
+    right_table: customers
+    relationship_columns:
+      - {left_column: customer_id, right_column: customer_id}
+  - name: lines_to_orders
+    left_table: order_lines
+    right_table: orders
+    relationship_columns:
+      - {left_column: order_id, right_column: order_id}
+  - name: lines_to_products
+    left_table: order_lines
+    right_table: products
+    relationship_columns:
+      - {left_column: product_id, right_column: product_id}
+  - name: shipments_to_lines
+    left_table: shipments
+    right_table: order_lines
+    relationship_columns:
+      - {left_column: order_id, right_column: order_id}
+      - {left_column: line_no, right_column: line_no}
+metrics:
+  - {name: amount_per_order, expr: SUM(orders.order_amount) / COUNT(DISTINCT orders.order_id)}
+  - {name: buying_customers, expr: COUNT(DISTINCT orders.customer_id)}

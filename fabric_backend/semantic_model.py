@@ -894,7 +894,7 @@ def envelope(parts: dict[str, str], name: str, description: str = "") -> dict:
 def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str] | None = None, validation: dict | None = None,
           date_range: tuple[str, str] | None = None, whole_quantities: set[tuple[str, str]] = frozenset(),
           combined: bool | None = None, on_gold: dict | None = None, roles: list[str] | None = None,
-          changes: dict | None = None, on_silver: bool = False) -> dict:
+          changes: dict | None = None, on_silver: bool = False, declared_measures: list[dict] | None = None) -> dict:
     """info: item_name, item_kind, schema, sql_endpoint, sql_db, schemas_enabled (from server._source_inputs); returns
     {"parts": {path: content}, "summary": {...}}. `validation` (evidence.validate's answer): when it counted any of the
     model's links, the counts choose the active set (BL51, graphs.counted_active_set) and the summary's
@@ -917,7 +917,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     here. Without it, or with an empty list, the output is exactly as before.
     LFD9b: `on_silver` (the source has a Krusgraph pipeline: server.create_semantic_model and apply_change pass it) makes
     the model read the silver tables the pipeline writes (info["silver_schema"], else silver; on a lakehouse without
-    schemas the prefixed tables), so a filter_rows reaches it after a run. Off, the output is exactly as before."""
+    schemas the prefixed tables), so a filter_rows reaches it after a run. Off, the output is exactly as before.
+    OSSMIG1: `declared_measures` (migrate/to_model.py: another platform's metrics, already in DAX) are the model's measures
+    and nothing is suggested. None: the output is exactly as before."""
     from . import combined_keys as _combined, graphs
     from .prefixed_names import safe_plan, safe_validation
     # TB3: a source column VBAK~VBELN is the model column VBELN; its sourceColumn stays VBAK~VBELN (source_of)
@@ -1054,6 +1056,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         from . import declared_rules as _declared
         measures += _declared.measures(plan.declared_rules, {t.name for t in chosen},
                                        {x["name"].lower() for x in measures} | {x.name.lower() for x in chosen})
+    if declared_measures is not None:                              # OSSMIG1: these measures and no suggested ones
+        measures = [dict(m) for m in declared_measures]
     from . import unused_objects as _unused                      # MK2: measures the person confirmed leaving out
     measures, left_out_measures = _unused.drop_measures(measures, getattr(original, "left_out_measures", None)
                                                         or getattr((on_gold or {}).get("source_plan"), "left_out_measures", None) or set(),

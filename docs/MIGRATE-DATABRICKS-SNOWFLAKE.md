@@ -440,20 +440,20 @@ that "This relationship is not validated at runtime", and of joins that "In case
 the first matching row" (the YAML reference and the joins page, 23 Dec 2026).
 
 **Measures and dimensions** are listed under `semantic_layer.defines` as "what the semantic layer defines", each with
-its file, dataset, kind and expression as text (an `expr: |` block is kept with its lines). Krusgraph translates no
-expression and writes no DAX of its own. `defines.paths` names possible paths, as their own pages describe them, not
-something Krusgraph has tried: Fabric semantic views publish a metric that carries a DAX dialect entry (the syntax
+its file, dataset, kind and expression as text (an `expr: |` block is kept with its lines). A metric that is one
+aggregation of one column is also written in DAX in the model draft (section 4e); Krusgraph has no SQL to DAX translator
+for the others. `defines.paths` names possible paths for those, as their own pages describe them: Fabric semantic views publish a metric that carries a DAX dialect entry (the syntax
 reference above); Apache Ossie's converter for Power BI ([ossie-converters/microsoft](https://raw.githubusercontent.com/apache/ossie-converters/main/microsoft/README.md),
 read 27 December 2026) converts between Ossie and a Power BI semantic model offline; Databricks also publishes a metric view
 to Power BI itself, where "Power BI doesn't create relationships for the joins" and DirectQuery is the default (its
 page "Publish metric views to Power BI" on docs.databricks.com, updated 23 Dec 2026, read 27 December 2026); that path
 is named here and not in the answer.
 
-**What is not read.** A file the restricted YAML reader refuses (anchors, aliases, tags, several documents, an
-indentation it does not follow) is listed with its line and nothing in it is counted; the rest of the plan goes on. The
-reader builds data only (`repo_hints.py`'s, the same one the dbt files go through), never objects. A version the
+**What is not read.** A file the YAML reader refuses (anchors, aliases, tags, several documents, a key given twice) is
+listed with its line and nothing in it is counted; the rest of the plan goes on. The reader builds data only
+(`safe_yaml.py`, the same one `validate_plan(ossie=...)` uses), never objects, and needs no YAML library. A version the
 sources above do not show (for example `0.9.0`) is read for its measures, and every key and relationship in it is
-`not_counted` with the reason. A file that is not one of the three formats is listed as not read.
+`not_counted` with the reason. A file that is not one of the four formats is listed as not read.
 
 An example, the synthetic metric view `tests/fixtures/migsem1/lines.metric_view.yaml` on the synthetic rows of section
 4b (ORDERS has a duplicate order, one order line points at a product that is not there), from `migration_compare`:
@@ -470,6 +470,89 @@ defines.measures: Total quantity = SUM(qty); Lines per order = COUNT(*) / COUNT(
 ```
 
 Tested with Fabric mocked (SQLite) on synthetic files (`tests/test_migsem1_semantic_layer.py`).
+
+## 4e. From the semantic layer to a semantic model draft (OSSMIG1, the same switch)
+
+Round OSSMIG1, 29 December 2026. A semantic layer carries meaning, not data. The chain is:
+
+```
+Snowflake semantic view      ┐
+Databricks metric view       ├─ as it is, or as an Ossie file ─► Krusgraph counts its keys and links ─► semantic model draft
+dbt semantic_manifest.json   ┘                                    on the rows landed in Fabric        └► the rest, with the reason
+```
+
+With `KRUSGRAPH_MIGRATION_SEMANTIC=1`, and once Fabric has counted (`migration_compare` on the hosted server, or
+`plan_migration` with `fabric_schema` in the local one), `semantic_layer` also has `model`: the draft
+(`fabric_backend/migrate/to_model.py`), written by the same code as `semantic_model_draft`, on the landed tables the file
+names. Nothing is created. `detail="full"` returns its TMDL files; the summary names them. No tool has a new argument.
+
+**Getting the file.**
+
+| Platform | The file | Where it is described |
+|---|---|---|
+| Snowflake | the semantic view's YAML, or its Ossie export | the pages in section 4d |
+| Databricks | the metric view's YAML definition | the pages in section 4d |
+| dbt | `target/semantic_manifest.json`, which `dbt parse` writes | the package [metricflow 0.214.0](https://pypi.org/project/metricflow/0.214.0/) (its classes under `metricflow_semantic_interfaces/implementations`) and the [README of Apache Ossie's dbt converter](https://raw.githubusercontent.com/apache/ossie-converters/main/dbt/README.md), both read 29 December 2026 |
+
+Apache Ossie's converters turn each of them into an Ossie file; Krusgraph reads that too, and does not need or run a
+converter. If you have the platform's own file, give that one: it says the most. A dbt project's own YAML is not read,
+because it names its tables with `ref()`.
+
+**dbt.** A semantic model is a dataset, and `node_relation` its table. A `primary` entity is its key, a `unique` one another
+key, and an entity that is `foreign` in one semantic model and primary or unique in another is a link between them. An
+entity that joins columns to one text (`order_id || '-' || line_no`) is read as a key or link on those columns, and the
+columns are what is counted; any other computed entity is listed. A `natural` entity is a key only within a period of
+time and is not counted.
+
+**What follows, and what does not.**
+
+| In the file | In the draft |
+|---|---|
+| A dataset or logical table | its landed table; one that matches none is under `datasets` with the reason |
+| A key | counted; `use.keys` has those that hold |
+| A link on one column that holds | a relationship, active or inactive as in any draft |
+| A link that does not hold, or was not counted | not in it: `links_not_in_it`, with the count |
+| A link on several columns | counted; not in it, because a model's relationship has one column on each side. `create_silver_notebook` writes one combined key column, and a model on the silver tables relates on it |
+| `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `COUNT(DISTINCT)` of one column; `COUNT(*)` | a measure. The column's own type decides: `COUNT` of a TRUE/FALSE column is [COUNTA](https://learn.microsoft.com/en-us/dax/counta-function-dax), `MIN` and `MAX` of one have [no equivalent](https://learn.microsoft.com/en-us/dax/max-function-dax); `COUNT(DISTINCT)` is DISTINCTCOUNTNOBLANK |
+| A ratio, a formula, a median or percentile, a running total, a conversion, a filter, a window | not in it: `metrics_not_in_it`, with its expression |
+| Snowflake: `non_additive_dimensions`, `using_relationships`, `private_access` | not in it |
+| Databricks: a measure over a joined table | not in it. A metric view reads the joined table through its join, so an order's amount is summed once per line; a model's measure reads the whole table |
+| Databricks: any measure when the view has a `filter` | not in it |
+| `COUNT(*)` on the whole model, in an Ossie file | not in it: it does not say which dataset's rows |
+| A metric on a column that looks like personal data by its name | not in it; its DAX is shown for a person to add. The column itself is in the draft's table and is named under `personal_columns` |
+| A metric with a table's or column's name | in it, as `<name> (metric)` |
+| Two metrics with the same DAX | both in it, with a note to check the file |
+| Descriptions, synonyms, labels, tags, filters, verified queries | `not_used`: how many of each |
+| Rows, permissions, pipelines, code, reports | not in a semantic layer's file. Each is a job of its own |
+
+**An example.** `tests/fixtures/ossmig1/dbt.semantic_manifest.json`, one invented shop with a product that is missing:
+
+```
+says: A semantic model draft on 5 landed tables: 2 of 4 declared relationships and 5 of 12 metrics are in it; the others are
+      listed with the reason. Nothing was created.
+links            ORDERS(CUSTOMER_ID) -> CUSTOMERS, ORDER_LINES(ORDER_ID) -> ORDERS
+links_not_in_it  order_lines__products__product      Fabric counted 1 of 4 rows (25.0%) pointing at nothing
+                 shipments__order_lines__order_line  it holds, but a model's relationship has one column on each side ...
+measures         total_amount           SUM('ORDERS'[AMOUNT])
+                 order_count            COUNTROWS('ORDERS')
+                 orders_with_paid_flag  COUNTA('ORDERS'[IS_PAID])
+                 buying_customers       DISTINCTCOUNTNOBLANK('ORDERS'[CUSTOMER_ID])
+                 total_quantity         SUM('ORDER_LINES'[QUANTITY])
+metrics_not_in_it
+                 latest_paid_flag       the column is TRUE/FALSE (bit), which DAX MAX does not support
+                 amount_sweden          it has a filter on its rows
+                 amount_per_order       it is a ratio of two metrics, not one aggregation of one column
+                 amount_running         it is a running total over a window of time, not one aggregation of one column
+                 ... and paid_orders, median_amount, emails
+```
+
+**Then.** `create_semantic_model` takes `use.keys` and `use.confirmed` with the draft's `tables` (a dry run first). It suggests
+its own measures; the ones above are in the draft's files. The same shop as a Snowflake view, a Databricks metric view and
+a dbt manifest, each also as an Ossie file, is in `tests/test_ossmig1_chain.py`.
+
+*Krusgraph is independent and not affiliated with Snowflake, Databricks or dbt. Apache, Apache Ossie and Ossie are either
+registered trademarks or trademarks of the Apache Software Foundation in the United States and/or other countries;
+Krusgraph is independent of the Foundation, which does not endorse it.*
 
 ## 5. What Krusgraph does not do
 

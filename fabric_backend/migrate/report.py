@@ -323,6 +323,7 @@ def semantic_section(sl: dict) -> dict:
             "defines": {"measures": list(d.get("measures") or []), "dimensions": list(d.get("dimensions") or []),
                         "counts": dict(d.get("counts") or {}), "paths": list(d.get("paths") or []),
                         "paths_note": str(d.get("paths_note", ""))},
+            **({"model": {k: v for k, v in sl["model"].items() if k not in ("parts", "use")}} if sl.get("model") else {}),   # OSSMIG1
             "notes": [str(x) for x in sl.get("notes") or []]}
 
 
@@ -346,6 +347,13 @@ def _semantic_md(s: dict) -> list[str]:
               "`semantic_layer.defines`).", ""]
     L += ["| Measure | Dataset | Expression |", "| --- | --- | --- |"]
     L += [f"| {_cell(x['name'])} | {_cell(x.get('dataset'))} | `{_code(x['expression'])}` |" for x in d["measures"][:50]] or ["| - | - | - |"]
+    if s.get("model"):                                 # OSSMIG1: what reaches a semantic model draft, and what does not
+        m = s["model"]
+        L += ["", m["says"], "", "| Metric | In the draft | Why, or its DAX |", "| --- | --- | --- |"]
+        L += [f"| {_cell(x['metric'])} | yes | `{_code(x['dax'])}` |" for x in m.get("measures") or []]
+        L += [f"| {_cell(x['metric'])} | no | {_cell(x['why'])} |" for x in m.get("metrics_not_in_it") or []]
+        L += [f"| relationship {_cell(x['relationship'])} | no | {_cell(x['why'])} |" for x in m.get("links_not_in_it") or []]
+        L += ["", "Not in a semantic layer's file, so not moved by it: " + ", ".join(m["does_not_follow"]) + "."]
     L += ["", d["paths_note"], ""] + [f"- {x['path']}: {x['says']} ({x['source']}, read {x['read']})." for x in d["paths"]]
     return L + [""]
 

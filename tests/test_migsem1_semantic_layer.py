@@ -117,7 +117,7 @@ def test_measures_and_dimensions_are_listed_as_text_with_paths_and_no_dax(sem_on
     assert by[(OSSIE, "total_amount")] == {"file": OSSIE, "name": "total_amount", "dataset": None, "kind": "metric",
                                            "expression": "SUM(orders.amount)", "dialect": "SNOWFLAKE"}
     assert {x["name"] for x in d["dimensions"] if x["file"] == OSSIE} >= {"customer_name", "depot_code"}
-    assert "translates no expression" in d["paths_note"] and len(d["paths"]) == 2
+    assert "no SQL to DAX translator" in d["paths_note"] and len(d["paths"]) == 2
     assert all(x["source"].startswith("https://") and x["read"] for x in d["paths"])
     text = re.sub(r"https://[^\"]+", "", json.dumps(sl))          # the words, not the pages' addresses
     assert "DAX" not in json.dumps(d["measures"])                 # nothing translated
@@ -144,7 +144,7 @@ def test_a_broken_yaml_is_not_read_with_its_line_and_the_plan_goes_on(sem_on):
     sl = _counted("snowflake", "broken.ossie.yaml", OSSIE)
     f = {x["file"]: x for x in sl["files"]}
     assert f["broken.ossie.yaml"]["read"] is False and "line 4" in f["broken.ossie.yaml"]["why"]
-    assert "anchors, aliases and tags" in f["broken.ossie.yaml"]["why"]
+    assert "an anchor (&) is not read" in f["broken.ossie.yaml"]["why"]
     assert f[OSSIE]["read"] is True and sl["counts"]["holds"] == 3
 
 
