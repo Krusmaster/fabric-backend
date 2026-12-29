@@ -2,7 +2,7 @@
  "format": "krusgraph-db-export",
  "version": 1,
  "engine": "postgres",
- "database": "shop",
+ "database": "postgres",
  "server_version": "160016",
  "tables": [
   {

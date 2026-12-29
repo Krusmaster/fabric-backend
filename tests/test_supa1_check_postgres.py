@@ -2,20 +2,20 @@
 KRUSGRAPH_CHECK_POSTGRES (check_postgres.py, static/postgres/, docs/CHECK-POSTGRES.md).
 
 tests/fixtures/supa1/shop.sql is an invented shop with a broken reference, a composite key, mixed-case names, quotes in
-names, a self reference, a partitioned table and a foreign key into another schema; export.json and counts.txt are what
-the two queries returned on it (PostgreSQL 16.16, a throwaway local server). Where a PostgreSQL server is installed the
-last tests start one of their own and run both queries and the proposed SQL on it again; elsewhere they are skipped.
+names, a self reference, a partitioned table and a foreign key into another schema. export.json, counts.txt, after.json
+(the first query again, after the proposed SQL) and run.json are what a throwaway PostgreSQL 16.16 server answered,
+recorded by tools/check_postgres_live.py --record; nothing here needs a server, and a change to the SQL fails until it is run again.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import os
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -31,6 +31,7 @@ FIX = TESTS / "fixtures" / "supa1"
 EXPORT = (FIX / "export.json").read_text(encoding="utf-8")
 COUNTS = (FIX / "counts.txt").read_text(encoding="utf-8")
 AXE_JS = TESTS / "fixtures" / "a11y1_axe" / "node_modules" / "axe-core" / "axe.min.js"
+RUN = json.loads((FIX / "run.json").read_text(encoding="utf-8"))
 SHOTS = os.environ.get("SUPA1_SHOTS", "")
 
 
@@ -62,7 +63,6 @@ def test_off_the_page_the_worker_and_the_files_are_as_without_the_round(monkeypa
     with monkeypatch.context() as m:
         m.setattr(C, "apply", lambda body, head: (body, head))
         assert pages.render("/check") == off
-    import hashlib
     h = hashlib.sha256()
     for p in sorted(pages.STATIC_DIR.glob("*.css")) + sorted(pages.STATIC_DIR.glob("*.js")):
         h.update(p.name.encode() + p.read_bytes())
@@ -327,80 +327,45 @@ def test_a_long_constraint_name_is_cut_on_a_character_and_stays_unique():
     assert C._fit("a_fkey", {"a_fkey"}) == "a_fkey_2"
 
 
-# ------------------------------------------------------------------ on a PostgreSQL server of the test's own ------------
+# ------------------------------------------------------------------ what a PostgreSQL server answered ------------------
 
-def _bin() -> Path | None:
-    found = sorted(Path("/usr/lib/postgresql").glob("*/bin/initdb"), key=lambda p: int(p.parts[-3])) if Path("/usr/lib/postgresql").exists() else []
-    return found[-1].parent if found else (Path(shutil.which("initdb")).parent if shutil.which("initdb") else None)
-
-
-@pytest.fixture(scope="module")
-def psql():
-    b = _bin()
-    if b is None:
-        pytest.skip("no PostgreSQL server is installed here")
-    as_user = {}
-    if os.geteuid() == 0:                                               # the server refuses to run as root
-        import pwd
-        try:
-            p = pwd.getpwnam("postgres")
-        except KeyError:
-            pytest.skip("PostgreSQL does not run as root, and there is no postgres user")
-        as_user = {"user": p.pw_uid, "group": p.pw_gid}
-    d = tempfile.mkdtemp(prefix="supa1-", dir="/tmp")
-    if as_user:
-        os.chown(d, as_user["user"], as_user["group"])
-    go = lambda *a: subprocess.run([str(x) for x in a], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, cwd="/", **as_user)
-    try:
-        go(b / "initdb", "-D", f"{d}/data", "-U", "postgres", "-A", "trust", "-E", "UTF8", "--no-sync")
-        go(b / "pg_ctl", "-D", f"{d}/data", "-o", f"-c listen_addresses='' -c unix_socket_directories={d}", "-l", f"{d}/log", "-w", "start")
-        try:
-            def run(sql: str) -> str:
-                r = subprocess.run([str(b / "psql"), "-h", d, "-U", "postgres", "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1"],
-                                   input=sql, capture_output=True, text=True, timeout=120)
-                assert r.returncode == 0, r.stderr
-                return r.stdout
-            run((FIX / "shop.sql").read_text(encoding="utf-8"))
-            yield run
-        finally:
-            go(b / "pg_ctl", "-D", f"{d}/data", "-m", "immediate", "-w", "stop")
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+def test_the_sql_written_today_is_the_sql_that_ran_on_the_server():
+    sha = lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest()
+    again = "Run tools/check_postgres_live.py --record on a machine with a PostgreSQL server, and read what changed."
+    r = ask("result", counts=COUNTS)
+    assert sha(C.export_sql()) == RUN["first_query"], again
+    assert sha(ask("count", chosen=everything())["sql"]) == RUN["counting_query"], again
+    assert (sha(r["add"]), sha(r["validate"])) == (RUN["add"], RUN["validate"]), again
+    assert {x["what"]: sha(x["sql"]) for x in r["look"]} == {k: v["sql"] for k, v in RUN["broken_rows"].items()}, again
 
 
-def test_both_queries_and_the_proposed_sql_run_on_postgresql(psql):
-    export = psql(C.export_sql())
-    got, kept = json.loads(export), json.loads(EXPORT)
-    assert {k: v for k, v in got.items() if k in ("tables", "columns", "constraints")} | {"tables": 0} == \
-           {k: v for k, v in kept.items() if k in ("tables", "columns", "constraints")} | {"tables": 0}
-    assert "secret-row-value" not in export
-    m = ask("map", export)
-    counts = psql(ask("count", export, chosen=[c["id"] for c in m["count"]])["sql"])
-    r = ask("result", export, counts=counts)
-    assert [i["says"] for i in r["items"]] == [i["says"] for i in ask("result", counts=COUNTS)["items"]]
-    before = psql("SELECT count(*), sum(id) FROM orders")
-    looked = {x["what"]: psql(x["sql"]).strip().splitlines() for x in r["look"]}
-    assert len(looked["orders(customer_id) -> customers"]) == 7 and looked["Invoice(Id)"] == ["1|4", "|2"]
-    psql(r["add"])
-    psql(r["validate"])
-    assert psql("SELECT count(*), sum(id) FROM orders") == before
-    assert psql("SELECT count(*) FROM pg_constraint WHERE NOT convalidated").strip() == "0"
-    again = ask("map", psql(C.export_sql()))
-    assert {c["what"] for c in again["count"] if not c["enforced"]} == \
+def test_on_the_server_no_row_changed_and_the_added_keys_are_declared_after():
+    assert "secret-row-value" not in EXPORT and "secret-row-value" in (FIX / "shop.sql").read_text(encoding="utf-8")
+    rows = {k: v["rows"] for k, v in RUN["broken_rows"].items()}
+    assert len(rows["orders(customer_id) -> customers"]) == 7 and rows["Invoice(Id)"] == ["1|4", "|2"]
+    assert RUN["orders_before"] == RUN["orders_after"] and RUN["constraints_not_validated"] == 0
+    after = ask("map", (FIX / "after.json").read_text(encoding="utf-8"))
+    assert {c["what"] for c in after["count"] if not c["enforced"]} == \
            {"events(id)", "Invoice(Id)", "orders(customer_id) -> customers", "carts(customer_id) -> customers", "labels(product_id) -> products"}
 
 
 # ------------------------------------------------------------------ in Chromium ----------------------------------------
 
+def _browser_ready() -> bool:
+    return bool(shutil.which("node")) and subprocess.run(["node", "-e", "require('playwright').chromium.launch().then(b => b.close())"],
+                                                         capture_output=True, cwd=ROOT, timeout=60).returncode == 0
+
+
 @pytest.fixture(scope="module")
 def site():
-    ready = shutil.which("node") and subprocess.run(["node", "-e", "require('playwright').chromium.launch().then(b => b.close())"],
-                                                    capture_output=True, cwd=ROOT, timeout=60).returncode == 0
-    for missing, what in ((not ready, "Chromium did not start"), (axe_core(AXE_JS.parents[2]), "the pinned axe-core is not installed")):
-        if missing:
-            if os.environ.get("CI"):
-                pytest.fail(f"SUPA1: {what}")
-            pytest.skip(what)
+    if not _browser_ready():
+        if os.environ.get("CI"):
+            pytest.fail("SUPA1: Chromium did not start in CI")
+        pytest.skip("Chromium (playwright) is not available here; CI runs this test")
+    if axe_core(AXE_JS.parents[2]):
+        if os.environ.get("CI"):
+            pytest.fail("SUPA1: the pinned axe-core is not installed")
+        pytest.skip("the pinned axe-core is not installed")
     with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", C.ENV: "1"}) as base:
         yield base
 
