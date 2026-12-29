@@ -1272,3 +1272,20 @@ until this date and are moved, not resolved.
   docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu, SIE 4C, the API
   documentation of Odoo, WooCommerce and Dolibarr, and the documentation site of Klarna. Each pack's or card's source
   entries keep the flag.
+
+## Renewal watch (RENEW1, 29 December 2026)
+
+Run in tests against a fake Marketplace API only; not run against Microsoft. The steps need the publisher's own test
+purchase with recurring billing off, and its end day as the Microsoft 365 admin center shows it. Write no tenant,
+subscription or organisation in this file.
+
+| # | Step | Expected | Result | Date |
+| --- | --- | --- | --- | --- |
+| 1 | With `/privacy` updated, set `KRUSGRAPH_RENEWAL_WATCH=1` beside `KRUSGRAPH_MARKETPLACE=1` and `KRUSGRAPH_METRICS_TOKEN`, and restart. Wait two minutes | One console line `{"krusgraph":"billing","event":"renewal_off",...}` for the test purchase, with `ends` equal to the admin center's day or the day before (Learn calls `endDate` the last valid day), and `kind` as the purchase is. One card if the webhook is set | | |
+| 2 | Look for `renewal watch:` in the console log | No line: Get subscription answered for every active subscription | | |
+| 3 | Open `/admin/customers` with the token | The purchase under *Renewal off*, "Renewal off, ends <day>" | | |
+| 4 | Press **Draft mail**, then **Copy mail** in both languages | The right day, free trial or subscription as it is, blanks for the names, and the text on the clipboard | | |
+| 5 | Restart the server and wait for the next sweep | No second `renewal_off` | | |
+| 6 | Turn recurring billing on in the admin center; restart and wait two minutes | One `renewal_on_again`, and the purchase is gone from the list | | |
+| 7 | Turn it off again; restart and wait two minutes | The purchase is back in the list, and no new `renewal_off` in this term | | |
+| 8 | After the end day | The webhook's Unsubscribe has come, and the purchase is not in the list | | |

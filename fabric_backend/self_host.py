@@ -61,6 +61,7 @@ KRUSGRAPH_ONLY = (
     ("KRUSGRAPH_INVOICES", "invoiced organisations are Krusgraph's own"),
     ("KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE", "the trial is Krusgraph's own"),
     ("KRUSGRAPH_SIGNUP_AUTO_ALLOW", "the signup is part of Krusgraph's website"),
+    ("KRUSGRAPH_RENEWAL_WATCH", "Microsoft Marketplace is Krusgraph's own offer"),
 )
 KRUSGRAPH_ONLY_VALUES = (
     ("KRUSGRAPH_FOUNDER_WEBHOOK_URL", "it posts to Krusgraph's own Teams or Power Automate address"),

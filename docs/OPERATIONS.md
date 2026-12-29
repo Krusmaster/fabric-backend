@@ -310,6 +310,21 @@ an introductory private offer: check that in Partner Center. The founder gives n
 the app sends nothing. Rows written before AR1 get the end day at the next webhook for the subscription (`Renew` at the
 latest).
 
+**Renewal watch (RENEW1, off by default).** With `KRUSGRAPH_RENEWAL_WATCH=1` and `KRUSGRAPH_MARKETPLACE=1` the 6-hour sweep
+asks Microsoft's Get subscription for each subscription the Marketplace rows hold as active, and reads `autoRenew`, the
+term's end day and `isFreeTrial` (`fabric_backend/renewal_watch.py`). Renewal off gives one founder event per subscription and
+term, `renewal_off`, on the channel of section 4 (the console line and the optional card), with the tenant id,
+subscription id, plan, free trial or paid, end day and days left. On again clears it, with one `renewal_on_again`. Off a second
+time in the same term gives no new event, but the page shows it. An answer without a clear `autoRenew` or end day, an
+error or a throttle changes nothing; the next sweep asks again. `/admin/customers` lists them under *Renewal off*, and
+**Draft mail** opens a mail in English and Swedish to copy. The name and address are blanks, and the app sends nothing to the
+customer. Microsoft Learn says that renewal is off by default at purchase
+(https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-life-cycle, read 29 December
+2026), so the reminder says "renewal is off", not that the customer turned it off, and a new purchase can give one at once.
+Stored in the subscription's entry: the end day it is off for, the day it was first seen, free trial or not, and which
+term was told. Switch it on after `/privacy` says so. Read at every sweep and page view; the draft's address and the sweep's
+start need a restart.
+
 **Needs Fabric publishing (AU1).** With `KRUSGRAPH_MARKETPLACE=1` the engine answers a tenant with an active (`Subscribed`)
 Marketplace subscription even when it is not on `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md`, A2). What stays
 manual is Fabric's publish list, which the app cannot read: `/admin/customers` lists active subscriptions under *Needs
@@ -391,7 +406,8 @@ tenant id, dates and counts, never a name or an e-mail address. SU1 (`fabric_bac
 form was on and the address with its local part masked (`a…@alpha.example`); the full address is only in the table
 row (`docs/BILLING-MODEL.md`, section 7). SU2 adds `next` to that event (publish to the tenant in Fabric, then mark it
 at `/admin/onboarding`) and the event `mail_failed` (an onboarding e-mail failed for good: tenant, step, reason, the
-address masked; `docs/ONBOARDING-MAIL.md`). The e-mails' own lines start `{"krusgraph":"mail"` and are not alerted. A log search alert on the Log Analytics workspace of
+address masked; `docs/ONBOARDING-MAIL.md`). RENEW1 (`KRUSGRAPH_RENEWAL_WATCH=1`) adds `renewal_off` and `renewal_on_again`
+(section 3, *Renewal watch*). The e-mails' own lines start `{"krusgraph":"mail"` and are not alerted. A log search alert on the Log Analytics workspace of
 step 3.2 e-mails them through the same action group (`$AG_ID` above), checked every 15 minutes:
 
 ```bash
@@ -1032,6 +1048,7 @@ and a change from a terminal, follow within 60 seconds (the per-replica cache).
 | `KRUSGRAPH_USAGE_SALT` | unset | counts organisations as salted hashes |
 | `KRUSGRAPH_METRICS_TOKEN` | unset (404) | enables `/metrics` for this bearer token (32+ characters) |
 | `KRUSGRAPH_ACTIVITY_DATES` | `0` | RT1: four activity days per customer organisation in its existing row; the list at `/admin/customers` |
+| `KRUSGRAPH_RENEWAL_WATCH` | `0` | RENEW1: the 6-hour sweep reads whether each active Marketplace subscription renews; one founder event per term, and the list and draft mail at `/admin/customers`. Needs `KRUSGRAPH_MARKETPLACE=1` |
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_PERF1` | `0` | PERF1: gzip for the hosted editor and the engine's answers, SQL connections and the plan's reads (counts and names only) kept a short while between one sign-in's requests, the check's statements sent ahead at most 4 at a time ([PERF1.md](PERF1.md)) |
