@@ -70,6 +70,7 @@ EXCLUDED = {
     "keep_fresh.py": "tools use only propose and direct_lake_rows; schedule, pause, remove and refresh run from the "
                      "workload API (workload_api.run_keep_fresh) and /app",
     "operations.py": _WORKLOAD,
+    "stuck.py": "COACH1: _said reads start's own answer as an error for the rules inside look(); that copy is never returned",
     "studio_state.py": _APP,
     "tenant_admin.py": _APP,
     "workload_api.py": "the workload API itself; tools use only its plan marker, token_scopes and count_document_links",
