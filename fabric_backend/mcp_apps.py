@@ -191,7 +191,7 @@ def structured(fn, name: str | None = None):
                         extra["next"] = todo
                 except Exception:                                    # noqa: BLE001 - the answer stands without them
                     pass
-            ctext = _coach(name, call, answer, None, todo, extra)
+            ctext = _coach(name, call, answer, None, todo, extra, kwargs.get("ctx"))
             return call_result(out, extra or None, None, ctext)
         if isinstance(answer, dict):                                 # n218: next steps as buttons, the result first
             from . import mcp_apps_next as nxt
@@ -204,16 +204,37 @@ def structured(fn, name: str | None = None):
                 if name == "validate_plan" and stash.get("checks"):
                     extra["checks"] = stash["checks"]
                 ctext = _coach(name, call, answer, stash.get("checks") if name == "validate_plan" else None,
-                               todo, extra)
+                               todo, extra, kwargs.get("ctx"))
+                from . import stuck                              # COACH1: an offer's A, B and C are in the Coach block
                 lead = nxt.lead(name, {**answer, **{k: v for k, v in extra.items() if k == "kg_card"}},
-                                extra.get("next") or [], answer.get("actions"))
+                                [] if stuck.offered(ctext) else extra.get("next") or [], answer.get("actions"))
             except Exception:                                        # noqa: BLE001 - the answer stands without them
                 lead = None
         return call_result(out, extra or None, lead, ctext)
     return wrapper
 
 
-def _coach(name: str, call: dict, answer: dict, checks, todo, extra: dict) -> str | None:
+def _coach(name: str, call: dict, answer: dict, checks, todo, extra: dict, ctx=None) -> str | None:
+    """The coach's block for one result (_coached), and with KRUSGRAPH_STUCK_COACH=1 what stuck.py offers a person who does
+    not get further (COACH1): off, or nothing to offer, the block, the card's line and the buttons are _coached's."""
+    text = _coached(name, call, answer, checks, todo, extra)
+    if text is None:
+        return None
+    from . import stuck
+    offer = stuck.look(name, call, answer, checks, ctx)
+    if offer is None:
+        return text
+    from . import coach as _c
+    try:
+        more = dict(extra)
+        text = stuck.apply(name, offer, text, answer, more, not answer.get("error") and _c.own_action(name, answer) is not None)
+        extra.update(more)
+    except Exception:                                                # noqa: BLE001 - the coach's own block stands
+        pass
+    return text
+
+
+def _coached(name: str, call: dict, answer: dict, checks, todo, extra: dict) -> str | None:
     """CO1: the coach (coach.py) for one result: `coach` for the card (the stage, the mascot's line), `next` as ONE
     primary step and at most two secondary ones (start keeps its own buttons), and the Coach block's text."""
     from . import coach as _c

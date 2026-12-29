@@ -1802,6 +1802,14 @@ def start_prompt(use_sample: _p.StartPromptSample = "") -> str:
     return _start_flow.prompt_text(_start_flow.wants_sample(use_sample))
 
 
+from . import stuck as _stuck  # noqa: E402  (COACH1: three ways on for a person who does not get further)
+_stuck.identity = _identity
+if _stuck.on():                                              # KRUSGRAPH_STUCK_COACH, off by default, read here at start
+    @mcp.prompt(name=_stuck.PROMPT, title=_stuck.PROMPT_TITLE, description=_stuck.PROMPT_ABOUT)
+    def stuck_prompt(ctx: Context = None) -> str:
+        return _stuck.prompt_text(ctx)
+
+
 @mcp.tool(title="List workspaces", annotations=RO)
 @safe
 def list_workspaces(ctx: Context = None) -> str:

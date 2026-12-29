@@ -1369,6 +1369,29 @@ Here is one example per tool. They are in the order a first session usually goes
 4. *"Which columns look like they should point at another table but are in no relationship?"* (`suggest_relationships`)
 5. *"Write the data dictionary for schema shop."* (`data_dictionary`; `dbt_schema` when the team tests with dbt)
 
+#### When you do not get further
+
+When the same thing stops you twice, another way in often helps more than the same question again. Find your situation,
+and send the prompt with your own names in it. None of these prompts creates anything.
+
+| What happens | What to try | A prompt you can send |
+| --- | --- | --- |
+| The workspace or lakehouse is not found | Choose from the names Fabric has | *"Show the lakehouses, warehouses and databases in the workspace demo and let me choose one."* |
+| The schema has no tables | See which schemas are there | *"Show the schemas in demo_lh with their number of tables, and let me choose one."* |
+| You have no access | Ask the workspace's admin: Viewer to read and plan, Contributor to create | *"Write a short message to our workspace admin asking for the Viewer role in the workspace demo."* |
+| The capacity is paused | Ask the capacity's administrator, or try the sample meanwhile | *"Start Krusgraph on the sample shop and show me the check."* |
+| A key repeats | See which rows share the key | *"Show how many rows in orders share the same key, and propose a fix."* |
+| The key is still wrong | Try one more column in the key | *"Which columns together make each row in order_items unique? Suggest another key and count it."* |
+| A link points at nothing | Count those rows, then decide the link | *"Show how many rows of the link from orders to customers point at nothing, and propose a fix."* |
+| You have several drafts and are not sure of them | Check against the rows | *"Check the keys and links of the schema shop in demo_lh against the rows."* |
+| The check runs out of time | Take a few tables at a time | *"Check only orders and order_items in demo_lh against the rows."* |
+| You do not know where you are | Let the guided path show it | *"Start Krusgraph with the schema shop in demo_lh and show me which step I am on."* |
+
+Sometimes waiting is right: when the answer says that there were too many calls, that the capacity is starting, or that
+Fabric is still preparing the tables. The same question can then be asked again in a moment, with nothing changed.
+
+What each error means is in [First-time errors](/docs/get-started/first-time-errors).
+
 ### From question to decision
 
 **One business question, followed from Claude to a number in Power BI and back to the rows.** The question is

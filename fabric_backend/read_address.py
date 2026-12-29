@@ -325,7 +325,12 @@ def make(main):
             return CallToolResult(content=[TextContent(type="text", text=json.dumps(body, indent=2))], is_error=True)
         hidden = _hidden_params(name)                     # what the listing leaves out is never passed on
         arguments = {k: v for k, v in (arguments or {}).items() if k not in hidden}
-        result = await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
+        from . import stuck                               # COACH1: what may be offered at this address
+        mark = stuck.READ_ADDRESS.set(True)
+        try:
+            result = await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
+        finally:
+            stuck.READ_ADDRESS.reset(mark)
         first = (lambda t: start_answer(t, arguments)) if name == START else without_logins if name in LOGINS else None
         result = _filtered(result, first)
         from . import tool_result                         # MCPERR1: isError as on /mcp, KRUSGRAPH_TOOL_IS_ERROR=1 only
