@@ -289,7 +289,7 @@ decision.
 organisation that signs in, by its Entra tenant id, and shows the rows at `/admin/organisations`: first and latest day, days
 active, tool calls, how far it got, the latest call's error kind and the number of people in the last 30 days
 (`fabric_backend/org_log.py`). The page has the form and token of `/admin/customers`. On it the operator types a name for an
-organisation, marks his own, which are left out of the totals, and deletes a row. What is counted and kept:
+organisation, marks their own, which are left out of the totals, and deletes a row. What is counted and kept:
 [USAGE.md](USAGE.md#which-organisations-have-used-it-adminorganisations). Turn it on in this order:
 
 1. `KRUSGRAPH_ENTITLEMENTS_TABLE` is set (without a table nothing can be kept, and the page says so), and so is
