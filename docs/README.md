@@ -30,6 +30,7 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 - [MULTI-SOURCE.md](MULTI-SOURCE.md) and [MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md): links across schemas and systems.
 - [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md): one invented company from seven sources to checked numbers.
 - [DB-EXPORT.md](DB-EXPORT.md): the scripts a database administrator runs before a move, and what they read.
+- [CHECK-POSTGRES.md](CHECK-POSTGRES.md): the check for Supabase and PostgreSQL without Fabric.
 - [PLATFORMS.md](PLATFORMS.md): Fabric, SQL Server, [Databricks](DATABRICKS.md), [Snowflake](SNOWFLAKE.md).
 
 ## Build and keep it running
