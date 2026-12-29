@@ -11,7 +11,7 @@ What Microsoft says (learn.microsoft.com, read 29 December 2026):
     says that renewal was turned off: /partner-center/marketplace-offers/pc-saas-fulfillment-webhook
   - "The default for the autorenewal setting is off for all SaaS subscriptions":
     /partner-center/marketplace-offers/pc-saas-fulfillment-life-cycle. So `autoRenew: false` can also be a customer who
-    never turned renewal on, and nothing here says that the customer turned it off.
+    never turned renewal on, and only one that was seen on is said to have been turned off.
 
 The sweep (billing.sweep_once, every 6 hours, after its other parts) asks Get subscription for each subscription the
 Marketplace rows do not hold as Unsubscribed, and keeps Microsoft's last answer (below). /admin/customers shows it beside
@@ -19,9 +19,13 @@ our own status, and marks one that differs or whose end day has passed: access f
 marketplace.features), which only the webhook and the landing page change, so a webhook that never came leaves it open.
 Nothing here changes our status or anyone's access. For a subscription that is active here and at Microsoft it compares:
 
-  off, first seen in this term    stored, and one founder event `renewal_off`
-  off, already told in this term  stored when it is not, no event (off, on and off again in one term is one reminder)
-  on, was stored as off           cleared, and one founder event `renewal_on_again`, at most once per term
+  off, and seen on earlier        stored; one founder event `renewal_off` at once, which may say that it was turned off
+  off, never seen on              stored; one `renewal_off` when the end is near: NOTICE_LONG days before it, NOTICE_SHORT
+                                  for a term of two months or less and for a free trial. A first look or a late sweep
+                                  inside that window tells then
+  off, already told in this term  no event (off, on and off again in one term is one reminder)
+  on, was stored as off           cleared, and one founder event `renewal_on_again` when `renewal_off` had been sent, at
+                                  most once per term
   anything else                   nothing: no `autoRenew` that is true or false, no end day, an end day that has passed,
                                   a status other than Subscribed, another subscription's id, or an error
 
@@ -34,6 +38,8 @@ Stored, inside the subscription's own entry in the tenant's Marketplace row (mar
   renewal_off        the term's end day, while renewal is off (YYYY-MM-DD)
   renewal_off_seen   the day the sweep first saw it off
   renewal_off_trial  true when Microsoft's answer says free trial
+  renewal_notice_from   the day from which the notice is due, for one never seen on
+  renewal_seen_on    the day the sweep first saw renewal on, for as long as the entry is there
   renewal_told       the end day of the term whose reminder was sent
   renewal_on_told    the end day of the term for which "on again" was sent
   ms_status, ms_end, ms_renews, ms_checked   Microsoft's last answer: status, end day, "on" or "off", and the day it was
@@ -58,10 +64,12 @@ PATH = "/admin/customers/renewal"
 MS_KEYS = ("ms_status", "ms_end", "ms_renews", "ms_checked")
 MAX_FAILURES = 3                         # failed calls in a row before the pass ends
 STOP = (401, 403, 429)                   # the token or a throttle: the next subscription would get the same answer
-OFF_KEYS = ("renewal_off", "renewal_off_seen", "renewal_off_trial")
+NOTICE_LONG, NOTICE_SHORT = 30, 7        # days before the end, for one never seen on
+LONG_MONTHS, LONG_DAYS = 2, 62           # a term longer than two months is long
+OFF_KEYS = ("renewal_off", "renewal_off_seen", "renewal_off_trial", "renewal_notice_from")
 TOLD_KEYS = ("renewal_told", "renewal_on_told")
 _ON = {"1", "true", "yes", "on"}
-NOTE = "Renewal is off by default at purchase, so the customer may never have turned it on."
+NOTE = "Renewal is off by default at purchase. It has not been seen on for this subscription."
 
 log = logging.getLogger("krusgraph.renewal")
 
@@ -73,8 +81,9 @@ def enabled(environ=None) -> bool:
 # ------------------------------------------------------------------ what an answer says --------------------------------
 
 def reading(sub: dict, sid: str, today: str) -> dict | None:
-    """Microsoft's answer for one subscription -> {off, end, trial, test}, or None when it does not say enough to act on."""
-    from . import marketplace
+    """Microsoft's answer for one subscription -> {off, end, trial, test, notice_from}, or None when it does not say
+    enough to act on."""
+    from . import activity, marketplace
     if not isinstance(sub, dict) or not isinstance(sub.get("autoRenew"), bool):
         return None
     if str(sub.get("id") or "").strip().lower() != sid.lower():
@@ -84,7 +93,20 @@ def reading(sub: dict, sid: str, today: str) -> dict | None:
     end = marketplace.term_fields(sub)["term_end"]
     if not end or end < today:
         return None
-    return {"off": not sub["autoRenew"], "end": end, "trial": sub.get("isFreeTrial") is True, "test": sub.get("isTest") is True}
+    trial = sub.get("isFreeTrial") is True
+    return {"off": not sub["autoRenew"], "end": end, "trial": trial, "test": sub.get("isTest") is True,
+            "notice_from": activity._minus(end, NOTICE_SHORT if trial or not _long_term(sub, end) else NOTICE_LONG)}
+
+
+def _long_term(sub: dict, end: str) -> bool:
+    """Whether the term is longer than two months, by its unit (P1M, P1Y), else by its first and last day. A length
+    Microsoft did not give counts as long, so the notice is early rather than late."""
+    from . import activity, marketplace
+    unit = marketplace.term_fields(sub)["term_unit"]
+    if unit:
+        return int(unit[1:-1]) * (12 if unit[-1] == "Y" else 1) > LONG_MONTHS
+    start = marketplace.term_fields({"term": {"endDate": sub["term"].get("startDate")}})["term_end"]
+    return not start or activity._days_between(start, end) > LONG_DAYS
 
 
 def answered(sub: dict, sid: str, today: str) -> dict | None:
@@ -111,15 +133,20 @@ def step(entry: dict, seen: dict, today: str) -> tuple[dict, str]:
         if was_off != seen["end"]:
             new["renewal_off_seen"] = today
         new["renewal_off"] = seen["end"]
-        new.pop("renewal_off_trial", None)
+        for k in ("renewal_off_trial", "renewal_notice_from"):
+            new.pop(k, None)
         if seen["trial"]:
             new["renewal_off_trial"] = True
-        if entry.get("renewal_told") != seen["end"]:
+        if not entry.get("renewal_seen_on"):
+            new["renewal_notice_from"] = seen["notice_from"]
+        due = entry.get("renewal_seen_on") or today >= seen["notice_from"]
+        if due and entry.get("renewal_told") != seen["end"]:
             new["renewal_told"], event = seen["end"], "renewal_off"
     else:
         for k in OFF_KEYS:
             new.pop(k, None)
-        if was_off and entry.get("renewal_on_told") != was_off:
+        new.setdefault("renewal_seen_on", today)
+        if was_off and entry.get("renewal_told") == was_off and entry.get("renewal_on_told") != was_off:
             new["renewal_on_told"], event = was_off, "renewal_on_again"
     for k in TOLD_KEYS:
         if new.get(k) and new[k] != seen["end"]:            # a term that is over: its marks have no more use
@@ -128,7 +155,8 @@ def step(entry: dict, seen: dict, today: str) -> tuple[dict, str]:
 
 
 def apply(store, tid: str, sid: str, seen: dict | None, now: float, answer: dict | None = None) -> dict | None:
-    """Write Microsoft's last answer and what the reading changes, with the row's etag, and return the event this call claimed (or None)."""
+    """Write Microsoft's last answer and what the reading changes, with the row's etag, and return the event this call
+    claimed (or None)."""
     from . import activity, marketplace
     today = activity.day_of(now)
     for _ in range(5):
@@ -151,6 +179,11 @@ def apply(store, tid: str, sid: str, seen: dict | None, now: float, answer: dict
     raise RuntimeError("the tenant's row kept changing while it was written")
 
 
+def note(seen_on: str | None) -> str:
+    """What may be said of a subscription with renewal off: that it was turned off only when it was seen on."""
+    return f"Renewal was turned off: it was on when the sweep asked on {str(seen_on)[:10]}." if seen_on else NOTE
+
+
 def _event(name: str, tid: str, sid: str, entry: dict, seen: dict, today: str) -> dict:
     from . import activity
     out = {"event": name, "tenant": tid, "subscription": sid, "plan": str(entry.get("plan") or ""),
@@ -160,7 +193,7 @@ def _event(name: str, tid: str, sid: str, entry: dict, seen: dict, today: str) -
     if name == "renewal_off":
         out.update({"ends": seen["end"], "days_left": activity._days_between(today, seen["end"]),
                     "subscribed_since": str(entry.get("since") or "")[:10] or "not recorded",
-                    "note": NOTE, "next": "Draft mail: /admin/customers, under Renewal off. Nothing was sent to the customer."})
+                    "note": note(entry.get("renewal_seen_on")), "next": "Draft mail: /admin/customers, under Renewal off. Nothing was sent to the customer."})
     else:
         out["term_ends"] = seen["end"]
     return out
@@ -189,8 +222,8 @@ def set_api(a) -> None:
 
 
 def sweep(store=None, fulfilment=None, now: float | None = None, emit=None) -> int:
-    """One pass over the subscriptions that are not Unsubscribed here. Returns how many events were sent. An error is logged by its type or HTTP
-    status, never with an id, and changes nothing for that subscription."""
+    """One pass over the subscriptions that are not Unsubscribed here. Returns how many events were sent. An error is
+    logged by its type or HTTP status, never with an id, and changes nothing for that subscription."""
     from . import activity, billing, marketplace
     if not marketplace.enabled():
         log.warning("renewal watch: %s needs KRUSGRAPH_MARKETPLACE=1; nothing was read", FLAG)
@@ -252,6 +285,9 @@ def entries(bought: dict, trials: dict, today: str) -> list[dict]:
             out.append({"tenant": tid, "subscription": sid, "plan": str(s.get("plan") or ""), "test": bool(s.get("test")),
                         "kind": "free trial" if s.get("renewal_off_trial") else "paid", "ends": end,
                         "days_left": activity._days_between(today, end), "seen": str(s.get("renewal_off_seen") or "")[:10],
+                        "seen_on": str(s.get("renewal_seen_on") or "")[:10] or None,
+                        "notice": "sent" if s.get("renewal_told") == end else
+                                  f"due {str(s.get('renewal_notice_from') or '')[:10] or 'at the next sweep'}",
                         "last_use": days.get("last_activity_at"), "how_far": _how_far(row, days)})
     return sorted(out, key=lambda e: (e["ends"], e["tenant"], e["subscription"]))
 
@@ -298,7 +334,8 @@ def section_html(items: list[dict], key: str = "") -> str:
     from .usage_metrics import _esc
     out = [f"<h2>Renewal off ({len(items)})</h2>",
            '<p class="note">Active subscriptions that end because renewal is off, as Microsoft answered in the latest '
-           f"sweep (every 6 hours). {_esc(NOTE)} The app sends nothing to the customer.</p>"]
+           "sweep (every 6 hours). You get one notice per term: at once when renewal had been on, otherwise "
+           f"{NOTICE_LONG} days before the end ({NOTICE_SHORT} for a term of two months or less and for a free trial). The app sends nothing to the customer.</p>"]
     if not items:
         return "".join(out) + '<p class="note">None.</p>'
     for e in items:
@@ -308,7 +345,8 @@ def section_html(items: list[dict], key: str = "") -> str:
                   '<button type="submit">Draft mail</button></form>') if key else ""
         lines = (e["tenant"] + (" (test)" if e["test"] else ""),
                  f"{e['days_left']} days left. Kind: {e['kind']}. Plan: {e['plan'] or 'not given'}.",
-                 f"Last use: {e['last_use'] or 'none recorded'}. How far: {e['how_far']}.")
+                 f"Last use: {e['last_use'] or 'none recorded'}. How far: {e['how_far']}.",
+                 f"{note(e['seen_on'])} Notice: {e['notice']}.")
         out.append('<div class="tile" style="margin:0 0 8px;overflow-wrap:anywhere">'
                    f"<strong>Renewal off, ends {day_words(e['ends'])}</strong>" + "".join(f"<div>{_esc(x)}</div>" for x in lines)
                    + button + "</div>")
@@ -326,21 +364,21 @@ def day_words(day: str, lang: str = "en") -> str:
     return f"{d} {(_SV if lang == 'sv' else _EN)[m - 1]} {y}"
 
 
-def draft(end: str, trial: bool, lang: str = "en") -> dict:
-    """The mail for a person to copy, fill in and send: {subject, body}. The end day and trial or subscription are all it
-    takes from the row; the names are blanks."""
+def draft(end: str, trial: bool, lang: str = "en", turned_off: bool = False) -> dict:
+    """The mail for a person to copy, fill in and send: {subject, body}. The end day, trial or subscription and whether
+    renewal was seen on before are all it takes from the row; the names are blanks."""
     day = day_words(end, lang)
     if lang == "sv":
         what = "provperiod av Krusgraph" if trial else "prenumeration på Krusgraph"
         return {"subject": f"Er {what} upphör den {day}", "body": (
-            f"Hej [namn],\n\nFörnyelsen är avstängd för er {what}, så den upphör den {day}.\n\n"
+            f"Hej [namn],\n\nFörnyelsen {'har stängts av' if turned_off else 'är av'} för er {what}, så den upphör den {day}.\n\n"
             "Var det något ni saknade, eller något som inte fungerade som ni hade tänkt er? Svara gärna med ett par rader.\n\n"
             "Vill ni ha hjälp med något i Krusgraph, svara på det här mejlet och skriv vad det gäller.\n\n"
             "Vill ni inte ha fler mejl från mig om det här, svara nej tack, så skriver jag inte igen.\n\n"
             "Vänliga hälsningar\n[ditt namn]\n")}
     what = "Krusgraph free trial" if trial else "Krusgraph subscription"
     return {"subject": f"Your {what} ends on {day}", "body": (
-        f"Hello [name],\n\nRenewal is off for your {what}, so it ends on {day}.\n\n"
+        f"Hello [name],\n\nRenewal {'was turned' if turned_off else 'is'} off for your {what}, so it ends on {day}.\n\n"
         "Was something missing, or did something not work the way you expected? A line or two in reply is welcome.\n\n"
         "If you would like help with anything in Krusgraph, reply to this mail and say what it is about.\n\n"
         "If you do not want more mail from me about this, reply no thanks and I will not write again.\n\n"
@@ -367,13 +405,14 @@ def draft_html(e: dict, key: str) -> str:
     facts = (("Tenant id", e["tenant"] + (" (test)" if e["test"] else "")), ("Subscription id", e["subscription"]),
              ("Renewal", f"Renewal off, ends {day_words(e['ends'])}"), ("Days left", e["days_left"]), ("Kind", e["kind"]),
              ("Plan", e["plan"] or "not given"), ("First seen off", e["seen"] or "not recorded"),
+             ("Notice", e["notice"]),
              ("Last use", e["last_use"] or "none recorded"), ("How far", e["how_far"]))
     parts = ["<h1>Draft mail: renewal off</h1>",
              '<table class="facts">' + "".join(f"<tr><th>{k}</th><td>{_esc(v)}</td></tr>" for k, v in facts) + "</table>",
-             f'<p class="note">{_esc(NOTE)} These facts are for you and are not in the draft. The app does not know who to '
+             f'<p class="note">{_esc(note(e["seen_on"]))} These facts are for you and are not in the draft. The app does not know who to '
              "write to and sends nothing: fill in the names, choose the address and send it yourself.</p>"]
     for lang, title in (("en", "English"), ("sv", "Swedish")):
-        d = draft(e["ends"], e["kind"] == "free trial", lang)
+        d = draft(e["ends"], e["kind"] == "free trial", lang, bool(e["seen_on"]))
         parts += [f"<h2>{title}</h2>", _field(f"subject-{lang}", "Subject", d["subject"], lang),
                   _field(f"body-{lang}", "Mail", d["body"], lang, rows=20)]
     parts.append('<form method="post" action="/admin/customers">'

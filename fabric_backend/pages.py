@@ -184,6 +184,8 @@ def _vars() -> dict[str, str]:
         "ACTIVITY_DATES": "1" if _activity_on() else "", "NO_ACTIVITY_DATES": "" if _activity_on() else "1",
         # ORGLOG1: whether a row per organisation is kept (org_log.py), for /privacy, /it, /trust and the docs
         "ORG_LOG": "1" if _org_log_on() else "", "NO_ORG_LOG": "" if _org_log_on() else "1",
+        # RENEW1: whether Microsoft Marketplace is asked if each subscription renews (renewal_watch.py), for /privacy
+        "RENEWAL_WATCH": "1" if _renewal_watch_on() else "", "NO_RENEWAL_WATCH": "" if _renewal_watch_on() else "1",
         "RATE_LIMITS": "" if os.environ.get("KRUSGRAPH_RATE_LIMITS", "1").strip().lower() in {"0", "off", "false", "no"} else "1",
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
@@ -355,6 +357,11 @@ def _activity_on() -> bool:
 
 def _org_log_on() -> bool:
     from .org_log import enabled
+    return enabled()
+
+
+def _renewal_watch_on() -> bool:
+    from .renewal_watch import enabled
     return enabled()
 
 

@@ -1224,13 +1224,13 @@ subscription or organisation in this file.
 
 | # | Step | Expected | Result | Date |
 | --- | --- | --- | --- | --- |
-| 1 | With `/privacy` updated, set `KRUSGRAPH_RENEWAL_WATCH=1` beside `KRUSGRAPH_MARKETPLACE=1` and `KRUSGRAPH_METRICS_TOKEN`, and restart. Wait two minutes | One console line `{"krusgraph":"billing","event":"renewal_off",...}` for the test purchase, with `ends` equal to the admin center's day or the day before (Learn calls `endDate` the last valid day), and `kind` as the purchase is. One card if the webhook is set | | |
-| 2 | Look for `renewal watch:` in the console log | No line: Get subscription answered for every active subscription | | |
-| 3 | Open `/admin/customers` with the token | The purchase under *Renewal off*, "Renewal off, ends <day>" | | |
-| 4 | Press **Draft mail**, then **Copy mail** in both languages | The right day, free trial or subscription as it is, blanks for the names, and the text on the clipboard | | |
+| 1 | Set `KRUSGRAPH_RENEWAL_WATCH=1` beside `KRUSGRAPH_MARKETPLACE=1` and `KRUSGRAPH_METRICS_TOKEN`, and restart. Wait two minutes, then open `/privacy` | No line `renewal watch:` in the console log: Get subscription answered. `/privacy` says that the renewal watch is switched on | | |
+| 2 | Before 2 January 2027: open `/admin/customers` with the token | The purchase under *Renewal off*, "Renewal off, ends 9 January 2027", or the day before (Learn calls `endDate` the last valid day), "Notice: due" seven days before that day, and no `renewal_off` in the console log | | |
+| 3 | Press **Draft mail**, then **Copy mail** in both languages | The right day, free trial or subscription as it is, "is off" and not "turned off", blanks for the names, and the text on the clipboard | | |
+| 4 | From 2 January 2027 (the day step 2 showed), after the next sweep | One console line `{"krusgraph":"billing","event":"renewal_off",...}`, `kind` as the purchase is, one card if the webhook is set, and "Notice: sent" on the page | | |
 | 5 | Restart the server and wait for the next sweep | No second `renewal_off` | | |
-| 6 | Turn recurring billing on in the admin center; restart and wait two minutes | One `renewal_on_again`, and the purchase is gone from the list | | |
-| 7 | Turn it off again; restart and wait two minutes | The purchase is back in the list, and no new `renewal_off` in this term | | |
+| 6 | Turn recurring billing on in the admin center; restart and wait two minutes | One `renewal_on_again`, and the purchase is gone from *Renewal off* | | |
+| 7 | Turn it off again; restart and wait two minutes | The purchase is back in the list, now with "Renewal was turned off", and no new `renewal_off` in this term | | |
 | 8 | After the end day | The webhook's Unsubscribe has come, and the purchase is in neither *Renewal off* nor *Microsoft's last answer*. If it has not come: a mark there, and the day it came, if it does | | |
 
 ## Limits moved here from the guides (TEXT1, 28 December 2026)

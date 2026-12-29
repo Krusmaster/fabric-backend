@@ -1,7 +1,7 @@
 """Round RENEW1 (29 December 2026): the renewal watch (fabric_backend/renewal_watch.py, KRUSGRAPH_RENEWAL_WATCH).
 
-A Marketplace subscription whose renewal is off gives the founder one event per term, across replicas and restarts; on
-again clears it with one event; anything the answer does not say changes nothing; off, no call, no row and no byte
+A Marketplace subscription whose renewal is off gives the founder one event per term, across replicas and restarts: at
+once when renewal had been seen on, near the end when it never was. On again clears it with one event; anything the answer does not say changes nothing; off, no call, no row and no byte
 changes. /admin/customers lists it and /admin/customers/renewal holds the draft, both behind the metrics token. A fake
 Marketplace API with the shape Microsoft Learn shows for Get subscription; invented ids; nothing reaches the network."""
 import json
@@ -23,6 +23,7 @@ AUTH = {"Authorization": "Bearer " + TOKEN}
 DAY = 86400
 T0 = 1_798_545_600.0                                    # 29 December 2026, 12:00 UTC
 END, NEXT_END = "2027-01-09", "2027-02-09"
+NEAR = T0 + 5 * DAY                                     # 3 January: 6 days left, inside a monthly term's 7 days
 MAIL = "buyer@alpha.example"
 
 
@@ -105,14 +106,15 @@ def world(monkeypatch):
 
 def test_off_gives_one_event_and_stores_days_only(world):
     world.buy()
+    world.now = NEAR
     world.api.subs[S1] = answer()
     assert world.sweep() == ["renewal_off"]
     e = world.events[0]
-    assert (e["tenant"], e["subscription"], e["plan"], e["kind"], e["ends"], e["days_left"]) == (T1, S1, "team", "paid", END, 11)
-    assert "may never have turned it on" in e["note"] and "test" not in e
+    assert (e["tenant"], e["subscription"], e["plan"], e["kind"], e["ends"], e["days_left"]) == (T1, S1, "team", "paid", END, 6)
+    assert e["note"] == rw.NOTE and "turned off" not in json.dumps(e) and "test" not in e
     s = world.sub()
     assert {k: v for k, v in s.items() if k.startswith("renewal")} == {
-        "renewal_off": END, "renewal_off_seen": "2026-12-29", "renewal_told": END}
+        "renewal_off": END, "renewal_off_seen": "2027-01-03", "renewal_notice_from": "2027-01-02", "renewal_told": END}
     for private in (MAIL, "obj-1", "Alpha AB", "123"):
         assert private not in world.rows() and private not in json.dumps(world.events)
     after = world.rows()
@@ -121,7 +123,7 @@ def test_off_gives_one_event_and_stores_days_only(world):
         assert world.sweep() == []
     assert world.rows() == after                                    # the same day, nothing new: no write either
     world.now += DAY
-    assert world.sweep() == [] and world.sub() == {**s, "ms_checked": "2026-12-30"}      # one write a day: the day it was read
+    assert world.sweep() == [] and world.sub() == {**s, "ms_checked": "2027-01-04"}      # one write a day: the day it was read
 
 
 def test_on_off_on_and_off_again_in_one_term(world):
@@ -136,36 +138,111 @@ def test_on_off_on_and_off_again_in_one_term(world):
 
 def test_a_new_term_is_told_again_and_its_marks_replace_the_old(world):
     world.buy()
+    world.now = NEAR
     world.api.subs[S1] = answer()
     assert world.sweep() == ["renewal_off"]
     world.api.subs[S1] = answer(renew=True, end=NEXT_END)            # turned on and renewed between two sweeps
     world.now += 15 * DAY
     assert world.sweep() == ["renewal_on_again"]
-    assert not [k for k in world.sub() if k.startswith("renewal")]
+    assert [k for k in world.sub() if k.startswith("renewal")] == ["renewal_seen_on"]
     world.api.subs[S1] = answer(end=NEXT_END)
-    assert world.sweep() == ["renewal_off"] and world.events[-1]["ends"] == NEXT_END
+    assert world.sweep() == ["renewal_off"] and world.events[-1]["ends"] == NEXT_END      # at once: it had been on
     assert world.sub()["renewal_told"] == NEXT_END
 
 
-def test_two_replicas_and_a_restart_send_one(world):
+def test_seen_on_and_then_off_is_told_at_once_and_said_to_be_turned_off(world):
+    world.buy()
+    world.api.subs[S1] = answer(renew=True, term={"endDate": "2027-12-08T00:00:00Z", "termUnit": "P1Y"})
+    assert world.sweep() == [] and world.sub()["renewal_seen_on"] == "2026-12-29"
+    world.now += 3 * DAY
+    world.api.subs[S1] = answer(term={"endDate": "2027-12-08T00:00:00Z", "termUnit": "P1Y"})
+    assert world.sweep() == ["renewal_off"] and world.events[-1]["days_left"] == 341
+    assert world.events[-1]["note"] == "Renewal was turned off: it was on when the sweep asked on 2026-12-29."
+    assert "renewal_notice_from" not in world.sub()
+    text = activity.report_html(activity.report(world.store, now=world.now), key="k")
+    assert "Renewal was turned off" in text and "Notice: sent." in text
+
+
+@pytest.mark.parametrize("term,trial,days", [
+    ({"termUnit": "P1M"}, False, 7), ({"termUnit": "P2M"}, False, 7), ({"termUnit": "P3M"}, False, 30), ({"termUnit": "P1Y"}, False, 30),
+    ({"termUnit": "P1Y"}, True, 7), ({"startDate": "2027-04-01T00:00:00Z"}, False, 7), ({"startDate": "2027-03-31T00:00:00Z"}, False, 30),
+    ({}, False, 30)])
+def test_never_seen_on_is_told_once_when_the_end_is_near(world, term, trial, days):
+    end = "2027-06-02"
+    world.buy()
+    world.api.subs[S1] = answer(isFreeTrial=trial, term={"endDate": end + "T00:00:00Z", **term})
+    assert world.sweep() == []
+    due = world.sub()["renewal_notice_from"]
+    assert activity._days_between(due, end) == days and "renewal_told" not in world.sub()
+    rep = activity.report(world.store, now=world.now)                # the page shows it before anything is told
+    text = activity.report_html(rep, key="k")
+    assert rep["renewal_off"][0]["notice"] == f"due {due}" and f"Notice: due {due}." in text and "was turned off" not in text
+    world.now += (activity._days_between("2026-12-29", due) - 1) * DAY
+    assert world.sweep() == []
+    world.now += DAY
+    assert world.sweep() == ["renewal_off"] and world.events[0]["days_left"] == days and world.events[0]["note"] == rw.NOTE
+    world.now += DAY
+    assert world.sweep() == [] and activity.report(world.store, now=world.now)["renewal_off"][0]["notice"] == "sent"
+
+
+def test_a_sweep_that_was_down_over_the_day_tells_when_it_is_back(world):
     world.buy()
     world.api.subs[S1] = answer()
-    seen = rw.reading(answer(), S1, "2026-12-29")
+    assert world.sweep() == []
+    world.now += 9 * DAY                                            # due 2 January; the next sweep is on 7 January
+    assert world.sweep(0) == ["renewal_off"] and world.sweep(1) == [] and world.events[0]["days_left"] == 2
+
+
+def test_on_again_before_any_notice_says_nothing_and_off_after_that_is_told_at_once(world):
+    world.buy()
+    for renew, events in ((False, []), (True, []), (False, ["renewal_off"]), (True, ["renewal_on_again"])):
+        world.api.subs[S1] = answer(renew=renew)
+        assert world.sweep() == events, (renew, events)
+
+
+def test_a_new_term_never_seen_on_waits_for_its_own_end(world):
+    world.buy()
+    world.now = NEAR
+    world.api.subs[S1] = answer()
+    assert world.sweep() == ["renewal_off"]
+    world.now += 7 * DAY
+    world.api.subs[S1] = answer(end=NEXT_END)                        # a new term, with renewal off all the time
+    assert world.sweep() == [] and "renewal_told" not in world.sub() and world.sub()["renewal_notice_from"] == "2027-02-02"
+    world.now = T0 + 35 * DAY
+    assert world.sweep() == ["renewal_off"] and world.events[-1]["ends"] == NEXT_END
+
+
+@pytest.mark.parametrize("seen_on", [False, True])
+def test_two_replicas_and_a_restart_send_one(world, seen_on):
+    world.buy()
+    if seen_on:
+        world.api.subs[S1] = answer(renew=True)
+        assert world.sweep(0) == [] and world.sweep(1) == []
+    else:
+        world.now = NEAR
+    world.api.subs[S1] = answer()
+    seen = rw.reading(answer(), S1, activity.day_of(world.now))
     assert world.sweep(0) == ["renewal_off"] and world.sweep(1) == []
     world.replicas[0] = world.fulfilment()                          # a restart
     assert world.sweep(0) == []
     assert rw.apply(world.store, T1, S1, seen, world.now) is None   # a replica that had read before the first one wrote
 
 
-def test_the_replica_whose_write_comes_second_sends_nothing(world):
+@pytest.mark.parametrize("seen_on", [False, True])
+def test_the_replica_whose_write_comes_second_sends_nothing(world, seen_on):
     world.buy()
+    if seen_on:
+        world.api.subs[S1] = answer(renew=True)
+        world.sweep()
+    else:
+        world.now = NEAR
     world.api.subs[S1] = answer()
     real, other = world.store.put, []
 
     def put(row, etag=""):
         if not other:
             other.append(None)
-            other[0] = rw.apply(world.store, T1, S1, rw.reading(answer(), S1, "2026-12-29"), world.now)
+            other[0] = rw.apply(world.store, T1, S1, rw.reading(answer(), S1, activity.day_of(world.now)), world.now)
         return real(row, etag)
     world.store.put = put
     assert world.sweep() == [] and other[0]["event"] == "renewal_off"
@@ -193,6 +270,7 @@ def test_an_answer_that_does_not_say_changes_nothing(world, over, stored_off):
 def test_an_error_changes_nothing_and_a_throttle_ends_the_pass(world, failure, caplog):
     world.buy()
     world.buy(T2, S2)
+    world.now = NEAR
     world.api.subs[S2] = answer(S2, T2)
     world.api.status[S1] = failure
     before = world.sub()
@@ -273,6 +351,7 @@ def test_a_renewal_or_a_suspension_the_webhook_brought(world):
 def test_a_free_trial_and_a_test_purchase_are_told_apart(world):
     world.buy()
     world.buy(T2, S2)
+    world.now = NEAR
     world.api.subs = {S1: answer(isFreeTrial=True, isTest=True), S2: answer(S2, T2, isFreeTrial=...)}
     assert world.sweep() == ["renewal_off"] * 2
     assert [(e["kind"], e.get("test")) for e in world.events] == [("free trial", True), ("paid", None)]
@@ -281,6 +360,7 @@ def test_a_free_trial_and_a_test_purchase_are_told_apart(world):
 
 def test_a_webhook_after_the_sweep_keeps_the_marks_and_renew_takes_it_off_the_list(world):
     world.buy()
+    world.now = NEAR
     world.api.subs[S1] = answer()
     world.sweep()
     world.buy(term_end=END)
@@ -419,7 +499,26 @@ def test_the_draft_asks_offers_help_and_promises_nothing(trial):
         assert words in en["body"]
     for words in ("saknade", "hjälp med något", "nej tack"):
         assert words in sv["body"]
-    for d in (en, sv):
+    assert "Renewal is off for" in en["body"] and "Förnyelsen är av för" in sv["body"]
+    was, var = rw.draft(END, trial, turned_off=True), rw.draft(END, trial, "sv", True)
+    assert "Renewal was turned off for" in was["body"] and "Förnyelsen har stängts av för" in var["body"]
+    for d in (en, sv, was, var):
         text = (d["subject"] + d["body"]).lower()
         assert "you turned" not in text and "ni stängde" not in text                      # Microsoft does not say who did
         assert not re.search(r"%|discount|rabatt|price|pris\b|offer\b|erbjud|sek\b|eur\b|kr\b|minut|faster|snabb|save|spar", text)
+
+
+# ------------------------------------------------------------------ the privacy text -----------------------------------
+
+@pytest.mark.parametrize("on", ["0", "1"])
+def test_the_privacy_page_describes_it_before_and_after_the_switch(monkeypatch, on):
+    from fabric_backend import pages
+    monkeypatch.setenv(rw.FLAG, on)
+    text = " ".join(pages.privacy_md().split())
+    section = text.split("### When a subscription is not set to renew", 1)[1].split("### Organisations that use", 1)[0]
+    assert ("The renewal watch is switched on." in section) == (on == "1")
+    assert ("The renewal watch is not switched on yet." in section) == (on == "0")
+    for words in ("every six hours", "does not store, log or show them", "tenant id, the subscription id", "kept as long as the row it is in"):
+        assert words in section, words
+    assert text.count("Whether a subscription renews") == 2 and "{{" not in text        # what is kept, and the legal basis
+    assert "Last updated: 2026-12-29 (*When a subscription is not set to renew*" in text and "earlier, 2026-12-09" in text

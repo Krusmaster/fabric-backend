@@ -332,19 +332,22 @@ latest).
 **Renewal watch (RENEW1, off by default).** With `KRUSGRAPH_RENEWAL_WATCH=1` and `KRUSGRAPH_MARKETPLACE=1` the 6-hour sweep
 asks Microsoft's Get subscription for each subscription the Marketplace rows do not hold as `Unsubscribed`, and reads the status, `autoRenew`, the
 term's end day and `isFreeTrial` (`fabric_backend/renewal_watch.py`). Renewal off gives one founder event per subscription and
-term, `renewal_off`, on the channel of section 4 (the console line and the optional card), with the tenant id,
-subscription id, plan, free trial or paid, end day and days left. On again clears it, with one `renewal_on_again`. Off a second
-time in the same term gives no new event, but the page shows it. An answer without a clear `autoRenew` or end day, an
+term, `renewal_off`: at once when the sweep has seen renewal on for that subscription before, otherwise 30 days before the
+end, or 7 for a term of two months or less and for a free trial (`NOTICE_LONG`, `NOTICE_SHORT`). A first look or a late sweep
+inside that window tells then. It goes on the channel of section 4 (the console line and the optional card), with the tenant id,
+subscription id, plan, free trial or paid, end day and days left. On again clears it, with one `renewal_on_again` if the
+notice had been sent. Off a second time in the same term gives no new event, but the page shows it. An answer without a clear `autoRenew` or end day, an
 error or a throttle changes nothing; the next sweep asks again. `/admin/customers` lists them under *Renewal off*, and
 **Draft mail** opens a mail in English and Swedish to copy. The name and address are blanks, and the app sends nothing to the
 customer. Microsoft Learn says that renewal is off by default at purchase
 (https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-life-cycle, read 29 December
-2026), so the reminder says "renewal is off", not that the customer turned it off, and a new purchase can give one at once.
+2026), so the notice, the page and the draft say "turned off" only when renewal was seen on, and otherwise that it is off.
+The page shows the state all the time, and whether the notice is sent or from which day it is due.
 *Microsoft's last answer* on the same page shows our status beside Microsoft's, renewal, end day and "Last checked <day>",
 and marks a subscription whose status differs or whose end day has passed. A mark closes nothing: access follows our row,
 which the webhook changes, so look it up in Partner Center. Stored in the subscription's entry: Microsoft's last answer
-(status, end day, renewal, day read), the end day it is off for, the day it was first seen, free trial or not, and which
-term was told. Switch it on after `/privacy` says so. Read at every sweep and page view; the draft's address and the sweep's
+(status, end day, renewal, day read), the end day it is off for, the day it was first seen, the day the notice is due,
+the day renewal was first seen on, free trial or not, and which term was told. `/privacy` describes this, on or off (*When a subscription is not set to renew*). Read at every sweep and page view; the draft's address and the sweep's
 start need a restart.
 
 **Needs Fabric publishing (AU1).** With `KRUSGRAPH_MARKETPLACE=1` the engine answers a tenant with an active (`Subscribed`)
