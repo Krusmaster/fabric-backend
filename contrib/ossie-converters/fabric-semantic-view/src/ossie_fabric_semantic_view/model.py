@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Any
 
 import yaml
@@ -208,15 +210,23 @@ def column_of_field(field: dict) -> str | None:
 #   SUM(x)                        SUM('t'[x])
 #   AVG(x)                        AVERAGE('t'[x])
 #   MIN(x) / MAX(x)               MIN('t'[x]) / MAX('t'[x])
-#   COUNT(x)                      COUNT('t'[x])
+#   COUNT(x)                      COUNT('t'[x]), or COUNTA('t'[x]) (see below)
 #   COUNT(DISTINCT x)             DISTINCTCOUNTNOBLANK('t'[x])
 #   COUNT(*)                      COUNTROWS('t')
 #
 # DAX's DISTINCTCOUNT counts BLANK as a value and SQL's COUNT(DISTINCT) does not, so it
 # is kept as DAX only. A count over no rows is 0 in SQL and BLANK in DAX.
+#
+# DAX aggregations depend on the column's data type, which only the Ossie field declares:
+# COUNT, MIN and MAX do not support TRUE/FALSE. COUNTA counts the values that are not blank
+# in a column of any type, so it is written unless the field declares a type COUNT supports.
+# MINA and MAXA return numbers, not TRUE/FALSE, so MIN and MAX of a Boolean have no DAX here.
+# SUM and AVERAGE need numbers. (learn.microsoft.com/dax: COUNT, COUNTA, MIN, MAX, AVERAGE)
 
 _SQL_TO_DAX = {"SUM": "SUM", "AVG": "AVERAGE", "MIN": "MIN", "MAX": "MAX", "COUNT": "COUNT"}
-_DAX_TO_SQL = {"SUM": "SUM", "AVERAGE": "AVG", "MIN": "MIN", "MAX": "MAX", "COUNT": "COUNT"}
+_NUMERIC = {"Integer", "Decimal", "Float"}
+_COUNTABLE = _NUMERIC | {"String", "Date", "Time", "DateTime", "DateTimeTz"}
+_DAX_TO_SQL = {"SUM": "SUM", "AVERAGE": "AVG", "MIN": "MIN", "MAX": "MAX", "COUNT": "COUNT", "COUNTA": "COUNT"}
 
 _SQL_AGG = re.compile(
     rf"^\s*(SUM|AVG|MIN|MAX|COUNT)\s*\(\s*(DISTINCT\s+)?"
@@ -228,7 +238,7 @@ _SQL_REF_PARTS = re.compile(_SQL_IDENT)
 _DAX_TABLE = r"'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_]*"
 _DAX_COLUMN = r"\[(?:[^\]]|\]\])+\]"
 _DAX_AGG = re.compile(
-    rf"^\s*(SUM|AVERAGE|MIN|MAX|COUNT|DISTINCTCOUNTNOBLANK)\s*\(\s*({_DAX_TABLE})\s*({_DAX_COLUMN})\s*\)\s*$",
+    rf"^\s*(SUM|AVERAGE|MIN|MAX|COUNTA?|DISTINCTCOUNTNOBLANK)\s*\(\s*({_DAX_TABLE})\s*({_DAX_COLUMN})\s*\)\s*$",
     re.IGNORECASE,
 )
 _DAX_ROWS = re.compile(rf"^\s*COUNTROWS\s*\(\s*({_DAX_TABLE})\s*\)\s*$", re.IGNORECASE)
@@ -266,10 +276,19 @@ def sql_aggregate(sql: str) -> tuple[str, bool, list[str] | None] | None:
     return function, distinct, [_sql_name(p) for p in _SQL_REF_PARTS.findall(ref)]
 
 
-def dax_for(function: str, distinct: bool, table: str, column: str | None) -> str:
+def dax_supports(function: str, datatype: str | None) -> bool:
+    """Whether DAX has an equivalent of this SQL aggregation for a field of this declared type."""
+    if datatype not in DATATYPES or datatype == "Opaque" or function == "COUNT":
+        return True                           # not declared, so nothing to hold against it
+    return datatype in _NUMERIC if function in ("SUM", "AVG") else datatype != "Boolean"
+
+
+def dax_for(function: str, distinct: bool, table: str, column: str | None, datatype: str | None = None) -> str:
     if column is None:
         return f"COUNTROWS({dax_table(table)})"
     name = "DISTINCTCOUNTNOBLANK" if distinct else _SQL_TO_DAX[function]
+    if name == "COUNT" and datatype not in _COUNTABLE:
+        name = "COUNTA"
     return f"{name}({dax_table(table)}{dax_column(column)})"
 
 
@@ -304,3 +323,125 @@ def dax_table_references(dax: str) -> list[str]:
     """Tables a DAX expression names without a column (COUNTROWS('t') and the like)."""
     text = _DAX_STRING.sub('""', dax)
     return [_dax_table_name(t) for t in _DAX_TABLE_ARG.findall(text)]
+
+
+# ---------------------------------------------------------------- names in OSSIE_SQL_2026
+#
+# Enough of core-spec/grammar/OssieExpression.g4 to tell names from keywords, functions,
+# types and literals. A word that is only a keyword in one place counts as a name elsewhere.
+
+_SQL_TOKEN = re.compile(
+    r"""(?P<skip>\s+|--[^\r\n]*|/\*.*?\*/)
+    |(?P<string>'(?:[^']|'')*')
+    |(?P<number>(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)
+    |(?P<quoted>"(?:[^"]|"")+")
+    |(?P<word>[^\W\d][\w$]*)
+    |(?P<op><>|!=|<=|>=|\|\||[=<>+\-*/%(),.])""",
+    re.VERBOSE | re.DOTALL,
+)
+_SQL_KEYWORDS = {
+    "AND", "AS", "BETWEEN", "BY", "CASE", "CAST", "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP", "DISTINCT",
+    "ELSE", "END", "EXTRACT", "FALSE", "FROM", "ILIKE", "IN", "IS", "LIKE", "NOT", "NULL", "OR", "ORDER", "THEN",
+    "TRUE", "TRY_CAST", "WHEN", "WHERE",
+}
+_OPERAND_ENDS = {"END", "NULL", "TRUE", "FALSE", "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP"}
+
+
+@dataclass(frozen=True)
+class SqlName:
+    """One part of a name: a regular identifier ignores case, a quoted one does not."""
+
+    text: str
+    quoted: bool
+
+    def matches(self, name: str) -> bool:
+        return self.text == name if self.quoted else self.text.casefold() == name.casefold()
+
+
+def sql_references(sql: str) -> list[tuple[SqlName, ...]] | None:
+    """Every name an OSSIE_SQL_2026 expression refers to, one tuple of parts per reference.
+
+    None when the text cannot be read, or calls AGG or METRIC: a view has no
+    dataset-scoped metric for AGG to evaluate, and no metric may call METRIC.
+    """
+    tokens: list[tuple[str, str]] = []
+    pos = 0
+    while pos < len(sql):
+        match = _SQL_TOKEN.match(sql, pos)
+        if not match:
+            return None
+        if match.lastgroup != "skip":
+            tokens.append((str(match.lastgroup), match.group(0)))
+        pos = match.end()
+
+    def upper(index: int) -> str:
+        return tokens[index][1].upper() if 0 <= index < len(tokens) and tokens[index][0] in ("word", "op") else ""
+
+    references: list[tuple[SqlName, ...]] = []
+    i = 0
+    while i < len(tokens):
+        kind, text = tokens[i]
+        if kind not in ("word", "quoted") or (kind == "word" and text.upper() in _SQL_KEYWORDS):
+            i += 1
+            continue
+        start, parts = i, [SqlName(_sql_name(text), kind == "quoted")]
+        while upper(i + 1) == "." and i + 2 < len(tokens) and tokens[i + 2][0] in ("word", "quoted"):
+            kind, text = tokens[i + 2]
+            parts.append(SqlName(_sql_name(text), kind == "quoted"))
+            i += 2
+        i += 1
+        if len(parts) == 1 and upper(i) == "(":
+            if parts[0].text.upper() in ("AGG", "METRIC"):
+                return None
+            # DATEADD and DATEDIFF take their date part as a bare word.
+            if parts[0].text.upper() in ("DATEADD", "DATEDIFF") and i + 1 < len(tokens) and tokens[i + 1][0] == "word" and upper(i + 2) == ",":
+                i += 2
+            continue
+        if len(parts) == 1 and tokens[start][0] == "word" and _is_syntax(tokens, start, upper):
+            continue
+        references.append(tuple(parts))
+    return references
+
+
+def _is_syntax(tokens: list[tuple[str, str]], i: int, upper) -> bool:
+    """Whether the word at ``i`` is a keyword here, though it may name a column elsewhere."""
+    before, word, after = upper(i - 1), upper(i), upper(i + 1)
+    if before == "AS":                                              # CAST(x AS type)
+        return True
+    if before == "(" and upper(i - 2) == "EXTRACT":                 # EXTRACT(part FROM x)
+        return True
+    if word in ("DATE", "TIME", "TIMESTAMP", "TIMESTAMP_NTZ"):      # DATE '2026-01-01'
+        return i + 1 < len(tokens) and tokens[i + 1][0] == "string"
+    # The rest follow an operand or another such word, where no name can stand.
+    follows_operand = i > 0 and (
+        tokens[i - 1][0] in ("string", "number", "quoted")
+        or before == ")"
+        or (tokens[i - 1][0] == "word" and (before not in _SQL_KEYWORDS or before in _OPERAND_ENDS))
+    )
+    if word in ("ASC", "DESC", "NULLS", "FIRST", "LAST", "PRECEDING", "FOLLOWING", "ROW", "GROUP", "WITHIN"):
+        return follows_operand
+    if word == "PARTITION":
+        return after == "BY"
+    if word in ("ROWS", "RANGE"):
+        return follows_operand or (before == "(" and after in ("BETWEEN", "UNBOUNDED", "CURRENT"))
+    if word in ("UNBOUNDED", "CURRENT"):
+        return after in ("PRECEDING", "FOLLOWING", "ROW")
+    return False
+
+
+_DAX_BARE_COLUMN = re.compile(rf"({_DAX_TABLE})?\s*({_DAX_COLUMN})")
+_DAX_WORD = re.compile(r"'(?:[^']|'')+'|\b[A-Za-z_][A-Za-z0-9_]*\b(?!\s*\()")
+
+
+def dax_only_table(dax: str, tables: Iterable[str]) -> str | None:
+    """The one of ``tables`` a DAX expression reads, or None when it reads several or may.
+
+    A `[name]` without a table can be another measure, which may read any table.
+    """
+    text = _DAX_STRING.sub('""', dax)
+    if any(not table for table, _ in _DAX_BARE_COLUMN.findall(text)):
+        return None
+    known = {t.casefold(): t for t in tables}
+    without_columns = re.sub(_DAX_COLUMN, "", text)
+    named = {_dax_table_name(w).casefold() for w in _DAX_WORD.findall(without_columns)} & set(known)
+    return known[named.pop()] if len(named) == 1 else None

@@ -39,7 +39,7 @@ SCHEMA_VERSION = "krusgraph-cli/1"
 PROG = "krusgraph"
 
 # Stable exit codes (docs/CLI.md and SKILL.md list them; tests/test_cl1_cli.py pins them).
-OK, FAILED, USAGE, SOURCE, NEEDS_ROWS, REFUSED, CHECKS_FAILED, NOTHING_CHECKED = 0, 1, 2, 3, 4, 5, 6, 7
+OK, FAILED, USAGE, SOURCE, NEEDS_ROWS, REFUSED, CHECKS_FAILED, NOTHING_CHECKED, PARTLY_CHECKED = 0, 1, 2, 3, 4, 5, 6, 7, 8
 EXIT_CODES = {
     OK: "ok",
     FAILED: "unexpected error inside Krusgraph (a bug: report it without customer data)",
@@ -49,6 +49,8 @@ EXIT_CODES = {
     REFUSED: "refused on purpose: this command does not write to Fabric (--apply)",
     CHECKS_FAILED: "plan --strict only: the answer is complete and a key or a link failed its check",
     NOTHING_CHECKED: "plan --strict only: the answer is complete and no key and no link was counted, so nothing passed",
+    PARTLY_CHECKED: "plan --strict only: the answer is complete, nothing that was counted failed, and a key or a link could not be "
+                    "counted (its query failed or timed out); result.validation.not_counted names it",
 }
 
 SAMPLES = {
@@ -267,10 +269,14 @@ def cmd_plan(a) -> dict:
     out = evidence.validate(p, src.execute, max(1, min(int(a.max_items), 200)))
     keys_failed = [k for k in out["keys"] if str(k.get("verdict", "")).startswith(("not a key", "not unique"))]
     rels_failed = [r for r in out["relationships"] if r.get("orphans")]
+    missed = out.get("not_counted") or []
+    counted = any(_counted(out))
+    status = ("failed" if keys_failed or rels_failed else "not_checked" if not counted else "partly_checked" if missed else "passed")
     return {
         "summary": out["summary"],
-        "passed": not keys_failed and not rels_failed,
+        "passed": status == "passed", "status": status,       # FIX7: true only when something was counted and all of it held
         "keys_failed": len(keys_failed), "relationships_with_orphans": len(rels_failed),
+        "not_counted": len(missed),
         "links_in_plan": len(p.relationships) + len(getattr(p, "extended", None) or []),
         "validation": out,
         **({"dataverse": {k: p.dataverse[k] for k in ("files", "keys", "links", "filtered", "not_applied", "unmatched",
@@ -424,10 +430,15 @@ def skill_text() -> str:
 
 # ------------------------------------------------------------------ human text ------------------------------------------
 
-def _counted(r: dict) -> tuple[bool, bool]:
-    """Whether any key, and any link, of `plan`'s answer was counted in rows."""
+# FIX7: what `plan` says of the whole. A key or link whose query failed or timed out was not counted. These are no gap: an
+# empty table and a link without a value (the query ran, and there was nothing to find), a table without a key and a
+# proposed link (not in the plan), and what --max-items leaves out (the caller's own limit; the text names it).
+STRICT_EXIT = {"passed": OK, "failed": CHECKS_FAILED, "not_checked": NOTHING_CHECKED, "partly_checked": PARTLY_CHECKED}
+
+
+def _counted(v: dict) -> tuple[bool, bool]:
+    """Whether any key, and any link, of validate's answer was counted in rows."""
     from .evidence import _key_status, _rel_status
-    v = r["validation"]
     return any(_key_status(k) != "not_counted" for k in v["keys"]), any(_rel_status(x) != "not_counted" for x in v["relationships"])
 
 
@@ -435,9 +446,9 @@ def _plan_head(r: dict) -> str:
     """LEFT1: the verdict line of `plan` for a person. Nothing counted is not a pass: no key or link in the plan, only
     empty tables, or queries that failed. FIX6: nor do unique keys alone say that the links passed."""
     v = r["validation"]
-    keys, links = _counted(r)
-    if not r["passed"] or keys or links:
-        head, said = "PASSED: " if r["passed"] else "NEEDS A LOOK: ", r["summary"]
+    keys, links = _counted(v)
+    if r["status"] != "not_checked":
+        head, said = {"passed": "PASSED: ", "failed": "NEEDS A LOOK: ", "partly_checked": "ONLY PARTLY CHECKED: "}[r["status"]], r["summary"]
         if not links and r["passed"]:
             head = "ONLY THE KEYS PASSED: "
         if not r["links_in_plan"]:
@@ -446,6 +457,20 @@ def _plan_head(r: dict) -> str:
     if v["keys"] or v["relationships"] or v.get("not_counted"):
         return "NOTHING WAS CHECKED: no key or link could be counted. " + r["summary"]
     return "NOTHING WAS CHECKED: no key and no link was found in these tables, so there was nothing to count."
+
+
+def _not_counted_lines(v: dict) -> list[str]:
+    """FIX7: each key and link that could not be counted, by name. The driver's own words can hold a value from a row, so the
+    text gives the kind of error only."""
+    out = []
+    for x in v.get("not_counted") or []:
+        kind, _, rest = x["id"].partition(":")
+        source, _, target = rest.partition(">")
+        name = f"key {rest}" if kind == "key" else f"{source} -> {target}"
+        why = str(x["evidence"]).removeprefix("not counted: ")
+        why = why.split(": ", 1)[0].rstrip(")") + ")" if "query failed (" in why else why
+        out.append(f"  {name}: NOT COUNTED, {why}")
+    return out
 
 
 def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
@@ -476,6 +501,7 @@ def _human(command: str, src_info: dict | None, r: dict, label=None) -> str:
         lines += [f"  key {k['table']}({', '.join(k['columns'])}): {k.get('verdict', '')}" for k in v["keys"]]
         lines += [f"  {x.get('source')}.{'+'.join(x.get('columns', []))} -> {x.get('target')}: {x.get('verdict', '')}"
                   for x in v["relationships"]]
+        lines += _not_counted_lines(v)
         lines.append(r["note"])
     elif command == "receipt":
         return r["markdown"]
@@ -574,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "plan":
             s.add_argument("--strict", action="store_true",
                            help="for CI jobs: exit 6 when a key is not unique or a link has orphans, 7 when nothing could be "
-                                "counted; the JSON is the same")
+                                "counted, 8 when only part could (a query failed or timed out); the JSON is the same")
             s.add_argument("--dataverse-metadata", metavar="FILE",
                            help="a Dataverse $metadata file saved locally: its keys and lookups go into the plan as declared, "
                                 "and are counted like any other (never a URL)")
@@ -618,11 +644,7 @@ def main(argv: list[str] | None = None) -> int:
         info = _source_info(src) if src is not None else None
         payload = {**base, "ok": True, **({"source": info} if info else {}), "result": result}
         _emit(payload, mode, _human(a.command, info, result, getattr(a, "_label", None)) if mode == "human" else None)
-        if getattr(a, "strict", False) and not result.get("passed", True):
-            return CHECKS_FAILED
-        if getattr(a, "strict", False) and not any(_counted(result)):
-            return NOTHING_CHECKED                 # FIX6: an empty source or a wrong schema is no green CI job
-        return OK
+        return STRICT_EXIT[result["status"]] if getattr(a, "strict", False) else OK
     except CliError as e:
         err = {"kind": e.kind, "message": redact(e.message), "hint": redact(e.hint)}
         code = e.code
