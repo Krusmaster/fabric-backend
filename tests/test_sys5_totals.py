@@ -59,7 +59,7 @@ class Dax:
         return eval(text, {"__builtins__": {},                               # the engine's own text over invented rows
             "ONE": lambda t, c: len({r[c] for r in here(t)}) == 1,
             "TOTAL": lambda t, f: sum((x for r in here(t) if (x := f(r)) is not None), D(0)),
-            "V": lambda r, t, c: num(r[c]) if r[c] is not None else (D(0) if re.search(r"amount|total|net|fee|qty", c) else None),
+            "V": lambda r, t, c: num(r[c]) if r[c] is not None else (D(0) if re.search(r"amount|total|net|fee|qty|debit|credit", c, re.I) else None),
             "REL": lambda r, t, c: num((self._related(r, table, t, c) or (None,))[0]),
             "IF_": lambda a, b, c=None: b if a else c, "SWITCH": switch, "UPPER": lambda s: str(s).upper()})
 
@@ -105,10 +105,10 @@ def test_every_total_is_the_answer_keys(schema, build):
             assert dax.value(m["expression"], table, where) == want, (table, column, where, m["expression"][:400])
 
 
-def test_adyens_one_table_gives_no_gold_view_and_the_answer_says_why():
+def test_adyens_two_tables_give_no_gold_view_and_the_answer_says_why():
     g = gold.spec(infer_plan(demo.sqlite("adyen")[0]), INFO, dimensions=True)
     why = g["no_fact"]
-    assert g["views"] == [] and g["dimension_views"] == [] and (why["tables"], why["keyed"], why["links"]) == (1, 0, 0)
+    assert g["views"] == [] and g["dimension_views"] == [] and (why["tables"], why["keyed"], why["links"]) == (2, 0, 0)
     assert "Gold will hold 0 views: no table has a key" in why["words"] and why["why"] and why["fix"]
 
 

@@ -68,8 +68,8 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 
 | System | Way into Fabric | Keys | With other systems | Switch |
 |---|---|---|---|---|
-| [Adyen](systems/ADYEN.md) | No connector in Fabric (L); a notebook or service that lands the webhook (I7); file export (I8) | `pspReference`, which you give: the plan proposes none | Payments tied to Odoo, WooCommerce or Dolibarr (switch) | `KRUSGRAPH_SOURCE_CARDS3` (card and payment links) |
-| [Stripe](systems/STRIPE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `id` in every table, a text such as `pi_…` or `ch_…` | Payments tied to Odoo or WooCommerce; shared customer, for review (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card, pack and payment links), `KRUSGRAPH_CARD_MASTERS` (the match) |
+| [Adyen](systems/ADYEN.md) | No connector in Fabric (L); a notebook or service that lands the webhook (I7); file export (I8) | `pspReference` with `eventCode`, which you give: the plan proposes none | Payments tied to Odoo, WooCommerce or Dolibarr (switch) | `KRUSGRAPH_SOURCE_CARDS3` (card and payment links) |
+| [Stripe](systems/STRIPE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); OneLake shortcut to Stripe's export in Azure Blob Storage; file export (I8) | `id` in every table, a text such as `pi_…` or `ch_…` | Payments tied to Odoo or WooCommerce; shared customer, for review (switches) | `KRUSGRAPH_SOURCE_CARDS3` (card, pack and payment links), `KRUSGRAPH_CARD_MASTERS` (the match) |
 
 ### Databases
 

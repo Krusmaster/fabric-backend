@@ -6,7 +6,7 @@ What the switch turns on:
 1. The source cards in fabric_backend/sources/cards3/, read by ingest_plan.cards() with the others.
 2. Four knowledge packs in gated_packs/ (odoo, stripe, woocommerce, dolibarr): keys and links the name rules cannot find,
    since a reference is called partner_id where the table is res_partner, or fk_soc where it is llx_societe. Adyen has no
-   pack: its webhook gives one table.
+   pack: its webhook and its settlement report are two tables whose rows are events and entries, not masters and documents.
 3. With KRUSGRAPH_CARD_MASTERS and KRUSGRAPH_CONCEPT_MASTERS also on, the cards' customer and product masters, two more
    names for rule M1 (EXTRA_IDENTIFIERS) and a card's `gtin_columns` as GTINs (Odoo's and Dolibarr's `barcode`): a value whose
    check digit fails still matches nothing.
@@ -15,6 +15,9 @@ What the switch turns on:
    the order whose number is its merchantReference. Counted on the rows and accepted by a person, as every D1.
 5. The model's suggested sums over these tables (card_measures): credit notes, drafts, amounts in the smallest currency
    unit and money that is not revenue (docs/SOURCE-CARDS-3.md lists each rule and what it was read from).
+
+PAYDOC1 (29 December 2026): Stripe's and Adyen's facts read again in their own documentation, and Adyen's Settlement details
+report added: the net credits of a batch less its net debits are the payout.
 
 Nothing here calls a system or Fabric. Tested on card3_demos.py's invented rows; not run in Fabric.
 """
@@ -42,7 +45,8 @@ DOCUMENTS = (
     {**_ODOO, "table": "account_move", "key": ("id",), "number": "name", "company": "company_id", "concept": "invoice"},
     {**_ODOO, "table": "payment_transaction", "key": ("id",), "number": "reference", "concept": "payment"},
     {"system": "stripe", "name": "Stripe", "words": ("stripe",), "kind": "payment", "table": "payment_intents", "key": ("id",), "number": "id", "concept": "payment"},
-    {"system": "adyen", "name": "Adyen", "words": ("adyen",), "kind": "payment", "table": "notification_items", "key": ("pspReference",), "number": "pspReference", "concept": "payment"},
+    {"system": "adyen", "name": "Adyen", "words": ("adyen",), "kind": "payment", "table": "notification_items", "key": ("pspReference", "eventCode"), "number": "pspReference", "concept": "payment",
+     "rows": ("eventCode", "AUTHORISATION")},          # one row per payment: a refund and its failure share a pspReference
     *({"system": "woocommerce", "name": "WooCommerce", "words": ("woo", "woocommerce"), "kind": "erp", "table": t, "key": ("id",), "number": "id",
        "concept": "order", "require": ("parent_order_id",)} for t in ("wp_wc_orders", "wc_orders")),
     {**_DOLI, "table": "llx_commande", "key": ("rowid",), "number": "ref", "company": "entity", "concept": "order"},
@@ -54,9 +58,10 @@ REFERENCE_FIELDS = (
     *({"system": "woocommerce", "table": t, "column": "transaction_id", "to": ("payment", ("payment",)), "norm": "ID"} for t in ("wp_wc_orders", "wc_orders")),
 )
 
-# How many decimals an amount in the smallest unit has. The currencies that do not have two are the ones Odoo 19.0's source
-# lists for ISO 4217; a provider can differ (the same source says how for Stripe and Adyen). The providers' own pages were
-# not read, so a report in one of these currencies is checked against one known payment first.
+# How many decimals an amount in the smallest unit has. NOT_TWO is ISO 4217's, as Odoo 19.0's source lists it; PROVIDER is
+# where the provider's own page says otherwise, read on 29 December 2026: https://docs.stripe.com/currencies and
+# https://docs.adyen.com/development-resources/currency-codes. Adyen's page names every currency below but BIF, CLF, UYI and
+# UYW. Stripe's names no currency with three or four decimals, so those are ISO 4217's here.
 NOT_TWO = {"BHD": 3, "BIF": 0, "CLF": 4, "CLP": 0, "DJF": 0, "GNF": 0, "IQD": 3, "ISK": 0, "JOD": 3, "JPY": 0, "KMF": 0, "KRW": 0, "KWD": 3, "LYD": 3,
            "OMR": 3, "PYG": 0, "RWF": 0, "TND": 3, "UGX": 0, "UYI": 0, "UYW": 4, "VND": 0, "VUV": 0, "XAF": 0, "XOF": 0, "XPF": 0}
 PROVIDER = {"stripe": {"ISK": 2, "UGX": 2, "MGA": 0}, "adyen": {"CLP": 2, "CVE": 0, "IDR": 0, "ISK": 2}}
@@ -180,6 +185,8 @@ _TABLES = {
     "invoices": ("number customer currency status", {"subtotal total amount_due amount_paid amount_remaining": "stripe_invoice"}, "created"),
     "invoice_line_items": ("invoice currency", {"amount subtotal": "stripe_invoice_line"}, ""),
     "notification_items": ("pspreference eventcode success amount_currency", {"amount_value": "adyen"}, ""),
+    "settlement_details": ("type net_currency net_debit_nc net_credit_nc batch_number", {"net_debit_nc net_credit_nc commission_nc markup_nc scheme_fees_nc interchange_nc": "adyen_net",
+                           "gross_debit_gc gross_credit_gc": "adyen_gross"}, "batch_number exchange_rate"),
     "wc_orders": ("parent_order_id type status", {"total_amount tax_amount": "woo"}, ""),
     "wc_order_stats": ("net_total status", {"total_sales net_total tax_total shipping_total num_items_sold": "woo"}, ""),
     "wc_order_product_lookup": ("product_net_revenue order_id", {"product_net_revenue product_gross_revenue product_qty": "woo_line"}, ""),
@@ -195,6 +202,11 @@ _TABLES = {
 _STRIPE_ONLY = {"charges", "refunds", "payouts", "credit_notes", "invoices", "invoice_line_items"}      # ordinary words: only beside a table of Stripe's own
 _STRIPE_OWN = {"payment_intents", "balance_transactions"}
 _UNIT = "the amount is in the smallest currency unit, so it is divided by the currency's own factor"
+
+
+def _plain(column: str) -> str:
+    """A column title as a name: Net Credit (NC), or Net_Credit__NC_ after a load that replaces what a name cannot have, is net_credit_nc."""
+    return re.sub(r"[^a-z0-9]+", "_", column.lower()).strip("_")
 
 
 def _switch(ref: str, values: dict, other) -> str:
@@ -247,6 +259,10 @@ def _rule(name: str, own, header):
         ok = own("success")
         return [f'IF({ok} = {"TRUE()" if own.kind("success") == "boolean" else chr(34) + "true" + chr(34)}, 1, 0)'], _factor("adyen", own("amount_currency")), \
             ["amount_currency", "eventCode"], _UNIT + "; an authorisation, its capture and its refund are three rows with positive amounts, so there is a value only for one eventCode; an event that did not succeed is left out"
+    if name in ("adyen_net", "adyen_gross"):
+        return [_switch(own("type"), {"MerchantPayout": 0}, 1)], None, ["net_currency" if name == "adyen_net" else "gross_currency"], \
+            "the report's amounts have decimals and are not divided; the payout's own row is left out" + (
+                ", so net credits less net debits are the payout; the fees are already in the net amounts" if name == "adyen_net" else "")
     if name.startswith("woo"):
         ref = own("status") if name == "woo" else header("wc_orders", "status")
         gone = {s: 0 for s in ("wc-pending", "wc-failed", "wc-cancelled", "wc-checkout-draft", "auto-draft", "trash")}
@@ -279,10 +295,11 @@ def card_measures(plan, chosen, measures: list[dict], active) -> list[dict]:
         here.setdefault((t.name.rpartition(".")[0], _bare(t.name)), t)
     known = {}
     for (part, bare), t in here.items():
-        spec = _TABLES.get(bare)
-        if spec and all(c in {x.lower() for x in t.column_names} for c in spec[0].split()) and (
+        spec, titled = _TABLES.get(bare), bare == "settlement_details"            # a report's file has titles, not names
+        cols = {_plain(c) if titled else c.lower(): c for c in t.column_names}
+        if spec and all(c in cols for c in spec[0].split()) and (
                 bare not in _STRIPE_ONLY or any((part, own) in here for own in _STRIPE_OWN)):
-            known[t.name] = (part, spec, {c.lower(): c for c in t.column_names})
+            known[t.name] = (part, spec, cols)
     carried_codes = {f"{t.rsplit('.', 1)[-1]}_{c}".lower() for t, (_, spec, _c) in known.items() for c in spec[2].split()}
     out, names = [], {m["name"].lower() for m in measures}
     for m in measures:
@@ -292,9 +309,10 @@ def card_measures(plan, chosen, measures: list[dict], active) -> list[dict]:
             continue
         table = m["table"]
         part, (_, amounts, never), cols = known[table]
-        if c.lower() in never.split() or c.lower() in carried_codes or re.search(r"(^|_)fk_[a-z_]+$", c.lower()):
+        said = next((k for k, v in cols.items() if v == c), c.lower())
+        if said in never.split() or c.lower() in carried_codes or re.search(r"(^|_)fk_[a-z_]+$", c.lower()):
             continue
-        rule = next((r for names, r in amounts.items() if c.lower() in names.split()), None)
+        rule = next((r for names, r in amounts.items() if said in names.split()), None)
         plain, dt = f"SUM({_dax_col(table, c)})", _dax_table(table)
         if rule and "SUMX(VALUES(" in m["expression"] and "MAX(" in m["expression"]:        # "once per": the pack knows the column is the row's own amount
             m = {**m, "name": f"Total {c}" if f"Total {c}".lower() not in names else f"Total {c} ({table})", "expression": plain,
@@ -325,6 +343,7 @@ def card_measures(plan, chosen, measures: list[dict], active) -> list[dict]:
             if isinstance(g, tuple) and t is not None and (carried := f"{t.name.rsplit('.', 1)[-1]}_{g[1]}".lower()) in cols:
                 t, g = plan.schema[table], carried                                             # on gold the line carries it
             got = next((x for x in t.column_names if x.lower() == (g[1] if isinstance(g, tuple) else g).lower()), None) if t is not None else None
+            got = got or (cols.get(g) if isinstance(g, str) and t is plan.schema[table] else None)
             if got and f"HASONEVALUE({_dax_col(t.name, got)})" not in new:
                 need.append((t.name, got))
         out.append({**m, "expression": _guarded(new, need), **({"format": number_format("decimal")} if divisor else {}), "why": f"{m['why']}; {why}"

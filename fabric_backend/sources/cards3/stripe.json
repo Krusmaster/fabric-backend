@@ -5,7 +5,7 @@
     "stripe"
   ],
   "category": "payments",
-  "written": "2026-12-28, round SYS5",
+  "written": "2026-12-28, round SYS5; completed from Stripe's documentation 2026-12-29, round PAYDOC1",
   "pack": "stripe",
   "objects": [
     {
@@ -162,14 +162,22 @@
       "route": "notebook_draft",
       "rule": "I7",
       "status": "listed",
-      "what": "Stripe's API, read by a notebook in your Fabric or by a data-movement tool you have",
+      "what": "Stripe's API, read by a notebook in your Fabric or by a data-movement tool you have; or Stripe's export to Azure Blob Storage, read through a OneLake shortcut",
       "fact": "no_connector"
     }
   ],
   "limits": [
     {
-      "what": "Stripe sells its own export to a warehouse or a storage account; which places it writes to and what its tables are called was not read (docs.stripe.com was refused). If it writes to storage a OneLake shortcut can reach, that is the shorter way",
-      "fact": "no_connector"
+      "what": "Stripe's export writes to Azure Blob Storage, Amazon S3 and Google Cloud Storage as Parquet files, and to four data warehouses; Fabric is not one of its destinations, so the way in is the storage account and a shortcut",
+      "fact": "export"
+    },
+    {
+      "what": "in the export's files a reference ends in _id (charges.customer_id) and a payout is a row of transfers: the pack reads the API's names, so with the export's files the links come from the name rules",
+      "fact": "export_names"
+    },
+    {
+      "what": "for manual and instant payouts Stripe cannot say which balance transactions are in them",
+      "fact": "payout_of"
     }
   ],
   "traps": [
@@ -178,16 +186,40 @@
       "fact": "charge"
     },
     {
+      "what": "ISK and UGX have no decimals and are still written with two at Stripe: divide them by 100",
+      "fact": "currencies"
+    },
+    {
+      "what": "Stripe's reports and the export's itemized_fees have amounts in whole currency: never divide those",
+      "fact": "report"
+    },
+    {
       "what": "a failed charge and a payment intent that never succeeded keep their amount: filter status",
       "fact": "intent"
+    },
+    {
+      "what": "charges.amount_refunded and the rows of refunds are the same money: take off one of them",
+      "fact": "refunded"
+    },
+    {
+      "what": "fee is already taken off net, and fee_details is what fee is made of: count one of the three",
+      "fact": "fees"
+    },
+    {
+      "what": "a dispute is a balance transaction of type adjustment, once when the money is taken and once more when it is given back: disputes.amount is what is disputed, not what was booked",
+      "fact": "disputes"
     },
     {
       "what": "a payout is the sum of net over its balance transactions, after fees and refunds: it matches one bank line and no single invoice",
       "fact": "payout"
     },
     {
-      "what": "the balance transaction object has no field that says which payout it went into; the API lists them per payout, for automatic payouts only",
-      "fact": "payout"
+      "what": "the balance transaction object has no field for its payout: ask the API per payout, or read automatic_transfer_id in the export and automatic_payout_id in the payout reconciliation report, for automatic payouts only",
+      "fact": "payout_of"
+    },
+    {
+      "what": "each run of the export to storage is the whole table again: read the latest run, never all of them together",
+      "fact": "export"
     },
     {
       "what": "a credit note's total is positive and the invoice's total stays as it was; a void credit note keeps its amount",
@@ -304,6 +336,62 @@
       "read": "vendor_file",
       "unverified": false,
       "read_on": "2026-12-28"
+    },
+    "export": {
+      "says": "Stripe's data pipeline delivers to Snowflake, Amazon Redshift, Databricks and BigQuery, and as Parquet files to Azure Blob Storage, Amazon S3 and Google Cloud Storage. To Azure each run is a new full load with a directory per table, live and test data apart, and the files can be encrypted with a PGP key of yours",
+      "url": "https://docs.stripe.com/data/access-data-in-warehouse/cloud-storage",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "export_names": {
+      "says": "The tables have the API's names in the plural (charges, refunds, balance_transactions), payouts are in transfers, and references end in _id: charges.customer_id, refunds.charge_id, refunds.balance_transaction_id, balance_transactions.source_id. balance_transactions.automatic_transfer_id is the automatic payout",
+      "url": "https://docs.stripe.com/data/query-transactions",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "payout_of": {
+      "says": "Automatic payouts keep the link to their balance transactions: the API lists balance transactions by payout. For manual and instant payouts Stripe cannot tell which transactions are included",
+      "url": "https://docs.stripe.com/payouts/reconciliation",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "report": {
+      "says": "The payout reconciliation report has a row per balance transaction with automatic_payout_id, automatic_payout_effective_at, balance_transaction_id, reporting_category, gross, fee, net and currency, the amounts in major units. It is for accounts with automatic payouts",
+      "url": "https://docs.stripe.com/reports/payout-reconciliation",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "currencies": {
+      "says": "Without decimals: BIF, CLP, DJF, GNF, JPY, KMF, KRW, MGA, PYG, RWF, VND, VUV, XAF, XOF, XPF. ISK and UGX have none either and are written as if they had two. HUF and TWD have two, and whole amounts in a payout, still written with two. No currency with three decimals is named",
+      "url": "https://docs.stripe.com/currencies",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "refunded": {
+      "says": "charge.amount_refunded is what has been refunded of the charge; each refund is an object of its own with an amount and a balance_transaction, and failure_balance_transaction when it failed and the money came back",
+      "url": "https://docs.stripe.com/api/refunds/object",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "fees": {
+      "says": "A balance transaction has amount, fee and net, where net is amount less fee; fee_details lists what the fee is made of. A refund's amount is negative",
+      "url": "https://docs.stripe.com/api/balance_transactions/object",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
+    },
+    "disputes": {
+      "says": "A dispute's money is taken with a balance transaction of type adjustment and given back with another one if the dispute is won; reporting_category tells the two apart (dispute, dispute_reversal). disputes.amount is the disputed amount",
+      "url": "https://docs.stripe.com/reports/reporting-categories",
+      "read": "vendor_file",
+      "unverified": false,
+      "read_on": "2026-12-29"
     }
   }
 }

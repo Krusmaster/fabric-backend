@@ -5,7 +5,7 @@
   "title": "Stripe: customers, payments, refunds, balance transactions, payouts, invoices and credit notes, as the API names them",
   "rule": "Stripe pack",
   "status": "documented",
-  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Object, field and reference names were read in Stripe's Python library, API version 2026-12-16.endive. The table names are the API's list names (customers, payment_intents); what Stripe's own export calls its tables was not read, since docs.stripe.com was refused from the session. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Object, field and reference names were read in Stripe's Python library, API version 2026-12-16.endive. The table names are the API's list names (customers, payment_intents). Stripe's own export, read in docs.stripe.com on 29 December 2026 (round PAYDOC1), ends its references in _id (customer_id) and has payouts in transfers: the pack does not name those, and the name rules read them. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
   "variants": {
     "api": "The API's objects landed one table each"
   },
