@@ -87,14 +87,14 @@ krusgraph plan --folder data --human
 
 ```text
 source: 3 table(s) from data (schema data, 3 tables)
-PASSED: 3 of 3 keys unique, 0 of 0 relationships hold without orphans
+ONLY THE KEYS PASSED: 3 of 3 keys unique. No link was found between these tables, so no link was counted.
   key customer(id): unique in all 2 rows
   key transaction(id): unique in all 3 rows
   key transactionline(id): unique in all 5 rows
 Counts and verdicts only, never a row value. Read-only.
 ```
 
-The keys hold, and that is all `PASSED` says here: there is no link to count. The names say too little about the two that exist.
+The keys hold, and there was no link to count. The names say too little about the two that exist.
 `entity` names no table, and a column called `transaction`, next to a key called `id`, could as well hold the document's number.
 `tranid` is that number, not a link. A person who knows the system confirms the two to `plan_backend`:
 

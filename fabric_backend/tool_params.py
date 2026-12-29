@@ -25,7 +25,7 @@ PlanSchema = Annotated[str | None, _d(
 Keys = Annotated[dict[str, list[str]] | None, _d(
     'Primary keys replacing the inferred ones. Default: inferred. Example: {"order_items": ["order_id", "line_no"]}.')]
 Confirmed = Annotated[list[dict] | None, _d(
-    'Relationships the user confirmed, added to the plan. Example: [{"source": "orders", "source_cols": '
+    'Relationships the user confirmed. Example: [{"source": "orders", "source_cols": '
     '["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}].')]
 TablesShown = Annotated[list[str] | None, _d('Table names or globs to show. Default all. Example: ["sales_*"].')]
 TablesOnly = Annotated[list[str] | None, _d('Exact table names to include. Default all.')]
@@ -116,6 +116,7 @@ RayfinAuth = Annotated[str, _d('"delegated", or "application": every viewer read
 RayfinRelationships = Annotated[bool, _d('false leaves out the @one/@many fields. Default true.')]
 CheckRows = Annotated[bool, _d(
     'true: with row counts. Default false.')]
+DomainCut = Annotated[dict[str, list[str]] | None, _d('Your own {domain: [tables]}, kept as given. Default: proposed.')]
 OntologyDraftName = Annotated[str, _d('Name of the ontology in the draft. Default "ontology". Example: "shop_ontology".')]
 OntologyName = Annotated[str, _name("ontology item", "shop_ontology")]
 ModelDraftName = Annotated[str, _d('Name of the semantic model in the draft. Default "semantic_model". Example: '

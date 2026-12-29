@@ -26,7 +26,9 @@ capacity, a failed sign-in, and how to report counts. The four that always hold:
    "can be built with a gap"), `gaps`, `answers`, `traps`, `to_confirm` and `next`, the call that comes next.
    `not_from_these_tables` lists the rest.
 3. `domain_draft(workspace, source, schema, check_rows=true)`: groups of tables that belong together, what they exchange,
-   and a draft data contract for each.
+   and a draft data contract for each. When it has `questions`, ask the user which domain each of those tables belongs in.
+   With an answer, or the user's own domains, call it again with `domains={"<domain>": ["<table>", ...]}` for every domain,
+   and read out `cut`: tables in no domain, tables named twice, and the links that cross.
 4. Only if the user wants the products described in the OneLake catalog:
    `publish_catalog(workspace, source, schema)`. This is a dry run and shows each card and what would be written.
 

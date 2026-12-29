@@ -291,6 +291,11 @@ and each table's product, confidence and evidence under Details (on your own dat
 `requirements_draft` on a schema no pack knows (rule RQ-X0) now names the catalog product a requirement's measure
 needs: a missing product, or a missing role of it, comes first in `missing`; a present one is named with its tables.
 
+**Reading the files.** `fabric_backend/plain_yaml.py` reads the catalog and the mapping on every machine, without PyYAML,
+which the server image does not have. If a file is missing or not in the layout it reads, the answer says so instead of
+leaving the products out: `data_products` then holds one line and `catalog`, with the state `not_read`, the file and why;
+`requirements_draft` says it in `catalog_not_read`. The rest of the answer is not affected.
+
 **Tested on** the SAP, Salesforce and Dynamics 365 demos with their rows, an invented ERP with German names
 (`tests/fixtures/dp2/unknown_erp_de.json`, rows counted), the WideWorldImporters and Swedish benchmark schemas (names
 only) and a negative case of tables whose names mean nothing (no medium or high suggestion). The answers are golden

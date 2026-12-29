@@ -134,10 +134,10 @@ def _rank_facts(p, product: dict, catalog_fit: int) -> dict:
 def _catalog_fit(match: dict, tables: list[str]) -> tuple[int, str | None]:
     """0: every required role of one catalog product is among these tables; 1: some; 2: none (data_product_match)."""
     from . import data_product_match as DPM
-    prods = DPM._catalog()
     mine = [x for x in match.get("tables", []) if x["table"] in set(tables) and x.get("confidence") in ("high", "medium")]
     if not mine:
         return 2, None
+    prods = DPM._catalog()
     best = None
     for pid in sorted({x["product"] for x in mine}):
         roles = {x["role"] for x in mine if x["product"] == pid}
@@ -157,11 +157,14 @@ def rank_key(card: dict) -> tuple:
 
 
 def _cards(p, source: dict, schema: str) -> list[dict]:
-    from . import data_product_match as DPM
+    from . import data_product_catalog as DPC, data_product_match as DPM
     from .workload_api import suggest_products
     got = suggest_products(p)
+    unread = None                                      # FIX6: a catalog that cannot be read is said on the card
     try:
         match = DPM.suggest(p)
+    except DPC.CatalogUnreadable as e:
+        match, unread = {"tables": []}, f"not compared with the catalog: {e.file} {e.why}"
     except Exception:  # noqa: BLE001 — the catalog's names are extra; the grouping stands without them
         match = {"tables": []}
     label = getattr(p, "label", None) or (lambda r: r)
@@ -180,7 +183,7 @@ def _cards(p, source: dict, schema: str) -> list[dict]:
                       + [f"{a.get('table') or a.get('source')}.{a.get('column', '')}: more than one table it may point at"
                          for a in facts["ambiguous"]])
         reasons = [EVIDENCE_WORDS[facts["evidence"]],
-                   FIT_WORDS[fit] + (f" ({title})" if title else ""),
+                   unread or FIT_WORDS[fit] + (f" ({title})" if title else ""),
                    "has an amount or a quantity to sum" if facts["summable"] else "no amount or quantity column by name",
                    f"{len(open_items)} open item(s)", f"{len(prod['tables'])} linked table(s)"]
         out.append({"id": prod["id"], "name": prod["name"], "source": source["id"], "source_name": source["name"],

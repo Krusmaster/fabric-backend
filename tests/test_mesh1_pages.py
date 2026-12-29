@@ -58,8 +58,9 @@ def test_the_draft_is_what_the_first_page_says():
     assert _domains(d) == {"orders": ["customers", "invoice_lines", "invoices", "order_lines", "orders", "payments"],
                            "products": ["products", "shipment_lines", "shipments", "stock_levels", "warehouses"]}
     assert _cross(d) == [("order_lines", "products"), ("shipments", "orders")] and _left(d) == ["returns", "status_log"]
-    assert M.aggregates(d) == {"invoice_lines": "invoices", "order_lines": "orders", "shipment_lines": "shipments",
-                               "stock_levels": "products"}           # the last one is the page's "wrong"
+    assert M.aggregates(d) == {"invoice_lines": "invoices", "order_lines": "orders", "shipment_lines": "shipments"}
+    assert d["domains"][1]["reasons"]["stock_levels"].startswith(    # FIX6: no part of either, and said so
+        "between products and warehouses, which are in this domain too: ")
     assert M.shared_words(d) == {"amount": ["invoice_lines", "payments"], "name": ["customers", "products", "warehouses"],
                                  "quantity": ["order_lines", "shipment_lines"]}
     md = _md(DDD)
@@ -79,13 +80,13 @@ def test_a_confirmed_link_and_a_renamed_key_change_the_draft_as_the_page_says():
     assert "The two domains become three, invoices leave orders for a domain of their own" in _md(DDD)
 
 
-def test_the_table_between_two_others_goes_with_the_first_name_in_the_alphabet():
-    """The page and docs/DOMAINS.md name this as a limit; when it is fixed, this test and the two texts change."""
+def test_the_table_between_two_others_is_not_placed_by_the_alphabet():
+    """FIX6: it was "part of a's aggregate". tests/test_fix6_domains.py has the case with two domains, which asks."""
     from fabric_backend import domains
     tables = [{"name": n, "key": ["id"]} for n in ("a", "z")] + [{"name": "m", "key": ["a_id", "z_id"]}]
     rels = [{"source": "m", "source_cols": [f"{t}_id"], "target": t, "target_cols": ["id"], "rule": "R1"} for t in ("z", "a")]
     d = domains.propose(tables, rels)
-    assert "part of a's aggregate" in d["domains"][0]["reasons"]["m"]
+    assert d["domains"][0]["reasons"]["m"].startswith("between a and z, which are in this domain too: ")
 
 
 def test_the_links_between_a_persons_four_domains_are_counted():
@@ -105,14 +106,18 @@ def test_the_links_between_a_persons_four_domains_are_counted():
     assert key["verdict"] == "unique in all 10 rows" and "unique in all 10 rows" in md
     for part in (M.cut_md(), M.crossing_md(), M.rule_md()):
         assert re.sub(r"\s+", " ", part) in md
+    from fabric_backend import domain_cut                               # FIX6: the page's cut is domain_draft's own answer
+    said = domain_cut.read(r["plan"], {k: list(v) for k, v in M.CUT.items()}, r["counts"])
+    assert sorted((i["source"], i["target"]) for i in said["interfaces"]) == sorted(got)
+    assert said["cut"]["crossing"]["links"] == 6 and sum(x["rows_that_find_nothing"] for x in said["cut"]["crossing"]["pairs"]) == 5
+    assert said["cut"]["not_in_a_domain"] == ["status_log"]
 
 
-def test_counted_rows_can_rename_a_domain_as_the_page_says():
-    r = M.run()
-    assert set(_domains(r["checked"])) == {"orders", "warehouses"} and set(_domains(r["confirmed"])) == {"orders", "products"}
-    assert sorted(_domains(r["checked"]).values()) == sorted(_domains(r["confirmed"]).values())      # the tables stay
-    ids = {n: yaml.safe_load(c)["id"] for n, c in r["checked"]["contracts"].items()}
-    assert ids["warehouses"].endswith("-warehouses") and "calls the second domain warehouses instead of products" in _md(MESH)
+def test_counted_rows_do_not_rename_a_domain_as_the_page_says():
+    r = M.run()                                                         # FIX6: counting called the second one warehouses
+    assert _domains(r["checked"]) == _domains(r["confirmed"]) and set(_domains(r["checked"])) == {"orders", "products"}
+    ids = [{n: yaml.safe_load(c)["id"] for n, c in r[k]["contracts"].items()} for k in ("checked", "confirmed")]
+    assert ids[0] == ids[1] and "the proposal has the same domains, names and contract ids as before" in _md(MESH)
 
 
 def test_the_contracts_own_sql_gives_the_same_counts_on_the_same_rows():

@@ -174,7 +174,7 @@ same plan into the week's deliverables. All are unit-tested, and all but `domain
   Which path fits a team (dbt, PySpark notebooks, T-SQL views or Dataflow Gen2) and which draft goes with each:
   [docs/CHOOSE-DBT-OR-NOTEBOOKS.md](docs/CHOOSE-DBT-OR-NOTEBOOKS.md).
 - `domain_draft` — proposed domains (candidate data products) from the plan's graph, the relationships that cross them,
-  unassigned tables and one ODCS v3.2.0 data contract per domain; Fabric domains are created by the customer's admin
+  unassigned tables and one ODCS v3.2.0 data contract per domain, or the same for your own domains; Fabric domains are created by the customer's admin
   ([docs/DOMAINS.md](docs/DOMAINS.md)).
 - `plan_drift` — today's plan against an existing API for GraphQL item: what a `create_backend` with that name would
   change. With the operator switch `KRUSGRAPH_BIND1=1` (off by default), `plan_drift` and `verify_build` also say when a

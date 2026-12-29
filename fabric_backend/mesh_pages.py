@@ -4,8 +4,8 @@ mesh on Microsoft Fabric".
 DOCS.md stays the one source of the text; concepts.fill() puts `placeholders()` in it and concepts.figures() takes
 `figures()`. The example is one invented company's thirteen tables (COLUMNS) with made-up rows (`rows()`), run through
 the same code as `domain_draft` and `validate_plan`: infer.plan, domains.draft and evidence.validate. Nothing the engine
-answers is typed by hand here. The one thing a person wrote is CUT, the four domains a person might choose instead; the
-links that cross them are read from the plan. tests/test_mesh1_pages.py pins the answers and runs the contracts' own SQL.
+answers is typed by hand here. The one thing a person wrote is CUT, the four domains a person might choose instead, as
+domain_draft's `domains` takes them; the links that cross them are read from the plan. tests/test_mesh1_pages.py pins the answers and runs the contracts' own SQL.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ COLUMNS = {
     "status_log": "entity STRING, entity_id INT, status STRING, changed_at TIMESTAMP",
 }
 CONFIRMED = [{"source": "returns", "source_cols": ["document_no"], "target": "orders", "target_cols": ["order_id"]}]
-# What a person who knows the company might decide instead. Not the engine's: domain_draft has no setting for it.
+# What a person who knows the company might decide instead. Not the engine's: domain_draft takes it as `domains`.
 CUT = {"sales": ("customers", "orders", "order_lines", "returns"),
        "finance": ("invoices", "invoice_lines", "payments"),
        "product catalogue": ("products",),

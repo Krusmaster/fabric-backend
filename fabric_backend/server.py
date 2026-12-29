@@ -2079,10 +2079,13 @@ def _document_links(p, execute=None) -> dict | None:
 
 def _data_products(p, validation: dict | None = None, execute=None) -> dict | None:
     """DP2: which catalog data products the tables are, with confidence and evidence, and what each process can and
-    cannot answer (data_product_match.py). None when it cannot be worked out: the answer it sits in stands without it."""
-    from . import data_product_match as _dpm
+    cannot answer (data_product_match.py). FIX6: when the catalog cannot be read the field says so and names the file.
+    None when the match itself fails: the answer it sits in stands without it."""
+    from . import data_product_catalog as _dpc, data_product_match as _dpm
     try:
         return _dpm.brief(_dpm.suggest(p, validation, execute), max_tables=25)
+    except _dpc.CatalogUnreadable as e:
+        return _dpc.not_read(e)
     except Exception:                                                    # noqa: BLE001 - never breaks the plan or check
         return None
 
@@ -2091,7 +2094,7 @@ def _products_short(products: dict | None) -> dict | None:
     """JPATH1: data_products for plan_backend's summary: the line, each process by name with its counts, and each table's
     product. The processes' questions and each table's role, confidence and evidence stay in detail="full" and in
     validate_plan's answer (measured in examples/graph_map_measure: most of the summary on a small schema)."""
-    if not products:
+    if not products or products.get("catalog"):                            # FIX6: not read, said as it is
         return products
     out = {"line": products.get("line", "")}
     procs = products.get("processes") or []
@@ -3835,10 +3838,14 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
 @mcp.tool(title="Draft domains and contracts", annotations=RO)
 @safe
 def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo",
-                 confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, ctx: Context = None) -> str:
+                 confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, domains: _p.DomainCut = None,
+                 ctx: Context = None) -> str:
     """Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and
     source. Returns JSON. Changes nothing. Errors: {error, kind, hint}."""
     validation = None
+    if domains is not None:
+        from . import domain_cut as _cut
+        _cut.given(domains)                                                     # FIX6: a cut that cannot be read, before anything is
     if check_rows:
         s, execute = _connected(workspace, source, schema, ctx)
         schema = s.schema                                   # n175: the name the metadata returns
@@ -3851,13 +3858,14 @@ def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
         p, _, _ = _plan(workspace, source, schema, None, confirmed, ctx)
         schema = p.schema.schema                                   # n175: the name the metadata returns
     _pictures.keep("map", lambda: _pictures.map_from_plan(p))                   # n170: the products' picture places these
-    out = _domains.draft(p, schema, source, validation)
-    out["note"] = ("A proposal from keys and relationships, not a decision: review the names and the boundaries. "
+    out = _domains.draft(p, schema, source, validation, cut=domains)
+    out["note"] = (("A proposal from keys and relationships, not a decision: review the names and the boundaries. " if domains is None else
+                    "Your own domains, kept as you gave them; `cut` says what they leave open. ") +
                    "Krusgraph creates no Fabric domain; that is POST /v1/admin/domains, which needs a Fabric administrator "
                    "(Tenant.ReadWrite.All), so the customer's admin creates domains from this proposal.")
     from . import product_suggestions as _more
     if _more.on():                                                         # DPROD1: the suggested products and their contracts
-        out.update(_more.draft_part(p, schema, source, validation, len(json.dumps(out, indent=2)), MAX_RESULT_CHARS - 2000))
+        out.update(_more.draft_part(p, schema, source, validation, len(json.dumps(out, indent=2)), MAX_RESULT_CHARS - 2000, out["domains"]))
     return _bounded(out, MAX_RESULT_CHARS)
 
 

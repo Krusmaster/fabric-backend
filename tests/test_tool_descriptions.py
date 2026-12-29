@@ -102,4 +102,6 @@ def test_read_only_listing_stays_small():
     # 86 250 since MIGDL1: directlake_move_draft on by default (founder decision, 22 December 2026), about 1 400
     # characters after its own texts were cut to the minimum (no keys or confirmed, short model and tmdl texts): 85 859 after, 86 211 with
     # KRUSGRAPH_IGNITE=1 (test_igf1_ignite); no other tool's text was shortened for it
+    # FIX6: domains on domain_draft (a person's own cut; one short phrase, 234 characters), paid for by dropping "added to
+    # the plan" from the shared confirmed text: 85 747 before, 85 582 after; the cap is not raised
     assert size <= 86_250, f"read-only tools/list is {size} characters"

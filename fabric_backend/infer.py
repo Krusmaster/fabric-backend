@@ -440,6 +440,12 @@ _LINE_LIKE = {"line", "lineno", "linenumber", "linenr", "linenum", "position", "
 # E2E1: a key column named with nothing but one of these says no table's name, so the same bare name in another table is that
 # table's own number, not a reference (Business Central's SALES_HEADER.NO is not a G_L_ACCOUNT.NO). cross_links.GENERIC, plus id.
 _BARE_KEYS = {"id", "no", "nr", "key", "number", "num", "nummer"}
+# FIX6: the names a database or an ERP system gives a table's own row number (Dolibarr's rowid, Dynamics AX's RecId). Every
+# table counts from its own start, so equal numbers in two tables say nothing, as with a bare `id`: never a link by name.
+_ROW_NUMBERS = {"rowid", "rowno", "rownum", "rownr", "rownumber", "recid", "recno", "recnum", "pk", "autoid", "autonumber"}
+# These name a row too, but can be one value wherever the row stands (ServiceNow's sys_id in incident and in task) or a real
+# reference in a column that is no key (uid in posts). Two keys named so, in whole numbers, are asked about, never linked.
+_ROW_IDS = {"oid", "uid", "sysid", "systemid", "objectid", "hsobjectid", "recordid", "entryid"}
 PACK_RULE = "SAP pack"
 # Not in RULES: the rule tables a plan renders (data dictionary, docs) list it only when a pack was used, so answers on
 # schemas without pack tables stay as they were. One rule for every pack: the pack's name is on plan.pack and the note.
@@ -932,13 +938,14 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
             weak: list[str] = []                                          # the words of a role or an abbreviation R4 matched on
             targets = [b for b in by_ref_name.get(n, []) if b != t.name]  # R1
             rule = "R1"
-            if not targets and n not in _BARE_KEYS:                       # R2; E2E1: a bare `No` is every table's own number
+            own_number = n in _BARE_KEYS or n in _ROW_NUMBERS             # E2E1: a bare `No`; FIX6: a `rowid`
+            if not targets and not own_number:                            # R2; such a name is every table's own number
                 targets = [b for b in by_key_name.get(n, []) if b != t.name]
                 rule = "R2"
             if not targets and n != "id":                                 # R4 (a): the R1 and R2 shapes through the synonym table
                 cn = _canon_column(_strip_prefix(c, prefixes[t.name]))
                 targets = [b for b in by_syn_ref.get(cn, []) + by_ref_name.get(cn, []) if b != t.name]
-                if not targets and n not in _BARE_KEYS:                   # E2E1: as R2, a bare `No` names no table
+                if not targets and not own_number:                        # E2E1: as R2, a bare `No` names no table
                     targets = [b for b in by_syn_key.get(cn, []) if b != t.name]
                 rule = "R4"
                 if targets:

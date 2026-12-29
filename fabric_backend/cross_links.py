@@ -142,7 +142,7 @@ def _counter(s, table: str, c: str, own: list[str], linked: set[tuple[str, str]]
 def name_candidates(p) -> list[dict]:
     """X2 by the R1 and R2 shapes: every unlinked column whose name points at a single-key table of another schema."""
     from . import multi_schema
-    from .infer import _bare, _norm, _ref_candidates, _table_prefix
+    from .infer import _ROW_NUMBERS, _bare, _norm, _ref_candidates, _table_prefix
     s = p.schema
     single = {t: k[0] for t, (k, _) in p.keys.items() if len(k) == 1 and t in s.tables}
     linked = _linked(p)
@@ -162,7 +162,7 @@ def name_candidates(p) -> list[dict]:
             if (len(own) == 1 and c.lower() == own[0]) or (t.name, c.lower()) in linked or (t.name, c.lower()) in ambiguous:
                 continue
             n = bares[t.name][c]
-            if n in GENERIC:                                         # MLE: a bare `code` or `nr` is in any code list
+            if n in GENERIC or n in _ROW_NUMBERS:              # MLE: a bare `code` or `nr` is in any code list
                 continue
             found = [("R1", b) for b in by_ref.get(n, [])]
             if not found:

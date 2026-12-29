@@ -58,6 +58,22 @@ not named after its table (AdventureWorks' `rowguid`) is never a key candidate, 
 differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
 other, with `keys` or `confirmed`.
 
+## A table's own row number (round FIX6, 29 December 2026)
+
+A bare `id` or `no` was already read as a table's own number: two tables with an `id` each count from 1, so equal numbers
+say nothing. `rowid` was not. In Dolibarr-shaped tables, where every table's key is called `rowid`, the row profile (R6)
+found that the numbers of a small table all exist in a larger one and linked the two. It is a correction of R6, R2 and R4,
+with no switch and no new rule.
+
+| Name of the column | What happens | Example |
+| --- | --- | --- |
+| `rowid`, `rowno`, `rownum`, `rownr`, `rownumber`, `recid`, `recno`, `recnum`, `pk`, `autoid`, `autonumber`, also with `_` | as a bare `id`: never a link to a column of the same name, nor proposed as one | `llx_societe.rowid` next to `llx_facture.rowid` |
+| `oid`, `uid`, `sysid`, `systemid`, `objectid`, `hsobjectid`, `recordid`, `entryid`, when both are whole-number keys | never linked, listed in `plan.proposed` with the count and the question whether the tables are one thing | `bricks.oid` next to `songs.oid` |
+| the same names as text, or in a column that is not its table's key | as before: one id can follow a row from table to table, and `posts.uid` is a reference | ServiceNow's `sys_id` in `incident` and `task` |
+
+The keys are as before: `rowid` is still each table's key when the rows are counted. A reference named after the table
+(`fk_facture`, `customer_id`) is read as before. Tests: `tests/test_fix6_row_numbers.py`.
+
 ## A weak name that fits the column's own table (round LINKR1, 28 December 2026)
 
 R4 looked for the other tables a role or an abbreviation fits, and left the column's own table out before it counted

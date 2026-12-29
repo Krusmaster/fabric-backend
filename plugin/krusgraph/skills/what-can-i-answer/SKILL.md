@@ -21,9 +21,10 @@ capacity, a failed sign-in, and how to report counts. The four that always hold:
 
 1. Ask for workspace, source and schema, and for the questions, one per line. If the user has none, go to step 3.
 2. `requirements_draft(requirements, workspace, source, schema)`. Each question comes back as answerable, trap, missing
-   or unclear, with the joins counted. Read `understood` back to the user in plain words before you say "yes": the
-   rules can read "quantity per product" as a count of rows. If it is not what they meant, ask them to name the
-   column, for example "sum of quantity per product".
+   or unclear, with the joins counted. Read `understood` back to the user in plain words before you say "yes": it
+   names the column, for example "sum of order_items.quantity by products" for "quantity per product". A line that says
+   "number of" counts rows. If it is not what they meant, ask them to name the table and the column, for example "total
+   order_items quantity per product".
 3. No questions yet: `validate_plan(workspace, source, schema)` has `data_products.processes`, each with `can_answer` and
    `missing`. Offer three to five of those questions.
 4. SAP order to cash: `analysis_plan(workspace, source, schema)` ranks ten analyses and says what each one lacks.

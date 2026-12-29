@@ -155,22 +155,22 @@
   "doubled_amounts": [],
   "domains": [
    {
-    "name": "order to cash and customer 360",
+    "name": "order to cash and organisation",
     "tables": [
-     "account",
+     "activitypointer",
      "invoice",
      "opportunity",
      "salesorder",
+     "systemuser",
      "team"
     ]
    },
    {
-    "name": "customer 360 and organisation",
+    "name": "customer 360 and service cases",
     "tables": [
-     "activitypointer",
+     "account",
      "contact",
-     "incident",
-     "systemuser"
+     "incident"
     ]
    }
   ],

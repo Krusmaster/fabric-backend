@@ -59,14 +59,17 @@ runtime dependencies; `argparse` does the job), and session files (nothing is st
 
 Sources: `--sample sap|sap36|shop` (in the package), `--folder DIR` (CSV/xlsx, one table each), `--columns FILE`
 (an INFORMATION_SCHEMA.COLUMNS export, names only), `--odbc-from-env` (the connection string in `FABRIC_ODBC`, the
-same one the local MCP server uses; docs/LOCAL.md). `plan --strict` exits 6 when a key or link fails, for CI.
-When no key or link could be counted, the text of `plan --human` says NOTHING WAS CHECKED; the exit code is still 0, also
-with `--strict`, and the JSON has empty or uncounted lists under `validation`.
+same one the local MCP server uses; docs/LOCAL.md). `plan --strict` exits 6 when a key or link fails, for CI,
+and 7 when no key and no link could be counted: no key or link was found, the tables are empty, or the queries failed. The
+text of `plan --human` then says NOTHING WAS CHECKED. Without `--strict` the exit code is 0 in both cases, and the JSON has
+empty or uncounted lists under `validation`. When keys were counted and no link was found, the text says ONLY THE KEYS
+PASSED and that no link was counted; `links_in_plan` is 0 in the JSON, and `--strict` exits 0, since the keys were counted.
 
 `krusgraph receipt` (round BL1) lists every number `plan` states with the exact SQL that counted it: [RECEIPTS.md](RECEIPTS.md).
 
 Exit codes: 0 ok; 1 a bug in Krusgraph; 2 bad arguments or input; 3 the source could not be opened; 4 the command
-needs rows and the source has none; 5 refused (`--apply`); 6 `plan --strict` found a failing key or link.
+needs rows and the source has none; 5 refused (`--apply`); 6 `plan --strict` found a failing key or link; 7 `plan --strict`
+counted nothing.
 
 ## 3. How it fits next to `fab` and the MCP server
 

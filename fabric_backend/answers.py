@@ -444,7 +444,10 @@ def _header_level(plan: Plan, u: dict, involved: list[str]) -> list[str]:
     return out
 
 
-def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool = False) -> dict:
+def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool = False,
+         measure: tuple[str, str] | None = None) -> dict:
+    """`measure`: a column a caller's own rules chose to sum or average (FIX6, quantity_reading); the question then holds
+    no word for it, so a column called "antal" is not read as a count."""
     names = {t.name.lower(): t.name for t in plan.schema}
     missing = [t for t in tables if t.lower() not in names]
     if missing or not tables:
@@ -452,6 +455,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
                              if missing else "tables: name the tables the question is about (list_tables shows them)")
     tables = list(dict.fromkeys(names[t.lower()] for t in tables))
     u = understand(question, plan, tables)
+    if measure and u["aggregate"] in ("sum", "avg"):
+        u.update(measure=list(measure), value_asked=False, columns_named=[*u["columns_named"], list(measure)])
     personal = _personal(plan, show_personal_data)
     from .privacy import quiet_keys
     quiet = quiet_keys(personal)                              # HARDEN1: grouped and joined by, never output
@@ -485,7 +490,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         u["measure"] = list(value["amount"])
     if computed:
         involved = list(dict.fromkeys(involved + [computed["table"], computed["dimension"]]))
-    if not (negation or computed or u["counted"]):
+    if not (negation or computed or u["counted"] or measure):
         own = _own_column(plan, u)
         if own:
             was, u["measure"] = u["measure"], list(own)

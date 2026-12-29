@@ -651,7 +651,7 @@ def _t(schema: str, table: str) -> str:
 # ------------------------------------------------------------------ the general rules (RQ2) -----------------------------
 # On a plan with no SAP order-to-cash table. answer_query_draft (answers.tsql) writes the query; these rules choose the
 # tables, the period and the date, and name every word nobody reads.
-GENERAL_RULE_VERSION = "RQ2-1 (11 December 2026)"
+GENERAL_RULE_VERSION = "RQ2-2 (29 December 2026)"
 GENERAL_RULES = {"count": ("RQ-G1", "number of"), "sum": ("RQ-G2", "sum of"), "avg": ("RQ-G3", "average of")}
 # Words that carry no meaning of their own in a requirement (English and Swedish): read, never named as unread.
 STOP = frozenset("""a an the of for in on at and or by per each every with to from our my we us i you all show list
@@ -760,7 +760,15 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
     from .infer import PlanInputError
     rest, lines = unread(req["text"])
     u = understand(rest)
+    amount = None                                             # FIX6: "quantity per product" is a sum, never a count of rows
+    if u["measure"] not in SAP_ONLY:
+        from . import quantity_reading
+        amount = quantity_reading.read(plan, rest, u["grain"])
+        if amount and amount.get("text"):
+            rest = amount["text"]
     tables, columns, left = _read_words(plan, rest)
+    if amount and amount.get("column"):                       # its table first: the column is read there
+        tables = [amount["column"][0]] + [t for t in tables if t != amount["column"][0]]
     if u["measure"] in SAP_ONLY:                              # DP2: the catalog product it needs, and the SAP-only rule
         x = {**req, "state": "missing", "understood": _said(u), "rule": "RQ-X0",
              "not_read": lines + [f"not read: {u['measure'].replace('_', ' ')} ({SAP_ONLY[u['measure']]}; that rule "
@@ -779,6 +787,8 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
                 tables += [t for t in pr["tables"].get(role) or [] if t not in tables]
     base = {**req, "not_read": lines + [f"not read: {w} (no rule, table or column of this plan reads it)" for w in left],
             **({"catalog": catalog} if catalog else {})}
+    if amount and amount.get("question") and not base["not_read"] and len(u["measures"]) < 2:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G2", "question": amount["question"]}
     if catalog and catalog["state"] != "present" and (u["measure"] in ("revenue", "order_value") or not tables):
         # revenue is invoiced and order value is ordered (as on SAP): without that product no other amount stands in
         roles = products[pid].get("missing_roles") or []
@@ -795,6 +805,10 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
                             "column to sum (for example: number of <table> per <table>)."}
     if base["not_read"]:
         return {**_unread_question(req, u, base["not_read"], "RQ-G4"), **base}
+    if "quantity" in u["measures"][1:] or (amount and len(u["measures"]) > 1):   # "revenue and quantity": neither is dropped
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
+                "question": f"This line asks for {' and '.join(x.replace('_', ' ') for x in u['measures'])}. Write one "
+                            "measure per line and paste the list again."}
     grain = u["grain"]
     if grain and grain not in GRAIN_SQL:
         return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G5",
@@ -833,7 +847,7 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
                     and any(answers._has(" " + question.lower() + " ", (m,)) for m in answers.GROUP))):
             question = ("total " if answers._has(" " + question.lower() + " ", answers.VALUE) else "number of ") + question
     try:
-        a = answers.tsql(plan, question, tables)
+        a = answers.tsql(plan, question, tables, measure=amount["column"] if amount else None)
     except PlanInputError as e:
         return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
                 "question": f"answer_query_draft wrote no query: {e}"}
@@ -842,6 +856,11 @@ def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None
                 "not_read": base["not_read"] + [f"not read: {x}" for x in a["not_understood"]],
                 "question": "answer_query_draft did not read all of it: " + "; ".join(a["not_understood"])}
     agg = a["understood"].get("aggregate")
+    if amount and (agg not in ("sum", "avg") or tuple(a.get("measure") or ()) != amount["column"]):
+        t, c = amount["column"]                               # never another column, or a count, than the one the rules chose
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G2",
+                "question": f"The quantity read is {t}.{c}, and the query would show another number. Write it as: total "
+                            f"{t} {c} per <table or column>."}
     if agg not in GENERAL_RULES:
         return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
                 "question": "Which number should this show: a count (number of ...), a sum (total ...) or an average, "
@@ -896,7 +915,7 @@ def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") ->
         return {"rule_version": RULE_VERSION, "requirements": [], "counts": {s: 0 for s in STATES},
                 "ask": "Paste the requirements as a list, one per line (for example from a Copilot Workspace summary)."}
     out = []
-    products = _catalog_products(plan, validation) if not sap else None
+    products, unread_catalog = _catalog_products(plan, validation) if not sap else (None, None)
     for r in reqs:
         out.append(_one(r, P, schema) if sap else _general(r, plan, P, schema, products))
     counts = {s: sum(1 for x in out if x["state"] == s) for s in STATES}
@@ -916,6 +935,7 @@ def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") ->
     if not sap:
         return {"rule_version": RULE_VERSION, "general_rule_version": GENERAL_RULE_VERSION, "checked": checked,
                 "requirements": out, "counts": counts, "questions": questions, "feeds": feeds, "approval": APPROVAL,
+                **({"catalog_not_read": unread_catalog} if unread_catalog else {}),
                 "never": "No row value is read or returned: the evidence is counts from validate_plan; the queries name "
                          "columns only. No AI: fixed word lists, the plan's names and answer_query_draft's rules decide."}
     return {"rule_version": RULE_VERSION, "checked": checked, "requirements": out, "counts": counts,
@@ -924,13 +944,16 @@ def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") ->
                      "columns only. No AI: fixed word lists and the SAP pack's names decide."}
 
 
-def _catalog_products(plan: Plan, validation: dict | None) -> dict | None:
-    """DP2: the catalog data products of a schema no pack knows (data_product_match), for RQ-X0. None if it fails."""
-    from . import data_product_match as dpm
+def _catalog_products(plan: Plan, validation: dict | None) -> tuple[dict | None, str | None]:
+    """DP2: the catalog data products of a schema no pack knows (data_product_match), for RQ-X0, or None if it
+    fails; and, FIX6, why the catalog could not be read, for the answer to say."""
+    from . import data_product_catalog as dpc, data_product_match as dpm
     try:
-        return dpm.suggest(plan, validation)["products"]
+        return dpm.suggest(plan, validation)["products"], None
+    except dpc.CatalogUnreadable as e:
+        return None, f"{e} No requirement was compared with its data products."
     except Exception:                                                    # noqa: BLE001 - RQ-X0 stands without it
-        return None
+        return None, None
 
 
 def _with_catalog(x: dict, u: dict, products: dict | None) -> dict:
@@ -981,7 +1004,7 @@ def card(answer: dict) -> dict:
     result = f"{n} {'requirement' if n == 1 else 'requirements'}: " + ", ".join(parts) + "."
     label = {"answerable": "Answerable now", "trap": "Answerable, with a trap", "missing": "Missing data",
              "unclear": "Unclear"}
-    lines = []
+    lines = [answer["catalog_not_read"]] if answer.get("catalog_not_read") else []
     for x in reqs[:5]:
         why = ""
         if x["state"] == "missing":

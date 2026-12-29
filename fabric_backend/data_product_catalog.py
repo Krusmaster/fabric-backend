@@ -23,7 +23,9 @@ reason. tests/test_dp1_data_product_catalog.py runs problems() so the mapping ca
     render_mapping(doc)        -> the mapping as text in the file's layout
 
 Nothing here runs a query, reads rows or connects to anything; there is no matcher for unknown tables yet (a later
-round; docs/DATA-PRODUCT-CATALOG.md describes it). Needs PyYAML to read the files (the test extra installs it).
+round; docs/DATA-PRODUCT-CATALOG.md describes it). The files are read by plain_yaml.py on every machine, so an answer is
+the same with and without PyYAML (the server image has none); a file that is missing or not in that layout raises
+CatalogUnreadable, and not_read() is what an answer says then.
 """
 from __future__ import annotations
 
@@ -61,23 +63,45 @@ _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
 # ------------------------------------------------------------------ reading -----------------------------------------
 
-def _yaml(path: Path) -> dict:
+class CatalogUnreadable(RuntimeError):
+    """A file of the catalog could not be read (FIX6). `file` is its name and `why` the reason, without a path."""
+
+    def __init__(self, file: str, why: str):
+        super().__init__(f"The catalog of data products could not be read: {file} {why}.")
+        self.file, self.why = file, why
+
+
+def read(path: Path, *needs: str) -> dict:
+    """One of the catalog's files, by plain_yaml.py. `needs`: the top-level fields the callers read. FIX6: before, the
+    file was read with PyYAML, which the server image does not have, and the answer left data_products out in silence."""
+    from . import plain_yaml
     try:
-        import yaml
-    except ImportError:                                  # DPROD1: the server image has no PyYAML; read only with the switch on
-        from . import plain_yaml, product_suggestions
-        if not product_suggestions.on():
-            raise
-        return plain_yaml.load(path.read_text(encoding="utf-8"))
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+        doc = plain_yaml.load(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise CatalogUnreadable(path.name, "is missing") from None
+    except OSError as e:
+        raise CatalogUnreadable(path.name, f"could not be opened ({type(e).__name__})") from e
+    except ValueError as e:
+        raise CatalogUnreadable(path.name, "is not in the layout this server reads") from e
+    lacks = [n for n in needs if not isinstance(doc, dict) or not doc.get(n)]
+    if lacks:
+        raise CatalogUnreadable(path.name, f"has no {' and no '.join(lacks)}")
+    return doc
+
+
+def not_read(e: CatalogUnreadable) -> dict:
+    """What stands in an answer's `data_products` when the catalog could not be read: a line a person sees, and the file."""
+    return {"line": f"Data products: none suggested, because the catalog could not be read ({e.file} {e.why}). "
+                    "The keys and links do not depend on it.",
+            "catalog": {"state": "not_read", "file": e.file, "why": e.why}}
 
 
 def load_catalog() -> dict:
-    return _yaml(CATALOG)
+    return read(CATALOG, "products")
 
 
 def load_mapping() -> dict:
-    return _yaml(MAPPING)
+    return read(MAPPING, "sources", "packs")
 
 
 def products(catalog: dict | None = None) -> dict[str, dict]:

@@ -1206,6 +1206,8 @@ LINKR1 (28 December 2026, tested locally only; Not yet tried live): R4 counts th
 
 MESH1 (28 December 2026, docs; Not yet tried live): the examples on [Domain-driven design for data](https://krusgraph.com/docs/concepts/domain-driven-design-for-data) and [Data mesh on Microsoft Fabric](https://krusgraph.com/docs/concepts/data-mesh-on-microsoft-fabric) ran on a made-up company's rows in SQLite (`fabric_backend/mesh_pages.py`, `tests/test_mesh1_pages.py`). No Fabric domain, workspace assignment, endorsement or shortcut was made or read, and `domain_draft` has not been run in Fabric.
 
+FIX6 (29 December 2026, tested locally only; Not yet tried live): six corrections on invented rows (`tests/test_fix6_*.py`). To try: `validate_plan` on a lakehouse, where `data_products.suggestions` is filled on the server, which has no PyYAML; `domain_draft` with and without `check_rows`, which gives the same names, and once with your own `domains`; `plan_backend` on tables keyed by `rowid`; `requirements_draft` with "Quantity per product"; and `krusgraph plan --strict` in a job on a source with no keys, which ends with exit code 7.
+
 ## Limits moved here from the guides (TEXT1, 28 December 2026)
 
 The guides and the website say what a part does. What has not been tried is said here. These lines stood in the guides

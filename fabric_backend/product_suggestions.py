@@ -24,7 +24,7 @@ What else the switch adds:
 - products of two sources together (together()), shown only when the link between them was counted on the rows, exists in
   the plan, or can be counted by validate_plan, each with the way it would count money twice;
 - the contract of a suggested product, from domains.contract (domain_draft's answer);
-- the catalog files are read without PyYAML where it is not installed (plain_yaml.py).
+- the two added files are read as the catalog is (data_product_catalog.read, without PyYAML).
 
 It reads the counts validate_plan already made and runs at most data_product_match.MAX_QUERIES statements more, each a
 count. No row value is read, and nothing is written."""
@@ -54,14 +54,14 @@ def on(environ=None) -> bool:
 
 @functools.lru_cache(maxsize=None)
 def _files() -> tuple[dict, dict]:
-    from . import data_product_catalog as dpc, plain_yaml
-    return tuple(plain_yaml.load((dpc.HERE / f).read_text(encoding="utf-8")) for f in ("catalog_more.yaml", "mapping_more.yaml"))
+    from . import data_product_catalog as dpc
+    return dpc.read(dpc.HERE / "catalog_more.yaml", "products"), dpc.read(dpc.HERE / "mapping_more.yaml", "sources", "packs")
 
 
 @functools.lru_cache(maxsize=None)
 def _base() -> tuple[dict, dict]:
-    from . import data_product_catalog as dpc, plain_yaml
-    return tuple(plain_yaml.load(f.read_text(encoding="utf-8")) for f in (dpc.CATALOG, dpc.MAPPING))
+    from . import data_product_catalog as dpc
+    return dpc.load_catalog(), dpc.load_mapping()
 
 
 def products() -> dict[str, dict]:
@@ -815,12 +815,15 @@ def _with_suggested(plan, keys: dict[str, list[str]], more: list[Link]):
     return dataclasses.replace(plan, keys={**plan.keys, **{t: (k, "suggested, not confirmed") for t, k in keys.items()}}, relationships=rels)
 
 
-def contracts(plan, schema: str, source: str, validation: dict | None, answer: dict) -> dict[str, str]:
+def contracts(plan, schema: str, source: str, validation: dict | None, answer: dict, domains: list[dict] | None = None) -> dict[str, str]:
     """One ODCS draft per suggested product that can be built, by domains.contract: the product's tables with keys,
-    links and counts, what one row is, the traps, and an owner nobody has been appointed as."""
+    links and counts, what one row is, the traps, and an owner nobody has been appointed as. FIX6: `domains`, the ones of
+    the answer the contracts stand in (a person's own cut), else the proposed ones."""
     from . import domains as _domains
-    prop = _domains.propose_plan(plan, validation)
-    where = {t: d for d in prop["domains"] for t in d["tables"]}
+    where: dict[str, dict] = {}
+    for d in _domains.propose_plan(plan, validation)["domains"] if domains is None else domains:
+        for t in d["tables"]:
+            where.setdefault(t, d)
     out = {}
     for s in answer["products"]:
         if s["state"] != BUILD:
@@ -840,7 +843,8 @@ def contracts(plan, schema: str, source: str, validation: dict | None, answer: d
     return out
 
 
-def draft_part(plan, schema: str, source: str, validation: dict | None, size: int, limit: int) -> dict:
+def draft_part(plan, schema: str, source: str, validation: dict | None, size: int, limit: int,
+               domains: list[dict] | None = None) -> dict:
     """What domain_draft adds: the suggestions, and each product's contract while the answer has room."""
     import json
     from . import data_product_match as dpm
@@ -848,7 +852,7 @@ def draft_part(plan, schema: str, source: str, validation: dict | None, size: in
     out: dict = {"product_suggestions": {"line": full["line"], "products": [p["says"] for p in full["products"]]}}
     size += len(json.dumps(out, indent=2))
     kept, left = {}, []
-    for pid, text in contracts(plan, schema, source, validation, full).items():
+    for pid, text in contracts(plan, schema, source, validation, full, domains).items():
         n = len(json.dumps(text)) + 60
         if size + n < limit:
             kept[pid] = text
