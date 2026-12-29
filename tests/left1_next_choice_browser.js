@@ -3,7 +3,7 @@
 // appdl1_downloads_browser.js up to the download card. Prints JSON: where the choices are, whether something lies over them,
 // the order of the page for a keyboard and a screen reader, and where the page stays for a person who has scrolled up.
 //
-// Usage: node left1_next_choice_browser.js <origin> <width> <height> <stay | up> [<shot>]
+// Usage: node left1_next_choice_browser.js <origin> <width> <height> <stay | up | wheel | busy> [<shot>]
 const { chromium } = require('playwright');
 const { settle, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, mode, shot] = process.argv.slice(2);
@@ -47,14 +47,62 @@ const [origin, width, height, mode, shot] = process.argv.slice(2);
       process.stdout.write(JSON.stringify(out));
       return;
     }
+    const placed = page.locator('#app-log > li[data-drafts="shown"] .drafts-card');      // drawn, and drafts.js is done with the page
+    if (mode === 'wheel') {                                // LEFT1b: the wheel, turned up while the page glides to the choices
+      let send;
+      const held = new Promise((ok) => { send = ok; });
+      await page.route('**/app/api/drafts', async (r) => { await held; await r.continue(); });
+      await page.mouse.move(Number(width) / 2, Number(height) / 2);
+      const stood = await page.evaluate(() => window.scrollY + document.querySelector('.clean-talk').scrollTop);
+      await chip('Next: Dry run').click();
+      await chip('Create these').waitFor({ timeout: ANSWER_MS });
+      await page.evaluate((y) => new Promise((ok) => {        // on its way: 200 px from where it stood
+        const place = () => window.scrollY + document.querySelector('.clean-talk').scrollTop;
+        const look = () => (place() > y + 200 ? ok() : requestAnimationFrame(look)); look();
+      }), stood);
+      const at = () => page.evaluate(() => [window.scrollY, document.querySelector('.clean-talk').scrollTop, document.querySelector('#app-input').getBoundingClientRect().top >= window.innerHeight - 1]);
+      out.wheels = 0;
+      do {                                                 // Chromium can let the glide end first: a person turns the wheel again
+        await page.mouse.wheel(0, -900);
+        out.wheels += 1;
+        await settle(page);
+      } while (!(await at())[2] && out.wheels < 5);
+      out.before = await at();
+      send();
+      await placed.waitFor({ state: 'attached', timeout: ANSWER_MS });
+      await settle(page);
+      out.after = await at();
+      await browser.close();
+      process.stdout.write(JSON.stringify(out));
+      return;
+    }
+    if (mode === 'busy') {
+      // LEFT1b: a busy phone. The card's answer is there while the page still glides, and two readings of the place 100 ms
+      // apart are the same, because no frame came between them. That is made here, not hoped for: a reading is kept 400 ms.
+      await page.evaluate(() => {
+        const real = Object.getOwnPropertyDescriptor(window, 'scrollY').get, from = real.call(window);
+        let kept = 0, at = 0;
+        Object.defineProperty(window, 'scrollY', { configurable: true, get: () => {
+          if (performance.now() - at > 400) { kept = real.call(window); at = performance.now(); }
+          return kept;
+        } });
+        window.__glides = new Promise((ok) => { const look = () => (window.pageYOffset > from + 200 ? ok() : requestAnimationFrame(look)); look(); });
+      });
+      await page.route('**/app/api/drafts', async (r) => {
+        const answer = await r.fetch();
+        await page.evaluate(() => window.__glides);
+        await r.fulfill({ response: answer });
+      });
+    }
     await chip('Next: Dry run').click();
     const card = page.locator('#app-log > li.app-msg.builder .drafts-card').last();
-    await card.waitFor({ timeout: ANSWER_MS });
+    await placed.last().waitFor({ timeout: ANSWER_MS });
     await settle(page);
     const look = () => page.evaluate(() => {
       const chip = document.querySelector('#app-input .app-chip'), r = chip.getBoundingClientRect();
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { top: r.top, bottom: r.bottom, window: window.innerHeight, said: chip.textContent.trim(), uncovered: !!top && chip.contains(top),
+        under: window.innerHeight - document.querySelector('#app-input').getBoundingClientRect().bottom,
         pageScrolls: document.documentElement.scrollHeight > window.innerHeight + 1, y: window.scrollY,
         focus: document.activeElement === document.body ? 'body' : document.activeElement.className };
     });
