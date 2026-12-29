@@ -203,6 +203,10 @@ def _kpi(plan, k: dict, default_id: str) -> dict:
     if agg != "count" and col is None:
         return {**out, "table": t.name, "measure": False, "why": f"{t.name} has no column {k.get('column')!r}"}
     out.update(table=t.name, column=col)
+    if col is not None:                                       # OSSIE2: the column's own type decides what DAX takes
+        from .dax_types import problem
+        if (why := problem(AGGREGATES[agg], next(c.data_type for c in t.columns if c.name == col))):
+            return {**out, "measure": False, "why": f"{t.name}.{col}: {why}"}
     per = k.get("per")
     if per:
         p = _table(plan, per)

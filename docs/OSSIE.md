@@ -1,6 +1,8 @@
 # Apache Ossie: the plan as Ossie YAML, and Ossie YAML as candidates
 
-Round OS1, 1 December 2026. Status: library and command line. Nothing is sent anywhere, and no hosted tool was added.
+Round OS1, 1 December 2026, and round OSSIE2, 29 December 2026. Status: library, command line, two arguments of hosted
+tools and a card in `/app` behind a switch. In plain words, with a worked example, a drawn flow and what we have submitted
+to the Ossie project: [Ossie and Krusgraph](https://krusgraph.com/docs/build-from-a-plan/ossie-and-krusgraph).
 
 [Apache Ossie](https://github.com/apache/ossie) (incubating), formerly Open Semantic Interchange (OSI), is an open
 YAML/JSON specification for semantic models: datasets with keys and fields, relationships between them, and metrics.
@@ -75,8 +77,39 @@ like any other, and a declared link the rows contradict shows its orphans.
 - **Nothing is dropped silently.** Properties the spec does not define are listed under `unknown`; metrics, `unique_keys`
   besides the key, `ai_context` and other tools' `nonportable_extensions` are read and listed under `read_not_applied`.
 
-YAML needs PyYAML (in the test extra, not in the hosted image); a JSON document is read without it. A URL is refused:
-nothing is fetched.
+This command and these functions read YAML with PyYAML (in the test extra, not in the hosted image), and a JSON document
+without it. The hosted tools use their own reader, below. A URL is refused: nothing is fetched.
+
+## Hosted: a document counted, and the plan as a file
+
+Round OSSIE2. No new tool: two arguments of tools that already do this work.
+
+| Call | What it does |
+| --- | --- |
+| `validate_plan(workspace, source, schema, ossie="<the text>")` | reads an Ossie document (YAML or JSON) or a Fabric semantic view and counts every key and link it declares against the rows |
+| `review_plan(workspace, source, schema, ossie=true)` | the plan as an Ossie document, the decisions applied; `validate=true` adds the counts |
+
+Both also work on the read-only address. `ossie_check.py` answers the first:
+
+- `links`: per declared link `holds`, `does not hold`, `nothing to check` or `not counted`, with `rows_with_value`,
+  `orphans` and a sentence. A link onto a side that is not unique does not hold, whatever its orphans say.
+- `keys`: per declared key (`primary_key`, `unique_keys`, and the one side of a link) the rows, NULLs and distinct values.
+- `not_read`: every dataset, key, link or property that was not understood or not used, with the reason. `matched_by_name_only`,
+  `other_schema` and `inferred_datasets` say when a dataset was matched on less than its source.
+- `metrics`: a metric that is one aggregation of one column, or a row count, is held against the column's real type
+  (`dax_types.py`). One with no DAX equivalent is listed with the reason: COUNT of a TRUE/FALSE column, MIN or MAX of one,
+  SUM or AVERAGE of anything but a number. Nothing is computed and no measure is made.
+- `use`: only what held, as `keys` and `confirmed` for `plan_backend` or `review_plan`, if the person agrees.
+- `left` with `resume_from` when there was more than one call counts.
+
+**The document is untrusted.** `safe_yaml.py` reads it: a strict part of YAML, at most 512 KB, with a limit on depth and on
+values, and no anchors, aliases, merge keys, tags, directives or several documents. What it does not read is refused with
+the line. The document is read before anything in Fabric is. Its names go into SQL only as columns the schema already has.
+Its descriptions are not repeated in the answer, and a name is shortened. A declared link is never used in a plan by this
+call.
+
+In `/app`, the card **Check an Ossie file** does the same two things for the session's Check, behind `KRUSGRAPH_APP_OSSIE`
+(off by default; [STUDIO-VIEW.md](STUDIO-VIEW.md#check-an-ossie-file-built-off-by-default)).
 
 ## One writer for both flavours
 
@@ -89,8 +122,8 @@ and each metric at the model root in DAX. The Fabric file is byte for byte what 
 
 ## What is not supported
 
-- No hosted tool. `semantic_view_draft` has no `flavour` argument yet: the read-only tool listing is within about 100
-  characters of its cap (`tests/test_n123_switches.py`), and an import needs a file the hosted connector cannot take.
+- `semantic_view_draft` has no `flavour` argument: the plan as Ossie is `review_plan(ossie=true)`.
+- In the hosted check, YAML outside the strict part described above.
 - Fields are plain columns only. Computed fields, dimensions (`is_time`), labels, `ai_context` and synonyms are not
   written; on import they are listed, not applied.
 - Metrics: only row counts are written. Imported metrics are listed, not turned into measures.

@@ -206,6 +206,7 @@ def test_the_groups_hold_the_pages_asked_for():
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",
                            "Create a dbt flow", "Use with Lovable", "App access",
                            "One source for dashboards, board tools and agents",   # DX1 (9 December 2026)
+                           "Ossie and Krusgraph",                         # OSSIE2
                            "Databricks (Draft only)", "Two steps stay manual",
                            "Measure Killer and Krusgraph"]
 

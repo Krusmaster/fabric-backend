@@ -605,9 +605,13 @@ def _unknown(obj: dict, kind: str, where: str, out: list[dict], old: list[dict])
         out.append({"where": where, "key": k, "why": f"not a property of an Ossie {kind} in {VERSION}; not read"})
 
 
-def candidates(schema, read_result: dict, prefix: str | None = None) -> dict:
+def candidates(schema, read_result: dict, prefix: str | None = None, every: bool = False) -> dict:
     """What the document declares, on the schema's tables, in the shape csn.plan's report has: keys, links, what was not
-    applied and why, what is not understood, and what did not map. Nothing is counted here."""
+    applied and why, what is not understood, and what did not map. Nothing is counted here.
+
+    OSSIE2: with `every` (ossie_check.py, which counts and plans nothing) no key is chosen and no link is held back
+    because of one: `declared_keys` has every primary and unique key and `declared_links` every relationship whose names
+    map to columns, two datasets on one table included; `keys`, `key_from` and `links` stay empty."""
     from .csn import norm, table_names
     doc = read_result["doc"] if "doc" in read_result else read_result
     unknown: list[dict] = []
@@ -656,7 +660,7 @@ def candidates(schema, read_result: dict, prefix: str | None = None) -> dict:
             claims.setdefault(hits[0], []).append(dn)
             matched[dn] = {"table": hits[0], "by": how}
     for table, dns in claims.items():
-        if len(dns) > 1:
+        if len(dns) > 1 and not every:
             ambiguous.append({"table": table, "datasets": dns, "why": "two datasets answer to this table"})
             for dn in dns:
                 matched.pop(dn, None)
@@ -721,16 +725,23 @@ def candidates(schema, read_result: dict, prefix: str | None = None) -> dict:
 
     keys: dict[str, list[str]] = {}
     key_from: dict[str, str] = {}
+    declared_keys: list[dict] = []
     for d in ds_list:
         dn = str(d.get("name") or "")
         if dn not in matched:
             continue
         if d.get("primary_key"):
             cols = resolve(dn, d["primary_key"], "key", matched[dn]["table"])
-            if cols:
+            if cols and every:
+                declared_keys.append({"dataset": dn, "table": matched[dn]["table"], "columns": cols, "as": "primary_key"})
+            elif cols:
                 keys[matched[dn]["table"]] = cols
                 key_from[matched[dn]["table"]] = "primary_key"
         for u in d.get("unique_keys") or []:
+            if every:
+                if (cols := resolve(dn, u, "key", matched[dn]["table"])):
+                    declared_keys.append({"dataset": dn, "table": matched[dn]["table"], "columns": cols, "as": "unique_keys"})
+                continue
             later("unique_keys", f"dataset {dn}: {', '.join(map(str, u))}")
 
     links: list[dict] = []
@@ -766,6 +777,10 @@ def candidates(schema, read_result: dict, prefix: str | None = None) -> dict:
         staged.append((r, a, sc, b, tcols, card))
         if field_mode.get(b) == "columns":
             implied.setdefault(matched[b]["table"], []).append((tcols, rn))
+    declared_links = [{"name": str(r.get("name") or ""), "source": matched[a]["table"], "source_cols": sc,
+                       "target": matched[b]["table"], "target_cols": tcols, "cardinality": card} for r, a, sc, b, tcols, card in staged]
+    if every:                                    # nothing below chooses a key or holds a link back
+        implied, staged = {}, []
     # a dataset with neither fields nor primary_key (Fabric's flavour, whose Publish omits both): the `to` side of its
     # relationships names its key when they all agree, since Fabric's `to` column must hold unique values
     for table, uses in implied.items():
@@ -807,6 +822,7 @@ def candidates(schema, read_result: dict, prefix: str | None = None) -> dict:
         "read_not_applied_why": ("Read and kept in the document, not applied to the plan: Krusgraph plans keys and links. "
                                  "Metrics, unique keys besides the key, ai_context and other tools' extensions are listed so "
                                  "nothing is dropped silently."),
+        **({"declared_keys": declared_keys, "declared_links": declared_links} if every else {}),
     }
 
 

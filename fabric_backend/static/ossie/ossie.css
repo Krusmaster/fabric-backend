@@ -1,0 +1,31 @@
+/* OSSIE2 (29 December 2026): the card "Check an Ossie file" (ossie.js), loaded only while KRUSGRAPH_APP_OSSIE is on. The
+   site's own tokens only; sage for what holds, coral for what does not, always with a mark and its words. Every control is
+   at least 44 px high and nothing scrolls sideways at 320 px. */
+.ossie-card { grid-column: 1 / -1; width: 100%; max-width: 760px; min-width: 0; margin: 14px auto 0; padding: 4px 16px; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--radius); font-family: inherit }
+.ossie-card[open] { padding-bottom: 16px }
+.ossie-card summary { cursor: pointer; min-height: 44px; padding: 10px 0; margin: 0; font-weight: 700; font-family: inherit; overflow-wrap: anywhere }
+.ossie-card summary:focus-visible, .ossie-card textarea:focus-visible, .ossie-card input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.ossie-card p { margin: 0 0 10px; overflow-wrap: anywhere }
+.ossie-card label { display: block; font-weight: 700; margin: 6px 0 4px }
+.ossie-card textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 14px; line-height: 1.45; color: var(--ink);
+  background: var(--bg); border: 1.5px solid var(--line-strong); border-radius: var(--radius-s); padding: 10px; resize: vertical }
+.ossie-card input[type="file"] { font: inherit; font-size: 15px; color: var(--ink); max-width: 100%; min-height: 44px }
+.ossie-card input::file-selector-button { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 1.5px solid var(--line-strong);
+  border-radius: 22px; padding: 0 16px; min-height: 42px; margin-right: 10px; cursor: pointer }
+.ossie-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 }
+.ossie-card .app-chip[aria-disabled="true"] { cursor: progress }
+.ossie-said:empty { display: none }
+.ossie-said a { display: inline-block; min-height: 44px; line-height: 44px }
+.ossie-res { border-top: 1px solid var(--line); padding-top: 12px; min-width: 0 }
+.ossie-res:focus { outline: none }
+.ossie-res:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 4px }
+.ossie-sum { font-weight: 700 }
+.ossie-part { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+.ossie-part ul { list-style: none; margin: 0 0 8px; padding: 0 }
+.ossie-part li { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; justify-items: start; min-width: 0 }
+.ossie-part li > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.ossie-what { font-weight: 700 }
+.ossie-pill { border-radius: 999px; padding: 1px 10px; font-size: 13.5px; font-weight: 700; background: var(--card-2); color: var(--muted); border: 1px solid var(--line) }
+.ossie-pill.r-holds { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.ossie-pill.r-does-not-hold { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }

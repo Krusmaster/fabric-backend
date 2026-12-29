@@ -614,8 +614,8 @@ leave Fabric, someone who shares data with another organisation, and someone who
 
 **What exists today**
 
-- The plan as Apache Ossie YAML, and Ossie YAML read back as candidates: a library and command line
-  ([Ossie in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/OSSIE.md)).
+- The plan as an Apache Ossie (incubating) file, and an Ossie file's keys and links counted on your rows. How it
+  works, and what we have submitted to the Ossie project: [Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph#what-we-have-submitted).
 - `ontology_draft`: the ontology as an OWL file in Turtle (the library also writes RDF/XML).
 - A data contract in the Open Data Contract Standard (ODCS), from what `validate_plan` counted: a library function
   ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
@@ -5590,6 +5590,119 @@ customer are written once. This example is a sketch on synthetic data.
 Fabric IQ, OneLake, Power BI and Excel are trademarks of the Microsoft group of companies. Snowflake and Databricks are
 trademarks of their owners.*
 
+### Ossie and Krusgraph
+
+Apache Ossie (incubating) is an open format for describing what data means: which tables there are, what identifies a
+row, how the tables link and how a number is calculated. The description is a text file, so one tool can write it and
+another can read it. {{PRODUCT}} reads such a file and counts on your rows whether its keys and links hold, and it can write
+its own plan as such a file.
+
+<!-- figure:ossie-logo -->
+[Apache Ossie (incubating)](https://ossie.apache.org/)
+<!-- /figure -->
+
+#### What we have submitted
+
+{{CONCEPT_OSSIE_STATUS}}
+{{PRODUCT}} is independent of the Apache Software Foundation.
+
+#### How it works
+
+<!-- figure:ossie-flow -->
+1. **A file comes in.** An Ossie file from another tool, or a Fabric semantic view. The converter turns a semantic view
+   into an Ossie file for tools that read only that; {{PRODUCT}} reads both.
+2. **It is read as declared, not trusted.** A link in a file is a claim about the data until somebody has looked.
+3. **It is counted.** Each key and each link is counted against your rows in Fabric, with your own sign-in.
+4. **You get an answer per key and link:** it holds, it does not hold and how many rows say so, or it was not understood
+   and why.
+5. **The way back.** {{PRODUCT}}'s plan is written as an Ossie file, with the rule and the counts beside each link.
+<!-- /figure -->
+
+#### What goes in, and what comes out
+
+| You give | You get |
+| --- | --- |
+| An Ossie file (YAML or JSON) | for each declared key and link: holds, does not hold or not counted, with the counts; what was not understood, listed with the reason |
+| A Fabric semantic view (YAML) | the same |
+| Nothing but the tables | the plan as an Ossie file: tables, columns, keys, links and the row count of each fact table |
+
+In an assistant, ask for it in your own words and give the file:
+
+- *"Check this Ossie file against the tables in my lakehouse."* The tool is `validate_plan`, with the file's text as `ossie`.
+- *"Give me the plan as an Ossie file."* The tool is `review_plan`, with `ossie=true`. A link you have rejected is left out.
+
+In the {{PRODUCT}} app, an operator can turn on `KRUSGRAPH_APP_OSSIE` (off by default): the card **Check an Ossie file**
+under the chat then takes a file or pasted text and gives the plan as a download. Nothing is written to Fabric in any of
+these, and the app does not keep the file.
+
+#### A worked example
+
+An invented shop has four tables. Order 12 names customer 9, and there is no customer 9. A Fabric semantic view declares
+four links and two metrics. This is the part of it that matters here:
+
+```yaml
+{{CONCEPT_OSSIE_VIEW}}
+```
+
+The answer: *{{CONCEPT_OSSIE_RESULT}}*
+
+{{CONCEPT_OSSIE_LINKS}}
+
+And for the two metrics:
+
+{{CONCEPT_OSSIE_METRICS}}
+
+The first link is the one to look at. A report that joins orders to customers would show one order with no customer, or
+leave it out. The file alone could not say that.
+
+The same link in the plan, written as an Ossie file:
+
+```yaml
+{{CONCEPT_OSSIE_FILE}}
+```
+
+#### Why the column's type matters when a metric goes from SQL to DAX
+
+SQL and DAX have functions with the same names, and they do not take the same columns. A column that is TRUE or FALSE,
+such as *paid*, is the common case: SQL counts it with COUNT, and DAX COUNT does not support it. So the type of the column
+decides what is written:
+
+| In SQL | The column | In DAX |
+| --- | --- | --- |
+| COUNT | numbers, dates or text | [COUNT](https://learn.microsoft.com/en-us/dax/count-function-dax) |
+| COUNT | TRUE/FALSE, or a type that is not known | [COUNTA](https://learn.microsoft.com/en-us/dax/counta-function-dax), which counts every value that is not blank |
+| MIN, MAX | numbers, dates or text | [MIN](https://learn.microsoft.com/en-us/dax/min-function-dax), [MAX](https://learn.microsoft.com/en-us/dax/max-function-dax) |
+| MIN, MAX | TRUE/FALSE | left out and reported: DAX MIN and MAX do not support it |
+| SUM, AVG | numbers | SUM, AVERAGE |
+| SUM, AVG | anything else | left out and reported: a number is needed |
+
+#### What is not carried over, and why
+
+- **Metrics are looked at, not taken over.** {{PRODUCT}} says whether a metric that is one aggregation of one column can be
+  written in DAX. It does not calculate it or build a measure from it. A longer expression is listed as not looked at.
+- **Descriptions, labels and instructions for an AI** in a file are not used. The file comes from somebody else, so its text
+  is data and never something to act on.
+- **A calculated field carries no key or link.** Only a field that is one column can be counted.
+- **From the plan, only row counts are written as metrics.** A sum can count a header's amount once per line, and that
+  decision is made level by level in the [semantic model](/docs/items/power-bi-semantic-model-direct-lake).
+- **Columns that look like personal data** are left out of the file and named in the answer.
+- **A Fabric semantic view has one column on each side of a link.** An Ossie file can hold a link on several columns; a
+  semantic view cannot ([Learn](https://learn.microsoft.com/en-us/fabric/fundamentals/semantic-views-yaml-reference)).
+- **The YAML is read by a strict reader:** at most 512 KB, and no anchors, tags or several documents in one file. Anything
+  else is refused with its line, never guessed at.
+
+#### Which version
+
+{{PRODUCT}} writes version 0.3.0.dev0, **an unreleased draft**: the format can change before it is released, and the file
+says which version it follows. It reads 0.3.0.dev0, the older 0.1.x, and 0.2.0.dev0, which Fabric's semantic views use.
+
+The details, field by field: [OSSIE.md]({{GITHUB}}/blob/main/docs/OSSIE.md). The draft in the other direction, from the plan
+to Fabric: [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
+
+*Apache, Apache Ossie, Ossie and the Ossie logo are either registered trademarks or trademarks of the Apache Software
+Foundation in the United States and/or other countries. {{PRODUCT}} is independent of the Apache Software
+Foundation, which does not endorse it. It is not affiliated with Microsoft.*
+
 ### Databricks (Draft only)
 
 The same engine reads Databricks too, in the local server only (`KRUSGRAPH_PLATFORM=databricks`): a Unity Catalog schema
@@ -5939,7 +6052,7 @@ row-level security role you did not pass in `roles`, and never deletes an item.
   Databricks](https://docs.databricks.com/aws/en/uc-semantics/metric-views) or [semantic views in
   Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be exported as drafts for
   both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`; Draft only) and as Apache
-  Ossie YAML ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+  Ossie YAML ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)).
 - **Plain SQL views** with the aggregations written out, when a handful of fixed figures is all that is needed.
 
 #### Capacity and operations
@@ -6056,7 +6169,7 @@ deletes an item and never loads data into the ontology.
 - **The semantic model alone** when the consumers are reports and Copilot in Power BI.
 - **A data dictionary or a data contract** when the need is a shared written definition, not a machine-read one:
   `data_dictionary`, and the ODCS contract ([data contract in the repository]({{GITHUB}}/blob/main/docs/DATA-CONTRACT.md)).
-- **Apache Ossie YAML** for tools that read that format ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+- **Apache Ossie YAML** for tools that read that format ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)).
 
 #### Capacity and operations
 
@@ -6572,7 +6685,7 @@ do not fit. It writes nothing to Fabric or OneLake: a person uploads the file an
 - **The semantic model item** for anything people depend on today:
   [Power BI semantic model](/docs/items/power-bi-semantic-model-direct-lake).
 - **Apache Ossie YAML** without Fabric's constraints, for other tools that read it
-  ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)); Ossie is an unreleased draft specification.
+  ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)); Ossie is an unreleased draft specification.
 - **A semantic layer on another platform**, written from the same plan as a draft in the local server
   (`snowflake_semantic_view_draft`, `databricks_metric_view_draft`; Draft only).
 
@@ -7124,7 +7237,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `list_sources` | {{status}} | {{changes}} | lakehouses, warehouses, SQL databases, Snowflake databases, mirrored databases and catalogs in the workspace, plus existing API for GraphQL items | `workspace` |
 | `list_tables` | {{status}} | {{changes}} | tables and columns with types in one schema; `tables` narrows to names or patterns (`["sales_*"]`), `detail` is `auto` (full up to 60 tables, then the column count per table), `full` or `summary`; for a lakehouse, `table_gap` names tables the SQL endpoint does not show yet and why, and `sync_sql_endpoint=true` syncs the endpoint before reading, only when asked | `workspace`, `source`, `schema`, `tables`, `detail`, `sync_sql_endpoint` |
 | `plan_backend` | {{status}} | {{changes}} | inferred keys and relationships, each with its rule, ambiguous columns, keyless tables, suggested composite keys, the names read through the synonym table (`synonyms`), a Mermaid ER diagram; rule R5 counts code and role columns the names left unlinked against the rows (the first {{R5_SAMPLE}} distinct values per candidate, at most {{R5_MAX_QUERIES}} counting queries; `counted_in_rows` says what it took and what was left); `tables` narrows the answer to names or patterns while the plan is still made from the whole schema, `detail` is `auto` (full up to 60 tables, then one line per key and relationship without field names or diagram), `full` or `summary`, `mermaid=false` leaves the diagram out; every answer stays under 60 000 characters and says when it was cut | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail`, `mermaid`, `drawio`, `csn_path` |
-| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query`, `profile`, `sql_sums`, `resume_from`, `csn_path`, `receipt` |
+| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)); `ossie` takes the text of an Ossie file or a Fabric semantic view and counts the keys and links it declares ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query`, `profile`, `sql_sums`, `resume_from`, `csn_path`, `receipt`, `ossie` |
 | `sample_rows` | {{status}} | {{changes}} | the first n rows (at most 20) of one table, long text shortened, to check what a column means; columns that look like personal data come back as `***` with the rule, and the source's sensitivity label is named | `workspace`, `source`, `table`, `schema`, `n`, `show_personal_data` |
 | `create_backend` | {{status}} | {{changes}} | creates the API for GraphQL item with nested relationships, or updates the item of that name in place, keeping the field names it has for the same relationships; refuses an update that would drop relationships the API has unless `allow_removals=true`, and names the `confirmed` entries (with `field_name` and `reverse_name`) that keep them; returns the endpoint and the two portal steps; `dry_run=true` (default) returns what would be created or updated instead; it does not run `validate_plan` | `workspace`, `source`, `name`, `schema`, `writable`, `keys`, `confirmed`, `tables`, `allow_removals`, `dry_run`, `check` |
 | `describe_backend` | {{status}} | {{changes}} | types, fields and relationships of an existing API for GraphQL item, in the names a query uses, read from its definition (no introspection needed) | `workspace`, `api` |
@@ -7161,7 +7274,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `create_gold_views` | {{status}} | {{changes}} | creates that notebook in the workspace, attached to the lakehouse, or updates the one of that name; the views are created when the notebook runs, and it stops before a source table, a silver table or any table it did not create; `dry_run=true` (default) returns the views, the notebook and the call; needs `Notebook.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run`, `target_lakehouse`, `gold_lakehouse` |
 | `create_pipeline` | {{status}} | {{changes}} | creates or updates the silver and gold notebooks, a check notebook and a data pipeline that runs them in that order and stops on a failed check, as `export_item_definitions` drafts it with `items=["pipeline"]`; it neither runs nor schedules the pipeline; `dry_run=true` (default) returns the definitions and the calls; needs `Notebook.ReadWrite.All` and `DataPipeline.ReadWrite.All` (or `Item.ReadWrite.All`) | `workspace`, `source`, `name`, `schema`, `silver_schema`, `gold_schema`, `silver_name`, `gold_name`, `keys`, `confirmed`, `tables`, `show_personal_data`, `dry_run`, `run_once`, `schedule`, `confirm_jobs`, `target_lakehouse`, `gold_lakehouse` |
 | `export_item_definitions` | {{status}} | {{changes}} | what `create_backend`, `create_semantic_model`, `create_silver_notebook`, `create_drift_monitor` and `create_gold_views` would create, as folders in Fabric's Git format (`<name>.<type>` with `.platform` and the definition files), plus `create_views`' T-SQL as a script (Fabric's Git integration does not carry SQL analytics endpoint views) and a README; for your own repository, so that Fabric's Git integration or a deployment pipeline makes the change; calls no Git provider | `workspace`, `source`, `schema`, `items`, `names`, `keys`, `confirmed`, `tables`, `silver_schema`, `gold_schema`, `views_schema`, `writable`, `show_personal_data`, `check_rows` |
-| `review_plan` | {{status}} | {{changes}} | the plan with the decisions made about it and its checks as one JSON file for your own repository, plus a short Markdown report and what needs attention: each key and relationship with a review status (proposed, accepted, rejected, open, with a reason) and, apart from it, a check status (not checked, passed, failed, stale); `validate=true` records `validate_plan`'s counts with the time; `previous` takes an earlier file, applies its corrections again, lists what changed in the schema and marks checks on changed tables stale; names, types, rules, decisions and counts only, never row values or credentials | `workspace`, `source`, `schema`, `keys`, `confirmed`, `decisions`, `previous`, `validate`, `tables`, `max_items` |
+| `review_plan` | {{status}} | {{changes}} | the plan with the decisions made about it and its checks as one JSON file for your own repository, plus a short Markdown report and what needs attention: each key and relationship with a review status (proposed, accepted, rejected, open, with a reason) and, apart from it, a check status (not checked, passed, failed, stale); `validate=true` records `validate_plan`'s counts with the time; `previous` takes an earlier file, applies its corrections again, lists what changed in the schema and marks checks on changed tables stale; `ossie=true` gives the plan as an Ossie file instead; names, types, rules, decisions and counts only, never row values or credentials | `workspace`, `source`, `schema`, `keys`, `confirmed`, `decisions`, `previous`, `validate`, `tables`, `max_items`, `ossie` |
 | `qlik_plan` | {{status}} | {{changes}} | a Qlik load script, given as text, read as tables, keys and associations by fixed rules: which table each association points at, each synthetic key in one of five cases (one field links, a combined key, two facts sharing dimensions, a person decides, not decided), circular references, a proposed star schema, and `plan.keys` and `plan.confirmed` to pass to the planning and building tools; every statement not read is listed with its line; with `workspace` and `source` the keys and links are counted in the landed tables, otherwise nothing is counted and nothing in Fabric is read; no connection to Qlik, no AI model, the script is not run and not kept after the call; unit-tested on synthetic and public load scripts | `script`, `workspace`, `source`, `schema`, `tables`, `detail` |
 | `qlik_measures_draft` | {{status}} | {{changes}} | Qlik master measures or chart expressions as DAX drafts by fixed rules, each labelled `translated`, `suggested` (with the case where the number may differ from Qlik) or `not_translated` (with the reason): Sum, Min, Max, Avg, Count, Count DISTINCT, arithmetic and If are translated; set modifiers with literal values, `TOTAL` and `{1}` are suggestions; Aggr, `P()`, `E()`, searches, alternate states and dollar-sign expansion computed at run time are not translated; `script` says which table holds each field; runs no Qlik and no DAX | `measures`, `script`, `tables`, `tmdl` |
 | `qlik_reconcile_draft` | {{status}} | {{changes}} | one T-SQL statement per KPI that holds the values exported from the Qlik app, computes the same KPI on the migrated tables at the same grain and returns the comparison (`qlik_value`, `new_value`, `difference`, `status`); it runs nothing: you run the statement on the SQL analytics endpoint, and with `results` (the rows it returned) the comparison is filled in; a KPI no rule covers gets no SQL and the reason, and a difference is listed as open, never explained by a guess | `script`, `kpis`, `schema`, `tolerance`, `results`, `tables`, `confirmed` |
@@ -7389,6 +7502,7 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
 | `KRUSGRAPH_JOIN_TREE` | `join_path` over three or more tables gives the smallest join tree | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_AUDIT` | turns on the data audit in the app | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_APP_DOWNLOADS` | after a dry run in the app, the data dictionary, the gold views' SQL and dbt's sources file can be downloaded | [Review file and data dictionary](/docs/items/review-file-and-data-dictionary-draft) |
+| `KRUSGRAPH_APP_OSSIE` | in the app, an Ossie file or a Fabric semantic view is counted against the rows, and the plan can be downloaded as an Ossie file | [Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph) |
 | `KRUSGRAPH_CONFIRM_WRITES` | `dry_run=false` on a creating tool needs a yes tied to a dry run: a form, or the dry run's `confirm_token` | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | lists the workspaces where `publish_catalog` may write; empty means none | [Published catalog entry](/docs/items/published-catalog-entry) |
 

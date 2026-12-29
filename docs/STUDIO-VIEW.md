@@ -436,3 +436,23 @@ in-memory Fabric.
 
 With `KRUSGRAPH_APP_DOWNLOADS` off, `/app/api/drafts` is the site's 404 for every method, the card's files under
 `/static/drafts/` are the site's 404, and the `/app` page is byte for byte as without the round.
+
+## Check an Ossie file (built, off by default)
+
+Round OSSIE2, 29 December 2026. While `KRUSGRAPH_APP_OSSIE` is on, a closed card stands under the chat in `/app`, **Check an
+Ossie file**. It takes a chosen file or pasted text, an Ossie document or a Fabric semantic view, and has two buttons:
+
+- **Count its keys and links**: the answer of `validate_plan(ossie=...)` ([OSSIE.md](OSSIE.md)) on the data of the session's
+  last Check: each link and key with a mark, its result in words and the counts; the metrics with no DAX equivalent; and what
+  was not understood. More than one call counts gives a button for the rest.
+- **Download the plan as an Ossie file**: `review_plan(ossie=true)` with the session's decisions. A link that was rejected or
+  left open is not in it, as in a build. A plan too large for one file gives a sentence and no file.
+
+The address is `/app/api/ossie`, with the drafts' locks: this site's Origin and JSON only, a session of an admitted tenant,
+12 calls a minute and 120 an hour per person and the organisation's limit, `no-store`. The file is read in the browser and
+its text is sent when the button is pressed. The server reads it in that request and does not keep or log it; the log line
+holds the action and how long it took, no name. The page draws every word as text, never as HTML. Buttons are at least 44 px
+high. Checked with axe-core in Chromium at 320, 375 and 1280 px, light and dark, with `KRUSGRAPH_APP_CLEAN` off and on.
+
+With the switch off, `/app/api/ossie` is the site's 404 for every method, so are the files under `/static/ossie/`, and the
+`/app` page is byte for byte as without the round.

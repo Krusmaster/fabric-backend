@@ -4484,6 +4484,12 @@
       "title": "Max Items",
       "type": "integer"
      },
+     "ossie": {
+      "default": false,
+      "description": "true: the plan as an Ossie YAML file.",
+      "title": "Ossie",
+      "type": "boolean"
+     },
      "previous": {
       "anyOf": [
        {
@@ -5348,6 +5354,19 @@
       "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
+     },
+     "ossie": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Ossie or semantic view YAML: counts its declared keys and links.",
+      "title": "Ossie"
      },
      "profile": {
       "anyOf": [

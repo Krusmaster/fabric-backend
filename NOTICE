@@ -67,6 +67,12 @@ Krusgraph (fabric-backend) - licence notice
      GitHub Inc. (LICENSE-primer-octicons.txt); LOGOS.md there lists each file.
      The marks are their owners' trademarks.
 
+   - fabric_backend/static/ossie-logo/logo-mark.svg : the Apache Ossie
+     (incubating) logo from https://ossie.apache.org/, Copyright 2026 The
+     Apache Software Foundation, Apache 2.0 (LICENSE-apache-ossie.txt and
+     NOTICE-apache-ossie.txt there). A trademark of the Apache Software
+     Foundation.
+
    - Parts written from or copied out of MIT-licensed Microsoft and other
      projects, each with its licence reference in a comment at the copied text:
        fabric_backend/ontology.py (ontology_rdfxml) and tests/playground_rdf.py

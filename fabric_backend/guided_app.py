@@ -98,6 +98,7 @@ AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py
 CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
 DRAFTS = PATH + "/api/drafts"             # APPDL1: the drafts as files (guided_drafts.py), behind KRUSGRAPH_APP_DOWNLOADS
+OSSIE = PATH + "/api/ossie"               # OSSIE2: an Ossie file counted, or the plan as one (guided_ossie.py), behind KRUSGRAPH_APP_OSSIE
 ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
 ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
 ADMIN_API = PATH + "/api/admin/tenants"   # TENANT1: the same as JSON
@@ -954,6 +955,11 @@ def page_html(name: str = "") -> str:
     if drafts is not None:
         body = body.replace('\n  <noscript>', "\n" + drafts["body"] + '\n  <noscript>', 1) + drafts["script"]
         head += drafts["head"]
+    from .guided_ossie import page_parts as ossie_parts
+    ossie = ossie_parts()                    # OSSIE2: None while KRUSGRAPH_APP_OSSIE is off, and the page is as before
+    if ossie is not None:
+        body = body.replace('\n  <noscript>', "\n" + ossie["body"] + '\n  <noscript>', 1) + ossie["script"]
+        head += ossie["head"]
     from .build_all import page_parts as build_parts
     build = build_parts()                    # BLD1: None while KRUSGRAPH_BUILD_ALL is off, and the page is as before
     if build is not None:
@@ -1845,6 +1851,12 @@ class App:
         from .guided_drafts import endpoint
         return endpoint(self, request, body)
 
+    def ossie(self, request, body: bytes):
+        """POST /app/api/ossie {action} (OSSIE2, guided_ossie.py): an Ossie file's keys and links counted, or the plan as
+        one, with the drafts' locks, only while KRUSGRAPH_APP_OSSIE is on (else the site's 404). Reads only."""
+        from .guided_ossie import endpoint
+        return endpoint(self, request, body)
+
     # -- TENANT1: tenant access (tenant_admin.py). Every check is here, on every request, not in the page.
     def admin_session(self, request) -> dict | None:
         """The session when it is an admin's (KRUSGRAPH_APP_ADMINS names its tenant and object id), else None."""
@@ -1984,6 +1996,7 @@ class App:
                 route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
                 route(DRAFTS, "POST", self.drafts, threaded=True, body=True, api=True),        # APPDL1
+                route(OSSIE, "POST", self.ossie, threaded=True, body=True, api=True),          # OSSIE2
                 route(AUDIT, "POST", self.audit, threaded=True, body=True, api=True),             # AUD1
                 route(OUTSIDE, "POST", self.outside, threaded=True, body=True, api=True),         # DBSTART1
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
