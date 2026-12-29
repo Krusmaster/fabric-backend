@@ -174,16 +174,15 @@ def test_with_the_flag_off_nothing_is_kept_and_nothing_is_registered(fabric):
     assert "map" not in json.loads(server.plan_backend(**SRC))
 
 
-def test_the_drawing_is_the_chat_demos_and_a_change_there_is_caught(tmp_path, monkeypatch):
-    js = pictures.picture_js()
-    demo = pictures.DEMO_JS.read_text(encoding="utf-8")
-    for line in ("function placement()", "function search(names, edges, groups, rows)", "function picture(desc, nodes, edges, groups)"):
-        assert line in js and line in demo
-    changed = tmp_path / "chat-demo.js"
-    changed.write_text(demo.replace("function picture(desc, nodes, edges, groups)", "function drawing(desc, nodes, edges, groups)"))
-    monkeypatch.setattr(pictures, "DEMO_JS", changed)
-    with pytest.raises(RuntimeError):
-        pictures.picture_js()
+def test_every_card_draws_with_the_one_map_module():
+    """ERCLEAN1: before, the drawing was cut out of the site's chat demo; now it is mcp_apps_map's, the same text in every
+    card with a map (tests/test_workload_check.py: and in the Fabric item's editor)."""
+    from fabric_backend import mcp_apps_map, mcp_apps_start
+    drawing = mcp_apps_map.lean(mcp_apps_map.js())
+    for line in ("function erLayout(spec)", "function kgPlace(spec)", "function kgDraw(box, spec)"):
+        assert line in drawing
+    for html in (mcp_apps.card_html(), mcp_apps_review.card_html(), build.card_html(), mcp_apps_start.card_html()):
+        assert html.count(drawing) == 1 and html.count("function erLayout(spec)") == 1 and "kgDemoPicture" not in html
 
 
 def test_the_cards_stay_self_contained_and_small():
@@ -194,7 +193,7 @@ def test_the_cards_stay_self_contained_and_small():
         # (mcp_apps_verify: its icons, rows and plan-beside-built figure, about 8.7 kB, in the shared result script);
         # VF1: + the neutral row and icon of an item built by an earlier version (about 0.4 kB)
         assert len(html) < 143_600
-        assert 'id="pictures"' in html and "kgDemoPicture" in html
+        assert 'id="pictures"' in html and "kgDraw" in html
         for bad in ("fetch(", "XMLHttpRequest", " src=", "@import", "url("):
             assert bad not in html
 

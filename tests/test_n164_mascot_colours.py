@@ -234,11 +234,15 @@ def test_the_alt_texts_say_the_new_colour_and_role():
     assert "label: M.KINDS[k].name + ', ' + p" in site_js                  # the review grid's labels come from KINDS
 
 
+# ERCLEAN1: on the cards the Thinker is dark green, not violet; Onto and the Builder have the site's colours
+CARD_FILL = {**{kind: want["fill"] for kind, want in NEW.items()}, "thinker": "#6F9775"}
+
+
 def test_the_cards_draw_each_name_in_its_colour():
     for card in (mcp_apps.card_html(), mcp_apps_review.card_html()):
         for kind, want in NEW.items():
             m = re.search(rf'<svg class="mascot {kind}".*?<g class="m-body"><path d="([^"]+)" fill="([^"]+)"', card, re.S)
-            assert m and m.group(2) == want["fill"], kind
+            assert m and m.group(2) == CARD_FILL[kind], kind
     assert mcp_apps_mascots.GLAD == ("celebrate", "heart")                   # glad only on a passed check (n136)
 
 
@@ -310,5 +314,5 @@ def test_an_mcp_apps_card_in_chromium(tmp_path, scheme):
     figs = {f["kind"]: f for f in out["on"]["figures"]}
     assert set(figs) == set(NEW)
     for kind, want in NEW.items():
-        assert figs[kind]["fill"] == want["fill"], (kind, figs[kind])
+        assert figs[kind]["fill"] == CARD_FILL[kind], (kind, figs[kind])
         assert figs[kind]["who"] == NAME[kind]

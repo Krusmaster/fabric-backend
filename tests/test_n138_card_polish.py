@@ -2,7 +2,7 @@
 
 1. review_plan's ER diagram drew edges through other tables (orders.customer_id -> customers ran through the audit_log
    box, as if audit_log were related to orders) and labels on top of each other. The layout is now a layered grid with
-   right-angled edges in the gaps between tables (mcp_apps_review.LAYOUT_JS). Checked here geometrically, in SVG
+   right-angled edges in the gaps between tables (mcp_apps_map.LAYOUT_JS). Checked here geometrically, in SVG
    coordinates, for the shop (7 tables, 7 relationships) and a synthetic 15-table fixture, wide and light, narrow and
    dark: no edge segment enters any table box, every edge starts on its source and ends on its target, no label
    overlaps another label or a table, and every label sits on its own edge.
@@ -136,10 +136,10 @@ def _on_border(p, box) -> bool:
            (within_y and (abs(x - box["x"]) < 0.6 or abs(x - box["x"] - box["w"]) < 0.6))
 
 
-def check_geometry(d: dict, n_tables: int, n_rels: int) -> dict:
+def check_geometry(d: dict, n_tables: int, n_rels: int, n_labels: int | None = None) -> dict:
     """The diagram's promises, in SVG coordinates. Returns a few counts for the report."""
     boxes = {t["name"]: t["box"] for t in d["tables"]}
-    assert len(boxes) == n_tables and len(d["edges"]) == n_rels and len(d["labels"]) == n_rels
+    assert len(boxes) == n_tables and len(d["edges"]) == n_rels and len(d["labels"]) == (n_rels if n_labels is None else n_labels)
     for a in boxes.values():
         assert 0 <= a["x"] and a["x"] + a["w"] <= d["width"] + 0.5, a                # inside the drawing
     for i, (na, a) in enumerate(boxes.items()):
@@ -172,6 +172,16 @@ def check_geometry(d: dict, n_tables: int, n_rels: int) -> dict:
     return {"lines_under_other_labels": crossings}
 
 
+def all_failed(answer: dict) -> dict:
+    """The same answer with every link failed. ERCLEAN1: only a link that failed or needs a decision has a label, so the
+    labels' geometry is checked on this one."""
+    out = json.loads(json.dumps(answer))
+    for it in out["review"]["items"]:
+        if it["type"] == "relationship":
+            it["check"] = {"status": "failed", "result": {"rows_with_value": 120, "orphans": 7}, "verdict": "7 orphans"}
+    return out
+
+
 def _review_view(tmp_path, answer: dict, args: dict, width: int, scheme: str, name: str) -> dict:
     shot = os.environ.get("KRUSGRAPH_CARD_SHOT")
     out = _browse(tmp_path, "review_plan", args, _text(answer), width=width, scheme=scheme,
@@ -188,7 +198,9 @@ def _review_view(tmp_path, answer: dict, args: dict, width: int, scheme: str, na
 def test_the_shop_diagram_routes_around_tables(tmp_path, live_shop, width, scheme):
     args = {**SRC, "validate": True}
     answer = json.loads(server.review_plan(**args))
-    v = _review_view(tmp_path, answer, args, width, scheme, "shop")
+    quiet = _review_view(tmp_path, answer, args, width, scheme, "shop-passed")["diagram"]
+    check_geometry(quiet, 7, 7, 0)                           # ERCLEAN1: no words on a line that passed
+    v = _review_view(tmp_path, all_failed(answer), args, width, scheme, "shop")
     d = v["diagram"]
     counts = check_geometry(d, 7, 7)
     if width >= 520:                                         # room enough: no line runs under another edge's label
@@ -207,7 +219,7 @@ def test_the_shop_diagram_routes_around_tables(tmp_path, live_shop, width, schem
 @pytest.mark.parametrize("width,scheme", [(520, "light"), (340, "dark"), (900, "dark")])
 def test_a_fifteen_table_diagram_stays_readable(tmp_path, width, scheme):
     answer = fifteen_answer()
-    v = _review_view(tmp_path, answer, {"workspace": "w", "source": "s", "schema": "fifteen"}, width, scheme, "fifteen")
+    v = _review_view(tmp_path, all_failed(answer), {"workspace": "w", "source": "s", "schema": "fifteen"}, width, scheme, "fifteen")
     rels = answer["review"]["snapshot"]["relationships"]
     check_geometry(v["diagram"], 15, len(rels))
     boxes = {t["name"]: t["box"] for t in v["diagram"]["tables"]}

@@ -201,10 +201,10 @@ def _shop_map() -> dict:
 
 def quick_look_page() -> str:
     sys.path.insert(0, str(ROOT))
-    from fabric_backend import mcp_apps_pictures as P
+    from fabric_backend import mcp_apps_map, mcp_apps_pictures as P
     helpers = (ROOT / "workload" / "scripts" / "build_card_map.py").read_text(encoding="utf-8")
     start = helpers.index('HELPERS = r"""') + len('HELPERS = r"""')
-    js = helpers[start:helpers.index('"""', start)] + P.picture_js() + P.DRAW_JS
+    js = helpers[start:helpers.index('"""', start)] + mcp_apps_map.js() + P.DRAW_JS
     css = ("""
       .top{height:46px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid #E9E1DA;background:#fff}
       .top b{font-family:"Fredoka";font-weight:600;font-size:18px}
@@ -220,8 +220,8 @@ def quick_look_page() -> str:
       #map{transform-origin:0 0}
       /* the editor's ModelItem.scss maps these to Fluent's light-theme tokens; their values in Fabric's light theme */
       .main{--kg-font:"Segoe UI","Nunito",sans-serif;--kg-bg:#ffffff;--kg-card:#fafafa;--kg-ink:#242424;--kg-muted:#616161;
-            --kg-line:#d1d1d1;--kg-ok:#0e700e;--kg-bad:#b10e1c;--kg-warn:#8a6100;--kg-radius:4px;--kg-pic-edge:#424242;
-            --kg-pic-accent:#5B4BA8;--kg-pic-grp-a:#fdf6f6;--kg-pic-grp-b:#f1faf1}
+            --kg-line:#d1d1d1;--kg-ok:#0e700e;--kg-bad:#b10e1c;--kg-warn:#8a6100;--kg-radius:4px;--kg-pic-edge:#808080;
+            --kg-pic-box:#c7c7c7}
     """)
     m = _shop_map()
     data = json.dumps(m)

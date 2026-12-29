@@ -320,9 +320,11 @@ def test_the_plan_card_at_claudes_width(fabric, tmp_path, width, theme):
     _, d = _sc("plan_backend", **SRC)
     out = _show(tmp_path, build.card_html(), d, "plan_backend", theme, width, SRC)
     _no_overlaps(out, width)
-    assert out["unlabelled"] == "" and {l["id"] for l in out["labels"]} == {x["id"] for x in d["map"]["relationships"]}
-    ship = next(l for l in out["labels"] if l["id"] == SHIP_TO)
-    assert not ship["text"][0].startswith("R5")                    # CO1: with the coach, the rule codes are under Details
+    # ERCLEAN1: nothing needs a decision, so no line has a label; every line says its columns when a person reaches it
+    assert out["labels"] == [] and {x["id"] for x in out["lines"]} == {x["id"] for x in d["map"]["relationships"]}
+    ship = next(x for x in out["lines"] if x["id"] == SHIP_TO)
+    assert ship["say"].startswith("orders.ship_to_id \u2192 addresses.address_id")
+    assert "R5" not in ship["say"]                                 # CO1: with the coach, the rule codes are under Details
     # 6: the header is just "Plan", Onto says the numbers once, the card's copy of them shows only with the mascots off
     c = d[words.KEY]
     assert out["title"] == "Plan"
@@ -338,7 +340,7 @@ def test_the_plan_card_at_claudes_width(fabric, tmp_path, width, theme):
     # 4: the old summary line is gone from the card
     assert "counting query(ies)" not in out["text"] and "see plan.proposed" not in out["text"]
     # 8: readable in both themes
-    assert out["colours"]["bubbleInk"] != out["colours"]["bubble"] and out["colours"]["label"] != out["colours"]["labelBg"]
+    assert out["colours"]["bubbleInk"] != out["colours"]["bubble"]
 
 
 @needs_browser
@@ -349,6 +351,7 @@ def test_the_plan_card_shows_a_link_it_could_not_count_in_grey(fabric, monkeypat
     _no_overlaps(out, 680)
     ship = next(l for l in out["labels"] if l["id"] == SHIP_TO)
     assert "st-not_counted" in ship["cls"] and "not counted" in ship["text"][0]
+    assert out["colours"]["label"] != out["colours"]["labelBg"]
     assert out["bubbles"] == {} and "Count again" in out["buttons"]               # CO1: the coach's one line instead
     assert "not counted" in out["text"]
 
@@ -375,15 +378,15 @@ def _twelve() -> dict:
 @pytest.mark.parametrize("width", [640, 720])
 def test_a_twelve_table_map_fits_without_overlaps(tmp_path, width):
     m = _twelve()
+    for r in m["relationships"]:                                  # ERCLEAN1: every link failed, so every line has its label
+        r.update(state="failed", orphans=3, rows_with_value=90)
     sc = {"summary": "12 tables", "relationships": m["relationships"], "map": m,
           words.KEY: {"title": "Plan", "lines": ["12 tables, 10 with a key."], "onto": "12 tables, 10 with a key."}}
     out = _show(tmp_path, build.card_html(), sc, "plan_backend", "light", width)
     _no_overlaps(out, width)
     assert len(out["nodes"]) == 12
     drawn = {l["id"] for l in out["labels"]}
-    left = set(out["unlabelled"].split()) if out["unlabelled"] else set()
-    assert drawn | left == {r["id"] for r in m["relationships"]} and not drawn & left
-    assert len(drawn) >= 9                                                  # most links keep their label in the picture
+    assert drawn == {r["id"] for r in m["relationships"]}                   # none is left out (before: 9 of 12 was enough)
 
 
 @needs_browser

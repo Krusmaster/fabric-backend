@@ -51,6 +51,7 @@ import json
 import re
 
 from . import mcp_apps
+from . import mcp_apps_map as card_map
 from . import mcp_apps_mascots as mascots
 
 CARD_URI = "ui://krusgraph/build-card.html"
@@ -731,14 +732,7 @@ _HTML = """<!DOCTYPE html>
 <style>
 :root {
   color-scheme: light dark;
-  --kg-bg: var(--color-background-primary, light-dark(#ffffff, #1b1b1f));
-  --kg-card: var(--color-background-secondary, light-dark(#f6f5fb, #26252c));
-  --kg-ink: var(--color-text-primary, light-dark(#1b1b1f, #f3f2f7));
-  --kg-muted: var(--color-text-secondary, light-dark(#55535e, #b9b6c4));
-  --kg-line: var(--color-border-primary, light-dark(#d9d6e3, #3c3a44));
-  --kg-ok: var(--color-text-success, light-dark(#1d6b3a, #8fd6a6));
-  --kg-warn: var(--color-text-warning, light-dark(#8a4b00, #f2c27a));
-  --kg-radius: var(--border-radius-lg, 14px);
+__PALETTE__  --kg-radius: var(--border-radius-lg, 14px);
   --kg-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 * { box-sizing: border-box }
@@ -908,4 +902,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-"""
+""".replace("__PALETTE__", card_map.PALETTE)

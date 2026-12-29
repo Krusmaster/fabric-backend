@@ -1,7 +1,7 @@
 /**
  * Krusgraph (n173): the plan as a map in the Model editor, drawn by the MCP Apps cards' own code (cardMap.generated.ts,
  * written by workload/scripts/build_card_map.py from fabric_backend/mcp_apps_pictures.py), so the editor and the cards
- * show the same picture: tables with their key columns, links with their rule pill, column pair and check state.
+ * show the same picture: tables with their key columns, links with their check state (columns and rule on hover, focus or tap).
  *
  * The engine sends the map with every answer (/review, /check: workload_api.map_of). Between answers the person decides
  * in the editor (Accept, Reject, Accept all), so overlay() brings the map's review states up to date from the review
