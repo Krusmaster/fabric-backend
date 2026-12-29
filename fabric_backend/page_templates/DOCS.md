@@ -4966,6 +4966,14 @@ each join comes with its counts from the same call.
   SELECT that joins the header to its line table on the relationship's columns: the join repeats the amount once per
   line row, so the sum is too large and the average is weighted by the number of lines. The warning carries the
   lines per header that `validate_plan` counted.
+- **Two tables that only meet in a third.** `SUM`, `AVG` or `COUNT` over `invoices` in a SELECT that also joins
+  `contact_info`, where both point at `customers` and not at each other: each invoice is read once per contact of the
+  same customer. The warning names the two tables, the one they share and its key, what is repeated, and what to do
+  instead: aggregate each table per key first and then join, or use `EXISTS` when the other table is only a filter. It
+  is not given when the other table has at most one row per key, when each is aggregated on its own first, or for
+  `COUNT(DISTINCT ...)`, `MIN` and `MAX`. Where a filter or a `GROUP BY` may leave one row and the text does not tell,
+  the aggregate is *not judged*, with the reason. [What does "Can't determine relationships between the fields"
+  mean?](/docs/answers/cant-determine-relationships) shows the shape with numbers.
 - **What the plan does not know.** Tables that are not in the plan (or are in another schema) and columns that no
   table of the FROM has.
 
@@ -9423,4 +9431,103 @@ What it does not do: {{PRODUCT}} does not read the DAX of your measures and does
 
 The numbers on this page are the answers of the SQL above and of the code on the synthetic shop of `fabric_backend/seed.py`, run in SQLite (`tests/test_docs3_forum_pages.py`); the sums 1666.6 and 22610.9 and the rows per product are the ones on [A worked example](/docs/concepts/worked-example).
 
-**More:** [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), [Review, check, then create](/docs/explore-and-check/review-check-then-create) and [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates)
+**More:** [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), [Review, check, then create](/docs/explore-and-check/review-check-then-create), [Why does a merge give duplicate rows?](/docs/answers/merge-gives-duplicates) and [What does "Can't determine relationships between the fields" mean?](/docs/answers/cant-determine-relationships)
+
+### What does "Can't determine relationships between the fields" mean?
+
+**Short answer:** the visual uses columns from two tables that are related only through a third, and Power BI finds no rule for which rows of the one belong with which rows of the other. The keys can be correct and both relationships in place. Group by a column of the table they share, and let a measure add up each of the two on its own. A many-to-many relationship between the two is among Learn's steps against the error, but the rows can then add up to more than the total.
+
+**What it means.** Microsoft Learn describes the case with two fact tables, `Sales` and `Purchases`, that both point at `Product`: the two are "indirectly Many to Many", Power BI "can't infer a default constraint solely based on the relationships", and instead of returning every combination of the two tables it shows the error in the visual ([Learn: create and manage relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships), under "Relationships between fields can't be determined", read 29 December 2026).
+
+**Why the keys can be fine.** Take three tables. A customer has contacts, and a customer has invoices:
+
+| `contact_info` | belongs to | | `invoices` | belongs to |
+|---|---|---|---|---|
+| 1, email | Alpha AB | | 1, amount 100 | Alpha AB |
+| 2, phone | Alpha AB | | 2, amount 50 | Alpha AB |
+| 3, email | Beta AB | | 3, amount 70 | Beta AB |
+
+`customers.customer_id` is unique, every contact and every invoice finds its customer, and both relationships are one-to-many. Nothing is wrong with them. What the tables do not hold is which contact an invoice belongs to: they only say that both belong to Alpha AB. Put `contact_info[channel]` and `invoices[invoice_id]` in one visual, and that is the question Power BI is asked.
+
+<!-- figure:meet-in-parent -->
+- `contact_info` and `invoices` both point at `customers`. No line goes from a contact to an invoice.
+- Invoices summed once: 220.
+- Invoices summed after both tables are joined through `customers`: 370. The join has 5 pairs of rows, and the two invoices of Alpha AB are read once for each of its two contacts.
+<!-- /figure -->
+
+The same three tables in SQL show what goes wrong when the two are joined anyway. The amounts sum to 220:
+
+```sql
+SELECT SUM(amount) AS amount FROM invoices;
+```
+
+Joined through the customer, they sum to 370:
+
+```sql
+SELECT SUM(i.amount) AS amount
+FROM customers AS c
+JOIN contact_info AS k ON k.customer_id = c.customer_id
+JOIN invoices AS i ON i.customer_id = c.customer_id;
+```
+
+**What a many-to-many relationship does.** Two pages on Learn point in different directions here, both read 29 December 2026:
+
+- The page about the error lists, among the steps to try, to use "a direct Many to Many relationship" between the two tables ([Learn: create and manage relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships)).
+- The modelling guidance says of two fact tables: "Generally, we don't recommend that you relate two fact tables directly by using many-to-many cardinality", and recommends dimension tables that relate to both, one-to-many ([Learn: many-to-many relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-many-to-many)). The same page shows customers with joint accounts whose balances, 75 and 275, stand over a total of 275, and calls such numbers non-additive.
+
+Our conclusion for the example: relate `contact_info` to `invoices` on `customer_id`, with contacts filtering invoices, and the error is gone. A visual of amount per channel then has 220 on the row email and 150 on the row phone. The rows add up to 370 and the total is 220. Each row is right as an answer to "how much was invoiced to customers with this kind of contact", because Alpha AB has both kinds. No row says how much was invoiced through a channel, and the tables cannot say it.
+
+```sql
+SELECT k.channel, SUM(i.amount) AS amount
+FROM invoices AS i
+JOIN (SELECT DISTINCT customer_id, channel FROM contact_info) AS k ON k.customer_id = i.customer_id
+GROUP BY k.channel
+ORDER BY k.channel;
+```
+
+**What to do instead.**
+
+1. **Group by the table they share.** Put `customers[name]` in the visual and one measure for each of the two tables. Learn's guidance above describes it: the visual can group by any column of the dimension table and summarize the columns of any related fact table. Each table is added up on its own, so nothing is repeated: Alpha AB has 2 contacts and 150, Beta AB has 1 contact and 70, and the total is 3 and 220.
+2. **Ask the source for the link you miss.** When an invoice does belong to one contact, that is a column on `invoices`, and a relationship of its own.
+3. **Know what a measure changes.** Learn's steps also say to add a summarized column or a measure to the visual, and that Power BI then returns the combinations for which it is not blank. That removes the error. It does not move a filter: with both relationships filtering one way, from `customers`, a contact does not filter invoices, and by that rule `SUM(invoices[amount])` shows 220 on every channel. Learn's troubleshooting table names the same sign, "The visual displays the same value for each grouping", and the reason that relationships are not propagating between the tables ([Learn: relationship troubleshooting guidance](https://learn.microsoft.com/power-bi/guidance/relationships-troubleshoot), read 29 December 2026).
+4. **When you do want the amount per channel,** let the one measure that needs it filter the other way. Learn recommends that over a relationship that always filters both ways, with the function `CROSSFILTER` ([Learn: bi-directional relationship guidance](https://learn.microsoft.com/power-bi/guidance/relationships-bidirectional-filtering), read 29 December 2026). The measure is below.
+
+Point 1 in SQL, each table brought to one row per customer before the join:
+
+```sql
+SELECT c.name, k.contacts, i.amount
+FROM customers AS c
+LEFT JOIN (SELECT customer_id, COUNT(*) AS contacts FROM contact_info GROUP BY customer_id) AS k ON k.customer_id = c.customer_id
+LEFT JOIN (SELECT customer_id, SUM(amount) AS amount FROM invoices GROUP BY customer_id) AS i ON i.customer_id = c.customer_id
+ORDER BY c.name;
+```
+
+Point 4 as a measure, Learn's pattern written by us for these tables:
+
+```dax
+Invoiced to customers with this contact =
+CALCULATE(
+    SUM(invoices[amount]),
+    CROSSFILTER(contact_info[customer_id], customers[customer_id], BOTH)
+)
+```
+
+It needs both one-to-many relationships in the model, active, on exactly these columns: `CROSSFILTER` uses relationships that exist, and returns an error when the columns are not part of one ([Learn: CROSSFILTER](https://learn.microsoft.com/dax/crossfilter-function-dax), read 29 December 2026). By those rules it gives the 220 and 150 above over a total of 220, so say next to the visual that the rows overlap.
+
+**Leave the relationships filtering one way.** For two tables that share a lookup table, Learn says to avoid the setting Both ([Learn: create and manage relationships](https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships)). In the example a filter on `invoices` would reach `customers` and, through it, `contact_info`: filter to one invoice of Beta AB, and the contacts of Alpha AB are gone from every count on the page.
+
+**With {{PRODUCT}}:** the shape is in the plan, before a visual meets it.
+
+- `join_path` from `contact_info` to `invoices` gives the way through `customers` and says what it does: it "goes up to customers and down again: each contact_info row is joined to every invoices row that shares its customers row, not to one row of its own, and totals can repeat".
+- `validate_plan` with `query` set to the second SQL above warns that `invoices` and `contact_info` meet only in `customers`, names the shared key `customers.customer_id`, and says what to do: aggregate each table per customer first and then join, or use `EXISTS` when the other table is only a filter. The SQL under point 1 gets no such warning. A query that groups by `channel` is listed as not judged, because the text does not tell whether a customer has two contacts of the same kind. [Check SQL from an agent](/docs/explore-and-check/check-sql-from-an-agent) has the rules.
+- `compare_semantic_model`, for a model you already have, names a relationship that filters both ways, the table that is shared, and the other tables that filter reaches.
+- `semantic_model_draft` writes both relationships one-to-many, filtering one way from `customers`, and no many-to-many relationship between the two.
+- [/check](/check) in the browser shows the keys and both links of files you drop there. It takes no query, so it does not show this warning.
+
+On the hosted server, `join_path` and `compare_semantic_model` are not in the default tool list; the local server has them.
+
+What it does not do: {{PRODUCT}} does not look at a report and does not read the DAX of your measures, so it does not see the error or which fields caused it. It reads the tables, the plan, a query you give it, and a model's relationships.
+
+The numbers on this page are the answers of the SQL above on the rows shown, run in SQLite (`tests/test_meet1_docs_page.py`). What the visuals show follows from the rules on the Learn pages linked.
+
+**More:** [When does a many-to-many relationship need a bridge table?](/docs/answers/bridge-table-many-to-many), [Why is the total not the sum of the rows?](/docs/answers/total-is-not-the-sum-of-the-rows) and [Check SQL from an agent](/docs/explore-and-check/check-sql-from-an-agent)

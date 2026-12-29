@@ -2760,6 +2760,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "when-does-a-many-to-many-relationship-need-a-bridge-table": "/docs/answers/bridge-table-many-to-many",
                    "why-does-a-merge-give-duplicate-rows": "/docs/answers/merge-gives-duplicates",
                    "why-is-the-total-not-the-sum-of-the-rows": "/docs/answers/total-is-not-the-sum-of-the-rows",
+                   # MEET1: found on the error's own words; a short address that stays when the title is reworded
+                   "what-does-can-t-determine-relationships-between-the-fields-mean": "/docs/answers/cant-determine-relationships",
                    # MIRRORDOC1: a short address that stays when the title is reworded
                    "tables-mirrored-from-snowflake-or-azure-databricks": "/docs/concepts/mirrored-snowflake-databricks",
                    # NBDOC1: a short address that stays when the title is reworded
@@ -3362,6 +3364,8 @@ def docs_page_html(path: str) -> str:
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
     from . import tree_figure
     figs.update(tree_figure.figures())                                       # SR1: "Krusgraph as a tree"
+    from . import meet_figure
+    figs.update(meet_figure.figures())                                       # MEET1: two tables that only meet in a third
     figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
     figs.update(siteimg1_figures())                                          # SITEIMG1: the worked example, MCP, how it runs
