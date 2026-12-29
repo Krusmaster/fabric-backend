@@ -432,14 +432,8 @@ def consent_link(client_id: str | None = None) -> str:
 def admin_note(client_id: str | None = None) -> str:
     """n80: the note a person copies to their admin (the Connect menu, and the page after a sign-in that stopped for want
     of admin consent, MCP and, since APCONS1, /app): the consent link, what is approved, and /it. Copying sends nothing."""
-    v = _vars()
-    p = v["PRODUCT"]
-    return (f"Hi, could you approve {p} for our Microsoft Entra tenant? It connects Claude and other AI clients to Microsoft "
-            f"Fabric, so we can map and check our lakehouse tables.\n\n"
-            f"Admin consent link (sign in with an administrator account): {consent_link(client_id)}\n\n"
-            f"What you approve: delegated Fabric permissions only. Every call runs as the signed-in person, with that "
-            f"person's own Fabric rights; the app asks for no application permissions.\n\n"
-            f"Each permission and why, what is stored, and how to revoke it: {site_url()}/it")
+    from . import approval                              # CONSENT1: the same words as the tools' answers and /start's e-mail
+    return approval.note(consent_link(client_id), f"{site_url()}/it", name=_vars()["PRODUCT"])
 
 
 # n170: "Try in Claude" on /start and the home page. The first question, word for word as the founder asked for it.
@@ -3757,7 +3751,9 @@ def access_vars(markdown: bool = False) -> dict[str, str]:
     if markdown:
         return {"ACCESS_SCOPES": access.table_md(), "ACCESS_TOKENS": access.tokens_md(reg, where),
                 "ACCESS_FLOWS": access.flows_md(v["PRODUCT"], v["DOMAIN"]),
-                "ACCESS_PLANNING": access.planning_sentence(**lim), "ACCESS_CHECKS": access.checks_sentence(**lim)}
+                "ACCESS_PLANNING": access.planning_sentence(**lim), "ACCESS_CHECKS": access.checks_sentence(**lim),
+                # CONSENT1: the note for the administrator as a quote, one paragraph per line (docs, First-time errors)
+                "ACCESS_ADMIN_NOTE": "\n>\n".join("> " + x for x in admin_note().splitlines() if x)}
     return {"ACCESS_SCOPES": access.table_html(), "ACCESS_TOKENS": access.tokens_html(reg, where),
             "ACCESS_FLOWS": access.flows_html(v["PRODUCT"], v["DOMAIN"]),
             "ACCESS_PLANNING": access.inline_html(access.planning_sentence(**lim)),

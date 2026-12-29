@@ -513,6 +513,16 @@
     return sec;
   }
 
+  // CONSENT1: the organisation has not approved the app: Microsoft's approval page, the text to send to the administrator
+  // (to select and copy; the page sends nothing) and, where the operator has one, the contact address
+  function approvalNote(a) {
+    return el('div', { cls: 'app-approval', role: 'group', 'aria-label': 'Approval by your administrator' }, [
+      el('p', null, [el('a', { href: a.approval_link, target: '_blank', rel: 'noopener', text: 'Open the approval page (administrators)' })]),
+      el('p', { text: 'Not an administrator? Send this text to yours. This page sends nothing.' }),
+      el('textarea', { cls: 'oauth-note', readonly: '', rows: '20', 'aria-label': 'A text to your administrator', text: a.message_to_admin }),
+      a.help ? el('p', { cls: 'muted', text: a.help }) : null]);
+  }
+
   function show(v, sent) {
     if (!greeted) {
       greeted = true;
@@ -572,6 +582,7 @@
       if (v.line) p.push(el('p', { cls: 'app-line', text: v.line }));
       if (v.own_line) p.push(el('p', { cls: 'muted', text: v.own_line }));
       if (v.choices_error) p.push(v.choices_error);
+      if (v.approval) p.push(approvalNote(v.approval));
       say(v.who, p);
     }
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);

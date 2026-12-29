@@ -54,8 +54,10 @@ def admin_consent_html(product: str, answer: str, again: str, ctas: str, note: s
     Entra's answer as plain text (escaped here), `again` the end of "When your admin has approved X, ..." as HTML, and
     `ctas` the links back as HTML; `note` the note for the admin (pages.admin_note() when left out). `heading` and
     `lede` (HTML) replace the n80 heading and first paragraph for /app's other stops (declined, interaction_required)."""
+    from .approval import help_line
     from .pages import admin_note
     p = html.escape(product)
+    more = html.escape(help_line())                    # CONSENT1: the site's contact address, when the operator has one
     note = admin_note() if note is None else note
     heading = f"Your organisation has not approved {p} yet" if heading is None else heading
     lede = (f"""Microsoft Entra stopped the sign-in at the approval step. An administrator of your organisation’s
@@ -68,8 +70,9 @@ or the approval was declined. Nothing was shared.""") if lede is None else lede
 <h2>Send this note to your admin</h2>
 <p>Select the note and paste it into an email or a chat; this page sends nothing. It has the consent link, what the
 admin approves, and the page for your IT department.</p>
-<textarea class="oauth-note" readonly rows="12" aria-label="A note to your admin">{html.escape(note)}</textarea>
-<p>When your admin has approved {p}, {again}</p>
+<textarea class="oauth-note" readonly rows="20" aria-label="A note to your admin">{html.escape(note)}</textarea>
+<p>When your admin has approved {p}, {again}</p>{f"""
+<p class="muted">{more}</p>""" if more else ""}
 <h2>While you wait</h2>
 <p>You can see what {p} finds without an approval or an account: <a href="/check">check your tables in the browser</a>
 with a list of column names or CSV and Excel exports, which are read there and not uploaded. Or see

@@ -184,7 +184,7 @@ or the approval was declined. Nothing was shared.</p>""",
     "<h2>Send this note to your admin</h2>",
     """<p>Select the note and paste it into an email or a chat; this page sends nothing. It has the consent link, what the
 admin approves, and the page for your IT department.</p>""",
-    '<textarea class="oauth-note" readonly rows="12" aria-label="A note to your admin">Hi, could you approve Krusgraph',
+    '<textarea class="oauth-note" readonly rows="20" aria-label="A note to your admin">Hi, could you approve Krusgraph',
     "<p>When your admin has approved Krusgraph, start the sign-in again from VS &lt;Code&gt;.</p>",
     '<div class="ctas"><a class="btn secondary" href="http://127.0.0.1:5555/cb?error=access_denied&amp;error_description=',
     '&amp;state=s&amp;iss=https%3A%2F%2Fkg.example.com%2Foauth">Back to VS &lt;Code&gt;</a></div></main></body></html>',
@@ -220,7 +220,7 @@ def test_both_pages_share_the_words(app):
                      "approves Krusgraph once for everyone (admin consent); until then nobody in the organisation can sign in, "
                      "or the approval was declined. Nothing was shared.",
                      "Select the note and paste it into an email or a chat; this page sends nothing.",
-                     "What you approve: delegated Fabric permissions only."):
+                     "What you approve: delegated permissions only."):
         assert sentence in t, sentence
 
 

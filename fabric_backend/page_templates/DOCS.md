@@ -1535,11 +1535,23 @@ answered, at the sign-in itself? See the box under [Connect](/docs/get-started/c
 | --- | --- | --- |
 | `sign_in` | The connector has no valid sign-in for this request (expired, revoked, or never completed) | In Claude: **Customize → Connectors → Yours → Reconnect** on {{PRODUCT}}, and finish the Microsoft sign-in with your work account. In another MCP client, sign in again there. If it loops, your organisation requires multi-factor authentication for new apps. Complete it when asked. |
 | `mfa` | Your organisation's sign-in policy (multi-factor authentication or Conditional Access) stopped the sign-in for this app | Sign in again in your MCP client (in Claude: **Reconnect**, as for `sign_in`) and complete the extra step when Microsoft asks. Still stopped? Your Entra admin can see in the Entra sign-in logs which policy applied ([Learn](https://learn.microsoft.com/entra/identity/conditional-access/troubleshoot-conditional-access)). |
-| `consent` | Your Microsoft Entra organisation has not consented to the app (Entra AADSTS65001), or the tool needs a permission the app has not been granted | Send your Entra admin the consent link on [/start](/start). It opens Microsoft's own page. After they click **Accept**, disconnect and reconnect the connector. For `create_semantic_model`, `create_ontology`, `create_data_agent`, `create_silver_notebook` and `create_drift_monitor` the answer names the missing scope (such as `Item.ReadWrite.All` or `SemanticModel.ReadWrite.All`). The operator adds that permission to the app. The dry runs work meanwhile. |
+| `consent` | Your Microsoft Entra organisation has not approved the app (Entra AADSTS65001), or the tool needs a permission the app has not been granted | Send your Entra admin [the text below](#the-text-for-your-administrator); the answer carries the same text in `message_to_admin`, and the link alone in `approval_link`. It opens Microsoft's own page. After they click **Accept**, disconnect and reconnect the connector. For `create_semantic_model`, `create_ontology`, `create_data_agent`, `create_silver_notebook` and `create_drift_monitor` the answer names the missing scope (such as `Item.ReadWrite.All` or `SemanticModel.ReadWrite.All`). The operator adds that permission to the app. The dry runs work meanwhile. |
 | `no_access` | You can sign in, but this workspace or item is not shared with you (HTTP 403) | Ask the workspace owner for a role on the workspace. **Viewer** is enough for everything that reads and plans. **Contributor** is needed for `create_backend`, `create_views` and the other creating tools. Then run the same request again. `list_workspaces` shows what you can see. Not your workspace to ask about? *start Krusgraph with the sample* shows the path meanwhile. |
 | `capacity` | The workspace has no active Fabric capacity. The answer's `capacity_case` says which: `not_active` (the workspace is on a capacity that is paused or suspended; another capacity may well be active) or `no_capacity` (it is on none) | Two fixes, in the answer's `fixes` with who does each. **Resume that capacity**: its administrator, in the Azure portal, **Microsoft Fabric → the capacity → Resume** (this restarts its billing; [Learn](https://learn.microsoft.com/fabric/enterprise/pause-resume)). Or **assign the workspace to an active capacity**: a workspace admin who is also admin or contributor on that capacity, **Workspace settings → Workspace type → Edit** ([Learn](https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity)), or the call to copy, `POST /v1/workspaces/{id}/assignToCapacity` with `{"capacityId": "…"}` ([Learn](https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity)), sent by that person with their own sign-in. A trial capacity is enough. {{PRODUCT}} never resumes or assigns a capacity. Lakehouse SQL endpoints answer again a minute after the capacity is up. |
 | `schema_not_found` | The schema has no tables for this sign-in | A lakehouse without "Lakehouse schemas" has everything in `dbo`. One created with schemas has them by name (`list_tables` with another schema). Tables created minutes ago are not in the SQL analytics endpoint yet. Open the endpoint in Fabric, refresh its metadata, then try again. |
 | `sql_sign_in` | The SQL analytics endpoint refused the token | Reconnect the connector. If it persists, the account lacks access to the item itself. Share the lakehouse or warehouse, not only the workspace. |
+
+#### The text for your administrator
+
+For the kind `consent` without a `scope`: Microsoft Entra answered that nobody has approved {{PRODUCT}} for you yet. An
+administrator's approval covers everyone in the organisation. Microsoft also lets people approve an app for themselves,
+"only in organizations where user consent is allowed for the application and for the set of permissions the application
+requires" ([Learn](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview)); the
+error does not say which holds in yours. Copy this into an e-mail or a chat. You send it yourself:
+
+{{ACCESS_ADMIN_NOTE}}
+
+The same text as an e-mail with a copy button: [/start](/start#it-email).
 
 Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself, and each has
 a section on [When a call fails](/docs/reference/when-a-call-fails). Their answers use the same three fields. Two that a first session can meet: `source_not_ready` (Fabric is still provisioning the SQL
@@ -7749,19 +7761,25 @@ administrator which policy applies to {{PRODUCT}}, then sign in again.
 
 #### `consent`
 
-**When:** your Microsoft Entra organisation has not consented to the app (AADSTS65001), or Fabric refused a creating
+**When:** your Microsoft Entra organisation has not approved the app (AADSTS65001), or Fabric refused a creating
 or reading call because the token lacks a delegated permission. In the second case the answer has `scope` with the
 permission's name.
 
-**What to do:** an administrator of your organisation grants consent once, then you sign in again. When the answer
+**What to do:** an administrator of your organisation approves the app once, at the address in `approval_link`, then you
+sign in again. `message_to_admin` is a text to send to them ([the whole text](/docs/get-started/first-time-errors#the-text-for-your-administrator)),
+and `help` the address to write to if you would like help. A server without an Entra app of its own leaves these three
+out. When the answer
 names a `scope`, the operator adds that permission to the Entra app and an administrator consents; the dry run still
 works without it. See [First-time errors](/docs/get-started/first-time-errors).
 
 ```json
 {
-  "error": "Your organisation has not consented to this app yet (Entra AADSTS65001).",
+  "error": "Your organisation has not approved Krusgraph yet (Entra AADSTS65001). You are signed in, but Microsoft lets Krusgraph act as you in Fabric only after that approval.",
   "kind": "consent",
-  "hint": "An administrator of your Microsoft Entra organisation has to grant consent once, then sign in again. Step by step: https://krusgraph.com/docs/get-started/first-time-errors"
+  "hint": "A Microsoft Entra administrator can approve the app once for everyone. Then sign in again (in Claude: Customize → Connectors → Yours → Reconnect). Approve here: https://login.microsoftonline.com/organizations/adminconsent?client_id=… (Microsoft's page). Step by step: https://krusgraph.com/docs/get-started/first-time-errors",
+  "approval_link": "https://login.microsoftonline.com/organizations/adminconsent?client_id=…",
+  "message_to_admin": "Hi, could you approve Krusgraph for our Microsoft Entra tenant? …",
+  "help": "If you would like help with this, you can write to hello@krusgraph.com. Nothing is sent automatically."
 }
 ```
 

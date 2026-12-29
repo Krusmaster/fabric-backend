@@ -1272,3 +1272,5 @@ until this date and are moved, not resolved.
   docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu, SIE 4C, the API
   documentation of Odoo, WooCommerce and Dolibarr, and the documentation site of Klarna. Each pack's or card's source
   entries keep the flag.
+
+CONSENT1 (29 December 2026, tested locally only; Not yet tried live): the answer of kind `consent` without a `scope`, with `approval_link`, `message_to_admin` and `help`, was made from an invented refusal by Microsoft Entra. Not run: a sign-in from an organisation that has not approved the app, and an administrator opening the link from the answer.

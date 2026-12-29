@@ -57,13 +57,16 @@ def rows(workspace: dict | None = None, sources: list | None = None, item: dict 
 
     # 1. consent and sign-in: the start tool's own reads went through, or they did not
     if kind == "consent":
-        out.append(_row("consent", "Your organisation's consent for Krusgraph", MISSING,
-                        "Microsoft Entra answered that the organisation has not consented to the app yet.",
+        from . import approval                                     # CONSENT1: the link and the text to send, with it
+        ask = approval.fields()
+        out.append(_row("consent", "Your organisation's approval of Krusgraph", MISSING,
+                        "Microsoft Entra answered that your organisation has not approved the app yet.",
                         who="An Entra administrator (Cloud Application Administrator or Application Administrator, "
                             "among others)",
-                        click_path=f"Open {site_origin()}/start and send the consent link there to your Entra administrator; "
-                                   "they sign in and select Accept. Then reconnect the connector.",
-                        learn=LEARN_CONSENT))
+                        click_path=("Your Entra administrator opens the approval link, signs in and selects Accept. "
+                                    "Then sign in again." if ask else
+                                    "An Entra administrator grants admin consent for the app. Then sign in again."),
+                        learn=LEARN_CONSENT, **ask))
     elif kind in ("sign_in", "mfa"):
         out.append(_row("consent", "A valid sign-in", MISSING, "The sign-in was refused or has expired.",
                         who="You", click_path="Your MCP client → the connector → Reconnect, and finish the Microsoft sign-in",
@@ -156,7 +159,8 @@ def block(workspace: dict | None = None, sources: list | None = None, item: dict
     first = next((r for r in got if r["need"] in blocking), None)
     if first:
         say = (f"Before I read any table: {first['label'][0].lower() + first['label'][1:]} is missing. "
-               f"{first['why']} Who fixes it: {first.get('who', 'see the row')}.")
+               f"{first['why']} Who fixes it: {first.get('who', 'see the row')}"
+               + (f", at {first['approval_link']} (Microsoft's page)." if first.get("approval_link") else "."))
     else:
         say = "Nothing found that blocks reading the tables" + (
             "; whether the capacity is active shows on the first read." if any(

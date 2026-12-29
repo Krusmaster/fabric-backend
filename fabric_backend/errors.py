@@ -28,7 +28,8 @@ MAX = 300
 
 HINTS = {
     "sign_in": "Sign in again in your MCP client (in Claude: Customize → Connectors → Yours → Reconnect). The sign-in has expired or was rejected.",
-    "consent": "An administrator of your Microsoft Entra organisation has to grant consent once, then sign in again.",
+    "consent": ("A Microsoft Entra administrator can approve the app once for everyone. Then sign in again (in Claude: "
+                "Customize → Connectors → Yours → Reconnect)."),
     "mfa": "Your organisation requires multi-factor authentication for this app. Sign in again in your MCP client and complete it.",
     "no_access": "The signed-in account cannot open it. Ask for access to the workspace (Viewer is enough to plan, Contributor to create), then try again.",
     "not_found": "Check the workspace id and the source name: list_sources shows what the signed-in account can see.",
@@ -266,7 +267,9 @@ def _aadsts(text: str) -> dict | None:
     code = m.group(1) if m else ""
     low = text.lower()
     if code == "65001" or "consent" in low:
-        return _answer("consent", "Your organisation has not consented to this app yet (Entra AADSTS65001).")
+        from .approval import words                     # CONSENT1: the approval link and the text for the administrator
+        error, hint, more = words(code)
+        return {"error": error, "kind": "consent", "hint": hint, **more}
     if code in CA_CODES or (code not in MFA_CODES and "conditional access" in low and "multi-factor" not in low):
         return _answer("mfa", f"Your organisation's Conditional Access policy blocked the token exchange (Entra AADSTS{code}).",
                        hint=CA_HINT)
