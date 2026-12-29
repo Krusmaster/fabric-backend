@@ -969,8 +969,20 @@ def test_nothing_personal_is_stored(env):
     rows = env["store"]._rows
     assert {kind for kind, _ in rows} == {"consent", "used", "family"}
     dump = json.dumps(list(rows.values()), default=str)
-    for secret in ("user-1", TID, "entra-rt-", "eyJ", "127.0.0.1:33418"):
+    for secret in ("user-1", TID, "entra-rt-", "127.0.0.1:33418"):
         assert secret not in dump, secret
+    assert not JWT.search(dump), JWT.search(dump)
+
+
+# A JSON Web Token: "eyJ" where a value starts, or two such parts joined by a dot anywhere. The bare letters are not
+# enough: the encrypted records are random base64url text, where "eyJ" turns up by chance now and then.
+JWT = re.compile(r"(?<![A-Za-z0-9_-])eyJ|eyJ[A-Za-z0-9_-]+\.eyJ")
+
+
+def test_the_token_check_finds_a_token_and_not_chance_letters():
+    token = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
+    assert JWT.search(json.dumps([token])) and JWT.search(json.dumps({"rt": "v1" + token})) and JWT.search("Bearer " + token)
+    assert not JWT.search(json.dumps(["iC76K1zlQheyJByiKKJN7PWq_iNo-x1uhJx6jQRA"]))
 
 
 def test_the_privacy_page_says_what_is_stored_only_when_it_is_on(env):
