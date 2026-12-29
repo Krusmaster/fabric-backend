@@ -77,7 +77,7 @@ for every pack that has a manifest:
   unverified);
 - `sap_pack_draft` answers with `pack_manifest` (`id`, `version`, `review_status`) and nothing else in its answer
   changed. The field is read from the manifest's first lines without a YAML library, so the hosted server needs no
-  new dependency; the full manifest needs PyYAML, which the `test` extra installs.
+  new dependency; the full manifest is read without one too (`pack_manifest.parse`).
 
 The benchmark table in `examples/benchmark/README.md` is unchanged by the manifests: they describe, they do not plan.
 

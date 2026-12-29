@@ -24,7 +24,7 @@ What else the switch adds:
 - products of two sources together (together()), shown only when the link between them was counted on the rows, exists in
   the plan, or can be counted by validate_plan, each with the way it would count money twice;
 - the contract of a suggested product, from domains.contract (domain_draft's answer);
-- the catalog files are read without PyYAML where it is not installed (plain_yaml.py).
+- the two added files are read as the catalog is (data_product_catalog.read, without PyYAML).
 
 It reads the counts validate_plan already made and runs at most data_product_match.MAX_QUERIES statements more, each a
 count. No row value is read, and nothing is written."""
@@ -54,14 +54,14 @@ def on(environ=None) -> bool:
 
 @functools.lru_cache(maxsize=None)
 def _files() -> tuple[dict, dict]:
-    from . import data_product_catalog as dpc, plain_yaml
-    return tuple(plain_yaml.load((dpc.HERE / f).read_text(encoding="utf-8")) for f in ("catalog_more.yaml", "mapping_more.yaml"))
+    from . import data_product_catalog as dpc
+    return dpc.read(dpc.HERE / "catalog_more.yaml", "products"), dpc.read(dpc.HERE / "mapping_more.yaml", "sources", "packs")
 
 
 @functools.lru_cache(maxsize=None)
 def _base() -> tuple[dict, dict]:
-    from . import data_product_catalog as dpc, plain_yaml
-    return tuple(plain_yaml.load(f.read_text(encoding="utf-8")) for f in (dpc.CATALOG, dpc.MAPPING))
+    from . import data_product_catalog as dpc
+    return dpc.load_catalog(), dpc.load_mapping()
 
 
 def products() -> dict[str, dict]:

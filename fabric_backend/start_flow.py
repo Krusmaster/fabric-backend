@@ -822,8 +822,9 @@ def _since_check(out: dict, actions: list, since: dict | None, c: dict) -> None:
 
 def sample_products() -> dict | None:
     """DP2: the catalog data products on the synthetic shop, counted on its rows (demo.py's SQLite), as on your data.
-    Worked out once per process; None when it cannot be (the step stands without it)."""
-    from . import product_suggestions as _more
+    Worked out once per process; None when it cannot be (the step stands without it). FIX6: a catalog that cannot be
+    read is said, and read again at the next call."""
+    from . import data_product_catalog as dpc, product_suggestions as _more
     if "products" not in _SAMPLE or _SAMPLE.get("products_more", False) != _more.on():        # DPROD1: one answer per setting
         _SAMPLE["products_more"] = _more.on()
         try:
@@ -831,6 +832,8 @@ def sample_products() -> dict | None:
             from .infer import plan
             p = plan(seed.schema("shop"), keys=demo.DEMO_KEYS)
             _SAMPLE["products"] = dpm.brief(dpm.suggest(p, demo.demo_validation(), demo._demo_db()), max_tables=25)
+        except dpc.CatalogUnreadable as e:
+            return dpc.not_read(e)
         except Exception:                                                # noqa: BLE001
             _SAMPLE["products"] = None
     return _SAMPLE["products"]

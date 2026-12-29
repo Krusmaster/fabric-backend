@@ -476,10 +476,9 @@ def test_every_file_reads_as_a_yaml_library_reads_it():
             plain_yaml.load(bad)
 
 
-@pytest.mark.parametrize("setting, found", [("", False), ("1", True)])
+@pytest.mark.parametrize("setting, found", [("", True), ("1", True)])
 def test_the_server_image_has_no_yaml_library(setting, found):
-    """The image installs no PyYAML. With the switch off the answer stands without data products, as before; with it on
-    they are there."""
+    """The image installs no PyYAML. FIX6: the data products are there with the switch off as well as on (before, only on)."""
     code = ("import sys; sys.modules['yaml'] = None\n"
             "from fabric_backend import start_flow\nprint(bool(start_flow.sample_products()))")
     import os

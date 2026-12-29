@@ -2079,10 +2079,13 @@ def _document_links(p, execute=None) -> dict | None:
 
 def _data_products(p, validation: dict | None = None, execute=None) -> dict | None:
     """DP2: which catalog data products the tables are, with confidence and evidence, and what each process can and
-    cannot answer (data_product_match.py). None when it cannot be worked out: the answer it sits in stands without it."""
-    from . import data_product_match as _dpm
+    cannot answer (data_product_match.py). FIX6: when the catalog cannot be read the field says so and names the file.
+    None when the match itself fails: the answer it sits in stands without it."""
+    from . import data_product_catalog as _dpc, data_product_match as _dpm
     try:
         return _dpm.brief(_dpm.suggest(p, validation, execute), max_tables=25)
+    except _dpc.CatalogUnreadable as e:
+        return _dpc.not_read(e)
     except Exception:                                                    # noqa: BLE001 - never breaks the plan or check
         return None
 
@@ -2091,7 +2094,7 @@ def _products_short(products: dict | None) -> dict | None:
     """JPATH1: data_products for plan_backend's summary: the line, each process by name with its counts, and each table's
     product. The processes' questions and each table's role, confidence and evidence stay in detail="full" and in
     validate_plan's answer (measured in examples/graph_map_measure: most of the summary on a small schema)."""
-    if not products:
+    if not products or products.get("catalog"):                            # FIX6: not read, said as it is
         return products
     out = {"line": products.get("line", "")}
     procs = products.get("processes") or []
