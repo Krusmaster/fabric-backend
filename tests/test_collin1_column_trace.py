@@ -193,7 +193,10 @@ def test_the_excel_file_opens_as_text_and_holds_no_formula(ask):
 def test_no_step_is_missing_in_the_file_or_in_the_text(ask):
     a, = ask({"files": P.EXAMPLE, "take": True})
     openpyxl = pytest.importorskip("openpyxl")
-    ws = openpyxl.load_workbook(io.BytesIO(base64.b64decode(a["xlsx"]))).worksheets[0]
+    wb = openpyxl.load_workbook(io.BytesIO(base64.b64decode(a["xlsx"])))
+    ws, first = wb.worksheets[:2]
+    way = {(r[0], r[2]): r[3:] for r in first.iter_rows(values_only=True)}     # not only the last step: that one is a copy
+    assert way[("report.top_customers", "order_year")] == ("bronze.sales_headers.OrderDate", "cast, calculated, copied", "yes")
     steps = sum(len(c["rows"]) for o in a["objects"] for c in o["columns"])
     assert sum(1 for r in ws.iter_rows(values_only=True) if any(r)) >= steps + 1
     assert a["text"].count(" <- ") == steps

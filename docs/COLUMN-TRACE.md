@@ -52,9 +52,9 @@ text and number.
 
 An `.xlsx` and not a CSV. Excel reads a CSV by the computer's regional settings: with Swedish settings the separator is a semicolon and the
 decimal sign a comma, so one CSV cannot suit both, and a cell that begins with `=`, `+`, `-` or `@` becomes a formula. In the `.xlsx`
-every cell is written as text (`inlineStr`), and those cells are also marked as quoted (`quotePrefix`), so they stay text when a person edits them.
+every name and expression is written as text (`inlineStr`; only levels, orders and lines are numbers), and those cells are also marked as quoted (`quotePrefix`), so they stay text when a person edits them.
 
-Sheets: Mapping (one row for each source of each step), First sources, Objects in order, Joins and filters, Not read.
+Sheets: Mapping (one row for each source of each step), First sources (one row for each column, with every kind of step on the way), Objects in order, Joins and filters, Not read.
 
 ## Limits
 

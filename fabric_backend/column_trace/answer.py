@@ -297,10 +297,10 @@ def sheets(a: dict) -> list:
     first = sorted(a["objects"], key=lambda o: not o["final"])
     rows = [[o["name"], c["name"], r["level"], r["object"], r["column"], r["source"], r["source_column"], r["kind"], r["role"], r["code"], _YES[r["origin"]], "no" if r["open"] else "yes", r["note"],
              r["statement"], r["file"], r["line"]] for o in first for c in o["columns"] for r in c["rows"]]
-    ends = [[o["name"], o["kind"], c["name"], ", ".join(c["origins"]) or ("" if c["certain"] else "?"), ", ".join(dict.fromkeys(r["kind"] for r in c["rows"] if r["level"] == 1)),
+    ends = [[o["name"], o["kind"], c["name"], ", ".join(c["origins"]) or ("" if c["certain"] else "?"), ", ".join(dict.fromkeys(r["kind"] for r in sorted(c["rows"], key=lambda r: -r["level"]))),
              "yes" if c["certain"] else "no"] for o in first for c in o["columns"]]
     return [("Mapping", HEAD, rows, [26, 22, 7, 26, 22, 28, 22, 13, 11, 60, 9, 9, 40, 10, 26, 7]),
-            ("First sources", ["Target object", "Type", "Target column", "First sources", "Kind of the last step", "Certain"], ends, [28, 14, 24, 70, 24, 9]),
+            ("First sources", ["Target object", "Type", "Target column", "First sources", "On the way, from the source", "Certain"], ends, [28, 14, 24, 70, 24, 9]),
             ("Objects in order", ["Order", "Object", "Type", "Made by", "Reads", "Statement", "File", "Line"],
              [[i, s["object"], s["kind"], s["what"], ", ".join(s["reads"]), s["statement"], s["file"], s["line"]] for i, s in enumerate(a["steps"], 1)], [7, 30, 16, 24, 60, 10, 30, 7]),
             ("Joins and filters", ["Target object", "In", "Type", "With", "Condition", "Statement", "File", "Line"],
