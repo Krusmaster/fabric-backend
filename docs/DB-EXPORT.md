@@ -365,7 +365,7 @@ apart; write the schema's name exactly.
 No new tool. With `KRUSGRAPH_MIGRATION_TOOLS` and `KRUSGRAPH_DB_EXPORT` on, `migration_plan` and `migration_compare`
 take `source_system` = `sqlserver` or `postgres`; the answer adds `source_status` (each table's estimated rows and
 primary key, each constraint's state and whether the plan used it, the findings). With `KRUSGRAPH_DB_EXPORT` alone on,
-the tools listing has the same sha256 as with it off (85 747 characters of read-only tools, under the 86 250 cap); with
+the tools listing has the same sha256 as with it off (85 582 characters of read-only tools, under the 86 250 cap); with
 both on, the only change is the two values added to `source_system`'s enum (46 characters in the read-only listing).
 `tests/test_dbexp1_db_export.py` checks both in fresh processes.
 

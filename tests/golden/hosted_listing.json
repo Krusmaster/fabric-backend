@@ -48,7 +48,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "document_types": {
@@ -176,7 +176,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "document_types": {
@@ -309,7 +309,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "detail": {
@@ -430,7 +430,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -637,7 +637,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -764,7 +764,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -885,7 +885,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1194,7 +1194,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1345,7 +1345,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1484,7 +1484,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1736,7 +1736,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -1897,7 +1897,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -2060,7 +2060,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "dry_run": {
@@ -2164,7 +2164,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -2290,7 +2290,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "fixes": {
@@ -2566,8 +2566,27 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
+     },
+     "domains": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Your own {domain: [tables]}, kept as given. Default: proposed.",
+      "title": "Domains"
      },
      "schema": {
       "default": "dbo",
@@ -2726,7 +2745,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "gold_schema": {
@@ -2890,7 +2909,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "gold_schema": {
@@ -3010,7 +3029,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "end": {
@@ -3352,7 +3371,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -3466,7 +3485,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "csn_path": {
@@ -3611,7 +3630,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -4232,7 +4251,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "connector": {
@@ -4420,7 +4439,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "decisions": {
@@ -4741,7 +4760,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -4951,7 +4970,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "fixes": {
@@ -5191,7 +5210,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "keys": {
@@ -5277,7 +5296,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "csn_path": {
@@ -5472,7 +5491,7 @@
        }
       ],
       "default": null,
-      "description": "Relationships the user confirmed, added to the plan. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
+      "description": "Relationships the user confirmed. Example: [{\"source\": \"orders\", \"source_cols\": [\"ship_to_id\"], \"target\": \"addresses\", \"target_cols\": [\"address_id\"]}].",
       "title": "Confirmed"
      },
      "items": {

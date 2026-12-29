@@ -1164,8 +1164,8 @@ it touches, what has been tested and what has not been run in Fabric.
   notebooks' sources are too (as for SIE files). That view reads the invoices of the systems in the plan (Fortnox, Peppol). A plan for five or six systems can
   still be cut; the answer says so under `truncated` or `folded`.
 - The tools the switches add have their own place in the listing. With `KRUSGRAPH_ADVANCED_TOOLS=1` and everything on,
-  the read-only tools take 92 927 characters, over the 86 250 that hold with the switches off, and `/mcp/read` 87 744. With
-  `KRUSGRAPH_SHORT_SCHEMAS=1` as well they take 85 266 and 80 663. Turn on the tools a customer uses rather than all of them.
+  the read-only tools take 92 697 characters, over the 86 250 that hold with the switches off, and `/mcp/read` 87 806. With
+  `KRUSGRAPH_SHORT_SCHEMAS=1` as well they take 85 018 and 80 651. Turn on the tools a customer uses rather than all of them.
 - Two switches stop the server at start, and say why: `KRUSGRAPH_MARKETPLACE` when its own settings are missing, and
   `KRUSGRAPH_SELF_HOSTED` together with Krusgraph's own services (section 10).
 

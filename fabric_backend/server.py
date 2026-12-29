@@ -3838,10 +3838,14 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
 @mcp.tool(title="Draft domains and contracts", annotations=RO)
 @safe
 def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo",
-                 confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, ctx: Context = None) -> str:
+                 confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, domains: _p.DomainCut = None,
+                 ctx: Context = None) -> str:
     """Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and
     source. Returns JSON. Changes nothing. Errors: {error, kind, hint}."""
     validation = None
+    if domains is not None:
+        from . import domain_cut as _cut
+        _cut.given(domains)                                                     # FIX6: a cut that cannot be read, before anything is
     if check_rows:
         s, execute = _connected(workspace, source, schema, ctx)
         schema = s.schema                                   # n175: the name the metadata returns
@@ -3854,13 +3858,14 @@ def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
         p, _, _ = _plan(workspace, source, schema, None, confirmed, ctx)
         schema = p.schema.schema                                   # n175: the name the metadata returns
     _pictures.keep("map", lambda: _pictures.map_from_plan(p))                   # n170: the products' picture places these
-    out = _domains.draft(p, schema, source, validation)
-    out["note"] = ("A proposal from keys and relationships, not a decision: review the names and the boundaries. "
+    out = _domains.draft(p, schema, source, validation, cut=domains)
+    out["note"] = (("A proposal from keys and relationships, not a decision: review the names and the boundaries. " if domains is None else
+                    "Your own domains, kept as you gave them; `cut` says what they leave open. ") +
                    "Krusgraph creates no Fabric domain; that is POST /v1/admin/domains, which needs a Fabric administrator "
                    "(Tenant.ReadWrite.All), so the customer's admin creates domains from this proposal.")
     from . import product_suggestions as _more
     if _more.on():                                                         # DPROD1: the suggested products and their contracts
-        out.update(_more.draft_part(p, schema, source, validation, len(json.dumps(out, indent=2)), MAX_RESULT_CHARS - 2000))
+        out.update(_more.draft_part(p, schema, source, validation, len(json.dumps(out, indent=2)), MAX_RESULT_CHARS - 2000, out["domains"]))
     return _bounded(out, MAX_RESULT_CHARS)
 
 

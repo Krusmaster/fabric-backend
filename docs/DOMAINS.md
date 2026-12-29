@@ -20,29 +20,49 @@ design](https://krusgraph.com/docs/concepts/intent-driven-design) starts from th
   products: the consuming domain holds the reference column, the providing domain owns the key.
 - **Unassigned**: tables the engine will not guess about. A table without a key cannot carry a uniqueness promise in a
   contract, so it is listed with the domain it points at, to place by hand; a table linked to nothing, or a group
-  smaller than two tables, is unassigned rather than a domain of one.
+  smaller than two tables, is unassigned rather than a domain of one. A table between two domains that no rule can
+  place is unassigned too, and asked about.
+- **Questions**: for each such table, which tables it stands between and the domain each of them is in.
 - **Contracts**: per domain an ODCS v3.2.0 YAML file built from the plan.
 
 ## How
 
 1. **The graph** is the plan's tables and relationships. Each relationship is weighted by how sure the engine is of
    it: declared (R0), confirmed or from the SAP pack 1.0; R1 0.9; R2 and R3 0.8; R4 0.5; an extended join (a unique
-   non-key column, a validity period) 0.6 or 0.4. With `check_rows=true`, a relationship that holds in the rows
-   counts 1.0 and one with orphans half its weight.
+   non-key column, a validity period) 0.6 or 0.4. With `check_rows=true` the counts are shown beside
+   each relationship and change no weight, so a domain has the same tables, name and contract `id` before and after.
 2. **Aggregates first**: a table whose key holds its reference to a parent (`order_items` → `orders`, VBAP → VBAK,
    MAKT → MARA) is kept with that parent, so a header and its lines never land in two domains. This follows Service
    Cutter's identity-and-lifecycle coupling criterion (https://github.com/ServiceCutter/ServiceCutter/wiki).
+   **A table between several** (its key refers to more than one table) is kept with one of them by the first rule that
+   decides, and the reason names the rule:
+   1. one of them leads to the others: its reference has all their columns and more, or it points at them itself with
+      the same columns (VBEP goes with VBAP, which leads to VBAK);
+   2. the knowledge pack, or SAP's public table roles, puts the table in the same area as exactly one of them (KNB1 goes
+      with KNA1: both are customer master);
+   3. the table is named after exactly one of them, and its name holds no word of another.
+
+   When none decides, the table goes where the others are if they are all in one domain. Otherwise it is left out, with a
+   question. The order of the alphabet never decides.
 3. **Communities** are found with a compact Leiden-style method (Traag, Waltman and van Eck 2019,
    https://arxiv.org/abs/1810.08473): local moving on modularity, a refinement that keeps every community connected
    (what Leiden adds over Louvain), aggregation, repeated until nothing moves. Nodes are visited in name order and ties
    go to the lower name, so the same schema always gives the same proposal. It is plain Python in
-   `fabric_backend/domains.py`, with no dependency, so it also runs in the browser engine that /check loads.
+   `fabric_backend/domains.py`, with no dependency, so it also runs in the browser engine that /check loads. For SAP
+   tables, a group that holds all of one process (finance: accounting and general ledger) and also tables of a role that
+   is no part of it (the customer master, reached through the company code) is cut between the two.
 4. **Names**: SAP tables the pack recognises are named by their part of order-to-cash (public SAP table roles: sales
    documents, deliveries, billing, customer master, material master, organisation; "order-to-cash" when a domain holds
    sales documents, deliveries and billing); since round SAPD1 also of procure-to-pay (purchasing, supplier invoices,
    supplier master; "procure-to-pay" for purchasing and supplier invoices together), finance (accounting, general
    ledger, controlling; "finance" for accounting and general ledger together) and pricing; otherwise the tables' common name prefix; otherwise the table the others
    point at most. Names are proposals to rename.
+
+**Your own cut.** `domains` takes `{"sales": ["orders", "order_lines"], "stock": ["products"]}` instead of a proposal
+(`fabric_backend/domain_cut.py`). Names and tables are kept as given, each domain gets its contract, and `cut` says what
+is open: tables in no domain, names that are no table of the plan, tables named more than once (they stay in each), domains
+without a table, and the links that cross between domains, counted per pair, with the rows that find nothing when
+`check_rows=true`. Nothing is repaired or added.
 
 What the three examples give (unit tests, `tests/test_domains.py`):
 
@@ -157,13 +177,10 @@ schema:
 
 Seen when the example on the website was run (round MESH1, `fabric_backend/mesh_pages.py`):
 
-- **A table between two others** (`stock_levels`, whose key is a warehouse and a product) is kept with one of them as if
-  it were its lines: the target whose name comes first in the alphabet. With the two targets in different domains, that
-  choice decides where the table goes.
-- **A count can rename a domain.** With `check_rows=true` a link with orphans weighs half, so another table can be the one
-  pointed at most. The name, `dataProduct` and the contract's `id` follow it. Keep the agreed name when drafting again.
+- **A table between two others** (`stock_levels`, whose key is a warehouse and a product) often fits no rule. Its place is
+  then a question for a person.
 - **One renamed key can move a boundary** elsewhere, because the split is made over the whole graph.
-- **Moving a table** from one domain to another has no setting; it is done by hand in the YAML.
+- **Moving one table** means giving the whole cut in `domains`; a table left out of it is in no domain.
 - **The orphan rule names both tables in one schema.** When two domains keep their tables in different lakehouses, the
   consuming side needs the other table in its own, for example as a shortcut.
 

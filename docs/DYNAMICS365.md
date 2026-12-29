@@ -110,7 +110,7 @@ draft. The numbers below are its output, kept in `tests/golden/pk2_dynamics_prod
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lead to cash (Dataverse) | 12 | 12 / 12 | 30 / 30 | 7, among them `salesorder.totalamount` and `opportunity.estimatedvalue` over their lines | "lead to cash and order to cash" (headers), the same with a 2 (lines and products) | 12 / 26 | 11 / 15, 75 |
 | Order to cash (Business Central) | 11 | 11 / 11 | 14 / 14 | 1: `Cust. Ledger Entry.Sales (LCY)` over its detailed entries | "order to cash" (documents and master data), "order to cash 2" (customer ledger); G/L Entry and Dimension Set Entry unassigned | 11 / 12 | 7 / 5, 26 |
-| Customer 360 (Dataverse) | 9 | 9 / 9 | 31 / 35 (1 orphan, 3 without rows of their type) | none in scope | "order to cash and customer 360", "customer 360 and organisation" | 9 / 9 | 5 / 4, 23 |
+| Customer 360 (Dataverse) | 9 | 9 / 9 | 31 / 35 (1 orphan, 3 without rows of their type) | none in scope | "order to cash and organisation", "customer 360 and service cases" | 9 / 9 | 5 / 4, 23 |
 | Service cases (Dataverse) | 8 | 8 / 8 | 22 / 24 (1 orphan, 1 without rows) | none in scope | "customer 360 and product catalog", "organisation" | 8 / 11 | 6 / 5, 6 |
 
 What the drafts do not do yet, seen on this run:

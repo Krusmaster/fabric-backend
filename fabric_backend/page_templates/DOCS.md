@@ -2956,9 +2956,9 @@ lines never land in two domains:
 
 - **Right: headers and lines.** Orders, invoices and shipments each stay with their lines. That follows from the keys,
   and it is what most people would draw.
-- **Wrong: `stock_levels` is no part of a product.** Its key is a warehouse and a product, so it is a table between two
-  others, not the lines of one. The rule keeps it with the target whose name comes first in the alphabet. Here it
-  makes no difference to the domains, because `warehouses` is in the same one. In your schema it may.
+- **Cannot know: whose table `stock_levels` is.** Its key is a warehouse and a product, so it is a table between two
+  others, not the lines of one, and no rule says which it belongs with. Here both are in the same domain, so it goes
+  there. With the two in different domains the draft leaves it out, says why, and asks you under `questions`.
 - **Wrong for many companies: invoices beside orders.** Invoices point at orders and at customers, so by keys they
   belong there. If finance answers for invoices and payments, the boundary goes between them, and no key says that.
 - **Wrong name: products.** Four of the five tables in that domain are about warehouses and shipments. The name is the
@@ -2984,9 +2984,10 @@ draft to start a discussion about the boundaries, and keep the boundaries people
    domain. On the made-up rows all 5 returns find their order. A link that is wrong is fixed the same way: a confirmed
    link replaces what the rules would have said about that column.
 2. **Rename.** The names are proposals. Use the words the people in the domain use.
-3. **Move a table.** `domain_draft` has no setting for this. Move the table's part of the contract to the other
-   domain's file by hand, and add each link that now crosses to both sides. A domain can also be a single table, which
-   the draft never proposes. The same example with a person's four domains is on
+3. **Give your own cut.** Pass `domains` to `domain_draft`: each domain's name and its tables. They are kept as you
+   gave them, with one contract each. The answer lists tables you left out or named twice and names that are no table,
+   and it counts the links that cross between your domains. A domain can be a single table, which the draft never
+   proposes. The same example with a person's four domains is on
    [Data mesh on Microsoft Fabric](/docs/concepts/data-mesh-on-microsoft-fabric#a-worked-example-with-counts).
 4. **Write the words down.** For each word used in two contexts, one sentence per context. The ontology is one place for
    them ([Ontologies](/docs/concepts/ontologies)).
@@ -3060,7 +3061,7 @@ Each side owns its half, and somebody has to own the agreement. This is our advi
 **Synthetic data.** Alpha AB is the made-up company from
 [Domain-driven design for data](/docs/concepts/domain-driven-design-for-data): thirteen tables, for which the draft
 proposes two domains and two links between them. Suppose the people there cut it their own way, into four. The cut is
-theirs; the links and the counts below are the engine's, from made-up rows.
+theirs, given to `domain_draft` as `domains`; the links and the counts below are the engine's, from made-up rows.
 
 <!-- figure:mesh-cut -->
 {{CONCEPT_MESH_CUT}}
@@ -3087,9 +3088,9 @@ The check in the contract the engine wrote for the shipment lines, with the last
 Nothing runs this rule by itself. The query names both tables in one schema, so if the two domains keep their tables in
 different lakehouses, logistics needs the catalogue's table in its own first, for example as a shortcut.
 
-**A count can change the draft.** With the rows counted, the same proposal calls the second domain warehouses instead of
-products: a link with rows that find nothing weighs half, so another table is now the one pointed at most. The contract
-takes its id from that name. Decide the names once and keep them, and do not let a new draft rename an agreed product.
+**A count does not change the draft.** With the rows counted, the proposal has the same domains, names and contract ids
+as before; the counts are added to each rule. A changed or renamed column can still move a boundary. Decide the names
+once, and pass the agreed cut in `domains` when you draft again.
 
 #### What {{PRODUCT}} does not do
 
@@ -7068,7 +7069,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `join_path` | {{status}} | {{changes}} | the shortest chain of relationships between two tables with the rule per hop and a ready T-SQL `SELECT … JOIN …`; equally short paths all listed, with `choose` at the top when they mean different things (`role`, words of your question such as "ship to" or "payer", puts the path that carries them first); a pack link that holds only for some rows is walked after the plain ones and marked `conditional`, its condition in the `ON`; a path that goes up to a shared row and down again is marked `fan_out`, and where the plan held back the direct link (VBPA to VBAK) that link leads with its caveat and the fan-out path is not offered; `safest` refers to the first path when it is the same one, and `coverage` covers the two tables and the links on the paths; with no path, which relationship is missing as a `confirmed` entry | `workspace`, `source`, `start`, `end`, `schema`, `keys`, `confirmed`, `role` |
 | `data_dictionary` | {{status}} | {{changes}} | hand-over documentation in Markdown: tables, columns and types, keys and relationships with rules, keyless and ambiguous items, the ER diagram, an empty Description column; `validate=true` adds the counts from `validate_plan`; `tables` (names or patterns) documents one part of a large schema at a time, with the roles and subject areas of the whole schema, and an answer over 60 000 characters is cut on a line and says so; `comments=true` returns a notebook draft that sets empty table and column comments in the lakehouse, never overwriting one (docs/DESCRIPTIONS.md) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `validate`, `max_items`, `tables`, `comments` |
 | `dbt_schema` | {{status}} | {{changes}} | a dbt `schema.yml` with sources: `unique` and `not_null` on key columns, `relationships` on single-column relationships, in the syntax of the dbt documentation; composite keys noted as comments; `tables` takes names or patterns, an answer over 60 000 characters is cut and says so; `project=true` writes a whole dbt project ([Create a dbt flow](#create-a-dbt-flow)), with `fixes` as staging logic | `workspace`, `source`, `schema`, `source_name`, `keys`, `confirmed`, `tables`, `arguments_block`, `project`, `check_rows`, `quality`, `profile`, `fixes` |
-| `domain_draft` | {{status}} | {{changes}} | proposed domains (candidate data products) from the plan's graph: deterministic Leiden-style communities weighted by each relationship's rule, a name and a reason per table, the relationships that cross domains (interfaces), unassigned tables, and one ODCS v3.2.0 contract per domain; the customer's Fabric admin creates the domains | `workspace`, `source`, `schema`, `confirmed`, `check_rows` (inferred keys) |
+| `domain_draft` | {{status}} | {{changes}} | proposed domains (candidate data products) from the plan's graph: deterministic Leiden-style communities weighted by each relationship's rule, a name and a reason per table, the relationships that cross domains (interfaces), unassigned tables, the tables it asks you to place (`questions`), and one ODCS v3.2.0 contract per domain; `domains` takes your own cut instead (`{"sales": ["orders", "order_lines"]}`), kept as given, with what it leaves open and the links that cross in `cut`; the customer's Fabric admin creates the domains | `workspace`, `source`, `schema`, `confirmed`, `check_rows`, `domains` (inferred keys) |
 | `sap_pack_draft` | {{status}} | {{changes}} | which tables the SAP pack recognises (with or without a prefix such as `sap_`), their keys with `MANDT`, the order-to-cash relationships it applies with the public source of each, what it lists but does not apply (`VBFA` is many-to-many), what is missing, and the traps; optionally one export: Krusgraph keys/confirmed, Data API builder config, an extraction list with open-mirroring `keyColumns`, or dbt sources. See [SAP on Fabric](#sap-on-fabric) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `variant`, `export` |
 | `plan_drift` | {{status}} | {{changes}} | today's plan against an existing API for GraphQL item: new tables and columns, columns the API still maps that are gone, relationships the plan no longer supports, and whether `create_backend` with that name would change anything | `workspace`, `source`, `api`, `schema`, `keys`, `confirmed`, `tables`, `writable` |
 | `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run`, `refresh`, `check`, `silver_schema`, `pipeline`, `target_lakehouse`, `roles`, `preview` |

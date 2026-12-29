@@ -178,31 +178,31 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 
 `tools/list` for the read-only tools has a ceiling of 86 250 characters in the tests
 (`tests/test_tool_descriptions.py`), measured with `KRUSGRAPH_ADVANCED_TOOLS=1`. Without that switch the listing is the guided
-path's: 21 257 characters with the others off and 24 615 with everything on, far under the ceiling. The figures below are
-for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 28 December 2026. The last two columns are with `KRUSGRAPH_SHORT_SCHEMAS` on
+path's: 21 181 characters with the others off and 24 520 with everything on, far under the ceiling. The figures below are
+for `KRUSGRAPH_ADVANCED_TOOLS=1`, measured on 29 December 2026. The last two columns are with `KRUSGRAPH_SHORT_SCHEMAS` on
 as well.
 
 | Turned on | Read-only tools | `/mcp/read` | Read-only tools, short | `/mcp/read`, short |
 | --- | --- | --- | --- | --- |
-| nothing more | 85 747 | 80 756 | 79 045 | 74 549 |
-| `KRUSGRAPH_OUTSIDE_FABRIC` | 85 784 | 80 793 | 79 082 | 74 586 |
-| `KRUSGRAPH_JOIN_TREE` | 85 982 | 80 991 | 79 263 | 74 767 |
-| `KRUSGRAPH_SWEEP` | 86 760, over | 81 769 | 79 976 | 75 480 |
-| `KRUSGRAPH_INGEST_PLAN` | 87 353, over | 82 362 | 80 550 | 76 054 |
-| `KRUSGRAPH_CHANGES` | 87 514, over | 82 523 | 80 669 | 76 173 |
-| `KRUSGRAPH_MATCH_RECORDS` | 87 532, over | 82 355 | 80 698 | 76 045 |
-| `KRUSGRAPH_REPO_HINTS` | 87 973, over | 82 982 | 81 127 | 76 631 |
-| `KRUSGRAPH_MIGRATION_TOOLS` | 89 721, over | 84 730 | 82 679 | 78 183 |
-| `KRUSGRAPH_MCP_APPS` | 81 136 | 76 431 | 74 434 | 70 224 |
-| everything but `KRUSGRAPH_MCP_APPS` | 98 436, over | 92 967, over | 90 775, over | 85 886 |
-| everything | 92 927, over | 87 744, over | 85 266 | 80 663 |
+| nothing more | 85 582 | 80 591 | 78 862 | 74 366 |
+| `KRUSGRAPH_OUTSIDE_FABRIC` | 85 619 | 80 628 | 78 899 | 74 403 |
+| `KRUSGRAPH_JOIN_TREE` | 85 817 | 80 826 | 79 080 | 74 584 |
+| `KRUSGRAPH_SWEEP` | 86 595, over | 81 604 | 79 793 | 75 297 |
+| `KRUSGRAPH_INGEST_PLAN` | 87 188, over | 82 197 | 80 367 | 75 871 |
+| `KRUSGRAPH_CHANGES` | 87 330, over | 82 339 | 80 467 | 75 971 |
+| `KRUSGRAPH_MATCH_RECORDS` | 87 367, over | 82 190 | 80 515 | 75 862 |
+| `KRUSGRAPH_REPO_HINTS` | 87 808, over | 82 817 | 80 944 | 76 448 |
+| `KRUSGRAPH_MIGRATION_TOOLS` | 89 556, over | 84 565 | 82 496 | 78 000 |
+| `KRUSGRAPH_MCP_APPS` | 80 971 | 76 266 | 74 251 | 70 041 |
+| everything but `KRUSGRAPH_MCP_APPS` | 98 206, over | 93 029, over | 90 527, over | 85 874 |
+| everything | 92 697, over | 87 806, over | 85 018 | 80 651 |
 
 So **with `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_SHORT_SCHEMAS` on, every tool switch fits at once**. Until SWALL3 `/mcp/read` left out
 `ingest_plan_draft` and `cost_sweep`; now that it serves them, everything on is over there too without the short schemas.
 
 **With `KRUSGRAPH_SHORT_SCHEMAS` and without `KRUSGRAPH_MCP_APPS`**, any one of the switches fits, but not all. Leaving one of these
-pairs or threes out makes the rest fit: `KRUSGRAPH_MIGRATION_TOOLS` with `KRUSGRAPH_SWEEP` (86 164) or with `KRUSGRAPH_INGEST_PLAN` (85 590), or
-`KRUSGRAPH_REPO_HINTS` with `KRUSGRAPH_SWEEP` and `KRUSGRAPH_CHANGES` (86 138) or `KRUSGRAPH_MATCH_RECORDS` (86 109).
+pairs or threes out makes the rest fit: `KRUSGRAPH_MIGRATION_TOOLS` with `KRUSGRAPH_SWEEP` (85 962) or with `KRUSGRAPH_INGEST_PLAN` (85 388), or
+`KRUSGRAPH_REPO_HINTS` with `KRUSGRAPH_SWEEP` and `KRUSGRAPH_CHANGES` (85 909) or `KRUSGRAPH_MATCH_RECORDS` (85 861).
 
 **Without `KRUSGRAPH_SHORT_SCHEMAS`** and without `KRUSGRAPH_MCP_APPS`, only `KRUSGRAPH_JOIN_TREE` and `KRUSGRAPH_OUTSIDE_FABRIC` fit.
 `KRUSGRAPH_MCP_APPS` leaves out the output schemas and makes room. With it on, these are the largest sets that fit; a smaller set
@@ -210,17 +210,17 @@ of the same switches fits too:
 
 | With `KRUSGRAPH_MCP_APPS` and `KRUSGRAPH_JOIN_TREE` | Read-only tools |
 | --- | --- |
-| `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_SWEEP` | 85 914 |
-| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_INGEST_PLAN` | 86 208 |
-| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_SWEEP` | 85 622 |
-| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_SWEEP` | 85 439 |
-| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 86 064 |
-| `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_SWEEP` | 85 342 |
-| `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 967 |
-| `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 784 |
+| `KRUSGRAPH_MIGRATION_TOOLS`, `KRUSGRAPH_SWEEP` | 85 759 |
+| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_INGEST_PLAN` | 86 024 |
+| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_SWEEP` | 85 438 |
+| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_SWEEP` | 85 255 |
+| `KRUSGRAPH_CHANGES`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 880 |
+| `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_SWEEP` | 85 177 |
+| `KRUSGRAPH_MATCH_RECORDS`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 802 |
+| `KRUSGRAPH_INGEST_PLAN`, `KRUSGRAPH_REPO_HINTS`, `KRUSGRAPH_SWEEP` | 85 619 |
 
 `KRUSGRAPH_OUTSIDE_FABRIC` adds 37 characters to any of these, and each still fits with it. `KRUSGRAPH_INGEST_PLAN` with
-`KRUSGRAPH_MIGRATION_TOOLS` is 15 characters over (86 265). `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_SWEEP_APPLY` and
+`KRUSGRAPH_MIGRATION_TOOLS` fits without `KRUSGRAPH_JOIN_TREE` (86 110) and is 95 characters over with it. `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_SWEEP_APPLY` and
 `KRUSGRAPH_IGNITE` lengthen only the creating tools, which this ceiling does not count. No other switch changes the
 listing's length.
 
