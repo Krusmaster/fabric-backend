@@ -280,11 +280,12 @@ def _abbreviation_in(word: str, target: str, shared: str) -> bool:
 
 def affinity(column: str, prefix: str, target: str, key: str, target_prefix: str) -> float:
     """How much the names say that `column` points at `target`: 2 when the column is named as the target's key (and
-    that name is not a bare id/no/code); 1 when the column is named like an identifier and carries every word of the
+    that name is not a bare id/no/code, nor a row number as rowid); 1 when the column is named like an identifier and carries every word of the
     target's name (ProductAssemblyID and Product, SalesPersonID and SalesPerson) or abbreviates it; 0 otherwise."""
     from .coverage import _REF_WORDS
+    from .infer import _ROW_NUMBERS
     a, mine = _column_words(column, prefix)
-    if a == _column_words(key, target_prefix)[0] and a not in _REF_WORDS:
+    if a == _column_words(key, target_prefix)[0] and a not in _REF_WORDS and a not in _ROW_NUMBERS:
         return 2
     if not mine or not _id_named(column, prefix):
         return 0                                                    # ErrorNumber, EmailPromotion, CreditRating: not references
@@ -589,7 +590,7 @@ class Profile:
         def apart(a: str, b: str) -> bool:
             return across and not multi_schema.same_part(schema.schema, a, b)
 
-        from .infer import _names_its_own_table, _stem, _strip_prefix
+        from .infer import _ROW_IDS, _names_its_own_table, _stem, _strip_prefix
 
         def targets_for(table: str, column: str, only: list[str] | None = None, same_name: bool = False) -> list[tuple[int, str, str]]:
             cls = type_class(types[table][column])
@@ -735,7 +736,8 @@ class Profile:
             if supported and kind == "own key":                     # a subtype has fewer rows than what it is a subtype of
                 mine, theirs = self.key_counts.get(table, {}).get("rows"), self.key_counts.get(best[1], {}).get("rows")
                 twin = mine is None or theirs is None or mine >= theirs
-                bare = _norm(column) in _BARE_KEYS                  # E2E1: Number in Number: two number series, no subtype
+                name = _norm(_strip_prefix(column, prefixes[table]))   # E2E1: Number in Number: two number series, no subtype
+                bare = _norm(column) in _BARE_KEYS or (not text and name in _ROW_IDS)
                 twin = twin or bare
                 supported = not twin
             if best and supported:
