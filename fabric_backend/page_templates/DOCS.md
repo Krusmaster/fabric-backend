@@ -3469,6 +3469,58 @@ Two early tracks are the exceptions, each with its own limits:
   repository]({{GITHUB}}/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md)).
 - **Qlik to Power BI.** Three drafts, below.
 
+#### The semantic layer you already have
+
+A semantic layer in Snowflake, Databricks or dbt says which tables there are, what identifies a row, how the tables link
+and how a number is calculated. That is meaning, not data, and it is a file. {{PRODUCT}} can read it, count its links on the
+rows that landed in Fabric, and draft a semantic model from what holds.
+
+<!-- figure:migration-layer-flow -->
+1. **The meaning is a file.** A Snowflake semantic view, a Databricks metric view, dbt's `semantic_manifest.json`, or any of
+   them as an [Apache Ossie (incubating)](https://ossie.apache.org/) file. If you have the platform's own file, give that one.
+2. **The rows travel another way.** Mirroring or a copy job, set up by a person. {{PRODUCT}} moves no rows.
+3. **Each link is counted** on the landed rows. A semantic layer says that a link is there; the count says whether it holds.
+4. **What holds goes to a semantic model draft,** with the metrics that can be written in DAX by a fixed rule.
+5. **The rest is listed with the reason,** and nothing is created in Fabric.
+<!-- /figure -->
+
+What follows, and what does not:
+
+| In the old platform | In Fabric |
+| --- | --- |
+| A dataset or logical table | matched to the landed table by name; one that matches none is named |
+| A key | counted: unique and never empty, or not |
+| A link on one column | in the draft if every value finds its row; otherwise listed with the count |
+| A link on several columns | counted; a semantic model takes one column on each side, so it is listed, and the silver step can write one combined key |
+| Sum, average, count, distinct count, minimum or maximum of one column | a measure in DAX, if the column's type allows it |
+| A count of a TRUE/FALSE column | a measure with [COUNTA](https://learn.microsoft.com/en-us/dax/counta-function-dax), since [COUNT](https://learn.microsoft.com/en-us/dax/count-function-dax) does not take that type |
+| A ratio, a running total, a median, a metric with a filter | listed with its expression, for a person to write |
+| A measure over a joined table in a metric view | listed: in a model it would read other rows |
+| A metric on a column that looks like personal data | listed with its DAX, for a person to decide |
+| Descriptions, synonyms, tags | not used; the answer says how many there were |
+| Rows, permissions, pipelines, code, reports | not in the file, so each is a job of its own |
+
+An example: a made-up shop, with this in its Ossie file.
+
+```yaml
+{{CONCEPT_MIGLAYER_FILE}}
+```
+
+The answer: *{{CONCEPT_MIGLAYER_SAYS}}*
+
+{{CONCEPT_MIGLAYER_RESULT}}
+
+The first measure, as it stands in the draft:
+
+```
+{{CONCEPT_MIGLAYER_TMDL}}
+```
+
+An operator turns this on with `KRUSGRAPH_MIGRATION_SEMANTIC` (off by default). The file goes in with the export of the
+source's tables and columns; how to get each file, and what each part of it becomes, is in [the guide in the
+repository]({{GITHUB}}/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md). More about the format: [Ossie and
+Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph).
+
 #### From Qlik to Power BI (early)
 
 Three tools read text you give them: a Qlik load script, Qlik expressions, and KPI values exported from a Qlik app.
@@ -3486,8 +3538,10 @@ All three create nothing. What each one reads and returns, with its status, is i
 reference](/docs/reference/tools); the design is in [the Qlik guide in the
 repository]({{GITHUB}}/blob/main/docs/QLIK-MIGRATION-PRODUCT.md).
 
-*Qlik is a trademark of QlikTech International AB; Krusgraph is not affiliated with it. Snowflake and Databricks are
-trademarks of their owners; Krusgraph is not affiliated with them.*
+*Qlik is a trademark of QlikTech International AB; Krusgraph is not affiliated with it. Snowflake, Databricks and dbt are
+trademarks of their owners; Krusgraph is not affiliated with them. Apache, Apache Ossie and Ossie are either registered
+trademarks or trademarks of the Apache Software Foundation in the United States and/or other countries. Krusgraph is
+independent of the Apache Software Foundation, which does not endorse it.*
 
 ### Krusgraph for migration
 

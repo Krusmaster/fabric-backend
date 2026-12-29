@@ -36,8 +36,13 @@ most once. The reading itself is fabric_backend/ossie.py's (round OS1): the Snow
 written as the same Ossie shape. A key the source's metadata already declares wins (the plan takes one key per table);
 the same key declared in both places is counted once and shown in both.
 
-What is never done, and refused: a file is parsed by the restricted YAML reader of repo_hints.py (data only; anchors,
-aliases, tags and several documents in a file are refused with the line), never with a loader that builds objects; a
+OSSMIG1 (29 December 2026): dbt's semantic_manifest.json is a fourth format (dbt_manifest.py). What was counted and holds,
+and every metric that is one aggregation of one column, goes on to a semantic model draft (to_model.py); the rest is
+listed there with the reason. What a file has and this reader does not use is counted per property (`not_used`), and a
+dataset that matched no table, or matched on less than its source, is named (`datasets`).
+
+What is never done, and refused: a file is parsed by safe_yaml.py (data only; anchors, aliases, tags and several
+documents in a file are refused with the line; no YAML library is needed), never with a loader that builds objects; a
 file over MAX_FILE_BYTES, more than MAX_FILES files, or more than MAX_TOTAL_BYTES together are not read; a version a
 format's page does not show is read for its measures but none of its keys or relationships is counted (not_counted with
 the reason). Nothing is fetched, connected or kept. Tested on synthetic files written for the tests; not yet tried live.
@@ -50,10 +55,12 @@ import os
 import re
 from pathlib import Path
 
+from . import dbt_manifest
+
 ENV = "KRUSGRAPH_MIGRATION_SEMANTIC"
 _ON = ("1", "true", "yes", "on")
 RULE_PREFIX = "semantic layer, "
-LABEL = {"ossie": "Ossie", "snowflake": "Snowflake semantic view", "databricks": "Databricks metric view"}
+LABEL = {"ossie": "Ossie", "snowflake": "Snowflake semantic view", "databricks": "Databricks metric view", "dbt": "dbt semantic manifest"}
 VERSIONS = {"ossie": ("0.1.1", "0.2.0.dev0", "0.3.0.dev0"), "databricks": ("0.1", "1.1")}
 MAX_FILE_BYTES = 512 * 1024          # one semantic file; larger is not opened
 MAX_FILES = 20                       # Fabric's semantic views take up to 20 YAML files per view; the same cap here
@@ -78,6 +85,8 @@ SOURCES = [
      "source": "https://docs.databricks.com/aws/en/uc-semantics/metric-views/feature-availability", "read": READ},
     {"what": "Fabric: semantic view YAML syntax reference, supported version 0.2.0.dev0 (updated 2026-11-20)",
      "source": "https://learn.microsoft.com/en-us/fabric/fundamentals/semantic-views-yaml-reference", "read": READ},
+    {"what": "dbt: semantic_manifest.json, the classes in the package metricflow 0.214.0 (metricflow_semantic_interfaces/implementations)",
+     "source": "https://pypi.org/project/metricflow/0.214.0/", "read": "29 December 2026"},
 ]
 
 PATHS = [
@@ -92,8 +101,9 @@ PATHS = [
              "that a Power BI export also accepts a 0.1.1 document with one model in a semantic_model array",
      "source": "https://raw.githubusercontent.com/apache/ossie-converters/main/microsoft/README.md", "read": READ},
 ]
-PATHS_NOTE = ("Possible paths for the measures, as their own pages describe them. Krusgraph translates no expression "
-              "and has not tried these paths.")
+PATHS_NOTE = ("A measure that is one aggregation of one column is written in DAX in the semantic model draft, once Fabric has "
+              "counted (`model`). For the others, possible paths as their own pages describe them; Krusgraph has no SQL to DAX "
+              "translator.")
 
 
 def on(environ=None) -> bool:
@@ -124,13 +134,18 @@ def _looks_semantic(name: str, body) -> bool:
     if low.endswith((".yaml", ".yml")):
         return True
     if low.endswith((".csv", ".json")):
-        return False
+        return low.endswith(".json") and _dbt(low, body)
     for line in body.lstrip("\ufeff").splitlines()[:50]:
         s = line.strip()
         if _ROOT.match(s):
             continue
         return bool(_YAML_KEY.match(s))
     return False
+
+
+def _dbt(name: str, text: str) -> bool:
+    """dbt's semantic_manifest.json: by its name, or by the two keys it always has near each other in a JSON file."""
+    return name.endswith("semantic_manifest.json") or bool(re.match(r'\s*\{', text) and '"semantic_models"' in text and '"node_relation"' in text)
 
 
 def split(export) -> tuple[object, list[dict]]:
@@ -140,6 +155,8 @@ def split(export) -> tuple[object, list[dict]]:
     if isinstance(export, dict):
         rest = {}
         for name, body in export.items():
+            if isinstance(body, dict) and "semantic_models" in body:           # given as JSON, not as its text
+                body = json.dumps(body)
             if _looks_semantic(name, body):
                 files.append(_take(str(name), body.encode("utf-8"), files))
             else:
@@ -148,7 +165,7 @@ def split(export) -> tuple[object, list[dict]]:
     p = Path(export) if isinstance(export, (str, Path)) else None
     if p is not None and p.is_dir():
         for f in sorted(p.iterdir()):
-            if f.is_file() and f.suffix.lower() in (".yaml", ".yml"):
+            if f.is_file() and (f.suffix.lower() in (".yaml", ".yml") or f.name.lower().endswith("semantic_manifest.json")):
                 size = f.stat().st_size
                 files.append(_take(f.name, None if size > MAX_FILE_BYTES else f.read_bytes(), files, size))
     return export, files
@@ -167,42 +184,10 @@ def _take(name: str, data: bytes | None, before: list[dict], size: int | None = 
 
 # ------------------------------------------------------------------ parsing ----------------------------------------
 
-_BLOCK = re.compile(r"""^(?P<head>(?P<lead>\s*(?:-\s+)*)(?:[A-Za-z_](?:[\w .-]*[\w.-])?|'[^']*'|"[^"]*")\s*:)\s+(?P<style>[|>])[-+]?[1-9]?\s*(?:#.*)?$""")
-
-
-def _blocks(text: str) -> str:
-    """Block texts (`expr: |` and `>`) written as one quoted line each, so the restricted reader keeps the expression;
-    the lines they took stay as empty lines, so every line number is as in the file."""
-    lines = text.split("\n")
-    out, i = [], 0
-    while i < len(lines):
-        m = _BLOCK.match(lines[i])
-        if not m:
-            out.append(lines[i])
-            i += 1
-            continue
-        base = len(m.group("lead"))
-        j, body = i + 1, []
-        while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip(" ")) > base):
-            body.append(lines[j])
-            j += 1
-        while body and not body[-1].strip():
-            body.pop()
-            j -= 1
-        pad = min((len(x) - len(x.lstrip(" ")) for x in body if x.strip()), default=0)
-        rows = [x[pad:] if x.strip() else "" for x in body]
-        if m.group("style") == ">":
-            value = re.sub(r"(?<!\n)\n(?!\n)", " ", "\n".join(rows)).strip()
-        else:
-            value = "\n".join(rows).strip("\n")
-        out.append(m.group("head") + " " + json.dumps(value, ensure_ascii=False))
-        out += [""] * (j - i - 1)
-        i = j
-    return "\n".join(out)
-
-
 def _plain(x):
-    """The reader's maps and lists as plain dicts and lists."""
+    """Dicts and lists; safe_yaml gives every plain scalar as text, so true and false are read here."""
+    if isinstance(x, str) and x in ("true", "True", "false", "False"):
+        return x.lower() == "true"
     if isinstance(x, dict):
         return {str(k): _plain(v) for k, v in x.items()}
     if isinstance(x, list):
@@ -240,31 +225,31 @@ def detect(doc) -> str | None:
         return "snowflake"
     if "source" in doc and any(k in doc for k in ("joins", "fields", "dimensions", "measures")):
         return "databricks"
-    return None
+    return "dbt" if dbt_manifest.looks(doc) else None
 
 
 def read_file(f: dict) -> dict:
     """One semantic file: {file, sha256, bytes, read, why, format, version, version_known, model, doc, defines, dropped}."""
-    from ..repo_hints import YamlRefused, load_yaml
+    from .. import safe_yaml
     out = {"file": f["name"], "bytes": f.get("bytes", 0), "read": False}
     if "refused" in f:
         return {**out, "why": f["refused"]}
     text = f["text"]
     out["sha256"] = "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
     try:
-        doc = _plain(load_yaml(_blocks(text)))
-    except YamlRefused as e:
-        return {**out, "why": f"not read: the YAML is not read at line {e.line}: {e.why}"}
-    except (ValueError, IndexError, KeyError, TypeError, RecursionError) as e:
-        return {**out, "why": f"not read: the YAML is not read ({type(e).__name__})"}
+        doc = _plain(safe_yaml.load(text))
+    except safe_yaml.SafeYamlError as e:
+        return {**out, "why": f"not read: {e}"}
     if _items(doc) > MAX_ITEMS:
         return {**out, "why": f"not read: more than {MAX_ITEMS} entries in one file"}
     fmt = detect(doc)
+    if fmt is None and isinstance(doc, dict) and any(isinstance(doc.get(k), list) for k in ("semantic_models", "models")):
+        return {**out, "why": "not read: a dbt project's own YAML names its tables with ref(); give target/semantic_manifest.json, which dbt parse writes"}
     if fmt is None:
-        return {**out, "why": "not read: not an Ossie document, a Snowflake semantic view or a Databricks metric view "
+        return {**out, "why": "not read: not an Ossie document, a Snowflake semantic view, a Databricks metric view or dbt's semantic_manifest.json "
                               "(no datasets or semantic_model, no tables, no source with joins, fields or measures)"}
     try:
-        conv = {"ossie": _from_ossie, "snowflake": _from_snowflake, "databricks": _from_databricks}[fmt](doc)
+        conv = {"ossie": _from_ossie, "snowflake": _from_snowflake, "databricks": _from_databricks, "dbt": dbt_manifest.read}[fmt](doc)
     except ValueError as e:
         return {**out, "format": fmt, "label": LABEL[fmt], "why": f"not read: {e}"}
     version = _version(doc.get("version"))
@@ -283,7 +268,79 @@ def read_file(f: dict) -> dict:
     return out
 
 
-# ------------------------------------------------------------------ the three formats -------------------------------
+# ------------------------------------------------------------------ the formats --------------------------------------
+
+class Left:
+    """What a file has and this reader does not use, counted per property: {"of": "metrics", "property": "synonyms", "count": 3}."""
+
+    def __init__(self):
+        self.n: dict[tuple[str, str], int] = {}
+
+    def add(self, of: str, prop: str) -> None:
+        self.n[(of, prop)] = self.n.get((of, prop), 0) + 1
+
+    def rest(self, obj: dict, used: set, of: str) -> None:
+        for k, v in obj.items():
+            if k not in used and v not in (None, "", [], {}, False):
+                self.add(of, str(k)[:128])
+
+    def rows(self) -> list[dict]:
+        return [{"of": of, "property": p, "count": n} for (of, p), n in self.n.items()][:MAX_LISTED]
+
+
+_PART = r"""(?:[A-Za-z_][\w$]*|"(?:[^"]|"")+"|`[^`]+`)"""
+_JOIN_PART = re.compile(rf"\s*(?:CAST\s*\(\s*({_PART})\s+AS\s+\w+(?:\s*\(\s*\d+\s*\))?\s*\)|({_PART})(?:\s*::\s*\w+)?|('(?:[^']|'')*'))\s*", re.I)
+
+
+def joined(expr: str) -> tuple[list[str], tuple]:
+    """(columns, how they are joined) of an expression that is one column, or columns joined to one text with || or CONCAT,
+    with fixed text between them; ([], ()) for anything else. The columns are counted, not the text: two rows with the same
+    columns have the same text, and columns that find their parent give a text that finds it."""
+    from .. import ossie
+    one = ossie._ident(expr)
+    if one is not None:
+        return [one[0]], ()
+    text, sep = str(expr or "").strip(), r"\|\|"
+    m = re.fullmatch(r"CONCAT\s*\((.*)\)", text, re.I | re.S)
+    if m:
+        text, sep = m.group(1), ","
+    cols, shape, at = [], [], 0
+    while True:
+        p = _JOIN_PART.match(text, at)
+        if not p:
+            return [], ()
+        col = p.group(1) or p.group(2)
+        if col:
+            cols.append(ossie._ident(col)[0])
+        shape.append("column" if col else p.group(3))
+        at = p.end()
+        if at == len(text):
+            break
+        step = re.compile(sep).match(text, at)
+        if not step:
+            return [], ()
+        at = step.end()
+    return (cols, tuple(shape)) if len(cols) > 1 and len({c.lower() for c in cols}) == len(cols) else ([], ())
+
+
+_ONES = re.compile(r"\s*(?:SUM|COUNT)\s*\(\s*1\s*\)\s*\Z", re.I)
+_NOT_NULL = re.compile(r"\s*SUM\s*\(\s*CASE\s+WHEN\s+(\S+)\s+IS\s+NOT\s+NULL\s+THEN\s+1\s+ELSE\s+0\s+END\s*\)\s*\Z", re.I)
+
+
+def plain_sql(sql: str | None) -> str | None:
+    """A count written another way as COUNT: SUM(1) and COUNT(1) are the rows, and SUM(CASE WHEN x IS NOT NULL THEN 1 ELSE 0
+    END), which MetricFlow writes for COUNT, is COUNT(x)."""
+    if not sql:
+        return None
+    if _ONES.match(sql):
+        return "COUNT(*)"
+    m = _NOT_NULL.match(sql)
+    return f"COUNT({m.group(1)})" if m else sql
+
+
+def cut(s) -> str:
+    s = str(s)
+    return s if len(s) <= 120 else s[:119] + "…"
 
 def _expr_text(expr) -> tuple[str, str]:
     """(text, dialect) of an Ossie expression: the portable `sql`, else the first dialect entry."""
@@ -300,11 +357,11 @@ def _expr_text(expr) -> tuple[str, str]:
 
 
 def _cut(s: str) -> str:
-    s = str(s)
+    s = str(s).strip("\n")
     return s if len(s) <= MAX_EXPR else s[:MAX_EXPR] + " ... (cut)"
 
 
-def _defined(kind: str, name, dataset, text: str, dialect: str = "") -> dict:
+def defined(kind: str, name, dataset, text: str, dialect: str = "") -> dict:
     return {"name": str(name or ""), "dataset": dataset, "kind": kind, "expression": _cut(text), **({"dialect": dialect} if dialect else {})}
 
 
@@ -333,48 +390,127 @@ def _from_ossie(doc: dict) -> dict:
     from .. import ossie
     rr = ossie.read(doc)                                   # the semantic_model wrapper with one model is unwrapped there
     d = rr["doc"]
-    datasets, defines, dropped = [], {"measures": [], "dimensions": []}, []
+    datasets, defines, dropped, metrics, left = [], {"measures": [], "dimensions": []}, [], [], Left()
+    left.rest(d, {"version", "name", "datasets", "relationships", "metrics"}, "model")
+
+    def metric(mt: dict, dn: str | None) -> None:
+        left.rest(mt, {"name", "expression"}, "metrics")
+        text, dia = _expr_text(mt.get("expression"))
+        defines["measures"].append(defined("metric", mt.get("name"), dn, text, dia))
+        dax = next((str(x["expression"]) for x in _dialects(mt.get("expression")) if str(x.get("dialect")).upper() == "DAX"), None)
+        metrics.append({"name": str(mt.get("name") or ""), "dataset": dn, "sql": plain_sql(text), "dax": dax, "said": dax or text,
+                        **({"why": f"its expression is in the dialect {dia}, which is not SQL this reader reads"}
+                           if dax is None and dia and dia.upper() not in _SQL_DIALECTS else {})})
+
     for ds in _list(d.get("datasets")):
         if not isinstance(ds, dict):
             continue
         dn = str(ds.get("name") or "")
+        left.rest(ds, {"name", "source", "primary_key", "unique_keys", "fields", "metrics"}, "datasets")
         src, why = _table_source(ds.get("source"))
         fields = []
         for f in _list(ds.get("fields")):
             if not isinstance(f, dict):
                 continue
+            left.rest(f, {"name", "expression", "dimension", "datatype"}, "fields")
             text, dia = _expr_text(f.get("expression"))
             fields.append({"name": str(f.get("name") or ""), "expression": {"sql": text}})
             dim = f.get("dimension")
             kind = ("time dimension" if isinstance(dim, dict) and dim.get("is_time") else "dimension") if dim is not None else "field"
-            defines["dimensions"].append(_defined(kind, f.get("name"), dn, text, dia))
+            defines["dimensions"].append(defined(kind, f.get("name"), dn, text, dia))
         for mt in _list(ds.get("metrics")):
             if isinstance(mt, dict):
-                text, dia = _expr_text(mt.get("expression"))
-                defines["measures"].append(_defined("metric", mt.get("name"), dn, text, dia))
+                metric(mt, dn)
         datasets.append({"name": dn, "source": src, "not_table": why, "primary_key": _list(ds.get("primary_key")),
-                         "unique_keys": [_list(u) for u in _list(ds.get("unique_keys"))], "fields": fields or None})
+                         "unique_keys": [_list(u) for u in _list(ds.get("unique_keys"))], "fields": fields or None,
+                         "names": {f["name"].lower(): f["expression"]["sql"] for f in fields}})
     for mt in _list(d.get("metrics")):
         if isinstance(mt, dict):
-            text, dia = _expr_text(mt.get("expression"))
-            defines["measures"].append(_defined("metric", mt.get("name"), None, text, dia))
+            metric(mt, None)
     rels = []
     for r in _list(d.get("relationships")):
         if not isinstance(r, dict):
             continue
+        left.rest(r, {"name", "from", "to", "from_columns", "to_columns", "cardinality"}, "relationships")
         rels.append({"name": str(r.get("name") or ""), "from": str(r.get("from") or ""), "to": str(r.get("to") or ""),
                      "from_columns": _list(r.get("from_columns")), "to_columns": _list(r.get("to_columns")),
                      "cardinality": str(r.get("cardinality") or "ManyToOne"), "declared_cardinality": r.get("cardinality")})
+    rels = _joined_keys(datasets, rels, dropped)
     return {"model": d.get("name"), "datasets": datasets, "relationships": rels, "defines": defines, "dropped": dropped,
-            "notes": list(rr.get("notes") or [])}
+            "metrics": metrics, "left": left.rows(), "notes": list(rr.get("notes") or [])}
+
+
+_SQL_DIALECTS = ("OSSIE_SQL_2026", "ANSI_SQL", "SNOWFLAKE", "DATABRICKS")
+
+
+def _dialects(expr) -> list[dict]:
+    if not isinstance(expr, dict):
+        return []
+    return [d for k in ("nonportable_dialects", "dialects") for d in _list(expr.get(k)) if isinstance(d, dict) and d.get("expression") not in (None, "")]
+
+
+def _joined_keys(datasets: list[dict], rels: list[dict], dropped: list[dict]) -> list[dict]:
+    """A key or link on one field that joins columns to one text (dbt has no key of several columns, so its files write
+    `order_id || '-' || line_no`), as a key or link on those columns; the fields it needs are added to the dataset."""
+    by_name = {d["name"]: d for d in datasets}
+
+    def columns(dn: str, names: list) -> tuple[list[str], tuple]:
+        d = by_name.get(dn)
+        if d is None or len(names) != 1:
+            return [], ()
+        cols, shape = joined(d["names"].get(str(names[0]).lower()) or "")
+        for c in cols if shape else []:
+            have = joined(d["names"].get(c.lower()) or c)[0]
+            if [x.lower() for x in have] != [c.lower()]:                 # a field with the column's name is another column
+                return [], ()
+        return (cols, shape) if shape else ([], ())
+
+    def use(dn: str, cols: list[str]) -> list[str]:
+        d = by_name[dn]
+        for c in cols:
+            if c.lower() not in d["names"]:
+                d["names"][c.lower()] = c
+                d["fields"].append({"name": c, "expression": {"sql": c}})
+        return cols
+
+    for d in datasets:
+        for names, put in [(d["primary_key"], lambda c, d=d: d.update(primary_key=c))] + [
+                (u, lambda c, d=d, i=i: d["unique_keys"].__setitem__(i, c)) for i, u in enumerate(d["unique_keys"])]:
+            if (cols := columns(d["name"], names)[0]):
+                put(use(d["name"], cols))
+    out = []
+    for r in rels:
+        (a, sa), (b, sb) = columns(r["from"], r["from_columns"]), columns(r["to"], r["to_columns"])
+        if a and b and sa == sb:
+            out.append({**r, "from_columns": use(r["from"], a), "to_columns": use(r["to"], b),
+                        "read_as": f"{r['from_columns'][0]} joins these columns to one text; they are counted as a link on the columns"})
+        elif a and b:
+            dropped.append({**r, "why": f"not counted: {r['from']} and {r['to']} join their columns in different ways"})
+        else:
+            out.append(r)
+    return out
 
 
 def _from_snowflake(doc: dict) -> dict:
-    datasets, defines, dropped = [], {"measures": [], "dimensions": []}, []
+    datasets, defines, dropped, metrics, left = [], {"measures": [], "dimensions": []}, [], [], Left()
+    left.rest(doc, {"name", "tables", "relationships", "metrics"}, "view")
+
+    def metric(mt: dict, tn: str | None) -> None:
+        left.rest(mt, {"name", "expr", "access_modifier", "non_additive_dimensions", "using_relationships"}, "metrics")
+        text = str(mt.get("expr") or "")
+        defines["measures"].append(defined("metric", mt.get("name"), tn, text))
+        over = [str(x.get("dimension")) for x in _list(mt.get("non_additive_dimensions")) if isinstance(x, dict)]
+        why = (f"it is not added up over {', '.join(over)}" if over
+               else "it says which relationships to use (using_relationships)" if mt.get("using_relationships")
+               else "it is private in the semantic view (a helper for other metrics)" if str(mt.get("access_modifier")).lower() == "private_access" else None)
+        metrics.append({"name": str(mt.get("name") or ""), "dataset": tn, "sql": plain_sql(text), "dax": None, "said": text, **({"why": why} if why else {})})
+
     for t in _list(doc.get("tables")):
         if not isinstance(t, dict):
             continue
         tn = str(t.get("name") or "")
+        left.rest(t, {"name", "base_table", "primary_key", "unique_keys", "dimensions", "time_dimensions", "facts", "metrics"}, "tables")
+        names: dict[str, str] = {}
         bt = t.get("base_table") if isinstance(t.get("base_table"), dict) else {}
         if bt.get("definition"):
             src, why = None, "its base_table is a SQL query, not a table"
@@ -386,21 +522,24 @@ def _from_snowflake(doc: dict) -> dict:
         for kind, key in (("dimension", "dimensions"), ("time dimension", "time_dimensions"), ("fact", "facts")):
             for f in _list(t.get(key)):
                 if isinstance(f, dict):
-                    defines["dimensions"].append(_defined(kind, f.get("name"), tn, str(f.get("expr") or "")))
+                    left.rest(f, {"name", "expr", "data_type"}, key.replace("_", " "))
+                    names[str(f.get("name") or "").lower()] = str(f.get("expr") or f.get("name") or "")
+                    defines["dimensions"].append(defined(kind, f.get("name"), tn, str(f.get("expr") or "")))
         for mt in _list(t.get("metrics")):
             if isinstance(mt, dict):
-                defines["measures"].append(_defined("metric", mt.get("name"), tn, str(mt.get("expr") or "")))
+                metric(mt, tn)
         datasets.append({"name": tn, "source": src, "not_table": why, "primary_key": _list(pk.get("columns")),
                          "unique_keys": [_list(u.get("columns")) for u in _list(t.get("unique_keys")) if isinstance(u, dict)],
-                         "fields": None})
+                         "fields": None, "names": names})
     for mt in _list(doc.get("metrics")):
         if isinstance(mt, dict):
-            defines["measures"].append(_defined("metric", mt.get("name"), None, str(mt.get("expr") or "")))
+            metric(mt, None)
     rels = []
     for r in _list(doc.get("relationships")):
         if not isinstance(r, dict):
             continue
         rn = str(r.get("name") or "")
+        left.rest(r, {"name", "left_table", "right_table", "relationship_columns"}, "relationships")
         pairs = [c for c in _list(r.get("relationship_columns")) if isinstance(c, dict)]
         entry = {"name": rn, "from": str(r.get("left_table") or ""), "to": str(r.get("right_table") or ""),
                  "from_columns": [c.get("left_column") for c in pairs], "to_columns": [c.get("right_column") for c in pairs],
@@ -414,6 +553,7 @@ def _from_snowflake(doc: dict) -> dict:
         else:
             rels.append(entry)
     return {"model": doc.get("name"), "datasets": datasets, "relationships": rels, "defines": defines, "dropped": dropped,
+            "metrics": metrics, "left": left.rows(),
             "notes": ["Snowflake: the relationship type is inferred by Snowflake from the data and the primary keys; read "
                       "here as many to one, left_table to right_table"]}
 
@@ -449,15 +589,18 @@ def _on_pairs(on: str, parent: str, parent_path: str, name: str) -> tuple[list, 
 
 
 def _from_databricks(doc: dict) -> dict:
-    datasets, defines, dropped, rels = [], {"measures": [], "dimensions": []}, [], []
+    datasets, defines, dropped, rels, metrics, left = [], {"measures": [], "dimensions": []}, [], [], [], Left()
+    left.rest(doc, {"version", "source", "joins", "fields", "dimensions", "measures", "filter"}, "view")
+    names: dict[str, str] = {}
     src, why = _table_source(doc.get("source"))
-    datasets.append({"name": "source", "source": src, "not_table": why, "primary_key": [], "unique_keys": [], "fields": None})
+    datasets.append({"name": "source", "source": src, "not_table": why, "primary_key": [], "unique_keys": [], "fields": None, "names": names})
 
     def joins(items, parent: str, parent_path: str):
         for j in _list(items):
             if not isinstance(j, dict):
                 continue
             jn = str(j.get("name") or "")
+            left.rest(j, {"name", "source", "on", "using", "joins", "cardinality", "rely"}, "joins")
             jsrc, jwhy = _table_source(j.get("source"))
             datasets.append({"name": jn, "source": jsrc, "not_table": jwhy, "primary_key": [], "unique_keys": [], "fields": None})
             card = str(j.get("cardinality") or "many_to_one").lower()
@@ -486,11 +629,21 @@ def _from_databricks(doc: dict) -> dict:
     joins(doc.get("joins"), "source", "")
     for f in _list(doc.get("fields")) + _list(doc.get("dimensions")):
         if isinstance(f, dict):
-            defines["dimensions"].append(_defined("field", f.get("name"), None, str(f.get("expr") or "")))
+            left.rest(f, {"name", "expr"}, "fields")
+            expr = str(f.get("expr") or "")
+            name = str(f.get("name") or expr.split(".")[-1].strip("`"))          # without a name it is the column's own
+            names[name.lower()] = expr
+            defines["dimensions"].append(defined("field", name, None, expr))
     for mt in _list(doc.get("measures")):
         if isinstance(mt, dict):
-            defines["measures"].append(_defined("measure", mt.get("name"), None, str(mt.get("expr") or "")))
-    return {"model": None, "datasets": datasets, "relationships": rels, "defines": defines, "dropped": dropped, "notes": []}
+            left.rest(mt, {"name", "expr", "window", "partition"}, "measures")
+            expr = str(mt.get("expr") or "")
+            defines["measures"].append(defined("measure", mt.get("name") or expr, None, expr))
+            why = (f"the metric view has a filter on its rows ({cut(doc['filter'])})" if doc.get("filter") not in (None, "")
+                   else next((f"it is computed over a {k}" for k in ("window", "partition") if mt.get(k)), None))
+            metrics.append({"name": str(mt.get("name") or expr), "dataset": "source", "sql": plain_sql(expr), "dax": None, "said": expr, **({"why": why} if why else {})})
+    return {"model": None, "datasets": datasets, "relationships": rels, "defines": defines, "dropped": dropped,
+            "metrics": metrics, "left": left.rows(), "notes": []}
 
 
 # ------------------------------------------------------------------ declarations on a schema ------------------------
@@ -601,7 +754,7 @@ def declarations(rd: dict, schema) -> dict:
         e = {"relationship": r["name"], "from": r["from"], "to": r["to"], "from_columns": [str(c) for c in r["from_columns"]],
              "to_columns": [str(c) for c in r["to_columns"]], "cardinality": r["cardinality"], "declared_in": said, "rule": rule(fmt),
              **({"declared_cardinality": r["declared_cardinality"]} if r.get("declared_cardinality") else {}),
-             **({"on": r["on"]} if r.get("on") else {}), **({"rely": r["rely"]} if r.get("rely") else {})}
+             **({"on": r["on"]} if r.get("on") else {}), **({"read_as": r["read_as"]} if r.get("read_as") else {}), **({"rely": r["rely"]} if r.get("rely") else {})}
         if "why" in r:
             e["why"] = r["why"]
         elif not rd["version_known"]:
@@ -615,7 +768,20 @@ def declarations(rd: dict, schema) -> dict:
             else:
                 e["why"] = na_why("relationship", r["name"]) or "not counted: it does not map to the tables' columns"
         out_links.append(e)
-    return {"keys": out_keys, "links": out_links}
+    at = []
+    for d in rd["datasets"]:
+        hit = (cand or {}).get("matched", {}).get(d["name"])
+        x = {"file": rd["file"], "dataset": d["name"], **({"source": d["source"]} if d["source"] else {})}
+        if hit:
+            x["table"] = hit["table"]
+            if hit["by"] == "name" and d["source"]:
+                x["note"] = "found by the dataset's own name; no table has its source's name"
+        else:
+            x["why"] = rd["why"] if not rd["version_known"] else str(ds_why(d["name"]) or "").replace("not counted: ", "", 1)
+        at.append(x)
+        for name, cols, why in d.get("keys_not_read") or []:
+            out_keys.append({"dataset": d["name"], "columns": cols, "declared": f"entity {name}", "declared_in": said, "rule": rule(fmt), "why": why})
+    return {"keys": out_keys, "links": out_links, "datasets": at}
 
 
 def read_all(files: list[dict]) -> list[dict]:
@@ -688,7 +854,8 @@ def feed(readings: list[dict], m, schema, keys=None, confirmed=None) -> dict:
                             (c["source"].lower(), _low(c["source_cols"]), c["target"].lower()) == ident for c in sem_confirmed):
                         sem_confirmed.append({k: x[k] for k in ("source", "source_cols", "target", "target_cols")})
             entries["links"].append(e)
-    return {"keys": sem_keys, "confirmed": sem_confirmed, "entries": entries, "given": given, "given_links": given_links,
+    return {"datasets": [x for dec in per_file for x in dec["datasets"]],
+            "keys": sem_keys, "confirmed": sem_confirmed, "entries": entries, "given": given, "given_links": given_links,
             "rules": {e["plan"]["table"]: e["rule"] for e in entries["keys"] if e.get("plan")},
             "link_rules": {(e["plan"]["source"], _low(e["plan"]["source_cols"]), e["plan"]["target"]): (e["rule"], e["relationship"])
                            for e in entries["links"] if e.get("plan")}}
@@ -777,14 +944,17 @@ def status(readings: list[dict], fd: dict, validation: dict | None, not_landed: 
     defines["paths"] = [dict(x) for x in PATHS]
     defines["paths_note"] = PATHS_NOTE
     labels = sorted({r["label"] for r in read})
+    off = [x for x in fd["datasets"] if "table" not in x]
     out = {
         "says": (f"{len(readings)} semantic file(s) given, {len(read)} read ({', '.join(labels) or 'none'}): "
                  f"{len(keys)} keys and {len(links)} relationships declared, none enforced by a semantic layer. "
-                 + ("Fabric counted: " + ", ".join(f"{v} {k}" for k, v in tally.items() if v) + ". " if validation is not None
+                 + ("Fabric counted: " + (", ".join(f"{v} {k}" for k, v in tally.items() if v) or "nothing") + ". " if validation is not None
                     else "Fabric has not counted them yet. ")
+                 + (f"{len(off)} of {len(fd['datasets'])} datasets match no table, so nothing of theirs was counted. " if off else "")
                  + "Only a declared key or relationship that holds in Fabric's count is offered; the others are findings."),
         "rules": sorted({rule(r["format"]) for r in read}),
         "files": files,
+        "datasets": fd["datasets"][:MAX_LISTED],
         "counts": tally,
         "keys": keys, "links": links,
         "offered": {"keys": [e["plan"]["table"] for e in keys if e["declared_status"] == "holds"],
@@ -792,6 +962,8 @@ def status(readings: list[dict], fd: dict, validation: dict | None, not_landed: 
                               for e in links if e["declared_status"] == "holds"]},
         "findings": findings,
         "defines": defines,
+        "not_used": {"what": "what the file has and this reader does not use, per property", "items": [
+            {"file": r["file"], **x} for r in read for x in r.get("left") or []]},
         "notes": [n for r in read for n in r.get("notes") or []] + [INFORMATIONAL],
         "sources": [dict(x) for x in SOURCES],
     }

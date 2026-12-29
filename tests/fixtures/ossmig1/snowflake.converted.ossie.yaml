@@ -1,0 +1,225 @@
+version: 0.3.0.dev0
+name: shop
+datasets:
+- name: customers
+  source: DEMO.SALES.CUSTOMERS
+  primary_key:
+  - customer_id
+  fields:
+  - name: customer_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: customer_id
+    datatype: Decimal
+    dimension: {}
+  - name: country
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: country
+    datatype: String
+    dimension: {}
+  - name: contact_email
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: email
+    datatype: String
+    dimension: {}
+- name: orders
+  source: DEMO.SALES.ORDERS
+  primary_key:
+  - order_id
+  fields:
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Decimal
+    dimension: {}
+  - name: customer_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: customer_id
+    datatype: Decimal
+    dimension: {}
+  - name: paid
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: is_paid
+    datatype: Boolean
+    dimension: {}
+  - name: ordered_on
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_date
+    datatype: Date
+    dimension: {}
+  - name: order_amount
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: amount
+    datatype: Decimal
+- name: order_lines
+  source: DEMO.SALES.ORDER_LINES
+  primary_key:
+  - order_id
+  - line_no
+  fields:
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Decimal
+    dimension: {}
+  - name: line_no
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: line_no
+    datatype: Decimal
+    dimension: {}
+  - name: product_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: product_id
+    datatype: Decimal
+    dimension: {}
+  - name: quantity
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: quantity
+    datatype: Decimal
+- name: products
+  source: DEMO.SALES.PRODUCTS
+  primary_key:
+  - product_id
+  fields:
+  - name: product_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: product_id
+    datatype: Decimal
+    dimension: {}
+  - name: sku
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: sku
+    datatype: String
+    dimension: {}
+  unique_keys:
+  - - sku
+- name: shipments
+  source: DEMO.SALES.SHIPMENTS
+  primary_key:
+  - shipment_id
+  fields:
+  - name: shipment_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: shipment_id
+    datatype: Decimal
+    dimension: {}
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Decimal
+    dimension: {}
+  - name: line_no
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: line_no
+    datatype: Decimal
+    dimension: {}
+relationships:
+- name: orders_to_customers
+  from: orders
+  to: customers
+  from_columns:
+  - customer_id
+  to_columns:
+  - customer_id
+- name: lines_to_orders
+  from: order_lines
+  to: orders
+  from_columns:
+  - order_id
+  to_columns:
+  - order_id
+- name: lines_to_products
+  from: order_lines
+  to: products
+  from_columns:
+  - product_id
+  to_columns:
+  - product_id
+- name: shipments_to_lines
+  from: shipments
+  to: order_lines
+  from_columns:
+  - order_id
+  - line_no
+  to_columns:
+  - order_id
+  - line_no
+metrics:
+- name: amount_per_order
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(orders.order_amount) / COUNT(DISTINCT orders.order_id)
+- name: buying_customers
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: COUNT(DISTINCT orders.customer_id)
+- name: emails
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: COUNT(DISTINCT customers.contact_email)
+- name: total_amount
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(orders.order_amount)
+- name: orders_with_paid_flag
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: COUNT(orders.paid)
+- name: latest_paid_flag
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(orders.paid)
+- name: median_amount
+  expression:
+    nonportable_dialects:
+    - dialect: SNOWFLAKE
+      expression: PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY orders.order_amount)
+- name: total_quantity
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(order_lines.quantity)
+- name: line_count
+  expression:
+    nonportable_dialects:
+    - dialect: ANSI_SQL
+      expression: COUNT(*)

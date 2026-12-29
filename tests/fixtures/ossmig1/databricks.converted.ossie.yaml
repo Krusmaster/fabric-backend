@@ -1,0 +1,73 @@
+version: 0.3.0.dev0
+name: shop_metrics
+datasets:
+- name: shop_metrics
+  source: demo.sales.shop_metrics
+  fields:
+  - name: Country
+    expression:
+      sql: Country
+  - name: Contact email
+    expression:
+      sql: '"Contact email"'
+  - name: Units
+    expression:
+      sql: Units
+  - name: Order month
+    expression:
+      sql: '"Order month"'
+  metrics:
+  - name: Total quantity
+    expression:
+      sql: SUM(Units)
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Total quantity`)
+  - name: Total units
+    expression:
+      sql: SUM(Units)
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Total units`)
+  - name: Lines
+    expression:
+      sql: COUNT(*)
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.Lines)
+  - name: Orders with a paid flag
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Orders with a paid flag`)
+  - name: Latest paid flag
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Latest paid flag`)
+  - name: Buying customers
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Buying customers`)
+  - name: Lines per order
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Lines per order`)
+  - name: Median quantity
+    expression:
+      sql: PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Units)
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Median quantity`)
+  - name: Shipments
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.Shipments)
+  - name: Order amount
+    expression:
+      nonportable_dialects:
+      - dialect: DATABRICKS
+        expression: MEASURE(source.`Order amount`)

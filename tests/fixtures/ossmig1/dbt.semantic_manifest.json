@@ -1,0 +1,357 @@
+{
+ "semantic_models": [
+  {
+   "name": "customers",
+   "node_relation": {
+    "alias": "CUSTOMERS",
+    "schema_name": "SALES",
+    "database": "DEMO",
+    "relation_name": "DEMO.SALES.CUSTOMERS"
+   },
+   "entities": [
+    {
+     "name": "customer",
+     "type": "primary",
+     "expr": "customer_id"
+    }
+   ],
+   "dimensions": [
+    {
+     "name": "country",
+     "type": "categorical",
+     "expr": "country",
+     "type_params": null
+    },
+    {
+     "name": "contact_email",
+     "type": "categorical",
+     "expr": "email",
+     "type_params": null
+    }
+   ],
+   "measures": [
+    {
+     "name": "emails",
+     "agg": "count_distinct",
+     "expr": "email",
+     "agg_time_dimension": null
+    }
+   ]
+  },
+  {
+   "name": "orders",
+   "node_relation": {
+    "alias": "ORDERS",
+    "schema_name": "SALES",
+    "database": "DEMO",
+    "relation_name": "DEMO.SALES.ORDERS"
+   },
+   "defaults": {
+    "agg_time_dimension": "ordered_on"
+   },
+   "entities": [
+    {
+     "name": "order",
+     "type": "primary",
+     "expr": "order_id"
+    },
+    {
+     "name": "customer",
+     "type": "foreign",
+     "expr": "customer_id"
+    }
+   ],
+   "dimensions": [
+    {
+     "name": "ordered_on",
+     "type": "time",
+     "expr": "order_date",
+     "type_params": {
+      "time_granularity": "day"
+     }
+    },
+    {
+     "name": "paid",
+     "type": "categorical",
+     "expr": "is_paid",
+     "type_params": null
+    }
+   ],
+   "measures": [
+    {
+     "name": "order_amount",
+     "agg": "sum",
+     "expr": "amount",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "orders_with_paid_flag",
+     "agg": "count",
+     "expr": "is_paid",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "latest_paid_flag",
+     "agg": "max",
+     "expr": "is_paid",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "paid_orders",
+     "agg": "sum_boolean",
+     "expr": "is_paid",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "median_amount",
+     "agg": "median",
+     "expr": "amount",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "buying_customers",
+     "agg": "count_distinct",
+     "expr": "customer_id",
+     "agg_time_dimension": "ordered_on"
+    },
+    {
+     "name": "order_count",
+     "agg": "sum",
+     "expr": "1",
+     "agg_time_dimension": "ordered_on"
+    }
+   ]
+  },
+  {
+   "name": "order_lines",
+   "node_relation": {
+    "alias": "ORDER_LINES",
+    "schema_name": "SALES",
+    "database": "DEMO",
+    "relation_name": "DEMO.SALES.ORDER_LINES"
+   },
+   "defaults": {
+    "agg_time_dimension": "line_ordered_on"
+   },
+   "entities": [
+    {
+     "name": "order_line",
+     "type": "primary",
+     "expr": "order_id || '-' || line_no"
+    },
+    {
+     "name": "order",
+     "type": "foreign",
+     "expr": "order_id"
+    },
+    {
+     "name": "product",
+     "type": "foreign",
+     "expr": "product_id"
+    }
+   ],
+   "dimensions": [
+    {
+     "name": "line_no",
+     "type": "categorical",
+     "expr": "line_no",
+     "type_params": null
+    }
+   ],
+   "measures": [
+    {
+     "name": "total_quantity",
+     "agg": "sum",
+     "expr": "quantity",
+     "agg_time_dimension": "line_ordered_on"
+    }
+   ]
+  },
+  {
+   "name": "products",
+   "node_relation": {
+    "alias": "PRODUCTS",
+    "schema_name": "SALES",
+    "database": "DEMO",
+    "relation_name": "DEMO.SALES.PRODUCTS"
+   },
+   "entities": [
+    {
+     "name": "product",
+     "type": "primary",
+     "expr": "product_id"
+    },
+    {
+     "name": "sku",
+     "type": "unique",
+     "expr": "sku"
+    }
+   ],
+   "dimensions": [],
+   "measures": []
+  },
+  {
+   "name": "shipments",
+   "node_relation": {
+    "alias": "SHIPMENTS",
+    "schema_name": "SALES",
+    "database": "DEMO",
+    "relation_name": "DEMO.SALES.SHIPMENTS"
+   },
+   "entities": [
+    {
+     "name": "shipment",
+     "type": "primary",
+     "expr": "shipment_id"
+    },
+    {
+     "name": "order_line",
+     "type": "foreign",
+     "expr": "order_id || '-' || line_no"
+    }
+   ],
+   "dimensions": [],
+   "measures": []
+  }
+ ],
+ "metrics": [
+  {
+   "name": "total_amount",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "order_amount"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "order_count",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "order_count"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "orders_with_paid_flag",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "orders_with_paid_flag"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "latest_paid_flag",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "latest_paid_flag"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "paid_orders",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "paid_orders"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "median_amount",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "median_amount"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "buying_customers",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "buying_customers"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "total_quantity",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "total_quantity"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "emails",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "emails"
+    }
+   },
+   "filter": null
+  },
+  {
+   "name": "amount_sweden",
+   "type": "simple",
+   "type_params": {
+    "measure": {
+     "name": "order_amount"
+    }
+   },
+   "filter": {
+    "where_filters": [
+     {
+      "where_sql_template": "{{ Dimension('customer__country') }} = 'SE'"
+     }
+    ]
+   }
+  },
+  {
+   "name": "amount_per_order",
+   "type": "ratio",
+   "type_params": {
+    "numerator": {
+     "name": "total_amount"
+    },
+    "denominator": {
+     "name": "order_count"
+    }
+   }
+  },
+  {
+   "name": "amount_running",
+   "type": "cumulative",
+   "type_params": {
+    "measure": {
+     "name": "order_amount"
+    },
+    "cumulative_type_params": {
+     "window": {
+      "count": 7,
+      "granularity": "day"
+     }
+    }
+   }
+  }
+ ],
+ "project_configuration": {
+  "time_spine_table_configurations": [],
+  "time_spines": []
+ },
+ "saved_queries": []
+}

@@ -1295,7 +1295,8 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
     if fabric_schema:
         with _connection(fabric_schema) as execute:
             out = migrate.plan_migration(export, source, schema, target, fabric_schema=Schema.from_sql(execute, fabric_schema),
-                                         fabric_execute=execute, fabric_schema_name=fabric_schema, **kw)
+                                         fabric_execute=execute, fabric_schema_name=fabric_schema,
+                                         fabric_item=getattr(execute, "source_item", None), **kw)
     else:
         out = migrate.plan_migration(export, source, schema, target, **kw)
     r = dict(out["report"])
@@ -1305,6 +1306,8 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
         r["after_landing"] = {k: v for k, v in r["after_landing"].items() if not k.endswith("_sql")} | {
             "sql": "detail=\"full\" returns the two counting queries"}
         r.pop("report_markdown", None)
+        if "semantic_layer" in r:                                      # OSSMIG1: the draft's files are left to detail="full"
+            r["semantic_layer"] = migrate.to_model.short(r["semantic_layer"], False)
         if "count_before_move" in r:                                   # DBPATH1 (KRUSGRAPH_DB_EXPORT)
             r["count_before_move"] = _counts_in_short(r["count_before_move"])
     return json.dumps(r, indent=2, default=str)

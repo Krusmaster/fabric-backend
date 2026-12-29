@@ -325,7 +325,8 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     export = _counts(export, source_system)[0]      # the comparison needs the totals too: `before`, not the counting result
     export, kw = _semantic(export)
     out = _plan(export, source_system, source_schema, fabric_schema=fabric_schema, before=before,
-                fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema, **kw)
+                fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema,
+                fabric_item=getattr(fabric_execute, "source_item", None), **kw)
     r = out["report"]
     full = pick_detail(detail) == "full"
     cmp = r.get("comparison")
@@ -355,4 +356,8 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     if full:
         answer["report_markdown"] = r.get("report_markdown")
         answer["fabric_sql"] = r["after_landing"]["fabric_sql"]
+    if "semantic_layer" in answer:                              # OSSMIG1: the model draft's files, when asked for and they fit
+        from .migrate import to_model
+        answer["semantic_layer"] = to_model.short(
+            r["semantic_layer"], full, lambda sl: len(json.dumps({**answer, "semantic_layer": sl}, indent=2, default=str)) <= COUNT_ROOM)
     return answer

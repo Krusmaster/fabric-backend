@@ -1,0 +1,188 @@
+version: 0.3.0.dev0
+name: shop
+datasets:
+- name: customers
+  source: DEMO.SALES.CUSTOMERS
+  primary_key:
+  - customer
+  fields:
+  - name: customer
+    expression:
+      sql: customer_id
+  - name: country
+    expression:
+      sql: country
+    dimension:
+      is_time: false
+  - name: contact_email
+    expression:
+      sql: email
+    dimension:
+      is_time: false
+  - name: emails
+    expression:
+      sql: email
+- name: orders
+  source: DEMO.SALES.ORDERS
+  primary_key:
+  - order
+  fields:
+  - name: order
+    expression:
+      sql: order_id
+  - name: customer
+    expression:
+      sql: customer_id
+  - name: ordered_on
+    expression:
+      sql: order_date
+    dimension:
+      is_time: true
+  - name: paid
+    expression:
+      sql: is_paid
+    dimension:
+      is_time: false
+  - name: order_amount
+    expression:
+      sql: amount
+  - name: orders_with_paid_flag
+    expression:
+      sql: CASE WHEN is_paid IS NOT NULL THEN 1 ELSE 0 END
+  - name: latest_paid_flag
+    expression:
+      sql: is_paid
+  - name: paid_orders
+    expression:
+      sql: CASE WHEN is_paid THEN 1 ELSE 0 END
+  - name: median_amount
+    expression:
+      sql: amount
+  - name: buying_customers
+    expression:
+      sql: customer_id
+  - name: order_count
+    expression:
+      sql: '1'
+  nonportable_extensions:
+  - vendor_name: DBT
+    data:
+      defaults:
+        agg_time_dimension: ordered_on
+- name: order_lines
+  source: DEMO.SALES.ORDER_LINES
+  primary_key:
+  - order_line
+  fields:
+  - name: order_line
+    expression:
+      sql: order_id || '-' || line_no
+  - name: order
+    expression:
+      sql: order_id
+  - name: product
+    expression:
+      sql: product_id
+  - name: line_no
+    expression:
+      sql: line_no
+    dimension:
+      is_time: false
+  - name: total_quantity
+    expression:
+      sql: quantity
+  nonportable_extensions:
+  - vendor_name: DBT
+    data:
+      defaults:
+        agg_time_dimension: line_ordered_on
+- name: products
+  source: DEMO.SALES.PRODUCTS
+  primary_key:
+  - product
+  unique_keys:
+  - - sku
+  fields:
+  - name: product
+    expression:
+      sql: product_id
+  - name: sku
+    expression:
+      sql: sku
+- name: shipments
+  source: DEMO.SALES.SHIPMENTS
+  primary_key:
+  - shipment
+  fields:
+  - name: shipment
+    expression:
+      sql: shipment_id
+  - name: order_line
+    expression:
+      sql: order_id || '-' || line_no
+relationships:
+- name: orders__customers__customer
+  from: orders
+  to: customers
+  from_columns:
+  - customer
+  to_columns:
+  - customer
+- name: order_lines__orders__order
+  from: order_lines
+  to: orders
+  from_columns:
+  - order
+  to_columns:
+  - order
+- name: shipments__order_lines__order_line
+  from: shipments
+  to: order_lines
+  from_columns:
+  - order_line
+  to_columns:
+  - order_line
+- name: order_lines__products__product
+  from: order_lines
+  to: products
+  from_columns:
+  - product
+  to_columns:
+  - product
+metrics:
+- name: total_amount
+  expression:
+    sql: SUM(orders.order_amount)
+- name: order_count
+  expression:
+    sql: SUM(1)
+- name: orders_with_paid_flag
+  expression:
+    sql: SUM(CASE WHEN orders.paid IS NOT NULL THEN 1 ELSE 0 END)
+- name: latest_paid_flag
+  expression:
+    sql: MAX(orders.latest_paid_flag)
+- name: paid_orders
+  expression:
+    sql: SUM(CASE WHEN orders.paid THEN 1 ELSE 0 END)
+- name: median_amount
+  expression:
+    sql: PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY orders.median_amount)
+- name: buying_customers
+  expression:
+    sql: COUNT(DISTINCT orders.buying_customers)
+- name: total_quantity
+  expression:
+    sql: SUM(order_lines.total_quantity)
+- name: emails
+  expression:
+    sql: COUNT(DISTINCT customers.emails)
+- name: amount_sweden
+  expression:
+    sql: SUM(CASE WHEN customers.country = 'SE' THEN orders.order_amount END)
+- name: amount_per_order
+  expression:
+    sql: (SUM(orders.order_amount)) / NULLIF(SUM(1), 0)
+- name: amount_running
+  expression:
+    sql: SUM(orders.order_amount)
