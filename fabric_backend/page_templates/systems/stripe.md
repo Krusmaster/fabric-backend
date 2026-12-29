@@ -108,7 +108,8 @@ Counts and verdicts only, never a row value. Read-only.
 The refund without its charge is a gap in the load. What came in, in kronor, is 1,250.00. The yen charge failed, and it was for
 30,000 yen, not 300.
 - **Which currencies have no two decimals** is taken from Odoo's source. Check one known payment per such currency.
-- **A balance transaction does not say which payout it went into.** The API lists them per payout, for automatic payouts.
+- **The card has no field that says which payout a balance transaction went into.** The API lists them per payout, for automatic
+  payouts.
 
 #### Sources
 

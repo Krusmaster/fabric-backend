@@ -106,7 +106,7 @@ next: krusgraph plan with the same source checks these against the rows
 
 ## Sources
 
-- The table names: general knowledge of ServiceNow, as example names.
+- The table names and `sys_id`: general knowledge of ServiceNow, as example names.
 - Microsoft Learn: [the ServiceNow connector](https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-overview), [its copy
   activity](https://learn.microsoft.com/en-us/fabric/data-factory/connector-servicenow-copy-activity), [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) and [the mirroring
   overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview), read 27 December 2026.

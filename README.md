@@ -597,8 +597,7 @@ links come from names and counts. Since round n13 the local stdio server also ha
 column tags, runs the checks on a SQL warehouse through the Statement Execution API, and drafts informational constraints,
 views, a Lakeflow pipeline with expectations, metric views and a bundle from the plan
 ([docs/DATABRICKS.md](docs/DATABRICKS.md)). The hosted server reads Fabric only. The item types, routes and
-`sqlEndpointProperties` follow Microsoft's published REST specification; a live run of these source types is still
-pending.
+`sqlEndpointProperties` follow Microsoft's published REST specification.
 
 For SAP tables the names say nothing (`VBELN`, `KUNNR`), so the plan uses the SAP pack: known keys and links, each with
 its source ([docs/SAP.md](docs/SAP.md)). For tables outside the pack,

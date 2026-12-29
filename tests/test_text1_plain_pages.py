@@ -52,7 +52,7 @@ def test_no_sketch_says_what_is_not_tried():
 @pytest.mark.parametrize("said", [
     "Not yet tried live.", "This was not tried by us.", "It has not been run in Fabric.", "The pages were not read.",
     "The names are unverified.", "That is not verified.", "Never run against a workspace.", "Unit tests only.",
-    "The page could not be opened from the session."])
+    "The page could not be opened from the session.", "A live run of these source types is still\npending."])
 def test_the_rule_finds_a_disclaimer(said):
     assert plain_words.hits(said)
 

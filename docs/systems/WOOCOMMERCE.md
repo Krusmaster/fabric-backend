@@ -102,7 +102,7 @@ Counts and verdicts only, never a row value. Read-only.
 Order 1001 is customer 1's, although there is a customer 101. The guest's 0 is not counted against the link; user 103, who is
 missing from the customer table, is.
 - **The prefix.** The pack knows `wp_`, with or without it. Another prefix is not recognised: rename the tables at landing.
-- **`transaction_id` is written by the payment extension**, so look at what yours writes there.
+- **`transaction_id`**: look at what your payment extension writes there before you link on it.
 
 ## Sources
 

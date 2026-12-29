@@ -1225,7 +1225,32 @@ until this date and are moved, not resolved.
 - **Local server:** SQL Server on Windows with Windows sign-in, and Claude Desktop starting the server.
 - **Database export:** any SQL Server but 2022, any PostgreSQL but 16, Azure SQL, a managed PostgreSQL service and a
   customer's database.
-- **Clients:** Claude Code and ChatGPT at `/mcp/connect`; the token and the form of `confirm_token` and `isError` in a
+- **Source types:** a Snowflake database, a mirrored Snowflake database, a mirrored Azure Databricks catalog and a
+  mirrored catalog for Unity Catalog: the item types, routes and `sqlEndpointProperties` follow Microsoft's published REST
+  specification, and a live run of them is pending (this stood in the README).
+- **Clients not tried:** Microsoft 365 Copilot, Copilot in Teams, Copilot Studio, Azure AI Foundry and Codex. So neither
+  has `/mcp/read` with an agent built in Foundry or Copilot Studio, which address Copilot Studio registers, nor the known
+  issues Learn lists for MCP tools there. How the cards show in other MCP clients than Claude, and where Claude on the
+  web, in the desktop app and on mobile lists the prompts, is not seen.
+- **Asking from Microsoft's Copilot:** a data agent, semantic model or report that Krusgraph built, asked from Microsoft
+  365 Copilot or Teams, end to end; the requirement notes from a Copilot Workspace, end to end; alerts with Fabric
+  Activator.
+- **Joule:** no route from SAP Joule to Krusgraph, through Copilot Studio or over Agent2Agent, is tried or confirmed.
+- **Conditional Access:** a sign-in to Krusgraph under a customer's policy.
+- **Data not run on:** output from Business Process Solutions, data from Monitor ERP (its integrations page was not
+  opened), and dictionary, text and customizing tables from an SAP system.
+- **Other tools on what Krusgraph built:** Measure Killer on a model Krusgraph created, a board or dashboard tool on a
+  built item, the SQL of the page about one source for boards, and an Ossie file in another Ossie tool.
+- **Apps:** the generated Rayfin files deployed to Fabric or opened in a browser, an app published from a `blankapp`
+  project, reading through the Rayfin browser client (it needs `Item.Execute.All`), and the edge function deployed.
+- **Reports and reading back:** the look of round n151 (row 39) in a live report; a review file read back from the
+  workspace, or carried between the item and an assistant; `fixes=true` on a live workspace; `compare_semantic_model` on
+  the generated dbt model; whether a report draws a WEBP picture; `publish_catalog` past its own guard.
+- **Ontology and requirements:** the shared ontology across systems and its notebook, sent to Fabric; the ontology
+  agent's own checks compared with `validate_plan` on the same data; the loop from a pasted requirement to the read-back.
+- **The skill plugin** installed from GitHub.
+- **Operation:** the recovery plan, and the token sweep's timer against Azure Table Storage.
+- **Clients at `/mcp/connect`:** Claude Code and ChatGPT; the token and the form of `confirm_token` and `isError` in a
   live client.
 - **Self-hosting:** the steps in a tenant other than the maintainer's, the single-tenant sign-in, the self-hosted mode,
   an internal-only network and another Log Analytics workspace.

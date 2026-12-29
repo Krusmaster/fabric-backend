@@ -120,8 +120,8 @@ Counts and verdicts only, never a row value. Read-only.
 
 The line without its invoice is a gap in the load. The answer about revenue here is 800: 1,000 less the credit note of 200, and
 without the supplier's 700.
-- **The names are those of Odoo Community 19.0.** Enterprise modules, other versions, the point of sale and your own fields (`x_`
-  names) can have more or other columns.
+- **The names are those of Odoo Community 19.0.** For Enterprise modules, other versions, the point of sale and your
+  own fields (`x_` names), compare with your own tables.
 - **Several currencies.** Invoices in a foreign currency are summed per currency. No rate is applied.
 
 ## Sources

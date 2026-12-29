@@ -23,12 +23,12 @@ flowchart LR
 - **No connector.** Adyen is not in [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **The standard webhook** (rule I7), received by a service of yours and landed as one row per item. A webhook is not a table: the
   names `notification_items`, `amount_value` and `amount_currency` on this page are Krusgraph's own, so land it so, or rename.
-- **Adyen's reports**, as files (I8). The settlement report says what a payout is made of, fees included.
+- **Adyen's reports**, as files (I8). The settlement report says what a payout is made of.
 
 ## Keys to expect
 
-- `pspReference`: Adyen's id for the event, 16 characters. One event may be sent twice, so count it before you
-  use it as a key.
+- `pspReference`: Adyen's id for the event, 16 characters. Count it before you use it as a key, in case one event
+  is sent twice.
 - `originalReference`: the `pspReference` of the payment that a capture, refund or chargeback belongs to.
 - `merchantReference`: what your own system sent, an order or invoice number.
 
@@ -93,7 +93,7 @@ No name here says that `pspReference` is a key, or that `merchantReference` is a
 ```
 
 `validate_plan` then counts whether each event finds its order. The sale is 50.00 with 10.00 paid back; the sum of the column is 11000.
-- **The fees are not in the webhook.** They are in the settlement report, so this card does not take a payout apart.
+- **The fees are not in the webhook, and not in this card**, so it does not take a payout apart. Look in Adyen's settlement report.
 
 ## Sources
 

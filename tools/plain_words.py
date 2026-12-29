@@ -20,6 +20,7 @@ DISCLAIMER = re.compile(
     r"|\b(?:was|were) not (?:opened|read|tried|tested)\b"
     r"|\bnot read, not tried\b"
     r"|\b(?:nothing|none|nobody|no one)\b(?: [\w'’`-]+){0,8} (?:verified|tested|tried|run in fabric)\b"
+    r"|\blive (?:run|test)\b[^.]{0,60}\bpending\b|\bpending (?:a |its )?live (?:run|test)\b"
     r"|\bunit[- ]test(?:s|ed) only\b", re.I)
 
 # A limit that was removed must not read as its opposite. "Tested end to end" and "tested with unit tests" are the
