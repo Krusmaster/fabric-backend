@@ -337,13 +337,22 @@ def as_text(a: dict) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+_LAST: list = []
+
+
 def answer(ask: dict) -> dict:
-    """The worker's one call. The mapping comes with its files, so taking it away asks nothing more of anyone."""
+    """The worker's one question. The answer is kept in the worker's memory so that take() can make its file."""
+    _LAST.clear()
     a = trace(ask.get("files") or [], ask.get("columns") or "", ask.get("dialect") or "auto", ask.get("same") or [], bool(ask.get("hide")))
     if a["ok"]:
-        a["xlsx"] = base64.b64encode(as_xlsx(a)).decode()
         a["text"] = as_text(a)
+        _LAST.append(a)
     return a
 
 
-__all__ = ["answer", "as_text", "as_xlsx", "columns_given", "sheets", "trace", "Local", "Read"]
+def take() -> str:
+    """The last answer as an .xlsx file, in base64."""
+    return base64.b64encode(as_xlsx(_LAST[0])).decode() if _LAST else ""
+
+
+__all__ = ["answer", "as_text", "as_xlsx", "columns_given", "sheets", "take", "trace", "Local", "Read"]

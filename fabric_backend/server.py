@@ -8873,6 +8873,25 @@ def build_app(host: str = "0.0.0.0"):
         return Response(engine_zip(), media_type="application/zip", headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
     app.router.routes.append(Route("/check/engine.zip", check_engine))
 
+    from .column_trace import page as _trace                         # COLLIN1: /trace, 404 unless KRUSGRAPH_COLUMN_LINEAGE is on
+
+    def trace_route(path: str, media_type: str, body, worker: bool = False):
+        async def handler(request):
+            if not _trace.on():
+                from starlette.exceptions import HTTPException
+                raise HTTPException(status_code=404)
+            cache = "public, max-age=31536000, immutable" if request.query_params.get("v") else PAGE_CACHE
+            headers = {**PAGE_HEADERS, "Cache-Control": cache,
+                       "Content-Security-Policy": _trace.policy(request.headers.get("host", ""), THEME_HASH, worker)}
+            data = body()
+            if media_type == "application/zip":
+                return Response(data, media_type=media_type, headers=headers)
+            return compressed(request, data, media_type, headers)
+        app.router.routes.append(Route(path, handler))
+    trace_route("/trace", "text/html; charset=utf-8", _trace.page_html)
+    trace_route("/trace/worker.js", STATIC_TYPES[".js"], _trace.worker_js, worker=True)
+    trace_route("/trace/engine.zip", "application/zip", _trace.engine_zip)
+
     async def static(request):
         p = static_file(request.path_params.get("path", ""))
         if p is None:

@@ -642,7 +642,7 @@ def engine_zip() -> bytes:
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for p in sorted(root.rglob("*")):
                 rel = p.relative_to(root)
-                if "__pycache__" in rel.parts or rel.parts[0] in ("static", "page_templates") or not p.is_file():
+                if "__pycache__" in rel.parts or rel.parts[0] in ("static", "page_templates", "column_trace") or not p.is_file():
                     continue
                 if p.suffix == ".py" or (rel.parts[0] == "packs" and p.suffix in (".json", ".include")):   # PK1: .include
                     z.writestr(zipfile.ZipInfo(f"fabric_backend/{rel.as_posix()}", (2026, 1, 1, 0, 0, 0)), p.read_bytes(),

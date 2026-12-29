@@ -1629,6 +1629,10 @@ def static_file(path: str) -> Path | None:
         from .check_postgres import on as postgres_on
         if not postgres_on():
             return None
+    if path.split("/")[0] == "trace":                      # COLLIN1: the page /trace's files, only while KRUSGRAPH_COLUMN_LINEAGE is on
+        from .column_trace.page import on as trace_on
+        if not trace_on():
+            return None
     if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
         from .guided_cleanup import on as cleanup_on
         if not cleanup_on():
@@ -2298,6 +2302,8 @@ def render(path: str) -> str:
         body, head = chips_apply(body, head)
         from .check_postgres import apply as postgres_apply                # SUPA1: Supabase or PostgreSQL, only with its switch on
         body, head = postgres_apply(body, head)
+        from .column_trace.page import link as trace_link                  # COLLIN1: a link to /trace, only with its switch on
+        body = trace_link(body)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
