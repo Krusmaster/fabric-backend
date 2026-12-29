@@ -152,7 +152,7 @@ def test_page_is_dated_no_longer_a_draft_and_stays_out_of_the_sitemap(client):
     # AT1 (9 December 2026, the founder: "ja, uppdatera attesteringssidan"): the "Draft." paragraph is removed and the
     # page is dated instead; without the marker the page is no longer noindex, and it stays out of the sitemap.
     md = attestation_md()
-    assert md.splitlines()[2].startswith("Last updated 9 December 2026.")
+    assert md.splitlines()[2].startswith("Last updated 29 December 2026.")
     assert ATTESTATION_DRAFT_MARKER not in md
     page = client.get(ATTESTATION_PATH).text
     assert "<strong>Draft.</strong>" not in _article(page)

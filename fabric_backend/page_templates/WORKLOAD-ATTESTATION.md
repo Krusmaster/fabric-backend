@@ -1,8 +1,8 @@
 # Vendor attestation: Krusgraph.Modeler
 
-Last updated 9 December 2026. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Not yet done: a run of Microsoft's validator with the Preview stage from a second tenant (planned before 15 December 2026), Microsoft's Preview review of the workload, and a public listing in Workload Hub.
+Last updated 29 December 2026. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Not yet done: a run of Microsoft's validator with the Preview stage from a second tenant (planned before 15 December 2026), Microsoft's Preview review of the workload, and a public listing in Workload Hub.
 
-This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 3 December 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
+This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 3 December 2026 (what is kept outside Fabric: as of 29 December 2026), read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
 
 ## Publish Workload Requirements Attestation Checklist
 
@@ -62,7 +62,14 @@ The editor gets every token from the Fabric host through the JavaScript APIs of 
 - [ ] All data and metadata is stored in One Lake or Fabric Data Stores
 - [x] Not all data and metadata is stored in One Lake or Fabric Data Stores
 
-The item's state is its own Fabric item definition (`review.json`, `source.json`, `outputs.json`, `item.json`), and everything it builds is an ordinary Fabric item in the customer's workspace. The workload writes nothing to OneLake itself. Outside Fabric, Krusgraph keeps only usage records and technical logs without content (no table contents, query text, tokens or headers) in Azure Log Analytics, Sweden Central. Table and column names pass through the service's memory during a call and are not saved. No row values are read for the review or the check, and none are stored.
+The item's state is its own Fabric item definition (`review.json`, `source.json`, `outputs.json`, `item.json`), and everything it builds is an ordinary Fabric item in the customer's workspace. The workload writes nothing to OneLake itself. Table and column names pass through the service's memory during a call and are not saved. No row values are read for the review or the check, and none are stored.
+
+Outside Fabric, Krusgraph keeps the following in Azure, Sweden Central; https://krusgraph.com/privacy describes each and how long it is kept:
+
+- Usage records and technical logs without content (no table contents, query text, tokens or headers), in Azure Log Analytics.
+- Daily counts of use, in Azure Table Storage, with organisations and people counted by salted hashes.
+- With Marketplace switched on, one row per subscribing organisation, in Azure Table Storage: its Microsoft Entra tenant id, the subscription (id, offer, plan, quantity, status, term) and the dates of its first steps. A trial, when switched on, has a row of the same kind, with people as salted hashes.
+- When switched on, one row per organisation that signs in, in Azure Table Storage: its Microsoft Entra tenant id, days of use, the number of calls, the latest error kind, a name the publisher types, and people as salted hashes. A hash is deleted 30 days after that person's latest day and the row 180 days after the organisation's latest day.
 
 ### Microsoft Entra Conditional Access
 
@@ -234,7 +241,7 @@ Privacy policy: https://krusgraph.com/privacy.
 
 - The service runs in Microsoft Azure, Sweden Central (EU), only.
 - What reaches it from the customer's tenant: lakehouse table and column names, data types, constraint metadata and counts; the person's token for the on-behalf-of exchange. No row values.
-- What it stores: none of that. The item's state and everything it builds stay in the customer's own workspace, in the customer's region. Logs without content stay in Sweden Central.
+- What it stores: none of that. The item's state and everything it builds stay in the customer's own workspace, in the customer's region. The records kept outside Fabric (see OneLake) stay in Sweden Central.
 - For a tenant outside the EU, its metadata (names and counts) is processed in Sweden in transit. There is no other region today.
 - Details: https://krusgraph.com/it and https://krusgraph.com/privacy.
 

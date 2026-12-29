@@ -178,9 +178,12 @@ services can take advantage of it.
 > workspace (notebook, materialized lake views, pipeline, semantic model, report, API for GraphQL, ontology, data agent).
 > The workload writes nothing to OneLake itself. Outside Fabric, Krusgraph keeps: usage records and technical logs without
 > content (no table contents, query text, tokens or headers) in Azure Log Analytics, Sweden Central, for the configured
-> retention (`docs/TRUST.md`); and, when Marketplace is switched on, one row per subscribing tenant (tenant id and the
+> retention (`docs/TRUST.md`); daily counts of use in Azure Table Storage, with organisations and people counted by salted hashes
+> (`fabric_backend/usage_metrics.py`); when Marketplace is switched on, one row per subscribing tenant (tenant id and the
 > subscription's offer, plan, quantity and status) in Azure Table Storage (`docs/MARKETPLACE-SETUP.md`, "What the store
-> keeps"). Table and column names pass through the service's memory during a call and are not saved.
+> keeps"); and, with `KRUSGRAPH_ORG_LOG=1` (off by default), one row per tenant that signs in, also in Azure Table
+> Storage (tenant id, days of use, number of calls, latest error kind, a typed name, and people as salted hashes;
+> `fabric_backend/org_log.py`). Table and column names pass through the service's memory during a call and are not saved.
 
 #### Microsoft Entra Conditional Access
 
@@ -509,8 +512,7 @@ are. Define what your commitments are to the Data Residency of customer data.
 >   values**: the review and the check read names and counts only (`fabric_backend/review.py`, `ModelItemDefinition.ts`,
 >   `docs/TRUST.md`).
 > - **What it stores:** none of the above. The item's state and everything it builds stay in the customer's own
->   workspace, in the customer's region. Logs without content and, with Marketplace, the tenant's subscription row stay
->   in Sweden Central (see One Lake).
+>   workspace, in the customer's region. The records kept outside Fabric (see One Lake) stay in Sweden Central.
 > - **Consequence for a tenant outside the EU:** its metadata (names and counts) is processed in Sweden in transit.
 >   Krusgraph has no other region today. Self-hosting in the customer's own Azure region is possible with the same script
 >   (`docs/TRUST.md`), but the listed workload points to the hosted service.

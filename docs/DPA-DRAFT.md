@@ -43,6 +43,18 @@ with `dry_run=false`, creates or updates items in the controller's Fabric worksp
 The controller's Fabric tenant and the controller's own Entra sign-in logs are the controller's; the processor holds no
 copy.
 
+**Outside this agreement: the list of organisations (off by default, `KRUSGRAPH_ORG_LOG`).** When it is switched on, Kruse
+Consulting AB keeps one row per organisation that signs in, under its Microsoft Entra tenant id: days of use, the number
+of calls, the latest error kind, a name it types itself, and each person as a salted hash with the latest day seen. With
+the salt a known object id can be hashed and compared, so the hash is a pseudonym, not anonymous. A hash is deleted 30
+days after that day and a row 180 days after the organisation's latest day (`fabric_backend/org_log.py`). Kruse
+Consulting AB keeps the list for its own purpose, to see which organisations use the service and where one is stuck, to
+improve it and offer help, and not on the controller's instructions. This draft therefore names it only as outside the
+agreement: Kruse Consulting AB answers for it as a controller of its own, as `PRIVACY.md` says (*Organisations that use
+the service*), and section 5, items 4 and 6, does not cover it. **Open question for the lawyers:** whether that is the
+right reading, and whether a processor agreement should mention the list at all. The same question applies to the usage
+records and the sign-in records in the table above, which `PRIVACY.md` also describes as Kruse Consulting AB's own.
+
 ## 5. Obligations of the processor
 
 1. Process personal data only on the controller's documented instructions, which are the tool calls the controller's
@@ -51,7 +63,8 @@ copy.
 3. Engage no other subprocessor than those in section 6 without telling the controller [notice period], and pass the
    same obligations on.
 4. Help the controller answer data subjects' requests to the extent the processor holds anything, which for the records
-   in section 4 is at most the sign-in records for MCP clients other than Claude, deletable on request.
+   in the table in section 4 is at most the sign-in records for MCP clients other than Claude, deletable on request.
+   Requests about the list of organisations, when it is switched on, go to Kruse Consulting AB as its controller.
 5. Tell the controller without undue delay of a personal data breach it becomes aware of, with what is known at the
    time, through [contact address]; the processor's own reporting channel is in `SECURITY.md`.
 6. Delete the records in section 4 that it still holds at the end of the agreement; there is nothing to return.
@@ -63,7 +76,7 @@ copy.
 
 | Subprocessor | What | Where |
 | --- | --- | --- |
-| Microsoft (Azure) | Container Apps running the service; Log Analytics for usage records and console log when switched on; Table Storage for the sign-in records of MCP clients other than Claude; Key Vault for the client secret when switched on; Container Registry for the image | Sweden Central |
+| Microsoft (Azure) | Container Apps running the service; Log Analytics for usage records and console log when switched on; Table Storage for the sign-in records of MCP clients other than Claude (when switched on, it also holds Kruse Consulting AB's own list of organisations, outside this agreement: section 4); Key Vault for the client secret when switched on; Container Registry for the image | Sweden Central |
 
 The AI client the person uses is the controller's own vendor and not a subprocessor under this agreement. Microsoft
 Fabric is the controller's own Microsoft service.
