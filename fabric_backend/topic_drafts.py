@@ -672,10 +672,12 @@ def shop() -> dict:
 
 
 def example_md() -> str:
-    """One topic of shop() as the docs page shows it: the fields, the body, where each line comes from."""
+    """One topic of shop() as the docs page shows it: the fields, the body, where each line comes from. The body's own
+    headings are in bold, because a heading on the page would be a part of the page."""
     t = next(x for x in shop()["topics"] if x["id"] == EXAMPLE)
     return "\n".join([f"**Title:** {t['title']}", "", f"**Summary:** {t['summary']}", "", "**Keywords:** " + ", ".join(t["keywords"]), "",
-                      "**Body:**", "", "```markdown", t["body"].rstrip(), "```", "", "**Where each line comes from** (not part of the topic):", "",
+                      "**Body**, with its headings in bold:", "", re.sub(r"^## (.*)$", r"**\1**", t["body"], flags=re.M).rstrip(), "",
+                      "**Where each line comes from** (not part of the topic):", "",
                       *(f"{i}. {x['source']} ({x['state']})" for i, x in enumerate(t["sources"], 1)), "",
                       "**Questions for the model's owner**, from the shop's other topics:", "",
                       *(f"- {x['question']}" for x in shop()["to_decide"][:4])])

@@ -264,7 +264,7 @@ def test_the_docs_page_shows_what_the_generator_writes():
     page = next(p for p in pages.docs_pages() if p["title"] == "Check the model before you ask Copilot")
     assert page["path"] == "/docs/explore-and-check/check-the-model-before-you-ask-copilot" and page["group"] == "Check"
     t = topic(td.shop(), td.EXAMPLE)
-    assert t["body"].rstrip() in page["md"] and t["summary"] in page["md"] and all(x["source"] in page["md"] for x in t["sources"])
+    assert re.sub(r"^## (.*)$", r"**\1**", t["body"], flags=re.M).rstrip() in page["md"] and t["summary"] in page["md"] and all(x["source"] in page["md"] for x in t["sources"])
     assert td.shop()["ai_instructions"]["text"].rstrip() in page["md"] and "{{" not in page["md"]
     assert "**preview**" in page["md"] and "Contributor" in page["md"] and "off by default" in page["md"]
     assert page["md"].count("read 29 December 2026") + page["md"].count("read\n29 December 2026") == 3
