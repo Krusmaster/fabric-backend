@@ -201,6 +201,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "When you do not need Krusgraph"]             # NOTNEED1
     assert by("Check") == ["Review, check, then create", "Preview answers before you build", "Keep your review", "Fix data issues",   # VL3
                             "Check SQL from an agent",                     # AG1
+                            "Trace a column back to its source",            # COLLIN1
                             "Check the model before you ask Copilot",       # TOPICS1
                             "Match records across systems"]
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",

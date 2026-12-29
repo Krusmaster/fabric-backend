@@ -17,7 +17,7 @@ ENV = "KRUSGRAPH_COLUMN_LINEAGE"
 ON = ("1", "true", "yes", "on")
 SUB = "trace"                                               # fabric_backend/static/trace/
 WHEEL = "sqlglot-30.41.0-py3-none-any.whl"
-DOCS = "/docs#trace-a-column-back-to-its-source"
+DOCS = "/docs/explore-and-check/trace-a-column-back-to-its-source"
 LINK_BEFORE = '\n    <div class="check-box" id="check-drop"'
 TITLE = "Trace a column back to its source — {{PRODUCT}}"
 ABOUT = ("Open SQL files and notebooks and see where every column of a table comes from, level by level, with the expression, "

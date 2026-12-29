@@ -5013,6 +5013,138 @@ relationship for is not covered by the plan, not judged wrong.
 The same check runs on the example queries `create_data_agent` writes: see Agent Guard in
 [How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables).
 
+### Trace a column back to its source
+
+You have the SQL files and notebooks that build a table, and nobody to ask. Which source columns is `net_sales` made of, and through
+which steps? The page `/trace` reads the files and answers for every column of every table and view in them, level by level, with the
+expression, the file and the line. You take the mapping with you as an Excel file or as text.{{#IF COLUMN_TRACE_ON}} [Open the page](/trace).{{/IF}}
+
+1. **Open the files.** Drop `.sql` files, `.ipynb` notebooks or a folder from Fabric's Git integration, in any order, or paste SQL.
+2. **Pick a table and a column.** The steps go back to the first source: a table that no file in the pile builds.
+3. **Read what is not certain.** The list under the mapping names what the page cannot read or settle, why, and what to add.
+4. **Download the mapping.** One row for each step of each column, and sheets for the first sources, the order the tables are
+   built in, the joins and filters, and what the page cannot read.
+
+The rules are fixed and there is no AI model. A step that the files do not settle is written as *not certain*, and is never filled in.
+
+#### Where the files are read
+
+In your browser tab, by a program that the page downloads. The files, their names and the answer are not sent anywhere and not saved.
+The code in them is read as text and never run. A file with a password, a key or a connection string in it is not read, and the value is not repeated.
+
+A value in quotes that looks like an e-mail address, a phone number, an account number or a personal identity number is shown as
+*(hidden)*, on the page and in the download. One choice leaves out every text and number that is written in the code.
+
+#### An example, worked by hand
+
+An invented shop. Two silver views give names and types, a gold table adds the sales up, and a report view puts the customer's name on.
+
+```sql
+CREATE VIEW silver.orders AS
+SELECT h.OrderNo AS order_id,
+       h.CustNo  AS customer_id,
+       CAST(h.OrderDate AS date) AS order_date
+FROM bronze.sales_headers AS h;
+
+CREATE VIEW silver.order_lines AS
+SELECT l.OrderNo AS order_id,
+       l.ItemNo  AS item_id,
+       l.Qty * l.UnitPrice * (1 - l.Discount) AS net_amount
+FROM bronze.sales_lines AS l
+WHERE l.IsDeleted = 0;
+
+CREATE TABLE gold.customer_year AS
+SELECT o.customer_id,
+       YEAR(o.order_date)         AS order_year,
+       SUM(l.net_amount)          AS net_sales,
+       COUNT(DISTINCT o.order_id) AS orders
+FROM silver.order_lines AS l
+JOIN silver.orders      AS o ON o.order_id = l.order_id
+GROUP BY o.customer_id, YEAR(o.order_date);
+
+CREATE VIEW report.top_customers AS
+SELECT c.Name AS customer,
+       g.order_year,
+       g.net_sales,
+       g.net_sales / NULLIF(g.orders, 0) AS net_sales_per_order
+FROM gold.customer_year AS g
+JOIN bronze.customers   AS c ON c.CustNo = g.customer_id;
+```
+
+The way back for two columns of the last view:
+
+| Column | Level | From | Kind | Expression |
+| --- | --- | --- | --- | --- |
+| order_year | 1 | `gold.customer_year.order_year` | copied | `g.order_year` |
+| | 2 | `silver.orders.order_date` | calculated | `YEAR(o.order_date)` |
+| | 3 | `bronze.sales_headers.OrderDate` | cast | `CAST(h.OrderDate AS date)` |
+| net_sales | 1 | `gold.customer_year.net_sales` | copied | `g.net_sales` |
+| | 2 | `silver.order_lines.net_amount` | aggregated | `SUM(l.net_amount)` |
+| | 3 | `bronze.sales_lines.Qty`, `UnitPrice` and `Discount` | calculated | `l.Qty * l.UnitPrice * (1 - l.Discount)` |
+
+`IsDeleted` is in no column's way back, and it still decides the sum: only lines with `IsDeleted = 0` are counted. That is why joins and
+filters are listed apart, with the table they apply to. A rebuild that leaves one out gives other numbers from the same columns.
+
+#### From the mapping to PySpark
+
+The page writes no PySpark. The mapping gives a person the parts, in order: one DataFrame for each row under "the order they are
+built", its filters and joins from their list, and one expression for each column. For the example:
+
+```python
+# trace example, written by hand from the mapping
+from pyspark.sql import functions as F
+
+headers = spark.table("bronze.sales_headers")
+orders = headers.select(
+    F.col("OrderNo").alias("order_id"),
+    F.col("CustNo").alias("customer_id"),
+    F.col("OrderDate").cast("date").alias("order_date"),
+)
+
+lines = spark.table("bronze.sales_lines").filter(F.col("IsDeleted") == 0)
+order_lines = lines.select(
+    F.col("OrderNo").alias("order_id"),
+    F.col("ItemNo").alias("item_id"),
+    (F.col("Qty") * F.col("UnitPrice") * (1 - F.col("Discount"))).alias("net_amount"),
+)
+
+customer_year = (
+    order_lines.join(orders, "order_id")
+    .groupBy("customer_id", F.year("order_date").alias("order_year"))
+    .agg(F.sum("net_amount").alias("net_sales"), F.countDistinct("order_id").alias("orders"))
+)
+customer_year.write.mode("overwrite").saveAsTable("gold.customer_year")
+
+customers = spark.table("bronze.customers")
+sales = spark.table("gold.customer_year")
+top = sales.join(customers, sales["customer_id"] == customers["CustNo"]).select(
+    customers["Name"].alias("customer"),
+    sales["order_year"],
+    sales["net_sales"],
+    (sales["net_sales"] / F.when(sales["orders"] != 0, sales["orders"])).alias("net_sales_per_order"),
+)
+top.write.mode("overwrite").saveAsTable("report.top_customers")
+```
+
+Afterwards, compare the old table and the new one: the number of rows, and the sum of each number column. The mapping says where a column comes from, not that two programs give the same rows.
+
+#### What is read, and what is not
+
+| Read | Listed as not read, or not certain |
+| --- | --- |
+| **T-SQL and Spark SQL**: `CREATE VIEW`, `CREATE TABLE AS SELECT`, `SELECT INTO`, `INSERT ... SELECT`, `MERGE`, `UPDATE`, and the same inside a stored procedure | SQL that is put together as text and run (`EXEC(@sql)`), and what another procedure does |
+| Common table expressions, subqueries, joins, `APPLY`, `UNION`, `CASE`, casts, aggregates and window functions | `SELECT *` from a table whose columns are not in the files: add its `CREATE TABLE`, or paste its columns |
+| Temporary tables, in the file or procedure that makes them | A column without its table's name, when more than one table can have it |
+| **Notebooks**: `.ipynb` and Fabric's `notebook-content.py`, `%%sql` cells, `spark.sql("...")` with the text written out | SQL text and table names that are known only when the notebook runs |
+| **PySpark** in plain chains: `spark.table`, `select`, `withColumn`, `filter`, `join`, `groupBy().agg()`, unions and `saveAsTable` | Functions of your own, loops, pandas and RDDs |
+
+Not read at all: Power BI models and DAX, pipelines, and Dataflow Gen2.
+
+When the files write one table in two ways, `orders` and `dbo.orders`, the page asks if they are the same before it follows the
+step. Two files that write the same table have no order between them, so both are shown.
+
+*For operators: the page is behind the setting `KRUSGRAPH_COLUMN_LINEAGE=1` and is off by default.*
+
 ### Check the model before you ask Copilot
 
 Copilot and other assistants answer from your semantic model: its tables, links, measures and names. A key that repeats or a

@@ -231,6 +231,7 @@ def _vars() -> dict[str, str]:
         # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
         # says "not switched on" while it is on, nor the reverse
         **_match_records_vars(),
+        **_trace_vars(),
         "APP_LINE": _app_line(), "APP_FILM_LINE": _app_film_line(),        # APP2: the app's availability (ways_in)
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
@@ -263,6 +264,11 @@ def _match_records_vars() -> dict[str, str]:
 def _switch_tools(tools: dict[str, bool]) -> dict[str, str]:
     return {name: "1" if is_on else "" for name, is_on in {**tools, "MATCH_RECORDS_OFF": not tools["MATCH_RECORDS_ON"],
                                                            "NO_SWITCH_TOOLS": not any(tools.values())}.items()}
+
+
+def _trace_vars() -> dict[str, str]:                                          # COLLIN1: the docs link /trace while it answers
+    from .column_trace.page import on
+    return {"COLUMN_TRACE_ON": "1" if on() else ""}
 
 
 def _registered_vars() -> dict[str, str]:
