@@ -41,7 +41,15 @@ Then answer, in a short note kept with the incident:
 3. **What could be affected**: confidentiality (tokens, the MCP sign-in records, metadata or sample rows passing
    through), integrity (items Krusgraph creates in a customer's workspace), availability (the service is down).
 4. **Which customers**: all tenants, the workload tenants on the allow-list, MCP users, or none. Usage lines carry
-   at most a salted hash of the tenant id, so "which tenants" may only be answerable as "all who used it in the window".
+   at most a salted hash of the tenant id: a tenant id you already know can be hashed with the salt and compared, but the
+   lines name no tenant, so "which tenants" may only be answerable as "all who used it in the window". With
+   `KRUSGRAPH_ORG_LOG=1` (off by default) there is also a row per organisation that signed in, by tenant id:
+   `/admin/organisations` shows its first and latest day and its number of calls, and the row itself lists its latest 40
+   days of use. That can name the tenants that used the service on a given day, from the day the switch was turned on. It
+   does not show a time of day, what was reached, or a contact; a row is gone 180 days after the organisation's latest
+   day, or when it is deleted on request; and tenants in `KRUSGRAPH_ORG_LOG_SKIP` are never in it. The privacy page gives
+   the list another purpose (improving the service and offering help): whether it may be used for this is a question for
+   the lawyer (section 6).
 5. **Severity**, simply:
    - **High**: a customer's data, tokens or Fabric items may have been reached by someone else, or Krusgraph may have
      created or changed something the person did not choose. Notify (section 4).
@@ -125,5 +133,6 @@ one month after their notification). Update `docs/RISK-REGISTER.md` and, if a ro
    reports.
 4. **A deputy** or a fallback for when the founder is unavailable (`docs/OPERATIONS.md` §9), or say plainly that there
    is none.
-5. **The DPA breach clause** (channel and time limit), with a lawyer, consistent with section 4.
+5. **The DPA breach clause** (channel and time limit), with a lawyer, consistent with section 4; and whether the list of
+   organisations (section 2, point 4) may be used to find the affected customers.
 6. Turn on Azure Service Health notifications to the founder's address.

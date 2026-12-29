@@ -43,7 +43,7 @@ Both run on the same engine (`fabric_backend/`) and the same hosted service.
   value" (`workload_api.py`, `run_check`, `check_totals`);
 - the item's own state and the items it built, in the customer's workspace.
 
-It never reads row values for the review or the check, and stores none
+It reads counts, not rows, for the review and the check, and stores no rows
 (`fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, "OneLake" and "Data Residency").
 
 **Krusgraph for Claude** reads the same metadata and counts. In addition, when the person asks, it reads up to 20 sample
@@ -57,6 +57,9 @@ data by name are masked unless the person asks (`fabric_backend/privacy.py`).
 | --- | --- | --- | --- | --- |
 | `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
 | The items Krusgraph builds (notebooks, views, pipeline, semantic model, report, API for GraphQL, ontology, data agent, App) | The customer's workspace | Ordinary Fabric items | Until the customer deletes them | `docs/LIFECYCLE-DESIGN.md` §0 |
+| Background operations of the Krusgraph item and of `/app` | Azure Table Storage, Sweden Central | The step, its state and its answer: names, counts, Fabric's messages, people's names where shown; the person as a hash. No table rows, no token | Readable for 2 days, then deleted by the sweep, which a new operation or sign-in starts | `fabric_backend/operations.py`, `fabric_backend/page_templates/PRIVACY.md` |
+| The guided path's decisions | Same | The step, and the keys and links accepted or rejected, with table and column names; the person as a hash | 4 hours after the latest change, then the same sweep | `fabric_backend/flow_state.py` |
+| A file downloaded from the Krusgraph item | Same | The file | Until it is fetched, at most 10 minutes; then the same sweep | `fabric_backend/file_links.py` |
 | Access tokens | Server memory only, keyed by a hash | The access token the client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
 | Workload console log | Azure Log Analytics, Sweden Central, when switched on | One JSON line per route: route, output, kind, duration. "No token, no body, no table contents, no item names" | `log_retention_days`, 30 to 730 days; 0 means not stored | `workload_api.py` (`log`), `deploy/azure_containerapp.py`, `deploy/krusgraph.example.json` |
 | MCP usage record | Same | Tool name, outcome kind, duration, dry run, optionally a salted hash of the tenant id. No user id, no IP address | Same | `fabric_backend/usage.py`, `fabric_backend/page_templates/PRIVACY.md` |
@@ -280,7 +283,7 @@ apply to how Krusgraph works. **To confirm by the founder** = the repository can
 | 5 | Can access be revoked? | Today | Remove admin consent or delete the app in Entra; existing tokens expire within 60 to 90 minutes | `fabric_backend/page_templates/it.html`, `docs/SECURITY.md` |
 | 6 | Tenant isolation? | Today | Tokens are validated per tenant; the workload engine serves only allow-listed tenants; on-behalf-of tokens are cached per user, never shared | `fabric_backend/entra.py`, `tests/test_security.py` |
 | 7 | Encryption in transit? | Today | HTTPS only; the ingress refuses plain HTTP (`allowInsecure: False`); HSTS; storage account TLS 1.2 minimum | `deploy/azure_containerapp.py`, `docs/SECURITY.md` |
-| 8 | Encryption at rest? | Today, partly | No customer data is stored by Krusgraph. MCP sign-in records are encrypted by the application with its own key. Azure's own encryption at rest for Storage and Log Analytics is Microsoft's platform default, **to confirm by the founder** against Microsoft's documentation | `fabric_backend/registration_store.py` |
+| 8 | Encryption at rest? | Today, partly | No table contents are stored by Krusgraph. MCP sign-in records are encrypted by the application with its own key; background operations and the guided path's decisions (names and counts) are not. Azure's own encryption at rest for Storage and Log Analytics is Microsoft's platform default, **to confirm by the founder** against Microsoft's documentation | `fabric_backend/registration_store.py` |
 | 9 | Key and secret management? | Today, partly | Client secret can live in Azure Key Vault, read by managed identity; never logged. Whether the live service uses Key Vault: **To confirm by the founder** (`--doctor`) | `fabric_backend/keyvault.py`, `docs/OPERATIONS.md` §2 |
 | 10 | What customer data do you store? | Today | None from tables. Metadata and counts pass through memory during a call. The item's state stays in the customer's workspace | `SECURITY.md`, section 2 above |
 | 11 | Do you use customer data to train AI models? | Not applicable | Krusgraph for Fabric uses no AI model. Krusgraph trains no model | `offering.py` (`NO_AI`) |

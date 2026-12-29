@@ -13,13 +13,16 @@ protection officer; write to the address above about anything on this page.
 
 Kruse Consulting AB is the *controller* for what the service and the website record themselves: the sign-in records,
 the usage records, {{#IF ORG_LOG}}the list of organisations that use the service, {{/IF}}the technical logs and e-mail you send us. For what your organisation's Microsoft Fabric returns
-while you use a tool (names, counts, sample rows, query results), which passes through the service only to answer you,
+while you use a tool (names, counts, sample rows, query results), which the service handles only to answer you,
 your organisation decides what is read and Kruse Consulting AB acts on its behalf as a *processor* (see *Data
 processing for organisations* below).
 
 ## In short
 
-- No table contents are stored: what Fabric returns passes through memory to your AI client and is discarded.
+- No table contents are stored: rows pass through memory to your AI client or the Krusgraph item and are discarded.
+- Names and counts are kept for a short time in three places: the background operations of the Krusgraph item in Fabric
+  and of the guided chat on {{DOMAIN}} (two days), the guided path's decisions (four hours) and files you download from the item (ten
+  minutes); see *Background operations and the guided path*.
 - No analytics, advertising or tracking tools on the website, and no cookies on its ordinary pages; see
   [Cookies and storage](/cookies).
 - The service runs in Microsoft Azure in Sweden (Sweden Central).
@@ -76,13 +79,38 @@ What the service reads from Fabric depends on the tool you ask for:
   `export_item_definitions` returns the same definitions as files and sends them nowhere: no call goes to GitHub, Azure
   DevOps or any other Git provider.
 
-All of this passes through the service's memory on its way to your MCP client, in the response to your request, and
-is then discarded. {{#IF NO_CLIENT_REGISTRATION}}The service has no database, no cache on disk and no file storage of its own.{{/IF}}{{#IF CLIENT_REGISTRATION}}Apart from the few sign-in records described under
-*Sign-in from MCP clients other than Claude* below, the service has no database, no cache on disk and no file storage
-of its own, and none of what Fabric returns is ever stored.{{/IF}} It counts how its
+All of this passes through the service's memory on its way to your MCP client or the Krusgraph item, in the response
+to your request. Sample rows, query results and the first rows after a Run now are then discarded. Names, counts and
+Fabric's messages are discarded too, except in the records described under *Background operations and the guided path*
+below. The service writes nothing to its own disk.{{#IF NO_CLIENT_REGISTRATION}} Where no table is set up for those records, the service has no database, no cache on disk and no file storage of its own.{{/IF}} It counts how its
 tools are used, anonymously: which tool, how the call ended and how long it took (see *Usage statistics* below), never
 what you asked or what came back.{{#IF ORG_LOG}} It also keeps a list of the organisations that use it, by tenant id (see
 *Organisations that use the service* below).{{/IF}}
+
+## Background operations and the guided path
+
+Three things that Fabric returns, or that you decide, are kept for a short time:
+
+- **Background operations, two days.** Most requests from the Krusgraph item in Microsoft Fabric (a review, a check, a dry
+  run, a Create) run in the background, so that no request has to wait for Fabric. So does each item you confirm, or fix,
+  in the guided chat on {{DOMAIN}}. The service keeps the operation with its answer: the step, its state and times, the
+  Krusgraph item's id, the names of workspaces, items, tables and columns, counts, Fabric's own messages and, where the
+  answer shows them, the names and sign-in names of people, such as an item's owner.
+- **The guided path, four hours after the latest change.** The guided path, in your AI client (the `start` tool) and in
+  the guided chat on {{DOMAIN}}, keeps the step you are on, the keys and links you accepted or rejected, with their table and column names, and the
+  names of what was built.
+- **A file you download from the Krusgraph item, ten minutes at most.** It is deleted when it is fetched.
+
+Operations and decisions are kept under a hash of your user and organisation ids, not the ids themselves, and the service
+gives them back only to you. The answers to other tools you call from your AI client are not kept.
+
+No table rows, sample rows or query results are in these records, and no tokens. A few values that come from rows can be: the first
+and last date of the date columns a semantic model's calendar covers, a value that Fabric quotes in an error message and,
+if you loaded a public register to compare with, the key of a row it marks.
+
+They are kept {{#IF CLIENT_REGISTRATION}}in {{REGISTRATION_WHERE}}{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}in our Azure table, or in the server's memory when no table is set up{{/IF}}. After its time a record can no longer be read through the
+service. It is deleted by a sweep, which runs when a new operation or sign-in is written, at most every ten
+minutes. Until a sweep has run, an expired record can remain in the table.
 
 ## Access tokens
 
@@ -107,8 +135,11 @@ record is deleted.{{/IF}} Each token, per client:
 | Data | Why | Kept |
 | --- | --- | --- |
 | Access tokens from Claude, and the Fabric and SQL tokens exchanged for you from any client | to call Fabric and SQL as you | in memory only, never written to disk or logs: Claude's token for the request (only its SHA-256 stays, as the key of the cache); the exchanged tokens are reused until 120 seconds before the expiry Microsoft gives them and never after, and dropped when the cache is trimmed or the server restarts |
-| Workspace, item, table and column names, and item definitions | to build the plan, the draft or the definition you asked for | only for the duration of the request |
-| Counts from the checks, sample rows and query results you request, and the first rows after a Run now | returned to your MCP client or the Krusgraph item | not stored |
+| Workspace, item, table and column names, item definitions, and counts from the checks | to build the plan, the draft or the definition you asked for, and to answer you | for the duration of the request, except in the next three rows |
+| Background operations of the Krusgraph item in Fabric and of the guided chat on {{DOMAIN}}, with their answers: names, counts, Fabric's messages, and names of people where the answer shows them; under a hash of your user and organisation ids | letting you see how a check or a Create went, also after you close the page | two days, then deleted by a sweep (see *Background operations and the guided path*) |
+| The guided path's step and decisions, with table and column names; under a hash of your user and organisation ids | going on where you were | four hours after the latest change, then deleted by the same sweep |
+| A file you download from the Krusgraph item | Fabric's page cannot save a file itself, so the browser fetches it from the service | until it is fetched, at most ten minutes; one that is never fetched is deleted by the same sweep |
+| Sample rows and query results you request, and the first rows after a Run now | returned to your MCP client or the Krusgraph item | not stored |
 {{#IF CLIENT_REGISTRATION}}| Sign-in records for clients that sign in at {{DOMAIN}}/mcp/connect (Claude's connector dialog and other MCP clients): a sign-in in progress (the client's address, its redirect address and its request); the Microsoft tokens of a finished sign-in, encrypted; Microsoft's refresh token, encrypted, with a hash of the refresh token your client holds; after each renewal, the answer your client got (a Microsoft access token and the next refresh token), encrypted, with a hash of the refresh token it replaced | signing in from Claude's connector dialog, VS Code, Cursor and other MCP clients through {{DOMAIN}}/mcp/connect; answering a client's repeated renewal request the same way | in {{REGISTRATION_WHERE}}: the sign-in in progress 10 minutes and the tokens of a finished sign-in 60 seconds, each deleted once used; the refresh token is used for at most 90 days from the first sign-in and deleted by a sweep after that, as described above; the answer to a renewal is used for at most 60 seconds and overwritten at the next renewal |
 | Your approval of an MCP client that receives the answer at a web address: a keyed hash of your user and organisation ids (not the ids themselves), the client's address, name and redirect address, and the date | not asking you again at every sign-in | the same place, 180 days |
 | A cookie in your browser on {{DOMAIN}} with the same keyed hash, signed; and two short-lived cookies that protect the approval form and the sign-in | recognising your earlier approval; stopping forged approvals | 180 days, and 10 minutes, in your browser |
@@ -122,7 +153,7 @@ record is deleted.{{/IF}} Each token, per client:
 {{#IF LOGS_NOT_KEPT}}| Technical console log: time, method, path, HTTP status and the connection's IP address — no headers, no tokens, no query text | operating and securing the service | not forwarded or stored by us; see *Technical logs* below |
 {{/IF}}{{#IF LOGS_KEPT_DAYS}}| Technical console log: the usage records above, server errors and the platform's start/stop messages — no IP addresses, headers, tokens or query text | operating and securing the service | in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; see *Technical logs* below |
 {{/IF}}
-We do not store your data, do not use it to train models, do not sell or share it, and do not combine it with other
+We do not store your tables or their rows. We do not use your data to train models, do not sell or share it, and do not combine it with other
 data. Row values pass through the service only when you ask for sample rows or run a query, and only in the response
 to you.
 
@@ -304,7 +335,7 @@ Where the tools' answers go, hosted and self-hosted:
 
 | What | Purpose | Legal basis (GDPR Art. 6(1)) |
 | --- | --- | --- |
-| Passing your Fabric metadata, counts, sample rows and query results through to your AI client | answering the tool call you made | (b) the contract with you or your organisation; for your organisation's data we act as its processor (Art. 28) |
+| Passing your Fabric metadata, counts, sample rows and query results through to your AI client or the Krusgraph item, and keeping background operations, the guided path's decisions and downloads for the short times above | answering the request you made | (b) the contract with you or your organisation; for your organisation's data we act as its processor (Art. 28) |
 | Access tokens, sign-in records, rate-limit hashes | signing you in as yourself and keeping the service available and secure | (b) contract, and (f) our legitimate interest in a secure service |
 | Usage records, page-view records, technical logs | running, fixing and securing the service, counting use | (f) legitimate interest; the records carry no user id, name or e-mail |
 | Trial and subscription records (when switched on) | trials, plans, billing through Microsoft Marketplace | (b) contract, and (c) legal obligation for bookkeeping |
@@ -320,7 +351,7 @@ You can object to processing based on legitimate interest by writing to {{CONTAC
 
 | Who | What for | Where |
 | --- | --- | --- |
-| Microsoft (Azure: Container Apps, Table Storage, Log Analytics; Microsoft Entra ID) | hosting the service, the sign-in records, the logs, {{#IF ORG_LOG}}the list of organisations, {{/IF}}signing you in | EU (Sweden Central) for the service; Entra ID per your organisation's tenant |
+| Microsoft (Azure: Container Apps, Table Storage, Log Analytics; Microsoft Entra ID) | hosting the service, the sign-in records, the background operations and the guided path's decisions, the logs, {{#IF ORG_LOG}}the list of organisations, {{/IF}}signing you in | EU (Sweden Central) for the service; Entra ID per your organisation's tenant |
 | Microsoft (Azure Communication Services Email; only when the automatic trial e-mails are switched on) | sending the automatic e-mails about a free trial you signed up for | EU |
 | Microsoft Marketplace (when you buy there) | the purchase, billing and invoices | under Microsoft's terms |
 | The AI client you connect (for example Anthropic, OpenAI, Microsoft, GitHub) | receives the tools' answers in your chat | your choice, under that provider's terms |
@@ -339,7 +370,7 @@ relies on them).
 
 ## How long it is kept
 
-In short: what Fabric returns, only for the request; access tokens, in memory until shortly before they expire;
+In short: sample rows and query results, only for the request; names and counts, for the request, and in background operations two days, in the guided path four hours and in a downloaded file at most ten minutes, each deleted by a sweep after that; daily counts of use 400 days, and the hashes behind them 35 days; access tokens, in memory until shortly before they expire;
 sign-in records, {{#IF CLIENT_REGISTRATION}}used for 10 minutes to 90 days and deleted once used or by a sweep after that,{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}10 minutes to 90 days{{/IF}} and approvals 180 days (see the table above); usage records, page-view records
 and logs{{#IF LOGS_KEPT_DAYS}} {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, not stored{{/IF}}; trial and subscription records while the subscription lasts and then as long as
 bookkeeping rules require; activity dates, as long as the row they are in; whether a subscription renews (when switched on), as long as the subscription row; the row per organisation that uses the service (when switched on), until 180 days after its latest day, and its hashes of people 30 days; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
@@ -347,7 +378,8 @@ bookkeeping rules require; activity dates, as long as the row they are in; wheth
 ## Data processing for organisations
 
 When your organisation uses {{PRODUCT}} on its own Fabric data, Kruse Consulting AB processes that data only to answer
-the tool calls your users make, on your organisation's instructions, and keeps none of it (see *What we process*). The
+the requests your users make, on your organisation's instructions. It keeps no table rows; names and counts are kept for
+at most two days before they are swept (see *Background operations and the guided path*). The
 sub-processor is Microsoft Azure, listed above. A data processing agreement (Art. 28 GDPR) can be signed before a pilot
 or a subscription; ask for the current draft at {{CONTACT}}. Running {{PRODUCT}} in your own Azure tenant from the open
 code avoids us as a processor altogether.
@@ -356,7 +388,8 @@ code avoids us as a processor altogether.
 
 **Your rights.** Under the GDPR you can ask what we hold about you (access), have it corrected or deleted, restrict or
 object to its use, and receive data you gave us in a portable form; in practice we hold nothing
-about you beyond the console log described above{{#IF CLIENT_REGISTRATION}} and, when your client signs in at {{DOMAIN}}/mcp/connect, the
+about you beyond the console log described above, the background operations and the guided path's decisions, kept for two
+days and four hours under a hash of your ids{{#IF CLIENT_REGISTRATION}} and, when your client signs in at {{DOMAIN}}/mcp/connect, the
 sign-in records described above{{/IF}}{{#IF ORG_LOG}} and the salted hash described under *Organisations that use the
 service*{{/IF}}, and the usage records carry no user id. Write to {{CONTACT}}; we answer within one month.
 If you think we handle your data wrongly, you can complain to the Swedish Authority for Privacy Protection
@@ -367,4 +400,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-12-29 (*When a subscription is not set to renew*: what is kept of Microsoft's answer about a subscription, and *Organisations that use the service*: a row per organisation, by tenant id, both described before they are switched on; earlier, {{#IF CLIENT_REGISTRATION}}2026-12-25: wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14: signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-29 (*When a subscription is not set to renew*: what is kept of Microsoft's answer about a subscription, and *Organisations that use the service*: a row per organisation, by tenant id, both described before they are switched on. *Background operations and the guided path*: this page said that names and counts are not kept after the request; it now says what is kept for two days, four hours and ten minutes. The code has kept background operations since 10 November 2026, downloaded files since 18 November and the guided path's decisions in the table since 23 November; earlier, {{#IF CLIENT_REGISTRATION}}2026-12-25: wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14: signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).

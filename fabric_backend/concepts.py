@@ -649,7 +649,7 @@ def it_facts() -> dict:
     from . import pages
     v = pages._vars()
     f = _it_facts(tuple(sorted(v.items())))
-    need = ("No table contents", "Tokens", "A usage record per tool call", "Where", "Entra")
+    need = ("No table contents", "Background operations and the guided path", "Tokens", "A usage record per tool call", "Where", "Entra")
     if (not all(k in f["stored"] for k in need) or not f["scopes"] or not f["host_note"]
             or not any(k.startswith("Hosted") for k in f["where"])):
         raise ValueError("the /it page no longer has the facts the hosting diagram reads")
@@ -680,9 +680,10 @@ def hosting_md() -> str:
              f"4. **Fabric's REST API** ({_listed(fab)}) **and the SQL analytics endpoint** ({_listed(sql)}), called as you "
              "within these delegated permissions.",
              f"5. **Your OneLake**: your tables, read where they are. {f['host_note']}",
-             f"6. **Back to your MCP client**, passing through and not kept: {_low(s['No table contents'])} Your AI client "
+             f"6. **Back to your MCP client**: {_low(s['No table contents'])} Your AI client "
              f"{_low(w['Your AI client (such as Claude)'])}",
              "", f"What is kept: a usage record per tool call, {s['A usage record per tool call']} "
+             f"Background operations and the guided path: {_low(s['Background operations and the guided path'])} "
              f"Where: {_low(s['Where'])}"]
     return "\n".join(lines)
 

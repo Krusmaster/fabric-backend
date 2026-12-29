@@ -180,7 +180,8 @@ def test_the_privacy_page_is_byte_for_byte_as_on_main_when_the_switch_is_off(mon
     off = _privacy(monkeypatch, False)
     assert "Last updated: 2026-12-29 (" in off and "earlier, 2026-12-14: signing up for a free trial on the website" in off and "2026-12-25" not in off
     assert "Claude's connector dialog" not in off and "Sign-in from MCP clients other than Claude" not in off
-    assert "in practice we hold nothing about you beyond the console log described above, and the usage records" in off
+    # LEGAL1: the page now also names the background operations and the guided path's decisions, switch on or off
+    assert "in practice we hold nothing about you beyond the console log described above, the background operations and the guided path's decisions, kept for two days and four hours under a hash of your ids, and the usage records" in off
 
 
 def test_the_privacy_page_dates_the_change_when_the_switch_is_on(monkeypatch):

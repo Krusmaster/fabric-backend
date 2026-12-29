@@ -115,7 +115,7 @@ def test_why_krusgraph_says_what_is_kept_not_that_nothing_is(client):
     why = why[:why.index("\n## ", 5)]
     assert "stores no table contents" not in why
     assert why.split("\n\n", 2)[1].startswith(
-        "**{{PRODUCT}} does not save rows or values from your tables; what it does keep, such as a usage record per tool "
+        "**{{PRODUCT}} does not save rows from your tables; what it does keep, such as a usage record per tool "
         "call without table or column names, is listed on [the IT page](/it#stored).**")
     it = client.get("/it").text
     assert 'id="stored"' in it and "A usage record per tool call" in it          # the page the sentence points at says so
