@@ -1,4 +1,4 @@
-"""ARCH1 (18 December 2026): the docs page "Architecture" under Hosting and permissions: one picture of the flow (three
+"""ARCH1 (18 December 2026): the docs page "Architecture" (under How it works since ARCHUP1): one picture of the flow (three
 ways in, one engine, what is built in the reader's Fabric workspace, the tables), the same in words, and a link to
 docs/ARCHITECTURE.md for the code-level view. The browser half runs tests/arch1_browser.js at 360 and 1280 px."""
 import codecs as _codecs
@@ -23,7 +23,7 @@ def _r(s: str) -> str:
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PATH = "/docs/hosting-and-permissions/architecture"
+PATH = "/docs/concepts/architecture"
 # words this page must not use (claims the site does not make)
 BANNED = ("proven", "integrated with", "works with", "certified", "generally available", "validated by microsoft",
           "the only", "seamless", "one-click", "one click", "self-learning", "stores nothing", "nothing stored",
@@ -49,15 +49,16 @@ def _plain(s: str) -> str:
     return _html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)))
 
 
-def test_page_answers_and_is_in_the_docs_menu_under_hosting_and_permissions(client):
+def test_page_answers_and_is_in_the_docs_menu_high_under_how_it_works(client):
     r = client.get(PATH)
     assert r.status_code == 200
     assert re.search(r"<h1[^>]*>Architecture</h1>", r.text)
     assert re.search(rf'<a href="{PATH}" aria-current="page">Architecture</a>', r.text)      # the menu marks it
     other = client.get("/docs/hosting-and-permissions/what-it-accesses").text
     assert f'<a href="{PATH}">Architecture</a>' in other                                      # and lists it from other pages
-    order = [x["path"] for x in pages.docs_pages() if x["gpath"] == "/docs/hosting-and-permissions"]
-    assert order[:3] == ["/docs/hosting-and-permissions", PATH, "/docs/hosting-and-permissions/what-it-accesses"]
+    order = [x["path"] for x in pages.docs_pages() if x["gpath"] == "/docs/concepts"]
+    assert order[:3] == ["/docs/concepts", "/docs/concepts/the-short-version", PATH]
+    assert f"]({PATH})" in next(x["md"] for x in pages.docs_pages() if x["path"] == "/docs/hosting-and-permissions")
     assert f"]({PATH})" in next(x["md"] for x in pages.docs_pages() if x["path"].endswith("/what-it-accesses"))
     assert client.get(PATH + ".md").status_code == 200
 

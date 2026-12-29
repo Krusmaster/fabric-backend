@@ -1,6 +1,6 @@
 """ARCH1 (2) (21 December 2026): the docs diagram "What the app reads and builds", with Microsoft's Fabric item icons.
 
-One figure on one docs page (/docs/hosting-and-permissions/architecture): the sources in the reader's Fabric workspace,
+One figure on one docs page (/docs/concepts/architecture): the sources in the reader's Fabric workspace,
 Krusgraph in the middle, and the items the guided app builds. It is HTML and CSS in the site's tokens (site.css,
 ".fa-"), so it follows the light and the dark theme and reads at 390 px and at 1280 px.
 
@@ -28,7 +28,7 @@ from pathlib import Path
 DIR = Path(__file__).parent / "static" / "fabric-icons"
 SERVED = "/static/fabric-icons"
 MARK = "/static/favicon.svg"                      # Krusgraph's own mark, the one the site's tab shows
-PAGE = "/docs/hosting-and-permissions/architecture"
+PAGE = "/docs/concepts/architecture"
 TERMS = "https://learn.microsoft.com/en-us/fabric/fundamentals/icons"
 CREDIT = "Fabric item icons © Microsoft, used unchanged under Microsoft's terms for architecture diagrams and documentation"
 NOT_MIT = "They are not under this repository's MIT licence."

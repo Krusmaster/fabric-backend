@@ -2780,7 +2780,8 @@ def docs_redirects() -> dict[str, str]:
             "/docs/explore-and-check/sources": "/docs/concepts/sources",
             "/docs/explore-and-check/sap-on-fabric": "/docs/concepts/sap-on-fabric",
             "/docs/krusgraph-for-fabric/troubleshooting": "/docs/troubleshooting",
-            "/docs/hosting-and-permissions/support": "/docs/support"}
+            "/docs/hosting-and-permissions/support": "/docs/support",
+            "/docs/hosting-and-permissions/architecture": "/docs/concepts/architecture"}           # ARCHUP1: moved up
 DOCS_MORE = [("/getting-started", "Getting started for a pilot"), ("/start", "The set-up guide"), ("/it", "For your IT department"), ("/lovable", "Use with Lovable")]
 
 

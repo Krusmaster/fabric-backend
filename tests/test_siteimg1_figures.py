@@ -22,7 +22,7 @@ STATIC = Path(pages.__file__).parent / "static"
 WORKED = "/docs/concepts/worked-example"
 PLACES = {"worked-example-tables": WORKED, "worked-example-names-then-rows": WORKED, "worked-example-doubled-total": WORKED,
           "mcp-call": "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric",
-          "hosted-architecture": "/docs/hosting-and-permissions/architecture"}
+          "hosted-architecture": "/docs/concepts/architecture"}
 FILES = [f"{f}{p}.svg" for f in PLACES for p in ("", "-portrait")]
 NUMBER = r"(?<![A-Za-z])\d+(?:[.,\u202f]\d+)*"
 

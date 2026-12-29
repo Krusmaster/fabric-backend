@@ -127,14 +127,14 @@ def test_no_page_counts_four_ways_in_and_the_architecture_has_the_ways_page_thre
     choose = _plain(client.get("/choose").text)
     assert "four ways in" not in choose.lower() and "four products" in choose.lower()
     monkeypatch.setattr(ways_in, "app_open", lambda: False)
-    art = client.get("/docs/hosting-and-permissions/architecture").text
+    art = client.get("/docs/concepts/architecture").text
     texts = [_html.unescape(t) for t in re.findall(r"<text[^>]*>(.*?)</text>", art)]
     assert "The Krusgraph app" in texts and "Open source, run by you" not in texts
     words = _plain(art)
     assert "Three ways in: Krusgraph for Fabric, the hosted MCP server, and the Krusgraph app." in words
     assert f"({ways_in.SHORT_OFF})" in words and ways_in.SHORT_ON not in words     # switch off
     monkeypatch.setattr(ways_in, "app_open", lambda: True)
-    words = _plain(client.get("/docs/hosting-and-permissions/architecture").text)
+    words = _plain(client.get("/docs/concepts/architecture").text)
     assert f"({ways_in.SHORT_ON})" in words and ways_in.SHORT_OFF not in words     # switch on (KRUSGRAPH_APP_OPEN)
     docs = _plain(docs_all(client))
     assert "comes in two ways" not in docs and "shows the two ways in" not in docs and "four ways to use" not in docs
