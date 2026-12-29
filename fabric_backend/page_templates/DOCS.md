@@ -7239,7 +7239,10 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
 - **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
   user id and no table contents; what the logs hold and how long they are kept is on
   [For your IT department](/it#stored). Daily totals (calls and errors per tool, and how many organisations and users,
-  counted by salted hashes that are dropped after 35 days) are kept 400 days.
+  counted by salted hashes that are dropped after 35 days) are kept 400 days.{{#IF ORG_LOG}}
+- **A row per organisation that signs in,** under its Microsoft Entra tenant id: days of first and latest use, the number
+  of tool calls, the latest error kind, and people as salted hashes that are deleted after 30 days. The row is deleted
+  180 days after the organisation's latest day.{{/IF}}
 
 Each of these expires by itself.{{#IF CLIENT_REGISTRATION}} A refresh token kept for a sign-in at `/mcp/connect` stops
 working when your administrator removes the consent or revokes your sessions in Microsoft Entra ID: Microsoft refuses

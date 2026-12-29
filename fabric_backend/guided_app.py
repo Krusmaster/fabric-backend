@@ -1329,6 +1329,8 @@ class App:
         from . import onboarding_funnel as _onboarding
         if _onboarding.enabled():                        # ONB1: the tenant's first sign-in (a day, never who)
             _onboarding.note(tid, "sign_in")
+        from . import org_log as _org_log                # ORGLOG1: the organisation's row (nothing with the switch off)
+        _org_log.signed_in(tid, claims["oid"])
         now = time.time()
         until = min(float(claims.get("exp") or now) - 60, now + SESSION_TTL)
         if until <= now:

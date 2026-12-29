@@ -76,6 +76,7 @@ SKIP = {
     "family": "a refresh token's line with Microsoft's refresh token, encrypted; a sign-in replaces it",
     "op": "a background operation of the editor; 2 days, and a lost Create is adopted through outputs.json",
     "flow": "the chat's guided-path state; 4 hours",
+    "orglog": "the operator's row per organisation (org_log.py); left out so that a deleted row is not kept in a backup",
 }
 # partitions that are exported, and what they hold (tests check every partition the code writes is in one of the two)
 KEEP = {

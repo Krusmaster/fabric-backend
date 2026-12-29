@@ -285,6 +285,25 @@ setting, 403 without the token): in a browser, type the token into its form; oth
 `curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
 decision.
 
+**Which organisations have used it (ORGLOG1, off by default).** With `KRUSGRAPH_ORG_LOG=1` the server keeps one row per
+organisation that signs in, by its Entra tenant id, and shows the rows at `/admin/organisations`: first and latest day, days
+active, tool calls, how far it got, the latest call's error kind and the number of people in the last 30 days
+(`fabric_backend/org_log.py`). The page has the form and token of `/admin/customers`. On it the operator types a name for an
+organisation, marks their own, which are left out of the totals, and deletes a row. What is counted and kept:
+[USAGE.md](USAGE.md#which-organisations-have-used-it-adminorganisations). Turn it on in this order:
+
+1. `KRUSGRAPH_ENTITLEMENTS_TABLE` is set (without a table nothing can be kept, and the page says so), and so is
+   `KRUSGRAPH_METRICS_TOKEN`. To count people, one of `KRUSGRAPH_USER_HASH_SALT` and `KRUSGRAPH_USAGE_SALT`.
+2. `/privacy` is live with its section *Organisations that use the service*. While the switch is off it says "This
+   list is not switched on yet".
+3. **Actions** → **App setting** → `KRUSGRAPH_ORG_LOG`, mode `set`, value `1`. That makes a new revision. `/privacy` then says
+   "This list is switched on", and `/it`, `/trust` and the docs name the row.
+4. Open `/admin/organisations`, type the names, and mark your own there or with `KRUSGRAPH_ORG_LOG_OURS`
+   (App setting, mode `add`, one tenant id at a time, or `set` with all of them separated by commas).
+
+To turn it off: first **Delete every row** at the bottom of the page, then set the variable to `0` or an empty value. The sweep
+that deletes old rows runs only while the switch is on, so rows left behind would stay.
+
 **An ontology's graph, said as far as it was read (ONTO2, off by default).** With `KRUSGRAPH_ONTOLOGY_HONEST_CHECK=1`
 two answers of `verify_build`'s graph check for an ontology change. A graph item whose name contains the ontology's
 name is `not checked` where it is `verified` today: the name was matched in the workspace's item list and nothing of the
@@ -1190,6 +1209,9 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_PRESCAN` | `0` | PRESCAN1: suggested data products on open (section 3) |
 | `KRUSGRAPH_ONELAKE_SAVE` | `0` | WB14: "Save to lakehouse Files" in the editor ([ONELAKE-SAVE-SETUP.md](ONELAKE-SAVE-SETUP.md)) |
 | `KRUSGRAPH_PREVIEW` | `0` | only `1`: serves the noindex preview `/example/sales-planning` ([DEMO-SALES-PLANNING.md](DEMO-SALES-PLANNING.md)) |
+| `KRUSGRAPH_ORG_LOG` | `0` | ORGLOG1: a row per organisation (tenant id) that signs in: days, calls, the latest error kind and the number of people, in the entitlements table, shown at `/admin/organisations`; read when the server starts for the page, at every call for the counting (section 3 and [USAGE.md](USAGE.md#which-organisations-have-used-it-adminorganisations)) |
+| `KRUSGRAPH_ORG_LOG_OURS` | unset | ORGLOG1: the operator's own tenant ids, separated by commas: listed under "Our own" on `/admin/organisations` and left out of its totals |
+| `KRUSGRAPH_ORG_LOG_SKIP` | unset | ORGLOG1: tenant ids, separated by commas, that `KRUSGRAPH_ORG_LOG` never counts (an organisation that objected) |
 | `KRUSGRAPH_ONBOARDING_FUNNEL` | `0` | ONB1: per organisation, the day of its first sign-in, first tool call without an error and first `validate_plan` without an error, kept in the entitlements table and shown on `/app/admin/tenants`; days only |
 | `KRUSGRAPH_METRICS` | on | UM1: `off` counts nothing and writes nothing for the usage page; the page still shows what is stored |
 
