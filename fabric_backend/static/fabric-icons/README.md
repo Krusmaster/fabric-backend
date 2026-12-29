@@ -4,7 +4,7 @@ Round ARCH1 (2), 21 December 2026; round ICON1, 25 December 2026. The nine SVG f
 Fabric item icons. They are used in documentation only, each beside the name of the Fabric item it stands for:
 
 - the architecture diagram "What the app reads and builds" on the docs page
-  `/docs/hosting-and-permissions/architecture` (all nine, as `<img>`);
+  `/docs/concepts/architecture` (all nine, as `<img>`);
 - the sketch "How Krusgraph runs" on the same page (`static/hosted-architecture.svg` and its portrait version) and the
   sketch "What MCP is" on `/docs/answers/what-is-an-mcp-server-for-microsoft-fabric` (`static/mcp-call.svg` and its
   portrait version): Lakehouse, Warehouse and SQL database. A picture file cannot load another file, so these four

@@ -26,7 +26,7 @@ STATIC = ROOT / "fabric_backend" / "static"
 ICONS = STATIC / "fabric-icons"
 SKETCHES = ("hosted-architecture.svg", "hosted-architecture-portrait.svg", "mcp-call.svg", "mcp-call-portrait.svg")
 THREE = {"lakehouse_48_item.svg": "Lakehouse", "data_warehouse_48_item.svg": "Warehouse", "sql_database_48_item.svg": "SQL database"}
-PAGES = {"hosted-architecture": "/docs/hosting-and-permissions/architecture",
+PAGES = {"hosted-architecture": "/docs/concepts/architecture",
          "mcp-call": "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric"}
 ALL_SVG = sorted(STATIC.rglob("*.svg"))
 COPY = re.compile(r'<g data-fabric-icon="([a-z0-9_]+\.svg)" transform="translate\(([\d.]+),([\d.]+)\) scale\(([\d.]+)\)">(.*?)</g>\n(<[^\n]*)', re.S)
