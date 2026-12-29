@@ -93,7 +93,7 @@ when to use the model; `create_data_agent` already writes those for SQL sources.
 - **Semantic model configuration in the data agent** (November 2026 preview: descriptions, instructions, example
   queries, column and measure selection). When documented, the source would be `create_semantic_model`'s own model:
   descriptions from the plan's business names, instructions from the same traps, measure selection from the measures
-  Krusgraph wrote. Semantic Model Topics ("Skills for Fabric") likewise wait for a documented format.
+  Krusgraph wrote. Topics for semantic models are drafted since TOPICS1, see section 6.
 - **Feedback and traces.** The data agent feedback API (beta) and Application Insights tracing can show which questions
   failed; a later round could map a failed question to the topic or join it used. Not designed in detail.
 - **Materialized lake views:** `REFRESH_HINT UNIQUE(...)` incremental refresh for deletes and updates, and file
@@ -108,3 +108,36 @@ pages. Neither uses a `preview` parameter or a preview-only field: the body is `
 256 characters), as [Create Domain](https://learn.microsoft.com/rest/api/fabric/admin/domains/create-domain) (updated
 2026-11-09) documents. Also checked: `domains.py`, `catalog.py`, the `domain_draft` tool in `server.py`, the workload's
 `app/clients/`. No change was needed.
+
+## 6. Topics for semantic models (TOPICS1, preview)
+
+These are not the data agent's topics of section 1. They are stored with a semantic model and used by Copilot and by agents
+that ask the model. Read 29 December 2026:
+
+| What | What Microsoft documents | Source |
+|---|---|---|
+| A topic | Title, retrieval summary, keywords, Markdown body, one subject. "The topic supplies analytical guidance, not a fixed answer or an executable query" | [Topics for semantic models](https://learn.microsoft.com/en-us/fabric/iq/semantic-models/topics), updated 2026-12-15 |
+| Rules for every question | "Don't use a relevance-selected topic as the only place for a rule that must apply to every question": keep it in Prep data for AI's instructions | The same page |
+| Who a topic works for | Contributor or higher on the workspace, "known issue, and temporary". Row-level and object-level security do not apply to those roles | The same page |
+| How a topic is written | The context-authoring plug-in in Skills for Fabric. No editor in Prep data for AI and no publicly documented REST API yet. The storage paths (`Context/Topics`, `SystemContext/Topics`) cannot be edited directly | [Context for AI agents](https://learn.microsoft.com/en-us/fabric/iq/semantic-models/context-for-ai-agents), updated 2026-12-15 |
+| The fields | `id` (lower case letters, digits and hyphens, at most 64 characters), `body`, `title`, `summary`, `keywords` | The skill's own reference in [microsoft/skills-for-fabric](https://github.com/microsoft/skills-for-fabric) (MIT), which also calls the route it uses private, unsupported and open to change |
+| AI instructions | One text per model, in Prep data for AI. "There's no guarantee that the LLM will exactly follow instructions" | [AI instructions](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-instructions), updated 2026-11-20 |
+
+So the fields are known, and a supported way for another tool to write them is not. `fabric_backend/topic_drafts.py` drafts
+topics with those fields and the AI instructions beside them, and stops there. `semantic_model_draft` returns them with
+`topics=true` when `KRUSGRAPH_TOPICS` is on ([SWITCHES.md](SWITCHES.md)). The person saves them with Microsoft's skill, and the answer
+holds the text to paste. A write waits until Microsoft documents an API for it.
+
+The drafts are made by fixed rules from the plan, the drafted model and `validate_plan`'s counts:
+
+| Topic | Made from | Left out when |
+|---|---|---|
+| Which measure answers a how-much question | The drafted measures and what each adds up | The model has no measure |
+| Totals that count the same row more than once | The header amounts and the counted rows per header, and a pack card's own warning | No amount repeats |
+| What one row stands for | The keys and their counts, tables without a key | No table has a key that may be named |
+| Totals in more than one currency or unit | The currency or unit each measure is guarded by | No measure has one |
+| Which statuses or types a total includes | Columns named as a status, a type or a deletion mark, and whether a measure reads them | No such column |
+| Which date answers a when question | The calendar table's links, and date columns outside it | No date column |
+| Fields without an agreed meaning | Ambiguous columns, a column that reads as a link but has none, links with rows that match nothing | Every field has its link |
+
+A name in backticks that is not in the drafted model drops the line, and so does a column that looks like personal data.

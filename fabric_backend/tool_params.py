@@ -78,6 +78,8 @@ OrderBy = Annotated[dict[str, str] | None, _d(
     'Example: {"orders": "modified_at"}.')]
 Validate = Annotated[bool, _d('true runs validate_plan\'s counting queries and includes the counts; false (default) '
                               'reads metadata only.')]
+Topics = Annotated[bool, _d('true: topic drafts and AI instructions for Copilot (preview) instead; best with validate=true. '
+                            'Default false.')]      # TOPICS1: listed with KRUSGRAPH_TOPICS only
 At = Annotated[str, _d('Daily run time, hh:mm in time_zone. Default "02:00". Example: "05:30".')]
 TimeZone = Annotated[str, _d('Windows time zone id for `at`. Default "W. Europe Standard Time". Example: "UTC".')]
 LibraryRef = Annotated[str | None, _d('Git tag, branch or commit of fabric-backend that the notebook installs. Default: '

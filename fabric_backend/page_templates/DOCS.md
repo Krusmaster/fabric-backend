@@ -683,7 +683,7 @@ You can try today's version: [use it in Claude](#connect), or start with the [gu
 
 New to a Fabric lakehouse? Start with how its tables fit together. Connect the hosted server to Claude, then ask a first question. The [guided demo](/check?example=sample&guide=1) runs the engine on a synthetic shop in your browser. It needs no account. Onto leads four steps over its map. The first three show how the tables connect, the total that doubles and a suggestion to decide on. The fourth leads on to Power BI or an app.
 
-Do you build reports? [Work with {{PRODUCT}} in Claude](/docs/get-started/work-in-claude) lists twelve jobs you can ask for in your own words.
+Do you build reports? [Work with {{PRODUCT}} in Claude](/docs/get-started/work-in-claude) lists thirteen jobs you can ask for in your own words.
 
 The start card is what *start Krusgraph* answers with in your assistant. Its five steps are today's path; [Where Krusgraph is heading](#where-krusgraph-is-heading) sketches where it is going.
 
@@ -1469,7 +1469,7 @@ Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies
 ### Work with Krusgraph in Claude
 
 **You build reports in Power BI and Fabric. Say what you need in your own words, and Claude picks the job.** The
-plugin in the repository (`plugin/krusgraph`) has twelve jobs for you, each a skill: a short instruction that says which
+plugin in the repository (`plugin/krusgraph`) has thirteen jobs for you, each a skill: a short instruction that says which
 of {{PRODUCT}}'s tools to call, in which order, and where to stop and ask you.
 
 | You say | You get |
@@ -1484,6 +1484,7 @@ of {{PRODUCT}}'s tools to call, in which order, and where to stop and ask you.
 | *"Explain this model to a new colleague."* | A short tour: the tables to know first, how they connect, what to watch out for |
 | *"What changed since last time?"* | New and removed tables, columns and links since your last review file |
 | *"Match our customers across two systems."* | How many are in both, in one only or used twice. Nothing is merged |
+| *"Make my model ready for Copilot."* | What to fix first, drafts of topics and AI instructions, and the questions the model's owner must answer |
 | *"Hand over the documentation."* | A data dictionary and a review file, with the counts and the open questions |
 | *"Check before I create anything."* | Go or not yet, with the reasons, and what would be replaced |
 
@@ -1516,6 +1517,7 @@ answer says how many checks are left.
 
 **What a job may lack.** A server can leave tools out of its list. Each skill says what it does without them. Matching
 customers needs a tool that is off unless the operator turns it on. Without it, the skill says that the match is not counted.
+The drafts of topics for Copilot are off in the same way.
 
 **Add it.** In Claude Code: `/plugin marketplace add Krusmaster/fabric-backend`, then
 `/plugin install krusgraph@krusgraph`. In Claude on the web: zip the folder `plugin/krusgraph` and upload it under
@@ -4851,6 +4853,68 @@ relationship for is not covered by the plan, not judged wrong.
 The same check runs on the example queries `create_data_agent` writes: see Agent Guard in
 [How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables).
 
+### Check the model before you ask Copilot
+
+Copilot and other assistants answer from your semantic model: its tables, links, measures and names. A key that repeats or a
+total that counts rows twice is in the model before anyone asks. So check the model first, then write down what it cannot say
+by itself.
+
+1. **Check the plan against the rows.** `validate_plan` counts the keys, the links and the totals that a join repeats. A key or
+   link that fails comes first.
+2. **Read what the model lacks.** `app_readiness` with `semantic_model` lists it: descriptions, a date table, a table without a link.
+3. **Draft topics and AI instructions.** `semantic_model_draft` with `topics=true` writes them from the plan, and
+   with `validate=true` it counts first.
+4. **Answer the open questions.** The draft lists what no table can tell, such as which period to compare with.
+5. **Save with Microsoft's tool.** The answer holds the text to paste into Microsoft's context-authoring skill. {{PRODUCT}} writes
+   nothing to the model.
+
+In Claude, the plugin has this as one job. Say *"Make my model ready for Copilot"* ([the jobs](/docs/get-started/work-in-claude)).
+
+#### What a topic is
+
+A topic is a short text about one subject, stored with the semantic model: a title, a summary that says when it applies, keywords
+and a body. The assistant picks the topics that fit the question
+([Topics for semantic models](https://learn.microsoft.com/en-us/fabric/iq/semantic-models/topics), Microsoft, read 29 December 2026).
+Topics are in **preview** at Microsoft.
+
+{{PRODUCT}} drafts up to seven of them, by fixed rules and without an AI model. The subjects are the measure to use, totals that
+repeat rows, what one row stands for, currency and unit, what a total includes, which date to use, and fields nobody has
+explained. A subject with nothing to say is left out.
+
+- A draft names only tables, columns and measures that are in the drafted model.
+- Each line has its source: a rule, a count, the model, or a card for a known system. A line on a link that is not counted says so.
+- What the plan cannot know becomes a question for the model's owner, and never a line in the topic.
+- Columns that look like personal data are left out, and no value from a row is shown.
+
+#### One drafted topic, from the sample shop
+
+The generator wrote this from the invented shop, after counting its rows.
+
+{{TOPIC_EXAMPLE}}
+
+#### What goes into a topic, and what goes into AI instructions
+
+An assistant chooses topics by how well they fit the question, so a topic can be missing from an answer. A rule for **every**
+question therefore belongs in the AI instructions, under **Prep data for AI** in Power BI
+([AI instructions](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-instructions), Microsoft, read
+29 December 2026). {{PRODUCT}} drafts the two apart. For the shop, the instructions are:
+
+{{TOPIC_INSTRUCTIONS}}
+
+#### Before you save
+
+- **Do not give report readers the Contributor role to make topics work.** When this page was read, assistants used topics only for
+  people with that role or a higher one. Microsoft calls it a known, temporary issue. Row-level security does not
+  apply to Contributors, Members and Admins, so a reader with that role can see all rows.
+- **Put no secrets or personal data in a topic.** The model's security does not filter the text of a topic.
+- **Ask questions with known answers afterwards.** A saved topic does not make an answer right, and it does not show that an
+  assistant used it. Microsoft says the same about context for agents
+  ([Context for AI agents](https://learn.microsoft.com/en-us/fabric/iq/semantic-models/context-for-ai-agents), read 29 December 2026).
+
+*For operators: the topic drafts are behind the setting `KRUSGRAPH_TOPICS=1` and are off by default. With it on,
+`semantic_model_draft` is in the tool listing with `topics`. The command line then has `krusgraph topics`, which prints the drafts as
+one file to read.*
+
 ### Match records across systems
 
 <!-- figure:golden-record-film -->
@@ -7195,7 +7259,7 @@ A Markdown version of these docs is at [/docs.md](/docs.md); [/llms.txt](/llms.t
 [/llms-full.txt](/llms-full.txt) has every page in one file. MCP clients can read the server's identity and transport
 from its Server Card at `{{MCP_URL}}/server-card`, and the OAuth metadata at `/.well-known/oauth-protected-resource`.
 Claude Code: {{CLAUDE_CODE_CONNECT}}
-A Claude plugin that bundles this connector with [twelve jobs for report builders](/docs/get-started/work-in-claude), a skill
+A Claude plugin that bundles this connector with [thirteen jobs for report builders](/docs/get-started/work-in-claude), a skill
 for the whole workflow and the commands `/krusgraph:plan`, `/krusgraph:document` and `/krusgraph:explain-schema` is in the
 repository (`plugin/krusgraph`). In
 Claude Code it can be added from there: `/plugin marketplace add Krusmaster/fabric-backend`, then

@@ -100,7 +100,8 @@ _list_every_tool = mcp.list_tools
 
 
 async def _list_tools_scan2():
-    return _repo_hints.listing(await _list_every_tool())     # SCAN2: off, repo_hints is not listed
+    from . import topic_drafts                               # TOPICS1: off, topics is not listed
+    return topic_drafts.listing(_repo_hints.listing(await _list_every_tool()))     # SCAN2: off, repo_hints is not listed
 
 
 mcp.list_tools = _list_tools_scan2
@@ -719,7 +720,8 @@ def sample_rows(table: str, schema: str = "dbo", n: int = 10, show_personal_data
 @_tool("Draft a Power BI semantic model (TMDL, nothing created)", RO)
 @safe
 def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys: dict[str, list[str]] | None = None,
-                         confirmed: list[dict] | None = None, tables: list[str] | None = None, validate: bool = False) -> str:
+                         confirmed: list[dict] | None = None, tables: list[str] | None = None, validate: bool = False,
+                         topics: bool = False) -> str:
     """The plan as a Power BI semantic model in TMDL: Direct Lake tables on the SQL endpoint in FABRIC_ODBC, one active
     relationship path per table pair (the rest inactive with the reason), suggested measures that sum at the right
     level (validate=true counts flat-table header amounts), README.generated.md with the decisions.
@@ -736,6 +738,10 @@ def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys
         p = _plan(schema, keys=keys, confirmed=confirmed)
     check_tables(p.schema, tables)
     out = _semantic_model.draft(p, _source_info(schema), name, tables, validation=checked)
+    if topics:
+        from . import topic_drafts                           # TOPICS1: ignored with KRUSGRAPH_TOPICS off
+        if topic_drafts.on():
+            return json.dumps(topic_drafts.draft(p, out, checked), indent=2)
     out["note"] = ("Drafted locally: the SQL endpoint host and database come from FABRIC_ODBC, the item kind from FABRIC_SOURCE_KIND. "
                    "Unit-tested against Microsoft's sample definitions; not yet created in a live workspace.")
     return json.dumps(out, indent=2)

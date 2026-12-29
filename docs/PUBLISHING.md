@@ -82,7 +82,7 @@ notebook installs the library at the tag of the server's version by default (`li
 ## The Claude plugin bundle (not yet submitted)
 
 `plugin/krusgraph/` is a Claude plugin: the connector reference (`.mcp.json` -> `https://krusgraph.com/mcp`), the
-twelve job skills for report builders, the skill `fabric-graph-backend`, `krusgraph-data-architecture` and three commands. It is
+thirteen job skills for report builders, the skill `fabric-graph-backend`, `krusgraph-data-architecture` and three commands. It is
 tested in CI (`tests/test_plugin.py`, `tests/test_skills1_jobs.py`) and not published.
 When the maintainer decides to list it, the directory takes it as a **plugin bundle** next to the connector
 (claude.com/docs/directory/publish, read 26 October 2026: "For your own product, make two submissions: the server as

@@ -53,6 +53,7 @@ runtime dependencies; `argparse` does the job), and session files (nothing is st
 | `plan` | `evidence.validate` (`validate_plan`) | yes |
 | `sap` | `sap_pack.draft` (`sap_pack_draft`) | no |
 | `analysis` | `analysis_plan.recommend` (`analysis_plan`, round AP2) | yes |
+| `topics` | `topic_drafts.draft` (`semantic_model_draft` with `topics=true`, round TOPICS1): drafts of topics and AI instructions for the drafted semantic model. Only with `KRUSGRAPH_TOPICS=1` | no; with rows the drafts are counted |
 | `skill` | prints SKILL.md | no source |
 | `demo faults` | `shop_faults.check` and `receipt.build`: five planted faults, what was found, the SQL that proves it (round BL21, `docs/demo/PLANTED-FAULTS-WALK.md`) | no source: builds the synthetic sample in memory |
 | `demo change` | `create_pipeline`, `create_semantic_model`, `propose_change` and `apply_change`'s functions: scenario A on shop_lfd (`--sap`: B on sap_lfd) step by step as the chat shows it (round LFD9, `docs/demo/CHANGE-BY-CHAT.md`) | no source: the synthetic sample and an in-memory Fabric (`change_demo.py`); nothing leaves the process |

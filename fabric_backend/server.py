@@ -916,6 +916,8 @@ _list_every_tool = mcp.list_tools
 async def _list_tools_sm4():
     from . import repo_hints as _repo                          # SCAN2: off, repo_hints is not listed
     tools = _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
+    from . import topic_drafts                                 # TOPICS1: off, topics is not listed
+    tools = topic_drafts.listing(tools)
     from . import short_schemas                                # SWALL3: KRUSGRAPH_SHORT_SCHEMAS, off: the same list
     return short_schemas.listing(tools)
 
@@ -3269,7 +3271,7 @@ def _api_id(workspace: str, api: str, headers: dict) -> str | None:
 def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.ModelDraftName = "semantic_model", schema: _p.Schema = "dbo",
                          keys: _p.Keys = None, confirmed: _p.Confirmed = None,
                          tables: _p.TablesShown = None, validate: _p.Validate = False, silver_schema: _p.ReadSilverSchema = "",
-                         ctx: Context = None) -> str:
+                         topics: _p.Topics = False, ctx: Context = None) -> str:
     """Drafts the plan as a Power BI semantic model in TMDL (Direct Lake on the source's SQL analytics endpoint):
     relationships with cardinality and filter direction, one active path per table pair, suggested measures that sum
     at the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and
@@ -3296,6 +3298,10 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
                        "folder in Power BI Desktop (TMDL view) or create the item with the Fabric REST API; README.generated.md "
                        "lists what to check first.")
         return out
+    if topics:
+        from . import topic_drafts                             # TOPICS1: ignored with KRUSGRAPH_TOPICS off
+        if topic_drafts.on():
+            return _bounded(topic_drafts.draft(p, drafted(tables), checked), MAX_RESULT_CHARS, "Name fewer tables with `tables`.")
     asked = {"workspace": workspace, "source": source, "name": name, "schema": schema, "keys": keys, "confirmed": confirmed,
              "validate": validate, "silver_schema": silver_schema}
     # LEFT1: over the limit, the answer says it and names tables whose draft was made here and fits

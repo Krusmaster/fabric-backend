@@ -89,6 +89,12 @@
   {"id": "t085", "lang": "sv", "say": "Skriv ett mejl till kunden om förseningen", "skill": null, "why": "writing a mail"},
   {"id": "t086", "lang": "sv", "say": "Hur ändrar jag språk i Power BI Desktop?", "skill": null, "why": "product help"},
   {"id": "t087", "lang": "sv", "say": "Förklara vad en neural modell är för en ny kollega", "skill": null, "why": "another kind of model"},
+  {"id": "t090", "lang": "en", "say": "Make my sales model ready for Copilot", "skill": "ready-for-copilot"},
+  {"id": "t091", "lang": "en", "say": "Can you draft topics and AI instructions for our semantic model?", "skill": "ready-for-copilot"},
+  {"id": "t092", "lang": "sv", "say": "Gör min semantiska modell redo för Copilot", "skill": "ready-for-copilot"},
+  {"id": "t093", "lang": "sv", "say": "Vad behöver vår modell innan folk börjar ställa frågor till den i Copilot?", "skill": "ready-for-copilot"},
+  {"id": "t094", "lang": "de", "say": "Bereite unser Power-BI-Modell auf Fragen in Copilot vor", "skill": "ready-for-copilot"},
+  {"id": "t095", "lang": "en", "say": "Which licence do I need for Copilot in Power BI?", "skill": null, "why": "a licence question"},
   {"id": "t088", "lang": "de", "say": "Übersetze diesen Bericht ins Englische", "skill": null, "why": "translation"},
   {"id": "t089", "lang": "de", "say": "Wie viele Kunden hat unser größter Wettbewerber?", "skill": null, "why": "market research"}
  ]
