@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 from starlette.testclient import TestClient
 
 from fabric_backend import check_chips as C, pages, server
@@ -147,15 +148,10 @@ def site():
         if os.environ.get("CI"):
             pytest.fail("CHK1: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    if not AXE_JS.is_file():
-        import test_vl4c_studio_view as vl4c                      # its fixture installs the pinned axe-core with npm ci
-        npm = __import__("shutil").which("npm")
-        if npm:
-            subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=vl4c.AXE_DIR, capture_output=True, timeout=300)
-        if not AXE_JS.is_file():
-            if os.environ.get("CI"):
-                pytest.fail("CHK1: the pinned axe-core is not installed")
-            pytest.skip("the pinned axe-core is not installed")
+    if axe_core(AXE_JS.parents[2]):
+        if os.environ.get("CI"):
+            pytest.fail("CHK1: the pinned axe-core is not installed")
+        pytest.skip("the pinned axe-core is not installed")
     # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
     with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", C.ENV: "1"}) as base:
         yield base
