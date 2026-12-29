@@ -123,6 +123,7 @@ const [origin, width, height, mode, shot] = process.argv.slice(2);
   } catch (e) {
     out.fatal = e.message.slice(0, 800) + ' text ' + (await page.locator('#app-log').innerText()).slice(-1500);
   }
+  await page.unrouteAll({ behavior: 'wait' });
   await browser.close();
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

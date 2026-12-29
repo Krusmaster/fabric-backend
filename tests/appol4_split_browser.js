@@ -108,6 +108,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   } catch (e) {
     out.fatal = e.message.slice(0, 800) + ' text ' + (await page.locator('#app-log').innerText()).slice(-800);
   }
+  await page.unrouteAll({ behavior: 'wait' });                   // an answer that is still on its way through the route is waited for
   await browser.close();
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

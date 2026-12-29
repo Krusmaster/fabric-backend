@@ -134,6 +134,7 @@ const RULES = ['R1: the column is named after the table it points at', 'R2: the 
   } catch (e) {
     out.fatal = e.message.slice(0, 800) + ' text ' + (await page.locator('#app-log').innerText()).slice(-1500);
   }
+  await page.unrouteAll({ behavior: 'wait' });                   // an answer that is still on its way through the route is waited for
   await browser.close();
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

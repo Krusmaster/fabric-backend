@@ -101,6 +101,7 @@ function crossings() {
     await chip('Try the sample').click(); await chip('Next: Decide').waitFor(); await stop('check');
     await chip('Next: Decide').click(); await page.locator('.app-dec-opts button').first().waitFor(); await stop('decide'); await check('decide');
     await page.locator('.app-dec-opts button', { hasText: 'Accept' }).first().click(); await chip('Next: Dry run').waitFor(); await stop('answered');
+    await page.unrouteAll({ behavior: 'wait' });                 // an answer that is still on its way through the route is waited for
     await browser.close(); process.stdout.write(JSON.stringify(out)); return;
   }
   if (mode === 'own') {
