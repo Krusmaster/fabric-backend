@@ -117,6 +117,7 @@ record is deleted.{{/IF}} Each token, per client:
 {{/IF}}| A usage record per tool call: the tool's name, the outcome (`ok` or the error kind), the duration, and for the creating tools whether it was a dry run{{#IF USAGE_ORG}}; plus a salted hash of your organisation's tenant id, so organisations can be counted{{/IF}} | counting use, errors and response times per tool | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; totals in memory until the server restarts{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only; totals in memory until the server restarts{{/IF}} |
 | A page-view record when one of the pages `/`, `/check`, `/start` or `/partners` is served: the path and nothing else (no IP address, referrer, browser or query string, except on `/check` the campaign tags `utm_source`, `utm_medium` and `utm_campaign`); on `/check`, a record that the engine loaded and one that a check finished (on an example or on your own input), without any file, file name, table or column name | counting visits to the site and how often /check is used | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only{{/IF}} |
 | Activity dates per organisation, when switched on: the day of the first and the latest check and Create, with the tenant id | seeing which organisations have stopped using the service or have not got started (see *Activity dates* below) | in the trial or subscription row, as long as that row |
+| Whether a subscription renews, when switched on: Microsoft's last answer (status, last day of the term, renewal on or off), the days it was read and first seen, and which notice was sent to us | asking what was missing and offering help before a subscription ends, and seeing a status that differs from Microsoft's (see *When a subscription is not set to renew* below) | in the subscription row, as long as that row |
 | A row per organisation that signs in, when switched on, with the tenant id written out: days of first and latest use, number of tool calls, the latest error kind, a name we type ourselves, and a salted hash per person | seeing which organisations use the service, how far each has come and where one is stuck (see *Organisations that use the service* below) | in our Azure table until 180 days after the organisation's latest day; each person's hash until 30 days after that person's latest day |
 {{#IF LOGS_NOT_KEPT}}| Technical console log: time, method, path, HTTP status and the connection's IP address — no headers, no tokens, no query text | operating and securing the service | not forwarded or stored by us; see *Technical logs* below |
 {{/IF}}{{#IF LOGS_KEPT_DAYS}}| Technical console log: the usage records above, server errors and the platform's start/stop messages — no IP addresses, headers, tokens or query text | operating and securing the service | in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; see *Technical logs* below |
@@ -190,6 +191,29 @@ Consulting reads these dates on a protected page that needs the operator's token
 used the service for 30 days, have bought without an administrator's approval of the app, are in a free month without
 a first check, or have a suspended subscription, so that it can offer help. The service sends nothing on the basis of
 these dates: no e-mail and no notification. The dates are kept as long as the row they are in.
+
+### When a subscription is not set to renew
+
+{{#IF NO_RENEWAL_WATCH}}The renewal watch is not switched on yet. {{/IF}}{{#IF RENEWAL_WATCH}}The renewal watch is switched on. {{/IF}}When
+the operator switches it on, the service asks Microsoft Marketplace every six hours about each subscription that has not
+been cancelled, and keeps in the subscription row described above:
+
+- **Microsoft's last answer:** the subscription's status, the last day of its term, whether renewal is on or off, and the
+  day it was read.
+- **When renewal is off:** the last day of the term, the day this was first seen, whether it is a free trial, and the day
+  from which a notice to us is due. This is removed when renewal is on again.
+- **The first day renewal was seen on,** and for which term a notice was sent to us.
+
+Each day is a calendar day in UTC, about the subscription and not about a person. Microsoft's answer also holds the
+e-mail addresses and user ids of the person who bought the subscription and the person it was bought for; the service
+does not store, log or show them.
+
+Kruse Consulting receives a notice with your organisation's tenant id, the subscription id, the plan and the last day when
+renewal has been turned off, when a subscription that does not renew is near its end, and when renewal is on again after
+such a notice. The notice is a line on the server's console{{#IF LOGS_KEPT_DAYS}}, kept in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, which is not stored{{/IF}}, and, when we have set one up, a message in our own
+Microsoft 365. Kruse Consulting reads the same facts on the protected page described above, so that it can ask what was missing and offer help, and see a
+subscription whose status here differs from Microsoft's. If we write to you, a person does it, and you can say no to more
+mail. The service itself sends you nothing on the basis of this. What is in the row is kept as long as the row it is in.
 
 ### Organisations that use the service
 
@@ -285,6 +309,7 @@ Where the tools' answers go, hosted and self-hosted:
 | Usage records, page-view records, technical logs | running, fixing and securing the service, counting use | (f) legitimate interest; the records carry no user id, name or e-mail |
 | Trial and subscription records (when switched on) | trials, plans, billing through Microsoft Marketplace | (b) contract, and (c) legal obligation for bookkeeping |
 | Activity dates per organisation (when switched on) | seeing which organisations have stopped using the service or have not got started, to offer help | (f) legitimate interest; dates per organisation, no user id, name or e-mail |
+| Whether a subscription renews (when switched on) | asking what was missing and offering help before a subscription ends, and noticing when our record differs from Microsoft's | (f) legitimate interest; per subscription, no user id, name or e-mail |
 | The row per organisation that uses the service (when switched on) | seeing which organisations use the service, how far each has come and where one is stuck, to improve it and offer help | (f) legitimate interest; per organisation, people only as salted hashes for 30 days |
 | Free-trial signups on the website (when switched on) | contacting you about the trial and giving your organisation the trial | (a) your consent, given with the form's checkbox |
 | E-mail you send us | answering you | (f) legitimate interest, or (b) when it concerns a contract |
@@ -317,7 +342,7 @@ relies on them).
 In short: what Fabric returns, only for the request; access tokens, in memory until shortly before they expire;
 sign-in records, {{#IF CLIENT_REGISTRATION}}used for 10 minutes to 90 days and deleted once used or by a sweep after that,{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}10 minutes to 90 days{{/IF}} and approvals 180 days (see the table above); usage records, page-view records
 and logs{{#IF LOGS_KEPT_DAYS}} {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, not stored{{/IF}}; trial and subscription records while the subscription lasts and then as long as
-bookkeeping rules require; activity dates, as long as the row they are in; the row per organisation that uses the service (when switched on), until 180 days after its latest day, and its hashes of people 30 days; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
+bookkeeping rules require; activity dates, as long as the row they are in; whether a subscription renews (when switched on), as long as the subscription row; the row per organisation that uses the service (when switched on), until 180 days after its latest day, and its hashes of people 30 days; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
 
 ## Data processing for organisations
 
@@ -342,4 +367,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-12-29 (*Organisations that use the service*: a row per organisation, by tenant id, described before it is switched on; earlier, {{#IF CLIENT_REGISTRATION}}2026-12-25: wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14: signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-29 (*When a subscription is not set to renew*: what is kept of Microsoft's answer about a subscription, and *Organisations that use the service*: a row per organisation, by tenant id, both described before they are switched on; earlier, {{#IF CLIENT_REGISTRATION}}2026-12-25: wording only, nothing new is kept: the sign-in records at /mcp/connect are said to cover Claude's connector dialog too, as they have since 8 November 2026, and the 90 days of Microsoft's refresh token are said to be how long it is used, with deletion by a sweep after that; earlier, 2026-12-14: signing up{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}2026-12-14: signing up{{/IF}} for a free trial on the website, and the automatic e-mails about the trial; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).

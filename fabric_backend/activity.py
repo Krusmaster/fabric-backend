@@ -46,6 +46,10 @@ The list (GET or POST /admin/customers, server.py) is for the operator only, beh
                  from another site cannot post it), which writes one day, `fabric_published_at`, into the tenant's
                  Marketplace row; the same page can clear it again. Marked tenants are listed as `published`.
 
+  renewal_off    RENEW1: only with KRUSGRAPH_RENEWAL_WATCH=1 (renewal_watch.py): active subscriptions whose renewal is
+                 off, with the end day, the use above and a button to a draft mail. `microsoft_answers`: our status beside
+                 Microsoft's last answer, marked when they differ or the end day has passed. It closes nothing.
+
 The service sends nothing from this list: no e-mail, no notification, no event.
 """
 from __future__ import annotations
@@ -344,7 +348,10 @@ def report(store, now: float | None = None) -> dict:
     quiet.sort(key=lambda e: e["last_activity_at"] or "")
     term_ends.sort(key=lambda e: (e["term_end"], e["tenant"]))
     needs_publishing.sort(key=lambda e: (e["since"] or "", e["tenant"]))
-    return {"what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
+    from . import renewal_watch
+    renewal = {"renewal_off": renewal_watch.entries(bought, trials, today),                # RENEW1
+               "microsoft_answers": renewal_watch.last_answers(bought, today)} if renewal_watch.enabled() else {}
+    return {**renewal, "what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
                     "addresses or contact details are kept, and nothing is sent from this list.",
             "today": today, "quiet_days": QUIET_DAYS,
             "recording": "on" if enabled() else f"off ({FLAG} is not set: no activity days are written)",
@@ -460,6 +467,9 @@ def report_html(rep: dict, key: str = "") -> str:
         parts.append(f'<p class="warn">{_esc(rep["error"])}.</p>')
     if rep.get("marked"):
         parts.append(f'<p class="note">Marked published in Fabric: {_esc(rep["marked"])}.</p>')
+    if "renewal_off" in rep:                                # RENEW1: only while KRUSGRAPH_RENEWAL_WATCH is on
+        from . import renewal_watch
+        parts.append(renewal_watch.section_html(rep["renewal_off"], key) + renewal_watch.answers_html(rep["microsoft_answers"]))
     for section, title, cols in SECTIONS:
         items = rep.get(section) or []
         parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days'], t=TERM_NOTICE_DAYS))} ({len(items)})</h2>")

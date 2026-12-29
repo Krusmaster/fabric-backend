@@ -42,6 +42,9 @@ KRUSGRAPH_SIGNUP_TRIAL_DAYS (default 90) days instead of 30, counted from this f
 how long); one already in its trial when it signs up has its end moved to first_seen + 90 days. With the switch off
 the row and every answer are exactly as above.
 
+RENEW1 (renewal_watch.py, off unless KRUSGRAPH_RENEWAL_WATCH=1): the same sweep and the same channel carry `renewal_off`
+and `renewal_on_again` for a Marketplace subscription whose renewal is off, or on again.
+
 A store that cannot be read refuses writing for that call and says so (the rule entitlements.py has); reading never
 depends on the store.
 """
@@ -146,7 +149,9 @@ def founder_card(event: dict) -> dict:
               "signup": "Someone signed up for a Krusgraph trial on the website",     # SU1 (signup.py)
               "trial_ends_soon": "A Krusgraph trial ends in 7 days or less",
               "plan_over_cap": "An organisation is over its plan's number of users",
-              "mail_failed": "A Krusgraph e-mail could not be delivered"}                # SU2 (mail.py)
+              "mail_failed": "A Krusgraph e-mail could not be delivered",                # SU2 (mail.py)
+              "renewal_off": "A Krusgraph subscription has renewal off and will end",    # RENEW1 (renewal_watch.py)
+              "renewal_on_again": "Renewal is on again for a Krusgraph subscription"}
     lines = [f"{k}: {v}" for k, v in sorted(event.items()) if k != "event"]
     body = [{"type": "TextBlock", "text": titles.get(event.get("event"), str(event.get("event"))), "weight": "Bolder",
              "size": "Medium", "wrap": True}] + [{"type": "TextBlock", "text": x, "wrap": True, "spacing": "Small"} for x in lines]
@@ -495,8 +500,9 @@ _sweeper: threading.Thread | None = None
 
 def sweep_once() -> None:
     """One pass of the 6-hourly sweep: the trial notices (KRUSGRAPH_TRIAL=1), then SU2's onboarding e-mails
-    (onboarding.sweep: retries, the operations' status and the reminders (c), (d), (e); KRUSGRAPH_SIGNUP=1). Each part
-    is logged by the error's type when it fails, and the other still runs."""
+    (onboarding.sweep: retries, the operations' status and the reminders (c), (d), (e); KRUSGRAPH_SIGNUP=1), then RENEW1's
+    renewal watch (renewal_watch.sweep; KRUSGRAPH_RENEWAL_WATCH=1). Each part is logged by the error's type when it fails,
+    and the others still run."""
     if enabled():
         try:
             trials().sweep()
@@ -508,15 +514,21 @@ def sweep_once() -> None:
             onboarding.sweep()
         except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
             log.warning("onboarding sweep failed (%s)", type(e).__name__)
+    from . import renewal_watch
+    if renewal_watch.enabled():
+        try:
+            renewal_watch.sweep()
+        except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
+            log.warning("renewal watch failed (%s)", type(e).__name__)
 
 
 def start_sweeper(every: float = SWEEP_EVERY) -> bool:
     """A daemon thread that runs the sweep every 6 hours (each replica; the row's notice_sent, written with its etag,
     keeps the event to one, and SU2's outbox keeps each e-mail to one). Started by server.build_app with
-    KRUSGRAPH_TRIAL=1 or (SU2) KRUSGRAPH_SIGNUP=1."""
+    KRUSGRAPH_TRIAL=1, (SU2) KRUSGRAPH_SIGNUP=1 or (RENEW1) KRUSGRAPH_RENEWAL_WATCH=1."""
     global _sweeper
-    from . import onboarding
-    if not (enabled() or onboarding.enabled()) or (_sweeper is not None and _sweeper.is_alive()):
+    from . import onboarding, renewal_watch
+    if not (enabled() or onboarding.enabled() or renewal_watch.enabled()) or (_sweeper is not None and _sweeper.is_alive()):
         return False
 
     def loop():

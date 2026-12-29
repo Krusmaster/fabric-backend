@@ -8926,6 +8926,8 @@ def build_app(host: str = "0.0.0.0"):
     # founder's "trial ends in 7 days" notice runs every 6 hours.
     from . import billing as _billing_mod
     _billing_mod.start_sweeper()
+    from . import renewal_watch as _renewal_watch      # RENEW1: the draft mail of a subscription with renewal off
+    app.router.routes.extend(_renewal_watch.routes())
 
     # n168: on KRUSGRAPH_WORKLOAD_HOST (workload.krusgraph.com) only the hosted editor, /close and /workload/v1;
     # every other host name reaches the app below unchanged (workload_host.py). Unset, nothing is wrapped.
