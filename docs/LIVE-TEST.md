@@ -1210,6 +1210,8 @@ MESH1 (28 December 2026, docs; Not yet tried live): the examples on [Domain-driv
 
 FIX6 (29 December 2026, tested locally only; Not yet tried live): six corrections on invented rows (`tests/test_fix6_*.py`). To try: `validate_plan` on a lakehouse, where `data_products.suggestions` is filled on the server, which has no PyYAML; `domain_draft` with and without `check_rows`, which gives the same names, and once with your own `domains`; `plan_backend` on tables keyed by `rowid`; `requirements_draft` with "Quantity per product"; and `krusgraph plan --strict` in a job on a source with no keys, which ends with exit code 7.
 
+FIX7 (29 December 2026, tested locally only; Not yet tried live): `krusgraph plan` and the Stripe pack on invented rows (`tests/test_fix7_*.py`). To try: `krusgraph plan --strict` in a job on a source where one table cannot be read or is too slow, which should end with exit code 8 and name the table; and, with `KRUSGRAPH_SOURCE_CARDS3` on, `plan_backend`, `validate_plan` and `semantic_model_draft` on a folder that Stripe's data export wrote. The export's names come from the query pages of docs.stripe.com: Stripe shows the full list of columns only to a signed-in account, and the diagrams on the pages were not read.
+
 ## Limits moved here from the guides (TEXT1, 28 December 2026)
 
 The guides and the website say what a part does. What has not been tried is said here. These lines stood in the guides

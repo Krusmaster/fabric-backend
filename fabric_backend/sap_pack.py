@@ -128,6 +128,8 @@ def _load(pack: str) -> str:
         else:
             m, file = json.loads(f.read_text(encoding="utf-8")), f"packs/{pack}/{f.name}"
             rule = rule or m["rule"]
+            if m.get("name_rules"):
+                merged["name_rules"] = True
         merged["modules"].append({"module": m["module"], "title": m["title"], "status": m["status"], "file": file})
         merged["rule"] = m["rule"]
         merged["variants"].update(m["variants"])
@@ -176,6 +178,10 @@ def problems(pack: dict) -> list[str]:
                 out.append(f"{t['name']}: unknown variant {v!r}")
         if len(set(t["key"])) != len(t["key"]):
             out.append(f"{t['name']}: a key column is repeated")
+        used = {c for r in pack["relationships"] for side, cols in ((r["source"], r["source_cols"]), (r["target"], r["target_cols"])) if side == t["name"] for c in cols}
+        out += [f"{t['name']}: column_aliases names {c}, a column no relationship of the pack uses on it" for c in t.get("column_aliases", {}) if c not in used]
+        if t.get("not_beside") and t["not_beside"] not in tables:
+            out.append(f"{t['name']}: not_beside names {t['not_beside']!r}, a table the pack does not describe")
         c = t.get("corresponds_to")                                      # n230: the table a CDS view reads (I_SalesDocument ~ VBAK)
         if c:
             if c["table"] not in tables:
@@ -520,6 +526,15 @@ def _cols(table) -> dict[str, str]:
     return out
 
 
+def _with_aliases(cols: dict[str, str], pt: dict) -> dict[str, str]:
+    """FIX7: the names another landing of the same source gives the pack's columns (column_aliases), where the pack's own is absent."""
+    for name, others in pt.get("column_aliases", {}).items():
+        for o in others:
+            if _norm(o) in cols:
+                cols.setdefault(_norm(name), cols[_norm(o)])
+    return cols
+
+
 def _mirror_entry(mirror: dict | None, table: str, pack_name: str) -> dict | None:
     """The mirror metadata of a schema table: by its own name, without case, or by the name the pack knows it by."""
     if not mirror:
@@ -552,6 +567,7 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
     affix = {r["table"]: r for r in recognised if r["how"] == "prefix or suffix"}
     reasons: dict[str, str] = {}
     by_name: dict[str, list[str]] = {}
+    named = {r["pack_table"] for r in recognised if r["how"] in ("name", "alias", "prefix or suffix")}
     for r in recognised:
         if r["how"] in ("name", "alias"):
             by_name.setdefault(r["pack_table"], []).append(r["table"])
@@ -572,7 +588,9 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
             continue
         if variant and pt.get("variants") and variant not in pt["variants"]:
             continue
-        have = _cols(t)
+        if pt.get("not_beside") in named:                                   # FIX7: Stripe's `transfers` beside `payouts` holds something else
+            continue
+        have = _with_aliases(_cols(t), pt)
         entry = _mirror_entry(mirror, t.name, name)
         if entry is not None:
             entries[t.name] = entry
@@ -683,6 +701,8 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
             hint, seen = f"{v} (tables only that variant has: {', '.join(sorted(only))})", seen or v
     if seen:                                                              # BSEG is not missing from an S/4HANA schema
         missing_tables = {n for n in missing_tables if not p["tables"][n].get("variants") or seen in p["tables"][n]["variants"]}
+    instead = {n: t["not_beside"] for n, t in p["tables"].items() if t.get("not_beside")}
+    missing_tables -= set(instead) | {b for n, b in instead.items() if n in present}        # FIX7: one stands in for the other
     return Match(pack, found, keys, applied, not_applied, sorted(missing_tables), missing_cols, dropped, hint, keyless,
                  key_rules, {t: e for t, e in entries.items() if t in found}, mirror_problems, cols, by_alias,
                  reasons, by_key, ambiguous)

@@ -171,7 +171,7 @@ def derive(pack: str) -> dict:
             e["variants"] = list(t["variants"])
         if t.get("area"):
             e["area"] = t["area"]
-        for k in ("source_name", "aliases", "corresponds_to"):               # n230: a released CDS view and the table it reads
+        for k in ("source_name", "aliases", "column_aliases", "not_beside", "corresponds_to"):               # n230: a released CDS view and the table it reads
             if t.get(k):
                 e[k] = t[k]
         if t.get("note"):

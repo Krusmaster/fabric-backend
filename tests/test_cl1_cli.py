@@ -50,7 +50,7 @@ def _offline(monkeypatch):
 ENVELOPE = {"schema_version", "command", "read_only", "ok"}
 RESULT_KEYS = {
     "relationships": {"summary", "keys", "relationships", "ambiguous", "next"},
-    "plan": {"summary", "passed", "keys_failed", "relationships_with_orphans", "validation", "note"},
+    "plan": {"summary", "passed", "status", "not_counted", "keys_failed", "relationships_with_orphans", "validation", "note"},
     "sap": {"summary", "tables", "relationships", "not_applied", "missing_tables", "missing_columns", "traps"},
     "analysis": {"summary", "recommendations"},
 }
@@ -100,7 +100,7 @@ def test_check_is_offline_and_lists_every_command_and_exit_code(capsys):
     r = d["result"]
     assert code == 0 and r["read_only"] is True and r["writes_to_fabric"] is False and r["telemetry"] is False
     assert set(r["commands"]) == set(cli.COMMANDS)
-    assert set(r["exit_codes"]) == {str(c) for c in range(8)}
+    assert set(r["exit_codes"]) == {str(c) for c in range(9)}
     assert r["sign_in"]["FABRIC_ODBC_set"] is False
 
 
@@ -116,18 +116,19 @@ def test_json_is_the_default_when_not_a_terminal_and_human_is_text(capsys):
 @pytest.mark.parametrize("csv, reason", [("note,memo\nx,y\nx,y\n", "no key and no link was found"),
                                          ("id,name\n", "no key or link could be counted")], ids=("no key", "empty table"))
 def test_a_plan_that_counted_nothing_does_not_say_passed(capsys, tmp_path, csv, reason):
-    """LEFT1: "PASSED: 0 of 0 keys unique" read as a pass. The JSON and the exit code are as they were."""
+    """LEFT1: "PASSED: 0 of 0 keys unique" read as a pass. The exit code is as it was. FIX7: `passed` was true here."""
     (tmp_path / "notes.csv").write_text(csv, encoding="utf-8")
     code, out, _ = run(capsys, "plan", "--folder", str(tmp_path), "--human")
     assert code == 0 and "NOTHING WAS CHECKED: " + reason in out and "PASSED" not in out and "0 of 0 keys" not in out
     code, d, _ = run_json(capsys, "plan", "--folder", str(tmp_path))
-    assert code == 0 and d["result"]["passed"] is True
+    assert code == 0 and d["result"]["passed"] is False and d["result"]["status"] == "not_checked"
 
 
 # ------------------------------------------------------------------ exit codes -----------------------------------------
 
 def test_exit_codes_are_stable(capsys, tmp_path):
-    assert (cli.OK, cli.FAILED, cli.USAGE, cli.SOURCE, cli.NEEDS_ROWS, cli.REFUSED, cli.CHECKS_FAILED, cli.NOTHING_CHECKED) == (0, 1, 2, 3, 4, 5, 6, 7)
+    assert (cli.OK, cli.FAILED, cli.USAGE, cli.SOURCE, cli.NEEDS_ROWS, cli.REFUSED, cli.CHECKS_FAILED, cli.NOTHING_CHECKED,
+            cli.PARTLY_CHECKED) == (0, 1, 2, 3, 4, 5, 6, 7, 8)
     with pytest.raises(SystemExit) as e:                                  # argparse: unknown command
         cli.main(["no-such-command"])
     assert e.value.code == 2

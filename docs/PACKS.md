@@ -130,6 +130,8 @@ A source system can publish views over its own tables under other names: SAP S/4
 | --- | --- |
 | `source_name` | The name as the source spells it (`I_SalesDocument`); the pack's own name is upper case with underscores (`I_SALES_DOCUMENT`). Names and columns are compared without case and underscores, so one reads the other. |
 | `aliases`, `common_alias` | Other names a landing gives it (`SALES_DOCUMENT`, the view without `I_`), and whether such a name is an ordinary word (`Customer`, `Product`) that alone never lights the pack. |
+| `column_aliases` | Other names a landing gives a column: `CUSTOMER_ID` for `CUSTOMER` in Stripe's data export. Read only where the pack's own name is absent. |
+| `not_beside` | The table this one stands in for in another landing: `TRANSFERS` for `PAYOUTS` in Stripe's data export. It is recognised only in a schema without that table. |
 | `source_columns` | The columns the pack names on it, in the source's spelling (`SalesDocumentItem`); `sap_pack.problems` fails when the pack uses a column that is not among them. |
 | `corresponds_to` | The table of the same pack whose rows the view reads, what differs, and the source of the statement. For a person: the engine never joins a view to its table. |
 

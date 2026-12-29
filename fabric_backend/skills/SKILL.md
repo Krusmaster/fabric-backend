@@ -72,8 +72,10 @@ Results by command:
 
 - `relationships`: `keys[]` (`table`, `columns`, `rule`), `relationships[]` (`source`, `columns`, `target`,
   `target_columns`, `rule`), `ambiguous[]`.
-- `plan`: `passed`, `keys_failed`, `relationships_with_orphans`, `links_in_plan`, `summary`, and `validation` with every key's and
-  link's counts and `verdict`.
+- `plan`: `status` (`passed`, `failed`, `partly_checked` or `not_checked`), `passed` (true only for the first), `keys_failed`,
+  `relationships_with_orphans`, `not_counted`, `links_in_plan`, `summary`, and `validation` with every key's and link's counts and
+  `verdict`. `"passed": false` alone does not say that something is wrong: read `status`, and `validation.not_counted` for what
+  could not be counted and why.
 - `receipt`: `summary`, `numbers`, `not_counted`, `rows[]` (`kind`, `item`, `sentence`, `sql`, `counts`, `dialect`,
   `generated_at`) and `markdown`; `--human` prints the Markdown receipt (docs/RECEIPTS.md).
 - `sap`: `summary`, `tables`, `relationships`, `not_applied`, `missing_tables`, `missing_columns`, `traps`.
@@ -91,13 +93,14 @@ Results by command:
 | 5 | refused on purpose: `--apply` (this command does not write to Fabric) |
 | 6 | `plan --strict` only: a key is not unique or a link has orphans |
 | 7 | `plan --strict` only: no key and no link could be counted, so nothing was checked |
+| 8 | `plan --strict` only: what was counted holds, but a key or a link could not be counted (its query failed or timed out) |
 
 ## Workflows
 
 1. Look before acting: `krusgraph check --json`.
 2. Model a source: `krusgraph relationships --folder ./export --json`, then `krusgraph plan --folder ./export --json`.
-3. In CI: `krusgraph plan --odbc-from-env --schema sap --strict` fails the job when a key or link breaks (6)
-   and when nothing was checked (7).
+3. In CI: `krusgraph plan --odbc-from-env --schema sap --strict` fails the job when a key or link breaks (6),
+   when nothing was checked (7) and when only part could be (8).
 4. SAP: `krusgraph sap --sample sap`, then `krusgraph analysis --sample sap36`.
 
 ## Safety (for agents)

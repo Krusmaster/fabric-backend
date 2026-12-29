@@ -44,6 +44,7 @@
                                             "properties": {"column": {"$ref": "#/definitions/name"}, "level": {"enum": ["header", "item", "schedule_line"]}, "currency": {"type": "string"}}}},
                                 "variants": {"$ref": "#/definitions/ids"}, "area": {"type": "string"}, "note": {"type": "string"},
                                 "source_name": {"type": "string", "minLength": 1}, "aliases": {"$ref": "#/definitions/columns"},
+                                "column_aliases": {"type": "object", "additionalProperties": {"$ref": "#/definitions/columns"}}, "not_beside": {"$ref": "#/definitions/name"},
                                 "corresponds_to": {"type": "object", "required": ["table", "sources"], "additionalProperties": false,
                                                    "properties": {"table": {"$ref": "#/definitions/name"}, "note": {"type": "string"},
                                                                   "sources": {"$ref": "#/definitions/ids"}}},

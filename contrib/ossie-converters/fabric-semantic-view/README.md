@@ -83,7 +83,8 @@ for issue in result.issues:
 
 - `version` becomes `0.3.0.dev0`; `name`, `description` and `ai_context` are kept. Files of
   a split view are merged; different top-level descriptions are refused, as Fabric refuses
-  to publish them.
+  to publish them. When their top-level `ai_context` differs, the first is kept and the
+  other is reported (`conflicting_ai_context`).
 - Each dataset keeps `name`, `source` and `description`. A table that a relationship or a
   metric names without declaring it is read as `dbo.<name>`, as Fabric resolves it, and
   reported (`dataset_inferred`).
@@ -99,7 +100,11 @@ for issue in result.issues:
   `nonportable_dialects` entry. Any other metric stays at the model root with its DAX only.
 - Fabric writes dialect entries under `dialects` (its `0.2.0.dev0` dialect); the Ossie
   document holds them under `nonportable_dialects`. An `OSSIE_SQL_2026` entry becomes the
-  portable `sql`, since Ossie `0.3.0.dev0` writes the portable form only there.
+  portable `sql`, since Ossie `0.3.0.dev0` writes the portable form only there, and the
+  metric goes where its names resolve: at the model root when every name is written
+  `dataset.field`, or in the one dataset its DAX reads when its names are unqualified fields
+  of that dataset. When neither holds, the text stays an opaque `OSSIE_SQL_2026` entry under
+  `nonportable_dialects` and is reported (`sql_not_portable`).
 - `fields`, `primary_key`, `unique_keys` and `ai_context` written in the view (Fabric omits
   them on publish, but they may be in the file) are kept. `custom_extensions`, whose `data`
   is a JSON string in Fabric's dialect, become `nonportable_extensions` with object `data`.
@@ -129,6 +134,7 @@ reported with a stable code:
 | `to_side_not_unique` | written, but its `to` field is not a declared single-column key (Fabric checks the values on publish) |
 | `one_to_one` | written from `from` to `to`, as Fabric relates many to one |
 | `no_dax` | a metric with neither a `DAX` dialect entry nor SQL this converter translates |
+| `unsupported_datatype` | a metric whose SQL aggregation has no DAX equivalent for the field's declared `datatype` |
 | `metric_name_clash` | a metric named like a dataset, or differing from another only in case |
 | `dataset_not_written` | a relationship or metric on a dataset that was left out |
 
@@ -146,13 +152,24 @@ agree on blanks and NULLs:
 | `SUM(x)` | `SUM('t'[x])` |
 | `AVG(x)` | `AVERAGE('t'[x])` |
 | `MIN(x)`, `MAX(x)` | `MIN('t'[x])`, `MAX('t'[x])` |
-| `COUNT(x)` | `COUNT('t'[x])` |
+| `COUNT(x)` | `COUNT('t'[x])` or `COUNTA('t'[x])`, by the field's `datatype` |
 | `COUNT(DISTINCT x)` | `DISTINCTCOUNTNOBLANK('t'[x])` |
 | `COUNT(*)` | `COUNTROWS('t')` |
 
 `DISTINCTCOUNT` counts a blank as a value and SQL's `COUNT(DISTINCT ...)` skips NULL, so it
 is kept as DAX only. Over no rows, counts are 0 in SQL and BLANK in DAX. A metric that
 already has a `DAX` dialect entry is exported with that expression unchanged.
+
+DAX aggregations depend on the column's data type, so export reads the field's `datatype`:
+
+- [`COUNT`](https://learn.microsoft.com/en-us/dax/count-function-dax) does not support
+  TRUE/FALSE. A Boolean field, or one with no declared type (or `Opaque`), is counted with
+  [`COUNTA`](https://learn.microsoft.com/en-us/dax/counta-function-dax), which counts the
+  values that are not blank.
+- `MIN` and `MAX` do not support TRUE/FALSE either, and `MINA` and `MAXA` return numbers, so a
+  Boolean field is reported (`unsupported_datatype`) and the metric is left out.
+- `SUM` and `AVG` of a field declared as anything but a number are reported the same way.
+- `MIN`, `MAX`, `SUM` and `AVG` of a field with no declared type are translated as they stand.
 
 ## Tests
 

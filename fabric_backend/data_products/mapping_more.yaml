@@ -188,6 +188,7 @@ packs:
       CREDIT_NOTES: {kind: outside_catalog, reason: "Credit notes on Stripe's invoices, in a table of their own and stored positive: the issued ones are subtracted from the invoices."}
       PAYOUTS: {kind: outside_catalog, reason: "One net transfer to the bank for many payments, after fees and refunds: it matches a bank line and is no payment on an invoice."}
       REFUNDS: {kind: outside_catalog, reason: "Money back on a charge, stored positive: it is subtracted from the payments and is no payment itself."}
+      TRANSFERS: {kind: outside_catalog, reason: "The payouts in Stripe's data export, with a Connect platform's transfers to connected accounts: a bank line and no payment on an invoice."}
   woocommerce:
     tables:
       WP_WC_CUSTOMER_LOOKUP:
@@ -287,7 +288,7 @@ not_known_tables:
 - {card: superoffice, table: Contact, reason: "A SuperOffice Contact is a company, but Contact with ContactId is a person in most other systems: ask."}
 - {card: superoffice, table: Person, reason: "Its key was not read."}
 - {card: visma_net, table: customer, reason: "An ordinary word with the key number: the name rule reads it instead."}
-- {card: adyen, table: notification_items, reason: "One row per event of a payment (authorised, captured, refunded), all positive: an event is not a payment, and no other table of Adyen is on the card."}
+- {card: adyen, table: notification_items, reason: "One row per event of a payment (authorised, captured, refunded), all positive: an event is not a payment. The card's other table, settlement_details, is what the payouts are made of, after fees."}
 - {card: fortnox, table: customers, reason: "The fortnox pack's table."}
 - {card: fortnox, table: invoices, reason: "The fortnox pack's table."}
 - {card: finance_supply_chain, table: DirPartyTable, reason: "The parties behind customers, suppliers and others; the customer's name joins it."}

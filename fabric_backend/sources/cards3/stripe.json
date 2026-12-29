@@ -172,7 +172,7 @@
       "fact": "export"
     },
     {
-      "what": "in the export's files a reference ends in _id (charges.customer_id) and a payout is a row of transfers: the pack reads the API's names, so with the export's files the links come from the name rules",
+      "what": "in the export's files a reference ends in _id (charges.customer_id) and a payout is a row of transfers: the pack reads both namings, and a reference that Stripe's pages do not show is left to the name rules",
       "fact": "export_names"
     },
     {
