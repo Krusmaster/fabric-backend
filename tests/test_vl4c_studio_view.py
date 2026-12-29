@@ -24,6 +24,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 
 pytest.importorskip("jwt")
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
@@ -193,14 +194,11 @@ def served(tmp_path_factory):
         if os.environ.get("CI"):
             pytest.fail("VL4c: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    if not AXE_JS.is_file():
-        npm = shutil.which("npm")
-        r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=AXE_DIR, capture_output=True,
-                           text=True, timeout=300) if npm else None
-        if not AXE_JS.is_file():
-            if os.environ.get("CI"):
-                pytest.fail(f"VL4c: the pinned axe-core is not installed ({r.stderr[-500:] if r else 'no npm'})")
-            pytest.skip("the pinned axe-core is not installed")
+    r = axe_core(AXE_DIR)
+    if r:
+        if os.environ.get("CI"):
+            pytest.fail(f"VL4c: the pinned axe-core is not installed ({r.stderr[-500:]})")
+        pytest.skip("the pinned axe-core is not installed")
     mp = pytest.MonkeyPatch()
     mp.setenv(guided_studio.ENV, "1")
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)

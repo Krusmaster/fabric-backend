@@ -97,7 +97,8 @@
     "KRUSGRAPH_MIGRATION_TOOLS",
     "KRUSGRAPH_REPO_HINTS",
     "KRUSGRAPH_SWEEP",
-    "KRUSGRAPH_SWEEP_APPLY"
+    "KRUSGRAPH_SWEEP_APPLY",
+    "KRUSGRAPH_TOPICS"
    ],
    "tests": [
     "test_ai1_ai_readable.py::test_every_creating_tool_has_an_item_name",

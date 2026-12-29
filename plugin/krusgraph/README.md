@@ -2,7 +2,7 @@
 
 Turn the tables of a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and a GraphQL
 API, from a conversation with Claude. The plugin bundles the Krusgraph connector (`https://krusgraph.com/mcp`) with
-twelve skills for the person who builds reports, a skill for the whole chain from source to API, and three commands.
+thirteen skills for the person who builds reports, a skill for the whole chain from source to API, and three commands.
 
 ## Ask in your own words
 
@@ -20,6 +20,7 @@ For the person who builds reports in Power BI and Fabric. Say it in English, Swe
 | "Explain this model to a new colleague" | `explain-model` |
 | "What changed since last time?" | `what-changed` |
 | "Match our customers across two systems" | `match-customers` |
+| "Make my model ready for Copilot" | `ready-for-copilot` |
 | "Hand over the documentation" | `handover-documentation` |
 | "Check before I create anything" | `check-before-create` |
 
@@ -27,6 +28,7 @@ Every one of them reads with your own sign-in, shows names and counts instead of
 creates nothing before a dry run and a yes from you that names the item. The rules they share are in
 `reference/ground-rules.md`. Each skill can be tried on an invented shop, without Fabric: say "show me on the sample".
 `match-customers` needs a tool that is off unless the operator turns it on; without it the skill says so.
+The same holds for the topic drafts in `ready-for-copilot`.
 
 ## What it does
 

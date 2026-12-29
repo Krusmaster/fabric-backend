@@ -51,10 +51,13 @@ MATCH_TOOLS = ("match_records",)
 
 
 def default_names(environ=None) -> tuple[str, ...]:
-    """The default listing under the current settings: DEFAULT, the change tools when KRUSGRAPH_CHANGES is on and
-    match_records when KRUSGRAPH_MATCH_RECORDS is on (MR1)."""
+    """The default listing under the current settings: DEFAULT, the change tools when KRUSGRAPH_CHANGES is on,
+    match_records when KRUSGRAPH_MATCH_RECORDS is on (MR1), and semantic_model_draft, which holds the topic drafts, when
+    KRUSGRAPH_TOPICS is on (TOPICS1)."""
     from .record_match import on as match_on
-    return DEFAULT + (CHANGE_TOOLS if changes_on(environ) else ()) + (MATCH_TOOLS if match_on(environ) else ())
+    from .topic_drafts import TOOLS as TOPIC_TOOLS, on as topics_on
+    return (DEFAULT + (CHANGE_TOOLS if changes_on(environ) else ()) + (MATCH_TOOLS if match_on(environ) else ())
+            + (TOPIC_TOOLS if topics_on(environ) else ()))
 
 
 # A draft and the creating tool whose dry run shows the same thing (the draft takes no name; the dry run does).

@@ -2439,6 +2439,9 @@ def docs_md() -> str:
         md = md.replace("{{FACTS}}", answer_pages.facts_md(_vars(), site_url(), _registration_on()))
     md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()).replace("{{GLOSSARY_RULES}}", _glossary_rules()), {**_vars(), **_registered_vars()})
     md = _fill(concepts.fill(_tool_statuses(md)), escape=False)            # n86b: the Concepts pages' examples and statuses
+    from . import topic_drafts                                               # TOPICS1: the shop's drafts, made by the generator
+    if "{{TOPIC_EXAMPLE}}" in md:
+        md = md.replace("{{TOPIC_EXAMPLE}}", topic_drafts.example_md()).replace("{{TOPIC_INSTRUCTIONS}}", topic_drafts.instructions_md())
     md = md.replace("{{SAP_PACK_TABLE}}", sap_pack_table_md())                # SAPDOC1: the pack's tables, keys and links
     return md.replace("{{TOOL_EXAMPLES}}", tool_examples_md())               # EXAMPLES1: last, so nothing rewrites an answer
 

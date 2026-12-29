@@ -84,12 +84,16 @@ def on(environ=None) -> bool:
 def listing(tools: list, environ=None) -> list:
     """tools/list as before SCAN2 when the switch is off: the parameters in PARAMS are taken out of a copy of each
     tool's inputSchema (the registered tool is not changed)."""
-    if on(environ):
-        return tools
+    return tools if on(environ) else without(tools, PARAMS)
+
+
+def without(tools: list, params: dict) -> list:
+    """The tools with the parameters of `params` ({tool: names}) taken out of a copy of their inputSchema (also
+    topic_drafts.listing)."""
     import copy
     out = []
     for t in tools:
-        hide = PARAMS.get(getattr(t, "name", ""))
+        hide = params.get(getattr(t, "name", ""))
         field_name = "inputSchema" if hasattr(t, "inputSchema") else "input_schema"
         schema = getattr(t, field_name, None)
         if not hide or not isinstance(schema, dict) or not any(h in (schema.get("properties") or {}) for h in hide):

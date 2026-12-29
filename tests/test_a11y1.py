@@ -26,6 +26,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from npm_fixture import axe_core
 from starlette.testclient import TestClient
 
 from fabric_backend import pages, server
@@ -237,14 +238,11 @@ def _need(why: str):
 def test_the_audited_pages_in_a_browser_target_size_focus_zoom_and_reduced_motion():
     if not shutil.which("node") or subprocess.run(["node", "-e", "require('playwright')"], cwd=ROOT, capture_output=True).returncode != 0:
         _need("node + playwright not available")
-    if not AXE_JS.is_file():
-        npm = shutil.which("npm")
-        if not npm:
+    r = axe_core(AXE_JS.parents[2])
+    if r:
+        if not shutil.which("npm"):
             _need("npm is needed to install the pinned axe-core")
-        r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=AXE_JS.parents[2], capture_output=True,
-                           text=True, timeout=300)
-        if r.returncode != 0 or not AXE_JS.is_file():
-            _need(f"npm ci in {AXE_JS.parents[2]} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+        _need(f"npm ci in {AXE_JS.parents[2]} failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     with live_server() as base:
         out = subprocess.run(["node", str(ROOT / "tests" / "a11y1_audit.js"), base, json.dumps(AUDITED), str(AXE_JS)]
                              + ([CHROMIUM] if CHROMIUM else []), cwd=ROOT, capture_output=True, text=True, timeout=900)

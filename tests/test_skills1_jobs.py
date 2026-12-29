@@ -1,4 +1,4 @@
-"""SKILLS1 (28 December 2026): the twelve job skills in plugin/krusgraph/skills, for the person who builds reports.
+"""SKILLS1 (28 December 2026): the thirteen job skills in plugin/krusgraph/skills, for the person who builds reports.
 
 Three things are tested. The skill files: only tools and arguments the server has, a way to go on when a tool is not
 listed, the shared rules. The tool sequences: each skill's calls run on the synthetic demos (skill_jobs_fake.py, no
@@ -16,7 +16,7 @@ from fabric_backend import errors, multi_schema, server, tool_listing
 
 JOBS = ("wrong-total", "connect-tables", "what-can-i-answer", "review-power-bi-model", "suggest-data-products",
         "prepare-data-meeting", "prepare-report-tables", "explain-model", "what-changed", "match-customers",
-        "handover-documentation", "check-before-create")
+        "handover-documentation", "check-before-create", "ready-for-copilot")
 OLDER = {"fabric-graph-backend", "krusgraph-data-architecture"}
 RULES = PLUGIN / "reference" / "ground-rules.md"
 SHOP, SAP, MULTI = WHERE["shop"], WHERE["sap"], WHERE["multi"]
@@ -49,7 +49,7 @@ def calls(md: str) -> list[tuple[str, list[str]]]:
 
 # --- the files --------------------------------------------------------------------------------------------------------
 
-def test_the_plugin_has_the_twelve_jobs_and_the_two_older_skills():
+def test_the_plugin_has_the_thirteen_jobs_and_the_two_older_skills():
     assert {p.parent.name for p in (PLUGIN / "skills").glob("*/SKILL.md")} == set(JOBS) | OLDER
 
 
@@ -328,6 +328,27 @@ def test_check_before_create():
         assert call("review_plan", **SHOP)["review"]["open_questions"]
         assert call("create_backend", name="shop_api", **SHOP)["dry_run"] is True and not f.writes()
     assert len(call("start", sample=True, step="dry_run")["found"]["would_build"]) == 6
+
+
+def test_ready_for_copilot(monkeypatch):
+    """TOPICS1: with the operator's switch the drafts come with their questions; without it the answer has no topics, as the
+    skill says. The stored sample is what the generator writes for the shop."""
+    from fabric_backend import topic_drafts
+    ask = {"validate": True, "topics": True, **SHOP}
+    with fabric("shop") as f:
+        assert call("validate_plan", **SHOP)["totals"]["relationships"]["failed"] == 0
+        assert call("app_readiness", workspace="demo", semantic_model="shop_model")["kind"] == "not_found"      # no model yet
+        monkeypatch.delenv(topic_drafts.SWITCH, raising=False)
+        assert "topics" not in call("semantic_model_draft", **ask)
+        monkeypatch.setenv(topic_drafts.SWITCH, "1")
+        a = call("semantic_model_draft", **ask)
+        assert len(a["topics"]) == 5 and len(a["to_decide"]) == 9 and a["counted"] is True and not f.writes()
+        assert all(x["state"] for t in a["topics"] for x in t["sources"])
+    md = text("ready-for-copilot")
+    for field in ("topics", "ai_instructions", "to_decide", "prompt_to_paste", "before_you_save"):
+        assert field in a and f"`{field}`" in md, field
+    stored = (PLUGIN / "skills/ready-for-copilot/sample/topics.md").read_text(encoding="utf-8")
+    assert stored.rstrip() == topic_drafts.markdown(topic_drafts.shop()).rstrip()
 
 
 @pytest.mark.parametrize("tool,extra", [("validate_plan", {}), ("review_plan", {"validate": True}), ("plan_backend", {})])
