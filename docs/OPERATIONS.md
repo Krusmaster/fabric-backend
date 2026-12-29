@@ -311,7 +311,7 @@ the app sends nothing. Rows written before AR1 get the end day at the next webho
 latest).
 
 **Renewal watch (RENEW1, off by default).** With `KRUSGRAPH_RENEWAL_WATCH=1` and `KRUSGRAPH_MARKETPLACE=1` the 6-hour sweep
-asks Microsoft's Get subscription for each subscription the Marketplace rows hold as active, and reads `autoRenew`, the
+asks Microsoft's Get subscription for each subscription the Marketplace rows do not hold as `Unsubscribed`, and reads the status, `autoRenew`, the
 term's end day and `isFreeTrial` (`fabric_backend/renewal_watch.py`). Renewal off gives one founder event per subscription and
 term, `renewal_off`, on the channel of section 4 (the console line and the optional card), with the tenant id,
 subscription id, plan, free trial or paid, end day and days left. On again clears it, with one `renewal_on_again`. Off a second
@@ -321,7 +321,10 @@ error or a throttle changes nothing; the next sweep asks again. `/admin/customer
 customer. Microsoft Learn says that renewal is off by default at purchase
 (https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-life-cycle, read 29 December
 2026), so the reminder says "renewal is off", not that the customer turned it off, and a new purchase can give one at once.
-Stored in the subscription's entry: the end day it is off for, the day it was first seen, free trial or not, and which
+*Microsoft's last answer* on the same page shows our status beside Microsoft's, renewal, end day and "Last checked <day>",
+and marks a subscription whose status differs or whose end day has passed. A mark closes nothing: access follows our row,
+which the webhook changes, so look it up in Partner Center. Stored in the subscription's entry: Microsoft's last answer
+(status, end day, renewal, day read), the end day it is off for, the day it was first seen, free trial or not, and which
 term was told. Switch it on after `/privacy` says so. Read at every sweep and page view; the draft's address and the sweep's
 start need a restart.
 

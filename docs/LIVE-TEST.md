@@ -1231,7 +1231,7 @@ subscription or organisation in this file.
 | 5 | Restart the server and wait for the next sweep | No second `renewal_off` | | |
 | 6 | Turn recurring billing on in the admin center; restart and wait two minutes | One `renewal_on_again`, and the purchase is gone from the list | | |
 | 7 | Turn it off again; restart and wait two minutes | The purchase is back in the list, and no new `renewal_off` in this term | | |
-| 8 | After the end day | The webhook's Unsubscribe has come, and the purchase is not in the list | | |
+| 8 | After the end day | The webhook's Unsubscribe has come, and the purchase is in neither *Renewal off* nor *Microsoft's last answer*. If it has not come: a mark there, and the day it came, if it does | | |
 
 ## Limits moved here from the guides (TEXT1, 28 December 2026)
 

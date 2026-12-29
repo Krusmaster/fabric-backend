@@ -47,7 +47,8 @@ The list (GET or POST /admin/customers, server.py) is for the operator only, beh
                  Marketplace row; the same page can clear it again. Marked tenants are listed as `published`.
 
   renewal_off    RENEW1: only with KRUSGRAPH_RENEWAL_WATCH=1 (renewal_watch.py): active subscriptions whose renewal is
-                 off, with the end day, the use above and a button to a draft mail.
+                 off, with the end day, the use above and a button to a draft mail. `microsoft_answers`: our status beside
+                 Microsoft's last answer, marked when they differ or the end day has passed. It closes nothing.
 
 The service sends nothing from this list: no e-mail, no notification, no event.
 """
@@ -348,7 +349,8 @@ def report(store, now: float | None = None) -> dict:
     term_ends.sort(key=lambda e: (e["term_end"], e["tenant"]))
     needs_publishing.sort(key=lambda e: (e["since"] or "", e["tenant"]))
     from . import renewal_watch
-    renewal = {"renewal_off": renewal_watch.entries(bought, trials, today)} if renewal_watch.enabled() else {}     # RENEW1
+    renewal = {"renewal_off": renewal_watch.entries(bought, trials, today),                # RENEW1
+               "microsoft_answers": renewal_watch.last_answers(bought, today)} if renewal_watch.enabled() else {}
     return {**renewal, "what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
                     "addresses or contact details are kept, and nothing is sent from this list.",
             "today": today, "quiet_days": QUIET_DAYS,
@@ -467,7 +469,7 @@ def report_html(rep: dict, key: str = "") -> str:
         parts.append(f'<p class="note">Marked published in Fabric: {_esc(rep["marked"])}.</p>')
     if "renewal_off" in rep:                                # RENEW1: only while KRUSGRAPH_RENEWAL_WATCH is on
         from . import renewal_watch
-        parts.append(renewal_watch.section_html(rep["renewal_off"], key))
+        parts.append(renewal_watch.section_html(rep["renewal_off"], key) + renewal_watch.answers_html(rep["microsoft_answers"]))
     for section, title, cols in SECTIONS:
         items = rep.get(section) or []
         parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days'], t=TERM_NOTICE_DAYS))} ({len(items)})</h2>")

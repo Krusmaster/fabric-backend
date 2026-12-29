@@ -258,7 +258,7 @@ subscription will end because renewal is off.
 
 - **Where the answer comes from.** Get subscription carries `autoRenew`, `term.endDate` ("the last day the subscription is
   valid") and `isFreeTrial` ("if not returned the value is false") [R1]. The webhook has no event for renewal being turned
-  off [R2], so the 6-hour sweep asks, once per active subscription.
+  off [R2], so the 6-hour sweep asks, once per subscription that is not `Unsubscribed` here.
 - **What it cannot know.** "The default for the autorenewal setting is off for all SaaS subscriptions" [R3]. An answer
   with renewal off can be a customer who turned it off or one who never turned it on. The event, the page and the draft
   say only that renewal is off.
@@ -266,8 +266,12 @@ subscription will end because renewal is off.
 - **The draft.** `/admin/customers`, *Renewal off*, **Draft mail**: English and Swedish. It asks what was missing, offers help
   and says how to decline more mail. The name and the address are blanks. The addresses in Microsoft's answer are not
   kept, and an address from the website's signup (section 7) was given for mail about that trial.
+- **When the webhook did not come.** Access follows the status in our row, and the end day is not compared with today. If
+  `Unsubscribe` never arrives, the organisation keeps its access. The page therefore shows Microsoft's last answer beside our
+  status and marks a difference or a passed end day. It changes no status and closes nobody's access.
 - **What is stored** in the subscription's entry of the tenant's row: `renewal_off` (the end day), `renewal_off_seen` (a
-  day), `renewal_off_trial`, and `renewal_told` and `renewal_on_told` (the term each event was sent for). They follow the row.
+  day), `renewal_off_trial`, and `renewal_told` and `renewal_on_told` (the term each event was sent for), and Microsoft's last answer: `ms_status`,
+  `ms_end`, `ms_renews` and `ms_checked` (a day). They follow the row.
 
 | | Source (read 29 December 2026) |
 | --- | --- |

@@ -14,7 +14,10 @@ What Microsoft says (learn.microsoft.com, read 29 December 2026):
     never turned renewal on, and nothing here says that the customer turned it off.
 
 The sweep (billing.sweep_once, every 6 hours, after its other parts) asks Get subscription for each subscription the
-Marketplace rows hold as active, and compares:
+Marketplace rows do not hold as Unsubscribed, and keeps Microsoft's last answer (below). /admin/customers shows it beside
+our own status, and marks one that differs or whose end day has passed: access follows our row alone (billing.decide,
+marketplace.features), which only the webhook and the landing page change, so a webhook that never came leaves it open.
+Nothing here changes our status or anyone's access. For a subscription that is active here and at Microsoft it compares:
 
   off, first seen in this term    stored, and one founder event `renewal_off`
   off, already told in this term  stored when it is not, no event (off, on and off again in one term is one reminder)
@@ -33,6 +36,8 @@ Stored, inside the subscription's own entry in the tenant's Marketplace row (mar
   renewal_off_trial  true when Microsoft's answer says free trial
   renewal_told       the end day of the term whose reminder was sent
   renewal_on_told    the end day of the term for which "on again" was sent
+  ms_status, ms_end, ms_renews, ms_checked   Microsoft's last answer: status, end day, "on" or "off", and the day it was
+                     read; the day makes this one write per subscription and day
 
 The answer from Microsoft also holds e-mail addresses and object ids; none is stored, logged or shown. The draft's name
 and address are blanks: the only address the service can hold is a website signup's, kept for mail about that trial alone
@@ -50,6 +55,7 @@ import time
 
 FLAG = "KRUSGRAPH_RENEWAL_WATCH"
 PATH = "/admin/customers/renewal"
+MS_KEYS = ("ms_status", "ms_end", "ms_renews", "ms_checked")
 MAX_FAILURES = 3                         # failed calls in a row before the pass ends
 STOP = (401, 403, 429)                   # the token or a throttle: the next subscription would get the same answer
 OFF_KEYS = ("renewal_off", "renewal_off_seen", "renewal_off_trial")
@@ -81,6 +87,22 @@ def reading(sub: dict, sid: str, today: str) -> dict | None:
     return {"off": not sub["autoRenew"], "end": end, "trial": sub.get("isFreeTrial") is True, "test": sub.get("isTest") is True}
 
 
+def answered(sub: dict, sid: str, today: str) -> dict | None:
+    """What is kept of Microsoft's answer (MS_KEYS), or None when it is not this subscription or has no known status."""
+    from . import marketplace
+    if not isinstance(sub, dict) or str(sub.get("id") or "").strip().lower() != sid.lower():
+        return None
+    status = str(sub.get("saasSubscriptionStatus") or "").strip()
+    if status not in marketplace.RANK:
+        return None
+    out = {"ms_status": status, "ms_checked": today}
+    if end := marketplace.term_fields(sub)["term_end"]:
+        out["ms_end"] = end
+    if isinstance(sub.get("autoRenew"), bool):
+        out["ms_renews"] = "on" if sub["autoRenew"] else "off"
+    return out
+
+
 def step(entry: dict, seen: dict, today: str) -> tuple[dict, str]:
     """A stored subscription entry and a reading -> (the entry as it should be, the event to send or "")."""
     new, event = dict(entry), ""
@@ -105,17 +127,21 @@ def step(entry: dict, seen: dict, today: str) -> tuple[dict, str]:
     return new, event
 
 
-def apply(store, tid: str, sid: str, seen: dict, now: float) -> dict | None:
-    """Write what the reading changes, with the row's etag, and return the event this call claimed (or None)."""
+def apply(store, tid: str, sid: str, seen: dict | None, now: float, answer: dict | None = None) -> dict | None:
+    """Write Microsoft's last answer and what the reading changes, with the row's etag, and return the event this call claimed (or None)."""
     from . import activity, marketplace
     today = activity.day_of(now)
     for _ in range(5):
         row, etag = store.get(marketplace.PARTITION, tid)
         subs = marketplace._subs_of(row)
         entry = subs.get(sid)
-        if not isinstance(entry, dict) or entry.get("status") not in marketplace.ACTIVE:
+        if not isinstance(entry, dict):
             return None
-        new, event = step(entry, seen, today)
+        new, event = dict(entry), ""
+        if seen and entry.get("status") in marketplace.ACTIVE:
+            new, event = step(entry, seen, today)
+        if answer:
+            new = {**{k: v for k, v in new.items() if k not in MS_KEYS}, **answer}
         if new == entry:
             return None
         subs[sid] = new
@@ -163,7 +189,7 @@ def set_api(a) -> None:
 
 
 def sweep(store=None, fulfilment=None, now: float | None = None, emit=None) -> int:
-    """One pass over the active subscriptions. Returns how many events were sent. An error is logged by its type or HTTP
+    """One pass over the subscriptions that are not Unsubscribed here. Returns how many events were sent. An error is logged by its type or HTTP
     status, never with an id, and changes nothing for that subscription."""
     from . import activity, billing, marketplace
     if not marketplace.enabled():
@@ -177,12 +203,13 @@ def sweep(store=None, fulfilment=None, now: float | None = None, emit=None) -> i
     for row in store.query(marketplace.PARTITION):
         tid = str(row.get("RowKey") or "").lower()
         for sid, entry in sorted(marketplace._subs_of(row).items()):
-            if not isinstance(entry, dict) or entry.get("status") not in marketplace.ACTIVE or not marketplace.GUID.match(sid):
+            if not isinstance(entry, dict) or entry.get("status") == "Unsubscribed" or not marketplace.GUID.match(sid):
                 continue
             try:
                 sub = fulfilment.subscription(sid)
-                seen = reading(sub, sid, activity.day_of(now))
-                event = apply(store, tid, sid, seen, now) if seen else None
+                today = activity.day_of(now)
+                answer = answered(sub, sid, today)
+                event = apply(store, tid, sid, reading(sub, sid, today), now, answer) if answer else None
                 failed = 0
             except Exception as e:  # noqa: BLE001 — nothing is changed; the next sweep asks again
                 status = getattr(e, "status", 0)
@@ -219,12 +246,51 @@ def entries(bought: dict, trials: dict, today: str) -> list[dict]:
                 continue
             if str(s.get("term_end") or "") > end:          # Renew came after the last sweep: the term went on
                 continue
+            if end < today or s.get("ms_status", "Subscribed") not in marketplace.ACTIVE:     # over: see last_answers
+                continue
             days = activity.merged_days(row, trials.get(tid))
             out.append({"tenant": tid, "subscription": sid, "plan": str(s.get("plan") or ""), "test": bool(s.get("test")),
                         "kind": "free trial" if s.get("renewal_off_trial") else "paid", "ends": end,
                         "days_left": activity._days_between(today, end), "seen": str(s.get("renewal_off_seen") or "")[:10],
                         "last_use": days.get("last_activity_at"), "how_far": _how_far(row, days)})
     return sorted(out, key=lambda e: (e["ends"], e["tenant"], e["subscription"]))
+
+
+def last_answers(bought: dict, today: str) -> list[dict]:
+    """Our status and Microsoft's last answer for every subscription that is not Unsubscribed here, the marked first."""
+    from . import marketplace
+    out = []
+    for tid, row in bought.items():
+        for sid, s in marketplace._subs_of(row).items():
+            if not isinstance(s, dict) or s.get("status") == "Unsubscribed":
+                continue
+            here, there = str(s.get("status") or ""), str(s.get("ms_status") or "")
+            end = max(str(s.get(k) or "")[:10] for k in ("ms_end", "term_end"))     # Renew may have come after the sweep
+            end = end if marketplace._DAY.match(end) else ""
+            marks = (["status differs"] if there and there != here else []) + (["end day passed"] if end and end < today else [])
+            out.append({"tenant": tid, "subscription": sid, "test": bool(s.get("test")), "status_here": here,
+                        "status_microsoft": there or None, "renewal": s.get("ms_renews"), "ends": end or None,
+                        "last_checked": s.get("ms_checked"), "marks": marks})
+    return sorted(out, key=lambda e: (not e["marks"], e["ends"] or "9", e["tenant"], e["subscription"]))
+
+
+def answers_html(items: list[dict]) -> str:
+    """The section of /admin/customers with Microsoft's last answers."""
+    from .usage_metrics import _esc
+    marked = sum(1 for e in items if e["marks"])
+    out = [f"<h2>Microsoft's last answer ({len(items)}, {marked} marked)</h2>",
+           '<p class="note">Access follows "Here", which the Marketplace webhook changes. A mark closes nothing: look the '
+           "subscription up in Partner Center. A webhook that came after the last check can also give a mark until the next "
+           "sweep.</p>"]
+    for e in items:
+        there = (f"At Microsoft: {e['status_microsoft']}, renewal {e['renewal'] or 'not given'}. Last checked {e['last_checked']}."
+                 if e["status_microsoft"] else "At Microsoft: not read yet.")
+        ends = f"Ends {day_words(e['ends'])}." if e["ends"] else "No end day given."
+        mark = f'<div class="warn">Look at this: {_esc(", ".join(e["marks"]))}</div>' if e["marks"] else ""
+        out.append('<div class="tile" style="margin:0 0 8px;overflow-wrap:anywhere">' + mark + "".join(
+            f"<div>{_esc(x)}</div>" for x in (e["tenant"] + (" (test)" if e["test"] else ""), f"Subscription {e['subscription']}",
+                                               f"Here: {e['status_here'] or 'not given'}. {there} {ends}")) + "</div>")
+    return "".join(out) + ("" if items else '<p class="note">None.</p>')
 
 
 def section_html(items: list[dict], key: str = "") -> str:

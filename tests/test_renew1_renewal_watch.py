@@ -116,10 +116,12 @@ def test_off_gives_one_event_and_stores_days_only(world):
     for private in (MAIL, "obj-1", "Alpha AB", "123"):
         assert private not in world.rows() and private not in json.dumps(world.events)
     after = world.rows()
-    for _ in range(3):
-        world.now += 6 * 3600
+    for _ in range(2):
+        world.now += 5 * 3600
         assert world.sweep() == []
-    assert world.rows() == after                                    # nothing new: no write either
+    assert world.rows() == after                                    # the same day, nothing new: no write either
+    world.now += DAY
+    assert world.sweep() == [] and world.sub() == {**s, "ms_checked": "2026-12-30"}      # one write a day: the day it was read
 
 
 def test_on_off_on_and_off_again_in_one_term(world):
@@ -179,9 +181,12 @@ def test_an_answer_that_does_not_say_changes_nothing(world, over, stored_off):
     if stored_off:
         world.api.subs[S1] = answer()
         world.sweep()
-    before = world.rows()
+    kept = lambda: {k: v for k, v in world.sub().items() if k not in rw.MS_KEYS}  # noqa: E731
+    before, row = kept(), world.rows()
     world.api.subs[S1] = answer(renew=stored_off, **over) if "autoRenew" not in over else answer(**over)
-    assert world.sweep() == [] and world.rows() == before
+    assert world.sweep() == [] and kept() == before
+    if "id" in over or over.get("saasSubscriptionStatus") is ...:   # not an answer about this subscription at all
+        assert world.rows() == row
 
 
 @pytest.mark.parametrize("failure", [404, 500, 429, 401, 403, TimeoutError("x")])
@@ -211,10 +216,58 @@ def test_three_failures_in_a_row_or_a_refused_token_end_the_pass(world):
     assert world.sweep() == [] and world.api.got == []
 
 
-def test_only_active_subscriptions_are_asked_for(world):
+def test_unsubscribed_is_not_asked_for_and_suspended_gives_no_event(world):
     world.buy(status="Unsubscribed")
     world.buy(T2, S2, status="Suspended")
-    assert world.sweep() == [] and world.api.got == []
+    world.api.subs[S2] = answer(S2, T2)
+    assert world.sweep() == [] and world.api.got == [S2] and "renewal_off" not in world.sub(T2, S2)
+
+
+# ------------------------------------------------------------------ Microsoft's last answer ----------------------------
+
+def _answers(world):
+    rep = activity.report(world.store, now=world.now)
+    return rep["microsoft_answers"], activity.report_html(rep, key="k"), rep["renewal_off"]
+
+
+def test_the_page_shows_the_last_answer_and_marks_nothing_that_agrees(world):
+    world.buy()
+    assert "At Microsoft: not read yet." in _answers(world)[1]
+    world.api.subs[S1] = answer()
+    world.sweep()
+    (e,), text, _ = _answers(world)
+    assert (e["status_here"], e["status_microsoft"], e["renewal"], e["ends"], e["last_checked"], e["marks"]) == (
+        "Subscribed", "Subscribed", "off", END, "2026-12-29", [])
+    assert "Last checked 2026-12-29." in text and "Look at this" not in text
+
+
+def test_a_missed_unsubscribe_is_marked_and_closes_nothing(world):
+    world.buy()
+    world.api.subs[S1] = answer()
+    world.sweep()
+    world.now += 12 * DAY                                           # 10 January: the end day has passed, no webhook came
+    (e,), text, off = _answers(world)
+    assert e["marks"] == ["end day passed"] and "Look at this: end day passed" in text and off == []
+    world.api.subs[S1] = answer(saasSubscriptionStatus="Unsubscribed")
+    assert world.sweep() == []
+    (e,), text, off = _answers(world)
+    assert e["marks"] == ["status differs", "end day passed"] and e["status_microsoft"] == "Unsubscribed" and off == []
+    assert world.sub()["status"] == "Subscribed" and mp.features(T1) == {"*"}               # access is as before
+    world.api.status[S1] = 500
+    world.now += DAY
+    world.sweep()
+    assert _answers(world)[0][0]["last_checked"] == "2027-01-10"    # an error does not count as a check
+
+
+def test_a_renewal_or_a_suspension_the_webhook_brought(world):
+    world.buy()
+    world.api.subs[S1] = answer(renew=True)
+    world.sweep()
+    world.now += 12 * DAY
+    world.buy(term_end=NEXT_END)                                    # Renew came; the sweep has not run since
+    assert _answers(world)[0][0]["marks"] == []
+    world.buy(status="Suspended")
+    assert _answers(world)[0][0]["marks"] == ["status differs"]
 
 
 def test_a_free_trial_and_a_test_purchase_are_told_apart(world):
@@ -290,7 +343,7 @@ def test_off_there_is_no_call_no_change_and_no_route(world, monkeypatch):
     billing.sweep_once()
     assert world.api.got == [] and world.rows() == before and rw.routes() == []
     rep = activity.report(world.store, now=world.now)
-    assert "renewal_off" not in json.dumps(rep) and "Renewal off" not in activity.report_html(rep, key="k")
+    assert "renewal_off" not in json.dumps(rep) and "microsoft_answers" not in rep and "Renewal off" not in activity.report_html(rep, key="k")
 
 
 # ------------------------------------------------------------------ the page and the draft -----------------------------
@@ -346,7 +399,7 @@ def test_no_value_of_a_row_reaches_a_page_unescaped(client, world):
     bad = '"><script>alert(1)</script>'
     row, etag = world.store.get(mp.PARTITION, T1)
     subs = json.loads(row["subscriptions"])
-    subs[S1].update({"plan": bad, "renewal_off_seen": '"><i>x'})
+    subs[S1].update({"plan": bad, "renewal_off_seen": '"><i>x', "ms_checked": "<i>z", "ms_renews": "<i>z"})
     subs[bad] = {**subs[S1]}
     assert world.store.put({**row, "subscriptions": json.dumps(subs), "last_activity_at": "<b>x</b>", "first_check_at": "<u>y</u>"}, etag)
     lst = client.post("/admin/customers", data={"token": TOKEN}).text
