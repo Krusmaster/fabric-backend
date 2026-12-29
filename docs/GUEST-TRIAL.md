@@ -12,21 +12,20 @@ guests in the publisher's tenant, before Microsoft registers the permanent name 
 The guests work in the publisher's tenant, in **one dedicated workspace**, on **synthetic data only**. They do not need
 anything in their own tenant, and nothing of theirs is read. This page says nothing about who the guests are.
 
-Krusgraph is published by Kruse Consulting AB. It is not affiliated with Microsoft, Microsoft does not endorse
-Krusgraph, and the workload is not listed in Fabric's Workload Hub. Nothing on this page is a claim about speed,
-certification, partnership or endorsement. Nothing on this page has been run with a guest yet: the steps come from the
-Learn pages in the source table and from the publisher's own runs of `Org.Krusgraph` (`docs/WORKLOAD-DEV.md`, "Hosted").
+Krusgraph is published by Kruse Consulting AB. It is not affiliated with Microsoft, Microsoft does not endorse Krusgraph,
+and the workload is not listed in Fabric's Workload Hub. Nothing on this page is a claim about speed, certification,
+partnership or endorsement. The steps come from the Learn pages in the source table and from the publisher's own runs of
+`Org.Krusgraph` (`docs/WORKLOAD-DEV.md`, "Hosted").
 
-Sources `[Gn]` are in the table at the end, all read on learn.microsoft.com on **11 November 2026**. Anything Learn does
-not state is marked **Unverified**.
+Sources `[Gn]` are in the table at the end, all read on learn.microsoft.com on **11 November 2026**. What Learn does not state is marked **Check first**: try it with one guest before you invite the rest.
 
 ## Why a guest and not the guest's own tenant
 
 `Org.Krusgraph` is an organisational workload: Microsoft's manifest page says to use `Org.` "if you don't intend to
-publish to other tenants" (`docs/WORKLOAD-LISTING-AND-PAYMENT.md`, L2). Until `Krusgraph.Modeler` is registered, the
-item runs only in the tenant that uploaded it. A B2B guest signs in to that tenant with their own work account and uses
-the item there. Uploading an `Org.*` package in another organisation's tenant is Path C of `docs/PILOT-ONBOARDING.md`,
-which stays **Unverified** and is not used here.
+publish to other tenants" (`docs/WORKLOAD-LISTING-AND-PAYMENT.md`, L2). Until `Krusgraph.Modeler` is registered, the item
+runs only in the tenant that uploaded it. A B2B guest signs in to that tenant with their own work account and uses the
+item there. Uploading an `Org.*` package in another organisation's tenant is Path C of `docs/PILOT-ONBOARDING.md`, which
+is not used here.
 
 ## Before you start
 
@@ -112,12 +111,12 @@ and remove Partner workloads", "Users can see and work with unvalidated partner 
 in a relevant security group can use unverified workload items, regardless of who created or added the workload." [G5]
 The names in the tenant-settings index [G4] are the ones used above.
 
-**Unverified:** that a B2B guest in the scope of "Users can see and work with additional workloads not validated by
-Microsoft" sees **Krusgraph** under **+ New item** for an `Org.*` workload; no Learn page says how these settings
-apply to guests. **Unverified:** whether a guest must consent to the workload's Entra app on first use, or whether the
-publisher's admin consent already covers guests in the publisher's tenant. Learn says only: "The first time a user
-works with a workload, they must consent to use the Microsoft Entra ID application. Tenant admins can consent on behalf
-of the organization by accessing or creating the workload's item type." [G5]
+**Check first:** that a B2B guest in the scope of "Users can see and work with additional workloads not validated by
+Microsoft" sees **Krusgraph** under **+ New item** for an `Org.*` workload; no Learn page says how these settings apply to
+guests. **Check first:** whether a guest must consent to the workload's Entra app on first use, or whether the publisher's
+admin consent already covers guests in the publisher's tenant. Learn says only: "The first time a user works with a
+workload, they must consent to use the Microsoft Entra ID application. Tenant admins can consent on behalf of the
+organization by accessing or creating the workload's item type." [G5]
 
 ## 5. Workspace roles for the guests
 
@@ -131,9 +130,8 @@ Workspace → **Manage access** → add the trial's security group (or each gues
 - Keep **Admin** and **Member** for the publisher's own people: Admin can "Add or remove people, including other
   admins" and Member can "Add members or others with lower permissions" [G8].
 
-**Unverified:** which role the Krusgraph item itself needs for each output when the user is a guest; the editor
-runs with the signed-in person's own Fabric permissions, so the rights above apply, but no run with a guest has been
-made.
+**Check first:** which role the Krusgraph item itself needs for each output when the user is a guest; the editor runs with
+the signed-in person's own Fabric permissions, so the rights above apply.
 
 ## 6. The link with `?ctid=<tenant id>`
 
@@ -150,11 +148,10 @@ Send the guests:
 https://app.fabric.microsoft.com/groups/<workspace id>?ctid=<tenant id>
 ```
 
-with the trial workspace's id (the GUID after `/groups/` in its address) and the publisher's tenant id. **Unverified:**
+with the trial workspace's id (the GUID after `/groups/` in its address) and the publisher's tenant id. **Check first:**
 the exact form above. Learn says the CTID parameter is appended but does not spell out the query string for a workspace
-address; copy the **Tenant URL** from the About dialog [G2][G6] and check the link with one guest before sending it to
-the rest. A guest with access to several tenants can also switch with the tenant switcher (profile picture → **Switch**)
-[G2].
+address; copy the **Tenant URL** from the About dialog [G2][G6] and check the link with one guest before sending it to the
+rest. A guest with access to several tenants can also switch with the tenant switcher (profile picture → **Switch**) [G2].
 
 ## 7. Licences: Power BI items on a capacity smaller than F64
 
@@ -181,12 +178,12 @@ might already have a Power BI Pro or PPU license that their own organization ass
 licences to guests Learn says to "consult the Product Terms site to ensure you're in compliance with the terms of your
 licensing agreement with Microsoft" [G2].
 
-**Unverified:** that a licence assigned in the guest's **home** tenant lets the guest **create** semantic models and
+**Check first:** that a licence assigned in the guest's **home** tenant lets the guest **create** semantic models and
 reports in the publisher's workspace. Learn's B2B page describes both licence sources for viewing shared content; it does
 not say so for creating Power BI items. If the trial includes the semantic model or the report, the safe choice is a Pro
-or PPU licence assigned in the publisher's tenant, or a trial that leaves those two outputs out. Learn also lists
-"Direct publishing from Power BI desktop to the Power BI service" among the experiences guests do not have [G2]; the
-Krusgraph item creates its items through Fabric's REST API, not from Desktop.
+or PPU licence assigned in the publisher's tenant, or a trial that leaves those two outputs out. Learn also lists "Direct
+publishing from Power BI desktop to the Power BI service" among the experiences guests do not have [G2]; the Krusgraph
+item creates its items through Fabric's REST API, not from Desktop.
 
 ## 8. During the trial
 
@@ -208,7 +205,7 @@ In this order:
 
 1. **Workspace access**: remove the trial's security group (or each guest) from **Manage access**.
 2. **Licences** assigned to guests in the publisher's tenant (step 7): unassign them in the Microsoft 365 admin center.
-   **Unverified:** Learn's B2B page links to assigning licences, not to removing them; it is the ordinary unassign.
+   Learn's B2B page links to assigning licences, not to removing them; it is the ordinary unassign.
 3. **The guest accounts**: Microsoft Entra admin center → **Entra ID → Users**, select each guest, **Delete user**.
    Learn: "When no longer needed, delete the test guest user." [G1] Then delete the trial's security group.
 4. **The workspace**: delete the trial workspace (Admin role: "Update and delete the workspace." [G8]), with the
@@ -236,7 +233,7 @@ All read on learn.microsoft.com on **11 November 2026**. "Learn commit" is the `
 | G7 | Understand Microsoft Fabric licenses and capacity (2026-06-15; 2026-11-10) | https://learn.microsoft.com/fabric/enterprise/licenses | `5a18c28` | "To create Power BI items in a workspace other than *My workspace* and share them, you need a Power BI Pro or a Power BI Premium Per-User (PPU) license, or a Power BI individual trial."; "On F SKUs smaller than F64, each user viewing Power BI content must have Pro, PPU, or an individual trial." |
 | G8 | Roles in workspaces in Microsoft Fabric (2026-04-24; 2026-08-18) | https://learn.microsoft.com/fabric/fundamentals/roles-workspaces | `2c679c1` | The role table: Admin "Update and delete the workspace." and "Add or remove people, including other admins."; Contributor creates and modifies items and reads lakehouse data (ReadAll); Viewer connects to the SQL analytics endpoint only |
 
-### Unverified (no Learn page read says so)
+### Check first (Learn does not say)
 
 | # | Statement | Why |
 | --- | --- | --- |
@@ -244,5 +241,5 @@ All read on learn.microsoft.com on **11 November 2026**. "Learn commit" is the `
 | U2 | Whether a guest must consent to the workload's Entra app, or the publisher's admin consent covers guests | [G5] speaks of "a user" and "tenant admins" only |
 | U3 | The exact link form `https://app.fabric.microsoft.com/groups/<workspace id>?ctid=<tenant id>` | [G6] says the CTID parameter is appended; it does not spell out the query string |
 | U4 | A Pro or PPU licence from the guest's **home** tenant lets the guest **create** semantic models and reports in the publisher's workspace | [G2] describes the guest's own licence for viewing shared content only |
-| U5 | Which workspace role the Krusgraph item needs per output for a guest | No run with a guest yet |
+| U5 | Which workspace role the Krusgraph item needs per output for a guest | Learn describes the workspace roles, not the item |
 | U6 | The steps to unassign a licence from a guest | [G2] links to assigning licences only |

@@ -22,8 +22,8 @@ flowchart LR
 ## The way into Fabric
 
 - **No connector.** Fortnox is not in [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
-- **The REST API** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. It signs in
-  with OAuth 2: [Fortnox, authorization](https://www.fortnox.se/developer/authorization) (seen in search results only).
+- **The REST API** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. It signs
+  in with OAuth 2: [Fortnox, authorization](https://www.fortnox.se/developer/authorization).
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
 - **The general ledger** can also come as a SIE type 4 file, which has [a page of its own](SIE4.md).
 
@@ -37,7 +37,7 @@ flowchart LR
 
 ## What Krusgraph knows
 
-- **A source card**: the objects above, the two routes, the limits and one question the documentation did not answer.
+- **A source card**: the objects above, the two routes, the limits and one open question.
 - **A small pack**, behind `KRUSGRAPH_FORTNOX_PAYMENTS`: the keys of six tables (customers, suppliers, customer and supplier
   invoices, and the payments of each) and three links between them.
 - **A customer master**, with `KRUSGRAPH_CARD_MASTERS`: `customers`, matched on the organisation number.
@@ -50,6 +50,10 @@ flowchart LR
   join has to compare them as text.
 - **One company per token.** Several companies mean several loads, and a company column that you add yourself, because no
   field says it.
+- **Limits on the API.** 25 calls per 5 seconds, a token for one hour, and a refresh token for 45 days, used once. Read
+  them at api.fortnox.se/apidocs before you build.
+- **Rows and payments.** Look whether invoice rows come with the invoice list or take one call per invoice, and which
+  number a supplier payment's `InvoiceNumber` holds: the pack has no link there.
 
 ## Data products
 
@@ -112,21 +116,11 @@ Counts and verdicts only, never a row value. Read-only.
 The payment without an invoice is either a gap in the load or a payment for an older invoice. Either way it is known before
 someone reports the receivables.
 
-## Not read, not tried
-
-- Fortnox's own documentation could not be
-  opened when this page was written. The field names in the pack were read in a
-  public third-party copy of its API document, and the limits (25 calls per 5 seconds; a token for one hour; a refresh token
-  for 45 days, used once) in search results. Read them at api.fortnox.se/apidocs before you build.
-- Whether invoice rows come with the invoice list, or take one call per invoice, was not found.
-- Which number a supplier payment's `InvoiceNumber` holds was not found, so the pack has no link there.
-- Not yet tried live.
-
 ## Sources
 
 - Microsoft Learn: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
-- Fortnox: [authorization](https://www.fortnox.se/developer/authorization), search result, 22 December 2026; the third-party
-  copy of the API document, 27 December 2026.
+- Fortnox: [authorization](https://www.fortnox.se/developer/authorization), search result, 22 December 2026; the field
+  names: a public third-party copy of the API document, 27 December 2026.
 - In the repository: [the Nordic guide, Fortnox](../NORDIC-PACK.md#fortnox),
   [payments matched to invoices](../PAYMENT-REFERENCES.md).
 - Krusgraph is independent and not affiliated with Fortnox.

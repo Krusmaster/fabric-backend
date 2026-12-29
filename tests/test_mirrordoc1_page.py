@@ -25,7 +25,7 @@ from fabric_backend.pages import docs_pages
 PATH = "/docs/concepts/mirrored-snowflake-databricks"
 TITLE = "Tables mirrored from Snowflake or Azure Databricks"
 SECTIONS = ["What comes along", "What does not", "What that means for rules K0 and R0",
-            "Confirm relationships with validate_plan", "What has been tried"]
+            "Confirm relationships with validate_plan", "Status"]
 # every outside page the text cites, each opened and read on 26 December 2026
 SOURCES = {"https://learn.microsoft.com/en-us/fabric/mirroring/snowflake",
            "https://learn.microsoft.com/en-us/fabric/mirroring/snowflake-limitations",
@@ -39,19 +39,19 @@ SOURCES = {"https://learn.microsoft.com/en-us/fabric/mirroring/snowflake",
 REPO_DOCS = {"https://github.com/Krusmaster/fabric-backend/blob/main/docs/SNOWFLAKE.md",
              "https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATABRICKS.md"}
 KEY_SENTENCES = [
-    "Krusgraph has not been run against a mirrored Snowflake database or a mirrored Azure Databricks catalog",
+    "Reading a mirrored item is experimental in Krusgraph.",
     "Krusgraph is independent and not affiliated with Snowflake or Databricks.",
     "Only the Azure Databricks catalog structure is mirrored to Fabric and the underlying catalog data is accessed "
     "through shortcuts.",
     "Our reading is that declared keys do not come along. That is a reading of what the lists leave out, not a sentence "
-    "on Learn, and it is not yet tried live.",
+    "on Learn.",
     "Learn's list of Snowflake object types for mirroring does not have it.",
     "Views and metric views don't appear.",
     "With no declared keys on the Fabric side of a mirrored source, K0 and R0 find nothing there.",
     "A key or a relationship from a name is a candidate until it is counted.",
     "Krusgraph sends no query to Snowflake or Databricks.",
     "An example on the synthetic shop sample, which is not a mirrored source.",
-    "A run against a mirrored Snowflake database or a mirrored Azure Databricks catalog in Fabric: not yet tried live.",
+    "Listing a mirrored item, planning it and reading its endpoint are experimental.",
 ]
 # the round rules' list for public text, whole words or phrases; "validated" and "verified" would also match a claim
 # about another product, which this page must not make either
@@ -101,7 +101,7 @@ def test_the_key_sentences_are_on_the_page(site):
     text = _plain(_body(site)).replace("\u2019", "'")
     for s in KEY_SENTENCES:
         assert s in text, s
-    assert text.count("not yet tried live") >= 2 and "Not yet tried live." in text
+    assert "experimental" in text[text.rindex("Status"):]
     # what comes along and what does not, each named
     for word in ("Managed tables", "Iceberg tables", "views and materialized views", "streaming tables",
                  "Declared primary and foreign keys.", "Snowflake semantic views.", "Databricks views and metric views."):

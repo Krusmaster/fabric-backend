@@ -8,11 +8,11 @@ The list has only what is on `main` today. A pack or card is not a connector, an
 
 ## How to read the table
 
-- **Way into Fabric** is the documented paths into Fabric, each with its source and read date on the system's page (L: read on Microsoft Learn; "not read" where no source was opened). I1 to I8 are the route rules of `sources/_routes.json` (I2 OneLake shortcut, I3 the vendor's own link to Fabric, I4 mirroring, I5 Copy job, I6 Dataflow Gen2, I7 a notebook or tool over the system's API, I8 a file export); the first that fits wins.
+- **Way into Fabric** is the documented paths into Fabric, each with its source and read date on the system's page (L: read on Microsoft Learn). I1 to I8 are the route rules of `sources/_routes.json` (I2 OneLake shortcut, I3 the vendor's own link to Fabric, I4 mirroring, I5 Copy job, I6 Dataflow Gen2, I7 a notebook or tool over the system's API, I8 a file export); the first that fits wins.
 - **Keys** are the ones the pack, card or match names. Every key and link is still counted on your rows by `validate_plan`.
 - **With other systems**: from any one system's checked plan, the API for GraphQL, the semantic model and report, the Fabric IQ ontology, views, notebooks, gold views, a pipeline, the data agent and a drift monitor. The column lists what each system adds with other systems.
 - **Switch** is the operator setting a part sits behind (off by default; with it off every answer is as before). The source cards are read by `ingest_plan_draft`, which has a switch of its own, `KRUSGRAPH_INGEST_PLAN` ([INGEST-PLAN.md](INGEST-PLAN.md)): turn it on as well.
-- Each system page has the same parts: the flow, the way into Fabric, the keys to expect, what Krusgraph knows, the traps, the data products, a first step, what is not read or not tried, and the sources.
+- Each system page has the same parts: the flow, the way into Fabric, the keys to expect, what Krusgraph knows, the traps, the data products, a first step and the sources.
 
 For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXAMPLE-ONE-COMPANY.md) and
 [EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md) (both synthetic).
@@ -43,7 +43,7 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 
 | System | Way into Fabric | Keys | With other systems | Switch |
 |---|---|---|---|---|
-| [CAS genesisWorld](systems/CAS-GENESISWORLD.md) | No connector in Fabric (L); SQL Server mirroring or Copy job if its database is SQL Server (not read); file export (I8) | None read | None yet | `KRUSGRAPH_CAS_GENESISWORLD` |
+| [CAS genesisWorld](systems/CAS-GENESISWORLD.md) | No connector in Fabric (L); SQL Server mirroring or Copy job if its database is SQL Server; file export (I8) | None in the card | None yet | `KRUSGRAPH_CAS_GENESISWORLD` |
 | [Dataverse (Dynamics 365 Sales, Customer Service)](systems/DATAVERSE.md) | Link to Microsoft Fabric (I3); Copy job (I5); Dataflow Gen2; OneLake shortcut | `account`: `accountid`; the number people know is `accountnumber` | Shared customer; Customer 360 and Quote to cash; products | – |
 | [HubSpot](systems/HUBSPOT.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `companies`: `hs_object_id`, HubSpot's own row id | Shared customer; products (switches) | `KRUSGRAPH_CARD_MASTERS` |
 | [Pipedrive](systems/PIPEDRIVE.md) | No connector in Fabric (L); a notebook or tool over the API (I7); file export (I8) | `organizations`, `deals`, `deal_products`, `products`: `id`; the product number is `code` | Shared customer, by name; products (switches) | `KRUSGRAPH_SOURCE_CARDS2` (the card), `KRUSGRAPH_CARD_MASTERS` (the match), `KRUSGRAPH_CONCEPT_MASTERS` (products) |
@@ -54,7 +54,7 @@ For how several of them add up for one company, see [EXAMPLE-ONE-COMPANY.md](EXA
 
 | System | Way into Fabric | Keys | With other systems | Switch |
 |---|---|---|---|---|
-| [ServiceNow](systems/SERVICENOW.md) | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | `sys_id`, not read in ServiceNow's documentation | None yet | `KRUSGRAPH_SERVICE_DESKS` |
+| [ServiceNow](systems/SERVICENOW.md) | Copy job or pipeline with the ServiceNow connector (I5); no Dataflow Gen2; not on the mirroring list | `sys_id` on each table | None yet | `KRUSGRAPH_SERVICE_DESKS` |
 | [Zendesk](systems/ZENDESK.md) | Dataflow Gen2 with the Zendesk Data connector (I6); not in Copy job; not on the mirroring list | `organizations`: `id`, Zendesk's row id; `external_id` for the match | Shared customer; Customer 360 cases (switches) | `KRUSGRAPH_SERVICE_DESKS` |
 
 ### Webshops

@@ -18,18 +18,17 @@ not affiliated with Snowflake, Databricks, Google or the PostgreSQL project.
 | Microsoft Fabric (lakehouse, warehouse, SQL database, mirrored database) | `platforms/fabric.py` | Tested end to end | Tested end to end | Tested end to end | Tested end to end (semantic model, ontology, notebooks, views, dbt, Git export, ...) | Tried live or dry run per tool (API for GraphQL, semantic model, report, ontology, notebooks, pipeline, data agent) | unit tests, golden answers, live runs against a workspace with synthetic data ([LIVE-TEST.md](LIVE-TEST.md)) | hosted and local |
 | SQL Server and a Fabric SQL endpoint over ODBC | `platforms/local.py` | Experimental | Experimental | Experimental | Experimental (the same drafts; Fabric-only ones refused on SQL Server) | `create_views` only, dry run by default | unit tests; five tools ran against SQL Server 2022 in a container | local |
 | Files and the synthetic shop (CSV, Excel, SQLite) | `platforms/local.py` | Experimental | Experimental | Experimental | as above | none | unit tests and golden answers; the 20-minute demo is Experimental | local, the demo |
-| Databricks (Unity Catalog, SQL warehouse) | `platforms/databricks.py` | Draft only | Draft only | Draft only | Draft only (views, informational constraints, Lakeflow pipeline, metric views, bundle) | Draft only (`create_views`, `create_databricks_constraints`, `create_databricks_pipeline`, dry run by default) | unit tests with the REST API mocked; never run against a workspace ([DATABRICKS.md](DATABRICKS.md)) | local |
-| Snowflake (INFORMATION_SCHEMA, SQL API v2) | `platforms/snowflake.py` (PLAT1) | Draft only | Draft only | Draft only | Draft only (views, dbt sources, semantic view YAML) | Draft only (`create_views`, dry run by default) | unit tests with the SQL API mocked; never run against an account ([SNOWFLAKE.md](SNOWFLAKE.md)) | local |
+| Databricks (Unity Catalog, SQL warehouse) | `platforms/databricks.py` | Draft only | Draft only | Draft only | Draft only (views, informational constraints, Lakeflow pipeline, metric views, bundle) | Draft only (`create_views`, `create_databricks_constraints`, `create_databricks_pipeline`, dry run by default) | unit tests with the REST API mocked ([DATABRICKS.md](DATABRICKS.md)) | local |
+| Snowflake (INFORMATION_SCHEMA, SQL API v2) | `platforms/snowflake.py` (PLAT1) | Draft only | Draft only | Draft only | Draft only (views, dbt sources, semantic view YAML) | Draft only (`create_views`, dry run by default) | unit tests with the SQL API mocked ([SNOWFLAKE.md](SNOWFLAKE.md)) | local |
 | Google BigQuery | none | Nothing built | Nothing built | Nothing built | Nothing built | Nothing built | — | — |
 | PostgreSQL | none | Nothing built | Nothing built | Nothing built | Nothing built | Nothing built | — | — |
 
 Two more ways reach Snowflake and Databricks data today, both on the Fabric side: a Snowflake database or Databricks
 catalog **mirrored into Fabric** is read by the hosted server like any other Fabric item (Experimental until a live run),
 and `plan_migration` plans a move from **exported metadata files** without connecting to either platform
-([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md)).
-What a mirrored source brings along and what it leaves out (declared keys, Snowflake semantic views, Databricks views
-and metric views), with the Learn pages: https://krusgraph.com/docs/concepts/mirrored-snowflake-databricks (not yet
-tried live).
+([MIGRATE-DATABRICKS-SNOWFLAKE.md](MIGRATE-DATABRICKS-SNOWFLAKE.md)). What a mirrored source brings along and what it
+leaves out (declared keys, Snowflake semantic views, Databricks views and metric views), with the Learn pages:
+https://krusgraph.com/docs/concepts/mirrored-snowflake-databricks .
 
 ## Parity with Fabric's read → plan → validate → drafts
 

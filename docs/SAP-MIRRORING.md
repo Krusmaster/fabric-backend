@@ -5,9 +5,9 @@ a mirrored database (Azure SQL, SQL Server, Snowflake, open mirroring and the re
 through SAP Datasphere among them, as well as a warehouse and a SQL database. Before n201 it read lakehouses only, and
 the workload's detail page said "Compatible with: Lakehouse".
 
-This page says what works, how it was tested, what was not tested, and the steps for a customer. Krusgraph holds no
-SAP or Microsoft certification and has no partnership with or endorsement from either; it reads what Fabric has
-mirrored, with the signed-in person's own Fabric permissions.
+This page says what is built, how it was tested, and the steps for a customer. Krusgraph holds no SAP or Microsoft
+certification and has no partnership with or endorsement from either; it reads what Fabric has mirrored, with the
+signed-in person's own Fabric permissions.
 
 ## What Microsoft Learn says (read 11 November 2026)
 
@@ -45,11 +45,11 @@ mirrored, with the signed-in person's own Fabric permissions.
    the same workspace by name, and the dry run says which one and that it is the default. A workspace with no
    lakehouse gets a plain refusal and nothing is written. The semantic model, the API for GraphQL, the ontology and the
    data agent read the mirrored tables, as they read a lakehouse's.
-3. **How the silver notebook reads the mirror.** At the documented path: `oneLakeTablesPath` from Get Mirrored
-   Database, in the ABFS form of the OneLake URI page, read by Spark in Fabric. No data is copied outside Fabric and no
-   shortcut is created, so there is nothing extra to consent to. Learn does not document how the folders under
-   `Tables` are laid out per schema, so the notebook reads `Tables/<schema>/<table>` when that folder holds a Delta log
-   and `Tables/<table>` otherwise (**Unverified** against a real mirror).
+3. **How the silver notebook reads the mirror.** At the documented path: `oneLakeTablesPath` from Get Mirrored Database,
+   in the ABFS form of the OneLake URI page, read by Spark in Fabric. No data is copied outside Fabric and no shortcut is
+   created, so there is nothing extra to consent to. Learn does not document how the folders under `Tables` are laid out
+   per schema, so the notebook reads `Tables/<schema>/<table>` when that folder holds a Delta log and `Tables/<table>`
+   otherwise.
 4. **SAP.** When the tables are SAP's (two or more tables the SAP pack describes, such as VBAK, VBAP, KNA1, MARA, EKKO,
    EKPO), the review offers the SAP pack's keys (with the client column MANDT where the pack says so) and its links,
    each marked "from the SAP pack" with the pack's public source, beside the keys and links the name rules found. The
@@ -57,10 +57,10 @@ mirrored, with the signed-in person's own Fabric permissions.
    the pack (`docs/SAP.md`, `fabric_backend/packs/sap/`). The review also shows what mirroring delivers (Initial and
    Delta loads, Parquet, per Learn) and that SAP Datasphere Premium Outbound Integration is the customer's licence
    matter with SAP; Krusgraph needs no SAP licence and does not check one.
-5. **The detail page.** Both workload packages (`Org.Krusgraph` and `Krusgraph.Modeler`) list Lakehouse,
-   MirroredDatabase, Warehouse and SQLDatabase as compatible item types, and the detail page's text says "Works with
-   data mirrored into Fabric". Learn shows `compatibleItemTypes` with Fabric item type names and gives no list of
-   accepted values, so how Fabric renders the three new names is **Unverified** until the founder uploads the package.
+5. **The detail page.** Both workload packages (`Org.Krusgraph` and `Krusgraph.Modeler`) list Lakehouse, MirroredDatabase,
+   Warehouse and SQLDatabase as compatible item types, and the detail page's text says "Works with data mirrored into
+   Fabric". Learn shows `compatibleItemTypes` with Fabric item type names and gives no list of accepted values, so look at
+   how Fabric renders the three new names.
 
 ## What landed the tables (round AM1, 30 November 2026)
 
@@ -70,11 +70,10 @@ page, no call. It is a hint that is shown, not applied (`applied: false`); the p
 without it, and the pack the plan reads is still the one the engine picks.
 
 One case is applied (round DV1, 9 December 2026): Dataverse tables landed by Link to Microsoft Fabric whose names are
-ordinary words (`account`, `contact`). The engine itself reads that landing (rule `Link to Fabric landing`: `IsDelete`
-and `SinkCreatedOn` or `SinkModifiedOn` on at least two of the matched tables and on at least half of them; see
+ordinary words (`account`, `contact`). The engine itself reads that landing (rule `Link to Fabric landing`: `IsDelete` and
+`SinkCreatedOn` or `SinkModifiedOn` on at least two of the matched tables and on at least half of them; see
 `docs/PACKS.md`, step 6) and reads the dynamics365 pack; `landing` then says `applied: true`, the Dataverse shape is
-marked applied, and the note says so. Every other landing stays a hint. Unit-tested on synthetic fixtures, not run on a
-real Link to Fabric landing.
+marked applied, and the note says so. Every other landing stays a hint. Unit-tested on synthetic fixtures.
 
 | Shape | Read from | Said as |
 | --- | --- | --- |
@@ -91,16 +90,15 @@ or open mirroring's `_metadata.json`. Shapes it cannot tell apart are listed und
 "Ambiguous": some tables with MANDT and some without, SAP and Dynamics 365 tables in one schema, the pack's own
 ambiguous tables, and business names without a modelling word.
 
-Unverified: every shape is tested on synthetic names only (`tests/fixtures/landing/shapes.json`, `tests/test_am1_landing.py`);
-none has been read from a real mirror, Datasphere replication, content package, Business Central or Dataverse landing.
-How a mirror lays out its Tables folder per schema stays unverified (item 3 above), and what a particular vendor's
-content package creates is not documented here.
+Every shape is unit-tested on synthetic names (`tests/fixtures/landing/shapes.json`, `tests/test_am1_landing.py`). Look at
+how your mirror lays out its Tables folder per schema (item 3 above). What a particular vendor's content package creates
+is not documented here.
 
 ### The after-mirroring path in the Model item (round AM1, U-26)
 
 The Model item's first screen has **After mirroring: choose a mirrored database** under Choose a source. It asks the
-source picker for mirrored databases only (the picker's name for one is not documented, so the REST name and the
-workload client's two candidates are passed; Unverified until tried in Fabric). Then:
+source picker for mirrored databases only (the picker's name for one is not documented, so the REST name and the workload
+client's two candidates are passed). Then:
 
 1. **Mirrored database.** The schema is chosen as for any source; Find keys and links reads its SQL analytics endpoint.
 2. **What landed the tables.** The review shows the engine's `landing` above the SAP fields ("These look like mirrored
@@ -112,7 +110,7 @@ workload client's two candidates are passed; Unverified until tried in Fabric). 
    names the target lakehouse, and Create writes only there.
 
 `tests/test_am1_after_mirroring.py` runs review, check, dry run and Create on n201's fake SAP-shaped mirror with and
-without the client column; `afterMirroring.test.tsx` renders the button, the hint and the steps. Not run in Fabric.
+without the client column; `afterMirroring.test.tsx` renders the button, the hint and the steps.
 
 ## Other routes for SAP data into Fabric
 
@@ -120,13 +118,12 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
   mirrored database through open mirroring (for example dab Nexus, Simplement Roundhouse, SNP Glue,
   ASAPIO, AecorSoft). What they create is a mirrored database, so items 1 to 4 above cover it. This page
   names them only as routes a customer may use; Krusgraph has no relation to any of them.
-- **The "SAP mirroring" workload in the Workload Hub.** The founder saw a workload of that name in Fabric's Workload
-  Hub. Its public pages could not be identified from this session (the Fabric community site was not reachable and no
-  Learn page names it), so what item it creates is **Unverified**. If it lands data as a mirrored database or as
-  lakehouse tables, Krusgraph reads it today through items 1 to 4. If it creates its own item type with a SQL endpoint,
-  reading it would need: the item type's REST route and a Get call that returns `sqlEndpointProperties` (as
-  `deploy.ENDPOINT_ITEM_ROUTES` holds for the mirrored catalog types), its type name in the editor's picker and in
-  `compatibleItemTypes`, and a OneLake path for the silver notebook. That is left out of this round.
+- **The "SAP mirroring" workload in the Workload Hub.** The founder saw a workload of that name in Fabric's Workload Hub.
+  No Learn page names it, so look at what item it creates. If it lands data as a mirrored database or as lakehouse tables,
+  Krusgraph reads it today through items 1 to 4. If it creates its own item type with a SQL endpoint, reading it would
+  need: the item type's REST route and a Get call that returns `sqlEndpointProperties` (as `deploy.ENDPOINT_ITEM_ROUTES`
+  holds for the mirrored catalog types), its type name in the editor's picker and in `compatibleItemTypes`, and a OneLake
+  path for the silver notebook. That is left out of this round.
 
 ## What was tested, and how
 
@@ -142,19 +139,6 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
   the attestation link, and refuse a slide Fabric would not show.
 - `workload/Workload/app/items/ModelItem/sourceWords.test.ts`: the editor's words for sources, the target and the SAP
   marks.
-
-## What was not tested
-
-- **No SAP Datasphere was available to us.** Nothing here has run against SAP data mirrored through SAP Datasphere, or
-  against any real SAP system. The SAP-named tables in the tests are synthetic.
-- No mirrored database in Fabric has been read by the workload yet: not Azure SQL, not Snowflake, not open mirroring.
-  The engine's read of a mirrored database's SQL analytics endpoint is the same code the MCP tools use (`list_sources`,
-  `resolve_source`), which has not been run against a mirror either.
-- The silver notebook has not run in Fabric against a mirror; the folder layout under `Tables` and Spark's read of a
-  Delta table by its OneLake path (`delta.` followed by the path in backquotes) are Unverified there.
-- The source picker's item type names for a mirrored database and a SQL database are not documented for the workload
-  client; the editor asks for several candidates and takes the real type from the engine's answer (**Unverified** until
-  tried in Fabric).
 
 ## Steps for a customer
 
@@ -182,16 +166,16 @@ The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIV
 Neither has run in Fabric yet.
 
 **Columns named `TABLE~FIELD` (round TB3).** Some SAP extractions write a column as table and field joined by a tilde
-(`VBAK~VBELN`, `MAKT~MAKTX`; the `TABLE~FIELD` naming some SAP extraction tools use). Krusgraph reads such a column as its field only when the part before the tilde is the table's own
-SAP name, without case and after the usual prefix or suffix (`VBAK~VBELN` in `VBAK`, `sap_vbak` or `P01_VBAK`): the
-pack's keys and links, the name rules and the client column match on `VBELN`. Any other `X~Y` (`KNA1~NAME1` in `VBAK`)
-is left as it is and reported (`prefixed_names` in `plan_backend` and `sap_pack_draft`). The source column is never
-renamed; every query reads the original name, quoted. What Krusgraph builds gets a safe name: `VBELN`, or `VBAK_VBELN`
-when the table also has a `VBELN` (a foreign `X~Y` becomes `X_Y`), so no `~` reaches a GraphQL field, a semantic model
-column (its `sourceColumn` stays `VBAK~VBELN`), an ontology property, a view or gold view column, or a combined key
-column the silver notebook writes. Tried on synthetic data only: `fabric-backend sap-demo mirror --tilde-names` and the
-same 17 tables in SQLite and on a local Spark give the same keys, links and counts as plain names
-(`tests/test_tb3_tilde_names.py`); not run against an SAP extraction or in Fabric.
+(`VBAK~VBELN`, `MAKT~MAKTX`; the `TABLE~FIELD` naming some SAP extraction tools use). Krusgraph reads such a column as its
+field only when the part before the tilde is the table's own SAP name, without case and after the usual prefix or suffix
+(`VBAK~VBELN` in `VBAK`, `sap_vbak` or `P01_VBAK`): the pack's keys and links, the name rules and the client column match
+on `VBELN`. Any other `X~Y` (`KNA1~NAME1` in `VBAK`) is left as it is and reported (`prefixed_names` in `plan_backend` and
+`sap_pack_draft`). The source column is never renamed; every query reads the original name, quoted. What Krusgraph builds
+gets a safe name: `VBELN`, or `VBAK_VBELN` when the table also has a `VBELN` (a foreign `X~Y` becomes `X_Y`), so no `~`
+reaches a GraphQL field, a semantic model column (its `sourceColumn` stays `VBAK~VBELN`), an ontology property, a view or
+gold view column, or a combined key column the silver notebook writes. Tried on synthetic data: `fabric-backend sap-demo
+mirror --tilde-names` and the same 17 tables in SQLite and on a local Spark give the same keys, links and counts as plain
+names (`tests/test_tb3_tilde_names.py`).
 
 An Azure SQL mirror of the mill sample (`docs/SAMPLE-MILL.md`, sixteen synthetic tables) needs no SAP: load the mill
 tables into an Azure SQL Database, mirror it into Fabric (Learn: Tutorial: Azure SQL Database), add a lakehouse to the

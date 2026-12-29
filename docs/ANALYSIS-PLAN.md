@@ -103,10 +103,9 @@ format). The library also gives `.ipynb`. Each notebook has these cells:
 8. **Next**, commented out: register a model and score it with PREDICT, or add the table to the semantic model.
 
 A library that is not installed is skipped with a printed line, never silently. On 19 November 2026 the three notebooks
-ran every cell on a local PySpark 4.0.1 against the 36-month demo, without MLflow, statsmodels, FLAML or
-scikit-learn, so those steps were skipped (`tests/test_spark_notebooks.py`). They have **not yet run in Fabric**. Learn
-states no release status for AutoML, PREDICT, Data Wrangler or semantic link, so none is called generally available
-here.
+ran every cell on a local PySpark 4.0.1 against the 36-month demo, without MLflow, statsmodels, FLAML or scikit-learn, so
+those steps were skipped (`tests/test_spark_notebooks.py`). Learn states no release status for AutoML, PREDICT, Data
+Wrangler or semantic link, so none is called generally available here.
 
 ## 5. Limits
 
@@ -114,9 +113,9 @@ here.
   recommended or reported missing by their rules, and their notebooks are planned.
 - The SAP pack does not yet name due, clearing, requested or goods-issue dates, cost fields or condition types. The
   rules match those by name (marked in the answers), and the pack gaps are planned.
-- CDS view names are matched by the pack's names. This has not been tried on a live CDS landing.
-- The counting statements are written for the Fabric SQL analytics endpoint and SQL Server (and SQLite in the tests).
-  On Databricks the tools answer "not on Databricks".
+- CDS view names are matched by the pack's names.
+- The counting statements are written for the Fabric SQL analytics endpoint and SQL Server (and SQLite in the tests). On
+  Databricks the tools answer "not on Databricks".
 - The thresholds, values and document-type defaults are starting points. Pass `weights` and `document_types` to use
   your own.
 - The answer says nothing about what an analysis will show. It says only that the data is there to run it.
@@ -161,7 +160,6 @@ has passed **Check against the rows**:
 - The other analyses offer the request to copy into Claude (`analysis_notebook_draft` for a partly ready A7, A8 or A3,
   `analysis_plan` for the rest).
 
-On the 24-month sample `sap_sd` (the e2e engine's `sap` scenario): A7 Ready (with its notebook), A8 Partly ready, A3
-Ready (with its notebook; XYZ not yet), A4 Ready (its notebook is planned), six not ready. On a schema without SAP
-tables the section says there is nothing SAP to rank. Details for developers: `docs/WORKLOAD-DEV.md`, section
-"Recommended analyses". Not yet run in Fabric.
+On the 24-month sample `sap_sd` (the e2e engine's `sap` scenario): A7 Ready (with its notebook), A8 Partly ready, A3 Ready
+(with its notebook; XYZ not yet), A4 Ready (its notebook is planned), six not ready. On a schema without SAP tables the
+section says there is nothing SAP to rank. Details for developers: `docs/WORKLOAD-DEV.md`, section "Recommended analyses".

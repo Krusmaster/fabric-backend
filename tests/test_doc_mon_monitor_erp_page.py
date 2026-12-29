@@ -87,10 +87,10 @@ def test_the_sections_in_order(site):
     assert _body(site).rstrip().endswith("Monitor and Monitor ERP are trademarks of their owner.")
 
 
-def test_monitor_erp_is_described_only_as_far_as_was_read(site):
+def test_monitor_erp_is_described_only_that_far(site):
     text = _body(site)
     assert "Monitor ERP is a Swedish ERP system for manufacturing companies, made by Monitor ERP System AB." in text
-    assert "we have not verified its integrations page" in text
+    assert "This page describes it only that far" in text
     assert "We found no public field reference for Monitor ERP" in text
 
 
@@ -102,7 +102,7 @@ def test_the_three_routes_and_their_honest_state(site):
     assert [r[0] for r in rows] == ["The API, through a notebook in your Fabric",
                                     "The database, through a Copy job and a gateway", "File exports"]
     assert rows[0][2] == "Designed, not built" and rows[1][2] == "Designed, not built"
-    assert rows[2][2].startswith("The load notebook is built") and "has not been run in Fabric" in rows[2][2]
+    assert rows[2][2].startswith("The load notebook is built") and "tested on a local Spark" in rows[2][2]
     assert "never reaches Krusgraph" in rows[0][1]
     text = _body(site)
     assert "Nothing in these routes is built for Monitor ERP specifically." in text
@@ -116,7 +116,7 @@ def test_no_monitor_pack_and_what_one_would_be_built_from(site):
         assert source in text, source
     assert "with written permission" in text and "no rows" in text
     assert "Nothing in it would be guessed" in text
-    assert "measured on synthetic schemas" in text and "not on any product's schema" in text
+    assert "measured on synthetic schemas" in text
 
 
 def test_where_the_rows_stay_in_krusgraph_s_own_words(site):
@@ -142,8 +142,7 @@ def test_the_status_lines(site):
     text = _body(site)
     status = text[text.rindex("Status"):text.index(DISCLOSURE)]
     for line in ("Nothing is built for Monitor ERP specifically, and there is no Monitor pack.",
-                 "We have not run Krusgraph on data from Monitor ERP.",
-                 "only the loading of file exports is built. It has been tested on a local Spark, not run in Fabric.",
+                 "only the loading of file exports is built. It has been tested on a local Spark.",
                  "Krusgraph for Fabric is in public preview."):
         assert line in status, line
     assert not re.search(r"\b(19|20)\d\d\b|january|february|march|april|\bmay\b|june|july|august|september|october|"
@@ -174,7 +173,7 @@ def test_the_flow_sketch(site):
     assert f'<img src="/static/{FLOW[0]}"' in fig and f'srcset="/static/{FLOW[1]}"' in fig
     assert pages.ERP_FLOW_CAPTION in _plain(fig)
     steps = [_plain(x) for x in re.findall(r"<li>(.*?)</li>", fig, re.S)]
-    assert len(steps) == 5 and "designed, not built" in steps[1] and "built, not run in Fabric" in steps[1]
+    assert len(steps) == 5 and "designed, not built" in steps[1] and "loaded by a notebook (built)" in steps[1]
     assert "There is no Monitor pack" in steps[3] and "only after your yes" in steps[3]
     static = Path(pages.__file__).parent / "static"
     for name in FLOW:
@@ -185,7 +184,7 @@ def test_the_flow_sketch(site):
         for phrase in ("partner", "certified", "endorsed", "price", "cost", "never reads rows", "nothing leaves fabric",
                        "planned setup", "together with", "safer"):
             assert phrase not in words, (name, phrase)
-        for phrase in ("designed, not built", "built, not run in fabric", "no monitor pack", "not affiliated with monitor",
+        for phrase in ("designed, not built", "no monitor pack", "not affiliated with monitor",
                        "an illustration, not a product diagram"):
             assert phrase in words, (name, phrase)
         r = site.get(f"/static/{name}")

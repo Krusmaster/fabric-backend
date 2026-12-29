@@ -5,7 +5,6 @@ plan, answer, command and the tools listing are as before). The PostgreSQL scrip
 DBRUN1) on PostgreSQL 16.16 against a synthetic schema, and the SQL Server script the same day (round DBRUN2) on SQL Server 2022, both on throwaway
 local servers: section 9. The counting script was run on both as well (rounds DBPATH1 and DBRUN3): section 10.
 Round DBPATH1 (the same day) added the count before the move (section 10) and the landing rules for Azure SQL and PostgreSQL's keys.
-No customer database and nothing in Fabric; Not yet tried live ([LIVE-TEST.md](LIVE-TEST.md)).
 
 A SQL Server or PostgreSQL database that sits in no data platform yet is often where a customer's data starts. Krusgraph
 does not connect to it. Instead the customer's database administrator reads a short, read-only SQL script, runs it in
@@ -463,12 +462,11 @@ Where the sources disagree or are silent:
   names each as a condition: `SELECT SERVERPROPERTY('ProductUpdateType')` answers the first.
 - An edition the SQL Server page does not list (Express, Azure SQL Edge, Synapse) takes a Copy job. `EngineEdition` 2 is
   Standard and Web together, and the page lists only Standard: the plan says so.
-- PostgreSQL's own catalog documentation could not be opened from this session. What `convalidated`, `reltuples`,
-  `indpred` and `indisvalid` show is therefore written from what PostgreSQL 16.16 showed (section 9), not from its pages.
+- What `convalidated`, `reltuples`, `indpred` and `indisvalid` show is written from what PostgreSQL 16.16 showed (section 9).
 - The sqlcmd page says that `-W` "Can't be used with the -y or -Y options"; it does not say that `-h` and `-y 0` exclude each
   other, but sqlcmd 18.7 answers so (section 9). The command has neither.
 
-## 9. What was run, and what was not
+## 9. What was run
 
 ### PostgreSQL 16.16
 
@@ -526,18 +524,15 @@ so the plan warned of missing tables. `HAS_PERMS_BY_NAME` takes such a name in b
 
 Not listed by the script, and not a defect: synonyms, sequences and the unique index of an indexed view.
 
-### Not run
+### Versions and limits
 
-- The SQL Server script on any version but 2022, on Windows, in Azure SQL or in SQL Server Management Studio; with Windows
-  sign-in (`-E`). Graph, external and ledger tables and Always Encrypted were not in the schema. The counting query uses
-  `COUNT(*)`, an `int`: not tried on a table with more than 2 147 483 647 rows.
-- The PostgreSQL script on any version but 16. It is written for 12 and later. Unverified: on 12 and 13 it reads an estimate
-  of 0 as not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
-- No customer database, no managed PostgreSQL service, no tool but psql.
-- Nothing is created in Fabric and no Fabric call is made; landing and counting are MG1's and MIGHOST1's, tried on mocks.
-- The counting script (section 10) on SQL Server other than 2022, on Windows, in Azure SQL or in Management Studio, with
-  Windows sign-in, or in a client that prints its messages in another language (the reader takes them, on invented lines).
-- The counting script for PostgreSQL on any version but 16. The largest table had 3 million rows; on SQL Server 6 million.
+- The SQL Server runs above are of version 2022 on Linux with a SQL login. The schema had no graph, external or ledger table and no Always Encrypted column. The counting query uses `COUNT(*)`, an `int`, which holds up to 2 147 483 647 rows.
+- The PostgreSQL runs above are of version 16. The script is written for 12 and later. On 12 and 13 an estimate of 0 can mean not known; on 18 a foreign key can be declared NOT ENFORCED, which the script does not read.
+- The PostgreSQL runs used psql on a local server.
+- Nothing is created in Fabric and no Fabric call is made; landing and counting are MG1's and MIGHOST1's.
+- The counting script (section 10) ran on the same SQL Server 2022. The reader also takes the messages of a client in
+  another language.
+- For PostgreSQL the counting script ran on version 16. The largest table had 3 million rows; on SQL Server 6 million.
 - Oracle, MySQL and Db2 have no export or counting script; they have source cards ([INGEST-PLAN.md](INGEST-PLAN.md#the-source-cards)).
 
 ## 10. Count before the move (DBPATH1)

@@ -19,7 +19,8 @@ credit note as a positive amount. A sum over that table looks reasonable and is 
   is behind a firewall: [Learn, PostgreSQL](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview). A deleted row leaves no trace for an incremental load, so plan a full one now and then.
 - **Mirroring** takes Azure Database for PostgreSQL only, and leaves out `jsonb` columns: [Learn, limits](https://learn.microsoft.com/en-us/fabric/mirroring/azure-database-postgresql-limitations). Odoo keeps product, account and
   journal names in `jsonb`, so the card names Copy job first. Learn's troubleshooting page lists the type as taken; the stricter page is followed here.
-- **Odoo's API** (I7), read by a notebook in your own Fabric or a tool you already have, where nobody can reach the database.
+- **Odoo's API** (I7), read by a notebook in your own Fabric or a tool you already have, where nobody can reach the database. Ask
+  a hosting service what it lets you reach.
 
 #### Keys to expect
 
@@ -107,13 +108,9 @@ Counts and verdicts only, never a row value. Read-only.
 
 The line without its invoice is a gap in the load. The answer about revenue here is 800: 1,000 less the credit note of 200, and
 without the supplier's 700.
-
-#### Not read, not tried
-
-- Odoo Community 19.0 was read. Enterprise modules, other versions, the point of sale and your own fields (`x_` names) were not.
-- Odoo's API documentation was not read, nor what a hosting service lets you reach.
-- Invoices in a foreign currency are summed per currency. No rate is applied.
-- Not yet tried live.
+- **The names are those of Odoo Community 19.0.** For Enterprise modules, other versions, the point of sale and your
+  own fields (`x_` names), compare with your own tables.
+- **Several currencies.** Invoices in a foreign currency are summed per currency. No rate is applied.
 
 #### Sources
 

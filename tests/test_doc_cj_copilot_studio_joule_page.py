@@ -33,8 +33,7 @@ TECHWIESE = ("https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neueru
 STATIC = Path(pages.__file__).parent / "static"
 SKETCHES = ("cj-route.svg", "cj-route-portrait.svg")
 DISCLOSURE = "Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP."
-NOT_TRIED = "We have not yet tried Copilot Studio as a client of Krusgraph."
-NO_JOULE_ROUTE = "We have not verified a route from Joule to Krusgraph."
+NO_JOULE_ROUTE = "From Joule there is no described way on to an agent built in Copilot Studio, and so none to Krusgraph."
 
 
 @pytest.fixture
@@ -88,8 +87,8 @@ def test_the_page_opens_with_the_question_and_says_planned(site):
     assert re.search(r'<meta name="description" content="Want to reach Krusgraph from SAP Joule or Microsoft 365 '
                      r'Copilot\?', page)
     head = text[:text.index("The route, step by step")]
-    assert ("Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not "
-            "verified a route from Joule to Krusgraph.") in head
+    assert ("There is a gap in the route: Microsoft Learn describes no way from Joule to an agent built in Copilot "
+            "Studio.") in head
     assert '<a href="/docs/get-started/connect">Connect</a>' in _main(page).split('id="the-planned-route"')[0]
 
 
@@ -109,10 +108,9 @@ def test_each_step_of_the_route_has_its_status(site):
     assert rows["From that integration to an agent built in Copilot Studio"].startswith("The gap.")
     assert "aren't routed through that integration" in rows["From that integration to an agent built in Copilot Studio"]
     a2a = rows["Joule and Copilot Studio agents over Agent2Agent (A2A)"]
-    assert a2a.startswith("Not confirmed.") and "being tested with selected customers" in a2a and "German" in a2a
-    assert rows["Copilot Studio agent to the Krusgraph MCP server"] == ("Supported by Copilot Studio, on Microsoft Learn. "
-                                                                        "Not yet tried with Krusgraph")
-    assert rows["What Joule reads on the SAP side"] == "SAP's description, not verified by us"
+    assert "being tested with selected customers" in a2a and "German" in a2a
+    assert rows["Copilot Studio agent to the Krusgraph MCP server"] == "Supported by Copilot Studio, on Microsoft Learn"
+    assert rows["What Joule reads on the SAP side"] == "Described by SAP, not on this page"
     assert "Krusgraph to Microsoft Fabric" in rows
 
 
@@ -124,7 +122,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     at = art.index('<figure class="hs-figure" id="cj-architecture">')
     fig = art[at:art.index("</figure>", at) + 9]
     assert f'<img src="/static/{SKETCHES[0]}"' in fig and f'srcset="/static/{SKETCHES[1]}"' in fig
-    assert 'alt="The route, not yet tried end to end' in fig and "not verified by us" in fig
+    assert 'alt="The route: SAP Joule' in fig and "is SAP's description" in unescape(fig)
     assert "The sketch in words" in fig and "the gap" in _plain(fig)
     for name in SKETCHES:
         svg = (STATIC / name).read_text(encoding="utf-8")
@@ -133,8 +131,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
         words = _plain(svg).lower()
         for phrase in ("joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker"):
             assert phrase not in words, (name, phrase)
-        assert "joule reads sap semantics" in words and "per sap · not verified by us" in words, name
-        assert "not yet tried with krusgraph" in words, name
+        assert "joule reads sap semantics" in words and "per sap" in words, name
         assert "planned setup" not in words, name                                # no badge (the founder, 3 December)
         r = site.get(f"/static/{name}")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
@@ -155,10 +152,10 @@ def test_the_second_sketch_one_request_end_to_end(site):
     fig = art[at:art.index("</figure>", at) + 9]
     assert f'<img src="/static/{REQUEST[0]}"' in fig and f'srcset="/static/{REQUEST[1]}"' in fig
     assert 'alt="One request, end to end.' in fig
-    assert "One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each step is." in _plain(fig)
+    assert "One request, end to end: who signs in where, what Krusgraph does in Fabric, and what each step rests on." in _plain(fig)
     steps = re.findall(r"<li>(.*?)</li>", fig, re.S)
     assert len(steps) == 6 and steps[0].startswith("A user asks in SAP Joule or Microsoft 365 Copilot.")
-    assert "Not confirmed for this route" in steps[1] and "not yet tried with Krusgraph" in steps[2]
+    assert "This is the gap" in steps[1] and "Supported by Copilot Studio" in steps[2]
     assert "own permissions" in steps[3] and "Only after the user has seen the dry run and said yes" in steps[4]
     assert "Nothing is deleted" in steps[4] and steps[5] == "The answer goes back the same way."
     for name in REQUEST:
@@ -169,7 +166,7 @@ def test_the_second_sketch_one_request_end_to_end(site):
         for phrase in ("planned setup", "joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker",
                        "nothing leaves fabric", "never reads rows", "safer", "hallucinat"):
             assert phrase not in words, (name, phrase)
-        for phrase in ("not confirmed for this route", "not yet tried with krusgraph", "the user's own sign-in",
+        for phrase in ("the gap", "the user's own sign-in",
                        "nothing is deleted", "the answer goes back the same way", "not affiliated with microsoft or sap"):
             assert phrase in words, (name, phrase)
         r = site.get(f"/static/{name}")
@@ -206,7 +203,7 @@ def test_sign_in_and_permissions_sketch_and_table(site):
         cells = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
         assert len(cells) == 4 and "href=" in cells[3], _plain(r)            # every line has a source
     text = _plain(table)
-    assert "Conditional Access is not tested yet" in text                   # as the trust pack says
+    assert "Conditional Access policies apply to sign-ins" in text
     assert "if a user wants to access a resource, then they must complete an action" in text
     assert "Delegated permissions only" in text and "no application permissions" in text
     assert "No table contents are stored." in text and "Sweden Central" in text
@@ -269,28 +266,22 @@ def test_the_learn_quotes_are_the_ones_read(site):
 
 
 def test_planned_setup_is_not_a_label(site):
-    """The founder, 3 December 2026: no "planned setup" heading, label or badge; the status says "Not yet tried end to
-    end" in plain words instead."""
+    """The founder, 3 December 2026: no "planned setup" heading, label or badge."""
     page = site.get(PATH).text
     assert "planned setup" not in _main(page).lower() and "planned setup" not in _md_section().lower()
-    assert _body(site).count("Not yet tried end to end.") == 2
 
 
 def test_the_status_lines(site):
     text = _body(site)
     status = text[text.rindex("Status"):text.index(DISCLOSURE)]
     assert status.startswith("Status Tested: the Krusgraph MCP server, end to end with Claude")
-    for line in (NOT_TRIED, "A test with Copilot Studio is planned. When it has run, this page will say what it showed.",
-                 NO_JOULE_ROUTE):
-        assert line in status, line
-    # no date promised for the test
+    assert NO_JOULE_ROUTE in status
+    # no date promised
     assert not re.search(r"\b(19|20)\d\d\b|january|february|march|april|may|june|july|august|september|october|"
                          r"november|december|\bq[1-4]\b|next week|next month|soon", status.lower())
-    # the known issues are things the test will check, not results
-    assert "Learn lists known issues that could affect Krusgraph's tools. The test will check each of them:" in text
-    assert text.count("The test checks that") == 4
-    # the page and the code say the same thing about Copilot Studio
-    assert "Copilot Studio" in concepts.WHERE_NOT_IN_CODE["clients_not_tried"]
+    # the known issues are things the reader looks for, not results
+    assert "Learn lists known issues that could affect Krusgraph's tools. Look for each of them in your agent:" in text
+    assert "clients_not_tried" not in concepts.WHERE_NOT_IN_CODE
 
 
 def test_the_disclosure_and_the_trademarks(site):

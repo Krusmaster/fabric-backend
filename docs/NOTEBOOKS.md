@@ -13,11 +13,11 @@ it. This page covers three things, all from the same plan and all with a draft t
 | `answer_query_draft`, `query_graphql(question=...)` | a T-SQL or GraphQL query for a question, over the safest join path | nothing |
 
 Status: unit-tested. The generated notebooks also run on a local PySpark 4.0.1 against the shop seed
-(`tests/test_spark_notebooks.py`: in the sandbox with Java 21 on 26 October 2026, and in CI's `notebooks` job with
-Java 17). In Fabric, on synthetic data: the silver notebook and the drift monitor's two items were created on 28 October
-2026, and a pipeline with the silver, gold and check notebooks ran on 7 November 2026. The drift monitor has not run in
-Fabric. The local stdio server has `answer_query_draft` (T-SQL) and
-`silver_notebook_draft` too; the creating tools and the drift monitor need Fabric item ids and are hosted only.
+(`tests/test_spark_notebooks.py`: in the sandbox with Java 21 on 26 October 2026, and in CI's `notebooks` job with Java
+17). In Fabric, on synthetic data: the silver notebook and the drift monitor's two items were created on 28 October 2026,
+and a pipeline with the silver, gold and check notebooks ran on 7 November 2026. The local stdio server has
+`answer_query_draft` (T-SQL) and `silver_notebook_draft` too; the creating tools and the drift monitor need Fabric item
+ids and are hosted only.
 
 ## Silver tables (`silver_notebook_draft`, `create_silver_notebook`)
 
@@ -106,9 +106,9 @@ summary to the pipeline parameter `alert_email` when the run found changes (or e
 
 The activity's JSON follows Learn's *DataPipeline definition - Microsoft Fabric REST APIs* (`Office365Email` with `to`,
 `subject`, `body` and `externalReferences.connection`; `IfCondition` with an `Expression`; `state` and
-`onInactiveMarkAs`). The Outlook activity itself is described in *Office 365 Outlook activity - Microsoft Fabric*.
-Unverified until the first live run: the notebook's exit value at `output.result.exitValue` (the Notebook activity page
-does not name the path), and whether Fabric accepts an Inactive `Office365Email` activity without a connection.
+`onInactiveMarkAs`). The Outlook activity itself is described in *Office 365 Outlook activity - Microsoft Fabric*. Look at
+two things in your first run: the notebook's exit value at `output.result.exitValue` (the Notebook activity page does not
+name the path), and whether Fabric accepts an Inactive `Office365Email` activity without a connection.
 
 Why this option (Learn, read 22 December 2026): *NotebookUtils (former MSSparkUtils) for Fabric* has no e-mail or
 notification function (`notebookutils.businessEvents` needs an event schema set and a consumer); *Set up job alerts in
@@ -132,12 +132,12 @@ run needs for `%pip`. The notebook needs
 
 **No secret in the code.** The webhook address is a pipeline parameter with an empty default; you set it in Fabric
 (pipeline, Parameters, `webhook_url`). The Notebook activity has `secureInput` on, so the pipeline's run history does not
-show the address, and a failed webhook call reports only the kind of failure, never the address (it carries its own
-`sig=` key). Not checked: whether Fabric's snapshot of a notebook run shows the parameter cell the pipeline injects;
-treat the snapshot as readable by whoever can open the run, and rotate the workflow's URL if that matters. The
-activity does not retry, so a run that sent its message and then failed cannot send it twice. For Teams: a workflow "When a Teams webhook request is received" that posts to a channel. For e-mail
-without the webhook, see the e-mail alert above. The Fabric REST calls of
-step 3 use the identity that runs the notebook (`notebookutils.credentials.getToken('pbi')`).
+show the address, and a failed webhook call reports only the kind of failure, never the address (it carries its own `sig=`
+key). Fabric's snapshot of a notebook run may show the parameter cell the pipeline injects: treat the snapshot as readable
+by whoever can open the run, and rotate the workflow's URL if that matters. The activity does not retry, so a run that
+sent its message and then failed cannot send it twice. For Teams: a workflow "When a Teams webhook request is received"
+that posts to a channel. For e-mail without the webhook, see the e-mail alert above. The Fabric REST calls of step 3 use
+the identity that runs the notebook (`notebookutils.credentials.getToken('pbi')`).
 
 `create_drift_monitor` creates or updates the notebook (`name`) and the pipeline (`name_nightly`), then adds a daily
 schedule at `at` in `time_zone` (a Windows time zone id, default `W. Europe Standard Time`) unless a daily schedule at

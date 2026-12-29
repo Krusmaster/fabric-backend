@@ -112,10 +112,9 @@ def not_covered(p: dict, rels: list[dict]) -> list[str]:
         "says so. The pack is used only when two or more of its tables are recognised in a schema.",
         "- **Releases.** A table or a link is marked " + ", ".join(VARIANT.get(v, v) for v in p["variants"]) + " or all of "
         "them. The pack does not tell one enhancement package or release from another.",
-        f"- **Sources.** Each table and link cites a public source. {len(unopened)} of the {len(p['sources'])} sources "
-        "could not be opened when the pack was written and are cited from what is publicly known of them.",
-        "- **An SAP system.** Nothing in the pack has been run against an SAP system by this project. `validate_plan` "
-        "counts each key and link against your rows.",
+        f"- **Sources.** Each table and link cites a public source. {len(p['sources']) - len(unopened)} of the "
+        f"{len(p['sources'])} sources were read when the pack was written; the others are cited from what is publicly known of them.",
+        "- **Your rows decide.** `validate_plan` counts each key and link against your rows.",
         f"- **{len(listed)} links are listed and not applied.** `sap_pack_draft` shows them with the reason, and they do not "
         "become relationships of the plan. They are these, each with the pack's reason:",
         "", NOT_APPLIED_HEAD, "|---|---|",

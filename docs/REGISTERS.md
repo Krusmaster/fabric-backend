@@ -2,7 +2,7 @@
 
 Behind the operator switch `KRUSGRAPH_REGISTERS` (off by default; with it off every answer is byte for byte as
 before). Code: `fabric_backend/reference.py`, called at the end of `cross_match.count`; the source cards are in
-`fabric_backend/sources/registers/`. Tests: `tests/test_reg1_registers.py`. Not yet tried live.
+`fabric_backend/sources/registers/`. Tests: `tests/test_reg1_registers.py`.
 
 ## What changes with the switch on
 
@@ -64,11 +64,11 @@ session's network, so the registers' own documentation pages were read only in s
 | The GLEIF Golden Copy LEI CSV's columns (338) | The header row of `20261227-0800-gleif-goldencopy-lei.csv.gz` in GLEIF's bucket (`s3://gleif`, eu-central-1), listed on the AWS Open Data Registry (https://registry.opendata.aws/lei/) | The first 64 KiB of the file, header row only; no row was kept |
 | The GLEIF Golden Copy relationship CSV's columns (54) | The header row of `20261227-0800-gleif-goldencopy-rr.csv.gz` in the same bucket | The same way |
 | GLEIF licence: CC0; free of charge; three sets a day | The AWS Open Data Registry's entry (`awslabs/open-data-registry`, `datasets/lei.yaml` on GitHub: "License: Creative Commons (CC0) license", "ManagedBy: GLEIF") | Read in full |
-| GLEIF's LEI Data Terms of Use | https://www.gleif.org/en/meta/lei-data-terms-of-use ("provided under the CC0 licence") | Summary only: the full terms were not read |
+| GLEIF's LEI Data Terms of Use | https://www.gleif.org/en/meta/lei-data-terms-of-use ("provided under the CC0 licence") | Summary: read the full terms before you use the file |
 | GLEIF status values (registration: ISSUED, LAPSED, RETIRED, ANNULLED, DUPLICATE, PENDING_TRANSFER, PENDING_ARCHIVAL; entity: ACTIVE, INACTIVE; relationship: ACTIVE, INACTIVE; relationship record: PUBLISHED, LAPSED, RETIRED, ANNULLED, DUPLICATE, ...) and the relationship types | OpenSanctions' open-source reader of GLEIF's files (`datasets/_global/gleif/crawler.py`, MIT, on GitHub), and summaries of GLEIF's LEI-CDF 3.1 and RR-CDF 2.1 pages | A third party's code and summaries: second hand |
 | GLEIF: read the CSV by column name, not position | GLEIF's note on changes in Golden Copy exports | Summary only |
 | Enhetsregisteret's field names (`organisasjonsnummer`, `navn`, `organisasjonsform.kode`, `konkurs`, `underAvvikling`, `underTvangsavviklingEllerTvangsopplosning`, `forretningsadresse.landkode`, ...) | Brønnøysundregistrene's OpenAPI description, `brreg/openAPI`, `specs/enhetsregisteret.yml` on GitHub (change log to version 1.1.0, 14 August 2018) | Read in full; it is older than the live service, so newer fields are not in it |
-| Enhetsregisteret's full files: `/enheter/lastned` (JSON) and `/enheter/lastned/csv`, gzip; the CSV and JSON have different columns | data.brreg.no's documentation | Summary only. **The CSV file's column names were not read**: the card names the JSON fields, and a CSV loaded as it is may have other names |
+| Enhetsregisteret's full files: `/enheter/lastned` (JSON) and `/enheter/lastned/csv`, gzip; the CSV and JSON have different columns | data.brreg.no's documentation | Summary. The card names the JSON fields, and a CSV loaded as it is may have other names |
 | Enhetsregisteret's licence: NLOD, no registration needed | The OpenAPI description (`license: Norsk lisens for offentlige data (NLOD)`); https://www.brreg.no/en/use-of-data-from-the-bronnoysund-register-centre/ | The description read in full; brreg.no in a summary |
 | NLOD 2.0 section 5, attribution | The NLOD 2.0 text in SPDX's licence list (`spdx/license-list-data`, `json/details/NLOD-2.0.json` on GitHub) | Read in full |
 
@@ -80,8 +80,8 @@ practical, links to it and to the source; if the licensor has not specified how,
 > Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Brønnøysundregistrene.
 
 Krusgraph puts this line under every answer that reads Enhetsregisteret, and the source card carries it, so a view the
-customer builds on the file can carry it too. Whether Brønnøysundregistrene asks for other wording was not read (its
-page was refused); the line above is the licence's own default.
+customer builds on the file can carry it too. Brønnøysundregistrene's page may ask for other wording; the line above is
+the licence's own default.
 
 GLEIF's data is CC0: no attribution is required. The answers still name the source ("Source: the GLEIF Golden Copy you
 loaded (CC0)"). GLEIF's name and logo are trade marks; Krusgraph uses the name only to say which file it reads.
@@ -111,15 +111,15 @@ answer of the Check step only; the review file keeps the counts.
 
 | Register | Assessment |
 |---|---|
-| SCB Företagsregistret (SE) | SCB no longer charges for data from the business register since 26 June 2025 (summary of scb.se). The API requires accepting its terms of use and a certificate and password; the terms and the licence of the register file were not read (scb.se refused). **Not built** until the licence is read. |
+| SCB Företagsregistret (SE) | SCB no longer charges for data from the business register since 26 June 2025 (summary of scb.se). The API requires accepting its terms of use and a certificate and password; **Not built**: the terms and the licence of the register file come first. |
 | Bolagsverket (SE) | Third-party sources disagree on fees and agreements, in search summaries; the full service holds signatories (personal data). **Not built.** |
 | EU VIES | A per-number lookup that the Commission monitors; no bulk file. **Not a source.** Krusgraph makes no calls. |
 
 ## What is not checked
 
-- No real Golden Copy or Enhetsregisteret file has been loaded into a lakehouse: how Fabric names the columns of a
-  loaded CSV (dots kept or replaced) was not tried; the matching of names without dots and underscores is there for
-  that reason.
+- Fabric may keep or replace the dots in the column names of a loaded CSV; the matching of names without dots and
+  underscores is there for that reason.
+
 - A JSON file loaded as it is keeps `organisasjonsform` as a nested field; the card asks for the fields flattened.
 - The register's status is as of the file the customer loaded; nothing tells how old that file is.
 

@@ -31,7 +31,7 @@ systems' APIs and creates no connection, notebook or mirrored database here.
 | `spiris` | Spiris (Visma eEkonomi, eAccounting) | I7: the REST API v2. Not in the connector overview | `customers`: `CustomerNumber`, `Name`, M1 on `CorporateIdentityNumber`, `VatNumber` and `GLN`, M6 on `WwwAddress` | `articles`: `Number` | A third party's API client generated from the vendor's Swagger (read in full, **unverified**) |
 | `visma_business` | Visma Business (on premises) | I4: [mirroring for SQL Server](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server) (2016-2022 with change data capture through a gateway; 2025 with Azure Arc), or I5: Copy job | `Actor`: `CustNo`, `Nm` | – | A search engine's summary of a third party's integration guide (**unverified**); no table reference from the vendor and no package that names a table was found |
 | `shopify` | Shopify | I7: the Admin API. Not in the connector overview | `customers`: `id` (its own row id); no name or identifier is matched, since a web shop's customers are mostly people | `variants`: `sku` | The vendor's own API library, REST resources of version 2026-07, and its GraphQL schema of version 2026-10 |
-| `netsuite` | Oracle NetSuite | **Third party only**: no connector and no mirroring on Learn; Learn's [open mirroring ecosystem page](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem) names a third-party tool that reads NetSuite. Without one: I8, a file export | none: no field name was read in Oracle's own text | – | Third parties' open packages name some tables (**unverified**, in the facts only); the Records Catalog on docs.oracle.com was not reachable |
+| `netsuite` | Oracle NetSuite | **Third party only**: no connector and no mirroring on Learn; Learn's [open mirroring ecosystem page](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem) names a third-party tool that reads NetSuite. Without one: I8, a file export | none: no field name was read in Oracle's own text | – | Third parties' open packages name some tables (**unverified**, in the facts only); the field names are in the Records Catalog on docs.oracle.com |
 
 Each card's facts give the address and the read date. A fact read as `vendor_file` was read in a file the vendor
 publishes itself; `third_party_file` in a third party's copy or generated client, and is always `unverified`, as are
@@ -68,7 +68,7 @@ in the text of one of its facts.
   organisation does not have, so a table landed from v2 was not recognised. It now asks for columns both versions have.
 - **Orders, sales and invoices.** Shopify's orders and lines, SuperOffice's sales, Pipedrive's deal lines and products, and
   Visma.net's and Spiris's invoices are on the cards, with the traps that make their sums wrong.
-- **Nothing third parties say became verified.** Visma.net, Spiris, Visma Business and NetSuite stay `unverified`.
+- **What third parties say keeps its mark.** Visma.net, Spiris, Visma Business and NetSuite stay `unverified`.
 
 ## Not in this round
 

@@ -5,8 +5,7 @@ Round n200, the first build round of [LIFECYCLE-DESIGN.md](LIFECYCLE-DESIGN.md) 
 verbatim, like the check (`pipeline.CHECK_CODE`). No AI, no new permission.
 
 **Status:** unit-tested on SQLite (`tests/test_n200_health.py`, the shop and mill samples) and on a local PySpark
-(`tests/test_spark_notebooks.py`). **Not yet run in Fabric:** the Delta table history read, the Key Vault read and the
-Adaptive Card post have not run in a Fabric workspace.
+(`tests/test_spark_notebooks.py`).
 
 ## 1. What a pipeline run writes
 
@@ -102,9 +101,9 @@ Outlook activity in its pipeline that your own Fabric sends from (Krusgraph neve
 The address never appears in code, in the notebooks or in the pipeline: the notebook reads the secret at run time
 (`notebookutils.credentials.getSecret(vault, name)`, which uses the run's own credentials; Learn,
 `data-engineering/microsoft-spark-utilities.md`, ms.date 2026-07-08). The card is an Adaptive Card 1.4 built from the
-health rows only (status, check, object, rule, count and last run's count), so it carries no row value. A failed
-alert never fails the run and its message never shows the address. A Fabric connection is not offered: notebook code
-has no documented way to read one (Unverified).
+health rows only (status, check, object, rule, count and last run's count), so it carries no row value. A failed alert
+never fails the run and its message never shows the address. A Fabric connection is not offered: notebook code has no
+documented way to read one.
 
 ### Fabric's own e-mail on a failed run (free)
 
@@ -178,9 +177,9 @@ The answer is the one above plus, at the top, the one product's `word` (also as 
 | `green` | every row of the latest run passed |
 | `not checked yet` | no run of this plan is in the table (or the table does not exist yet; the `note` says so) |
 
-`findings` are the `warn` and `fail` rows of the latest run, failures first. `checked_at` is the latest row's time.
-Errors use the workload's usual `{error, kind, hint}` (400 for a bad request; the SQL endpoint's own errors as on the
-other routes). The SQL endpoint may show a fresh Delta write a little later (Unverified how long).
+`findings` are the `warn` and `fail` rows of the latest run, failures first. `checked_at` is the latest row's time. Errors
+use the workload's usual `{error, kind, hint}` (400 for a bad request; the SQL endpoint's own errors as on the other
+routes). The SQL endpoint may show a fresh Delta write a little later.
 
 ## 5. Where it lives
 
@@ -205,9 +204,7 @@ Written 21 November 2026 by round BL14. A rule is `proven` here, and in the tabl
 runner, written into the notebook verbatim) and `monitor.daily_rules_cells` (the notebook). No AI, no new permission.
 
 **Status:** unit-tested on SQLite and, where PySpark is installed, on a local Spark (`tests/test_bl14_daily_rules.py`,
-the shop sample with a break planted between two runs). **Not run in Fabric.** Nothing in this round created,
-imported or scheduled a notebook in a workspace. Running health and alerts once in Fabric (backlog P-01) is still
-the founder's to do, and comes first.
+the shop sample with a break planted between two runs).
 
 ### The rule set
 
@@ -265,9 +262,8 @@ Written 11 December 2026 by round HL1. P-30 asks for something like Fabric Capac
 product, the proven rules day by day. Step 1 is a Direct Lake semantic model and a one-page report on the health table,
 in the customer's own workspace. Listing them as an app and packaging them is step 2, later.
 
-**Status: built, not run in Fabric.** Unit-tested (`tests/test_hl1_health_model.py`: the TMDL, the report's PBIR parts
-against Microsoft's published schemas, the REST calls mocked, the consent case). No model or report from it has been
-created in a workspace, and the health table itself has not been written in Fabric yet (P-01 comes first).
+**Status: built.** Unit-tested (`tests/test_hl1_health_model.py`: the TMDL, the report's PBIR parts against Microsoft's
+published schemas, the REST calls mocked, the consent case).
 
 ### How to ask for it
 

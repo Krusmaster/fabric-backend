@@ -75,13 +75,12 @@ def test_the_page_is_served_in_get_started_with_a_markdown_twin(site):
     assert gs.index("Connect") < gs.index(TITLE) < gs.index("Copilot Studio, Joule and Krusgraph")
 
 
-def test_it_says_plainly_that_it_is_not_tried_and_follows_learn(site):
+def test_it_says_plainly_that_the_steps_follow_learn(site):
     text = _plain(_main(site.get(PATH).text))
     head = text[:text.index("Before you start")]
-    assert "Not yet tried end to end." in head
+    assert "Where the steps come from." in head
     assert "follow Microsoft's documentation on Microsoft Learn, read on 10 December 2026" in head
-    assert "We have not yet tried them end to end with Copilot Studio" in head
-    assert "no pictures of Copilot Studio" in head
+    assert "name the buttons in Copilot Studio as Learn names them" in head
     assert "<img" not in _main(site.get(PATH).text)                                         # no invented screenshots
     assert "its own Fabric permissions" in head or "own Fabric permissions" in head
     assert text.rstrip().endswith("trademarks of the Microsoft group of companies.")
@@ -144,7 +143,7 @@ def test_with_registration_off_the_page_says_copilot_studio_cannot_sign_in(monke
 
 # ------------------------------------------------------------------ the connect guide and INSTALL.md -------------------
 
-def test_the_connect_guide_has_a_copilot_studio_panel_that_says_not_tried(env):  # noqa: F811
+def test_the_connect_guide_has_a_copilot_studio_panel_that_follows_learn(env):  # noqa: F811
     c = client(env=env)
     r = c.get("/mcp/connect", headers=BROWSER)
     assert r.status_code == 200
@@ -153,7 +152,7 @@ def test_the_connect_guide_has_a_copilot_studio_panel_that_says_not_tried(env): 
     assert keys_.index("copilot-studio") == keys_.index("other") - 1                       # before "Other MCP clients"
     panel = re.search(r'role="tabpanel" id="copilot-studio".*?</ol></div>', text, re.S).group(0)
     plain = _plain(panel)
-    assert "Not tried with Copilot Studio yet: these steps follow Microsoft Learn." in plain
+    assert "These steps follow Microsoft Learn." in plain
     for words in ("Tools → Add a tool → New tool → Model Context Protocol", "OAuth 2.0", "Dynamic discovery",
                   "Create a new connection", "Add to agent", "User authentication", "Start Krusgraph", "no API key"):
         assert words in plain, words
@@ -161,11 +160,11 @@ def test_the_connect_guide_has_a_copilot_studio_panel_that_says_not_tried(env): 
     assert c.get(PATH, headers=BROWSER).status_code == 200
 
 
-def test_install_md_has_a_copilot_studio_section_that_says_not_tried():
+def test_install_md_has_a_copilot_studio_section_that_follows_learn():
     md = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
     assert md == g.install_md()
     sec = md[md.index("## Microsoft Copilot Studio"):md.index("## Any other agent")]
-    assert "not tried end to end yet: the steps follow Microsoft Learn" in sec
+    assert "The steps follow Microsoft Learn." in sec
     assert f"Server URL `{g.HOSTED_CONNECT_URL}`" in sec and "Dynamic discovery" in sec
     assert "https://krusgraph.com" + PATH in sec
 

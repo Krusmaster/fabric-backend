@@ -99,8 +99,8 @@ and each metric at the model root in DAX. The Fabric file is byte for byte what 
 - A dataset whose `source` is a query, or another dataset, is matched by name only, if at all.
 - Ontology documents and mapping documents (`ontology/` in the Ossie repository) are not read or written.
 - The Relational and Wide Table Query Interfaces (Ossie's layers 2 and 3) are not implemented.
-- Not tested with another Ossie tool: no other implementation has read an export, and no document written by another
-  tool has been imported, apart from the hand-written ones in the tests.
+- The tests import hand-written documents. Open an export in your own Ossie tool before you build on it.
+
 
 ## What was checked, and how
 

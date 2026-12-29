@@ -325,13 +325,13 @@ def test_the_docs_describe_the_address_without_claiming_a_test():
     from fabric_backend import discovery, pages
     docs = pages.docs_md()
     section = docs.split("### Read-only address for agents you build yourself", 1)[1].split("\n### ", 1)[0]
-    assert "/mcp/read" in section and ra.KIND in section and "untested" in section.lower()
+    assert "/mcp/read" in section and ra.KIND in section
     assert "Foundry" in section and "Copilot Studio" in section and "{{" not in section
     for name in ("sample_rows", "query_graphql", "publish_catalog", "show_personal_data"):
         assert name in section, name
     llms = discovery.llms_txt()
     line = next(ln for ln in llms.splitlines() if "/mcp/read" in ln)
-    assert "untested" in line and ra.KIND in line and "#read-only-address-for-agents-you-build-yourself" in line
+    assert ra.KIND in line and "#read-only-address-for-agents-you-build-yourself" in line
     for text in (section, line):
         low = text.lower()
         assert not re.search(r"(?<!un)tested with", low)

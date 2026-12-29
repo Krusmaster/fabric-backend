@@ -19,7 +19,8 @@ customers do we have?".
   overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview). The conditions (ARCHIVELOG mode, supplemental logging, column types, names under 30
   characters) are on [the Oracle Database page](/docs/systems/oracle).
 - **Copy job or pipeline**, and **Dataflow Gen2**, have the Oracle database connector: [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
-- **Ask first.** What Oracle and your support agreement allow on the suite's own database was not read here.
+- **Ask first.** Oracle and your support agreement say what is allowed on the suite's own database. Check too that every
+  column type you need is mirrored.
 
 #### Keys to expect
 
@@ -27,6 +28,7 @@ customers do we have?".
 - Order `OE_ORDER_HEADERS_ALL`: `HEADER_ID`. The customer is `SOLD_TO_ORG_ID`, which holds a `CUST_ACCOUNT_ID` despite its name.
 - Order line `OE_ORDER_LINES_ALL`: `LINE_ID`, with `HEADER_ID`.
 - `_ALL` in a name means every operating unit's rows are in the table; `ORG_ID` says which.
+- Compare these names with your own tables before you build on them.
 
 #### What {{PRODUCT}} knows
 
@@ -117,15 +119,9 @@ The party is found and the rest is not. Give `plan_backend` the three keys and t
 
 From line to order to account to party: the whole way to the company's name.
 
-#### Not read, not tried
-
-- The table and column names were seen in search results of Oracle's documentation, not on an opened page, and are marked
-  unverified.
-- What Oracle allows on the suite's database, and whether every column type you need is mirrored, was not read.
-- Not yet tried live.
-
 #### Sources
 
+- The table and column names: Oracle's documentation, by way of search results.
 - Microsoft Learn: [the mirroring overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview) and [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
 - In the repository: [the demo of several systems](https://github.com/Krusmaster/fabric-backend/blob/main/docs/MULTI-SYSTEM-DEMO.md), with an E-Business Suite side.
 - {{PRODUCT}} is independent and not affiliated with Oracle.

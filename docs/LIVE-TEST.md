@@ -1186,7 +1186,7 @@ DRAFTSUM1 (28 December 2026, tested locally only; Not yet tried live): the rules
 
 CLEAN1 (28 December 2026, tested locally only; Not yet tried live): the calm `/app` page behind `KRUSGRAPH_APP_CLEAN` ([STUDIO-VIEW.md](STUDIO-VIEW.md)) and the map's links that run between the tables, in Chromium on the sample shop and invented plans (`tests/test_clean1_app_shell.py`). Not yet tried live: the page on a person's own workspace, with its longer names, many tables, a create and its read-back.
 
-APIDOC1 (28 December 2026, docs only; Not yet tried live): [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric) and the additions to [SCOPES.md](SCOPES.md) describe calls read from the code (`tests/test_apidoc1_fabric_apis.py` checks that each one is there). Nothing was called in Fabric; the section names the calls that have run against stand-ins only.
+APIDOC1 (28 December 2026, docs only; Not yet tried live): [The APIs Krusgraph calls in Fabric](ARCHITECTURE.md#the-apis-krusgraph-calls-in-fabric) and the additions to [SCOPES.md](SCOPES.md) describe calls read from the code (`tests/test_apidoc1_fabric_apis.py` checks that each one is there). Nothing was called in Fabric; the calls that have run against stand-ins only are named under TEXT1 below.
 
 APPDL1, downloads (28 December 2026, tested locally only; Not yet tried live): the files behind `KRUSGRAPH_APP_DOWNLOADS` in `/app` ([STUDIO-VIEW.md](STUDIO-VIEW.md)) have not been made from tables in Fabric. The tests use the synthetic SAP demo and an in-memory Fabric (`tests/test_appdl1_app_downloads.py`). Not yet tried live: a file from a large lakehouse, how long the tables take to read again, and running the downloaded gold views' SQL in a Spark notebook.
 
@@ -1203,3 +1203,60 @@ SYSPAGE2 (28 December 2026, tested locally only; Not yet tried live): the deeper
 LINKR1 (28 December 2026, tested locally only; Not yet tried live): R4 counts the column's own table among the tables a role or an abbreviation fits, so `transaction.tranid` is no link to `transactionline`. To try: `plan_backend` on a lakehouse with a header table and its line table, where the header has a short own number; the number is not linked, and the line's link to its header is as before.
 
 MESH1 (28 December 2026, docs; Not yet tried live): the examples on [Domain-driven design for data](https://krusgraph.com/docs/concepts/domain-driven-design-for-data) and [Data mesh on Microsoft Fabric](https://krusgraph.com/docs/concepts/data-mesh-on-microsoft-fabric) ran on a made-up company's rows in SQLite (`fabric_backend/mesh_pages.py`, `tests/test_mesh1_pages.py`). No Fabric domain, workspace assignment, endorsement or shortcut was made or read, and `domain_draft` has not been run in Fabric.
+
+## Limits moved here from the guides (TEXT1, 28 December 2026)
+
+The guides and the website say what a part does. What has not been tried is said here. These lines stood in the guides
+until this date and are moved, not resolved.
+
+- **Fabric calls run against stand-ins only:** Delete from Fabric and removing a schedule (`product_life.py`,
+  `keep_fresh.py`), running and scheduling a pipeline (`pipeline_jobs.py`), `sweep_apply`, Archive and Restore
+  (`archive.py`), the OneLake calls (`csn_onelake.py`, `lifecycle.py`) and the data agent's own address
+  (`KRUSGRAPH_AGENT_PANE`).
+- **Not run in Fabric:** the switches `KRUSGRAPH_DLK1`, `KRUSGRAPH_GUID1`, `KRUSGRAPH_BIN2`, `KRUSGRAPH_BANK_FILES`,
+  `KRUSGRAPH_DB_EXPORT`, `KRUSGRAPH_ID_CHECKS`, `KRUSGRAPH_REGISTERS` and `KRUSGRAPH_MIGRATION_TOOLS`; the payment
+  reference views; the SIE, bank, Peppol and Zendesk drafts; the advanced analytics and analysis notebooks; the health
+  history, its alerts, its semantic model and report; the drift monitor; `cost_sweep`; the guide to Krusgraph in a
+  notebook; the two example companies; the tutorial on public data.
+- **Not read by the app in Fabric:** a real mirrored database (Azure SQL, Snowflake, open mirroring) or SAP data mirrored
+  through SAP Datasphere. The landing shapes, the `~` names and the CSN reader are tested on synthetic files.
+- **Not run on the source system:** SAP, Dynamics 365 and Business Central, Salesforce, Younium, Fortnox, Visma,
+  ServiceNow, Zendesk, Odoo, Stripe, Adyen, WooCommerce, Dolibarr and a customer's Qlik; Databricks and Snowflake (mocked at their APIs); dbt on the generated files.
+- **Local server:** SQL Server on Windows with Windows sign-in, and Claude Desktop starting the server.
+- **Database export:** any SQL Server but 2022, any PostgreSQL but 16, Azure SQL, a managed PostgreSQL service and a
+  customer's database.
+- **Source types:** a Snowflake database, a mirrored Snowflake database, a mirrored Azure Databricks catalog and a
+  mirrored catalog for Unity Catalog: the item types, routes and `sqlEndpointProperties` follow Microsoft's published REST
+  specification, and a live run of them is pending (this stood in the README).
+- **Clients not tried:** Microsoft 365 Copilot, Copilot in Teams, Copilot Studio, Azure AI Foundry and Codex. So neither
+  has `/mcp/read` with an agent built in Foundry or Copilot Studio, which address Copilot Studio registers, nor the known
+  issues Learn lists for MCP tools there. How the cards show in other MCP clients than Claude, and where Claude on the
+  web, in the desktop app and on mobile lists the prompts, is not seen.
+- **Asking from Microsoft's Copilot:** a data agent, semantic model or report that Krusgraph built, asked from Microsoft
+  365 Copilot or Teams, end to end; the requirement notes from a Copilot Workspace, end to end; alerts with Fabric
+  Activator.
+- **Joule:** no route from SAP Joule to Krusgraph, through Copilot Studio or over Agent2Agent, is tried or confirmed.
+- **Conditional Access:** a sign-in to Krusgraph under a customer's policy.
+- **Data not run on:** output from Business Process Solutions, data from Monitor ERP (its integrations page was not
+  opened), and dictionary, text and customizing tables from an SAP system.
+- **Other tools on what Krusgraph built:** Measure Killer on a model Krusgraph created, a board or dashboard tool on a
+  built item, the SQL of the page about one source for boards, and an Ossie file in another Ossie tool.
+- **Apps:** the generated Rayfin files deployed to Fabric or opened in a browser, an app published from a `blankapp`
+  project, reading through the Rayfin browser client (it needs `Item.Execute.All`), and the edge function deployed.
+- **Reports and reading back:** the look of round n151 (row 39) in a live report; a review file read back from the
+  workspace, or carried between the item and an assistant; `fixes=true` on a live workspace; `compare_semantic_model` on
+  the generated dbt model; whether a report draws a WEBP picture; `publish_catalog` past its own guard.
+- **Ontology and requirements:** the shared ontology across systems and its notebook, sent to Fabric; the ontology
+  agent's own checks compared with `validate_plan` on the same data; the loop from a pasted requirement to the read-back.
+- **The skill plugin** installed from GitHub.
+- **Operation:** the recovery plan, and the token sweep's timer against Azure Table Storage.
+- **Clients at `/mcp/connect`:** Claude Code and ChatGPT; the token and the form of `confirm_token` and `isError` in a
+  live client.
+- **Self-hosting:** the steps in a tenant other than the maintainer's, the single-tenant sign-in, the self-hosted mode,
+  an internal-only network and another Log Analytics workspace.
+- **Guests:** the guest trial with a guest, and `Krusgraph.Modeler` in a customer's tenant.
+- **Pages of vendors not opened when a pack or card was written:** help.sap.com and api.sap.com, the Salesforce Help
+  article on queues, Younium's, ServiceNow's, Fortnox's, Visma's and Oracle's own pages, docs.snowflake.com,
+  docs.databricks.com, iso20022.org, Bankgirot's BgMax manual, docs.peppol.eu, SIE 4C, the API
+  documentation of Odoo, WooCommerce and Dolibarr, and the documentation sites of Stripe, Adyen and Klarna. Each pack's or card's source
+  entries keep the flag.

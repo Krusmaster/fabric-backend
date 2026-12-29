@@ -23,12 +23,12 @@ flowchart LR
 - **No connector.** Adyen is not in [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **The standard webhook** (rule I7), received by a service of yours and landed as one row per item. A webhook is not a table: the
   names `notification_items`, `amount_value` and `amount_currency` on this page are Krusgraph's own, so land it so, or rename.
-- **Adyen's reports**, as files (I8). The settlement report says what a payout is made of. Its columns were not read.
+- **Adyen's reports**, as files (I8). The settlement report says what a payout is made of.
 
 ## Keys to expect
 
-- `pspReference`: Adyen's id for the event, 16 characters. Whether one event can be sent twice was not read, so count it before you
-  use it as a key.
+- `pspReference`: Adyen's id for the event, 16 characters. Count it before you use it as a key, in case one event
+  is sent twice.
 - `originalReference`: the `pspReference` of the payment that a capture, refund or chargeback belongs to.
 - `merchantReference`: what your own system sent, an order or invoice number.
 
@@ -45,7 +45,8 @@ Behind `KRUSGRAPH_SOURCE_CARDS3`:
 - **Every amount is positive**, a refund's and a chargeback's too.
 - **The smallest unit.** 5000 is 50.00 in euro and 5,000 in yen.
 - **A refused authorisation keeps its amount.** `success` is the text `false`.
-- **Adyen can count decimals its own way.** Second hand, from Odoo's source: CLP and ISK have two, CVE and IDR none.
+- **Adyen can count decimals its own way.** By Odoo's source, CLP and ISK have two, CVE and IDR none. Check one known payment per
+  such currency.
 - **`merchantReference` is yours.** It is as good as what your system sends, and nothing makes it unique.
 
 ## Data products
@@ -92,13 +93,7 @@ No name here says that `pspReference` is a key, or that `merchantReference` is a
 ```
 
 `validate_plan` then counts whether each event finds its order. The sale is 50.00 with 10.00 paid back; the sum of the column is 11000.
-
-## Not read, not tried
-
-- Adyen's documentation site was refused when this page was written. Not read: the settlement report, so a payout cannot be taken apart
-  with this card, and the fees are not in it.
-- Which currencies Adyen counts its own way is second hand. Check one known payment per such currency.
-- Not yet tried live.
+- **The fees are not in the webhook, and not in this card**, so it does not take a payout apart. Look in Adyen's settlement report.
 
 ## Sources
 

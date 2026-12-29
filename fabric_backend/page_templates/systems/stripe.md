@@ -17,7 +17,7 @@ have no decimals. Dividing everything by 100 is right until the first yen paymen
 - **No connector.** Stripe is not in [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview).
 - **The API** (rule I7), read by a notebook in your own Fabric or a tool you already have. The key is yours: keep it in Azure Key
   Vault or a Fabric connection, never with {{PRODUCT}}.
-- **Stripe's own export** exists as a product. Where it can write and what its tables are called was not read. If it writes to Azure
+- **Stripe's own export** exists as a product. Look up in Stripe where yours can write and what its tables are called. If it writes to Azure
   Blob Storage, a shortcut can reach the files: [Learn, Blob shortcut](https://learn.microsoft.com/en-us/fabric/onelake/create-blob-shortcut).
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files.
 
@@ -107,13 +107,9 @@ Counts and verdicts only, never a row value. Read-only.
 
 The refund without its charge is a gap in the load. What came in, in kronor, is 1,250.00. The yen charge failed, and it was for
 30,000 yen, not 300.
-
-#### Not read, not tried
-
-- Stripe's documentation site was refused when this page was written. Not read: the export's places and table names, and Stripe's own list
-  of currencies without two decimals. The list used comes from Odoo's source, so check one known payment per such currency.
-- No field was found that says which payout a balance transaction went into. The API lists them per payout, for automatic payouts.
-- Not yet tried live.
+- **Which currencies have no two decimals** is taken from Odoo's source. Check one known payment per such currency.
+- **The card has no field that says which payout a balance transaction went into.** The API lists them per payout, for automatic
+  payouts.
 
 #### Sources
 

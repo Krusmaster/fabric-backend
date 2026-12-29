@@ -9,10 +9,10 @@ earlier at `https://krusgraph.com/mcp` keep working; Entra and the OAuth flows a
 Status: switched on at krusgraph.com on 27 October 2026 (`KRUSGRAPH_CLIENT_REGISTRATION`; code in
 `fabric_backend/registration.py`, `registration_flow.py`, `registration_store.py`; tests in
 `tests/test_client_registration.py`). In the maintainer's live test that day, Glama (with its client ID metadata
-document), VS Code and Cursor signed in at `https://krusgraph.com/mcp/connect` and worked; Claude Code and ChatGPT
-have not been tried. The flag stays off by default for anyone else who runs the server. This replaces the earlier
-registration facade (`KRUSGRAPH_DCR`, removed in the same change), which handed every client the Entra app's client id
-without a consent of its own and, when switched on, changed the metadata Claude reads.
+document), VS Code and Cursor signed in at `https://krusgraph.com/mcp/connect` and worked. The flag stays off by default
+for anyone else who runs the server. This replaces the earlier registration facade (`KRUSGRAPH_DCR`, removed in the same
+change), which handed every client the Entra app's client id without a consent of its own and, when switched on, changed
+the metadata Claude reads.
 
 ## The problem
 

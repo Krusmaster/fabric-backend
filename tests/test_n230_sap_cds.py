@@ -223,7 +223,7 @@ def test_the_doc_states_the_measured_numbers():
     doc = (ROOT / "docs/SAP-CDS.md").read_text(encoding="utf-8")
     f = d.facts()
     assert f["summary"] in doc and 'seed(spark, schema="sap_cds")' in doc
-    assert "proposed, not tested on a customer" in doc.lower() and "Unverified" in doc
+    assert "**proposed**: it is written from public knowledge of SAP's documentation" in doc
     assert "1 900" in doc and "700" in doc
     for name in ("SAP-CDS.md",):
         assert name in (ROOT / "docs/PACKS.md").read_text(encoding="utf-8") and name in (ROOT / "docs/SAP.md").read_text(encoding="utf-8")

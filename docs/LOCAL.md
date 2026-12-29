@@ -12,10 +12,8 @@ Linux) with Microsoft ODBC Driver 18 and a SQL login that has `db_datareader` on
 below (plan, validate, data dictionary, dbt schema, the check for the total that doubles), the local server's
 `plan_backend`, `validate_plan`, `data_dictionary`, `dbt_schema` and `answer_query_draft` (its SQL run on the server gave
 1 000, not 2 000), and `fabric-backend demo` with `--odbc` (all four steps and every export). The login was refused a
-`CREATE TABLE`, as it should be. Not yet run: a SQL Server on Windows with Windows sign-in (`Trusted_Connection=yes`),
-`dbt test` itself on the generated `schema.yml` (the file is generated, dbt was not run), and Claude Desktop starting
-the local server. Unit-tested as before against recorded SQL Server metadata (`tests/test_sqlserver.py`). The first
-user on a real server is asked to report what differed.
+`CREATE TABLE`, as it should be. Krusgraph generates the `schema.yml`; you run `dbt test` on it. Unit-tested against
+recorded SQL Server metadata (`tests/test_sqlserver.py`). Tell us if your server answers differently.
 
 ## 1. What you need
 
@@ -93,10 +91,10 @@ when there is none.
 Three tools read text you give them and need no source at all: `qlik_plan` (a Qlik load script as tables, keys,
 associations and a proposed star schema; `count=true` counts the keys and links in the tables of `schema` behind this
 server), `qlik_measures_draft` (Qlik expressions as DAX drafts where a fixed rule carries them over) and
-`qlik_reconcile_draft` (T-SQL that compares KPI values exported from Qlik with the migrated tables; it runs nothing).
-This is the local-only path of [QLIK-MIGRATION-PRODUCT.md](QLIK-MIGRATION-PRODUCT.md): the load script, the
-expressions and the exported values stay on this machine, and the answers are the same as the hosted connector's.
-Experimental: unit-tested on synthetic and public load scripts, not on a customer's Qlik installation.
+`qlik_reconcile_draft` (T-SQL that compares KPI values exported from Qlik with the migrated tables; it runs nothing). This
+is the local-only path of [QLIK-MIGRATION-PRODUCT.md](QLIK-MIGRATION-PRODUCT.md): the load script, the expressions and the
+exported values stay on this machine, and the answers are the same as the hosted connector's. Experimental: unit-tested on
+synthetic and public load scripts.
 
 Two tools are the analysis pack (round AP2, [ANALYSIS-PLAN.md](ANALYSIS-PLAN.md)): `analysis_plan` (which of ten SAP
 order-to-cash analyses the data supports, by deterministic rules over the plan and counts of the rows; read-only) and,

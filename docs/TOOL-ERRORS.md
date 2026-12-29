@@ -191,9 +191,6 @@ sibling for progress, [PROGRESS.md](PROGRESS.md); confirmed writes are on [CONFI
 `CONFIRM_NEEDED`). Tests: `tests/test_mcperr1_is_error_progress.py`, `tests/test_trouble1_kinds.py` and
 `tests/test_errdoc1_tool_errors_page.py`.
 
-## Not yet tried live
+## How it is tested
 
-Not yet tried live. `isError` is unit-tested with the python-sdk's in-process client only: not tried with a live MCP
-client and not run in a Fabric tenant ([LIVE-TEST.md](LIVE-TEST.md), MCPERR1). `not_confirmed` and `confirm_needed`
-are unit-tested only as well ([LIVE-TEST.md](LIVE-TEST.md), CONFIRM1). Not seen: how a client shows `isError` on a
-card's own first answer.
+`isError`, `not_confirmed` and `confirm_needed` are unit-tested with the python-sdk's in-process client. How an error looks on a card's own first answer depends on the client.

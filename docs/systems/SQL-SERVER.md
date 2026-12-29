@@ -106,11 +106,6 @@ next: krusgraph plan with the same source checks these against the rows
 `ShipToID` got no link, because no table here is keyed by it. Krusgraph leaves it out and does not guess. The command comes with
 [the local install](https://krusgraph.com/local).
 
-## Not read, not tried
-
-- The two scripts were run on SQL Server 2022 with invented data, on no other version.
-- Not yet tried live: no customer's database has been mirrored or copied with these steps by Krusgraph.
-
 ## Sources
 
 - Microsoft Learn: [mirroring for SQL Server](https://learn.microsoft.com/en-us/fabric/mirroring/sql-server), [Azure SQL Database

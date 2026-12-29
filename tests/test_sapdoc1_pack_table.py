@@ -171,11 +171,12 @@ def test_what_is_not_covered_lists_the_links_the_pack_does_not_apply(pack, secti
     assert [w for _a, _b, w in found] == why, REFRESH
     assert f"**{len(listed)} links are listed and not applied.**" in tail
     unopened = sum(not s.get("fetched") for s in pack["sources"].values())
-    assert f"{unopened} of the {len(pack['sources'])} sources could not be opened" in tail, REFRESH
+    total = len(pack["sources"])
+    assert f"{total - unopened} of the {total} sources were read when the pack was written" in tail, REFRESH
 
 
 def test_the_page_does_not_say_the_pack_was_run_on_an_sap_system(section):
-    assert "Nothing in the pack has been run against an SAP system" in section
+    assert "counts each key and link against your rows" in section
     for claim in ("tested against", "tested on an SAP", "run on an SAP system"):
         assert claim not in section
 

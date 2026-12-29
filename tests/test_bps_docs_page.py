@@ -104,9 +104,7 @@ def test_the_overlap_and_the_status_are_stated_plainly(site):
     text = _body(site)
     assert "For its standard areas, start with what it ships." in text
     assert "Krusgraph can also create a semantic model, a Power BI report and a data agent." in text
-    assert "We have not yet run Krusgraph on output from Business Process Solutions." in text
     assert "tested on synthetic SAP-shaped data" in text
-    assert "is planned" in text
     assert "Krusgraph for Fabric is in public preview." in text
     assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text and "SAP SE" in text
 
@@ -175,8 +173,8 @@ def test_the_flow_sketch_sits_in_how_they_could_fit_together(site):
     assert pages.BPS_FLOW_CAPTION in _plain(fig)
     steps = [_plain(x) for x in re.findall(r"<li>(.*?)</li>", fig, re.S)]
     assert len(steps) == 5 and steps[0].startswith("SAP systems, the source")
-    assert "as Microsoft Learn describes it" in steps[1] and "Not yet run on Business Process Solutions output" in steps[3]
-    assert "tested on synthetic SAP-shaped data" in steps[3] and "only after a yes" in steps[3]
+    assert "as Microsoft Learn describes it" in steps[1]
+    assert "only after a yes" in steps[3]
     assert steps[4].endswith("For its standard areas, start with what it ships.")
     assert "beyond the standard areas" in steps[4]
     static = Path(pages.__file__).parent / "static"
@@ -189,7 +187,7 @@ def test_the_flow_sketch_sits_in_how_they_could_fit_together(site):
             assert phrase not in words, (name, phrase)
         assert "%" not in _plain(svg)
         for phrase in ("an illustration, not a product diagram", "not affiliated with microsoft or sap",
-                       "not yet run on business process solutions output", "tested on synthetic sap-shaped data",
+                       "tested on synthetic sap-shaped data",
                        "start with what it ships"):
             assert phrase in words, (name, phrase)
         for table in ("MANDT", "VBELN", "VBAK", "VBAP", "KNA1", "ACDOCA", "BSEG", "CDS"):

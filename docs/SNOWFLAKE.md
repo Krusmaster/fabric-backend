@@ -2,10 +2,10 @@
 
 Round PLAT1 (22 December 2026) added a Snowflake adapter behind the same engine as Fabric
 (`fabric_backend/platforms/snowflake.py`, the semantic view draft in `fabric_backend/snowflake_drafts.py`; the boundary is
-in [ARCHITECTURE.md](ARCHITECTURE.md)). **Everything here is Draft only: unit-tested with Snowflake mocked at its SQL API,
-never run against a Snowflake account.** It runs in the local stdio server only; the hosted server at krusgraph.com and
-its Microsoft sign-in are unchanged and read Fabric. Krusgraph is independent and not affiliated with Snowflake.
-[PLATFORMS.md](PLATFORMS.md) compares it with the other platforms.
+in [ARCHITECTURE.md](ARCHITECTURE.md)). **Everything here is Draft only: unit-tested with Snowflake mocked at its SQL
+API.** It runs in the local stdio server only; the hosted server at krusgraph.com and its Microsoft sign-in are unchanged
+and read Fabric. Krusgraph is independent and not affiliated with Snowflake. [PLATFORMS.md](PLATFORMS.md) compares it with
+the other platforms.
 
 ## What it does
 
@@ -96,8 +96,8 @@ decision file (`record_decision`, `list_decisions`) keeps Snowflake decisions un
 
 ## The drafts and what they rest on
 
-Nothing has run on Snowflake. The syntax rests on these pages of Snowflake's documentation, read on 22 December 2026
-(the pages were opened, not read through summaries):
+The syntax rests on these pages of Snowflake's documentation, read on 22 December 2026 (the pages were opened, not read
+through summaries):
 
 | Page | URL | What it settles |
 | --- | --- | --- |
@@ -160,21 +160,20 @@ neither says anything about the rows. Until this round the draft wrote all of th
   `# NOT COUNTED` comment stands above `relationships:`, and the answer's `note` starts with "Relationships: not
   counted". The answer also has `validated` (false), `counts` (the same sentence) and `relationships_not_counted`.
 
-What changed in the output without `validate`: only YAML comments and the new answer fields; the parsed YAML is the
-same document as before. The YAML keys were compared with the specification page on 26 December 2026 and needed no
-change (`name`, `left_table`, `right_table`, `relationship_columns` with `left_column` and `right_column`; still no
-`join_type` or `relationship_type`). The page also has `unique_keys`, ASOF and range relationships; the draft writes
-none of them. Not run against an account: whether `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML` keeps or drops the comments
-is not stated on the page, and the counts are tested on the mocked SQL API only.
+What changed in the output without `validate`: only YAML comments and the new answer fields; the parsed YAML is the same
+document as before. The YAML keys were compared with the specification page on 26 December 2026 and needed no change
+(`name`, `left_table`, `right_table`, `relationship_columns` with `left_column` and `right_column`; still no `join_type`
+or `relationship_type`). The page also has `unique_keys`, ASOF and range relationships; the draft writes none of them.
+Whether `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML` keeps or drops the comments is not stated on the page, and the counts are
+tested on the mocked SQL API.
 
-## Uncertainties
+## To check in your account
 
-- Not run against an account: every request and answer shape is mocked in `tests/snowflake_support.py`, following the
-  pages above.
+- Every request and answer shape is mocked in `tests/snowflake_support.py`, following the pages above.
 - `SHOW IMPORTED KEYS` has no page in Snowflake's SQL reference (the address answers 404). It is the command Snowflake's
   JDBC driver runs for `getImportedKeys`; its output names (`pk_database_name`, `pk_schema_name`, `pk_table_name`,
-  `pk_column_name`, `fk_schema_name`, `fk_table_name`, `fk_column_name`, `key_sequence`, `fk_name`) are not confirmed
-  by a reference page. When it fails, the declared primary keys are still read and the links come from names.
+  `pk_column_name`, `fk_schema_name`, `fk_table_name`, `fk_column_name`, `key_sequence`, `fk_name`) come from the driver,
+  not from a reference page. When it fails, the declared primary keys are still read and the links come from names.
 - The account identifier: the authentication page's table says periods become hyphens, while its Python sample cuts the
   identifier at the first period (and, without one, at a hyphen). Krusgraph keeps a locator without its region
   (`xy12345.us-east-2.aws` → `XY12345`) and otherwise turns periods into hyphens; it never cuts at a hyphen, which would

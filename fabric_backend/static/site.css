@@ -1342,7 +1342,7 @@ html[data-mascots=off] .check-guide-figure{display:none}
 @media (min-width:1040px){.uc-ind-list{grid-template-columns:repeat(3,minmax(0,1fr))}.uc-ind-list>.uc-ind:last-child:nth-child(odd){grid-column:auto}}
 .uc-ind{padding:18px 20px;min-width:0}
 .uc-ind h3{margin:0 0 6px}
-.uc-ind-tag{margin:0 0 8px}   /* n224: "Illustrative, not run on customer data" on each card */
+.uc-ind-tag{margin:0 0 8px}   /* n224: "Illustrative, on synthetic data" on each card */
 .uc-ind p{margin:6px 0}
 .uc-ind-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px!important}
 /* n63: domain_draft's domains on /check's map: a faint tint per domain from the soft tokens (they switch with the

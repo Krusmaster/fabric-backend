@@ -240,7 +240,7 @@ def test_the_totals_page_counts_what_its_sql_returns(by, shop):
     has(pg, "`products` has 8 rows", "sum to 1666.6", "the answer is 22610.9", "134 joined rows for 8 products",
         "the three rows, 39, 22 and 44, add up to 105, and the shop has 60 orders",
         "The highest list price per category is 59, 899 and 6.5; the total row shows 899, the highest of all, and not 964.5",
-        "would show all 60 orders on every row; we have not run that in Power BI", "gives 39, 22 and 44")
+        "would show all 60 orders on every row", "gives 39, 22 and 44")
     assert 39 + 22 + 44 == 105 and 59 + 899 + 6.5 == 964.5
     # the two sums and the rows per product are the worked example's (CASE1), so the two pages cannot drift apart
     worked = _norm(by["/docs/concepts/worked-example"]["md"])                 # _norm: its thousands space is a plain one here
@@ -287,7 +287,7 @@ def test_what_is_said_about_power_bi_links_to_learn_and_says_what_was_not_run(by
                if not u.startswith(("https://learn.microsoft.com/", "https://github.com/Krusmaster/fabric-backend/"))]
     assert outside == []                                                   # no forum address, no other site
     assert "community.fabric" not in md and "stackoverflow" not in md.lower()
-    assert "Nothing on this page was run in Fabric" in md and "`tests/test_docs3_forum_pages.py`" in md
+    assert "run in SQLite" in md and "`tests/test_docs3_forum_pages.py`" in md
     assert "`fabric_backend/seed.py`" in md and "synthetic" in md
     live = (Path(__file__).resolve().parents[1] / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
     assert "DOCS3" in live and path in live

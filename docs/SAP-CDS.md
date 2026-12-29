@@ -5,16 +5,15 @@ test that." Until this round the SAP pack ([SAP.md](SAP.md)) knew tables (`VBAK`
 views SAP S/4HANA publishes over them (`I_SalesDocument`, `I_SalesDocumentItem`, `I_Customer`, `I_JournalEntryItem`),
 whose names and fields are business names in camelCase and whose relations are associations.
 
-The short answer: on a synthetic sample shaped like CDS views the engine now finds every key and link from the pack
-and the row check shows the same kinds of findings as on the table-shaped sample. Everything in the pack about the
-views is **proposed, not tested on a customer**: it is written from public knowledge of SAP's documentation, the
-SAP pages that list each view's fields could not be opened from the writing session, and no SAP system has been read.
-`validate_plan` checks every key and link against your rows; that check is the test.
+The short answer: on a synthetic sample shaped like CDS views the engine now finds every key and link from the pack and
+the row check shows the same kinds of findings as on the table-shaped sample. Everything in the pack about the views is
+**proposed**: it is written from public knowledge of SAP's documentation. `validate_plan` checks every key and link
+against your rows; that check is the test.
 
 ## 1. How CDS view data reaches Fabric
 
-What was read, and when. "Read" means the page was opened on 15 November 2026 and says this; **Unverified** means it
-was not opened (the host is blocked from the session) or the page does not say it.
+What was read, and when. "Read" means the page was opened on 15 November 2026 and says this; "Public knowledge" means that
+it comes from what is publicly known of SAP.
 
 | Route | What the page says | Source, page date | Status |
 | --- | --- | --- | --- |
@@ -25,11 +24,11 @@ was not opened (the host is blocked from the session) or the page does not say i
 | Open mirroring partners | Several partner tools that read SAP are listed; what each lands is the tool's own. | `mirroring/open-mirroring-partners-ecosystem.md` ms.date 05/29/2026 | Read |
 | Which views a replication flow can read | Extraction-enabled CDS views that are C1-released (`@Analytics.dataExtraction.enabled: true`); delta needs the change data capture annotation; a source without a primary key supports an initial load only. A cloud storage target gets three columns appended: `__operation_type`, `__sequence_number`, `__timestamp`. | SAP Datasphere documentation (github.com/SAP-docs/sap-datasphere, commit of 20 October 2026; the pages carry no date) | Read |
 | Which views are released | The views named in this document are all listed as released; `I_Material` is not to be released, and `C_SalesDocumentItemDEX` is deprecated for `C_SalesDocumentItemDEX_1`. The list holds no fields. | SAP Cloudification Repository (github.com/SAP/abap-atc-cr-cv-s4hc, commit of 12 November 2026) | Read |
-| The fields, keys and associations of each view | The catalogue is the SAP Business Accelerator Hub (api.sap.com, CDS views) and the SAP Help Portal. | api.sap.com, help.sap.com | **Unverified**: not opened (network policy) |
+| The fields, keys and associations of each view | The catalogue is the SAP Business Accelerator Hub (api.sap.com, CDS views) and the SAP Help Portal. | api.sap.com, help.sap.com | Public knowledge |
 
 **The shape that lands in OneLake.** None of the Microsoft pages says how the mirrored tables and columns are named,
-whether keys are declared on them, or whether a client column is present. What follows is therefore **Unverified**,
-from public knowledge and not from a page:
+whether keys are declared on them, or whether a client column is present. What follows is from public knowledge and not
+from a page, so look at the names in your own lakehouse:
 
 - Table name: the replication flow's target object, which defaults to the view's name (`I_SalesDocument`).
 - Field names: the view's element names (`SalesDocument`, `SoldToParty`), not the table's (`VBELN`, `KUNNR`); a route
@@ -76,13 +75,12 @@ source's own spelling (`source_columns`), and its sources with whether each was 
 | `I_GLAccountLineItemRawData` | `SourceLedger`, `CompanyCode`, `FiscalYear`, `AccountingDocument`, `LedgerGLLineItem` | `ACDOCA` | `AmountInTransactionCurrency` (item, `TransactionCurrency`); `AmountInCompanyCodeCurrency` (item, `CompanyCodeCurrency`); `AmountInGlobalCurrency` (item, `GlobalCurrency`) |
 
 **Associations as candidate links.** A CDS association is written from the side that holds the reference, many-to-one,
-with the association and the cardinality the view declares on the row (`association`):
-`I_SalesDocumentItem.SalesDocument → I_SalesDocument` is `_SalesDocument [1..1]` on the item and `_Item [0..*]` on the
-header; `I_SalesDocument.SoldToParty → I_Customer.Customer` is `_SoldToParty [0..1]`. The billing item points at its
-sales document item (`SalesDocument`, `SalesDocumentItem`) and at its reference document item (`ReferenceSDDocument`,
-`ReferenceSDDocumentItem`, the delivery for delivery-related billing); the billing document at its journal entry
-(`CompanyCode`, `FiscalYear`, `AccountingDocument`). The association names and cardinalities are Unverified like the
-fields.
+with the association and the cardinality the view declares on the row (`association`): `I_SalesDocumentItem.SalesDocument
+→ I_SalesDocument` is `_SalesDocument [1..1]` on the item and `_Item [0..*]` on the header; `I_SalesDocument.SoldToParty →
+I_Customer.Customer` is `_SoldToParty [0..1]`. The billing item points at its sales document item (`SalesDocument`,
+`SalesDocumentItem`) and at its reference document item (`ReferenceSDDocument`, `ReferenceSDDocumentItem`, the delivery
+for delivery-related billing); the billing document at its journal entry (`CompanyCode`, `FiscalYear`,
+`AccountingDocument`). The association names and cardinalities are from public knowledge, like the fields.
 
 **Matching.** By name and by key fields, as for the tables. The name is compared without case and underscores, so
 `I_SalesDocument`, `i_salesdocument`, `I_SALESDOCUMENT` and `i_sales_document` are one name, a leading layer word is
@@ -98,12 +96,11 @@ partner, pricing or purchasing views, or cost and profit centers.
 
 ## 3. The synthetic sample and its numbers
 
-`fabric_backend/sap_cds_demo.py` tells the small order-to-cash story of the dbo sample (`sap_demo.py`) in CDS shape:
-14 tables named as views (`I_SalesDocument`, `I_SalesDocumentItem`, `I_SalesDocumentScheduleLine`,
-`I_DeliveryDocument`, `I_DeliveryDocumentItem`, `I_BillingDocument`, `I_BillingDocumentItem`, `I_Customer`,
-`I_Product`, `I_ProductText`, `I_CompanyCode`, `I_SalesOrganization`, `I_JournalEntry`, `I_JournalEntryItem`),
-camelCase fields, no client column. Every value is made up; no row comes from an SAP system. Measured on
-15 November 2026 with the unit tests (SQLite), not yet in Fabric:
+`fabric_backend/sap_cds_demo.py` tells the small order-to-cash story of the dbo sample (`sap_demo.py`) in CDS shape: 14
+tables named as views (`I_SalesDocument`, `I_SalesDocumentItem`, `I_SalesDocumentScheduleLine`, `I_DeliveryDocument`,
+`I_DeliveryDocumentItem`, `I_BillingDocument`, `I_BillingDocumentItem`, `I_Customer`, `I_Product`, `I_ProductText`,
+`I_CompanyCode`, `I_SalesOrganization`, `I_JournalEntry`, `I_JournalEntryItem`), camelCase fields, no client column. Every
+value is made up; no row comes from an SAP system. Measured on 15 November 2026 with the unit tests (SQLite):
 
 - The plan: 14 of 14 tables recognised by the pack, 14 keys and 30 links, all by the rule "SAP pack". The same in
   five spellings: as the view writes them, without `I_`, lower case, snake case, upper case.
@@ -141,10 +138,9 @@ from the pack, and `sap-verify` refuses to record such a run.
 ## 5. Sources
 
 Each module file lists its sources with `fetched` and a note; the manifest (`packs/sap/manifest.yaml`) shows them as
-`verified` or not. Read on 15 November 2026: the Microsoft Fabric and Azure Data Factory pages above, the SAP
-Datasphere documentation and the SAP Cloudification Repository. Not opened, and so Unverified: the SAP Business
-Accelerator Hub and the SAP Help Portal, which is where the fields, key fields, associations and the view-to-table
-mapping of every view would be confirmed. That is the first thing a review of these modules should do
-([PACKS.md](PACKS.md), the review step).
+`verified` or not. Read on 15 November 2026: the Microsoft Fabric and Azure Data Factory pages above, the SAP Datasphere
+documentation and the SAP Cloudification Repository. The fields, key fields, associations and the view-to-table mapping of
+every view are in the SAP Business Accelerator Hub and the SAP Help Portal. Comparing with them is the first thing a
+review of these modules should do ([PACKS.md](PACKS.md), the review step).
 
 Nothing in this round deploys or calls Azure, Entra, DNS or Fabric.

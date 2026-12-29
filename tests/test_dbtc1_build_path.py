@@ -223,11 +223,11 @@ def test_no_banned_claim_in_the_guide_or_the_step(where):
     assert found == []
 
 
-def test_the_guide_is_linked_and_says_what_was_not_run():
+def test_the_guide_is_linked_and_says_who_runs_dbt():
     text = GUIDE.read_text(encoding="utf-8")
     for doc in ("docs/DBT.md", "README.md", "fabric_backend/page_templates/DOCS.md"):
         assert "CHOOSE-DBT-OR-NOTEBOOKS.md" in (ROOT / doc).read_text(encoding="utf-8"), doc
-    assert "We have not run dbt on these files against a Fabric Warehouse" in text
+    assert "built; unit-tested; you run dbt" in text
     assert "Nested CTEs" in text and "dbt-utils" in text and "Read on 15 December 2026." in text
     for url in ("https://learn.microsoft.com/en-us/fabric/data-warehouse/tutorial-setup-dbt",
                 "https://learn.microsoft.com/en-us/fabric/data-warehouse/tsql-surface-area",

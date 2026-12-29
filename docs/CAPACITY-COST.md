@@ -6,9 +6,9 @@ from Microsoft Learn (the repository `MicrosoftDocs/fabric-docs` at commit `0374
 named at each statement) and, where marked, from Fabric Community threads, which are reports and not documentation.
 Nothing here was measured by Krusgraph.
 
-The one code change of the round: every connection Krusgraph opens to a SQL analytics endpoint now carries the
-application name `Krusgraph` (`fabric_backend/platforms/fabric.py`, `APPLICATION_NAME`; unit-tested in
-`tests/test_server_queries.py`, not yet seen in a live Query Insights view). Step 3 uses it.
+The one code change of the round: every connection Krusgraph opens to a SQL analytics endpoint now carries the application
+name `Krusgraph` (`fabric_backend/platforms/fabric.py`, `APPLICATION_NAME`; unit-tested in
+`tests/test_server_queries.py`). Step 3 uses it.
 
 ## The two things a capacity costs
 
@@ -123,11 +123,10 @@ Microsoft's Query Capacity Correlation report puts steps 2 and 3 on one time axi
 ### Who reads a SQL endpoint: `cost_sweep` (round SW2)
 
 Krusgraph can run step 3 for you on one lakehouse SQL analytics endpoint or warehouse, with your own sign-in and the
-**Contributor** role or higher (Query Insights needs it; with less the answer is `kind: no_access`). It is registered
-only when the operator sets `KRUSGRAPH_SWEEP=1` (off by default) and is never in the default listing of 16 tools; with
-the setting on it answers when called by name: `cost_sweep(workspace=..., source=..., days=30)` (1 to 30 days). It is
-read-only, changes nothing and states no money. Unit-tested on synthetic Query Insights rows; not yet run against a
-live workspace.
+**Contributor** role or higher (Query Insights needs it; with less the answer is `kind: no_access`). It is registered only
+when the operator sets `KRUSGRAPH_SWEEP=1` (off by default) and is never in the default listing of 16 tools; with the
+setting on it answers when called by name: `cost_sweep(workspace=..., source=..., days=30)` (1 to 30 days). It is
+read-only, changes nothing and states no money. Unit-tested on synthetic Query Insights rows.
 
 - **What it runs:** two `SELECT`s on `queryinsights.exec_requests_history` over the window (statements per day, hour,
   `login_name` and `program_name`; and the 25 heaviest `query_hash` and `label` shapes). The answer says it ran two;
@@ -150,13 +149,12 @@ Code: `fabric_backend/sweep_readers.py`; tests: `tests/test_sw2_cost_sweep.py`.
 
 ### What runs in a workspace for no use: `cost_sweep` without a source (round SW3)
 
-Called without `source`, `cost_sweep(workspace=..., days=30)` reads the workspace with **REST reads only**, as you:
-the items, the schedules and latest runs of pipelines and notebooks (Fabric's Job Scheduler, `Item.Read.All`), the
-refresh schedule and history of each semantic model (Power BI, `Dataset.Read.All`), and the definitions of the items
-that can name a lakehouse or bind a model (notebooks, pipelines, models as TMDL, reports, APIs for GraphQL, data
-agents). It runs no SQL statement and wakes no endpoint. Per workspace, no admin role, no Azure permission, nothing
-changed, nothing deleted, no money stated. Fixed rules, the same answer twice on the same reads. Unit-tested on
-synthetic reads; not yet run against a live workspace.
+Called without `source`, `cost_sweep(workspace=..., days=30)` reads the workspace with **REST reads only**, as you: the
+items, the schedules and latest runs of pipelines and notebooks (Fabric's Job Scheduler, `Item.Read.All`), the refresh
+schedule and history of each semantic model (Power BI, `Dataset.Read.All`), and the definitions of the items that can name
+a lakehouse or bind a model (notebooks, pipelines, models as TMDL, reports, APIs for GraphQL, data agents). It runs no SQL
+statement and wakes no endpoint. Per workspace, no admin role, no Azure permission, nothing changed, nothing deleted, no
+money stated. Fixed rules, the same answer twice on the same reads. Unit-tested on synthetic reads.
 
 | Rule | Holds when (counted) | Class | Shows |
 | --- | --- | --- | --- |

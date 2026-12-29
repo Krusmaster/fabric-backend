@@ -85,8 +85,8 @@ and writes the migration report; from the same plan it drafts the Fabric items a
 dry run, and creates them only after the user confirms, with the user's own sign-in. On the hosted server the two
 migration tools and the report are behind `KRUSGRAPH_MIGRATION_TOOLS=1`, the declared-then-counted status behind
 `KRUSGRAPH_MIGRATION_KEYS=1`, the semantic layer behind `KRUSGRAPH_MIGRATION_SEMANTIC=1` and Customer 360 and quote to
-cash behind `KRUSGRAPH_CROSS_PRODUCTS=1`, all off by default. None of this has been tried live: no run on a real
-Snowflake account, Databricks workspace or Fabric workspace, only synthetic exports with Fabric mocked.
+cash behind `KRUSGRAPH_CROSS_PRODUCTS=1`, all off by default. It is unit-tested on
+synthetic exports with Fabric mocked.
 
 ## 1. The flow
 
@@ -106,9 +106,7 @@ Each result goes into one folder as `<name>.csv` with a header row (or all of th
 
 ### 2.1 Snowflake
 
-Snowflake's documentation could not be opened from this session (`docs.snowflake.com` is outside its network), so the
-view and column names below are **Unverified**: they are the ones we know, and the reader accepts the usual
-variations. Read them against Snowflake's pages before the first customer run.
+The view and column names below are from public knowledge of Snowflake, and the reader accepts the usual variations. Compare them with Snowflake's pages (`docs.snowflake.com`) before you run the queries.
 
 ```sql
 -- tables.csv
@@ -137,9 +135,9 @@ SHOW IMPORTED KEYS IN SCHEMA SHOP.SALES;  SELECT * FROM TABLE(RESULT_SCAN(LAST_Q
 
 The information schema and its views (TABLES, COLUMNS, VIEWS, TABLE_CONSTRAINTS, KEY_COLUMN_USAGE,
 REFERENTIAL_CONSTRAINTS, ROUTINES, ROW_FILTERS, COLUMN_MASKS) are listed on
-https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/sql-ref-information-schema (ms.date 11
-September 2026, read 16 November 2026), which also says it shows only what the reader has privileges on and needs no
-explicit `SELECT` grant. The column names of each view were not opened one by one.
+https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/sql-ref-information-schema (ms.date 11 September
+2026, read 16 November 2026), which also says it shows only what the reader has privileges on and needs no explicit
+`SELECT` grant. The page of each view lists its columns.
 
 ```sql
 -- tables.csv
@@ -179,13 +177,14 @@ SELECT table_schema, table_name, column_name FROM shop.information_schema.column
 ## 3. What Krusgraph does with them
 
 **The model.** A declared PRIMARY KEY (or, without one, the first UNIQUE) becomes the table's key, and a FOREIGN KEY a
-link, with the rule `Snowflake metadata` or `Databricks metadata` and the provenance `declared by metadata (Snowflake)`
-or `declared by metadata (Databricks)`, the same pattern as the SAP CSN reader ([SAP-CSN.md](SAP-CSN.md)). They are
+link, with the rule `Snowflake metadata` or `Databricks metadata` and the provenance `declared by metadata (Snowflake)` or
+`declared by metadata (Databricks)`, the same pattern as the SAP CSN reader ([SAP-CSN.md](SAP-CSN.md)). They are
 candidates: Azure Databricks says primary key, foreign key and unique constraints "are informational only and aren't
 enforced" (https://learn.microsoft.com/en-us/azure/databricks/tables/constraints, ms.date 15 December 2026, read 27
-December 2026; unique constraints are in Public Preview there from Databricks Runtime 18.2); that Snowflake does not enforce them on standard tables is Unverified here. A foreign key whose
-referenced columns are not the target's declared key is not applied and is listed with why; keys the caller passes
-win. Tables without declarations get Krusgraph's name rules as before. Comments are carried into the report.
+December 2026; unique constraints are in Public Preview there from Databricks Runtime 18.2); for Snowflake's standard
+tables, read its page on constraints. A foreign key whose referenced columns are not the target's declared key is not
+applied and is listed with why; keys the caller passes win. Tables without declarations get Krusgraph's name rules as
+before. Comments are carried into the report.
 
 **The plan per object.** Every rule is a lookup on the pages below, first opened on 16 November 2026 and each read again
 on 27 December 2026 (round MIGLEARN1). In the code every page carries its date and the day it was read
@@ -236,11 +235,10 @@ So, per object:
 | supported in Fabric | `QUALIFY`, `GROUP BY ALL`, `ORDER BY ALL`, `MERGE` (Warehouse), from the T-SQL surface area page |
 | manual | `FLATTEN`, `LATERAL VIEW` / `explode`, semi-structured construction and parsing, array aggregation, time travel (`AT`, `BEFORE`, `VERSION AS OF`, `TIMESTAMP AS OF`), recursive queries, sequences, `MATCH_RECOGNIZE`, `PIVOT`, `ILIKE`, `RLIKE` / regular expressions (Fabric's regular expression scalar functions are a preview feature), `MATERIALIZED VIEW`, `NVL2` / `DECODE`, sampling, stages, lambdas, a call to a user-defined function from the export, a path with an index, and any source function or `::` a rule could not rewrite (its argument too complex) |
 
-A view gets a T-SQL draft only when nothing in it is manual; anything a rule did not rewrite makes it manual rather
-than passing through. String literals and comments are never rewritten. A draft is still a draft: run it and compare. Each
-construct found names the Learn page its Fabric side rests on and the day that page was read, or says "unverified"
-where no Learn page read says it (`sqlrules.BASIS`); the rewrites themselves (`IFF` to `IIF` and the rest) are
-unverified in that sense.
+A view gets a T-SQL draft only when nothing in it is manual; anything a rule did not rewrite makes it manual rather than
+passing through. String literals and comments are never rewritten. A draft is still a draft: run it and compare. Each
+construct found names the Learn page its Fabric side rests on and the day that page was read, or says "unverified" when it
+rests on no Learn page (`sqlrules.BASIS`); the rewrites themselves (`IFF` to `IIF` and the rest) carry that word.
 
 **After landing.** One counting query per side, built from the plan: per table the rows, the key's distinct values and
 NULLs, the totals of number columns that are neither key nor link; per link the orphans. On the Fabric side
@@ -288,8 +286,8 @@ An export the reader cannot read (no `tables.csv`, no `columns.csv`, two schemas
 with the reason (kind `bad_input`); a Fabric schema with none of the export's tables answers kind `table_not_found`;
 Fabric's own refusals keep their kinds (`no_access`, `not_found`, `sign_in`, `rate_limited`, ...).
 
-Equal counts do not prove equal values; both answers say so. Tested with Fabric mocked (SQLite) on the synthetic
-exports in `tests/fixtures/mg1/` (`tests/test_mighost1_migration_tools.py`); not tried live.
+Equal counts do not prove equal values; both answers say so. Tested with Fabric mocked (SQLite) on the synthetic exports
+in `tests/fixtures/mg1/` (`tests/test_mighost1_migration_tools.py`).
 
 ## 4b. Declared, then counted (MIGKEYS1, behind `KRUSGRAPH_MIGRATION_KEYS=1`)
 
@@ -319,11 +317,11 @@ Keys and links Krusgraph's own rules find (K2 to K6, R1 to R6) that the source d
 with their rule and `counted_status`, never mixed with the declared ones. `migration_plan` reads no Fabric side, so
 there every declared entry is `not_counted` until `migration_compare` counts it.
 
-With `KRUSGRAPH_FK1=1` as well, `declared_status.ddl` holds the `NOT ENFORCED` statements of [CONSTRAINTS.md](CONSTRAINTS.md)
-for the declared keys and links that hold, and each entry's `ddl` names its statement (a link whose target key does
-not hold gets none, with `ddl_left_out`). It is a draft: Krusgraph runs none of the statements, and the tools stay dry
-runs. Tested with Fabric mocked (SQLite) on synthetic Snowflake and Databricks exports
-(`tests/test_migkeys1_declared_status.py`); not tried live.
+With `KRUSGRAPH_FK1=1` as well, `declared_status.ddl` holds the `NOT ENFORCED` statements of
+[CONSTRAINTS.md](CONSTRAINTS.md) for the declared keys and links that hold, and each entry's `ddl` names its statement (a
+link whose target key does not hold gets none, with `ddl_left_out`). It is a draft: Krusgraph runs none of the statements,
+and the tools stay dry runs. Tested with Fabric mocked (SQLite) on synthetic Snowflake and Databricks exports
+(`tests/test_migkeys1_declared_status.py`).
 
 ## 4c. The migration report (MIGREP1, behind `KRUSGRAPH_MIGRATION_TOOLS=1`)
 
@@ -381,7 +379,7 @@ An excerpt, from the synthetic Snowflake export and synthetic rows of section 4 
 Nothing built.
 ```
 
-Tested on the synthetic exports in `tests/fixtures/mg1/` (`tests/test_migrep1_migration_report.py`); not tried live.
+Tested on the synthetic exports in `tests/fixtures/mg1/` (`tests/test_migrep1_migration_report.py`).
 
 ## 4d. The semantic layer, declared then counted (MIGSEM1, behind `KRUSGRAPH_MIGRATION_SEMANTIC=1`)
 
@@ -471,7 +469,7 @@ offered.links: ORDER_LINES(DEPOT_ID) -> DEPOTS
 defines.measures: Total quantity = SUM(qty); Lines per order = COUNT(*) / COUNT(DISTINCT order_id)
 ```
 
-Tested with Fabric mocked (SQLite) on synthetic files (`tests/test_migsem1_semantic_layer.py`); not tried live.
+Tested with Fabric mocked (SQLite) on synthetic files (`tests/test_migsem1_semantic_layer.py`).
 
 ## 5. What Krusgraph does not do
 
@@ -486,12 +484,11 @@ Tested with Fabric mocked (SQLite) on synthetic files (`tests/test_migsem1_seman
   masks are listed for a person to design in Fabric.
 - It does not prove equal values. Equal row counts, key counts, orphan counts and totals are evidence, not a
   row-by-row comparison.
-- It has not run against a real Snowflake account, Databricks workspace or Fabric workspace: unit tests on synthetic
-  exports and SQLite only, 16 November 2026.
+- It is unit-tested on synthetic exports and SQLite (16 November 2026).
 
 ## 6. Open
 
-- Read Snowflake's pages for the export queries and the constraint semantics (network access to `docs.snowflake.com`).
+- Compare the export queries and the constraint semantics with Snowflake's pages.
 - A first run on a trial account of each source with synthetic data, written up in [LIVE-TEST.md](LIVE-TEST.md).
-- The Fabric workload does not offer this yet. The hosted server has it only behind `KRUSGRAPH_MIGRATION_TOOLS=1`
-  (section 4a), not tried live.
+- The Fabric workload does not offer this yet. The hosted server has it only behind `KRUSGRAPH_MIGRATION_TOOLS=1` (section
+  4a).

@@ -36,8 +36,8 @@ These names come from third parties' packages, not from Oracle. Use them to read
 
 ## What Krusgraph knows
 
-**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`, with the routes, the traps and the questions, and no list of objects: Oracle's
-catalogue of records could not be opened, so the card proposes no table. There is no pack and no customer master.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`, with the routes, the traps and the questions, and no list of objects,
+so the card proposes no table. There is no pack and no customer master.
 
 ## Traps
 
@@ -48,6 +48,7 @@ catalogue of records could not be opened, so the card proposes no table. There i
 - **`entity` can be a customer or a supplier**, by the document's type.
 - **Subsidiaries and currencies.** One NetSuite can hold several companies, and `foreigntotal` is in the document's own currency.
 - **Custom fields** have names that begin `custbody_`, `custcol_` or `custentity_`. The label is somewhere else.
+- **The sign of an amount.** Look whether a line's amount is negative on a sale before you sum.
 
 ## Data products
 
@@ -135,12 +136,6 @@ Now the lines meet their documents, and the documents their customers. And the s
 | Invoices alone, with tax | 1,750 |
 
 The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- Oracle's own documentation. Its packages for developers on npm were read, and name no table.
-- Whether a line's amount is negative on a sale. Look before you sum.
-- Not yet tried live: nothing from NetSuite has been landed in Fabric.
 
 ## Sources
 

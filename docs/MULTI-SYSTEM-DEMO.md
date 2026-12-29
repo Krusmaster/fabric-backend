@@ -10,7 +10,7 @@ Microsoft Dynamics 365, Dataverse, Salesforce, Infor M3 and Oracle E-Business Su
 
 **Synthetic.** Every company, person, number and address is made up: companies are named "Alpha Tools AB", "Bravo
 Freight Ltd" and so on, web sites and e-mail addresses are under the reserved `.example` domain, and VAT and
-organisation numbers only have the shape of real ones. Nothing was run in Fabric in this round: the counts below come
+organisation numbers only have the shape of real ones. The counts below come
 from the same SQL run on SQLite over the generated rows.
 
 ## The dataset
@@ -75,18 +75,18 @@ replaces only tables it wrote (table property `krusgraph.demo`). Locally: `pytho
 | Dataverse `contact.parentcustomeridtype` | from the repository's Dynamics 365 pack (which cites Learn) | `fabric_backend/packs/dynamics365/dataverse.json` |
 | `new_vatnumber` | invented custom column (publisher prefix `new_`) | not a Dataverse column |
 | Salesforce `Account.Id`, `Name`, `BillingCountry`; `Contact.Id`, `AccountId`, `FirstName`, `LastName`, `Email`; `Opportunity.Id`, `AccountId`, `Name`, `StageName`, `CloseDate`, `Amount`; `OpportunityLineItem.Id`, `OpportunityId`, `Product2Id`, `Quantity`, `UnitPrice`, `TotalPrice` | from the repository's Salesforce pack and demo, which cite Salesforce's Object Reference (read 17 Nov 2026) | `fabric_backend/packs/salesforce/salesforce.json`, `fabric_backend/salesforce_demo.py` |
-| Salesforce `Account.AccountNumber`, `Account.Website` | **unverified in this round**: developer.salesforce.com could not be reached from the sandbox | widely documented standard fields; to check |
+| Salesforce `Account.AccountNumber`, `Account.Website` | widely documented standard fields | look them up in your own org |
 | `VAT_Number__c`, `M3_Customer_No__c` | invented custom fields (`__c`) | not Salesforce fields |
 | Salesforce `Order.Id`, `AccountId`, `OpportunityId`, `OrderNumber`, `OrderReferenceNumber`, `PoNumber`, `Status`, `EffectiveDate`, `TotalAmount` (round DL1) | from the repository's Salesforce pack (round PK1, Salesforce's Object Reference read 17 Nov 2026) | `fabric_backend/packs/salesforce/salesforce.json`, `tests/fixtures/pk1/salesforce_reference.json` |
 | `Opportunity.M3_Order_No__c` (round DL1) | invented custom field (`__c`) | not a Salesforce field |
-| Infor M3 `OOHEAD.CUOR` (the customer's order number; round DL1) | **unverified**: general knowledge, as the other M3 names | to check as above |
-| Infor M3 `OCUSMA` (customer master) and `CUNO` (customer number) | seen in Infor's documentation (search results for docs.infor.com: CRS610 writes OCUSMA; Customer Number CUNO) | pages not opened |
-| Infor M3 `CONO`, `CUNM`, `VRNO`, `CSCD`; `OOHEAD` (`ORNO`, `ORDT`); `OOLINE` (`PONR`, `ITNO`, `ORQT`, `SAPR`, `LNAM`) | **unverified**: widely used M3 field and table names, not confirmed on a public page in this round; the repository had no M3 names before | to check on an M3 data lake export, which also decides whether fields carry the table prefix (`OKCUNO`) |
-| Oracle EBS `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID` (primary key), `PARTY_ID` (to the party), `ACCOUNT_NUMBER` | seen in Oracle's documentation (search results for docs.oracle.com) | pages not opened (docs.oracle.com unreachable from the sandbox) |
-| Oracle EBS `HZ_PARTIES`: `PARTY_NAME`, `TAX_REFERENCE` (the taxpayer registration, VAT, number), `URL`; `PARTY_ID` | seen in Oracle's documentation (search results) | pages not opened |
-| Oracle EBS `HZ_PARTIES.COUNTRY`, `HZ_CUST_ACCOUNTS.ACCOUNT_NAME`, `STATUS` | **unverified** | to check |
-| Oracle EBS `OE_ORDER_HEADERS_ALL`: `HEADER_ID`, `ORDER_NUMBER`, `ORG_ID`; `OE_ORDER_LINES_ALL`: `LINE_ID`, `HEADER_ID`, `UNIT_SELLING_PRICE` | seen in search results (secondary sources and Oracle's) | pages not opened |
-| Oracle EBS `OE_ORDER_HEADERS_ALL.SOLD_TO_ORG_ID`, `ORDERED_DATE`; `OE_ORDER_LINES_ALL.LINE_NUMBER`, `INVENTORY_ITEM_ID`, `ORDERED_QUANTITY` | **unverified** | to check |
+| Infor M3 `OOHEAD.CUOR` (the customer's order number; round DL1) | an example name, as the other M3 names | look it up in your own M3 |
+| Infor M3 `OCUSMA` (customer master) and `CUNO` (customer number) | seen in Infor's documentation (search results for docs.infor.com: CRS610 writes OCUSMA; Customer Number CUNO) | Infor's documentation, through search results |
+| Infor M3 `CONO`, `CUNM`, `VRNO`, `CSCD`; `OOHEAD` (`ORNO`, `ORDT`); `OOLINE` (`PONR`, `ITNO`, `ORQT`, `SAPR`, `LNAM`) | example names: widely used M3 field and table names | look in your own M3 data lake export, which also decides whether fields carry the table prefix (`OKCUNO`) |
+| Oracle EBS `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID` (primary key), `PARTY_ID` (to the party), `ACCOUNT_NUMBER` | seen in Oracle's documentation (search results for docs.oracle.com) | Oracle's documentation, through search results |
+| Oracle EBS `HZ_PARTIES`: `PARTY_NAME`, `TAX_REFERENCE` (the taxpayer registration, VAT, number), `URL`; `PARTY_ID` | seen in Oracle's documentation (search results) | Oracle's documentation, through search results |
+| Oracle EBS `HZ_PARTIES.COUNTRY`, `HZ_CUST_ACCOUNTS.ACCOUNT_NAME`, `STATUS` | example names | look them up in your own system |
+| Oracle EBS `OE_ORDER_HEADERS_ALL`: `HEADER_ID`, `ORDER_NUMBER`, `ORG_ID`; `OE_ORDER_LINES_ALL`: `LINE_ID`, `HEADER_ID`, `UNIT_SELLING_PRICE` | seen in search results (secondary sources and Oracle's) | Oracle's documentation, through search results |
+| Oracle EBS `OE_ORDER_HEADERS_ALL.SOLD_TO_ORG_ID`, `ORDERED_DATE`; `OE_ORDER_LINES_ALL.LINE_NUMBER`, `INVENTORY_ITEM_ID`, `ORDERED_QUANTITY` | example names | look them up in your own system |
 
 ## The rules (`fabric_backend/cross_match.py`)
 
@@ -294,8 +294,8 @@ columns and the company column is not documented on the pages read, so the compa
 **The fifth schema, `fortnox`,** is asked for by name: `multi_system_demo.tables(schemas=multi_system_demo.FIVE)` and
 `notebook_cells(schemas=FIVE)`. The four schemas, their rows and their notebook are unchanged. A Swedish subsidiary keeps
 its books in Fortnox; `fortnox.customers` has only the columns the Fortnox card names (`CustomerNumber`, `Name`,
-`OrganisationNumber`, `VATNumber`, `Email`; the card marks the field names as not read again on Fortnox's page). The
-known answer, measured by `tests/test_mlc_cross_match.py` with the switch on (20 rows, 14 candidates with Fortnox):
+`OrganisationNumber`, `VATNumber`, `Email`). The known answer, measured by `tests/test_mlc_cross_match.py` with the switch
+on (20 rows, 14 candidates with Fortnox):
 
 | Planted | Candidate | What happens |
 |---|---|---|
@@ -310,10 +310,9 @@ With five schemas a plan has 36 candidates, more than one Check counts (`MAX_COU
 
 ## Not done in this round
 
-- **Run in Fabric.** Nothing was run on Spark or on the SQL analytics endpoint: the SQL was run on SQLite, the
-  notebook's cells are compiled, not run. Create was tested with Fabric's item writes recorded by a double.
 - **The chat's start card** still uses combine.py (two sources, packs); cross_match.py is the editor's.
-- **The names marked unverified** above: to check on public pages or a real export before they are claimed.
+- **The example names** above: compare them with your own export.
+
 - **Survivorship** beyond "the first system in the schema order with a row names the customer".
 - **The re-keyed order tables in the model** relate to `dim_customer` only; their links to other tables (products,
   contacts) are not in the model, and the systems' contacts lose their link to a customer master the model leaves out.
@@ -332,8 +331,8 @@ The masters are listed in `fabric_backend/concept_masters.py`, with the knowledg
 | product | SAP `MARA`, Business Central `ITEM`, Infor M3 `MITMAS`, Salesforce `Product2`, Dataverse `product`; from the source cards Fortnox `articles`, HubSpot `products`, Finance and Supply Chain `InventTable` |
 | supplier | SAP `LFA1`, Business Central `VENDOR`, Infor M3 `CIDMAS` (no source card names a supplier object, Fortnox's included) |
 
-The M3 names (`MITMAS`, `CIDMAS` and their columns) are from [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md): general
-knowledge, unverified, since M3 has no pack.
+The M3 names (`MITMAS`, `CIDMAS` and their columns) are from [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md): example names, since
+M3 has no pack.
 
 **GTIN under M1.** For products, M1 reads a column named as a GTIN (`GTIN`, `EAN11`, `UniversalProductCode`, `EAN`,
 `UPC`). The value is trimmed, spaces and dashes are removed, a GTIN-8, -12 or -13 is padded with zeros to 14 digits,

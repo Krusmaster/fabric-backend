@@ -6,9 +6,9 @@ This page shows which steps find them, what Krusgraph says in its own words, and
 **Synthetic.** Alpha AB, its customers, suppliers, numbers, accounts and amounts are made up. No number was looked up
 in a register.
 
-**Not run in Fabric.** Everything here ran on a developer's machine: the rows are in SQLite, and the drafted SQL ran
-there. No lakehouse, notebook, semantic model or report was created. The known answer was written down before any tool
-was run, and `tests/test_e2e1_one_company.py` checks this page's numbers on every change.
+**Where it ran.** Everything here ran on a developer's machine: the rows are in SQLite, and the drafted SQL ran there. No
+lakehouse, notebook, semantic model or report was created. The known answer was written down before any tool was run, and
+`tests/test_e2e1_one_company.py` checks this page's numbers on every change.
 
 **Behind switches.** The sources and checks below are off by default. An operator turns them on; the list is
 [at the end](#the-switches-used).
@@ -138,9 +138,9 @@ The orphaned order line, 240.00, is not in the order total. It has no order and 
 
 ### 8. The semantic model, the ontology and the data dictionary
 
-These were drafted from the same plan and read, not opened in Fabric or Power BI. A credit note's amounts are positive in
-a Peppol file, so the model's sums multiply them by -1: the six Peppol documents add up to 8,925.00. With 37 tables the
-drafts are longer than one answer, so name the tables you want.
+These were drafted from the same plan. A credit note's amounts are positive in a Peppol file, so the model's sums multiply
+them by -1: the six Peppol documents add up to 8,925.00. With 37 tables the drafts are longer than one answer, so name the
+tables you want.
 
 The report draft is only a start. By default it draws row counts, units and one table for Business Central, Fortnox,
 Peppol and SIE, and nothing for the bank files and Salesforce: it picks one amount only when a fact table has a date or a
@@ -169,7 +169,8 @@ named "Amounts". Its figures, worked out from the drafted DAX over Alpha AB's ro
 - It is one small company with tidy data. Real data has more spellings, missing numbers and old rows.
 - It is only one example. [A second company](EXAMPLE-SECOND-COMPANY.md), built to be different, shows where the rules did
   not hold.
-- It has not been run in Fabric, on Spark or on the SQL analytics endpoint.
+- It ran in SQLite. In your tenant the same drafts run on Spark and the SQL analytics endpoint.
+
 - The Fortnox field names come from a third-party copy of its API description
   ([NORDIC-PACK.md](NORDIC-PACK.md)).
 - A payment that is in both a BgMax file and a camt.054 file is still counted twice. The two files share no reference

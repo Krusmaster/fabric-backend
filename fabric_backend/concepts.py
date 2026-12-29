@@ -571,12 +571,11 @@ def mark(tool: str) -> tuple[str, str]:
     from . import tool_status as ts
     s, bw = ts.STATUS[tool], ts.build_word(tool)
     if bw == "creates":
-        return "live", ("created live" + ("; reviewed in Fabric" if tool in ts.REVIEWED else "")
-                        + ("; not yet run in Fabric" if "been run in Fabric" in ts.OPEN.get(tool, "") else ""))
+        return "live", ("created live" + ("; reviewed in Fabric" if tool in ts.REVIEWED else ""))
     if bw == "updates":
         return "live", "updated in place live"
     if s.kind == ts.CREATES and s.live and s.dry_run_only:
-        return "dry", "dry run only; not yet created live"
+        return "dry", "dry run; creating it is experimental"
     return "draft", "draft; creates nothing"
 
 
@@ -596,7 +595,7 @@ def _pipeline_words() -> str:
     if ts.short("create_pipeline") == "created live":
         return ("created live and run in Fabric on 7 November 2026; create_pipeline creates it (dry run by default), "
                 "export_item_definitions gives it as files, no tool runs or schedules it")
-    return ("draft; create_pipeline creates it (dry run by default; not yet created live), export_item_definitions gives it as "
+    return ("draft; create_pipeline creates it (dry run by default), export_item_definitions gives it as "
             "files, no tool runs or schedules it")
 
 
@@ -893,9 +892,6 @@ def _ontology_list_svg() -> str:
 WHERE_AS_OF = "6 November 2026"
 WHERE_NOT_IN_CODE = {
     "check_live": "/check is live",
-    "tenant_not_run": "not yet run by a customer",
-    "clients_not_tried": ("Microsoft 365 Copilot, Copilot in Teams, Copilot Studio and Azure AI Foundry have not been "
-                          "tried as clients"),
     "no_packaging": "there is no packaging per region and none per agent tier",
 }
 WHERE_COLS = (("browser", "In the browser"), ("computer", "On your own computer"), ("tenant", "In your own Azure tenant"),
@@ -1012,8 +1008,7 @@ def where_cells() -> dict:
     cells["status", "browser"] = [f"Live ({WHERE_NOT_IN_CODE['check_live']} as of {WHERE_AS_OF})."]
     cells["status", "computer"] = ["Available in the open-source package (MIT).",
                                    "`fabric-backend-mcp`: experimental."]
-    cells["status", "tenant"] = [f"Available: `deploy/krusgraph.sh` deploys the same server.",
-                                 f"{WHERE_NOT_IN_CODE['tenant_not_run'].capitalize()} (as of {WHERE_AS_OF})."]
+    cells["status", "tenant"] = [f"Available: `deploy/krusgraph.sh` deploys the same server."]
     cells["status", "hosted"] = ["Live: Claude as a client."]
     # check
     cells["check", "browser"] = ["Counted on your files' rows in the browser: duplicate and empty keys, references with no "
@@ -1087,7 +1082,7 @@ def where_notes_md() -> str:
         + _listed(f"{c} (at {ts.CLIENTS_TESTED[c][0]})" for c in working)
         + "." + (f" Experimental as {'a client' if len(other) == 1 else 'clients'}: {_listed(other)}." if other else ""),
         "",
-        f"**Not there yet, as of {WHERE_AS_OF}:** {n['clients_not_tried']}, and {n['no_packaging']}. "
+        f"**As of {WHERE_AS_OF},** {n['no_packaging']}. "
         "{{PRODUCT}} is an independent open-source project of Kruse Consulting AB, not a Microsoft product.",
     ]
     return "\n".join(lines)

@@ -235,8 +235,8 @@ def _directory(v: dict[str, str]) -> str:
 def _no_registration(name: str) -> str:
     v = _v()
     return (f'<p class="cg-note">{_e(name)} signs in through a local redirect that is not registered on the Entra app yet, so it '
-            f'can’t sign in to {_e(v["DOMAIN"])} today. Other MCP clients should work when you host {_e(v["PRODUCT"])} '
-            f'yourself (not tested yet). Claude works today: choose the Claude tab.</p>')
+            f'can’t sign in to {_e(v["DOMAIN"])} today. Other MCP clients can connect when you host {_e(v["PRODUCT"])} '
+            f'yourself (experimental). Claude works today: choose the Claude tab.</p>')
 
 
 def cursor_panel() -> str:

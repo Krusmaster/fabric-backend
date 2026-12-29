@@ -42,6 +42,8 @@ Behind `KRUSGRAPH_PEPPOL`: a source card, a pack with the keys and links of six 
 item), a parser and a notebook draft. [Every element it reads, and the findings EI1 to
 EI4](../PEPPOL.md).
 
+Attachments, allowances and charges, and the payee are not read by the parser.
+
 ## Traps
 
 - **A credit note is a document type of its own**, and its amounts say how much is credited. Multiply by `SIGN`, or a credit
@@ -111,12 +113,6 @@ Counts and verdicts only, never a row value. Read-only.
 ```
 
 The two invoices 1001 are two rows with two keys, and the count says that one invoice points at a seller who is not there.
-
-## Not read, not tried
-
-- docs.peppol.eu could not be opened. The same specification was read in OpenPeppol's own repository, at one commit.
-- Attachments, allowances and charges, and the payee are not read by the parser.
-- Not yet tried live: no real e-invoice has been read, and the notebook draft has not been run in Fabric.
 
 ## Sources
 

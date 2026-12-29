@@ -18,7 +18,7 @@ their vendors, calls none of these systems and creates no connection. A card or 
 | Document links | a payment tied to the sale by the provider's reference, rule D1 ([MULTI-SOURCE.md](MULTI-SOURCE.md)) | tables of two systems in one plan |
 | Masters | customers and products across systems, rules M1 to M6 ([MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)) | `KRUSGRAPH_CARD_MASTERS`, `KRUSGRAPH_CONCEPT_MASTERS` |
 
-Adyen has a card and no pack: one table was read. The packs exist because the general name rules find **no** link in any of
+Adyen has a card and no pack: the card has one table. The packs exist because the general name rules find **no** link in any of
 the five invented sets: every key is called `id` or `rowid`.
 
 ## The rules for the sums
@@ -31,7 +31,7 @@ the five invented sets: every key is called `id` or `rowid`.
   revenue. The card asks. The suggested sum counts deposits, as Dolibarr does with the setting off, and its `why` says so. The
   answer key has both: 10,250 with the deposit, 9,750 where it is only a payment.
 - **Smallest unit.** Stripe's and Adyen's amounts are divided by what the row's currency has: 100 for most, 1 for JPY, 1,000
-  for KWD. The exceptions come from Odoo 19.0's source; the providers' own lists were not read.
+  for KWD. The exceptions come from Odoo 19.0's source: check one known payment per such currency.
 - **One unit.** A total is given only where the rows share one currency or, for amounts in the company's currency, one company.
 - **Payout.** The payout's own row is left out of the balance transactions, so `net` is what the bank receives.
 - **No codes.** Statuses, ranks and references are never offered as a sum.
@@ -44,7 +44,7 @@ customer they share. And a table is a fact or a dimension as the pack says, sinc
 `fabric_backend/card3_demos.py` has the rows, the answer key and what a plain sum gives instead. The names are invented, such
 as Alpha AB. The tests plan it, count every key and link in SQLite, read the drafted sums with a small DAX reader of their own
 and compare them with the answer key, over the source tables and over the drafted gold views
-(`tests/test_sys5_totals.py`, `tests/test_sys5_source_cards.py`). Power BI has not read these sums.
+(`tests/test_sys5_totals.py`, `tests/test_sys5_source_cards.py`).
 
 | System | Keys | Links | Orphans | Totals compared |
 |---|---|---|---|---|
@@ -62,8 +62,6 @@ VAT number, since one has `/` for its number, so that link is a finding and is n
 
 | System | Why there is no card |
 |---|---|
-| Klarna | its documentation was refused from the session, and no server library of its own was found on npm or PyPI |
-| DATEV | not read in this round |
-| IFS Cloud | its documentation is published per installation; no public source was read |
-
-Nothing here has been run against such a system or in Fabric: [LIVE-TEST.md](LIVE-TEST.md).
+| Klarna | no server library of its own on npm or PyPI to take the names from |
+| DATEV | not in this round |
+| IFS Cloud | its documentation is published per installation |

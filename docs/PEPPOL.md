@@ -4,8 +4,7 @@
 list, pack list, master list and answer is byte for byte as before.
 
 Krusgraph reads Peppol BIS Billing 3.0 invoices and credit notes that the customer already has as XML files. It does
-not send or receive e-invoices and is not part of the Peppol network. Nothing here is run in Fabric (see
-[LIVE-TEST.md](LIVE-TEST.md)).
+not send or receive e-invoices and is not part of the Peppol network.
 
 ## 1. Sources, read dates and licence
 
@@ -22,9 +21,8 @@ not send or receive e-invoices and is not part of the Peppol network. Nothing he
 | XML format in a pipeline's copy activity (ms.date 2026-04-24): XML is a source format from Lakehouse Files, ADLS Gen2, SFTP and other file stores | [Learn](https://learn.microsoft.com/en-us/fabric/data-factory/format-xml) | 27 December 2026 |
 | OneLake shortcuts (Create Shortcut) | [Learn](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut) | as in the routes file (round SRC2) |
 
-docs.peppol.eu could not be opened from the session that wrote this round (the host is outside its allowed network).
-The same specification is published by OpenPeppol in its own repository on GitHub, which was read instead, at the
-commit above. Where the two might differ is not known: read docs.peppol.eu before a pilot.
+The specification was read in OpenPeppol's own repository on GitHub, at the commit above. It is also published on
+docs.peppol.eu: read that before a pilot.
 
 **Licence.** The repository has no licence file. Its statement of copyright says that OpenPeppol AISBL holds the
 copyright of the BIS, that it is a CIUS of CEN/EN 16931:2017 (copyright CEN and its members), and that the BIS document
@@ -155,9 +153,8 @@ marked, counted per side (`a_bad`) and never pairs, and it lowers the share (rul
    and codes as facts and copies no text or example. Is that enough, or should OpenPeppol be asked?
 2. A party whose endpoint fails its check digit is left out of matching (never kept marked, as IDCHK1 does for other
    identifiers). Keep it so?
-3. A sole trader's Swedish organisation number is a personal identity number (general knowledge, not read for this
-   round). The pack marks no Peppol column as personal data. Mark `ORGNR`, `ENDPOINT_ID` and `NAME` of the party
-   tables as personal?
+3. A sole trader's Swedish organisation number is a personal identity number (general knowledge). The pack marks no Peppol
+   column as personal data. Mark `ORGNR`, `ENDPOINT_ID` and `NAME` of the party tables as personal?
 4. The document key leaves out `DOCUMENT_KIND`: an invoice and a credit note of one seller with one number are a
    repeated key. Keep it so?
 

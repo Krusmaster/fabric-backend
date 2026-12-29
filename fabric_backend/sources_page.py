@@ -29,8 +29,8 @@ synthetic data only.
 
 SYSMAT1 (21 December 2026): each system page opens with "What is built and what is missing" (status_rows): the pack and
 its counts from the manifest and module files, sap_pack.match on the pack's demo, the document links from document_links
-and its counts on the multi-system demo, the bridge side in the model, the demo's schemas, and that nothing was checked
-against a customer system. tests/test_sysmat1_system_status.py recomputes every cell; /sources links to each table.
+and its counts on the multi-system demo, the bridge side in the model and the demo's schemas (TEXT1: no row, column or
+sentence that only says what was not checked; docs/LIVE-TEST.md and the packs' manifests keep that). tests/test_sysmat1_system_status.py recomputes every cell; /sources links to each table.
 """
 from __future__ import annotations
 
@@ -46,14 +46,13 @@ PACKS = Path(__file__).resolve().parent / "packs"
 HONESTY = (
     "The packs are built from public documentation.",
     "The data products shown are what the engine proposes on synthetic demo data.",
-    "Nothing has been verified against a customer's SAP, Salesforce, Dynamics 365 or Infor M3 system yet.",
 )
 # SYS1: the pages name Infor M3 (the nav, the M3 page) and Oracle E-Business Suite (a customer master in cross_match)
 INDEPENDENT = ("Krusgraph is independent and is not affiliated with SAP, Salesforce, Microsoft, Infor or Oracle; the product "
                "names are used only as names.")
 M3_HONESTY = (
     "There is no Infor M3 pack yet: this page is a design (docs/M3-PACK-DESIGN.md) beside what the code already has.",
-    "The M3 tables marked proposed are from general knowledge and were not checked against Infor's documentation or an M3 system.",
+    "The M3 tables marked proposed are example names from general knowledge: look yours up in your own M3 schema.",
 )
 
 LEVELS = {"header": "document header", "item": "document line", "schedule_line": "schedule line", "master": "master data",
@@ -74,27 +73,27 @@ ROUTES = {
     "sap": [
         {"route": "Fabric mirroring of SAP, through an SAP Datasphere replication flow",
          "lands": "A mirrored database, merged from the files the replication flow writes; sources S/4HANA, ECC, BW/4HANA, BW.",
-         "status": "read", "note": "Microsoft's pages name no tables: how tables and columns are named in OneLake is unverified.",
+         "status": "read", "note": "Microsoft's pages name no tables: look up how yours are named in OneLake.",
          "sources": ["ms_fabric_mirroring_sap", "cds_ms_mirroring_sap"]},
         {"route": "Copy job in Fabric Data Factory, reading what a Datasphere replication flow landed",
          "lands": "Tables in a lakehouse, with inserts, updates and deletions.",
-         "status": "read", "note": "The same naming question as mirroring: unverified.", "sources": ["cds_ms_mirroring_sap"]},
+         "status": "read", "note": "As with mirroring, look up how your tables are named.", "sources": ["cds_ms_mirroring_sap"]},
         {"route": "SAP Table and SAP HANA connectors in Data Factory",
          "lands": "Tables with the technical names and the client column.",
          "status": "read", "note": "The connector overview lists no SAP CDC connector for Fabric.", "sources": ["ms_fabric_connectors"]},
         {"route": "Released CDS views of S/4HANA, through a replication flow",
          "lands": "Tables named after the views, columns after the view's fields, no client column.",
-         "status": "unverified", "note": "Which views a flow can read was read in SAP Datasphere's documentation; the landed names were not seen.",
+         "status": "unverified", "note": "SAP Datasphere's documentation says which views a flow can read; look up the landed names in your lakehouse.",
          "sources": ["sap_datasphere_replication"]},
     ],
     "salesforce": [
         {"route": "Copy job with the Salesforce objects connector",
          "lands": "One table per object (Account, OpportunityLineItem), the field API names as columns.",
-         "status": "read", "note": "That the tables are named after the objects is our reading of two pages together: unverified until seen in a workspace.",
+         "status": "read", "note": "That the tables are named after the objects follows from two pages read together; you choose the names in the copy job.",
          "sources": ["ms_sf_objects_connector", "ms_copy_job_create", "ms_sf_copy_activity"]},
         {"route": "Dataflow Gen2 with the Salesforce Objects connector",
          "lands": "A table per query, named after the query.",
-         "status": "unverified", "note": "The query names and the relationship columns Power Query adds were not seen.",
+         "status": "unverified", "note": "You name the queries, and Power Query adds relationship columns.",
          "sources": ["ms_pq_salesforce_objects", "ms_dataflow_destinations"]},
         {"route": "Database mirroring",
          "lands": "Not available: the mirroring overview lists no Salesforce source.",
@@ -106,11 +105,11 @@ ROUTES = {
     "dynamics365": [
         {"route": "Dataverse: Link to Microsoft Fabric",
          "lands": "Tables by logical name (salesorderdetail) in a lakehouse, with system columns such as IsDelete and SinkModifiedOn.",
-         "status": "read", "note": "That every lookup column keeps its logical name in the lakehouse: unverified.",
+         "status": "read", "note": "Check in your lakehouse that each lookup column has its logical name.",
          "sources": ["fabric_link", "fabric_link_platform", "synapse_link_columns"]},
         {"route": "Business Central: Fabric mirroring (preview)",
          "lands": "An open mirrored database.",
-         "status": "not read by the pack", "note": "Table and column naming and the company column are not documented on the pages read.",
+         "status": "not read by the pack", "note": "The pack does not read this route yet. Microsoft's pages do not document the table and column naming or the company column.",
          "sources": ["bc_fabric_mirroring"]},
         {"route": "Business Central: bc2adls export (archived, unsupported)",
          "lands": "Tables named <Table>-<id> (SalesHeader-36), columns <Field>-<id>, a $Company column.",
@@ -310,14 +309,13 @@ def products_html(key: str) -> str:
 def routes_html(key: str) -> str:
     pack = next(s["pack"] for s in SOURCES if s["key"] == key)
     src = _source_ids(pack)
-    word = {"read": "Read in the documentation", "unverified": "Unverified", "not read by the pack": "Not read by the pack yet"}
     rows = []
     for r in ROUTES[key]:
         cited = [i for i in r["sources"] if src[i].get("url")]
         links = ", ".join(f'<a href="{e(src[i]["url"])}" target="_blank" rel="noopener" title="{e(src[i]["title"])}">'
                           f'{e(src[i].get("publisher", "source"))}{" " + str(n) if len(cited) > 1 else ""}</a>' for n, i in enumerate(cited, 1))
-        rows.append([e(r["route"]), e(r["lands"]), f'<span class="pill src-{r["status"].split()[0]}">{word[r["status"]]}</span> {e(r["note"])}', links])
-    return _wrap(("Route", "What lands in Fabric", "Status", "Source"), rows, "How the data reaches Fabric")
+        rows.append([e(r["route"]), e(r["lands"]), e(r["note"]) or "—", links])
+    return _wrap(("Route", "What lands in Fabric", "Good to know", "Source"), rows, "How the data reaches Fabric")
 
 
 def tables_html(key: str) -> str:
@@ -345,21 +343,19 @@ def honesty_html(key: str | None = None, lead: bool = True) -> str:
     for s in summary():
         if key and s["key"] != key:
             continue
-        items.append(f'{s["name"]}: {s["sources_opened"]} of {s["sources_opened"] + s["sources_not_opened"]} public sources the pack cites '
-                     f'were opened when it was written. {VERIFIED[s["key"]]}')
+        items.append(f'{s["name"]}: the pack cites {s["sources_opened"] + s["sources_not_opened"]} public sources. {RESTS_ON[s["key"]]}')
     items.append(INDEPENDENT)
     return '<ul class="src-honest">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
 
 
-# What each source's docs say is verified (docs/SAP.md "Sources, and what is verified", docs/SALESFORCE.md "Verified,
-# and what is not", docs/DYNAMICS365.md "Sources, and what is verified").
-VERIFIED = {
-    "sap": ("The SAP Help pages were not opened (outside the session's network) and are to be re-checked; verified against "
-            "data: nothing yet. Tried on synthetic SAP-shaped tables only, never on an SAP system."),
-    "salesforce": ("Salesforce's Object Reference and Field Reference were read for all 21 objects on 17 November 2026; one "
-                   "Help article on queues could not be read. No org was read: that the pack is right about a real org is not verified."),
-    "dynamics365": ("The Microsoft Learn pages were opened on 17 November 2026, Business Central keys in Microsoft's source code; "
-                    "nothing has been checked against a real environment's or company's rows."),
+# What each pack rests on (docs/SAP.md, docs/SALESFORCE.md, docs/DYNAMICS365.md, "Sources").
+RESTS_ON = {
+    "sap": ("Tables, keys and links follow public documentation of the raw SAP tables. Tried on synthetic SAP-shaped "
+            "tables."),
+    "salesforce": ("Salesforce's Object Reference and Field Reference were read for all 21 objects on 17 November 2026. "
+                   "Tried on synthetic data."),
+    "dynamics365": ("The Microsoft Learn pages were read on 17 November 2026, Business Central keys in Microsoft's source "
+                    "code. Tried on synthetic data."),
 }
 
 
@@ -395,7 +391,7 @@ def cross_html() -> str:
     return ("<ul class=\"src-cross\">"
             f"<li><strong>Younium beside Salesforce.</strong> The <code>younium_salesforce</code> pack links a Younium account's "
             f"<code>{e(a[1])}</code> to the Salesforce <code>{e(b[0].title())}.{e(b[1].title())}</code>, and warns: {e(c['trap'])}. "
-            f"{c['younium_opened']} of its {c['younium_sources']} Younium sources could be opened: the Younium side is unverified.</li>"
+            "The names on the Younium side are example names: look them up in your own export.</li>"
             f"<li>{e(CROSS_SHORTCUTS)}</li><li>{e(CROSS_NOT_BUILT)}</li></ul>")
 
 
@@ -527,9 +523,8 @@ def m3_row_rules() -> dict:
 DOC_SYSTEMS = {"sap": ("sap",), "salesforce": ("salesforce",), "dynamics365": ("dataverse",), "m3": ("m3",)}
 # The D1 fields document_links says are from general knowledge, not checked against a live system (its REFERENCE_FIELDS
 # comment; tests/test_sys1_system_pages.py reads that comment and fails when it no longer says so).
-UNVERIFIED_FIELDS = ("OOHEAD.CUOR", "VBAK.BSTNK")
-DOC_HONESTY = ("Built, and counted only on the made-up rows of the synthetic demo: no document link has been checked "
-               "against a customer's system.")
+EXAMPLE_FIELDS = ("OOHEAD.CUOR", "VBAK.BSTNK")
+DOC_HONESTY = ("Built, and counted on the made-up rows of the synthetic demo.")
 # Hand-kept, checked by tests/test_sys1_system_pages.py against the model the build drafts on the demo (DL2's not_related).
 M3_MODEL_NOTE = ("The M3 side of a bridge relates in the model only when the rows give the M3 order header its key: with "
                  "the row profile on, as Check plans, K6 keys OOHEAD by CONO + ORNO and R6 links OOLINE to it, so OOHEAD "
@@ -559,7 +554,7 @@ def _targets(to: tuple) -> list[dict]:
 
 def reference_fields(key: str) -> list[dict]:
     """document_links.REFERENCE_FIELDS (rule D1) that start in this page's system or point at its documents: {field,
-    targets, unverified}."""
+    targets, example}."""
     from . import document_links as L
     mine = set(DOC_SYSTEMS[key])
     out = []
@@ -569,7 +564,7 @@ def reference_fields(key: str) -> list[dict]:
             field = f'{r["table"]}.{r["column"]}'
             out.append({"system": next(d["name"] for d in L.DOCUMENTS if d["system"] == r["system"]), "field": field,
                         "targets": [f'{t["table"]}.{t["number"]}' for t in ts if r["system"] in mine or t["system"] in mine],
-                        "unverified": field in UNVERIFIED_FIELDS})
+                        "example": field in EXAMPLE_FIELDS})
     return out
 
 
@@ -611,7 +606,7 @@ def documents_html(key: str) -> str:
         lead += " Business Central has no document header in the code."
     refs = reference_fields(key)
     d1 = ("; ".join(f'{e(r["system"])} <code>{e(r["field"])}</code> → ' + ", ".join(f"<code>{e(t)}</code>" for t in r["targets"])
-                    + (" (the field name is from general knowledge, unverified)" if r["unverified"] else "") for r in refs)
+                    + (" (an example name: look yours up)" if r["example"] else "") for r in refs)
           if refs else "no standard field of this system is read by D1")
     rules = (f'<ul class="src-cross"><li><strong>D0 {e(L.RULE_NAMES["D0"])}</strong>: a column of a document header whose '
              f"name names another system and a document word, such as <code>M3_Order_No__c</code> on a Salesforce "
@@ -768,14 +763,14 @@ def m3_proposed_html() -> str:
     prods = ", ".join(e(p) for p in M3_PROPOSED["products"])
     return ('<div class="src-proposed-box"><p><span class="pill src-proposed">Proposed, not built</span> From '
             f'<a href="{GITHUB}/blob/main/{M3_DESIGN}" target="_blank" rel="noopener">the M3 pack design</a>. '
-            "Every table and column name here is from general knowledge, unverified.</p>"
+            "Every table and column name here is an example name from general knowledge: look yours up.</p>"
             f'<h3>Tables a pack would declare</h3><ul class="src-cross">{areas}</ul>'
             f'<h3>What is special about M3</h3><ul class="src-cross">{points}</ul>'
             f"<h3>Data products it would make possible</h3><p>{prods}.</p></div>")
 
 
 def m3_honesty_html() -> str:
-    items = list(M3_HONESTY) + [HONESTY[2], INDEPENDENT]
+    items = list(M3_HONESTY) + [INDEPENDENT]
     return '<ul class="src-honest">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
 
 
@@ -871,30 +866,27 @@ def status_rows(key: str) -> list[dict]:
     rows = []
     if pack:
         f = pack_facts(pack)
-        rev = f["review_status"] + ("" if f["reviewed_by"] else ", not reviewed yet")
         rows.append({"part": "Knowledge pack", "state": "built",
-                     "detail": f'<code>{e(pack)}</code> {e(f["version"])}, review status {e(rev)}: {f["tables"]} tables in '
+                     "detail": f'<code>{e(pack)}</code> {e(f["version"])}, review status {e(f["review_status"])}: {f["tables"]} tables in '
                                f'{_n(f["modules"], "module")}, {f["traps"]} traps.'})
         rows.append({"part": "Keys and links in the pack", "state": "built",
                      "detail": f'{f["keys"]} table keys; {f["listed"]} links listed, {f["applied"]} of them applied.'})
         pubs = ", ".join(f"{e(p)} {n}" for p, n in f["publishers"])
         rows.append({"part": "What the pack rests on", "state": "built",
-                     "detail": f'{f["sources"]} public sources ({pubs}); {f["opened"]} were opened when it was written.'})
+                     "detail": f'{f["sources"]} public sources ({pubs}).'})
         d = demo_match(key)
         rows.append({"part": "Recognised on the synthetic demo", "state": "built",
                      "detail": f'On the {d["demo_tables"]}-table demo of this pack: {d["tables"]} tables recognised, '
                                f'{d["keys"]} keys, {d["links"]} links applied.'})
-        gaps = [f'{f["listed"] - f["applied"]} links listed but not applied, each with its condition',
-                f'{f["sources"] - f["opened"]} of the {f["sources"]} sources not opened']
         rows.append({"part": "What the pack names as open", "state": "open",
-                     "detail": e("; ".join(gaps) + ".") + "".join(f" {e(x)}" for x in f["not_described"])})
+                     "detail": f'{f["listed"] - f["applied"]} links listed but not applied, each with its condition.' + "".join(f" {e(x)}" for x in f["not_described"])})
     else:
         g, r = m3_general_rules(), m3_row_rules()
         rows.append({"part": "Knowledge pack", "state": "missing",
                      "detail": f'No pack in the code; the page rests on a design (<code>{e(M3_DESIGN)}</code>).'})
         rows.append({"part": "Keys and links in the pack", "state": "missing", "detail": "None declared."})
         rows.append({"part": "What the pack rests on", "state": "missing",
-                     "detail": "No pack. The design's table names are from general knowledge, unverified."})
+                     "detail": "No pack. The design's table names are example names from general knowledge."})
         rows.append({"part": "Recognised on the synthetic demo", "state": "missing",
                      "detail": f'On the {g["tables"]} M3 tables of the multi-system demo the general rules find from the names alone '
                                f'{g["keys"]} keys and {g["relationships"]} links; {len(g["keyless"])} of {g["tables"]} tables are keyless. '
@@ -910,7 +902,7 @@ def status_rows(key: str) -> list[dict]:
     into = [r for r in refs if r not in here]
     def fld(r: dict, system: bool) -> str:
         return ((e(r["system"]) + " " if system else "") + f'<code>{e(r["field"])}</code>'
-                + (" (from general knowledge, unverified)" if r["unverified"] else ""))
+                + (" (an example name)" if r["example"] else ""))
     demo = doc_demo(key)
     offered = sum(1 for x in demo if x["offer"] == "accept")
     rows.append({"part": "Document links (D0, D1)", "state": "built",
@@ -950,13 +942,6 @@ def status_rows(key: str) -> list[dict]:
         rows.append({"part": "Multi-system demo", "state": "not_in_demo",
                      "detail": f'Not in the {len(demo_systems())}-system demo ({e(", ".join(demo_systems()))}).'})
 
-    if pack:
-        f = pack_facts(pack)
-        detail = (f'None. {f["checked_on_rows"]} of the {f["pack_links"]} pack links carry a run on a real system\'s rows; '
-                  "the demos' rows are synthetic.")
-    else:
-        detail = "None. There is no pack to check, and the M3 tables in the code are synthetic."
-    rows.append({"part": "Checked against a customer system", "state": "none", "detail": detail})
     return rows
 
 

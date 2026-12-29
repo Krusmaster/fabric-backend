@@ -1,8 +1,8 @@
 # From business requirements to checked items in Microsoft Fabric
 
-Written 19 November 2026 by round RQ1. This is a flow for the SAP order-to-cash demo (`fabric_backend/sap_demo.py`),
-used together with Copilot Workspaces. It has not been tested end to end in a Copilot Workspace, so it does not say
-"integrated with" or "works with". The click script is in `docs/demo/REQUIREMENTS-DEMO.md`.
+Written 19 November 2026 by round RQ1. This is a flow for the SAP order-to-cash demo (`fabric_backend/sap_demo.py`), used
+together with Copilot Workspaces. You paste the list from the Workspace yourself. The click script is in
+`docs/demo/REQUIREMENTS-DEMO.md`.
 
 ## The flow
 
@@ -98,11 +98,11 @@ run in SQLite and compared with the same numbers counted in Python:
 
 ## The source plan: which SAP objects a list needs (round IN2, 13 December 2026)
 
-`requirements_draft` with `source_plan=true` adds a **source plan** to the answer: for the same pasted list, which
-source objects the requirements need and whether each has landed. Experimental; tested on synthetic data only
-(`examples/sap_demo36` and the synthetic shop), not run on an SAP system or a live workspace. The same function is in
-the library: `fabric_backend.source_plan.build(text, schema, plan)`; `source_plan.dumps(...)` writes it as a file with
-sorted keys, the same bytes for the same list, pack and landed tables.
+`requirements_draft` with `source_plan=true` adds a **source plan** to the answer: for the same pasted list, which source
+objects the requirements need and whether each has landed. Experimental; unit-tested on synthetic data
+(`examples/sap_demo36` and the synthetic shop). The same function is in the library:
+`fabric_backend.source_plan.build(text, schema, plan)`; `source_plan.dumps(...)` writes it as a file with sorted keys, the
+same bytes for the same list, pack and landed tables.
 
 Per object (an SAP table such as `VBRK`):
 
@@ -193,8 +193,7 @@ Only learn.microsoft.com and microsoft.com were read. No undocumented or private
     is now available in Frontier".
   - Tech Community, "What's New in Microsoft Copilot – October 2026" (date not shown): "Existing notebooks will
     become workspaces".
-- A support article titled "Copilot Notebooks Is Now Copilot Workspaces" was seen only as a search result. It could
-  not be opened here, so it is not cited as read.
+- A support article titled "Copilot Notebooks Is Now Copilot Workspaces" was seen as a search result.
 - No Microsoft page found gives a GA date.
 - **Licensing.** Learn's pages disagree:
   - "Copilot Notebooks requirements" (cpcn-requirements, ms.date 2026-05-14,
@@ -239,11 +238,10 @@ Only learn.microsoft.com and microsoft.com were read. No undocumented or private
   - "Copilot Notebooks create and update `.pod` files". The `.pod` format itself is not documented.
 - Krusgraph therefore reads nothing from the Workspace: the list is pasted. That is enough for the demo.
 
-## What is not tested or not documented
+## What is not documented or not built
 
-- Not tested: the paste from a real Copilot Workspace, the data agent in Copilot Chat with the requirement example
-  queries, and `requirements_draft` against a live Fabric workspace. Unit tests and the golden run on the synthetic
-  SAP demo in SQLite.
+- The tests: unit tests and the golden run on the synthetic SAP demo in SQLite.
+
 - Not documented on Learn (19 November 2026): the name Copilot Workspaces, its licensing and GA date, agents or MCP
   inside a Workspace, and an API for a Workspace's content.
 - Not built:

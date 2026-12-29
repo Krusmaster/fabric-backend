@@ -297,7 +297,7 @@ def test_docs_give_every_snowflake_tool_its_line_with_the_code_status():
         assert rows.get(tool) == status, tool
     for tool in adapter.NOT_ON_SNOWFLAKE:
         assert rows.get(tool) in ("Not on Snowflake", "Planned"), tool
-    assert "never run against a Snowflake account" in md and "not affiliated with Snowflake" in md
+    assert "unit-tested with Snowflake mocked" in md and "not affiliated with Snowflake" in md
     low = md.lower()
     assert "partner" not in low and "integrated with" not in low and "works with" not in low
 

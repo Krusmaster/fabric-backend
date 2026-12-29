@@ -38,6 +38,8 @@ The Business Central part of the Dynamics 365 pack: 17 tables with their keys an
 spellings of the SQL database (`Sales_Header`, `No_`) and of bc2adls (`SalesHeader-36`). [The Dynamics 365 source
 page](/sources/dynamics365) lists the tables.
 
+Shipments, receipts, posted purchase invoices, the chart of accounts, budgets and exchange rates are not in the pack.
+
 #### Traps
 
 - **The header has no amount.** `Amount` on a sales header or a customer ledger entry is computed when it is read (a FlowField)
@@ -48,6 +50,8 @@ page](/sources/dynamics365) lists the tables.
   or something else.
 - **One sale is written many times.** Posting an invoice writes invoice lines, a customer ledger entry, ledger entries and
   value entries. Take revenue from one of them.
+- **Names differ by route.** The pack knows the names in the SQL database and in bc2adls. Compare the names your mirror
+  gives with those first.
 
 #### Data products
 
@@ -101,13 +105,6 @@ next: krusgraph plan with the same source checks these against the rows
 
 The company is in every key and every link. If it is missing in yours, the landing dropped it; put it back before you join
 anything.
-
-#### Not read, not tried
-
-- How the mirror names its tables and columns is not on the pages read. The pack knows the names in the SQL database and in
-  bc2adls; compare with yours first.
-- Shipments, receipts, posted purchase invoices, the chart of accounts, budgets and exchange rates are not in the pack.
-- Not yet tried live on a customer's Business Central.
 
 #### Sources
 

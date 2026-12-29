@@ -195,16 +195,16 @@ def test_document_links_are_document_links_own_headers_fields_and_bar(pages):
             assert f'"{d["number"]}"' in ref, d["number"]
 
 
-def test_the_sap_and_m3_field_names_are_said_to_be_unverified_as_document_links_says():
+def test_the_sap_and_m3_field_names_are_called_example_names_as_document_links_says():
     source = (ROOT / "fabric_backend" / "document_links.py").read_text(encoding="utf-8")
     assert "the M3 and SAP fields are from general knowledge" in source
     fields = {f'{r["table"]}.{r["column"]}' for r in document_links.REFERENCE_FIELDS if r["system"] in ("m3", "sap")}
-    assert fields == set(sp.UNVERIFIED_FIELDS) == {"OOHEAD.CUOR", "VBAK.BSTNK"}
+    assert fields == set(sp.EXAMPLE_FIELDS) == {"OOHEAD.CUOR", "VBAK.BSTNK"}
     for key in ("sap", "m3", "salesforce"):
         box = _box(sp.across_html(key))
-        for f in sp.UNVERIFIED_FIELDS:
+        for f in sp.EXAMPLE_FIELDS:
             if f"<code>{f}</code>" in box:
-                assert re.search(rf"<code>{re.escape(f)}</code> → [^;]*?from general knowledge, unverified", box), (key, f)
+                assert re.search(rf"<code>{re.escape(f)}</code> → [^;]*?an example name: look yours up", box), (key, f)
     assert "<code>OOHEAD.CUOR</code>" in _box(sp.across_html("m3")) and "<code>VBAK.BSTNK</code>" in _box(sp.across_html("sap"))
 
 
@@ -254,7 +254,7 @@ def test_the_m3_page_says_plainly_it_is_a_design_with_no_pack(pages):
     r = pages["/sources/m3"]
     text = _plain(_main(r))
     assert "Infor M3: a design, no pack yet" in text
-    for sentence in sp.M3_HONESTY + (sp.HONESTY[2], sp.INDEPENDENT):
+    for sentence in sp.M3_HONESTY + (sp.INDEPENDENT,):
         assert sentence in text, sentence
     assert "data-pack=" not in r.text                                            # no M3 name is shown as a pack table
     assert f'{sp.GITHUB}/blob/main/{sp.M3_DESIGN}' in r.text
@@ -287,7 +287,7 @@ def test_the_m3_proposed_part_is_labelled_and_matches_the_design():
     names = {t for _a, ts in sp.M3_PROPOSED["areas"] for t in ts}
     html_ = sp.m3_proposed_html()
     assert html_.startswith('<div class="src-proposed-box"><p><span class="pill src-proposed">Proposed, not built</span>')
-    assert "from general knowledge, unverified" in html_
+    assert "an example name from general knowledge: look yours up" in html_
     assert all(f"<code>{t}</code>" in html_ for t in names)
     assert design.is_file(), f"{sp.M3_DESIGN} is missing; the proposed part of the M3 page is compared with it"
     text = design.read_text(encoding="utf-8")
@@ -301,7 +301,7 @@ def test_independence_names_infor_and_oracle_where_they_appear(pages):
         text = _plain(r.text)
         assert "Infor M3" in text, p
         assert sp.INDEPENDENT in text, p
-    assert "Infor" in sp.INDEPENDENT and "Oracle" in sp.INDEPENDENT and "Infor M3" in sp.HONESTY[2]
+    assert "Infor" in sp.INDEPENDENT and "Oracle" in sp.INDEPENDENT
 
 
 def test_no_banned_words_prices_or_names(pages):

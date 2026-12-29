@@ -23,8 +23,9 @@ flowchart LR
 - **No connector.** Visma.net is in neither [Fabric's connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview) nor [Power Query's list](https://learn.microsoft.com/en-us/power-query/connectors/).
 - **[The REST API](https://www.nuget.org/packages/Visma.net)** (rule I7), read by a notebook in your own Fabric or by a data-movement tool you already have. The link is
   to a third party's client.
-- **The generic REST source** in Copy job and pipelines may do. Whether it fits Visma.net's paging and sign-in was not read.
+- **The generic REST source** in Copy job and pipelines may do. Check first that it fits Visma.net's paging and sign-in.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to Krusgraph's file path.
+- Read the sign-in, the limits and every name in Visma's own API description before you build.
 
 ## Keys to expect
 
@@ -35,9 +36,9 @@ flowchart LR
 
 ## What Krusgraph knows
 
-**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the objects above, the route and the questions. The names were read with third
-parties, not on Visma's own pages, so the card marks each of them unverified. **A customer master** with `KRUSGRAPH_CARD_MASTERS`,
-on `corporateId`, `vatRegistrationId` and `gln`, and **a product master** with `KRUSGRAPH_CONCEPT_MASTERS`. There is no pack.
+**A source card**, behind `KRUSGRAPH_SOURCE_CARDS2`: the objects above, the route and the questions. The names come from
+third parties. **A customer master** with `KRUSGRAPH_CARD_MASTERS`, on `corporateId`, `vatRegistrationId` and `gln`, and
+**a product master** with `KRUSGRAPH_CONCEPT_MASTERS`. There is no pack.
 
 ## Traps
 
@@ -51,6 +52,7 @@ on `corporateId`, `vatRegistrationId` and `gln`, and **a product master** with `
 - **A supplier's `corporateId` is described as a national insurance number.** For a sole trader it is a person's identity number:
   treat it as personal data.
 - **The customer's organisation number belongs to its default location.** Another location can have another.
+- **Credit notes.** Look whether their amounts are negative before you sum. In the example they are positive.
 
 ## Data products
 
@@ -120,12 +122,6 @@ And the ledger's four sums:
 | Owed on open documents | 250 |
 
 The rows are part of [the invented ones the tests run](../../tests/fixtures/system_rows.py).
-
-## Not read, not tried
-
-- Visma's own API description could not be opened: read the sign-in, the limits and every name there before you build.
-- Whether a credit note's amount is negative in a real company was not read. In the example it is positive.
-- Not yet tried live: nothing from Visma.net has been landed in Fabric.
 
 ## Sources
 

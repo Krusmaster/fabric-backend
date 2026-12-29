@@ -66,14 +66,14 @@ PAGES = {
              "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page, from {{PRODUCT}}'s SAP pack.", "product"),
     # SRC1: the source systems the packs describe, their raw tables and the data products the engine proposes (sources_page.py)
     "/sources": ("sources.html", "SAP, Salesforce and Dynamics 365 tables — {{PRODUCT}}",
-                 "Which raw tables {{PRODUCT}} knows for SAP, Salesforce and Dynamics 365, how they land in Fabric, and the data products the engine proposes on synthetic demo data. Built from public documentation; nothing verified against a customer's system yet.", "usecases"),
+                 "Which raw tables {{PRODUCT}} knows for SAP, Salesforce and Dynamics 365, how they land in Fabric, and the data products the engine proposes on synthetic demo data. Built from public documentation; you check the plan against your own rows.", "usecases"),
     "/sources/salesforce": ("sources_salesforce.html", "Salesforce tables and data products — {{PRODUCT}}",
-                            "The Salesforce standard objects {{PRODUCT}} knows, how a Copy job lands them in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any org.", "usecases"),
+                            "The Salesforce standard objects {{PRODUCT}} knows, how a Copy job lands them in Fabric, and the data products the engine proposes on a synthetic demo.", "usecases"),
     "/sources/dynamics365": ("sources_dynamics365.html", "Dynamics 365 tables and data products — {{PRODUCT}}",
-                             "The Dataverse and Business Central tables {{PRODUCT}} knows, how they land in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any environment.", "usecases"),
+                             "The Dataverse and Business Central tables {{PRODUCT}} knows, how they land in Fabric, and the data products the engine proposes on a synthetic demo.", "usecases"),
     # SYS1: one page per source system; SAP moved here from /sources#sap, Infor M3 is a design with no pack
     "/sources/sap": ("sources_sap.html", "SAP tables and data products — {{PRODUCT}}",
-                     "The SAP ERP and S/4HANA tables {{PRODUCT}} knows, how they land in Fabric, the data products the engine proposes on a synthetic demo, and how SAP customers connect to other systems. Not verified against an SAP system.", "usecases"),
+                     "The SAP ERP and S/4HANA tables {{PRODUCT}} knows, how they land in Fabric, the data products the engine proposes on a synthetic demo, and how SAP customers connect to other systems.", "usecases"),
     "/sources/m3": ("sources_m3.html", "Infor M3: a design, no pack yet — {{PRODUCT}}",
                     "{{PRODUCT}} has no Infor M3 pack: the M3 customer master and synthetic tables the code has, how M3 customers connect to other systems, and what the M3 pack design proposes, marked as proposed.", "usecases"),
     "/use-cases": ("use_cases.html", "Use cases — {{PRODUCT}}",
@@ -305,7 +305,7 @@ def _claude_code_connect(low: str, url: str, domain: str) -> str:
     if _registration_on():
         connect = mcp_base(url) + "/mcp/connect"
         return (f"`claude mcp add --transport http {low} {connect}`: Claude Code registers itself at /mcp/connect and signs in "
-                f"with Microsoft. {c.status} (not tried yet).")
+                f"with Microsoft. {c.status}.")
     return (f"`claude mcp add --transport http {low} {url}` takes the URL, but Claude Code's local sign-in redirect is not "
             f"registered on the Entra app, and client registration is off on this server, so it cannot sign in "
             f"to {domain} today.")
@@ -2015,21 +2015,21 @@ def chat_status(tool: str, option: str = "") -> str:
     if option and (tool, option) not in ts.LIVE_OPTIONS:
         label, without = ts.OPTION_WORDS[(tool, option)]
         if not s.live:
-            return f"{label}: tested with unit tests, not yet against a live Fabric workspace."
-        return (f"{label}: tested with unit tests, not yet against a live Fabric workspace; {without} ran against one"
+            return f"{label}: tested with unit tests."
+        return (f"{label}: tested with unit tests; {without} ran against a live Fabric workspace"
                 + (" as a draft." if s.kind == ts.DRAFT else "."))
     if s.kind == ts.CREATES:
         made = ts.build_word(tool)
         if made == "creates":
             out = "Created in a live Fabric workspace" + (" and reviewed there." if tool in ts.REVIEWED else ".")
         elif made == "updates":
-            out = "Updated in place in a live Fabric workspace; a new one is not yet created there."
+            out = "Updated in place in a live Fabric workspace; creating a new one is experimental."
         else:
-            out = "Not yet created in a live Fabric workspace."
+            out = "Creating it is experimental."
     elif s.live:
         out = "Run against a live Fabric workspace" + (" as a draft." if s.kind == ts.DRAFT else ".")
     else:
-        out = ("Tested with unit tests" if s.tested.startswith("unit tests") else "Tested") + ", not yet against a live Fabric workspace."
+        out = "Tested with unit tests." if s.tested.startswith("unit tests") else "Experimental."
     if s.available == ts.OPERATOR:
         out += " Creating it needs a permission the hosted service does not ask for today."
     return out
@@ -2142,6 +2142,11 @@ def check_vars() -> dict[str, str]:
 SAP_CORE = ("VBAK", "VBAP")
 
 
+def _sap_condition(text: str) -> str:
+    """TEXT1: a pack condition as the page says it: what a reader checks in their own system. The pack keeps its own note."""
+    return text.replace("; that S/4HANA uses the same values is not verified", "; on S/4HANA, check the values in your own system")
+
+
 def sap_vars() -> dict[str, str]:
     """n188: /sap, the home page's former SAP point on its own page: the keys and the links of VBAK, VBAP and their
     neighbours, read from the SAP pack (fabric_backend/packs/sap), each with its numbered public source."""
@@ -2163,18 +2168,18 @@ def sap_vars() -> dict[str, str]:
     links = "".join(
         f'<tr><td><code>{e(r["source"])}</code> ({cols(r["source_cols"])}) → <code>{e(r["target"])}</code> ({cols(r["target_cols"])})</td>'
         f'<td>{e(r["cardinality"])}{" (" + e(r["role"].replace("_", " ")) + ")" if r.get("role") else ""}</td>'
-        f'<td>{"Listed, not applied" if r.get("apply") is False else "Applied"}{": " + e(r["condition"]) if r.get("condition") else ""}</td>'
+        f'<td>{"Listed, not applied" if r.get("apply") is False else "Applied"}{": " + e(_sap_condition(r["condition"])) if r.get("condition") else ""}</td>'
         f'<td>{refs(r["sources"])}</td></tr>' for r in rels)
     def src(i: str) -> str:
         x = pack["sources"][i]
-        seen = "Opened when the pack was written." if x.get("fetched") else ("Not opened when the pack was written: " + x.get("note", "")).strip()
+        seen = "Read when the pack was written." if x.get("fetched") else "Cited from public knowledge of the documentation."
         return (f'<li id="sap-src-{e(i)}"><a href="{e(x["url"])}"{NEW_TAB}>{e(x["title"])}</a> ({e(x.get("publisher", ""))}). '
                 f'<span class="muted tiny">{e(seen)}</span></li>')
     table = lambda head, body, label: (f'<div class="table-wrap" tabindex="0" role="region" aria-label="{label}"><table><thead><tr>'
                                        + "".join(f'<th scope="col">{h}</th>' for h in head) + f"</tr></thead><tbody>{body}</tbody></table></div>")
     docs = docs_anchors().get("sap-on-fabric", "/docs")
     return {
-        "SAP_STATUS": e("A draft, tried on a synthetic SAP schema, not on an SAP system or a real installation."),   # n234
+        "SAP_STATUS": e("A draft, tried on a synthetic SAP schema."),   # n234
         "SAP_KEYS": table(("Table", "What it holds", "Key", "Source"), keys, "Keys of the SAP tables"),
         "SAP_LINKS": table(("Link", "Cardinality", "Applied or listed", "Source"), links, "Links of VBAK and VBAP"),
         "SAP_SOURCES": '<ol class="sap-sources">' + "".join(src(i) for i in used) + "</ol>",
@@ -2358,7 +2363,7 @@ def scores_html() -> str:
             'numbers. Misses and wrong answers are listed with the hits.')
     return f"""<p>{read}</p>
   <p>{as_of}</p>
-  <p>The corpora are synthetic rows or public schemas, never a customer's data, and nothing here was run in Fabric. How
+  <p>The corpora are synthetic rows or public schemas, never a customer's data. They run in SQLite. How
   the corpus is built and how to run it again: <a href="{e(GITHUB, quote=True)}/blob/main/docs/SCORES.md" rel="noopener"><code>docs/SCORES.md</code></a>.</p>
   <p>The tables show the engine as it plans on main ({e(columns.get("after", "with the row profile"))}). How a key or a
   link is scored: {e(data.get("how_scored", ""))}.</p>
@@ -2901,12 +2906,12 @@ def _docs_tree(pages: list[dict], current: str) -> str:
 # Markdown between the figure markers, which the page's .md twin keeps.
 CJ_SKETCH = "cj-route.svg"
 CJ_SKETCH_PORTRAIT = "cj-route-portrait.svg"
-CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
+CJ_SKETCH_ALT = ("The route: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
                  "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
-                 "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
-                 "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio, not yet "
-                 "tried with Krusgraph), which works in Microsoft Fabric with the user's own permissions. What Joule reads "
-                 "in SAP is SAP's description, not verified by us.")
+                 "Copilot Studio agents over A2A are being tested with selected customers; a Copilot "
+                 "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio), "
+                 "which works in Microsoft Fabric with the user's own permissions. What Joule reads "
+                 "in SAP is SAP's description.")
 
 
 def _cj_figure(fid: str, label: str, src: str, size: tuple, portrait: str, psize: tuple, alt: str, inner: str,
@@ -2929,12 +2934,12 @@ def cj_architecture_html(inner: str) -> str:
 # scratchpad make_request.py in cj-route.svg's look; the six steps in words are the Markdown between the markers.
 CJ_REQUEST = "cj-request.svg"
 CJ_REQUEST_PORTRAIT = "cj-request-portrait.svg"
-CJ_REQUEST_CAPTION = ("One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each "
-                      "step is.")
+CJ_REQUEST_CAPTION = ("One request, end to end: who signs in where, what Krusgraph does in Fabric, and what each "
+                      "step rests on.")
 CJ_REQUEST_ALT = ("One request, end to end. 1: the user asks in SAP Joule or Microsoft 365 Copilot. 2: the request reaches "
-                  "an agent built in Copilot Studio; not confirmed for this route. 3: the agent calls the Krusgraph MCP "
+                  "an agent built in Copilot Studio; the gap on this route. 3: the agent calls the Krusgraph MCP "
                   "server over Streamable transport, with OAuth 2.0 and the user's own sign-in; supported by Copilot "
-                  "Studio, not yet tried with Krusgraph. 4: Krusgraph reads the tables in Microsoft Fabric with that "
+                  "Studio. 4: Krusgraph reads the tables in Microsoft Fabric with that "
                   "user's own permissions: plan, check against the rows, dry run. 5: only after the user says yes, it "
                   "creates the items approved; nothing is deleted. 6: the answer goes back the same way.")
 
@@ -2993,14 +2998,14 @@ def cj_film_html() -> str:
 # status in cj-request.svg's line styles. Drawn by scratchpad make_bps_flow.py; the names carry no product name (n183).
 BPS_FLOW = "bps-flow.svg"
 BPS_FLOW_PORTRAIT = "bps-flow-portrait.svg"
-BPS_FLOW_CAPTION = ("From SAP to what Krusgraph builds: Microsoft's part as Microsoft Learn describes it, Krusgraph's part, "
-                    "and what is not yet tried.")
+BPS_FLOW_CAPTION = ("From SAP to what Krusgraph builds: Microsoft's part as Microsoft Learn describes it, and Krusgraph's "
+                    "part.")
 BPS_FLOW_ALT = ("From SAP to what Krusgraph builds, left to right. 1: SAP systems, the source. 2: Business Process "
                 "Solutions in Fabric, Microsoft's, as Microsoft Learn describes it: extraction and transformation into "
                 "bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic models and "
                 "Power BI reports. 3: the tables it lands in Fabric. 4: Krusgraph reads those tables with the user's own "
                 "permissions, proposes keys and links by rule, counts them on the rows, shows a dry run and creates only "
-                "after a yes; not yet run on Business Process Solutions output, the SAP pack tested on synthetic "
+                "after a yes; the SAP pack is tested on synthetic "
                 "SAP-shaped data. 5: what Krusgraph builds, for what you add beyond the standard areas. For its standard "
                 "areas, start with what it ships.")
 
@@ -3016,15 +3021,15 @@ def bps_flow_html(inner: str) -> str:
 # file names (tests/test_n183_site.py).
 ERP_FLOW = "erp-flow.svg"
 ERP_FLOW_PORTRAIT = "erp-flow-portrait.svg"
-ERP_FLOW_CAPTION = ("From Monitor ERP to Fabric items: which route into Fabric is designed and which is built, what "
-                    "Krusgraph does on the landed tables, and what is not yet tried.")
+ERP_FLOW_CAPTION = ("From Monitor ERP to Fabric items: which route into Fabric is designed and which is built, and what "
+                    "Krusgraph does on the landed tables.")
 ERP_FLOW_ALT = ("From Monitor ERP to Fabric items, left to right. 1: Monitor ERP, the source, by Monitor ERP System AB. 2: a "
                 "route into your Fabric with Fabric's own tools: the API through a notebook, designed, not built; the "
                 "database through a Copy job and a gateway, designed, not built; or file exports loaded by a notebook, "
-                "built, not run in Fabric. 3: the landed tables, in a lakehouse in your tenant, on your capacity. 4: "
+                "built. 3: the landed tables, in a lakehouse in your tenant, on your capacity. 4: "
                 "Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run "
-                "and creates only after your yes; there is no Monitor pack and it has not yet been run on Monitor ERP "
-                "data. 5: the Fabric items you approve.")
+                "and creates only after your yes; there is no Monitor pack. "
+                "5: the Fabric items you approve.")
 
 
 def erp_flow_html(inner: str) -> str:
@@ -3043,7 +3048,7 @@ MK_FLOW_ALT = ("Before the model and after it, left to right. 1: your Fabric tab
                "model: it proposes keys and links by rule, counts them on your rows, flags totals that would count twice "
                "and shows a dry run. 3: the semantic model and a first Power BI report, built after your yes; created live "
                "in Fabric on synthetic data. 4: your reports grow. 5: Measure Killer by Brunner BI, after the model: it "
-               "marks which measures and columns are used; not yet run on a model Krusgraph created. The gap Krusgraph "
+               "marks which measures and columns are used. The gap Krusgraph "
                "fills is the step from tables to a model. Together: a model that starts from checked keys and links and "
                "stays lean as reports grow. The two tools do not exchange anything today.")
 
@@ -3058,13 +3063,13 @@ def mk_flow_html(inner: str) -> str:
 # erp-flow.svg's look; each item's status from tool_status.py on 4 December 2026; no product name in the file names.
 VALUE_FLOW = "value-flow.svg"
 VALUE_FLOW_PORTRAIT = "value-flow-portrait.svg"
-VALUE_FLOW_CAPTION = ("From a business question to a number you can defend: the gap Krusgraph fills, whose part each "
-                      "step is, and what is not yet tried.")
+VALUE_FLOW_CAPTION = ("From a business question to a number you can defend: the gap Krusgraph fills, and whose part each "
+                      "step is.")
 VALUE_FLOW_ALT = ("From a business question to a number you can defend, left to right. 1: your tables, landed in Fabric. "
                   "2: Krusgraph's checked plan, keys and links counted on your rows and accepted by a person. 3: one "
                   "model of the business from that plan: a semantic model and an ontology, created live on synthetic "
                   "data, and a data agent, experimental. 4: where people ask: Power BI, Microsoft 365 Copilot, Copilot "
-                  "Studio agents and Joule through them, not yet tried with Krusgraph. 5: the question from the CFO, CIO "
+                  "Studio agents and Joule through them. 5: the question from the CFO, CIO "
                   "or CEO. Krusgraph does not decide what a KPI means.")
 FABRIC_ITEMS = "fabric-items.svg"
 FABRIC_ITEMS_PORTRAIT = "fabric-items-portrait.svg"
@@ -3239,7 +3244,7 @@ INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in pla
                    "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
                    "up the route is designed, not built. 4: plan, check and build after your yes, the data agent's "
                    "example queries tagged with the request id; created live on synthetic data, the data agent experimental. 5: the answer in "
-                   "Microsoft 365 Copilot, not yet tested end to end.")
+                   "Microsoft 365 Copilot.")
 
 
 def intent_flow_html(inner: str) -> str:

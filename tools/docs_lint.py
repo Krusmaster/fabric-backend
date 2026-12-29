@@ -39,6 +39,8 @@ also read README, INSTALL, AGENTS, the folders under docs/, the examples, the pl
 
 - install: a `pip install` line of this package names the repository, with its extras before the address (DOCTRUE1).
 - rules: a rule range ("K0–K5, R0–R4") is the name rules or every rule of infer.RULES, never a mix of the two.
+- plain: no rendered site page says that something is not tried, run, read or verified, nor the opposite as a claim
+  (tools/plain_words.py, with the functional uses that stay).
 - stale: no rendered site page repeats a statement in RETIRED (true once, known false now, with the date and source).
 
 A finding that is not a clear fix today goes in ALLOW below with the reason. An ALLOW entry that matches nothing is
@@ -63,6 +65,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plain_words  # noqa: E402  (tools/plain_words.py)
 TEMPLATES = ROOT / "fabric_backend" / "page_templates"
 DOCS = ROOT / "docs"
 SITE_HOSTS = ("krusgraph.com", "www.krusgraph.com")
@@ -118,11 +122,7 @@ ALLOW: list[tuple[str, str, str, str]] = [
     # a denial: the page says that something is NOT verified or validated
     ("banned", "fabric_backend/page_templates/DOCS.md", r"\bnot (?:yet |been )?verified\b",
      "A denial: the page says what has not been verified (by us, or against data)."),
-    ("banned", "fabric_backend/page_templates/blog/sap-sales-tables-in-fabric.md", r"not verified against an SAP system",
-     "A denial: the SAP pack's keys were not verified against an SAP system."),
     ("banned", "fabric_backend/page_templates/demo_local.html", r"never a verified fact", "A denial: a suggestion is a question, never a verified fact."),
-    ("banned", "fabric_backend/page_templates/home.html", r"nothing in the pack is verified", "A denial: nothing in the SAP pack is verified against an SAP system."),
-    ("banned", "fabric_backend/page_templates/sap.html", r"nothing is verified against", "A denial: nothing is verified against an SAP system."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"not (?:been )?validated by",
      "Fabric's own name for its tenant setting (workloads not validated by Microsoft), and the statement that Microsoft "
      "has not validated the workload."),
@@ -171,9 +171,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
     ("banned", "fabric_backend/page_templates/TRUST.md", r"claims a certification, an audit or a partnership",
      "A denial: the page claims no partnership with Microsoft or anyone else."),
     # a denial, in a diagram or a caption
-    *[("banned", f"fabric_backend/static/{f}", r"\bnot (?:yet |been )?verified\b", "A denial: the diagram or film says what is not verified.")
-      for f in ("cj-route.svg", "cj-route-portrait.svg", "fabric-items.svg", "fabric-items-portrait.svg",
-                "media/krusgraph-cj-route.en.vtt")],
+    ("banned", "fabric_backend/static/media/krusgraph-cj-route.en.vtt", r"\bnot (?:yet |been )?verified\b",
+     "A denial: the film says what is not verified, and its captions follow the voice."),
     ("banned", "fabric_backend/static/media/krusgraph-measure-killer.en.vtt", r"with the maker of Measure Killer",
      "A denial of affiliation that names the other product's maker; no claim about Krusgraph."),
     # another party's word
@@ -253,9 +252,6 @@ ALLOW: list[tuple[str, str, str, str]] = [
 # on a page the first matches, is not reported. An entry that excuses nothing in either mode is printed as "unused".
 RENDERED_ALLOW: list[tuple[str, str, str]] = [
     # --- a denial ------------------------------------------------------------------------------------------------------
-    (r".", r"\b(?:not(?: yet)?|nothing(?: has been)?|never|nor) verified\b",
-     "A denial: the page says what has not been verified (a status of tool_status.py, the source pages, /llms.txt)."),
-    (r"^/sources\b", r"verified against data: nothing yet", "A denial: nothing of the pack has been verified against data."),
     # --- another party's word, or a word of the data --------------------------------------------------------------------
     (r"^/(?:sources|sap)\b", r"\bpartners?\b",
      "A partner in the data: SAP's business partner and partner functions (BUT000, VBPA) and the 'partner roles' level of "
@@ -1091,6 +1087,7 @@ def check_site(client) -> list[Finding]:
     links: dict[str, set[str]] = {}                              # href -> pages it is on
     retired: dict[tuple[str, str], set[str]] = {}
     leftovers: dict[str, set[str]] = {}
+    disclaimers: dict[str, set[str]] = {}
     no_alt: dict[str, set[str]] = {}
     claims: dict[Claim, set[str]] = {}
     sheets: set[str] = set()
@@ -1109,6 +1106,11 @@ def check_site(client) -> list[Finding]:
         for rx, why in RETIRED:
             for m in re.finditer(rx, plain, flags=re.I):
                 retired.setdefault((m.group(0), why), set()).add(page)
+        if not plain_words.exempt_page(page):                    # TEXT1: "not tried yet" and its opposite
+            attrs = " | ".join(re.findall(r'\b(?:alt|title|aria-label|content)="([^"]*)"', body)) if "<html" in body[:500].lower() else ""
+            source = re.sub(r"```.*?```|`[^`\n]*`", " ` ", plain_words.exempt_parts(page, body), flags=re.S) if not attrs else plain
+            for said in plain_words.hits(source + " | " + _html.unescape(attrs)):
+                disclaimers.setdefault(said, set()).add(page)
         for m in re.finditer(r"<img\b[^>]*>", body):
             if not re.search(r"\balt=", m.group(0)):
                 no_alt.setdefault(m.group(0)[:120], set()).add(page)
@@ -1164,6 +1166,9 @@ def check_site(client) -> list[Finding]:
         f, ln = _locate(said, srcs)
         out.append(Finding("stale", f or f"<site {sorted(on)[0]}>", ln, f"'{said}' is no longer true: {why} "
                            f"(on {', '.join(sorted(on)[:3])})", said))
+    for said, on in sorted(disclaimers.items()):
+        out.append(Finding("plain", f"<site {sorted(on)[0]}>", 0, f"says what is not tried, or the opposite (on "
+                           f"{', '.join(sorted(on)[:3])}): {said}", said))
     for tag, on in sorted(no_alt.items()):
         out.append(Finding("alt", f"<site {sorted(on)[0]}>", 0, f"<img> without alt: {tag}", tag))
     out += locate_claims(claims)

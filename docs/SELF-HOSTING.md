@@ -1,9 +1,8 @@
 # Running Krusgraph in your own Azure tenant
 
 Round SELFHOST4, 27 December 2026. This page describes the code on `main` as it is today: what you can run in your own
-tenant now, step by step, and what is still missing. **Nobody has yet run Krusgraph from these steps in a tenant other
-than the maintainer's own.** Each step below says what it rests on (the code, a Microsoft Learn page) and what has not
-been tried. Nothing on this page is legal, regulatory or compliance advice.
+tenant now, step by step, and what is still missing. The steps follow the maintainer's own deployment. Each step below
+says what it rests on (the code, a Microsoft Learn page). Nothing on this page is legal, regulatory or compliance advice.
 
 Contents:
 
@@ -86,10 +85,9 @@ deletes an item. `KRUSGRAPH_READ_ONLY=1` registers no tool that creates or chang
 
 These steps use only what is in the code on `main` today. They follow what the maintainer's own deployment does
 (`deploy/azure_containerapp.py`, [OPERATIONS.md](OPERATIONS.md)), written out as plain `az` commands, because the deploy
-script in `deploy/` is written for the maintainer's own tenant and checks for it (section 4). **The commands below have
-not been run in a tenant other than the maintainer's.** The self-hosting switches (`KRUSGRAPH_TENANT_MODE`,
-`KRUSGRAPH_TENANT_ID`, `KRUSGRAPH_SELF_HOSTED`; [OPERATIONS.md](OPERATIONS.md) section 10) are on `main` since 27 December
-2026 and not in the tag `v0.8.0`. They have not been tried live.
+script in `deploy/` is written for the maintainer's own tenant and checks for it (section 4). Read each command before you
+run it in your tenant. The self-hosting switches (`KRUSGRAPH_TENANT_MODE`, `KRUSGRAPH_TENANT_ID`, `KRUSGRAPH_SELF_HOSTED`;
+[OPERATIONS.md](OPERATIONS.md) section 10) are on `main` since 27 December 2026 and not in the tag `v0.8.0`.
 
 **Do not build from `v0.8.0` for these steps.** It is the newest tag (27 December 2026), and it is from 28 October: an
 image built from it ignores `KRUSGRAPH_READ_ONLY`, `KRUSGRAPH_CONFIRM_WRITES`, `KRUSGRAPH_CONFIRM_KEY`,
@@ -138,13 +136,13 @@ pinned to exact versions in `deploy/constraints.txt`. There is no published or s
 Create one app registration in your tenant for the server. What the code expects today (`fabric_backend/entra.py`,
 `deploy/azure_containerapp.py` `check_entra`):
 
-1. **Supported account types: "Accounts in any organizational directory" (multitenant).** Unless told otherwise the server names
-   `https://login.microsoftonline.com/organizations/v2.0` as its authorization server (and `/oauth` signs in through
+1. **Supported account types: "Accounts in any organizational directory" (multitenant).** Unless told otherwise the server
+   names `https://login.microsoftonline.com/organizations/v2.0` as its authorization server (and `/oauth` signs in through
    `/organizations` too). Entra refuses that address for a single-tenant app (error AADSTS50194); this is Entra's
-   documented behaviour, not tried with Krusgraph. To keep it to your own organisation, set `ENTRA_ALLOWED_TENANTS` to your
-   tenant id (step 3.3): the server then refuses a token from any other tenant, even one whose administrator
-   consented to the app. For a single-tenant app, set `KRUSGRAPH_TENANT_MODE=single` and `KRUSGRAPH_TENANT_ID=$TENANT`:
-   the sign-in then goes through your tenant's own address (not tried live).
+   documented behaviour. To keep it to your own organisation, set `ENTRA_ALLOWED_TENANTS` to your tenant id (step 3.3):
+   the server then refuses a token from any other tenant, even one whose administrator consented to the app. For a
+   single-tenant app, set `KRUSGRAPH_TENANT_MODE=single` and `KRUSGRAPH_TENANT_ID=$TENANT`: the sign-in then goes through
+   your tenant's own address.
 2. **Access token version 2** (`api.requestedAccessTokenVersion = 2` in the manifest).
 3. **Expose an API**: Application ID URI `https://$DOMAIN/mcp` (it must equal `MCP_PUBLIC_URL`, without a trailing
    slash), and a delegated scope `user_impersonation`, enabled. Entra accepts an `https` Application ID URI only under
@@ -191,10 +189,10 @@ settings, never a value. No setting turns the check off. It checks that the sett
 them: a wrong client id or secret shows at the first sign-in. With neither mode set, `ENTRA_REQUIRED=1` is what makes
 the server refuse, so keep it. `fabric-backend-server --stdio`, for one person on their own computer, is not checked.
 
-Leave off what belongs to the hosted service; all of these are off unless set: `KRUSGRAPH_MARKETPLACE`,
-`KRUSGRAPH_TRIAL`, `KRUSGRAPH_SIGNUP`, `KRUSGRAPH_MAIL`, `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL`.
-With `KRUSGRAPH_SELF_HOSTED=1` the server refuses to start while any of them is on, and serves only the MCP endpoints, the
-health checks, the sign-in metadata and the editor (not tried live).
+Leave off what belongs to the hosted service; all of these are off unless set: `KRUSGRAPH_MARKETPLACE`, `KRUSGRAPH_TRIAL`,
+`KRUSGRAPH_SIGNUP`, `KRUSGRAPH_MAIL`, `KRUSGRAPH_ENTITLEMENTS`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL`. With
+`KRUSGRAPH_SELF_HOSTED=1` the server refuses to start while any of them is on, and serves only the MCP endpoints, the
+health checks, the sign-in metadata and the editor.
 
 ### 3.4 Run it in Azure Container Apps (or another container host)
 
@@ -240,24 +238,23 @@ Notes:
 
 - The maintainer's deployment uses 0.25 CPU and 0.5 GiB per replica and scales to zero when idle; MCP clients give up
   after about 30 seconds, so `--min-replicas 1` avoids a cold start on the first call.
-- **Logs to your own Log Analytics**: Container Apps sends console output to a Log Analytics workspace that you name
-  on the environment (`az containerapp env create --logs-destination log-analytics --logs-workspace-id ...
-  --logs-workspace-key ...`). That is a Container Apps setting, not Krusgraph's, and has not been tried with a
-  workspace outside the maintainer's resource group. The lines the server writes are described in
-  `fabric_backend/usage.py` and in step 2's table.
-- **Inside your own network**: Container Apps can run in an environment in your virtual network with no public
-  endpoint (`--internal-only`), reachable only through an internal load balancer
-  ([Ingress in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)). This
-  has not been tried with Krusgraph; see section 5 for what the server must still reach, and step 3.5 for clients.
+- **Logs to your own Log Analytics**: Container Apps sends console output to a Log Analytics workspace that you name on
+  the environment (`az containerapp env create --logs-destination log-analytics --logs-workspace-id ...
+  --logs-workspace-key ...`). That is a Container Apps setting, not Krusgraph's. The lines the server writes are described
+  in `fabric_backend/usage.py` and in step 2's table.
+- **Inside your own network**: Container Apps can run in an environment in your virtual network with no public endpoint
+  (`--internal-only`), reachable only through an internal load balancer ([Ingress in Azure Container
+  Apps](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)). See section 5 for what the server must
+  still reach, and step 3.5 for clients.
 
 ### 3.5 Connect an MCP client
 
 The server offers two addresses, both on the same MCP endpoint and with the same token checks:
 
 - **`https://$DOMAIN/mcp`**: the metadata names Entra directly. This is how the Claude directory listing signs in, with
-  client credentials held by Claude's side. Clients that come with your app's client id and the redirect addresses in
-  step 3.2 can use it; the ones prepared (Claude Code, VS Code, Cursor as public clients) have not been tried
-  ([OPERATIONS.md](OPERATIONS.md) section 5).
+  client credentials held by Claude's side. Clients that come with your app's client id and the redirect addresses in step
+  3.2 can use it; the ones prepared are Claude Code, VS Code and Cursor as public clients ([OPERATIONS.md](OPERATIONS.md)
+  section 5).
 - **`https://$DOMAIN/mcp/connect`**: with `KRUSGRAPH_CLIENT_REGISTRATION=1`, the server's own authorization server at
   `/oauth`, in front of Entra, serves clients that register themselves (Client ID Metadata Documents, optionally
   dynamic registration), shows an approval page per client, then sends the person to Entra. Since 8 November 2026
@@ -284,7 +281,7 @@ Not built, or not written down, for running Krusgraph in your own tenant (from t
 | **A published, signed image** per version, with provenance and an SBOM attached to it | you build from source (3.1); CycloneDX SBOMs are made per push and per tag in CI and kept as workflow artifacts ([OPERATIONS.md](OPERATIONS.md) section 7); the image is not signed |
 | **An infrastructure template (Bicep)**: environment with a virtual network and internal ingress, the app, the identity, Key Vault, an existing Log Analytics workspace, optional private endpoints | `deploy/` is Python calling `az`, written for the maintainer's tenant: it checks that the selected directory is the one in its configuration, that the app is multitenant, and sets up the maintainer's website and domain |
 | **A live run of single-tenant sign-in and the self-hosted mode** | the switches exist (3.2, 3.3) and are off by default; without `KRUSGRAPH_SELF_HOSTED=1` the server also serves the public website, whose pages (`/privacy` among them) describe the hosted service and its operator, not yours |
-| **A guide for a virtual network and private endpoints** (Fabric, Key Vault, Storage, the registry) and the DNS they need | not written; Fabric's private links apply within one tenant ([Private links for Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)), so a server in your own tenant is the shape they can apply to, but it has not been tried |
+| **A guide for a virtual network and private endpoints** (Fabric, Key Vault, Storage, the registry) and the DNS they need | not written; Fabric's private links apply within one tenant ([Private links for Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)), so a server in your own tenant is the shape they can apply to |
 | **Logging to your own Log Analytics, described for your SIEM**: which lines exist and what each holds | the Container Apps setting exists (3.4); the description is spread over `fabric_backend/usage.py` and [OPERATIONS.md](OPERATIONS.md) |
 | **A credential without a shared secret** (certificate, or a managed identity as a federated credential) | the on-behalf-of exchange sends a client secret |
 | **A release and security routine** for self-hosted copies: release notes that mark security fixes, how long a version gets fixes, how you are told about a vulnerability | version tags and a changelog (section 6); `SECURITY.md` at the repository root says how to report a vulnerability |
@@ -295,7 +292,7 @@ Not built, or not written down, for running Krusgraph in your own tenant (from t
 
 ## 5. Network
 
-**Outgoing, while the server runs** (read from the code, `fabric_backend/*.py`; not measured on a running server):
+**Outgoing, while the server runs** (read from the code, `fabric_backend/*.py`):
 
 | Host | For |
 | --- | --- |

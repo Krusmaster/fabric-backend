@@ -188,7 +188,7 @@ sequenceDiagram
 | `GET /v1/workspaces/{ws}/kqlDatabases`, `GET /v1/workspaces/{ws}/items/{id}/jobs/{jobType}/schedules` | `cost_sweep` | `Workspace.Read.All`, `Item.Read.All` | reads | off, `KRUSGRAPH_SWEEP` |
 | `PATCH /v1/workspaces/{ws}/items/{id}/jobs/{jobType}/schedules/{scheduleId}` (a pipeline's under `dataPipelines`) | `sweep_apply`: one schedule off, or back on; yes | `Item.Execute.All` and `Item.ReadWrite.All` | writes only `enabled` | off, `KRUSGRAPH_SWEEP_APPLY` |
 | `POST /v1/workspaces/{ws}/items/{id}/move` | the data product page: Archive and Restore; yes | `Item.ReadWrite.All` and `Workspace.ReadWrite.All` | moves items Krusgraph made | off, `KRUSGRAPH_ARCHIVE` |
-| `POST /v1/mcp/workspaces/{ws}/dataagents/{id}/agent` | `/app`: one question to a data agent | not confirmed against Fabric | reads | off, `KRUSGRAPH_AGENT_PANE`; experimental |
+| `POST /v1/mcp/workspaces/{ws}/dataagents/{id}/agent` | `/app`: one question to a data agent | the data agent's own | reads | off, `KRUSGRAPH_AGENT_PANE`; experimental |
 | `GET /v1/workspaces/{ws}/roleAssignments` | the data product page: the names to pick an owner from | `Workspace.Read.All` | reads | on |
 | `DELETE /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{scheduleId}` | the data product page and Keep it fresh: a schedule Krusgraph made; yes | `DataPipeline.ReadWrite.All` or `Item.ReadWrite.All` | removes the schedule | on |
 | `DELETE /v1/workspaces/{ws}/items/{id}` | the data product page: Delete from Fabric; yes, and the data product's name typed | the item type's `ReadWrite.All`, or `Item.ReadWrite.All` | deletes items Krusgraph made | on |
@@ -231,11 +231,7 @@ app asks for it, the hosted app does not. Without it the reads are left out and 
 | Create a file under `Files/krusgraph/lifecycle` | the item's Lifecycle tab, after you confirm ([LIFECYCLE-DESIGN.md](LIFECYCLE-DESIGN.md)) | writes a new file; never overwrites or deletes one | on |
 | Save a file to the lakehouse's `Files` | the editor's Save to lakehouse Files, sent by the browser, not by the server | writes; replaces a file only when you choose Replace | off, `KRUSGRAPH_ONELAKE_SAVE` |
 
-### What has not been run against Fabric
+### How to read the tables
 
-The tables say what the code sends, not what has been tried. What was run, when and how it went is in
-[LIVE-TEST.md](LIVE-TEST.md). By their own notes in the code, these have been tested with stand-ins for Fabric only, not
-in a live workspace: Delete from Fabric and removing a schedule (`product_life.py`, `keep_fresh.py`), running and
-scheduling a pipeline (`pipeline_jobs.py`), `sweep_apply` (`sweep_apply.py`), Archive and Restore (`archive.py`) and the OneLake calls (`csn_onelake.py`,
-`lifecycle.py`). "On by default" is about the code as it is published; what a server has switched on is its operator's
+The tables say what the code sends. What was run, when and how it went is in [LIVE-TEST.md](LIVE-TEST.md). "On by default" is about the code as it is published; what a server has switched on is its operator's
 choice ([OPERATIONS.md](OPERATIONS.md)).

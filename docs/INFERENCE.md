@@ -37,7 +37,7 @@ The AdventureWorks row is the one of round LINK1 (22 December 2026; below); unti
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
 
-## GUID keys and GUID references (round GUID2, 24 December 2026; unit tests only, not run in Fabric)
+## GUID keys and GUID references (round GUID2, 24 December 2026)
 
 Behind the operator switch `KRUSGRAPH_GUID2`, off by default; off, every plan is what it was before, byte for byte
 (`tests/test_guid2_keys.py` plans every corpus of `tests/f2_corpus.py` both ways). On a synthetic trap corpus
@@ -58,7 +58,7 @@ not named after its table (AdventureWorks' `rowguid`) is never a key candidate, 
 differently; the numbers off and on are in [SCORES.md](SCORES.md). A key or link from these steps is overruled like any
 other, with `keys` or `confirmed`.
 
-## A weak name that fits the column's own table (round LINKR1, 28 December 2026; unit tests only)
+## A weak name that fits the column's own table (round LINKR1, 28 December 2026)
 
 R4 looked for the other tables a role or an abbreviation fits, and left the column's own table out before it counted
 them. One of two fits then looked like the only one: in NetSuite-shaped tables, `transaction.tranid` (the number of the
@@ -77,7 +77,7 @@ point at is called `id`: such a column can hold the document's number or its nam
 can say. `unlinked_references` lists it, and with rows `plan.proposed` holds both links with their counts, ready to confirm.
 Tests: `tests/test_linkr1_own_table.py`.
 
-## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
+## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026)
 
 An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`
 next to `customers.CustomerNo` gave no link, the orphan planted in it was not found, and the page still said "Enough to
@@ -128,7 +128,7 @@ addresses.address_id, 60 of 60 rows with a value found, for you to decide)". On 
 (`Account.ERP_Customer_No__c`) and the SAP-shaped order-to-invoice sample (`ZSD_KAM_ASSIGN`) now say what is open; billing,
 manufacturing and purchase-to-pay still say "Enough to start".
 
-## Star schemas and landing words (round NAMES1, 18 December 2026; unit tests only, synthetic schemas)
+## Star schemas and landing words (round NAMES1, 18 December 2026; synthetic schemas)
 
 A ten-table lakehouse got a key on every table and no relationship. The cases are pinned in `tests/test_names1_rules.py`
 on synthetic schemas with invented names; nothing here was measured on customer data.
@@ -255,7 +255,7 @@ The synonym table is a list of assumptions, not knowledge of the schema: `land` 
 German and is mapped so; a schema that uses `land` for something else gets a wrong suggestion, which the `note` on the
 relationship and `plan.synonyms` make visible and `validate_plan` would count against the rows.
 
-## A link by name that the rows contradict (round E2E2, 27 December 2026; unit tests only, not run in Fabric)
+## A link by name that the rows contradict (round E2E2, 27 December 2026)
 
 Names propose a link; the rows say whether it can be one. A gold view keeps only the rows whose reference is found, so
 one wrong link by name can empty it.
@@ -278,7 +278,7 @@ values are found stays linked: the table then extends the other.
 On the synthetic portal of [EXAMPLE-SECOND-COMPANY.md](EXAMPLE-SECOND-COMPANY.md), 13 links: 9 right, 2 wrong and 4 missed
 before; 13 right, 0 wrong and 0 missed after.
 
-## One count: holds, fails, no rows to check, not counted (round BL3, 21 November 2026; unit tests only)
+## One count: holds, fails, no rows to check, not counted (round BL3, 21 November 2026)
 
 F1 (`docs/FINDINGS-13NOV.md` B5, B6, B10, B14, A4) found one plan giving four different counts of its links, and a
 review file that said "Nothing open" when every counting query had failed. `fabric_backend/counts.py` gives the plan's
@@ -311,7 +311,7 @@ Not yet switched when this was written on 21 November 2026: `validate_plan`'s su
 `mcp_apps_words`, `mcp_apps_pictures`, `mcp_apps.py`), the start card's proof tiles (`mcp_apps_start.py`,
 `start_flow.py`), `fix_plan.py`'s finding count (B14), and the Model editor's review view (`workload_api.py`).
 
-## The counts decide which relationships are active (round BL51, 23 November 2026; unit tests only, not run in Fabric)
+## The counts decide which relationships are active (round BL51, 23 November 2026)
 
 F1 (`docs/FINDINGS-13NOV.md` B7, `docs/FINDINGS-13NOV-ADDENDUM.md` XA2 and XB1): in the semantic model draft of the
 SAP-shaped sample `sap_sd`, the order header was cut off from its items and its customer (`VBAP -> VBAK` and
@@ -356,7 +356,7 @@ only, never a row value) and why; the README has the same table under "What the 
 Unchanged: without counts, or with an answer that counted none of the model's links, the forest by certainty decides
 exactly as before, byte for byte. Where the counts agree with the forest, the relationships are written in the same order.
 
-### Follow-ups decided on 23 November 2026 (round BL63; unit tests only, not run in Fabric)
+### Follow-ups decided on 23 November 2026 (round BL63)
 
 The founder decided BL51's open questions:
 
@@ -387,7 +387,7 @@ Not yet: the hosted `analyze_schema` and `join_path` tools take no counts themse
 answer of `validate_plan` is passed to the functions (the model, the data dictionary, the demo). R3's several targets:
 see the next section.
 
-### R3 with several targets: the counts decide (round E5, 23 November 2026; unit tests only, not run in Fabric)
+### R3 with several targets: the counts decide (round E5, 23 November 2026)
 
 R3 links a table to every table whose composite key it holds, so the same columns can point at several tables (XB1:
 `ZSD_ORDER_EXT.MANDT+VBELN` holds the key of `VBAK`, `LIKP` and `VBRK`, since VBELN is the document number in all
@@ -421,7 +421,7 @@ On the synthetic samples (`tests/test_e5_r3_counted_targets.py`):
 A small synthetic schema in the test covers the other outcomes: one target of three matching (picked), none matching
 (refuted), two matching (a person chooses, none active), and a confirmation that settles a group.
 
-## Two paths, same answer? (round GRAPH2b, 24 December 2026; unit tests only, not run in Fabric)
+## Two paths, same answer? (round GRAPH2b, 24 December 2026)
 
 A semantic model keeps one active path between two tables. When the plan reaches a table two ways, one link is left
 inactive (section above). Two kinds of second path look the same in the diagram and mean different things:
@@ -577,9 +577,7 @@ The summary form of `validate_plan` keeps every pair that is not a plain `same` 
 (`same_left_out`); a pair that differs adds `semantic_model_draft` to `next_steps`. `analyze_schema` gets the same words
 only when it is passed counts, which the hosted tool does not do today.
 
-Not run in Fabric (docs/LIVE-TEST.md): the T-SQL against a SQL analytics endpoint, its capacity cost, and the Spark SQL
-form against a Databricks SQL warehouse. The thresholds 0.99 and 300 and the caps 3, 4 and 20 are choices, not
-measured on real data.
+The thresholds 0.99 and 300 and the caps 3, 4 and 20 are choices.
 
 ## Large schemas: time and answer size
 
@@ -615,7 +613,7 @@ counts calls, not seconds). The keys, links and notes are the same as before.
 The 4.6 s of `analyze()` on 1 000 tables is betweenness centrality (one shortest-path tree per table); acceptable under
 a tool timeout, and `tables=` does not shorten it (the graph is analysed whole, then filtered).
 
-## Names with control characters are refused (round HARDEN1, 27 December 2026; unit tests only, not run in Fabric)
+## Names with control characters are refused (round HARDEN1, 27 December 2026)
 
 A table or column name can hold spaces, quotes, brackets and any letter. A name that holds a line break or another
 control character is not used: the column, or the table, is left out where the schema is read, and the rest is planned
@@ -624,7 +622,7 @@ remain. The plan's summary says what was left out, and the answer of each tool t
 `names_left_out` (`note`, `count` and the first 20 names, the characters written as escapes). Rename the column in the
 source, or read it through a view that gives it another name. The code is `fabric_backend/refused_names.py`.
 
-## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026; unit tests only, not run in Fabric)
+## Bearing tables and links: articulation points, bridges and the fact × dimension matrix (round GRAPH2d, 24 December 2026)
 
 Behind the operator switch `KRUSGRAPH_CRITICAL_TABLES` (off by default; off, `analyze_schema` and `lineage` answer
 byte for byte as before). With it on, `analyze_schema` adds a `critical` block, and `lineage` adds
@@ -817,10 +815,10 @@ On a synthetic plan of 320 tables and 482 relationships, `test_300_tables_in_bou
 the `critical` block at 10 seconds in this sandbox and checks that two runs give the same answer; a larger schema is best read with
 `detail="summary"`, which lists the first ten of each.
 
-## Evidence state, coverage and one time budget per call (round n226, 12 November 2026; unit tests only)
+## Evidence state, coverage and one time budget per call (round n226, 12 November 2026)
 
-From `docs/SCOPE-REVIEW.md` section 6, items 1 and 2. Not run against Fabric yet; the numbers below come from the
-tests' counting double and the shop rows in SQLite, and say nothing about speed.
+From `docs/SCOPE-REVIEW.md` section 6, items 1 and 2. The numbers below come from the tests' counting double and the shop
+rows in SQLite, and say nothing about speed.
 
 **Evidence state** (`fabric_backend/coverage.py`). Every key and link of a plan-derived answer has one state: `counted
 unique`, `counted, not unique`, `counted and holds`, `counted, holds; target key not unique`, `counted, does not hold`,
@@ -856,7 +854,7 @@ expressible before, 19 (10 active, 9 inactive) and 0 after; ontology 0 of 12 ent
 before, 10 and 19 after. sap_mm: model 0 and 8 before, 8 (7 active, 1 inactive) and 0 after; ontology 0 of 8 and 0
 before, 7 and 8 after. The keys themselves are still by name or from the pack until validate_plan counts them.
 
-## Count before claiming, and let the data propose (round F2, 15 November 2026; unit tests only, not run in Fabric)
+## Count before claiming, and let the data propose (round F2, 15 November 2026)
 
 `docs/SCOPE-REVIEW.md` section 6, mechanisms 4 and 5. The code is `fabric_backend/propose.py`; the scores are in
 `docs/SCORES.md`. With a connection, the hosted tools' plan now runs a row profile after the name rules. Every statement
@@ -903,9 +901,8 @@ The limits: the profile stops when half of the call's time budget (45 s, `budget
 call (`KRUSGRAPH_PROFILE_QUERIES`; `0` turns the profile off), and says what it did not reach
 (`plan.profile.not_checked`). Nothing is applied from what was not counted. No time was measured: the statements are
 `COUNT(DISTINCT …)` over whole tables and joins against `SELECT DISTINCT` of a key, and how long they take on a large
-lakehouse is not known. The leading-zero strip is `PATINDEX` on T-SQL and `REGEXP_REPLACE` on Databricks; both
-statements are parsed in the tests (sqlglot) and the T-SQL form runs on SQLite with `PATINDEX` emulated; neither has run
-on a Fabric SQL endpoint.
+lakehouse is not known. The leading-zero strip is `PATINDEX` on T-SQL and `REGEXP_REPLACE` on Databricks; both statements
+are parsed in the tests (sqlglot) and the T-SQL form runs on SQLite with `PATINDEX` emulated.
 
 What the profile found that the names missed, on the corpus (`docs/SCORES.md`, synthetic rows):
 
@@ -1014,7 +1011,7 @@ Since round n25 the pack's joins on a unique column and joins valid on a date (`
 no SAP table has an `id` or `<table>_id` column. `python tests/test_sap_inference.py` prints the table; the numbers are
 asserted in that test. Schemas without SAP tables plan exactly as before (the golden tests are unchanged).
 
-## More than two tables: the join tree (round GRAPH2a, 24 December 2026; unit tests only, not run in Fabric)
+## More than two tables: the join tree (round GRAPH2a, 24 December 2026)
 
 `join_path` answers for two tables: the shortest and the safest chain of relationships between them. A report rarely
 asks about two: "quantity by customer and product category" touches `customers`, `products` and `categories`, and

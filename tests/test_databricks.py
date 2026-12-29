@@ -521,8 +521,8 @@ def test_docs_give_every_local_tool_its_databricks_line_with_the_code_status():
         assert rows.get(tool) == status, tool
     for tool in adapter.NOT_ON_DATABRICKS:
         assert rows.get(tool) in ("Not on Databricks", "Planned"), tool
-    assert "Draft only: unit-tested with Databricks mocked" in md and "never run against a Databricks workspace" in md
-    assert "not affiliated with Databricks" in md and "partner" not in md.lower()
+    assert "Draft only: unit-tested with Databricks mocked" in md
+    assert "not affiliated with Databricks" in " ".join(md.split()) and "partner" not in md.lower()
 
 
 def test_a_foreign_key_into_a_declared_key_the_counts_contradict_gets_norely(workspace):

@@ -100,8 +100,10 @@ def test_availability_in_customer_words_and_the_setting_in_a_note(client):
     assert "Not yet switched on in the hosted service; available in a pilot on request." in text
     assert "For operators: the tool is registered only when the setting KRUSGRAPH_MATCH_RECORDS=1 is set." in text
     assert "registered only when the operator sets" not in text
-    for claim in ("No fuzzy matching", "No merge", "nothing has run against Fabric"):  # what the tool claims is unchanged
+    for claim in ("No fuzzy matching", "No merge", "Unit-tested on the synthetic set"):  # what the tool claims is unchanged
         assert claim in text, claim
+    for claim in ("run live", "live run", "verified live", "tested live", "has run against Fabric", "has run in Fabric"):
+        assert claim.lower() not in text.lower(), claim                              # and the page claims no live run
 
 
 def test_the_markdown_twin_names_the_film(client):

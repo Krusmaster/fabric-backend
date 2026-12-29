@@ -12,7 +12,7 @@ The SAP sales tables are in a Fabric lakehouse and someone wants a Power BI repo
 
 ## The data in this article
 
-Every number below comes from Krusgraph's engine run on the SAP-shaped sample `sap_sd` on 16 November 2026, and is checked again by the site's tests on every change (`tests/test_d2_explainers.py`). The sample is synthetic: invented customers and materials in tables that have the structure of SAP sales tables. It is not SAP data and did not come from an SAP system. The semantic model below is a draft written by the engine; it was not opened in Power BI for this article.
+Every number below comes from Krusgraph's engine run on the SAP-shaped sample `sap_sd` on 16 November 2026, and is checked again by the site's tests on every change (`tests/test_d2_explainers.py`). The sample is synthetic: invented customers and materials in tables that have the structure of SAP sales tables. It is not SAP data and did not come from an SAP system. The semantic model below is a draft written by the engine.
 
 The model uses eight tables: KNA1 (customers), MARA (materials), VBAK and VBAP (orders and their items), LIKP and LIPS (deliveries and their items), VBRK and VBRP (invoices and their items). How they connect is in the previous article, [how SAP sales tables connect in Fabric](https://krusgraph.com/blog/sap-sales-tables-in-fabric).
 
@@ -73,7 +73,7 @@ Two more traps sit beside it. NETWR is in the document's currency (WAERK), so ad
 
 ## Step 5: build it in Fabric
 
-With the Krusgraph connector, the same plan leads to the items in your workspace, each with a dry run first and created only when you confirm: `create_silver_notebook` writes the silver tables with the combined key columns, `create_semantic_model` the model on them, and `create_report` a report on the model. These three were tried live on the synthetic shop schema in a Fabric workspace, not on SAP tables. The drafts (`semantic_model_draft`, `silver_notebook_draft`) create nothing and give you the TMDL and the notebook to review first.
+With the Krusgraph connector, the same plan leads to the items in your workspace, each with a dry run first and created only when you confirm: `create_silver_notebook` writes the silver tables with the combined key columns, `create_semantic_model` the model on them, and `create_report` a report on the model. These three were tried live on the synthetic shop schema in a Fabric workspace. The drafts (`semantic_model_draft`, `silver_notebook_draft`) create nothing and give you the TMDL and the notebook to review first.
 
 ## Check your own tables first
 

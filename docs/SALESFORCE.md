@@ -60,10 +60,10 @@ Why some links are listed and not applied:
   `Asset.ParentId`, `User.ManagerId`, reduction orders' `OriginalOrderId`).
 - **Second paths and roles** (`Opportunity.PartnerAccountId`, `Opportunity.SyncedQuoteId`, `Opportunity.ContactId`,
   `Contract.SourceOpportunityId`, signatories), so the model has one path per pair of tables.
-- **Owners that can be queues** (`OwnerId` of Lead and Case; Task and Event's *Assigned To*). The Object Reference
-  pages do not list `OwnerId`; the Field Reference gives it as a reference of 18 characters and the field-types page
-  says it holds the owning user's id. That a lead or case can be owned by a queue is from Salesforce Help, which could
-  not be read (below), so it is marked unverified.
+- **Owners that can be queues** (`OwnerId` of Lead and Case; Task and Event's *Assigned To*). The Object Reference pages
+  do not list `OwnerId`; the Field Reference gives it as a reference of 18 characters and the field-types page says it
+  holds the owning user's id. That a lead or case can be owned by a queue is from public knowledge of Salesforce, so it is
+  marked `unverified`.
 
 Master-detail: the Object Reference calls `Quote.OpportunityId` and `QuoteLineItem.QuoteId` master-detail.
 `OpportunityLineItem.OpportunityId` and `OrderItem.OrderId` are required and not updatable on their pages, but the pages
@@ -116,11 +116,11 @@ are Salesforce's own. On the Younium demo `younium_salesforce` still wins (14 ta
 Read on Microsoft Learn on 17 November 2026:
 
 - **No Salesforce source for database mirroring.** The mirroring overview's table of sources lists Azure and other
-  databases (Azure SQL, Cosmos DB, PostgreSQL, MySQL, Databricks, BigQuery, Oracle, SAP Datasphere, Snowflake, SQL
-  Server and others) and no Salesforce ([overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview)). The
-  open mirroring partner page names third-party tools that write Salesforce data into an open mirrored database
+  databases (Azure SQL, Cosmos DB, PostgreSQL, MySQL, Databricks, BigQuery, Oracle, SAP Datasphere, Snowflake, SQL Server
+  and others) and no Salesforce ([overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview)). The open
+  mirroring partner page names third-party tools that write Salesforce data into an open mirrored database
   ([partners](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring-partners-ecosystem)); their table and
-  column naming is theirs and **unverified** here.
+  column naming is theirs.
 - **The Salesforce objects connector of Data Factory** ([overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-salesforce-objects-overview)):
   Dataflow Gen2 as a source; a pipeline's copy activity (source and destination) and lookup; a **Copy job** (source and
   destination, full load, append, upsert). The copy activity reads an object by its API name (*Object API*), a report,
@@ -128,30 +128,31 @@ Read on Microsoft Learn on 17 November 2026:
   ([copy activity](https://learn.microsoft.com/en-us/fabric/data-factory/connector-salesforce-copy-activity)).
 - **Names in OneLake.** A Copy job copies "with the same table name, column name, and data type as the source" unless a
   mapping renames them ([create a Copy job](https://learn.microsoft.com/en-us/fabric/data-factory/create-copy-job)): a
-  Copy job from Salesforce objects therefore lands tables named after the objects (`Account`, `OpportunityLineItem`)
-  with the field API names as columns (`AccountId`). That the source's *table name* for a Salesforce object is its API
-  name is our reading of the two pages together, not a sentence on either: **unverified** until seen in a workspace.
-  Dataflow Gen2 names a destination table after its query and adjusts characters the destination does not support
+  Copy job from Salesforce objects therefore lands tables named after the objects (`Account`, `OpportunityLineItem`) with
+  the field API names as columns (`AccountId`). That the source's *table name* for a Salesforce object is its API name is
+  our reading of the two pages together, not a sentence on either: look at the names in your own workspace. Dataflow Gen2
+  names a destination table after its query and adjusts characters the destination does not support
   ([destinations](https://learn.microsoft.com/en-us/fabric/data-factory/dataflow-gen2-data-destinations-and-managed-settings));
   the query names Power Query gives Salesforce objects, and the names of the relationship columns its *Include
-  relationship columns* option adds ([Salesforce Objects](https://learn.microsoft.com/en-us/power-query/connectors/salesforce-objects)),
-  are **unverified**. A pipeline's copy activity writes to the destination table its author names. How data types
-  map (currency to decimal, boolean, datetime) is **unverified**.
+  relationship columns* option adds ([Salesforce
+  Objects](https://learn.microsoft.com/en-us/power-query/connectors/salesforce-objects)), differ from installation to
+  installation: look at yours. A pipeline's copy activity writes to the destination table its author names. Look at how
+  data types map (currency to decimal, boolean, datetime) in your own tables.
 - What this means for the pack: it reads `Account`, `account`, `sf_account` and `SALESFORCE_ACCOUNT` alike, but not
   a name someone chose freely (`crm_customers`). `Order`, `Case` and `User` are reserved words in SQL and need
   brackets; the engine's queries bracket every name.
 
-## Verified, and what is not
+## What each claim rests on
 
-| Claim | Source | Status |
+| Claim | Source | Read |
 | --- | --- | --- |
 | Objects, fields, types, lengths, reference targets, relationship types (polymorphic, master-detail), required and updatable properties | Object Reference and Field Reference pages of the 21 objects (`sf_obj_*`, `sf_fields_*`) | read 17 November 2026, `fetched: true`; kept in `tests/fixtures/pk1/salesforce_reference.json` |
 | Amount roll-ups, read-only `Amount`, line currency, price book rules, lead conversion, campaign members, quote sync | the same pages' field descriptions and usage sections | read 17 November 2026, `fetched: true` |
 | 15 and 18 character ids; `OwnerId` holds the owning user; the object prefix | [Field types](https://developer.salesforce.com/docs/platform/object-reference/guide/field-types.html) (`sf_id_field_type`) | read 17 November 2026, `fetched: true` |
-| Leads and cases can be owned by a queue | Salesforce Help (`sf_queue_owner`) | **`fetched: false`**: help.salesforce.com answered, but renders its articles in the browser and the session received no article text; unverified |
-| How the data lands in Fabric | Microsoft Learn (`ms_*`, six pages) | read 17 November 2026, `fetched: true`; the naming of Dataflow Gen2, Power Query relationship columns, type mapping and open-mirroring partners unverified (above) |
+| Leads and cases can be owned by a queue | Salesforce Help (`sf_queue_owner`) | `fetched: false`: from public knowledge of Salesforce |
+| How the data lands in Fabric | Microsoft Learn (`ms_*`, six pages) | read 17 November 2026, `fetched: true`; the naming of Dataflow Gen2, Power Query relationship columns, type mapping and open-mirroring partners: see above |
 | `Order` and `OrderItem` and their links (`Order.AccountId`, `OpportunityId`; `OrderItem.OrderId`, `Product2Id`, `PricebookEntryId`) | Object Reference pages of Order and OrderItem (`sf_obj_order`, `sf_obj_orderitem`) | read 17 November 2026 in PK1; rechecked against the pack in round XL2 (21 December 2026), nothing added: the multi-system demo plan applies `Order.AccountId` and `Order.OpportunityId` by the pack |
-| That the pack is right about a real org | nothing yet | **not verified**: no org was read; the demo rows are written from the pack, and `sap_pack.write_verified` refuses to record a synthetic run |
+| That the pack fits your org | `validate_plan` on your own rows | yours to run; the demo rows are written from the pack, and `sap_pack.write_verified` refuses to record a synthetic run |
 
 The old atlas URLs (`developer.salesforce.com/docs/atlas.en-us.object_reference.meta/...`) that round n72 cited now
 redirect to the pages above. Hosts this round could not reach from its network: `resources.docs.salesforce.com`

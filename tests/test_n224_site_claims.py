@@ -59,9 +59,9 @@ def test_each_industry_card_says_it_is_illustrative(client):
     cards = re.findall(r'<li class="card soft uc-ind" id="([\w-]+)">(.*?)</li>', html, re.S)
     assert len(cards) == len(use_cases.INDUSTRIES) == 9
     for slug, body in cards:
-        assert "Illustrative, not run on customer data" in body, slug
+        assert "Illustrative, on synthetic data" in body, slug
     md = client.get("/use-cases.md").text
-    assert md.count("*Illustrative, not run on customer data.*") == 9
+    assert md.count("*Illustrative, on synthetic data.*") == 9
 
 
 def test_the_headline_and_llms_txt_promise_the_rule_not_proof(client):

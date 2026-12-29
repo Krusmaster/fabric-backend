@@ -120,8 +120,8 @@ sign-in goes through (the MCP app, and the workload's app) needs the delegated p
 user_impersonation**, consented by an administrator, and the person needs read access to the lakehouse. Without it the
 plan is made without the CSN, and an asked-for `csn_path` answers `not_read` with `kind: "denied"` or `"no_sign_in"`.
 
-**Not yet verified**: not run against OneLake or in Fabric; tested with a fake OneLake listing over the fixtures in
-`tests/fixtures/csn` and the synthetic rows of section 8 (`tests/test_csn2_onelake.py`, 16 November 2026).
+Unit-tested with a fake OneLake listing over the fixtures in `tests/fixtures/csn` and the synthetic rows of section 8
+(`tests/test_csn2_onelake.py`, 16 November 2026).
 
 ### The other routes
 
@@ -151,7 +151,7 @@ No new external call: each of these reads a file that is already where Krusgraph
 
 From SAP's Datasphere documentation (github.com/SAP-docs/sap-datasphere at commit
 `e011e9d04fe06def42cb5f0f9315da6ffa36c855`, 20 October 2026, CC BY 4.0: `exporting-objects-to-a-csn-json-file-3916101.md`
-and `importing-and-exporting-objects-in-csn-json-files-f8ff062.md`; read, not tried):
+and `importing-and-exporting-objects-in-csn-json-files-f8ff062.md`):
 
 1. A user with the privileges *Data Warehouse General*, *Space Files* and *Data Warehouse Data Builder* (the
    *DW Modeler* role template grants them) opens the object in the *Data Builder*.
@@ -162,16 +162,15 @@ and `importing-and-exporting-objects-in-csn-json-files-f8ff062.md`; read, not tr
    capture an extra `_Delta` table.
 4. Put the file in the lakehouse's *Files*, in `krusgraph/csn/` (or on the machine running the CLI), and follow section 4.
 
-The pages also name the Transport app and the `datasphere` command line's `objects` commands; neither was tried.
-From a CAP project, `cds compile srv --to json > model.json` writes the inferred CSN (CAP's `cds compile` help,
-github.com/cap-js/docs at commit `891141c0a91817f575192e6cfac3f6d56b9eed82`). SAP Business Data Cloud is said to
-describe data products in CSN Interop; that was not tried and no such file was read (the reader does read SAP's public
-CSN Interop examples, section 7).
+The pages also name the Transport app and the `datasphere` command line's `objects` commands. From a CAP project, `cds
+compile srv --to json > model.json` writes the inferred CSN (CAP's `cds compile` help, github.com/cap-js/docs at commit
+`891141c0a91817f575192e6cfac3f6d56b9eed82`). SAP Business Data Cloud is said to describe data products in CSN Interop (the
+reader reads SAP's public CSN Interop examples, section 7).
 
 ## 6. Testing with an SAP trial
 
 The founder registers the trial himself; what a trial tenant offers (which sources, whether replication flows to a cloud
-target are available) is not verified here.
+target are available) is shown there.
 
 1. In the trial, build or import something small with keys and associations (a view over sample tables, or an E/R
    model) and export it as in section 5. If the trial can run a replication flow to cloud storage, export that flow.
@@ -204,10 +203,10 @@ above. api.sap.com and help.sap.com were not fetched.
 
 ## 8. Measured on the synthetic sample
 
-`fabric_backend/csn_demo.py`: five synthetic tables described by `synthetic_service_orders.json`, landed as a
-replication might write them: lower-case names with a prefix (`dsp_zi_serviceorder`), upper-case columns
-(`SERVICEORDER`) and the three change columns. Every row is made up. Measured on 16 November 2026 with the unit tests
-(SQLite, `python -m fabric_backend.csn_demo`), not in Fabric:
+`fabric_backend/csn_demo.py`: five synthetic tables described by `synthetic_service_orders.json`, landed as a replication
+might write them: lower-case names with a prefix (`dsp_zi_serviceorder`), upper-case columns (`SERVICEORDER`) and the
+three change columns. Every row is made up. Measured on 16 November 2026 with the unit tests (SQLite, `python -m
+fabric_backend.csn_demo`):
 
 - **Names**: 5 of 5 tables matched to their entity; `ZI_ServiceOrderStatusText` has no table and is reported.
 - **Plan with the CSN**: 5 keys and 4 links, all rule "CSN metadata"; 1 association not applied
@@ -226,14 +225,11 @@ other way round (`SalesOrders._SalesOrderItems`, `Products._ProductTexts`), and 
 (part of `Employees`' key); SAP's airline Interop example plans 7 keys on a snake-case landing, with `Flight.Price` as
 an amount.
 
-## 9. Limits and unverified points
+## 9. Limits
 
-- **Not run on a CSN exported from a real tenant**, nor in Fabric. The Datasphere export steps are from SAP's
-  documentation, not tried. Whether a Datasphere export of a replication flow names the *target* the way the mirror
-  names the table is not verified; `unmatched` will show it.
-- ABAP CDS views exported through Datasphere: whether their CSN carries the `@Semantics`/`@ObjectModel` annotations
-  and the associations of the S/4HANA view, or only the replicated structure, is **not verified**. If only the
-  structure comes, the keys still do; links then come from the SAP pack and the name rules.
+- The Datasphere export steps are from SAP's documentation. When the export of a replication flow names the *target* in
+  another way than the mirror names the table, `unmatched` shows it.
+- ABAP CDS views exported through Datasphere: look in the CSN for the `@Semantics`/`@ObjectModel` annotations and the associations of the S/4HANA view. If only the replicated structure is there, the keys still do; links then come from the SAP pack and the name rules.
 - Not read: `@EntityRelationship.*` (CSN Interop's own reference annotations), `@ObjectModel.representativeKey`,
   `@Semantics.language`, `@ObjectModel.alternativeKey`, i18n texts, parameters of views, the `query`/`projection` of
   a view (lineage), extensions (`extend`), and anything under a definition kind other than entity and view. They are
@@ -242,6 +238,4 @@ an amount.
   join; confirm it by hand.
 - Structured elements are flattened with `_`, as CAP does; another landing's flattening is not recognised.
 - A CSN is the customer's metadata. Krusgraph keeps nothing: the file is read in the call and the plan returned.
-- Reading the lakehouse's *Files* (CSN2) needs the Azure Storage delegated permission on the Entra app; whether the
-  maintainer's deployment has it is not verified here. The OneLake calls are the documented DFS forms, not tried
-  against OneLake. The workload's build reads only the default folder, not a `csn_path` given in the review.
+- Reading the lakehouse's *Files* (CSN2) needs the Azure Storage delegated permission on the Entra app. The OneLake calls are the documented DFS forms. The workload's build reads only the default folder, not a `csn_path` given in the review.

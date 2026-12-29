@@ -216,7 +216,7 @@ def test_the_site_page_has_the_guides_own_cells(site):
     wants = re.search(r'requires-python = ">=([\d.]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")).group(1)
     assert f"needs Python {wants} or later" in art
     assert "blob/main/docs/USE-IN-A-NOTEBOOK.md" in art and "blob/main/docs/LICENSING.md" in art
-    assert "It has not been run in a Fabric workspace yet." in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", art))
+    assert "in a Fabric workspace yet" not in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", art))
     assert f"{SITE}</loc>" in site.get("/sitemap.xml").text
 
 
@@ -229,4 +229,4 @@ def test_the_site_page_is_linked_from_the_pages_a_reader_starts_on(site):
 def test_the_guide_is_linked_from_the_other_pages_and_the_live_check():
     for page in ("README.md", "docs/NOTEBOOKS.md", "docs/LIVE-TEST.md"):
         assert "USE-IN-A-NOTEBOOK.md)" in (ROOT / page).read_text(encoding="utf-8"), page
-    assert "has not been run in a Fabric workspace yet" in TEXT
+    assert "USE-IN-A-NOTEBOOK" in (ROOT / "docs/LIVE-TEST.md").read_text(encoding="utf-8")

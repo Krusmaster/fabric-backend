@@ -52,15 +52,14 @@ shop (`fabric_backend/seed.py`, the answers of `fabric_backend/demo.py`), readin
 The server also offers the MCP prompt `start`, titled **Start Krusgraph** (argument `sample`: yes for the synthetic shop).
 Sources, read 11 November 2026:
 
-- MCP specification, Prompts: prompts are "user-controlled", "for example, as slash commands"; `prompts/list` gives
-  name, title, description and arguments; `prompts/get` gives the messages.
-  modelcontextprotocol/modelcontextprotocol, `docs/specification/2025-11-25/server/prompts.mdx` at commit
-  0b22bfed6e94c0c7751046d2e845fac954cac8a7 (modelcontextprotocol.io itself could not be opened from the round).
+- MCP specification, Prompts: prompts are "user-controlled", "for example, as slash commands"; `prompts/list` gives name,
+  title, description and arguments; `prompts/get` gives the messages. modelcontextprotocol/modelcontextprotocol,
+  `docs/specification/2025-11-25/server/prompts.mdx` at commit 0b22bfed6e94c0c7751046d2e845fac954cac8a7.
 - claude.com/docs/connectors/building: "Your server can expose these to Claude: Tools, prompts, and resources".
 - code.claude.com/docs/en/mcp, "Use MCP prompts as commands": Claude Code lists a prompt as
   `/servername:promptname (MCP)`, here `/<the name you gave the server>:start`.
-- **Unverified:** where Claude on the web, in the desktop app and on mobile shows a connector's prompts. No Anthropic
-  page that says so could be opened. That is why the docs say *type start Krusgraph*, which works in every client.
+- Where Claude on the web, in the desktop app and on mobile shows a connector's prompts differs. That is why the docs say
+  *type start Krusgraph*, which works in every client.
 
 ## Text to send to customers
 

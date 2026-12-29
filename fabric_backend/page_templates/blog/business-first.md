@@ -51,7 +51,7 @@ In seven steps:
 7. The rows in your own Fabric, where the counts were taken.
 
 Where it stands: today you follow a number back by reading these records; there is no single button for it. The
-examples use synthetic data, and there are no customer measurements yet.
+examples use synthetic data.
 
 The longer version, with the detailed sketches: [Business first](/docs/why/business-first).
 

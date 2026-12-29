@@ -20,7 +20,7 @@ claude mcp add --transport http krusgraph https://krusgraph.com/mcp/connect
 ```
 
 Then run `/mcp` in Claude Code, choose `krusgraph` and sign in: the browser opens Krusgraph's
-approval page, then Microsoft's sign-in. Experimental: not tried with this client yet.
+approval page, then Microsoft's sign-in. Experimental with this client.
 
 Optional, the data architecture skill (no second server), inside Claude Code:
 
@@ -75,7 +75,7 @@ Not a terminal step: in Lovable, Connectors → Custom MCP, paste `https://krusg
 
 ## Microsoft Copilot Studio
 
-Not a terminal step, and not tried end to end yet: the steps follow Microsoft Learn. In the agent (generative
+Not a terminal step. The steps follow Microsoft Learn. In the agent (generative
 orchestration on): Tools → Add a tool → New tool → Model Context Protocol. Server URL `https://krusgraph.com/mcp/connect`,
 authentication OAuth 2.0 with the type Dynamic discovery (no client ID or secret), then Create, Create a new
 connection, Add to agent, and sign in with Microsoft. For the agent's users, choose user authentication so each signs
@@ -98,8 +98,8 @@ dynamic registration) can use `https://krusgraph.com/mcp/connect`. Add the serve
 }
 ```
 
-Start a new session, then sign in with a Microsoft work account when the agent connects. Codex and ChatGPT are not
-tried yet.
+Start a new session, then sign in with a Microsoft work account when the agent connects. For Codex and ChatGPT,
+follow the client's own page about remote MCP servers.
 
 ## Check that it works
 

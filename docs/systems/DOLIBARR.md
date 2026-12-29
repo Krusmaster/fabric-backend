@@ -109,13 +109,9 @@ Counts and verdicts only, never a row value. Read-only.
 
 The payment without an invoice is a gap in the load. The revenue here is 1,300 or 1,000: the deposit of 300 is what the setting
 decides, and the draft is in neither.
-
-## Not read, not tried
-
-- The default prefix `llx_` is what the pack knows. An installation can have another; rename the tables at landing.
-- Dolibarr's API documentation, modules outside the core and the lines of supplier invoices were not read.
-- `ext_payment_id` can hold several ids in one text for a Stripe payment, so no link from it is proposed.
-- Not yet tried live.
+- **The prefix.** The pack knows `llx_`. An installation can have another: rename the tables at landing.
+- **`ext_payment_id` can hold several ids in one text** for a Stripe payment, so no link from it is proposed.
+- **The card covers the core.** Your own modules, and the lines of supplier invoices, are not in it.
 
 ## Sources
 

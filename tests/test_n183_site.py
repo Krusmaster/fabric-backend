@@ -123,7 +123,7 @@ def test_the_moved_blocks_are_in_the_docs(client, once):
     from conftest import docs_all
     docs = docs_all(once)
     assert "Build on the relationships you've reviewed." in docs or "Build on the relationships you’ve reviewed." in docs
-    assert "a tool that has not run against a live Fabric workspace is marked experimental" in docs
+    assert "is a preview service. A tool or item without a word below is available" in " ".join(docs.split())
     assert "registry.modelcontextprotocol.io" in docs and "com.krusgraph/krusgraph" in docs
     t = _plain(docs)
     # the status is true today: the Model item creates these, App included; nothing beyond the tests and docs

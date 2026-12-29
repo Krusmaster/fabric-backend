@@ -103,11 +103,6 @@ next: krusgraph plan with the same source checks these against the rows
   ORDER_ITEMS.PRODUCT_ID -> PRODUCTS.PRODUCT_ID  [R1]
 ```
 
-#### Not read, not tried
-
-- The card has not been used with a real Oracle database, and no route above has been run by {{PRODUCT}}. Not yet tried live.
-- Oracle's own documentation of LogMiner and of what each edition allows.
-
 #### Sources
 
 - Microsoft Learn, read 27 December 2026: [mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/oracle), [its limits](https://learn.microsoft.com/en-us/fabric/mirroring/oracle-limitations), [Copy

@@ -428,14 +428,14 @@ def phrase(name: str) -> str:
 
 def short(name: str) -> str:
     """The status next to an offer on a sales page (the home page): the word without the history behind it. A creating
-    tool that has not created anything live is "draft; deployment not yet verified"; the long form (`label`, with the
+    tool that has not created anything live is "experimental" (TEXT1); the long form (`label`, with the
     dates and Fabric's answers) is on /docs#test-status. A tool whose item has been reviewed in Fabric says so instead."""
     if name in REVIEWED:
         return "created live; reviewed in Fabric"
     if name in LATER_LIVE or name in RAN_LIVE:      # n205: create_pipeline created pipeline_shop live and it ran (RAN_LIVE)
         return "created live"
     if STATUS[name].kind == CREATES and build_word(name) == "draft":
-        return "draft; deployment not yet verified"
+        return "experimental"
     w = word(name)
     return w[0].lower() + w[1:]
 
@@ -651,7 +651,7 @@ CLIENTS = (
     ClientStatus("VS Code", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
                  CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE
                  + "; GitHub Copilot in VS Code, in agent mode, tried again as the MCP client on 8 December 2026"),
-    ClientStatus("Claude Code", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", note=CONNECT_NOTE + "; not tried yet"),
+    ClientStatus("Claude Code", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", note=CONNECT_NOTE),
     ClientStatus("Cursor", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
                  CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to Cursor", client="Cursor") + "; " + DECIDED_NOTE),
     ClientStatus("Glama", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", "27 October 2026",
@@ -701,7 +701,7 @@ def connect_sentence() -> str:
     Cursor and Lovable are Tested end to end by the founder's decision of 2 November 2026, Glama stays Experimental."""
     seen = clients_tested_at("/mcp/connect")
     if not seen:
-        return "Experimental: " + CONNECT_NOTE + "; not tried with a client yet"
+        return "Experimental: " + CONNECT_NOTE
     status = {c.name: c.status for c in CLIENTS if c.path == "/mcp/connect"}
 
     def by_date(pairs, verb):

@@ -87,12 +87,11 @@ def test_it_is_balanced_and_says_what_krusgraph_does_not_do(site):
                  "it sends nothing to another tool",
                  "Nothing is created until a person has seen the dry run and said yes",
                  "What an assistant is told does leave Fabric",
-                 "no board tool has been connected to an item Krusgraph built",
                  "Krusgraph is independent and not affiliated with Microsoft, Snowflake or Databricks."):
         assert line in text, line
     # experimental things are called experimental
     for line in ("Creating it is experimental", "creating a new item is experimental", "Creating them is experimental",
-                 "is experimental: unit-tested, and not yet run against a live item of those types",
+                 "reading a warehouse, a SQL database or a mirrored source",
                  "It sits behind a switch"):
         assert line in text, line
 

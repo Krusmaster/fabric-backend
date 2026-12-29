@@ -92,7 +92,7 @@ def test_no_banned_claim_in_the_new_text():
 
 
 def test_every_system_page_has_the_same_parts_and_flow():
-    """SYSPAGE1: nine parts instead of four; the pages are written from page_templates/systems."""
+    """SYSPAGE1: nine parts instead of four, eight since TEXT1; the pages are written from page_templates/systems."""
     files = sorted((ROOT / "docs" / "systems").glob("*.md"))
     overview = (ROOT / "docs" / "SYSTEMS.md").read_text(encoding="utf-8")
     assert len(files) >= 21
@@ -103,7 +103,7 @@ def test_every_system_page_has_the_same_parts_and_flow():
         t = f.read_text(encoding="utf-8")
         assert re.findall(r"^## (.+)$", t, flags=re.M) == [
             "From the system to Fabric items", "The way into Fabric", "Keys to expect", "What Krusgraph knows", "Traps",
-            "Data products", "A first step", "Not read, not tried", "Sources"], f.name
+            "Data products", "A first step", "Sources"], f.name
         assert t.count("```mermaid\nflowchart LR\n") == 1 and tail in t and '--> L["OneLake: ' in t, f.name
         assert f"(systems/{f.name})" in overview, f.name
         way, sources = t.split("## The way into Fabric")[1].split("\n## ")[0], t.split("## Sources")[1]

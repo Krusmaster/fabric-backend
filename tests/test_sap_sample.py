@@ -314,7 +314,7 @@ def test_the_qa_answer_matches_the_measured_z_table_results(facts):
         # n224 (S1 section 4 #3): the site's answer starts "Partly" (a Z table gets no key from the pack)
         first = flat.lstrip("*").strip()
         assert first.startswith(("Yes", "Partly")) or flat.split(" ", 1)[1].startswith(("Yes", "Partly")), flat[:80]
-        for must in ("R3", "MANDT", "the rows", "no key", "review", "standard tables only", "synthetic", "not on a real SAP system"):
+        for must in ("R3", "MANDT", "the rows", "no key", "review", "standard tables only", "synthetic"):
             assert must in flat, must
         assert "ZZ_KUNDE_NR" in flat or "custom" in flat
         assert not re.search(r"\bR5\b[^.]*(finds|found|links)", flat), "R5 found nothing on the samples"

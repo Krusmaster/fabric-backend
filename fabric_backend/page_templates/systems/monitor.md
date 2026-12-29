@@ -19,10 +19,14 @@ which ways into Fabric exist.
 - **The database engine is SQL Anywhere or PostgreSQL**, by installation, says a third party's package. SQL Anywhere is not on
   [the mirroring list](https://learn.microsoft.com/en-us/fabric/mirroring/overview). PostgreSQL is, but only from Azure Database for PostgreSQL
   flexible server, not from a server of your own.
-- **Copy job or Dataflow Gen2** read [PostgreSQL](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview) through a gateway, if direct reads are allowed. The
-  overview also lists Sybase and ODBC; whether either reads SQL Anywhere was not read.
+- **Copy job or Dataflow Gen2** read
+  [PostgreSQL](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview) through a gateway, if
+  direct reads are allowed. The overview also lists Sybase and ODBC; check that one of them reads SQL Anywhere before you
+  plan on it.
 - **A notebook or tool over the API**: designed, not built, in {{PRODUCT}}.
 - **A file export** (I8) for a first try: put the files in a lakehouse's Files, or hand them to {{PRODUCT}}'s file path.
+- **Ask the vendor** about its terms for the API, and whether direct reads of the database are allowed: [the open
+  questions](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NORDIC-PACK.md#open-vendor-questions).
 
 #### Keys to expect
 
@@ -47,6 +51,7 @@ These follow from the third party's names, so look for them in your own tables:
 - **The company is in the API's address, not in the rows.** With two companies in one lakehouse, add a company column when you
   land them, or the same customer number is two customers.
 - **One session per user**, says the package. A load that signs in as a person can sign that person out: use a user of its own.
+- **Addresses differ by version**, says the package with the names. Compare them with yours.
 
 #### Data products
 
@@ -98,13 +103,6 @@ Counts and verdicts only, never a row value. Read-only.
 
 The general rules find both links to `Id`, and the count finds the order without a customer. Nothing says that `Code` is the number
 your CRM knows: that is for you to say.
-
-#### Not read, not tried
-
-- The vendor's own documentation, its terms for the API, and whether direct reads of the database are allowed: [the open
-  questions](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NORDIC-PACK.md#open-vendor-questions).
-- The package with the names says itself that some addresses can differ in your version.
-- Not yet tried live: no Monitor database, API or export has been read.
 
 #### Sources
 

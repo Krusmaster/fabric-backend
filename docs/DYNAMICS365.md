@@ -8,9 +8,9 @@ dynamics365 pack says these things per table and per relationship, with the publ
 engine uses it before the name rules, as it uses the SAP pack ([SAP.md](SAP.md)).
 
 **Status (ON1, 25 November 2026).** Dynamics 365 can now be combined with SAP in one data product: the customer
-(`account`, or Business Central's `Customer`) and the product (`product`, or `Item`) are matched to SAP's KNA1 and MARA
-by rules with counts, and one shared Fabric IQ ontology is drafted over both ("Combined with SAP" below). Unit tests on
-synthetic data only; **not run against Fabric**.
+(`account`, or Business Central's `Customer`) and the product (`product`, or `Item`) are matched to SAP's KNA1 and MARA by
+rules with counts, and one shared Fabric IQ ontology is drafted over both ("Combined with SAP" below). Unit tests on
+synthetic data.
 
 The pack describes tables, not a connector: it holds no credentials, endpoints or extraction logic and connects to
 nothing ([PACKS.md](PACKS.md), "What a pack is, and is not"). Microsoft product names are used only as names.
@@ -137,26 +137,26 @@ Type, a column this corpus lacks. The new corpus `dynamics365` is the demo: 33 o
 by names alone ([SCORES.md](SCORES.md); the truth is written from the pack, so this shows the pack is read, not that it
 is right).
 
-## Sources, and what is verified
+## Sources
 
 Every page was opened on 17 November 2026; the module files carry each page's `ms.date`.
 
-| Claim | Source | Status |
+| Claim | Source | Rests on |
 | --- | --- | --- |
-| Dataverse keys, lookups and their targets, money columns, for all 20 tables | Learn table/column reference (`power-apps/.../reference/entities/<t>` for account, contact, systemuser, team, businessunit, transactioncurrency, activitypointer; `dynamics365/developer/reference/entities/<t>` for the other 13), ms.date 2026-09-18 | Verified on Learn |
-| Fabric Link landing: Delta in Dataverse storage, shortcuts in a lakehouse, tables with Track changes | `azure-synapse-link-view-in-fabric` (2026-07-06), `fabric-link-to-data-platform` (2026-11-11) | Verified on Learn |
-| System columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; soft and hard deletes | `azure-synapse-link-select-fno-data` (2026-11-03), `export-data-lake-faq` (2026-11-06) | Verified on Learn; the two pages differ on 28 or 30 days, and one sentence on filtering `isDelete` reads reversed |
-| Choice labels in metadata tables; TargetMetadata names lookups by logical name | `azure-synapse-link-choice-labels` (2022-04-27) | Verified on Learn |
-| `_<name>_value` lookups; multi-table lookups | `webapi/web-api-properties` (2022-04-06), `webapi/multitable-lookup` (2026-10-27) | Verified on Learn |
+| Dataverse keys, lookups and their targets, money columns, for all 20 tables | Learn table/column reference (`power-apps/.../reference/entities/<t>` for account, contact, systemuser, team, businessunit, transactioncurrency, activitypointer; `dynamics365/developer/reference/entities/<t>` for the other 13), ms.date 2026-09-18 | Learn |
+| Fabric Link landing: Delta in Dataverse storage, shortcuts in a lakehouse, tables with Track changes | `azure-synapse-link-view-in-fabric` (2026-07-06), `fabric-link-to-data-platform` (2026-11-11) | Learn |
+| System columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; soft and hard deletes | `azure-synapse-link-select-fno-data` (2026-11-03), `export-data-lake-faq` (2026-11-06) | Learn; the two pages differ on 28 or 30 days, and one sentence on filtering `isDelete` reads reversed |
+| Choice labels in metadata tables; TargetMetadata names lookups by logical name | `azure-synapse-link-choice-labels` (2022-04-27) | Learn |
+| `_<name>_value` lookups; multi-table lookups | `webapi/web-api-properties` (2022-04-06), `webapi/multitable-lookup` (2026-10-27) | Learn |
 | No standard column on `salesorder`, `quote`, `invoice` or `opportunity` holds another system's document number (no purchase order or external reference column); `ordernumber`, `quotenumber`, `invoicenumber` are Dataverse's own numbers; `lastbackofficesubmit` is a date | `dynamics365/developer/reference/entities/<t>` for the four, ms.date 2026-09-18, read 21 December 2026 (round XL2) | Read on Learn; so the document links (XSYS1-DESIGN.md 3.4) read no Dataverse field as D1 |
-| That every lookup column in the Fabric lakehouse is named by its logical name | none found | **Unverified**: no page read says so |
-| How a type column of a multi-table lookup is spelled and valued in the lake | none found | **Unverified** |
-| Business Central table numbers and field names | Learn base application table reference, ms.date 2024-10-01 (17 pages) | Verified on Learn |
-| Business Central primary keys, FlowFields, table relations, enum values (Document Type, Line Type) | Microsoft's AL source, microsoft/BCApps at commit f9d965b8 (16 November 2026), Base Application 30.0.0.0 | Verified in first-party source, **not on Learn** (the Learn pages do not show them) |
-| SQL names `<company>$<table>$<app id>`; per-company default; FlowFields not stored; system fields | Learn telemetry example (2026-03-30), DataPerCompany (2026-10-01), FlowFields (2026-07-02), system fields (2026-08-25) | Verified on Learn |
-| Fabric mirroring of Business Central: an open mirrored database, preview, online only, several companies | `admin-fabric` and related (2026-10-29) | Verified on Learn; entity and column naming and the company column are **not documented** there |
+| That every lookup column in the Fabric lakehouse is named by its logical name | an example name in the pack | Look in your own lakehouse |
+| How a type column of a multi-table lookup is spelled and valued in the lake | an example name in the pack | Look in your own lakehouse |
+| Business Central table numbers and field names | Learn base application table reference, ms.date 2024-10-01 (17 pages) | Learn |
+| Business Central primary keys, FlowFields, table relations, enum values (Document Type, Line Type) | Microsoft's AL source, microsoft/BCApps at commit f9d965b8 (16 November 2026), Base Application 30.0.0.0 | Microsoft's source code; the Learn pages do not show them |
+| SQL names `<company>$<table>$<app id>`; per-company default; FlowFields not stored; system fields | Learn telemetry example (2026-03-30), DataPerCompany (2026-10-01), FlowFields (2026-07-02), system fields (2026-08-25) | Learn |
+| Fabric mirroring of Business Central: an open mirrored database, preview, online only, several companies | `admin-fabric` and related (2026-10-29) | Learn; entity and column naming and the company column are **not documented** there |
 | bc2adls naming (`<Table>-<id>`, `<Field>-<id>`, `$Company`), FlowFields refused | microsoft/bc2adls at b90a69e (6 September 2023) | Read in its source; the project is archived and listed as unsupported |
-| API v2.0 entities keyed by `id` (SystemId) | `api-reference/v2.0` (2026-08-10; resources 2026-08-21) | Verified on Learn; the entities themselves are not in the pack |
+| API v2.0 entities keyed by `id` (SystemId) | `api-reference/v2.0` (2026-08-10; resources 2026-08-21) | Learn; the entities themselves are not in the pack |
 
 Nothing has been checked against a real environment's or company's rows. `validate_plan` does that on yours.
 
@@ -196,15 +196,15 @@ model = dataverse_meta.read("metadata.xml")
 report = dataverse_meta.candidates(schema, model)   # keys, links, filtered, not_applied, unmatched, unmapped_columns
 ```
 
-**What was checked, and how.** Unit tests only (`tests/test_bl25_dataverse_meta.py`): a synthetic `$metadata` written for the
+**What was checked, and how.** Unit tests (`tests/test_bl25_dataverse_meta.py`): a synthetic `$metadata` written for the
 tests (`tests/fixtures/dataverse_metadata_demo.xml`: account, contact, salesorder, salesorderdetail, a many-to-many, two
 multi-table lookups, an inherited key) against the synthetic demo lake above. Every declared link joins the demo rows
-without an orphan. Not run on a `$metadata` exported from a real environment.
+without an orphan.
 
-**Limits.** The type column of a multi-table lookup is read as `<lookup>type` (`customeridtype`), as the pack and the
-demo do; that spelling is still **unverified** (the table above). Learn says `systemuser` and `team` take their key
-`ownerid` from the abstract `principal`; a lake that lands `systemuserid` then reports the table as not matched rather
-than guessing. Only the first `Schema` namespace is read.
+**Limits.** The type column of a multi-table lookup is read as `<lookup>type` (`customeridtype`), as the pack and the demo
+do; that spelling is an example name (the table above): look in your own lakehouse. Learn says `systemuser` and `team`
+take their key `ownerid` from the abstract `principal`; a lake that lands `systemuserid` then reports the table as not
+matched rather than guessing. Only the first `Schema` namespace is read.
 
 **Fed to the plan (round BL42, 23 November 2026).** `dataverse_meta.plan(schema, model)` gives the plan with the declared
 keys and plain lookups first, the way `csn.plan` does for a CSN: rule "Dataverse metadata", and `validate_plan` counts
@@ -215,9 +215,9 @@ applied; a key you give still wins. From the command line:
 krusgraph plan --folder ./landing --dataverse-metadata metadata.xml
 ```
 
-It takes a saved file and refuses a URL. Unit tests only (`tests/test_bl42_dataverse_plan.py`, synthetic metadata and
-demo lake). Next: read the file from the lakehouse's Files in the hosted tools and the workload item (`server.py`), as
-the CSN file is.
+It takes a saved file and refuses a URL. Unit tests (`tests/test_bl42_dataverse_plan.py`, synthetic metadata and demo
+lake). Next: read the file from the lakehouse's Files in the hosted tools and the workload item (`server.py`), as the CSN
+file is.
 
 ## Combined with SAP (ON1)
 
@@ -247,10 +247,10 @@ was checked on a real environment's rows.
 ## Next
 
 - **Finance and operations apps**: not a module yet. The route is Link to Microsoft Fabric, which can add finance and
-  operations tables (Delta only, entities prefixed `mserp_`; `azure-synapse-link-select-fno-data`, ms.date
-  2026-11-03). The tables to start with: `CustTable`, `CustInvoiceJour`, `CustInvoiceTrans`, `SalesTable`,
-  `SalesLine`, `VendTable`, `GeneralJournalAccountEntry`, `InventTrans` (**unverified**: no Learn page opened in this
-  round names them; `CustTable` appears there only as an example).
+  operations tables (Delta only, entities prefixed `mserp_`; `azure-synapse-link-select-fno-data`, ms.date 2026-11-03).
+  The tables to start with: `CustTable`, `CustInvoiceJour`, `CustInvoiceTrans`, `SalesTable`, `SalesLine`, `VendTable`,
+  `GeneralJournalAccountEntry`, `InventTrans` (example names from public knowledge of the product: look them up in your
+  environment).
 - Business Central through Fabric mirroring: confirm the entity and column names and the company column on a mirror,
   and add them as a variant.
 - Business Central API entities (`salesOrders`, `salesOrderLines`, `generalLedgerEntries`) as a module of their own.

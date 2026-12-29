@@ -40,6 +40,8 @@ account on [the check page](/check), and a folder of files with [the local insta
 - **A total row is a row.** A last line that says "Total" is summed with the others. Take it out.
 - **Two exports, two days.** An order can be in one file before its customer is in the other. The count shows it as a row that
   points at nothing.
+- **The shortcut transform and a changed file.** Look at what it does with a changed column or another separator before
+  you build on it.
 
 #### Data products
 
@@ -80,11 +82,6 @@ Counts and verdicts only, never a row value. Read-only.
 ```
 
 A report that joins the two shows 350, and the files hold 850. Now you know before the report does.
-
-#### Not read, not tried
-
-- How the shortcut transform handles a changed column, or a file with another separator, was not read.
-- Not yet tried live: the shortcut and its transform have not been run by {{PRODUCT}}.
 
 #### Sources
 

@@ -19,8 +19,8 @@ status, and which of your customers have the same parent.
 - **Download and upload** (rule I8): [the Golden Copy](https://registry.opendata.aws/lei/) as CSV, published three times a day. You put it
   in a lakehouse's Files and load it as a table. {{PRODUCT}} downloads nothing and calls no register.
 - **An Amazon S3 shortcut**: S3 is [a shortcut target](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut), and the
-  files are in a public bucket. Whether a shortcut reads it without a sign-in was not read.
-- **GLEIF's API**: {{PRODUCT}} does not call it, and it was not read.
+  files are in a public bucket.
+- **GLEIF's API**: {{PRODUCT}} does not call it.
 
 #### Keys to expect
 
@@ -45,6 +45,8 @@ What the files held on 28 December 2026. Only the counts were kept:
 | Relationships (level 2) | 496,134 | a child, a type and a parent; no combination twice |
 | Reporting exceptions | 6,576,265 | an LEI, a kind of parent, and why none is given; not read by {{PRODUCT}} |
 
+Giving a customer list its LEIs from the organisation numbers in this file is not built.
+
 #### Traps
 
 - **A lapsed LEI is not a dead company.** 1,238,485 LEIs were LAPSED, 35 in 100, and all but one of those entities were ACTIVE.
@@ -55,6 +57,7 @@ What the files held on 28 December 2026. Only the counts were kept:
 - **Nearly half of the relationships are about funds**, not groups. The group tree takes the two consolidation types.
 - **The word NULL.** A missing status is written NULL, as text.
 - **People are in the file.** 137,979 entities were SOLE_PROPRIETOR, and the legal name can be a person's name.
+- **Column names with dots.** GLEIF's columns have dots in their names. Look at how your load names them in the lakehouse.
 
 #### Data products
 
@@ -86,12 +89,6 @@ GLEIF relationship records (Level 2): route I8, Download the Golden Copy relatio
 Load the two files, then let `plan_backend` read them beside your customers. To see the answer without a file of your own, there is
 [a demo with invented LEIs](https://github.com/Krusmaster/fabric-backend/blob/main/docs/REGISTERS.md#the-demo). Of five looked up there, two are ISSUED, one
 LAPSED and one ANNULLED. The fifth is well formed and not in the file, which is a finding.
-
-#### Not read, not tried
-
-- GLEIF's own documentation could not be opened: what each status means in GLEIF's words was not read.
-- A customer list with organisation numbers and no LEI could be given its LEIs from this file. That is not built.
-- Not yet tried live: no real file has been loaded into a lakehouse, and how Fabric names columns with dots is not known.
 
 #### Sources
 

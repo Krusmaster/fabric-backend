@@ -71,7 +71,6 @@ def test_the_order_of_use_and_the_honest_lines(site):
     assert "The natural order is to build and check with Krusgraph, then clean up and audit with Measure Killer." in text
     assert "The two tools do not exchange anything. A person runs one, then the other." in text
     assert "These are ideas, not features of either tool" in text
-    assert "We have not run Measure Killer on a model that Krusgraph created." in text
     assert "Krusgraph for Fabric is in public preview." in text
     assert "as of 30 November 2026" in text
     assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text
@@ -127,7 +126,7 @@ def test_the_flow_sketch_sits_under_how_they_fit_together(site):
     assert pages.MK_FLOW_CAPTION in _plain(fig)
     steps = [_plain(x) for x in re.findall(r"<li>(.*?)</li>", fig, re.S)]
     assert len(steps) == 5 and "Created live in Fabric on synthetic data" in steps[2]
-    assert "Not yet run on a model Krusgraph created" in steps[4]
+    assert "Its lineage runs from column to report visual" in steps[4]
     static = Path(pages.__file__).parent / "static"
     for name in MK_FLOW:
         svg = (static / name).read_text(encoding="utf-8")
@@ -137,7 +136,7 @@ def test_the_flow_sketch_sits_under_how_they_fit_together(site):
         for phrase in ("partner", "certified", "endorsed", "price", "cost", "never reads rows", "nothing leaves fabric",
                        "together with", "safer", "integrated with", "maker"):
             assert phrase not in words, (name, phrase)
-        for phrase in ("the gap krusgraph fills", "not yet run on a model krusgraph created", "do not exchange anything",
+        for phrase in ("the gap krusgraph fills", "do not exchange anything",
                        "not affiliated with brunner bi", "an illustration, not a product diagram", "only an idea"):
             assert phrase in words, (name, phrase)
         r = site.get(f"/static/{name}")

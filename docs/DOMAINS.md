@@ -1,11 +1,10 @@
 # Domains, data products and data contracts
 
-`domain_draft` proposes how a schema could be cut into domains (domain-driven design), treats each domain as a
-candidate data product, and writes one data contract per domain in the Open Data Contract Standard (ODCS) v3.2.0. It
-is a draft: it reads metadata (and, with `check_rows=true`, runs validate_plan's counting queries) and changes
-nothing. Status: unit tests on the shop schema, the synthetic SAP demo and the Salesforce + ERP example; it has not
-been run against a Fabric workspace. A contract for the tables of a plan that has been counted is
-[DATA-CONTRACT.md](DATA-CONTRACT.md), in version 3.1.0 of the standard.
+`domain_draft` proposes how a schema could be cut into domains (domain-driven design), treats each domain as a candidate
+data product, and writes one data contract per domain in the Open Data Contract Standard (ODCS) v3.2.0. It is a draft: it
+reads metadata (and, with `check_rows=true`, runs validate_plan's counting queries) and changes nothing. Status: unit
+tests on the shop schema, the synthetic SAP demo and the Salesforce + ERP example. A contract for the tables of a plan
+that has been counted is [DATA-CONTRACT.md](DATA-CONTRACT.md), in version 3.1.0 of the standard.
 
 On the website: [Domain-driven design for data](https://krusgraph.com/docs/concepts/domain-driven-design-for-data) runs an
 example and says where the proposal is wrong or cannot know, [Data mesh on Microsoft
