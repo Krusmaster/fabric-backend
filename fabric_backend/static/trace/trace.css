@@ -5,7 +5,7 @@
 .tr h2{margin-top:34px}
 .tr h3{margin:26px 0 8px;overflow-wrap:anywhere}
 .tr-two>div{min-width:0}
-.tr .check-box-drop:focus-within,.tr input:focus-visible+.check-box-drop{outline:3px solid var(--focus);outline-offset:-4px}
+.tr .check-box-drop:focus-within,.tr input:focus-visible+.check-box-drop{outline:3px solid var(--sage-ink);outline-offset:-4px}
 .tr-files{list-style:none;margin:12px 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .tr-files:empty{margin:0}
 .tr-files li{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line-strong);border-radius:999px;padding:4px 6px 4px 14px;font-size:15px;max-width:100%;overflow-wrap:anywhere}
@@ -14,12 +14,12 @@
 .tr textarea,.tr select,.tr input[type=search]{width:100%;box-sizing:border-box;background:var(--card-2);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-s);padding:10px}
 .tr select,.tr input[type=search]{font:16px/1.4 var(--font-body);min-height:44px}
 .tr #tr-columns{font:14px/1.5 var(--mono);margin-top:12px}
-.tr :is(button,select,input,textarea,summary,pre,a):focus-visible,.tr [tabindex="-1"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tr :is(button,select,input,textarea,summary,pre,a):focus-visible,.tr [tabindex="-1"]:focus-visible{outline:3px solid var(--sage-ink);outline-offset:2px}
 .tr-more,.tr-part{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius-s);padding:0 16px;margin:14px 0}
 .tr-more>summary,.tr-part>summary{cursor:pointer;padding:12px 0;font-weight:700}
 .tr-part>summary h3{display:inline;margin:0;font-size:19px}
 .tr-more pre{background:var(--card-2);overflow:auto;font-size:14px;margin:8px 0}
-.tr-check input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--lav-ink)}
+.tr-check input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--sage-ink)}
 .tr-go{margin:18px 0 6px;display:flex;flex-wrap:wrap;gap:10px}
 .tr .tr-err{color:var(--coral-ink);font-weight:600;margin:6px 0}
 .tr .tr-err:empty,.tr .check-status:empty,.tr #tr-hidden:empty{margin:0}
@@ -34,13 +34,13 @@
 .tr-two label{display:block;font-weight:700;margin-bottom:4px}
 .tr-cols{list-style:none;margin:0;padding:3px}
 .tr-cols button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:44px;padding:8px 12px;margin:0 0 4px;border:1px solid var(--line);border-radius:var(--radius-s);background:var(--card);color:var(--ink);font:16px/1.3 var(--font-body);cursor:pointer;overflow-wrap:anywhere}
-.tr-cols button[aria-pressed=true]{border-color:var(--lav-d);background:var(--lav-soft);font-weight:700}
-.tr-tag{display:inline-block;font-size:13px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--lav-soft);color:var(--lav-ink);white-space:nowrap;align-self:center}
+.tr-cols button[aria-pressed=true]{border-color:var(--sage-ink);background:var(--sage-soft);font-weight:700}
+.tr-tag{display:inline-block;font-size:13px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap;align-self:center}
 .tr-tag.end{background:var(--sage-soft);color:var(--sage-ink)}
 .tr-tag.ask{background:var(--mustard-soft);color:var(--mustard-ink)}
 .tr-first{overflow-wrap:anywhere}
 .tr-steps{list-style:none;margin:0;padding:0}
-.tr-steps>li{border-left:4px solid var(--lav);background:var(--card);border-radius:0 var(--radius-s) var(--radius-s) 0;padding:10px 14px;margin:0 0 8px calc((var(--l) - 1)*22px)}
+.tr-steps>li{border-left:4px solid var(--line-strong);background:var(--card);border-radius:0 var(--radius-s) var(--radius-s) 0;padding:10px 14px;margin:0 0 8px calc((var(--l) - 1)*22px)}
 .tr-steps>li.end{border-left-color:var(--sage-d)}
 .tr-steps>li.ask{border-left-color:var(--mustard)}
 .tr-steps>li>.tr-src{list-style:none;margin:0 0 4px;padding:0}
