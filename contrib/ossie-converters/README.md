@@ -1,11 +1,12 @@
-Round OS2, 1 December 2026. Updated by round OSUP1, 27 December 2026.
+Round OS2, 1 December 2026. Updated by round OSUP1, 27 December 2026, and round FIX7, 29 December 2026.
 
-# A converter prepared for apache/ossie-converters
+# A converter submitted to apache/ossie-converters
 
-This folder holds a converter for Microsoft Fabric semantic views to and from Apache Ossie. It is laid out as it will
-be in [apache/ossie-converters](https://github.com/apache/ossie-converters), and it is licensed Apache-2.0 (see
-[NOTICE.md](NOTICE.md)). The steps for submitting it are in [SUBMIT.md](SUBMIT.md). Krusgraph's own code does not use
-it.
+This folder holds a converter for Microsoft Fabric semantic views to and from Apache Ossie. It is submitted as a pull
+request to [apache/ossie-converters](https://github.com/apache/ossie-converters) and under review. It is laid out as in
+that pull request, and it is licensed Apache-2.0 (see [NOTICE.md](NOTICE.md)). `fabric-semantic-view/` is the same as in
+the pull request's commit `4e66e0d` of 29 December 2026. The steps for submitting it are in [SUBMIT.md](SUBMIT.md).
+Krusgraph's own code does not use it.
 
 | Here | In apache/ossie-converters |
 | --- | --- |
