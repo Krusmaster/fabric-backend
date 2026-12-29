@@ -4486,7 +4486,7 @@
      },
      "ossie": {
       "default": false,
-      "description": "true: the plan as an Ossie YAML file instead.",
+      "description": "true: the plan as an Ossie YAML file.",
       "title": "Ossie",
       "type": "boolean"
      },
@@ -5365,7 +5365,7 @@
        }
       ],
       "default": null,
-      "description": "Ossie or Fabric semantic view YAML text: counts the keys and links it declares.",
+      "description": "Ossie or semantic view YAML: counts its declared keys and links.",
       "title": "Ossie"
      },
      "profile": {

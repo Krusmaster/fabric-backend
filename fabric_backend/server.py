@@ -26,6 +26,7 @@ from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, 
 
 import contextlib
 import contextvars
+import inspect
 import json
 import re
 
@@ -916,6 +917,9 @@ _list_every_tool = mcp.list_tools
 async def _list_tools_sm4():
     from . import repo_hints as _repo                          # SCAN2: off, repo_hints is not listed
     tools = _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
+    # OSSIE2: a description is a docstring. Python 3.12 (the image) keeps its indentation and 3.13 does not: the spaces are left
+    # out of the listing in both, and no word changes
+    tools = [t.model_copy(update={"description": inspect.cleandoc(t.description)}) if t.description else t for t in tools]
     from . import short_schemas                                # SWALL3: KRUSGRAPH_SHORT_SCHEMAS, off: the same list
     return short_schemas.listing(tools)
 
