@@ -8847,7 +8847,8 @@ def build_app(host: str = "0.0.0.0"):
     async def check_worker(request):
         p = static_file("check-worker.js")
         headers = {"Cache-Control": "public, max-age=31536000, immutable" if request.query_params.get("v") else PAGE_CACHE, **check_headers(request, worker=True)}
-        return compressed(request, p.read_bytes(), STATIC_TYPES[".js"], headers)
+        from .check_postgres import worker_js                  # SUPA1: one more kind of question, only with its switch on
+        return compressed(request, worker_js(p.read_text(encoding="utf-8")).encode("utf-8"), STATIC_TYPES[".js"], headers)
     app.router.routes.append(Route("/check/worker.js", check_worker))
 
     # /check's two events, loaded as an image (the page itself may fetch nothing): the step, and (n240) the kind of check
@@ -8925,6 +8926,8 @@ def build_app(host: str = "0.0.0.0"):
     # founder's "trial ends in 7 days" notice runs every 6 hours.
     from . import billing as _billing_mod
     _billing_mod.start_sweeper()
+    from . import renewal_watch as _renewal_watch      # RENEW1: the draft mail of a subscription with renewal off
+    app.router.routes.extend(_renewal_watch.routes())
 
     # n168: on KRUSGRAPH_WORKLOAD_HOST (workload.krusgraph.com) only the hosted editor, /close and /workload/v1;
     # every other host name reaches the app below unchanged (workload_host.py). Unset, nothing is wrapped.

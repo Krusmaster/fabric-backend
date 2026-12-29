@@ -47,6 +47,28 @@ Behind `KRUSGRAPH_DB_EXPORT`:
   declared keys and links to a file; the second counts whether they hold. The plan then says, table by table, whether
   mirroring takes it. [How the scripts work](../DB-EXPORT.md).
 
+##### Supabase and PostgreSQL without Fabric
+
+You can check a database without Fabric, a Microsoft account or a sign-in. Behind `KRUSGRAPH_CHECK_POSTGRES`,
+[the check page](https://krusgraph.com/check) has a panel for a Supabase project, the database behind a Lovable app, or any other PostgreSQL database
+whose SQL editor you can open. You run two queries yourself and paste their results.
+
+- **The first query** reads names and types of tables and columns, the declared keys, and the row estimates PostgreSQL keeps.
+  No row. You get a map with each key and link, and the rule behind it or the word declared.
+- **A link to `auth.users`** is shown as pointing out of the schema. That is how a Supabase table refers to the person who signed in.
+- **The second query** counts what you choose: repeated or empty keys, and rows that point at nothing. It returns numbers only, and
+  it reads the chosen tables from end to end. Supabase's dashboard stops a long query; count fewer at a time then.
+- **SQL to review**: primary and foreign keys that are missing and were counted and held. A foreign key is added `NOT VALID` and
+  checked in a second step. For what is broken you get a query that lists the rows, and no key. No statement deletes or changes a row.
+
+The engine runs in your browser tab. What you paste is not sent anywhere and not saved. Krusgraph never connects to the
+database, and text that looks like a password, a key or a connection string is refused.
+
+It does not see views, triggers, policies or what your app checks in its own code. A link that no name gives away is not found, and
+a column that could point at more than one table is listed, not linked. A count holds for the moment it was taken.
+
+If the data later moves to Fabric, the same keys and links are what Krusgraph builds from there. [How the panel works](../CHECK-POSTGRES.md).
+
 ## Traps
 
 - **`NOT VALID` means not checked.** A foreign key added that way can be broken by rows that were already there. Count it.
@@ -118,4 +140,6 @@ next: krusgraph plan with the same source checks these against the rows
   [Copy job connectors](https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors), [the PostgreSQL
   connector](https://learn.microsoft.com/en-us/fabric/data-factory/connector-postgresql-overview) and [shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts).
 - In the repository: [data that is not in Fabric yet](../NOT-IN-FABRIC-YET.md), [the export and the count](../DB-EXPORT.md).
-- Krusgraph is independent and not affiliated with the PostgreSQL project or Microsoft.
+- For the check without Fabric, read 29 December 2026: PostgreSQL's documentation in its source repository (ALTER TABLE) and
+  Supabase's documentation in its source repository (tables, managing user data, timeouts, API keys).
+- Krusgraph is independent and not affiliated with the PostgreSQL project, Supabase, Lovable or Microsoft.

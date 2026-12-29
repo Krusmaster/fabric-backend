@@ -657,6 +657,9 @@ def view(out: dict) -> dict:
         v["buttons"] = buttons
     if out.get("stopped"):                            # CAP2: what blocks reading stops the path; its choices are not names
         v["stopped"] = str(out["stopped"])
+        ask = next((r for r in ((out.get("missing") or {}).get("rows") or []) if r.get("message_to_admin")), None)
+        if ask:                                       # CONSENT1: the approval link and the text for the administrator
+            v["approval"] = {k: str(ask[k]) for k in ("approval_link", "message_to_admin", "help") if ask.get(k)}
     elif stage == "schema" and v.get("choices"):
         _schema_choices(v)
         from .guided_lakehouses import plan_words, schema_offer

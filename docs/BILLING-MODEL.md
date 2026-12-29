@@ -61,6 +61,8 @@ that call with "try again in a minute" and never closes reading.
 | `trial_started` | the first call from a new organisation (not exempt, not already subscribed) | tenant, product, first_seen, trial_ends |
 | `trial_ends_soon` | once, from 7 days before the end: on a call from the organisation, or in the sweep every 6 hours | tenant, trial_ends, days_left |
 | `plan_over_cap` | users in 30 days above the plan's cap, at most once in 30 days | tenant, plan, cap, users_30_days |
+| `renewal_off` (RENEW1, section 9) | once per subscription and term: at once when renewal was on before, otherwise 30 days before the end (7 for a term of two months or less and a free trial) | tenant, subscription, plan, kind, ends, days_left, subscribed_since, note, next |
+| `renewal_on_again` (RENEW1, section 9) | once per term, when renewal is on again after a `renewal_off` | tenant, subscription, plan, kind, term_ends |
 
 `docs/OPERATIONS.md`, section 4, turns these into an Azure Monitor e-mail alert (the `az` commands are there). With the
 container-app secret `founder-webhook` (`KRUSGRAPH_FOUNDER_WEBHOOK_URL`, a Teams workflow or Power Automate HTTP
@@ -248,6 +250,36 @@ off by default; the details are in `docs/ONBOARDING-MAIL.md`.
 The trial e-mails name no price. (d) and (e) say that reading, checks and dry runs keep working after the trial and
 that creating in Fabric needs a subscription, with the Marketplace offer link when `KRUSGRAPH_MARKETPLACE_OFFER_URL` is
 set. The founder's own `trial_ends_soon` event of section 2 is unchanged.
+
+## 9. Renewal watch (round RENEW1, 29 December 2026)
+
+Off until the founder sets `KRUSGRAPH_RENEWAL_WATCH=1`. It tells the founder, not the customer, that a Marketplace
+subscription will end because renewal is off.
+
+- **Where the answer comes from.** Get subscription carries `autoRenew`, `term.endDate` ("the last day the subscription is
+  valid") and `isFreeTrial` ("if not returned the value is false") [R1]. The webhook has no event for renewal being turned
+  off [R2], so the 6-hour sweep asks, once per subscription that is not `Unsubscribed` here.
+- **What it cannot know.** "The default for the autorenewal setting is off for all SaaS subscriptions" [R3]. An answer
+  with renewal off can be a customer who turned it off or one who never turned it on. Only when the sweep has seen
+  renewal on for that subscription do the event, the page and the draft say that it was turned off.
+- **When.** Seen on before: at once. Never seen on: 30 days before the end, or 7 for a term of two months or less and for a free
+  trial; a first look or a late sweep inside that window tells then. These are constants in the code.
+- **One reminder per term.** The event is claimed in the row with its etag before it is sent, as the notices in section 2.
+- **The draft.** `/admin/customers`, *Renewal off*, **Draft mail**: English and Swedish. It asks what was missing, offers help
+  and says how to decline more mail. The name and the address are blanks. The addresses in Microsoft's answer are not
+  kept, and an address from the website's signup (section 7) was given for mail about that trial.
+- **When the webhook did not come.** Access follows the status in our row, and the end day is not compared with today. If
+  `Unsubscribe` never arrives, the organisation keeps its access. The page therefore shows Microsoft's last answer beside our
+  status and marks a difference or a passed end day. It changes no status and closes nobody's access.
+- **What is stored** in the subscription's entry of the tenant's row: `renewal_off` (the end day), `renewal_off_seen` (a
+  day), `renewal_off_trial`, `renewal_notice_from` (the day it is due), `renewal_seen_on` (the day it was first seen on),
+  `renewal_told` and `renewal_on_told` (the term each event was sent for), and Microsoft's last answer: `ms_status`, `ms_end`, `ms_renews` and `ms_checked` (a day). They follow the row.
+
+| | Source (read 29 December 2026) |
+| --- | --- |
+| [R1] | https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-subscription-api |
+| [R2] | https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-webhook |
+| [R3] | https://learn.microsoft.com/en-us/partner-center/marketplace-offers/pc-saas-fulfillment-life-cycle |
 
 ## Sources (read 11 November 2026)
 

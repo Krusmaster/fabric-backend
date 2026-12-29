@@ -184,6 +184,8 @@ def _vars() -> dict[str, str]:
         "ACTIVITY_DATES": "1" if _activity_on() else "", "NO_ACTIVITY_DATES": "" if _activity_on() else "1",
         # ORGLOG1: whether a row per organisation is kept (org_log.py), for /privacy, /it, /trust and the docs
         "ORG_LOG": "1" if _org_log_on() else "", "NO_ORG_LOG": "" if _org_log_on() else "1",
+        # RENEW1: whether Microsoft Marketplace is asked if each subscription renews (renewal_watch.py), for /privacy
+        "RENEWAL_WATCH": "1" if _renewal_watch_on() else "", "NO_RENEWAL_WATCH": "" if _renewal_watch_on() else "1",
         "RATE_LIMITS": "" if os.environ.get("KRUSGRAPH_RATE_LIMITS", "1").strip().lower() in {"0", "off", "false", "no"} else "1",
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
@@ -358,6 +360,11 @@ def _org_log_on() -> bool:
     return enabled()
 
 
+def _renewal_watch_on() -> bool:
+    from .renewal_watch import enabled
+    return enabled()
+
+
 def _registration_on() -> bool:
     from .registration import effective
     return effective()                                  # review L17: not the flag alone; a layer that refused is off
@@ -439,14 +446,8 @@ def consent_link(client_id: str | None = None) -> str:
 def admin_note(client_id: str | None = None) -> str:
     """n80: the note a person copies to their admin (the Connect menu, and the page after a sign-in that stopped for want
     of admin consent, MCP and, since APCONS1, /app): the consent link, what is approved, and /it. Copying sends nothing."""
-    v = _vars()
-    p = v["PRODUCT"]
-    return (f"Hi, could you approve {p} for our Microsoft Entra tenant? It connects Claude and other AI clients to Microsoft "
-            f"Fabric, so we can map and check our lakehouse tables.\n\n"
-            f"Admin consent link (sign in with an administrator account): {consent_link(client_id)}\n\n"
-            f"What you approve: delegated Fabric permissions only. Every call runs as the signed-in person, with that "
-            f"person's own Fabric rights; the app asks for no application permissions.\n\n"
-            f"Each permission and why, what is stored, and how to revoke it: {site_url()}/it")
+    from . import approval                              # CONSENT1: the same words as the tools' answers and /start's e-mail
+    return approval.note(consent_link(client_id), f"{site_url()}/it", name=_vars()["PRODUCT"])
 
 
 # n170: "Try in Claude" on /start and the home page. The first question, word for word as the founder asked for it.
@@ -1557,7 +1558,7 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
             i += 1
             rendered = _md_to_html("\n".join(inner))
             out.append(figures[f.group(1)](rendered) if figures and f.group(1) in figures else rendered); continue
-        m = re.match(r"^(#{1,4}) (.*)", ln)                               # DOCV2: #### for a part of a docs page
+        m = re.match(r"^(#{1,5}) (.*)", ln)                               # DOCV2: #### for a part of a docs page; SUPA1: ##### inside one
         if m:
             flush(); n = len(m.group(1)); text = inline(m.group(2))
             out.append(f"<h{n} id=\"{_slug(m.group(2))}\">{text}</h{n}>" if n > 1 else f"<h1>{text}</h1>"); i += 1; continue
@@ -1623,6 +1624,10 @@ def static_file(path: str) -> Path | None:
     if path.split("/")[0] == "chips":                      # CHK1: /check's chips, only while KRUSGRAPH_CHECK_CHIPS is on
         from .check_chips import on as chips_on
         if not chips_on():
+            return None
+    if path.split("/")[0] == "postgres":                   # SUPA1: /check's PostgreSQL panel, only while KRUSGRAPH_CHECK_POSTGRES is on
+        from .check_postgres import on as postgres_on
+        if not postgres_on():
             return None
     if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
         from .guided_cleanup import on as cleanup_on
@@ -2291,6 +2296,8 @@ def render(path: str) -> str:
     if path == "/check":                                                   # CHK1: the chips and the card, only with their switch on
         from .check_chips import apply as chips_apply
         body, head = chips_apply(body, head)
+        from .check_postgres import apply as postgres_apply                # SUPA1: Supabase or PostgreSQL, only with its switch on
+        body, head = postgres_apply(body, head)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
@@ -3372,6 +3379,7 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2 or path == system_pages.BASE:                      # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+        body = re.sub(r"<(/?)h5\b", r"<\1h3", body)
     if path == system_pages.BASE:
         body = system_pages.table_html(body)                                # SYSPAGE1: the tables' own column widths
     from . import heading_order
@@ -3764,7 +3772,9 @@ def access_vars(markdown: bool = False) -> dict[str, str]:
     if markdown:
         return {"ACCESS_SCOPES": access.table_md(), "ACCESS_TOKENS": access.tokens_md(reg, where),
                 "ACCESS_FLOWS": access.flows_md(v["PRODUCT"], v["DOMAIN"]),
-                "ACCESS_PLANNING": access.planning_sentence(**lim), "ACCESS_CHECKS": access.checks_sentence(**lim)}
+                "ACCESS_PLANNING": access.planning_sentence(**lim), "ACCESS_CHECKS": access.checks_sentence(**lim),
+                # CONSENT1: the note for the administrator as a quote, one paragraph per line (docs, First-time errors)
+                "ACCESS_ADMIN_NOTE": "\n>\n".join("> " + x for x in admin_note().splitlines() if x)}
     return {"ACCESS_SCOPES": access.table_html(), "ACCESS_TOKENS": access.tokens_html(reg, where),
             "ACCESS_FLOWS": access.flows_html(v["PRODUCT"], v["DOMAIN"]),
             "ACCESS_PLANNING": access.inline_html(access.planning_sentence(**lim)),
