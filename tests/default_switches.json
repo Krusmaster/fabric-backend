@@ -1222,6 +1222,15 @@
     "test_words1_tool_texts.py::test_the_reworded_sentences_say_what_the_code_does",
     "test_yt1_home_youtube.py::test_privacy_says_the_film_loads_from_youtube_only_on_play"
    ]
+  },
+  {
+   "about": "The privacy page says that nothing is held about a person beyond the console log.",
+   "switches": [
+    "KRUSGRAPH_ORG_LOG"
+   ],
+   "tests": [
+    "test_token1_storage_claims.py::test_the_privacy_page_is_byte_for_byte_as_on_main_when_the_switch_is_off"
+   ]
   }
  ]
 }

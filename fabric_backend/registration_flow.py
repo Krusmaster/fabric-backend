@@ -436,6 +436,8 @@ signed in). {memory}</p>
         from . import onboarding_funnel as _onboarding
         if _onboarding.enabled():                        # ONB1: the tenant's first sign-in (a day, never who)
             _onboarding.note(claims.get("tid"), "sign_in")
+        from . import org_log as _org_log                # ORGLOG1: the organisation's row (nothing with the switch off)
+        _org_log.signed_in(claims["tid"], claims["oid"])
         user = self.keys.user_key(str(claims["tid"]), str(claims["oid"]))
         ckey = self.consent_key(user, req["client_id"], req["redirect_uri"])
         if txn.get("consented") and reg.remembered(req["redirect_uri"]):

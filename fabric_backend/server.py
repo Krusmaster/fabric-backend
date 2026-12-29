@@ -63,6 +63,7 @@ from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
+from . import org_log as _org_log  # ORGLOG1: which organisations have used Krusgraph (off by default)
 from . import billing as _billing
 from . import invoice_entitlements as _invoices          # INV1: an invoiced organisation answers as subscribed
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
@@ -709,6 +710,12 @@ def _instrumented(fn, name: str):
                                        refusal is None and _usage.outcome_of(text) == "ok")
             except Exception:  # noqa: BLE001 — recording must never break a call
                 pass
+        if _org_log.enabled():                             # ORGLOG1: the call in its organisation's row (org_log.py)
+            try:
+                outcome, (tid, oid) = _usage.outcome_of(text), _org_log_caller(who)
+                _org_log.called(tid, oid, outcome, _activity.tool_kind(name, dry_run, outcome) if refusal is None else None)
+            except Exception:  # noqa: BLE001 — recording must never break a call
+                pass
         return text
     return wrapper
 
@@ -722,6 +729,45 @@ def _activity_tenant(who) -> str | None:
     if w is not None and isinstance(getattr(w, "who", None), str) and w.who:
         return getattr(w, "tenant", None)
     return None
+
+
+# ORGLOG1: the request's context for a tool that takes no `ctx` (_known_caller), so its call has an organisation too
+_CALL_CTX = contextvars.ContextVar("krusgraph_call_ctx", default=None)
+
+
+def _known_caller(fn):
+    """ORGLOG1: a tool without a `ctx` parameter (the two Qlik drafts) gets no context from the SDK, so _instrumented
+    cannot see who called. This form takes `ctx`, which the SDK leaves out of the listed schema, and keeps it for the
+    organisation's row alone: the tool, its answer, the limits and the usage record are as before."""
+    import functools
+    if "ctx" in inspect.signature(fn).parameters:
+        return fn
+    sig = inspect.signature(fn, eval_str=True)              # the SDK reads the types from this signature
+
+    @functools.wraps(fn)
+    def wrapper(*args, ctx=None, **kwargs):
+        mark = _CALL_CTX.set(ctx)
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _CALL_CTX.reset(mark)
+    wrapper.__signature__ = sig.replace(parameters=[*sig.parameters.values(), inspect.Parameter(
+        "ctx", inspect.Parameter.KEYWORD_ONLY, default=None, annotation=Context)])
+    wrapper.__annotations__ = {**fn.__annotations__, "ctx": Context}
+    return wrapper
+
+
+def _org_log_caller(who) -> tuple[str | None, str | None]:
+    """ORGLOG1: (tenant id, person's object id) of a tool call for org_log.called. The MCP sign-in's; in /app's call the
+    session's tenant (its person was counted at the sign-in); (None, None) for a call the Fabric item made, which its
+    route counts (its tokens carry the workload's app_id); (NOBODY, None) for a call with no sign-in at all."""
+    who = who or _identity(_CALL_CTX.get())
+    if who and who.get("tid"):
+        return who["tid"], who.get("oid")
+    w = _WORKLOAD_TOKENS.get()
+    if w is None:
+        return _org_log.NOBODY, None
+    return (None if hasattr(w, "app_id") else getattr(w, "tenant", None)), None
 
 
 # SC2: a card's button runs a tool through the host (tools/call); Claude does not see that answer, and the cards may not
@@ -891,6 +937,7 @@ def _titled_tool(register):
                 return guarded
             asked = _confirm_writes.opt_in(name, fn) if confirm else fn
             served = guarded if asked is fn else _switches.guard(_instrumented(asked, name), name, annotations)
+            served = _known_caller(served)                      # ORGLOG1: a tool without ctx, for the organisation's row
             extra = _mcp_apps.registration(name)                # n137: structuredContent for the cards, flag on only
             if extra:
                 shown = served                                  # DIR1: mcp_apps.structured makes it neutral and bounded
@@ -8347,19 +8394,18 @@ def build_app(host: str = "0.0.0.0"):
         return JSONResponse(_usage.campaigns.report(), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     app.router.routes.append(Route("/admin/campaigns", admin_campaigns))
 
-    async def admin_customers(request):
-        """RT1: the operator's list of quiet and stuck customers (activity.py), by tenant id: HTML for a browser, JSON
-        with ?format=json or for anything else. The /metrics token as a bearer token, or typed into the form, which
-        POSTs it in the body, never in the address. 404 without the token setting; 403 for anyone without the token,
-        a customer's own sign-in included. AU1: one write, the operator's "marked published in Fabric" day per tenant
-        (activity.mark_published), from a POST with the token or the page's publish_key. Nothing is sent from it."""
+    async def operator_form(request, login_html):
+        """The way in to /admin/customers and (ORGLOG1) /admin/organisations: (refusal, None), or (None, the request's
+        `field`, `fmt`, `as_json`, headers and the page's `key`). The /metrics token as a bearer token, or typed into the
+        form, which POSTs it in the body, never in the address. 404 without the token setting; 403 for anyone without the
+        token, a customer's own sign-in included."""
+        from types import SimpleNamespace
         from starlette.responses import HTMLResponse
-        from starlette.concurrency import run_in_threadpool
         from urllib.parse import parse_qs
         import hmac
         expected = os.environ.get("KRUSGRAPH_METRICS_TOKEN", "").strip()
         if len(expected) < 32:
-            return PlainTextResponse("not found", status_code=404)
+            return PlainTextResponse("not found", status_code=404), None
         fmt = request.query_params.get("format", "")
         browser = "text/html" in request.headers.get("accept", "")
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
@@ -8376,14 +8422,29 @@ def build_app(host: str = "0.0.0.0"):
             given = field("token")
             fmt = (form.get("format") or [fmt])[0]
             from_form = True
-        # AU1: the page's "marked published" buttons post publish_key (activity.publish_key, derived from the token and
-        # the day) instead of the token, so the page never holds the token and another site's page cannot post it.
+        # AU1: the page's buttons post publish_key (activity.publish_key, derived from the token and the day) instead of
+        # the token, so the page never holds the token and another site's page cannot post it.
         by_key = from_form and not given and _activity.publish_key_ok(expected, field("publish_key"))
         if not by_key and (not given or not hmac.compare_digest(given.encode(), expected.encode())):
             if browser or from_form:
-                return HTMLResponse(_activity.login_html(wrong=bool(given or field("publish_key"))), status_code=403,
-                                    headers=page_headers)
-            return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
+                return HTMLResponse(login_html(wrong=bool(given or field("publish_key"))), status_code=403,
+                                    headers=page_headers), None
+            return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"}), None
+        return None, SimpleNamespace(field=field, as_json=fmt == "json" or not (browser or from_form), nostore=nostore,
+                                     page_headers=page_headers,
+                                     key=lambda: _activity.publish_key(expected, _activity.day_of(time.time())))
+
+    async def admin_customers(request):
+        """RT1: the operator's list of quiet and stuck customers (activity.py), by tenant id: HTML for a browser, JSON
+        with ?format=json or for anything else. Who may read it: operator_form. AU1: one write, the operator's "marked
+        published in Fabric" day per tenant (activity.mark_published), from a POST with the token or the page's
+        publish_key. Nothing is sent from it."""
+        from starlette.responses import HTMLResponse
+        from starlette.concurrency import run_in_threadpool
+        refused, asked = await operator_form(request, _activity.login_html)
+        if refused is not None:
+            return refused
+        field = asked.field
         marked = None
         if request.method == "POST" and field("tenant") and field("published") in ("0", "1"):
             def mark():
@@ -8397,11 +8458,30 @@ def build_app(host: str = "0.0.0.0"):
         if marked is not None:
             rep["marked"] = ("saved" if marked is True else "no Marketplace row for that tenant id" if marked is False
                              else f"not saved ({marked})")
-        if fmt == "json" or not (browser or from_form):
-            return JSONResponse(rep, headers=nostore)
-        return HTMLResponse(_activity.report_html(rep, key=_activity.publish_key(expected, _activity.day_of(time.time()))),
-                            headers=page_headers)
+        if asked.as_json:
+            return JSONResponse(rep, headers=asked.nostore)
+        return HTMLResponse(_activity.report_html(rep, key=asked.key()), headers=asked.page_headers)
     app.router.routes.append(Route("/admin/customers", admin_customers, methods=["GET", "POST"]))
+
+    async def admin_organisations(request):
+        """ORGLOG1: which organisations have used Krusgraph and how far each got (org_log.py), as HTML or JSON, behind
+        operator_form like /admin/customers. A POST with `action` changes a row: save (name, ours), delete, delete_all."""
+        from starlette.responses import HTMLResponse
+        from starlette.concurrency import run_in_threadpool
+        refused, asked = await operator_form(request, _org_log.login_html)
+        if refused is not None:
+            return refused
+        field, said = asked.field, ""
+        if request.method == "POST" and field("action"):
+            said = await run_in_threadpool(lambda: _org_log.change(field("action"), field("tenant"), field("name"),
+                                                                   ours=field("ours") == "1", confirmed=field("confirm") == "1"))
+        rep = await run_in_threadpool(_org_log.report)
+        if asked.as_json:
+            return JSONResponse({**rep, **({"said": said} if said else {})}, headers=asked.nostore)
+        return HTMLResponse(_org_log.report_html(rep, asked.key(), said), headers=asked.page_headers)
+    if _org_log.enabled():                    # read when the app is built: off, the address is any unknown address
+        app.router.routes.append(Route(_org_log.PATH, admin_organisations, methods=["GET", "POST"]))
+        _org_log.org_log().start()
 
     from starlette.responses import FileResponse, HTMLResponse
     from .pages import (PAGES, STATIC_TYPES, THEME_HASH, docs_html, docs_md, lovable_html, lovable_md, local_html, local_md, not_found_html, privacy_html,

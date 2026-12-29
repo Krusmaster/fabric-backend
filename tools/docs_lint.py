@@ -941,8 +941,8 @@ MODES = ("", "1", SWITCHED)       # LINT2: client registration off and on; produ
 # public pages, so the links in those blocks are read as the others are: Microsoft Marketplace (/welcome on /start,
 # the /marketplace and /welcome pages), match_records (its docs section and tool row), /check's chips (their CSS and
 # script), a service notice (on / and /support), the partners' sign-in note, and the switches that only change words
-# (activity dates, log retention, the usage hash, the token sweep's timer), so those pages are read for banned words
-# too. With an Entra sign-in, as in production, so /app may be linked and the sign-in pages redirect to Microsoft.
+# (activity dates, the row per organisation, log retention, the usage hash, the token sweep's timer), so those pages are
+# read for banned words too. With an Entra sign-in, as in production, so /app may be linked and the sign-in pages redirect to Microsoft.
 # Invented ids and test values only; nothing reaches Microsoft or Fabric.
 SWITCHES = {
     "MCP_PUBLIC_URL": "https://krusgraph.com/mcp", "ENTRA_CLIENT_ID": "cid-123", "ENTRA_CLIENT_SECRET": "lint-only-secret",
@@ -958,7 +958,8 @@ SWITCHES = {
     "KRUSGRAPH_MIGRATION_TOOLS": "1",                                # MIGHOST1: the same, for migration_plan and migration_compare
     "KRUSGRAPH_INGEST_PLAN": "1", "KRUSGRAPH_SWEEP": "1", "KRUSGRAPH_SWEEP_APPLY": "1",     # SWALL3: the same, for their three tools
     "KRUSGRAPH_SERVICE_NOTICE": "Planned work on the service tonight.",
-    "KRUSGRAPH_ACTIVITY_DATES": "1", "KRUSGRAPH_LOG_RETENTION_DAYS": "30", "KRUSGRAPH_USAGE_SALT": "lint-only-salt",
+    "KRUSGRAPH_ACTIVITY_DATES": "1", "KRUSGRAPH_ORG_LOG": "1",
+    "KRUSGRAPH_LOG_RETENTION_DAYS": "30", "KRUSGRAPH_USAGE_SALT": "lint-only-salt",
     "KRUSGRAPH_TOKEN_SWEEP_TIMER": "1",
 }
 SIGN_IN_HOSTS = ("login.microsoftonline.com",)    # LINKCHK2: a link that redirects here is a sign-in; it is not followed

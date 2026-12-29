@@ -5104,6 +5104,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             from . import onboarding_funnel as _onboarding
             if _onboarding.enabled():                  # ONB1: the tenant's first sign-in (a day, never who)
                 _onboarding.note(claims.get("tid"), "sign_in")
+            from . import org_log as _org_log          # ORGLOG1: the organisation's row (nothing with the switch off)
+            _org_log.signed_in(claims.get("tid"), claims.get("oid") or claims.get("sub"))
             from . import workload_limits              # SEC4a: request rate, calls at once and operations per user and tenant
             ticket = workload_limits.admit(claims)
             if ticket.answer is not None:
@@ -5133,7 +5135,9 @@ def routes(cfg, validator=None, obo=None) -> list:
                 return reply(access_answer({"state": "off"}), 200, origin)
             else:
                 refusal = await run_in_threadpool(gate, req, str(claims.get("tid") or "")) if gate is not None else None
+            from . import org_log as _org_log
             if refusal is not None:
+                _org_log.called(claims.get("tid"), claims.get("oid") or claims.get("sub"), refusal.get("kind") or "error")
                 return reply(refusal, STATUS["upgrade"], origin)
 
             tokens = Tokens(obo, token, claims["tid"], getattr(cfg, "client_id", None))
@@ -5174,6 +5178,10 @@ def routes(cfg, validator=None, obo=None) -> list:
                     if activity.route_kind(where, req, out) == "create":     # SU2: the onboarding page's first build
                         from . import onboarding
                         onboarding.note(str(claims.get("tid") or ""), "built")
+                    if _org_log.enabled():                                   # ORGLOG1: status polling never comes here
+                        _org_log.called(claims.get("tid"), claims.get("oid") or claims.get("sub"),
+                                        (out.get("kind") or "error") if "error" in out else "ok",
+                                        activity.route_kind(where, req, out))
                 except Exception:  # noqa: BLE001 — recording never changes the answer
                     pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
