@@ -178,11 +178,11 @@ def test_the_privacy_page_is_byte_for_byte_as_on_main_when_the_switch_is_off(mon
     """The template's new words all sit inside {{#IF CLIENT_REGISTRATION}}: with the switch off the page is the one
     origin/main rendered. Checked against the five places this round changed, each as it read before."""
     off = _privacy(monkeypatch, False)
-    assert "Last updated: 2026-12-14 (signing up for a free trial on the website" in off and "2026-12-25" not in off
+    assert "Last updated: 2026-12-29 (" in off and "earlier, 2026-12-14: signing up for a free trial on the website" in off and "2026-12-25" not in off
     assert "Claude's connector dialog" not in off and "Sign-in from MCP clients other than Claude" not in off
     assert "in practice we hold nothing about you beyond the console log described above, and the usage records" in off
 
 
 def test_the_privacy_page_dates_the_change_when_the_switch_is_on(monkeypatch):
     on = _privacy(monkeypatch, True)
-    assert "Last updated: 2026-12-25 (wording only, nothing new is kept" in on and "earlier, 2026-12-14: signing up for a free trial" in on
+    assert "Last updated: 2026-12-29 (" in on and "earlier, 2026-12-25: wording only, nothing new is kept" in on and "earlier, 2026-12-14: signing up for a free trial" in on
