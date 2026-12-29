@@ -2,12 +2,14 @@
   "pack": "stripe",
   "module": "stripe",
   "format_version": 1,
-  "title": "Stripe: customers, payments, refunds, balance transactions, payouts, invoices and credit notes, as the API names them",
+  "title": "Stripe: customers, payments, refunds, balance transactions, payouts, invoices and credit notes, as the API and Stripe's data export name them",
   "rule": "Stripe pack",
   "status": "documented",
-  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Object, field and reference names were read in Stripe's Python library, API version 2026-12-16.endive. The table names are the API's list names (customers, payment_intents). Stripe's own export, read in docs.stripe.com on 29 December 2026 (round PAYDOC1), ends its references in _id (customer_id) and has payouts in transfers: the pack does not name those, and the name rules read them. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "status_note": "Written on 28 December 2026 (round SYS5), behind the operator switch KRUSGRAPH_SOURCE_CARDS3. Object, field and reference names were read in Stripe's Python library, API version 2026-12-16.endive. The table names are the API's list names (customers, payment_intents). Since round FIX7 (29 December 2026) the pack also reads the names Stripe's own data export has in docs.stripe.com's query pages: charges.customer_id, refunds.charge_id, refunds.balance_transaction_id, and payouts in transfers. Stripe publishes no list of every column of the export, so a reference the pages do not show is left to the name rules, which read a name ending in _id. Nothing comes from a customer's database; validate_plan checks the pack against your rows.",
+  "name_rules": true,
   "variants": {
-    "api": "The API's objects landed one table each"
+    "api": "The API's objects landed one table each",
+    "export": "Stripe's data export: references end in _id, and payouts are rows of transfers"
   },
   "sources": {
     "stripe_sdk": {
@@ -16,6 +18,13 @@
       "publisher": "Stripe (MIT licence)",
       "fetched": true,
       "note": "Read 2026-12-28. Facts only (object and field names, what a field refers to, units); no text or code is copied."
+    },
+    "stripe_export": {
+      "title": "Query transactional data (Stripe documentation)",
+      "url": "https://docs.stripe.com/data/query-transactions",
+      "publisher": "Stripe",
+      "fetched": true,
+      "note": "Read 2026-12-29. Facts only (table and column names, what a column refers to); no text or query is copied. The pages' diagrams of the tables were not read."
     }
   },
   "tables": [
@@ -136,8 +145,14 @@
       ],
       "note": "A failed attempt is a row with its full AMOUNT.",
       "sources": [
-        "stripe_sdk"
-      ]
+        "stripe_sdk",
+        "stripe_export"
+      ],
+      "column_aliases": {
+        "CUSTOMER": [
+          "CUSTOMER_ID"
+        ]
+      }
     },
     {
       "name": "REFUNDS",
@@ -145,7 +160,7 @@
       "level": "header",
       "area": "payments",
       "en": "Refunds",
-      "sv": "Återbetalningar",
+      "sv": "\u00c5terbetalningar",
       "key": [
         "ID"
       ],
@@ -161,8 +176,17 @@
       ],
       "note": "AMOUNT is positive; it is money back.",
       "sources": [
-        "stripe_sdk"
-      ]
+        "stripe_sdk",
+        "stripe_export"
+      ],
+      "column_aliases": {
+        "CHARGE": [
+          "CHARGE_ID"
+        ],
+        "BALANCE_TRANSACTION": [
+          "BALANCE_TRANSACTION_ID"
+        ]
+      }
     },
     {
       "name": "BALANCE_TRANSACTIONS",
@@ -195,7 +219,8 @@
       ],
       "note": "NET is AMOUNT less FEE. A payout is a row too, with the money leaving. SOURCE names the charge, refund or payout. The currency is the balance's, not the customer's.",
       "sources": [
-        "stripe_sdk"
+        "stripe_sdk",
+        "stripe_export"
       ]
     },
     {
@@ -221,6 +246,35 @@
       "note": "One amount for many payments, after fees and refunds. The balance transaction object has no field for its payout; the API lists them per payout, for automatic payouts only.",
       "sources": [
         "stripe_sdk"
+      ]
+    },
+    {
+      "name": "TRANSFERS",
+      "common_name": true,
+      "not_beside": "PAYOUTS",
+      "level": "header",
+      "area": "settlement",
+      "variants": [
+        "export"
+      ],
+      "en": "Payouts to the bank account, in Stripe's data export",
+      "sv": "Utbetalningar till bankkontot, i Stripes dataexport",
+      "key": [
+        "ID"
+      ],
+      "amounts": [
+        {
+          "column": "AMOUNT",
+          "level": "header",
+          "currency": "CURRENCY, in its smallest unit"
+        }
+      ],
+      "currency_columns": [
+        "CURRENCY"
+      ],
+      "note": "The export's name for PAYOUTS. DATE is when the payout is due at the bank. A platform on Stripe Connect also has its transfers to connected accounts here. In a schema that has PAYOUTS too, TRANSFERS holds only those, and the pack leaves it alone.",
+      "sources": [
+        "stripe_export"
       ]
     },
     {
@@ -366,7 +420,8 @@
       "cardinality": "many-to-one",
       "role": "customer",
       "sources": [
-        "stripe_sdk"
+        "stripe_sdk",
+        "stripe_export"
       ]
     },
     {
@@ -396,7 +451,8 @@
       "cardinality": "many-to-one",
       "role": "charge",
       "sources": [
-        "stripe_sdk"
+        "stripe_sdk",
+        "stripe_export"
       ]
     },
     {
@@ -411,7 +467,8 @@
       "cardinality": "many-to-one",
       "role": "balance_transaction",
       "sources": [
-        "stripe_sdk"
+        "stripe_sdk",
+        "stripe_export"
       ]
     },
     {
@@ -427,6 +484,21 @@
       "role": "balance_transaction",
       "sources": [
         "stripe_sdk"
+      ]
+    },
+    {
+      "source": "BALANCE_TRANSACTIONS",
+      "source_cols": [
+        "AUTOMATIC_TRANSFER_ID"
+      ],
+      "target": "TRANSFERS",
+      "target_cols": [
+        "ID"
+      ],
+      "cardinality": "many-to-one",
+      "role": "payout",
+      "sources": [
+        "stripe_export"
       ]
     },
     {

@@ -34,7 +34,7 @@ The structure it asks for, and how `krusgraph` follows it:
 | --- | --- |
 | Every command supports `--json`; human-readable text for interactive use | `--json` (default when stdout is not a terminal) and `--human`; one envelope: `schema_version`, `command`, `read_only`, `ok`, `result` or `error` |
 | Introspection commands (`info`, `status`) before acting | `krusgraph check`: version, sources, sign-in state, exit codes; offline |
-| Fail loudly and clearly so agents can self-correct | stable exit codes 0-6 and `error.kind` / `message` / `hint` |
+| Fail loudly and clearly so agents can self-correct | stable exit codes 0-8 and `error.kind` / `message` / `hint` |
 | `SKILL.md` with YAML front matter (name, description, commands) and agent guidance | `fabric_backend/skills/SKILL.md`, shipped in the package |
 | Unit tests without the backend, plus subprocess tests of the installed command | `tests/test_cl1_cli.py`: JSON shape, exit codes, read-only, redaction, offline runs, and `python -m` subprocess runs |
 | A registry entry in `registry.json`; a standalone repository submits a registry-only PR | a draft only: `docs/drafts/cli-hub-entry.md`, not submitted |
@@ -59,17 +59,38 @@ runtime dependencies; `argparse` does the job), and session files (nothing is st
 
 Sources: `--sample sap|sap36|shop` (in the package), `--folder DIR` (CSV/xlsx, one table each), `--columns FILE`
 (an INFORMATION_SCHEMA.COLUMNS export, names only), `--odbc-from-env` (the connection string in `FABRIC_ODBC`, the
-same one the local MCP server uses; docs/LOCAL.md). `plan --strict` exits 6 when a key or link fails, for CI,
-and 7 when no key and no link could be counted: no key or link was found, the tables are empty, or the queries failed. The
-text of `plan --human` then says NOTHING WAS CHECKED. Without `--strict` the exit code is 0 in both cases, and the JSON has
-empty or uncounted lists under `validation`. When keys were counted and no link was found, the text says ONLY THE KEYS
-PASSED and that no link was counted; `links_in_plan` is 0 in the JSON, and `--strict` exits 0, since the keys were counted.
+same one the local MCP server uses; docs/LOCAL.md).
+
+What `plan` says of the whole is in `status`, and `plan --strict` turns it into an exit code for CI. Without `--strict` the
+exit code is 0 in all four cases. The first row that fits counts:
+
+| `status` | `passed` | `--strict` | `--human` says | When |
+| --- | --- | --- | --- | --- |
+| `failed` | false | 6 | NEEDS A LOOK | a key is not unique or a link points at nothing, also when something else could not be counted |
+| `not_checked` | false | 7 | NOTHING WAS CHECKED | no key and no link was counted: none was found, the tables are empty, or every query failed |
+| `partly_checked` | false | 8 | ONLY PARTLY CHECKED | what was counted holds, and at least one query failed or timed out |
+| `passed` | true | 0 | PASSED | everything that could be counted was, and it holds |
+
+So `"passed": false` means failed or not checked: read `status` to tell them apart. `not_counted` is the number of keys and
+links that could not be counted. `validation.not_counted` names each with the reason, and so does the text.
+
+These are no gap, and a plan with them passes:
+
+- An empty table, and a link where no row has a value. The query ran, and there was nothing to find.
+- A conditional link (such as a filter on document type) that no row meets.
+- A table without a key, and a link that is only proposed. They are not in the plan.
+- What `--max-items` leaves out (60 checks unless you say otherwise, 200 at most). `summary` says "checked 60 of 90", and
+  `validation.not_checked_beyond_max_items` has the number.
+
+When keys were counted and no link was found, the text says ONLY THE KEYS PASSED and that no link was counted;
+`links_in_plan` is 0 in the JSON, and `--strict` exits 0, since the keys were counted.
 
 `krusgraph receipt` (round BL1) lists every number `plan` states with the exact SQL that counted it: [RECEIPTS.md](RECEIPTS.md).
 
 Exit codes: 0 ok; 1 a bug in Krusgraph; 2 bad arguments or input; 3 the source could not be opened; 4 the command
 needs rows and the source has none; 5 refused (`--apply`); 6 `plan --strict` found a failing key or link; 7 `plan --strict`
-counted nothing.
+counted nothing; 8 `plan --strict` could count only part, and that part holds. 8 is a code of its own because the remedy is
+another: 7 is usually the wrong source or schema, 8 one table that is slow or that you may not read.
 
 ## 3. How it fits next to `fab` and the MCP server
 

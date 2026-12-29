@@ -621,8 +621,8 @@ leave Fabric, someone who shares data with another organisation, and someone who
   ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
 - `dbt_schema` (dbt sources and tests), `export_item_definitions` (Fabric's Git format) and the API for GraphQL that
   `create_backend` builds.
-- A converter for Fabric semantic views to and from Ossie, prepared in the repository for the Apache converters
-  project (`contrib/ossie-converters`, not submitted).
+- A converter for Fabric semantic views to and from Ossie (`contrib/ossie-converters`). It is submitted as a pull request
+  to [apache/ossie-converters](https://github.com/apache/ossie-converters) and under review.
 
 **What is planned**
 

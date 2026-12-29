@@ -43,8 +43,8 @@ Krusgraph (fabric-backend) - licence notice
      SPDX-License-Identifier: MIT header in each file, so that anyone may copy
      it into their own repository. It stays MIT.
 
-   - contrib/ossie-converters/ : prepared for contribution to the Apache
-     Software Foundation, Apache License 2.0
+   - contrib/ossie-converters/ : submitted to the Apache Software
+     Foundation as a pull request, under review, Apache License 2.0
      (contrib/ossie-converters/NOTICE.md).
 
    - fabric_backend/static/pyodide/ : Pyodide 0.27.7, unmodified, Mozilla

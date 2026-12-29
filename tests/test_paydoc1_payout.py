@@ -139,7 +139,7 @@ def _export() -> dict:
             "balance_transactions": t("id source_id automatic_transfer_id type", ("txn_1", "ch_1", "po_1", "charge"), ("txn_2", "re_1", "po_1", "refund"), ("txn_3", "re_2", "po_2", "refund"))}
 
 
-def test_the_name_rules_read_the_exports_names_with_the_switch_off(monkeypatch):
+def test_the_exports_names_give_the_same_links_with_the_switch_off_and_on(monkeypatch):
     s, execute = multi_system_demo.sqlite(data={"stripe": _export()})
     links = lambda p: {(r.source, r.source_cols[0], r.target) for r in p.relationships}            # noqa: E731
     want = {("charges", "customer_id", "customers"), ("refunds", "charge_id", "charges"), ("refunds", "balance_transaction_id", "balance_transactions"),
@@ -147,5 +147,6 @@ def test_the_name_rules_read_the_exports_names_with_the_switch_off(monkeypatch):
     monkeypatch.delenv(S.FLAG, raising=False)
     p = infer_plan(s)
     assert links(p) == want and not any(r["orphans"] for r in evidence.validate(p, execute)["relationships"])
-    monkeypatch.setenv(S.FLAG, "1")                                                               # the pack knows the API's names: the page says to leave it off here
-    assert ("charges", "customer_id", "customers") not in links(infer_plan(s))
+    monkeypatch.setenv(S.FLAG, "1")                                                               # FIX7: with it on, three of the four were gone
+    p = infer_plan(s)
+    assert links(p) == want and not any(r["orphans"] for r in evidence.validate(p, execute)["relationships"])

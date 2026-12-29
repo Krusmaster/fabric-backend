@@ -53,11 +53,20 @@ For manual and instant payouts Stripe cannot say which transactions are in them.
 Behind `KRUSGRAPH_SOURCE_CARDS3`:
 
 - **A source card**: the objects, the ways in, the traps and the questions to ask.
-- **A pack** of 11 tables, with the API's names. The name rules alone find no link here, because the references are called `customer` and `charge`.
+- **A pack** of 12 tables, with the API's names and the export's. The name rules alone find no link between the API's tables, because the
+  references are called `customer` and `charge`.
 - **Suggested sums** divided by what each row's currency has, for one currency at a time, without failed and void rows.
 
-With the export's files, leave the switch off: the name rules read `customer_id`, `charge_id` and `automatic_transfer_id` themselves.
-The amounts in those tables are in the smallest unit too, and the drafted sums do not divide them then: divide per currency first.
+With the export's files:
+
+- **Links.** The pack reads the names on Stripe's query pages: `charges.customer_id`, `refunds.charge_id`, `refunds.balance_transaction_id` and
+  `balance_transactions.automatic_transfer_id`. Stripe does not publish a list of every column, so the name rules read the other references, such as
+  `disputes.charge_id`.
+- **Sums.** The amounts are in the smallest unit there too. With the switch on they are divided per currency, also in `transfers`. With it off
+  they are not: divide first.
+- **`balance_transactions.source_id`** names a charge, a refund or a payout. It is no link to the export's table `sources`, although a name rule can
+  propose that: the check then shows rows that point at nothing.
+- **`transfers`** also has a platform's transfers to connected accounts, if you use Stripe Connect. Keep them out of the payouts.
 
 ## Traps
 
@@ -159,7 +168,8 @@ The refund without its charge is a gap in the load. What came in, in kronor, is 
 - Stripe's Python library 17.2.0, API version 2026-12-16.endive, on [PyPI](https://pypi.org/project/stripe/17.2.0/) (MIT), read 28 December 2026. Facts were taken, no code.
 - Stripe's documentation, read 29 December 2026: [the export's destinations](https://docs.stripe.com/data/access-data-in-warehouse),
   [its files](https://docs.stripe.com/data/access-data-in-warehouse/cloud-storage/file-organization) and [Azure Blob Storage](https://docs.stripe.com/data/access-data-in-warehouse/cloud-storage/azure-blob-storage),
-  [the tables and their columns](https://docs.stripe.com/data/query-transactions), [payout reconciliation](https://docs.stripe.com/payouts/reconciliation),
+  [the tables and their columns](https://docs.stripe.com/data/query-transactions), [disputes](https://docs.stripe.com/data/query-disputes-and-fraud-data),
+  [Connect](https://docs.stripe.com/data/query-connect-data) and [what the schema does not promise](https://docs.stripe.com/data/schema), [payout reconciliation](https://docs.stripe.com/payouts/reconciliation),
   [its report](https://docs.stripe.com/reports/payout-reconciliation), [currencies](https://docs.stripe.com/currencies),
   [the balance transaction](https://docs.stripe.com/api/balance_transactions/object), [the refund](https://docs.stripe.com/api/refunds/object), [the dispute](https://docs.stripe.com/api/disputes/object)
   and [reporting categories](https://docs.stripe.com/reports/reporting-categories).
