@@ -2261,12 +2261,16 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, receipt: _p.Receipt = False,
-                  repo_hints: _p.RepoHints = None, ctx: Context = None) -> str:
+                  repo_hints: _p.RepoHints = None, ossie: _p.OssieText = None, ctx: Context = None) -> str:
     """Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns
     counts and each item's evidence state, never row values; past the time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
+    if ossie is not None:                                              # OSSIE2: the document's keys and links, not the plan's
+        unused = [n for n, v in (("profile", profile), ("sql_sums", sql_sums), ("fixes", fixes), ("review", review), ("query", query),
+                                 ("refresh_metadata", refresh_metadata), ("receipt", receipt), ("repo_hints", repo_hints)) if v]
+        return _validate_ossie(workspace, source, schema, keys, confirmed, max_items, tables, resume_from, csn_path, ossie, unused, ctx)
     mark = _repo_hints_set(repo_hints)                                 # SCAN2: None with KRUSGRAPH_REPO_HINTS off
     try:
         return _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail, profile, sql_sums, fixes, review,
@@ -2274,6 +2278,27 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     finally:
         if mark is not None:
             REPO_HINTS.reset(mark)
+
+
+def _validate_ossie(workspace, source, schema, keys, confirmed, max_items, tables, resume_from, csn_path, document, unused, ctx) -> str:
+    """OSSIE2: validate_plan(ossie=...), an Ossie document's or a Fabric semantic view's declared keys and links counted
+    against the rows (ossie_check.py). The document is read before anything in Fabric is, so a document that cannot be
+    read costs no query."""
+    from . import ossie_check as _ossie_check
+    from .infer import PlanInputError
+    try:
+        _ossie_check.read(document)
+    except _ossie_check.DocumentError as e:
+        raise PlanInputError(f"ossie: {e}") from None
+    s, execute = _connected(workspace, source, schema, ctx, **({"csn_path": csn_path} if csn_path else {}))
+    try:
+        p = _hosted_plan(s, keys, confirmed, execute)
+        out = _ossie_check.check(p, execute, document, max_items, resume_from, _compact.match_tables(p.schema, tables))
+    finally:
+        getattr(execute, "close", lambda: None)()
+    if unused:
+        out["arguments_not_used"] = {"names": unused, "note": "With ossie, only the document's keys and links are counted."}
+    return _bounded(out, MAX_RESULT_CHARS, "Pass tables=[...] for the items of fewer tables.")
 
 
 PATH_AGREEMENT = "KRUSGRAPH_PATH_AGREEMENT"
@@ -2428,11 +2453,14 @@ def _receipt_answer(plan, validation: dict, execute, source: str, rest: dict) ->
 @safe
 def review_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                 confirmed: _p.Confirmed = None, decisions: _p.Decisions = None, previous: _p.Previous = None,
-                validate: _p.Validate = False, tables: _p.TablesShown = None, max_items: _p.MaxItems = 60, ctx: Context = None) -> str:
+                validate: _p.Validate = False, tables: _p.TablesShown = None, max_items: _p.MaxItems = 60,
+                ossie: _p.AsOssie = False, ctx: Context = None) -> str:
     """Builds a review file of the plan: each key and relationship with a review status and a check status, plus a
     Markdown report. Requires workspace and source. Returns JSON with the file, the report and what needs attention
     first, no row values. Changes nothing. Errors: {error, kind, hint}."""
     from . import review as _review
+    if ossie:                                              # OSSIE2: the plan as an Ossie file, the rejected items left out
+        return _plan_as_ossie(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx)
     rv = _review_file(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx,
                       documents=True)                      # APDL2: the file's "Document links" section, read-only
     return _review.answer(rv, MAX_RESULT_CHARS)
@@ -2475,6 +2503,38 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         from . import document_links as _DL
         rv["document_links"] = _DL.merge(docs["cards"] if docs else old_docs, old_docs)
     return rv
+
+
+def _plan_as_ossie(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx) -> str:
+    """OSSIE2: review_plan(ossie=true), the plan as one Apache Ossie YAML file (ossie.export). The decisions are applied as
+    a build applies them (workload_api.apply_review), so a rejected key or link is not in the file; with validate=true the
+    counts are, and a key the rows show is not unique is not. Column names that look personal stay out, as in every draft."""
+    from . import ossie as _ossie, review as _review, workload_api as _workload_api
+    rejected_only = bool(decisions or previous)
+    prev = _review.read(previous) if previous else None
+    k, c = _review.merge_arguments(_review.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
+    s, execute = _connected(workspace, source, schema, ctx)
+    try:
+        counted = _within_call(execute)
+        p = _hosted_plan(s, k, c, counted)
+        base = _hosted_plan(s, None, None, counted) if rejected_only else p
+        checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
+    finally:
+        getattr(execute, "close", lambda: None)()
+    left: list = []
+    if rejected_only:
+        rv = _review.build(p, base, {"platform": "fabric", "workspace": workspace, "source": source, "schema": s.schema},
+                           decisions=decisions, checks=checks, previous=prev, checked_at=_review.now_minute())
+        p, left = _workload_api.apply_review(p, rv)
+    keep = _compact.match_tables(p.schema, tables)
+    out = _ossie.export(p, checks, name=source, tables=sorted(keep) if keep is not None else None, info={"schema": s.schema})
+    path, text = next(iter(out["parts"].items()))
+    body = {"file": {"path": path, "format": "Apache Ossie (incubating), " + _ossie.VERSION + ", a draft"}, "ossie": text,
+            "counted": bool(checks), **({"left_out_by_review": left} if left else {}),
+            **{key: out[key] for key in ("not_exported", "not_unique", "personal_data", "limits") if out.get(key)},
+            "note": "Save the text in ossie as a file; nothing was written. " + ("The counts are in the file." if checks else
+                    "Nothing was counted: validate=true adds the counts and leaves out a key the rows refute.")}
+    return _compact.bounded_text(body, "ossie", DRAFT_CHARS.get() or MAX_RESULT_CHARS, "The file is cut and not complete: pass tables=[...] for fewer tables.")
 
 
 def _start_document_links(p, execute) -> dict | None:

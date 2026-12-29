@@ -63,6 +63,7 @@ EXCLUDED = {
     "guided_drafts.py": _APP,
     "guided_handoff.py": _APP,
     "guided_lakehouses.py": _APP,
+    "guided_ossie.py": _APP,
     "guided_outside.py": _APP,
     "guided_studio.py": "tools use only saw_review, which builds no error answer; the rest is /app's studio view",
     "invoice_entitlements.py": "tools use only revoked, decide and allows; its error answers are the admin route's (handle)",

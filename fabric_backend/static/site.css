@@ -1461,6 +1461,10 @@ body.nav-open .kgc-launch{visibility:hidden}
 .fa-go::after{content:"";position:absolute;left:29px;bottom:8px;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
 @media (max-width:599px){.fa-lane{padding:12px 12px 14px}.fa-items{grid-template-columns:1fr;gap:8px}}
 .cx-fig{margin:22px 0 18px;padding:0}
+/* OSSIE2: the Ossie logo as its owner gives it, on white in both themes, with clear space round it */
+.ossie-logo a{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:var(--radius-s);padding:20px 24px;line-height:0}
+.ossie-logo a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ossie-logo img{display:block;width:110px;height:auto}
 .cx-fig figcaption{margin-top:10px}
 .cx-arrow-svg{width:44px;height:16px;flex:none}
 .cx-svg text{font-family:var(--font-body);fill:var(--ink)}

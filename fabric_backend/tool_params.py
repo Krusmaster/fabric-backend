@@ -43,6 +43,8 @@ SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amoun
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
 CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
+OssieText = Annotated[str | None, _d('Ossie or Fabric semantic view YAML text: counts the keys and links it declares.')]   # OSSIE2
+AsOssie = Annotated[bool, _d('true: the plan as an Ossie YAML file instead.')]   # OSSIE2
 Comments = Annotated[bool, _d('true returns a notebook draft that sets empty table and column comments.')]   # DESC1
 Receipt = Annotated[bool, _d('true adds krusgraph-receipt.md: each number with its SQL.')]   # RCPT1
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]

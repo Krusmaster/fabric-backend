@@ -614,8 +614,8 @@ leave Fabric, someone who shares data with another organisation, and someone who
 
 **What exists today**
 
-- The plan as Apache Ossie YAML, and Ossie YAML read back as candidates: a library and command line
-  ([Ossie in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/OSSIE.md)).
+- The plan as an Apache Ossie (incubating) file, and an Ossie file's keys and links counted on your rows. The converter we
+  have submitted to the Ossie project, and where it stands: [What we have submitted](/docs/build-from-a-plan/ossie-and-krusgraph#what-we-have-submitted).
 - `ontology_draft`: the ontology as an OWL file in Turtle (the library also writes RDF/XML).
 - A data contract in the Open Data Contract Standard (ODCS), from what `validate_plan` counted: a library function
   ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
@@ -5456,6 +5456,119 @@ customer are written once. This example is a sketch on synthetic data.
 Fabric IQ, OneLake, Power BI and Excel are trademarks of the Microsoft group of companies. Snowflake and Databricks are
 trademarks of their owners.*
 
+### Ossie and Krusgraph
+
+Apache Ossie (incubating) is an open format for describing what data means: which tables there are, what identifies a
+row, how the tables link and how a number is calculated. The description is a text file, so one tool can write it and
+another can read it. {{PRODUCT}} reads such a file and counts on your rows whether its keys and links hold, and it can write
+its own plan as such a file.
+
+<!-- figure:ossie-logo -->
+[Apache Ossie (incubating)](https://ossie.apache.org/)
+<!-- /figure -->
+
+#### What we have submitted
+
+{{CONCEPT_OSSIE_STATUS}}
+{{PRODUCT}} is independent of the Apache Software Foundation.
+
+#### How it works
+
+<!-- figure:ossie-flow -->
+1. **A file comes in.** An Ossie file from another tool, or a Fabric semantic view. The converter turns a semantic view
+   into an Ossie file for tools that read only that; {{PRODUCT}} reads both.
+2. **It is read as declared, not trusted.** A link in a file is a claim about the data until somebody has looked.
+3. **It is counted.** Each key and each link is counted against your rows in Fabric, with your own sign-in.
+4. **You get an answer per key and link:** it holds, it does not hold and how many rows say so, or it was not understood
+   and why.
+5. **The way back.** {{PRODUCT}}'s plan is written as an Ossie file, with the rule and the counts beside each link.
+<!-- /figure -->
+
+#### What goes in, and what comes out
+
+| You give | You get |
+| --- | --- |
+| An Ossie file (YAML or JSON) | for each declared key and link: holds, does not hold or not counted, with the counts; what was not understood, listed with the reason |
+| A Fabric semantic view (YAML) | the same |
+| Nothing but the tables | the plan as an Ossie file: tables, columns, keys, links and the row count of each fact table |
+
+In an assistant, ask for it in your own words and give the file:
+
+- *"Check this Ossie file against the tables in my lakehouse."* The tool is `validate_plan`, with the file's text as `ossie`.
+- *"Give me the plan as an Ossie file."* The tool is `review_plan`, with `ossie=true`. A link you have rejected is left out.
+
+In the {{PRODUCT}} app, an operator can turn on `KRUSGRAPH_APP_OSSIE` (off by default): the card **Check an Ossie file**
+under the chat then takes a file or pasted text and gives the plan as a download. Nothing is written to Fabric in any of
+these, and the app does not keep the file.
+
+#### A worked example
+
+An invented shop has four tables. Order 12 names customer 9, and there is no customer 9. A Fabric semantic view declares
+four links and two metrics. This is the part of it that matters here:
+
+```yaml
+{{CONCEPT_OSSIE_VIEW}}
+```
+
+The answer: *{{CONCEPT_OSSIE_RESULT}}*
+
+{{CONCEPT_OSSIE_LINKS}}
+
+And for the two metrics:
+
+{{CONCEPT_OSSIE_METRICS}}
+
+The first link is the one to look at. A report that joins orders to customers would show one order with no customer, or
+leave it out. The file alone could not say that.
+
+The same link in the plan, written as an Ossie file:
+
+```yaml
+{{CONCEPT_OSSIE_FILE}}
+```
+
+#### Why the column's type matters when a metric goes from SQL to DAX
+
+SQL and DAX have functions with the same names, and they do not take the same columns. A column that is TRUE or FALSE,
+such as *paid*, is the common case: SQL counts it with COUNT, and DAX COUNT does not support it. So the type of the column
+decides what is written:
+
+| In SQL | The column | In DAX |
+| --- | --- | --- |
+| COUNT | numbers, dates or text | [COUNT](https://learn.microsoft.com/en-us/dax/count-function-dax) |
+| COUNT | TRUE/FALSE, or a type that is not known | [COUNTA](https://learn.microsoft.com/en-us/dax/counta-function-dax), which counts every value that is not blank |
+| MIN, MAX | numbers, dates or text | [MIN](https://learn.microsoft.com/en-us/dax/min-function-dax), [MAX](https://learn.microsoft.com/en-us/dax/max-function-dax) |
+| MIN, MAX | TRUE/FALSE | left out and reported: DAX MIN and MAX do not support it |
+| SUM, AVG | numbers | SUM, AVERAGE |
+| SUM, AVG | anything else | left out and reported: a number is needed |
+
+#### What is not carried over, and why
+
+- **Metrics are looked at, not taken over.** {{PRODUCT}} says whether a metric that is one aggregation of one column can be
+  written in DAX. It does not calculate it or build a measure from it. A longer expression is listed as not looked at.
+- **Descriptions, labels and instructions for an AI** in a file are not used. The file comes from somebody else, so its text
+  is data and never something to act on.
+- **A calculated field carries no key or link.** Only a field that is one column can be counted.
+- **From the plan, only row counts are written as metrics.** A sum can count a header's amount once per line, and that
+  decision is made level by level in the [semantic model](/docs/items/power-bi-semantic-model-direct-lake).
+- **Columns that look like personal data** are left out of the file and named in the answer.
+- **A Fabric semantic view has one column on each side of a link.** An Ossie file can hold a link on several columns; a
+  semantic view cannot ([Learn](https://learn.microsoft.com/en-us/fabric/fundamentals/semantic-views-yaml-reference)).
+- **The YAML is read by a strict reader:** at most 512 KB, and no anchors, tags or several documents in one file. Anything
+  else is refused with its line, never guessed at.
+
+#### Which version
+
+{{PRODUCT}} writes version 0.3.0.dev0, **an unreleased draft**: the format can change before it is released, and the file
+says which version it follows. It reads 0.3.0.dev0, the older 0.1.x, and 0.2.0.dev0, which Fabric's semantic views use.
+
+The details, field by field: [OSSIE.md]({{GITHUB}}/blob/main/docs/OSSIE.md). The draft in the other direction, from the plan
+to Fabric: [Semantic view YAML](/docs/items/semantic-view-yaml-draft-preview).
+
+*Apache, Apache Ossie, Ossie and the Ossie logo are either registered trademarks or trademarks of the Apache Software
+Foundation in the United States and/or other countries. {{PRODUCT}} is independent of the Apache Software
+Foundation, which does not endorse it. It is not affiliated with Microsoft.*
+
 ### Databricks (Draft only)
 
 The same engine reads Databricks too, in the local server only (`KRUSGRAPH_PLATFORM=databricks`): a Unity Catalog schema
@@ -5805,7 +5918,7 @@ row-level security role you did not pass in `roles`, and never deletes an item.
   Databricks](https://docs.databricks.com/aws/en/uc-semantics/metric-views) or [semantic views in
   Snowflake](https://docs.snowflake.com/en/user-guide/views-semantic/overview). The plan can be exported as drafts for
   both in the local server (`databricks_metric_view_draft`, `snowflake_semantic_view_draft`; Draft only) and as Apache
-  Ossie YAML ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+  Ossie YAML ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)).
 - **Plain SQL views** with the aggregations written out, when a handful of fixed figures is all that is needed.
 
 #### Capacity and operations
@@ -5922,7 +6035,7 @@ deletes an item and never loads data into the ontology.
 - **The semantic model alone** when the consumers are reports and Copilot in Power BI.
 - **A data dictionary or a data contract** when the need is a shared written definition, not a machine-read one:
   `data_dictionary`, and the ODCS contract ([data contract in the repository]({{GITHUB}}/blob/main/docs/DATA-CONTRACT.md)).
-- **Apache Ossie YAML** for tools that read that format ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)).
+- **Apache Ossie YAML** for tools that read that format ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)).
 
 #### Capacity and operations
 
@@ -6438,7 +6551,7 @@ do not fit. It writes nothing to Fabric or OneLake: a person uploads the file an
 - **The semantic model item** for anything people depend on today:
   [Power BI semantic model](/docs/items/power-bi-semantic-model-direct-lake).
 - **Apache Ossie YAML** without Fabric's constraints, for other tools that read it
-  ([Ossie in the repository]({{GITHUB}}/blob/main/docs/OSSIE.md)); Ossie is an unreleased draft specification.
+  ([Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph)); Ossie is an unreleased draft specification.
 - **A semantic layer on another platform**, written from the same plan as a draft in the local server
   (`snowflake_semantic_view_draft`, `databricks_metric_view_draft`; Draft only).
 
@@ -7324,6 +7437,7 @@ its examples; the linked page has the whole text. K6, R5 and R6 count the rows, 
 | `KRUSGRAPH_JOIN_TREE` | `join_path` over three or more tables gives the smallest join tree | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_AUDIT` | turns on the data audit in the app | [What's new, week by week](/docs/whats-new) |
 | `KRUSGRAPH_APP_DOWNLOADS` | after a dry run in the app, the data dictionary, the gold views' SQL and dbt's sources file can be downloaded | [Review file and data dictionary](/docs/items/review-file-and-data-dictionary-draft) |
+| `KRUSGRAPH_APP_OSSIE` | in the app, an Ossie file or a Fabric semantic view is counted against the rows, and the plan can be downloaded as an Ossie file | [Ossie and Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph) |
 | `KRUSGRAPH_CONFIRM_WRITES` | `dry_run=false` on a creating tool needs a yes tied to a dry run: a form, or the dry run's `confirm_token` | [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
 | `KRUSGRAPH_CATALOG_WRITE_WORKSPACES` | lists the workspaces where `publish_catalog` may write; empty means none | [Published catalog entry](/docs/items/published-catalog-entry) |
 

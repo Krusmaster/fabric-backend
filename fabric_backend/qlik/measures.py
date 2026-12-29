@@ -87,6 +87,33 @@ def set_variables(read: dict | None) -> dict[str, str]:
             if len(vs) == 1 and vs[0]["kind"] == "set" and not vs[0]["value"].startswith("(not shown")}
 
 
+def _result(node) -> str | None:
+    """What a row expression gives: "truth" (a comparison), "text", or None when nothing says."""
+    kind = node[0]
+    if kind == "str":
+        return "text"
+    if kind in ("paren",):
+        return _result(node[1])
+    if kind == "not":
+        return "truth"
+    if kind == "bin":
+        return "text" if node[1] == "&" else None if node[1] in ("+", "-", "*", "/") else "truth"
+    if kind == "call" and node[1] == "if":
+        branches = {_result(x) for x in node[2][1:3]}
+        return "truth" if "truth" in branches else "text" if branches == {"text"} else None
+    if kind == "call" and node[1] == "num" and node[2]:
+        return _result(node[2][0])
+    return None
+
+
+def _inner(node):
+    yield node
+    for x in node[1:]:
+        for y in x if isinstance(x, list) else (x,):
+            if isinstance(y, tuple):
+                yield from _inner(y)
+
+
 class _Draft:
     def __init__(self, index: dict, measure_names: set[str], own_name: str):
         self.index, self.measures, self.own = index, measure_names, own_name
@@ -205,6 +232,22 @@ class _Draft:
             return self.aggregation(node[1])
         raise Unsupported("a part of the expression this reader does not know")
 
+    def aggregated(self, fn: str, node) -> None:
+        """OSSIE2: what the aggregation runs over must be something DAX aggregates. A comparison is a number in Qlik
+        (true is -1) and TRUE/FALSE in DAX, which SUMX, AVERAGEX, MINX and MAXX do not take, and
+        in arithmetic DAX reads TRUE as 1; joined text is no number for SUM and AVERAGE. No sign is guessed."""
+        if _result(node) == "truth":
+            raise Unsupported(f"{fn.capitalize()}() of a comparison: Qlik counts true as -1 and DAX has TRUE/FALSE there, "
+                              "which it does not aggregate. Write If(condition, 1, 0) with the number that is meant")
+        if fn in ("sum", "avg") and _result(node) == "text":
+            raise Unsupported(f"{fn.capitalize()}() of text: DAX needs a number")
+        for n in _inner(node):
+            operands = n[2:] if n[0] == "bin" and n[1] in "+-*/" else n[1:2] if n[0] == "neg" else \
+                n[2] if n[0] == "call" and n[1] == "abs" else ()
+            if any(_result(x) == "truth" for x in operands):
+                raise Unsupported("arithmetic on a comparison: Qlik counts true as -1 and DAX as 1. Write If(condition, 1, 0) "
+                                  "with the number that is meant")
+
     def aggregation(self, a: dict) -> str:
         fn, arg = a["fn"], a["arg"]
         while arg[0] == "paren":
@@ -228,6 +271,7 @@ class _Draft:
                 inner = f"{plain}({self.ref(arg[1])})"
             else:
                 home: list[str] = []
+                self.aggregated(fn, a["arg"])
                 body = self.row(a["arg"], home)
                 if len(home) > 1:
                     raise Unsupported(f"the aggregation reads fields of {len(home)} tables ({', '.join(home)}) row by row: "

@@ -72,7 +72,8 @@ class capture:
 
     def __enter__(self):
         from .guided_audit import on as audit_on        # AUD1: the data audit is made from the same Check
-        if (on() or audit_on()) and self.sid:
+        from .guided_ossie import on as ossie_on        # OSSIE2: an Ossie file is counted on the same Check's data
+        if (on() or audit_on() or ossie_on()) and self.sid:
             self.token = _CAPTURE.set([])
         return self
 

@@ -1629,6 +1629,10 @@ def static_file(path: str) -> Path | None:
         from .guided_drafts import on as drafts_on
         if not drafts_on():
             return None
+    if path.split("/")[0] == "ossie":                      # OSSIE2: the card's files, only while KRUSGRAPH_APP_OSSIE is on
+        from .guided_ossie import on as ossie_on
+        if not ossie_on():
+            return None
     if path.split("/")[0] == "clean":                      # CLEAN1: the calm page's files, only while KRUSGRAPH_APP_CLEAN is on
         from .guided_clean import on as clean_on
         if not clean_on():

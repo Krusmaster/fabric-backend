@@ -151,6 +151,7 @@ decided" is a result of its own when the tables are not landed yet.
 | A master measure that only refers to other master measures | `TOTAL` and `TOTAL <fields>` | `Aggr` with `NODISTINCT`; nested `Aggr` |
 | A set modifier that sets one field to literal values, `{<Year={2025}>}`, when that field is not a dimension where the measure is used | `P()` and `E()`; a search inside a set; `Aggr()` | Dollar-sign expansion computed at run time |
 | | | Calculated dimensions; anything the reader could not parse; one measure name with two expressions in two apps |
+| | | An aggregation of a comparison, or arithmetic on one: true is -1 in Qlik and TRUE (1 in arithmetic) in DAX; `Sum` or `Avg` of text (round OSSIE2) |
 
 The share of an app's expressions under each label is counted per app. None is promised in advance and none is
 known today.
