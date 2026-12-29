@@ -50,3 +50,18 @@ def test_the_next_choice_is_in_view_under_the_download_card(served, monkeypatch,
 def test_a_person_who_has_scrolled_up_stays_there(served, monkeypatch, beside):  # noqa: F811
     out = _walk(served, monkeypatch, beside, (1366, 768), "up")
     assert out["early"] == 0 and out["up"] == [0, 0]
+
+
+@pytest.mark.parametrize("size", ((1366, 768), (390, 844)), ids=("1366x768", "390x844"))
+@pytest.mark.parametrize("beside", ("audit", "sweep", "outside"))
+def test_a_page_that_stands_still_between_two_frames_is_not_taken_for_one_that_has_arrived(served, monkeypatch, beside, size):  # noqa: F811
+    """LEFT1b: the card was put in while the page still glided to the choices, and the glide ended where they had been."""
+    n = _walk(served, monkeypatch, beside, size, "busy")["next"]
+    assert 0 <= n["top"] and n["bottom"] <= n["window"] and n["uncovered"], n
+    assert abs(n["under"]) <= 2, n                                  # their end at the window's end: the glide's last step did not carry the page past them
+
+
+@pytest.mark.parametrize("beside", ("alone", "audit"))
+def test_a_person_who_turns_the_wheel_while_the_page_glides_is_left_there(served, monkeypatch, beside):  # noqa: F811
+    out = _walk(served, monkeypatch, beside, (1366, 768), "wheel")
+    assert out["before"][2] and out["after"] == out["before"], out             # the choices were out of view, and stay so
