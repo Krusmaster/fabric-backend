@@ -253,7 +253,24 @@ def _check_review(view: dict, data: dict):
     assert d is not None and len(d["rels"]) == 7 and {t["name"] for t in d["tables"]} >= {"audit_log", "orders"}
     assert {r["rule"] for r in d["rels"]} == {i["rule"] for i in rv["items"] if i["type"] == "relationship"}
     assert all(r["rule"] for r in d["rels"])
-    assert len(d["labels"]) == 7 and all("orphan" in l for l in d["labels"]), d["labels"]   # rule and counts
+    # all seven links are read from the card with their rule and counts. ERCLEAN1: a link that passed has no words on its
+    # line; it is a named image in the diagram (for a screen reader, and on hover) and a row in the list below it
+    links = [i for i in rv["items"] if i["type"] == "relationship"]
+    assert d["labels"] == [] and d["svgRole"] == "group" and len(links) == 7
+    says = {r["id"]: r["say"] for r in d["rels"]}
+    for i in links:
+        pair = f"{i['source']}.{'+'.join(i['columns'])} \u2192 {i['target']}.{'+'.join(i['target_columns'])}"
+        res = i["check"]["result"]
+        say = says[i["id"]]
+        assert pair in say and f"({i['rule']})" in say and f"{res['rows_with_value']} rows, {res['orphans']} orphans" in say, say
+        [row] = [x for x in view["items"] if pair in x]
+        assert f"({i['rule']})" in row and i["check"]["verdict"] in row, row
+        if view["mapLines"]:                                              # a host that sends structuredContent: the map too
+            [line] = [x for x in view["mapLines"] if x["say"].startswith(pair)]
+            [entry] = [x for x in view["mapList"] if x.startswith(pair)]
+            assert line["role"] == "img" and "orphan" in line["say"] and "orphan" in entry and f"rule {i['rule']}" in entry
+    if view["mapLines"]:                                                  # Tab stops at the lines once; the arrows go on
+        assert len(view["mapLines"]) == 7 and sorted(x["tab"] for x in view["mapLines"]) == ["-1"] * 6 + ["0"]
     [audit] = [t for t in d["tables"] if t["name"] == "audit_log"]
     assert audit["finding"] and "no key" in audit["text"]                   # the open question is on the diagram
     assert sorted(set(view["decisions"])) == sorted(i["id"] for i in rv["items"])  # n218: Accept and Reject for each of the 13
@@ -277,6 +294,7 @@ def test_review_card_reads_every_shape(tmp_path, live_shop):
     for name, result in shapes.items():
         probe = _browse(tmp_path, "review_plan", args, result)
         _check_review(probe["before"], data)
+        assert bool(probe["before"]["mapLines"]) == bool((result.get("structuredContent") or {}).get("map")), name
         [call] = probe["calls"]                                               # the first decision button
         first = call["params"]["arguments"]["decisions"][0]["item"]
         assert call["params"]["name"] == "review_plan" and call["params"]["arguments"]["previous"] == data["review"], name

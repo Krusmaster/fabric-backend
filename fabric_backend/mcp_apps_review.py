@@ -121,7 +121,7 @@ svg .box .col { fill: var(--kg-ink); font-size: 12px }
 svg .box .more { fill: var(--kg-muted); font-size: 11.5px }
 svg .box .tag { fill: var(--kg-ink); font-size: 10.5px; font-weight: 650 }
 svg .box .tag.ref { fill: var(--kg-muted) }
-svg .box .tag.nokey { fill: var(--kg-muted); font-weight: 500 }
+svg .box .tag.nokey { fill: var(--kg-muted); font-weight: 500 } svg .box.finding .tag.nokey { fill: var(--kg-warn); font-weight: 650 }
 svg .box line { stroke: var(--kg-line) }
 svg .rel path { fill: none; stroke: var(--kg-pic-edge); stroke-width: 1.2; stroke-linejoin: round }
 svg .rel.finding path { stroke: var(--kg-warn); stroke-width: 2 }
@@ -239,7 +239,7 @@ __READ_JS__
     var names = Object.keys(rv.snapshot.tables), byLower = {};
     names.forEach(function (n, i) { byLower[lower(n)] = i; });
     var items = {}; (rv.items || []).forEach(function (it) { items[it.id] = it; });
-    var svg = sv("svg", { width: width, height: 10, role: "img",
+    var svg = sv("svg", { width: width, height: 10, role: "group",
                           "aria-label": "ER diagram: " + names.length + " tables, " + (rv.snapshot.relationships || []).length + " relationships" });
     var edgesG = sv("g", { "class": "edges" }), tablesG = sv("g", { "class": "tables" }), labelsG = sv("g", { "class": "labels" });
     svg.appendChild(edgesG); svg.appendChild(tablesG); svg.appendChild(labelsG);
@@ -259,7 +259,7 @@ __READ_JS__
       // the list under the diagram and in the line's own title
       var said = itemFinding(it) || it.review === "rejected";
       var line1 = (itemFinding(it) ? (c.status === "failed" && !(c.result && c.result.orphans === 0) ? "\u2715 " : "! ") : "") + r.rule + (it.review && it.review !== "proposed" ? " · " + it.review : "");
-      if (!said) { rels.push({ r: r, id: id, it: it, s: s, t: t, lw: 0, lh: 0 }); return; }
+      if (!said) { rels.push({ r: r, id: id, it: it, s: s, t: t, counts: line2, lw: 0, lh: 0 }); return; }
       var lg = sv("g", { "class": "label" + (itemFinding(it) ? " finding" : ""), "data-for": id });
       var tx1 = sv("text", { "class": "rule", "text-anchor": "middle" }, line1);
       lg.appendChild(sv("rect", { rx: 5 })); lg.appendChild(tx1);
@@ -268,7 +268,7 @@ __READ_JS__
       labelsG.appendChild(lg);
       var lw = Math.ceil(Math.max(tx1.getComputedTextLength() || line1.length * 7,
                                   tx2 ? (tx2.getComputedTextLength() || line2.length * 7) : 0)) + 14;
-      rels.push({ r: r, id: id, it: it, s: s, t: t, g: lg, tx1: tx1, tx2: tx2, lw: lw, lh: line2 ? 30 : 17 });
+      rels.push({ r: r, id: id, it: it, s: s, t: t, counts: line2, g: lg, tx1: tx1, tx2: tx2, lw: lw, lh: line2 ? 30 : 17 });
     });
     var lines = names.map(function (n) { return linesOf(rv, n); });
     var L = erLayout({ width: width, boxes: lines.map(function (ls) { return { h: 30 + ls.length * 18 + 6 }; }),
@@ -304,8 +304,9 @@ __READ_JS__
       var ang = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
       var a = function (d, w) { return [end[0] - d * Math.cos(ang) + w * Math.sin(ang), end[1] - d * Math.sin(ang) - w * Math.cos(ang)]; };
       g.appendChild(sv("path", { "class": "head", d: "M" + end + " L" + a(9, 4.5) + " L" + a(9, -4.5) + " Z" }));
-      g.appendChild(sv("title", {}, whatOf(it.id ? it : { type: "relationship", source: r.source, columns: r.columns, target: r.target,
-                                                       target_columns: r.target_columns, rule: r.rule }) + "; " + checkText(it)));
+      var say = whatOf(it.id ? it : { type: "relationship", source: r.source, columns: r.columns, target: r.target,
+                                                       target_columns: r.target_columns, rule: r.rule }) + "; " + checkText(it) + (x.counts ? "; " + x.counts : "");
+      g.setAttribute("role", "img"); g.setAttribute("aria-label", say); g.appendChild(sv("title", {}, say));    // read by a screen reader and on hover
       edgesG.appendChild(g);
       if (!x.g) return;
       var lb = ed.label, rect = x.g.firstChild;
@@ -322,7 +323,7 @@ __READ_JS__
       if (it.type === "key" && itemFinding(it)) f.tables[lower(it.table)] = 1;
     });
     (rv.open_questions || []).forEach(function (q) {
-      var m = /^([^.]+)\./.exec(q.about || "");               // a table without a key is not a finding of its own
+      var m = /^key:(.+)$/.exec(q.about || "") || /^([^.]+)\./.exec(q.about || "");
       if (m) f.tables[lower(m[1])] = 1;
     });
     return f;

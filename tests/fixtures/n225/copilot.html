@@ -224,12 +224,11 @@
   --kg-line: var(--colorNeutralStroke1);
   --kg-ok: var(--colorPaletteGreenForeground1);
   --kg-bad: var(--colorPaletteRedForeground1);
-  --kg-warn: var(--colorPaletteMarigoldForeground1);
+  --kg-warn: var(--colorStatusWarningForeground2);
   --kg-radius: var(--borderRadiusMedium);
-  --kg-pic-edge: var(--colorNeutralForeground2);
+  --kg-pic-edge: var(--colorNeutralStrokeAccessible);
+  --kg-pic-box: var(--colorNeutralStroke1);
   --kg-pic-accent: var(--colorBrandForeground1);
-  --kg-pic-grp-a: var(--colorPaletteRedBackground1);
-  --kg-pic-grp-b: var(--colorPaletteGreenBackground1);
   color: var(--colorNeutralForeground1);
   font-family: var(--fontFamilyBase);
 }
@@ -248,23 +247,13 @@
   list-style: none;
   padding: 0;
 }
-.krusgraph-map .kgc-n.kg-key-passed rect:first-of-type,
-.krusgraph-flow .kgc-n.kg-key-passed rect:first-of-type {
-  stroke: var(--colorPaletteGreenForeground1);
+.krusgraph-map .kgc-e.kg-rv-accepted .line,
+.krusgraph-flow .kgc-e.kg-rv-accepted .line {
   stroke-width: 2;
 }
-.krusgraph-map .kgc-n.kg-key-failed rect:first-of-type,
-.krusgraph-flow .kgc-n.kg-key-failed rect:first-of-type {
-  stroke: var(--colorPaletteRedForeground1);
-  stroke-width: 2.6;
-}
-.krusgraph-map .kgc-e.kg-rv-accepted line,
-.krusgraph-flow .kgc-e.kg-rv-accepted line {
-  stroke-width: 2.6;
-}
-.krusgraph-map .kgc-n.kg-rv-accepted rect:first-of-type,
-.krusgraph-flow .kgc-n.kg-rv-accepted rect:first-of-type {
-  stroke-width: 2;
+.krusgraph-map .kgc-n.kg-rv-accepted rect,
+.krusgraph-flow .kgc-n.kg-rv-accepted rect {
+  stroke-width: 1.8;
 }
 
 .krusgraph-flow {
@@ -317,6 +306,12 @@
   fill: var(--kg-pic-accent);
   font-size: 15px;
   font-weight: 700;
+}
+.krusgraph-flow .krusgraph-flow-legend .lg::before {
+  content: "";
+  width: 14px;
+  height: 3px;
+  background: var(--kg-pic-edge);
 }
 .krusgraph-flow .krusgraph-flow-legend .lg.off::before {
   background: repeating-linear-gradient(90deg, var(--kg-muted) 0 5px, transparent 5px 8px);

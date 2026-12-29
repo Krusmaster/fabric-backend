@@ -57,7 +57,7 @@ view.srcdoc = ${JSON.stringify(card).replace(/<\//g, "<\\/")};
       text: [...g.querySelectorAll("text")].map((t) => t.textContent),
       keys: [...g.querySelectorAll("text.tag.key")].map((t) => t.previousSibling.textContent), box: box(g.querySelector("rect")) }));
     const rels = [...svg.querySelectorAll("g.rel")].map((g) => ({ id: g.getAttribute("data-id"), rule: g.getAttribute("data-rule"),
-      finding: g.classList.contains("finding") }));
+      finding: g.classList.contains("finding"), say: g.getAttribute("role") === "img" ? g.getAttribute("aria-label") : "" }));
     const labels = [...svg.querySelectorAll("g.label")].map((g) => ({ for: g.getAttribute("data-for"),
       text: [...g.querySelectorAll("text")].map((t) => t.textContent), box: box(g.querySelector("rect")) }));
     const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
