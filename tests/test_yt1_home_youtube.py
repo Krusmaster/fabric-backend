@@ -183,7 +183,7 @@ def test_privacy_says_the_film_loads_from_youtube_only_on_play(client):
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", client.get("/privacy").text))
     assert ("The one exception is the demo film on the home page: it is hosted on YouTube, and your browser loads "
             "YouTube's player (from youtube-nocookie.com) only when you press play") in text
-    assert "Last updated: 2026-12-14" in text
+    assert "Last updated: 2026-12-29" in text
 
 
 def test_cookies_says_the_player_loads_only_after_play(client):
