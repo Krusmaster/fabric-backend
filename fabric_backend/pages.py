@@ -231,6 +231,7 @@ def _vars() -> dict[str, str]:
         # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
         # says "not switched on" while it is on, nor the reverse
         **_match_records_vars(),
+        **_trace_vars(),
         "APP_LINE": _app_line(), "APP_FILM_LINE": _app_film_line(),        # APP2: the app's availability (ways_in)
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
@@ -263,6 +264,11 @@ def _match_records_vars() -> dict[str, str]:
 def _switch_tools(tools: dict[str, bool]) -> dict[str, str]:
     return {name: "1" if is_on else "" for name, is_on in {**tools, "MATCH_RECORDS_OFF": not tools["MATCH_RECORDS_ON"],
                                                            "NO_SWITCH_TOOLS": not any(tools.values())}.items()}
+
+
+def _trace_vars() -> dict[str, str]:                                          # COLLIN1: the docs link /trace while it answers
+    from .column_trace.page import on
+    return {"COLUMN_TRACE_ON": "1" if on() else ""}
 
 
 def _registered_vars() -> dict[str, str]:
@@ -1629,6 +1635,10 @@ def static_file(path: str) -> Path | None:
         from .check_postgres import on as postgres_on
         if not postgres_on():
             return None
+    if path.split("/")[0] == "trace":                      # COLLIN1: the page /trace's files, only while KRUSGRAPH_COLUMN_LINEAGE is on
+        from .column_trace.page import on as trace_on
+        if not trace_on():
+            return None
     if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
         from .guided_cleanup import on as cleanup_on
         if not cleanup_on():
@@ -2298,6 +2308,8 @@ def render(path: str) -> str:
         body, head = chips_apply(body, head)
         from .check_postgres import apply as postgres_apply                # SUPA1: Supabase or PostgreSQL, only with its switch on
         body, head = postgres_apply(body, head)
+        from .column_trace.page import link as trace_link                  # COLLIN1: a link to /trace, only with its switch on
+        body = trace_link(body)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
