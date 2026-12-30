@@ -445,8 +445,9 @@ def _header_level(plan: Plan, u: dict, involved: list[str]) -> list[str]:
 
 
 def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool = False,
-         measure: tuple[str, str] | None = None) -> dict:
-    """`measure`: a column a caller's own rules chose to sum or average (FIX6, quantity_reading); the question then holds
+         measure: tuple[str, str] | None = None, _exists: tuple[str, ...] = ()) -> dict:
+    """`_exists` (MEET1): tables that would repeat what is counted, tested with EXISTS instead of joined.
+    `measure`: a column a caller's own rules chose to sum or average (FIX6, quantity_reading); the question then holds
     no word for it, so a column called "antal" is not read as a count."""
     names = {t.name.lower(): t.name for t in plan.schema}
     missing = [t for t in tables if t.lower() not in names]
@@ -454,6 +455,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         raise PlanInputError("tables: name the tables the question is about; not in the schema: " + ", ".join(repr(m) for m in missing)
                              if missing else "tables: name the tables the question is about (list_tables shows them)")
     tables = list(dict.fromkeys(names[t.lower()] for t in tables))
+    asked_measure = measure
     u = understand(question, plan, tables)
     if measure and u["aggregate"] in ("sum", "avg"):
         u.update(measure=list(measure), value_asked=False, columns_named=[*u["columns_named"], list(measure)])
@@ -518,6 +520,9 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
             if path is not None and not all(s["forward"] for s in path):
                 joined.remove(t)
                 u["with"].append(t)
+    for t in [t for t in joined if t in _exists]:             # MEET1: it only meets the counted table in a third
+        joined.remove(t)
+        u["with"].append(t)
     steps, alias, fans_out = _join_tree(plan, root, joined)
     assumptions = [own_note] if own_note else []
     if header_only:
@@ -683,6 +688,21 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join(select) + f"\nFROM {table_sql(root, True)} AS t0"
                + "".join("\n" + j for j in joins) + where + (("\nGROUP BY " + ", ".join(group)) if group else "")
                + (("\nORDER BY " + ", ".join(order)) if order and (group or not u["aggregate"]) else ""))
+    if u["aggregate"] and fans_out:                           # MEET1: never a draft whose own joins repeat what it counts
+        from .query_check import meeting
+        met = meeting(plan, sql)
+        needed = {u["group_table"], (u["group_column"] or [None])[0], (measure or [None])[0], root}
+        again = tuple(t for t in met["repeats"] if t in joined and t not in needed)
+        if again and not _exists:
+            return tsql(plan, question, tables, show_personal_data, asked_measure, again)
+        both = list(dict.fromkeys(met["repeats"] + met["maybe"]))
+        if both:
+            counted = (measure or [root])[0]
+            return {"understood": u, "root": root, "tables": involved, "measure": measure, "path": [], "sql": None, "assumptions": [],
+                    "_steps": [], "personal_left_out": left_out, "_personal": personal, "not_understood": [
+                        f"{counted} and {', '.join(both)}: they only meet in a table they both point at, so a join of the two repeats "
+                        f"each {counted} row once per {both[0]} row, and {counted} has no key in the plan to count each row once by. "
+                        f"Give {counted}'s key (keys=), or ask about one of the two at a time"]}
     if not u["aggregate"] and not u["top"]:
         assumptions.append("no number of rows asked for: the first 100")
     if hidden:

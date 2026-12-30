@@ -1536,6 +1536,21 @@ body.nav-open .kgc-launch{visibility:hidden}
 .kt-branch{fill:none;stroke:var(--sage-d);stroke-width:2}
 .kt-rootline{fill:none;stroke:var(--lav-d);stroke-width:2}
 .kt-ground{fill:none;stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:6 6}
+/* MEET1: two tables that only meet in a third (meet_figure.py) */
+.mp-svg .mp-t text{text-anchor:middle}
+.mp-svg .mp-n{font-family:var(--font-head);font-weight:700}
+.mp-side rect{fill:var(--card);stroke:var(--line-strong);stroke-width:1.6}
+.mp-mid rect{fill:var(--card);stroke:var(--muted);stroke-width:2.2}
+.mp-rule{fill:none;stroke:var(--line-strong);stroke-width:1}
+.mp-l{fill:none;stroke-width:2.2}
+.mp-l1{stroke:var(--coral-d)}
+.mp-l2{stroke:var(--sage-d)}
+.mp-svg .mp-w{fill:var(--muted)}
+.mp-svg .mp-v{font-weight:700}
+.mp-ok rect{fill:var(--sage-d)}
+.mp-bad rect{fill:var(--coral)}
+.mp-svg .mp-ok .mp-v{fill:var(--sage-ink)}
+.mp-svg .mp-bad .mp-v{fill:var(--coral-ink)}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}

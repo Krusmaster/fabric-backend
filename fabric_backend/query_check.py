@@ -36,11 +36,16 @@ line amount, counted once per line row as it should be, so it is not a fan-out. 
 the chain (no table under it repeats its rows) and the price is read directly, not through a CTE. SUM(p.list_price)
 over the same join, a price divided by the quantity, added to it or multiplied by anything else still warns.
 
+MEET1 (29 December 2026): the second fan-out, two tables that only meet in a shared parent (customers with contact_info
+and with invoices): SUM, AVG or COUNT over the one is repeated by the rows of the other. query_meet.py judges it; its
+warnings are in `fan_out` too, with kind "meet_in_parent".
+
 The idea (an agent's query checked against reviewed relationships, the fan-out warning, "not covered" rather than a
 guess) comes from gogoymh/auto-ontology-mcp (Apache-2.0); no code of it is used here.
 """
 from __future__ import annotations
 
+from . import query_meet as _meet
 from . import sql_sums as _s
 from .amounts import LEVELS, _one_to_one, header_amounts, is_price, is_quantity_like
 from .infer import Plan
@@ -509,7 +514,9 @@ def _priced_per_line(ctx: _Ctx, b: _s.Block, arg: list[_s.Tok]) -> list[tuple[tu
     return out
 
 
-def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, unread: list) -> list[dict]:
+def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, unread: list,
+             judged_too: set = frozenset()) -> list[dict]:
+    """The header amounts repeated by their lines. `judged_too`: the (aggregate, line, source) query_meet has judged."""
     out = []
     levels = {(f["header"].lower(), f["line"].lower()): f.get("rows_per_header")
               for f in ((counts or {}).get("amount_levels") or {}).get("findings") or []}
@@ -535,7 +542,7 @@ def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, 
             through = [s.alias for _, s, _ in path[:-1]]
             for ob, os_, _ in path[:-1]:                                # the outer queries add rows of their own?
                 for o in ob.sources:
-                    if o is not os_ and not _s._at_most_one(ctx, ob, o):
+                    if o is not os_ and not _s._at_most_one(ctx, ob, o) and (text, line, id(o)) not in judged_too:
                         unread.append({"reason": f"{text} reads {amount} through {os_.alias}, and the query joins "
                                                  f"{_where(o)} to it, which may repeat its rows; not judged", "line": line})
             judged: set[int] = set()
@@ -574,7 +581,8 @@ def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, 
                         e["rows_per_header"] = per
                     out.append(e)
             for o in blk.sources:
-                if o is not hs and id(o) not in judged and not _s._at_most_one(ctx, blk, o):
+                if (o is not hs and id(o) not in judged and not _s._at_most_one(ctx, blk, o)
+                        and (text, line, id(o)) not in judged_too):
                     unread.append({"reason": f"{text} after a join to {_where(o)}, which may repeat {hs.table} rows "
                                              "(it is not joined on its whole key nor on a relationship of the plan that "
                                              f"leads to {hs.table}); not judged", "line": line})
@@ -688,6 +696,25 @@ def _once(entries: list[dict]) -> list[dict]:
     return out
 
 
+def meeting(plan: Plan, sql: str) -> dict[str, list[str]]:
+    """MEET1, for the drafts Krusgraph writes itself: {"repeats": the tables whose rows repeat what an aggregate of the
+    query adds up, because the two only meet in a third, "maybe": those it cannot judge}. Both empty when it is not read."""
+    out: dict[str, list[str]] = {"repeats": [], "maybe": []}
+    try:
+        blocks = _s.parse_query(_statement(sql))
+        ctx = _Ctx(plan)
+        walked = [b for b, _ in _walk(blocks)]
+        for s in [s for b in walked for s in b.sources]:
+            _s._describe(ctx, s)
+        for b in walked:
+            got = _meet.read(ctx, b)
+            out["repeats"] += got["repeats"]
+            out["maybe"] += got["maybe"]
+    except (_s.Unreadable, IndexError, KeyError, ValueError, AttributeError, TypeError, RecursionError):
+        return {"repeats": [], "maybe": []}
+    return {k: list(dict.fromkeys(v)) for k, v in out.items()}
+
+
 def check(plan: Plan, sql: str, counts: dict | None = None) -> dict:
     """The query against the plan. `counts`: validate_plan's full answer (evidence.validate) for the plan, or None.
     Returns {summary, status: read | could_not_read, joins, fan_out, unknown_tables, unknown_columns, not_judged, ...}."""
@@ -703,7 +730,14 @@ def check(plan: Plan, sql: str, counts: dict | None = None) -> dict:
         seen_t, seen_c = set(), set()
         for b, outer in walked:
             joins += _joins(ctx, b, counts, unread)
-            fan += _fan_out(ctx, b, findings, counts, unread)
+            meet = _meet.read(ctx, b, counts)                           # MEET1: two tables that meet in a third
+            told = len(unread), len(fan)
+            fan += _fan_out(ctx, b, findings, counts, unread, meet["judged"]) + meet["warnings"]
+            unread += meet["unread"]
+            said = [u["reason"] for u in unread[told[0]:]] + [w["aggregate"] for w in fan[told[1]:]]
+            unread += [{"reason": f"{x['text']} after a join to {_where(x['source'])}, which may repeat {x['m']} rows (it is not "
+                                  "joined on its whole key nor on a relationship of the plan that leads there); not judged",
+                        "line": x["line"]} for x in meet["loose"] if not any(r.startswith(x["text"]) for r in said)]
             _unknown_tables(ctx, b, tables, seen_t)
             _unknown_columns(ctx, b, outer, columns, seen_c)
         joins, fan, unread = _once(joins), _once(fan), _once(unread)    # AG2: a CTE used twice is read twice
@@ -717,11 +751,13 @@ def check(plan: Plan, sql: str, counts: dict | None = None) -> dict:
     words = {"matches": "matching a relationship of the plan", "matches_with_more_conditions": "matching one with more conditions",
              "partial": "on part of a relationship's columns", "not_covered": "not covered by the plan"}
     parts = [f"{n} {words[k]}" for k, n in by.items()]
+    met = sum(w.get("kind") == _meet.KIND for w in fan)
     summary = (f"{len(joins)} join(s)" + (": " + ", ".join(parts) if parts else "")
-               + f"; {len(fan)} warning(s) of a header amount repeated by a one-to-many join"
+               + f"; {len(fan) - met} warning(s) of a header amount repeated by a one-to-many join"
+               + (f"; {met} warning(s) of rows repeated by two tables that only meet in a third" if met else "")
                + f"; {len(tables)} table(s) and {len(columns)} column(s) the plan does not know"
                + (f"; {len(unread)} part(s) not judged" if unread else ""))
-    out = {"summary": summary, "status": "read", "rule": RULE,
+    out = {"summary": summary, "status": "read", "rule": RULE + (f" {_meet.RULE}" if met else ""),
            "joins": joins[:MAX_LISTED], "fan_out": fan[:MAX_LISTED],
            "unknown_tables": tables[:MAX_LISTED], "unknown_columns": columns[:MAX_LISTED]}
     if unread:
