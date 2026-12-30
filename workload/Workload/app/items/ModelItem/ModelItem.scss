@@ -214,9 +214,11 @@
   --kg-line: var(--colorNeutralStroke1);
   --kg-ok: var(--colorPaletteGreenForeground1);
   --kg-bad: var(--colorPaletteRedForeground1);
-  --kg-warn: var(--colorPaletteMarigoldForeground1);
+  --kg-warn: var(--colorPaletteMarigoldForeground2);
   --kg-radius: var(--borderRadiusMedium);
   --kg-pic-edge: var(--colorNeutralForeground2);
+  --kg-pic-box: var(--colorNeutralStroke1);
+  --kg-pic-key: var(--colorNeutralForeground2);
   --kg-pic-accent: var(--colorBrandForeground1);
   --kg-pic-grp-a: var(--colorPaletteRedBackground1);
   --kg-pic-grp-b: var(--colorPaletteGreenBackground1);

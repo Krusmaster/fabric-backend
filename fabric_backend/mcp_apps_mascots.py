@@ -7,8 +7,8 @@ arms, cheeks, highlight and eyes in flat colours.
 
 How the cards use them (`mcp_apps.py`, `mcp_apps_review.py`), in the way the site's chat demo does:
 
-- Which colour and figure goes with which name is `KINDS` in mascots.js (n164: Onto green, the Thinker violet, the
-  Builder coral); nothing here repeats it.
+- Which figure goes with which name is `KINDS` in mascots.js. ERCLEAN1: on the cards the Thinker is dark sage instead of
+  the site's violet (CARD_COLOURS). The other two are as on the site.
 - Onto says the counts, the Thinker what needs attention, the Builder the next steps. Each says one sentence taken
   word for word from the tool's text answer, and that sentence is also on the card outside the figures; a figure with
   nothing from the answer to say is not shown. Mascots are decoration, never the only carrier of information (docs/SITE.md).
@@ -53,6 +53,16 @@ def kinds() -> dict:
     return data
 
 
+# ERCLEAN1: no purple on the cards. The Thinker keeps the site's shape, lean and poses (a tall pear beside Onto's wide
+# cushion) and gets the palette's darker sage here; the site's own figure is unchanged (static/mascots.js).
+CARD_COLOURS = {"thinker": {"fill": "#6F9775", "light": "#B4CCB6", "dark": "#3F6A46", "cheek": "#F6B7A6"}}
+
+
+def card_kinds() -> dict:
+    """kinds() with the cards' colours."""
+    return {k: {**v, **CARD_COLOURS.get(k, {})} for k, v in kinds().items()}
+
+
 def _n(x) -> str:
     return f"{x:g}" if isinstance(x, (int, float)) else str(x)
 
@@ -71,7 +81,7 @@ def _arm(side: str, a: list, k: dict) -> str:
 
 def svg(kind: str, pose: str = "rest") -> str:
     """One figure as inline SVG, decorative (aria-hidden): what it says is in the bubble's text beside it."""
-    k = kinds()[kind]
+    k = card_kinds()[kind]
     eyes = "".join(f'<circle class="m-eye" cx="{_n(x)}" cy="{_n(y)}" r="{_n(k["eyeR"])}"/>'
                    f'<circle class="m-glint" cx="{_n(x + 1.2)}" cy="{_n(y - 1.3)}" r="1.15"/>' for x, y in k["eyes"])
     blush = "".join(f'<ellipse cx="{_n(x)}" cy="{_n(y)}" rx="5" ry="2.8" fill="{k["cheek"]}" opacity=".6"/>'
@@ -83,7 +93,7 @@ def svg(kind: str, pose: str = "rest") -> str:
             f'<ellipse class="m-shadow" cx="{_n(sx)}" cy="{_n(sy)}" rx="{_n(srx)}" ry="{_n(sry)}" fill="{k["dark"]}"/>'
             '<g class="m-figure">'
             '<g class="m-confetti"><circle cx="28" cy="26" r="3" fill="#F2735C"/><circle cx="60" cy="8" r="3" fill="#9DB8A0"/>'
-            '<circle cx="94" cy="22" r="3" fill="#A99AD8"/><circle cx="42" cy="10" r="2" fill="#E3A93B"/>'
+            '<circle cx="94" cy="22" r="3" fill="#6F9775"/><circle cx="42" cy="10" r="2" fill="#E3A93B"/>'
             '<circle cx="80" cy="6" r="2" fill="#F2735C"/></g>'
             f'<g class="m-body"><path d="{k["body"]}" fill="{k["fill"]}" stroke="{k["dark"]}" stroke-width="1.2" stroke-opacity=".6"/>'
             f'<ellipse cx="{_n(hx)}" cy="{_n(hy)}" rx="{_n(hrx)}" ry="{_n(hry)}" fill="{k["light"]}" opacity=".85" '
@@ -101,13 +111,11 @@ CSS = """
 .kg-say { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; align-items: start; margin: 0 }
 .kg-say .kg-fig { width: 44px; height: 44px }
 .kg-say .kg-fig svg { display: block; width: 100%; height: 100%; overflow: visible }
-.kg-bub { min-width: 0; background: var(--kg-card); border: 1px solid var(--kg-line); border-radius: 4px 14px 14px 14px;
-  padding: 6px 10px; display: grid; gap: 2px }
+.kg-bub { min-width: 0; padding: 2px 0; display: grid; gap: 2px }
 .kg-bub p { margin: 0; overflow-wrap: anywhere }
-.kg-say.glad .kg-bub { border-color: var(--kg-ok); border-width: 2px }
 .kg-who { font-size: 12.5px; font-weight: 650; color: var(--kg-muted) }
-.kg-toggle { font: inherit; font-size: 13px; font-weight: 650; justify-self: start; color: var(--kg-ink);
-  background: var(--kg-card); border: 1px solid var(--kg-line); border-radius: 999px; padding: 2px 12px; cursor: pointer }
+.kg-toggle { font: inherit; font-size: 13px; font-weight: 500; justify-self: start; color: var(--kg-muted);
+  background: transparent; border: 1px solid var(--kg-line); border-radius: 999px; padding: 2px 12px; cursor: pointer }
 .kg-toggle:focus-visible, button:focus-visible { outline: 2px solid var(--kg-ink); outline-offset: 2px }
 .kg-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between }
 .mascot .m-figure { transform-box: view-box; transform-origin: 60px 108px; transform: rotate(var(--tilt)) }

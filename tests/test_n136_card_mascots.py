@@ -54,11 +54,14 @@ def _strings(x) -> set[str]:
 
 def test_the_figures_come_from_the_package_file():
     assert mcp_apps_mascots.SOURCE == ROOT / "fabric_backend" / "static" / "mascots.js"
-    k = mcp_apps_mascots.kinds()
+    k, card = mcp_apps_mascots.kinds(), mcp_apps_mascots.card_kinds()
     for kind in mcp_apps_mascots.KINDS:
         svg = mcp_apps_mascots.svg(kind)
-        assert k[kind]["body"] in svg and k[kind]["fill"] in svg            # the site's shape and colour
+        assert k[kind]["body"] in svg and card[kind]["fill"] in svg         # the site's shape, the card's colour
         assert 'aria-hidden="true"' in svg                                   # decoration: the words are in the text
+    # ERCLEAN1: only the Thinker has a colour of its own on the cards; the site's violet is in no card's figure
+    assert [x for x in k if k[x]["fill"] != card[x]["fill"]] == ["thinker"]
+    assert k["thinker"]["fill"] not in "".join(mcp_apps_mascots.svg(x) for x in mcp_apps_mascots.KINDS)
 
 
 @pytest.mark.parametrize("tool", sorted(CARDS))

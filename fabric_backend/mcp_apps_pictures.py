@@ -7,8 +7,8 @@ Behind the same flag as the other cards (KRUSGRAPH_MCP_APPS, off unless "1"); wi
 Three pictures, each built from what the tool itself computed, never invented:
 
 - the map (plan_backend, validate_plan, review_plan): every table with its key columns (or "no key"), every relationship
-  with its column pair and its rule, and its state: passed (green), failed (red, with the orphan count), not checked
-  (grey); in review_plan's card also rejected (dashed) and the review status;
+  with its column pair and its rule, and its state: passed (green), failed (red, with the orphan count), holds but the
+  target key is not unique (amber), not checked (grey); in review_plan's card also rejected (dashed) and the review status;
 - the ontology proposal (ontology_draft, create_ontology's dry run): the entity types with their key, why an entity type
   has none (a composite key or no key at all, the sentence of the tool's own summary.notes), and the relationship types;
 - the data products (domain_draft): each proposed domain as a card with its tables, an owner nobody has chosen yet, and
@@ -26,7 +26,9 @@ groups. The card does not carry a copy: picture_js() cuts that part out of chat-
 marked additions (bigger cells for the key columns, a data-table and a data-id on each table and link for tests and the
 list below it, and a second line under a table's name). If chat-demo.js changes so that a cut or an addition no longer
 fits, building the card raises, and tests/test_n170_card_pictures.py fails. On top of it the card adds what the chat
-demo has no room for: one label per link with the rule as a pill, the state and the column pair.
+demo has no room for: one label per link with the rule as a pill, the state and the column pair. ERCLEAN1: white tables
+with a grey border and a grey key mark instead of lilac and indigo (TOKENS, CSS), and a name too long for its box on two
+lines (kgFit).
 
 Under every picture is the same content as a list (each table, each link with its state), which a screen reader and the
 keyboard reach; focusing a line marks its link or table in the picture.
@@ -388,18 +390,28 @@ DRAW_JS = r"""
     var s = (r.source_cols || []).join("+"), t = (r.target_cols || []).join("+");
     return s === t || !t ? s : s + " \u2192 " + t;
   }
+  // ERCLEAN1: a failed link without an orphan is one whose target key repeats, not "0 orphans": validate_plan's "holds; but"
+  function kgState(r) { return r.state === "failed" && r.orphans != null && !Number(r.orphans) ? "warning" : r.state; }
+  function kgLinkCls(r) { return r.state ? "st-" + kgState(r) : ""; }
   function kgRelText(r) {
+    var st = kgState(r), n = [];
+    if (r.orphans != null && st !== "not_checked" && st !== "not_counted") {
+      if (st !== "warning" || Number(r.orphans)) n.push(kgPlural(Number(r.orphans) || 0, "orphan"));
+      if (r.rows_with_value != null) n.push(r.rows_with_value + " rows with a value");
+    }
     var t = r.source + "." + (r.source_cols || []).join("+") + " \u2192 " + r.target + "." + (r.target_cols || []).join("+") + ", rule " + r.rule;
-    if (r.state) t += ", " + STATE_WORD[r.state] + (r.orphans != null && r.state !== "not_checked" && r.state !== "not_counted" ? " (" + kgPlural(Number(r.orphans) || 0, "orphan") + ", " + (r.rows_with_value != null ? r.rows_with_value + " rows with a value" : "") + ")" : "");
+    if (st) t += ", " + STATE_WORD[st] + (n.length ? " (" + n.join(", ") + ")" : "");
     if (r.review && r.review !== "proposed") t += ", " + r.review;
     return t;
   }
   function kgLabelLines(r) {
     var top = document.documentElement.getAttribute("data-coach") === "1" ? "" : r.rule || "";   // CO1: codes under Details
-    if (r.state === "failed") top += " \u2715 " + kgPlural(Number(r.orphans) || 0, "orphan");
-    else if (r.state === "passed") top += " \u2713";
-    else if (r.state === "warning") top += " !";
-    else if (r.state === "not_counted") top += " not counted";
+    var st = kgState(r);
+    if (st === "failed") top += " \u2715 " + kgPlural(Number(r.orphans) || 0, "orphan");
+    else if (st === "passed") top += " \u2713";
+    else if (st === "warning") top += " ! key repeats";
+    else if (st === "stale") top += " ! stale";
+    else if (st === "not_counted") top += " not counted";
     if (r.review === "rejected") top += " rejected";
     else if (r.review === "accepted") top += " accepted";
     else if (r.review === "open") top += " open";
@@ -429,7 +441,9 @@ DRAW_JS = r"""
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     labels.forEach(function (lb) {
       var seg = kgSeg(D, lb.a, lb.b), best = null, lines = null;
-      [lb.lines, lb.lines.slice(0, 1)].some(function (ls) {
+      // ERCLEAN1: a first line too wide for the place gives way to its sign, so that the finding stays on the line
+      var sign = (/[\u2713\u2715!]/.exec(lb.lines[0]) || [])[0];
+      [lb.lines, lb.lines.slice(0, 1)].concat(sign ? [[sign].concat(lb.lines.slice(1)), [sign]] : []).some(function (ls) {
         var sz = size(ls);
         return KG_ALONG.some(function (t) {
           var cx = seg.p.x + (seg.q.x - seg.p.x) * t, cy = seg.p.y + (seg.q.y - seg.p.y) * t;
@@ -453,8 +467,43 @@ DRAW_JS = r"""
     svg.setAttribute("viewBox", "0 " + top + " " + L.width + " " + (bottom - top));
     svg.setAttribute("width", L.width); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", desc);
     if (skipped.length) svg.setAttribute("data-unlabelled", skipped.join(" "));
+    kgFit(svg, D.NW - 14);
     wrap.appendChild(svg);
     return wrap;
+  }
+  // ERCLEAN1: a table's name or key that is wider than its box: the name on two lines, then cut; the whole text on hover
+  var KG_PEN = null;
+  function kgWide(text, font) {
+    if (!KG_PEN) KG_PEN = document.createElement("canvas").getContext("2d");
+    if (!KG_PEN) return text.length * 7;                                       // no canvas (a test's document)
+    KG_PEN.font = font + " " + (getComputedStyle(document.body).fontFamily || "sans-serif");
+    return KG_PEN.measureText(text).width;
+  }
+  function kgCut(text, font, w) {
+    if (kgWide(text, font) <= w) return text;
+    while (text.length > 1 && kgWide(text + "\u2026", font) > w) text = text.slice(0, -1);
+    return text + "\u2026";
+  }
+  function kgFit(svg, w) {
+    Array.prototype.forEach.call(svg.querySelectorAll(".kgc-n"), function (g) {
+      var name = g.querySelector("text"), sub = g.querySelector(".kgc-sub"), whole = [name.textContent], small = "650 11.5px", cut = false;
+      if (kgWide(whole[0], "650 13px") > w) {
+        var text = whole[0], at = 0, y = Number(name.getAttribute("y")), second = name.cloneNode(false);
+        for (var i = 1; i < text.length && kgWide(text.slice(0, i), small) <= w; i++) if (/[_.\s-]/.test(text[i - 1])) at = i;
+        if (!at) at = Math.max(1, kgCut(text, small, w).length - 1);
+        name.textContent = text.slice(0, at); second.textContent = kgCut(text.slice(at), small, w);
+        name.setAttribute("y", y - (sub ? 4.5 : 6.5)); second.setAttribute("y", y + (sub ? 7.5 : 6.5));
+        name.setAttribute("class", "long"); second.setAttribute("class", "long");
+        name.parentNode.insertBefore(second, name.nextSibling); cut = true;
+        if (sub) sub.setAttribute("y", Number(sub.getAttribute("y")) + 3.5);
+      }
+      if (sub) {
+        whole.push(sub.textContent);
+        if (kgWide(whole[1], "500 11px") > w) sub.setAttribute("class", "kgc-sub long");
+        sub.textContent = kgCut(whole[1], sub.getAttribute("class") === "kgc-sub" ? "500 11px" : "500 10px", w); cut = cut || sub.textContent !== whole[1];
+      }
+      if (cut) g.appendChild(document.createElementNS(svg.namespaceURI, "title")).textContent = whole.join(": ");
+    });
   }
   // The chat demo builds its drawing as text, every value escaped. The card turns it into nodes with DOMParser (an
   // inert document: nothing in it runs) and keeps only the elements and attributes a drawing has, before it is adopted.
@@ -496,10 +545,16 @@ DRAW_JS = r"""
     var rels = (m.relationships || []).filter(isObj), names = m.tables.map(function (t) { return t.name; });
     var D = kgDemoPicture(kgPlanP(names, rels)), L = D.placement();
     var keyless = m.tables.filter(function (t) { return !(t.key || []).length; }).map(function (t) { return t.name; });
-    var counts = { passed: 0, failed: 0, not_checked: 0, not_counted: 0 };
-    rels.forEach(function (r) { if (r.state === "passed") counts.passed++; else if (r.state === "failed") counts.failed++; else if (r.state === "not_counted") counts.not_counted++; else if (r.state) counts.not_checked++; });
+    var counts = { passed: 0, failed: 0, not_checked: 0 }, drawn = {};
+    rels.forEach(function (r) {
+      var st = kgState(r); if (r.review === "rejected") drawn.rejected = 1;
+      if (!st) return;
+      drawn[st] = 1; if (st === "empty") st = "not_checked";
+      counts[st] = (counts[st] || 0) + 1;
+    });
     var desc = "Map of " + kgPlural(m.tables.length, "table") + " and " + kgPlural(rels.length, "relationship") +
                (m.checked ? ": " + counts.passed + " passed, " + counts.failed + " failed, " + counts.not_checked + " not checked" : "") +
+               (counts.warning ? "; " + counts.warning + " " + STATE_WORD.warning : "") + (counts.stale ? "; " + counts.stale + " stale" : "") +
                (counts.not_counted ? "; " + counts.not_counted + " not counted" : "") +
                (keyless.length ? "; no key: " + keyless.join(", ") : "") + ".";
     D.picture(desc, m.tables.map(function (t) {
@@ -507,22 +562,21 @@ DRAW_JS = r"""
       return { table: t.name, label: t.name, key: k.length ? true : false, sub: k.length ? k.join(" + ") : "",
                cls: t.review === "rejected" ? "rejected" : "" };
     }), rels.map(function (r) {
-      var cls = (r.state ? "st-" + r.state : "") + (r.review === "rejected" ? " rejected" : (r.review && r.review !== "proposed" ? " rv-" + r.review : ""));
+      var cls = kgLinkCls(r) + (r.review === "rejected" ? " rejected" : (r.review && r.review !== "proposed" ? " rv-" + r.review : ""));
       return { source: r.source, target: r.target, id: r.id, cls: cls };
     }));
     var pic = kgSvg(D, desc, rels.filter(function (r) { return r.source in L.cell && r.target in L.cell; }).map(function (r) {
-      return { id: r.id, lines: kgLabelLines(r), cls: (r.state ? "st-" + r.state : "") + (r.review === "rejected" ? " rejected" : ""),
+      return { id: r.id, lines: kgLabelLines(r), cls: kgLinkCls(r) + (r.review === "rejected" ? " rejected" : ""),
                a: kgPortOf(D, L, r.source), b: kgPortOf(D, L, r.target) };
     }), "kg-map");
     box.appendChild(el("h2", "Map of the tables and links", "muted"));
     box.appendChild(pic);
     if (m.checked || counts.not_counted) {
-      var legend = el("p", null, "muted kg-legend");
-      (m.checked ? [["passed", "passed"], ["failed", "failed (orphans)"], ["not_checked", "not checked"]] : []).concat(
-        counts.not_counted ? [["not_counted", "not counted"]] : []).forEach(function (x) {
-        var s = el("span", x[1], "lg st-" + x[0]); legend.appendChild(s);
+      var legend = el("p", null, "muted kg-legend");                            // ERCLEAN1: what is drawn, in the line's colour
+      [["passed", "passed"], ["failed", "failed (orphans)"], ["warning", "! holds, but the target key is not unique"], ["stale", "! check is stale"],
+       ["empty", "no row has a value"], ["not_checked", "not checked"], ["not_counted", "not counted"], ["rejected", "dashed: rejected"]].forEach(function (x) {
+        if (drawn[x[0]]) legend.appendChild(el("span", x[1], "lg " + (x[0] === "rejected" ? "" : "st-") + x[0]));
       });
-      if (m.reviewed) legend.appendChild(el("span", "dashed: rejected", "lg"));
       box.appendChild(legend);
     }
     var list = el("ul", null, "kg-list"); list.setAttribute("aria-label", "The map as a list");
@@ -530,7 +584,7 @@ DRAW_JS = r"""
       kgItem(list, t.name + ": " + ((t.key || []).length ? "key " + t.key.join(" + ") + " (" + t.key_rule + ")" : "no key (" + (t.key_rule || "K3") + "), query only") +
              (t.review && t.review !== "proposed" ? ", " + t.review : ""), pic, '[data-table="' + kgCss(t.name) + '"]', "");
     });
-    rels.forEach(function (r) { kgItem(list, kgRelText(r), pic, '[data-id="' + kgCss(r.id) + '"]', r.state === "failed" ? "warn" : ""); });
+    rels.forEach(function (r) { kgItem(list, kgRelText(r), pic, '[data-id="' + kgCss(r.id) + '"]', kgState(r) === "failed" ? "warn" : ""); });
     var more = el("details", null, "kg-more"); more.appendChild(el("summary", "The map as a list"));
     more.appendChild(list); box.appendChild(more);
     if (readable(m.left_out)) box.appendChild(el("p", m.left_out, "muted"));
@@ -620,13 +674,13 @@ DRAW_JS = r"""
 CSS = """
 .kg-pic { width: 100%; overflow-x: auto }
 .kg-pic svg { display: block; max-width: 100%; height: auto; font-family: var(--kg-font) }
-.kgc-n rect { fill: var(--kg-card); stroke: var(--kg-line); stroke-width: 1.3 }
-.kgc-n text { fill: var(--kg-ink); font-size: 13px; font-weight: 650 }
-.kgc-n .kgc-sub { fill: var(--kg-muted); font-size: 11px; font-weight: 500 }
+.kgc-n rect { fill: var(--kg-bg); stroke: var(--kg-pic-box); stroke-width: 1.3 }
+.kgc-n text { fill: var(--kg-ink); font-size: 13px; font-weight: 650 } .kgc-n text.long { font-size: 11.5px }
+.kgc-n .kgc-sub { fill: var(--kg-muted); font-size: 11px; font-weight: 500 } .kgc-n .kgc-sub.long { font-size: 10px }
 .kgc-n.nokey rect { stroke-dasharray: 4 3 }
-.kgc-n.rejected { opacity: .6 }
-.kgc-key circle { fill: var(--kg-bg); stroke: var(--kg-pic-accent) ; stroke-width: 1.4 }
-.kgc-key .k { fill: none; stroke: var(--kg-pic-accent); stroke-width: 1.4 }
+.kgc-n.rejected rect { opacity: .6 } .kgc-n.rejected text { fill: var(--kg-muted) }
+.kgc-key circle { fill: var(--kg-bg); stroke: var(--kg-pic-key); stroke-width: 1.4 }
+.kgc-key .k { fill: none; stroke: var(--kg-pic-key); stroke-width: 1.4 }
 .kgc-key circle.k { fill: none }
 .kgc-nk rect { fill: var(--kg-bg); stroke: var(--kg-warn); stroke-width: 1 }
 .kgc-nk text { fill: var(--kg-warn); font-size: 9.5px; font-weight: 650 }
@@ -643,19 +697,23 @@ CSS = """
 .kgc-grp rect { fill: var(--kg-pic-grp-a); stroke: none }
 .kgc-grp.b rect { fill: var(--kg-pic-grp-b) }
 .kgc-grp text { fill: var(--kg-ink); font-size: 11.5px; font-weight: 650; paint-order: stroke; stroke: var(--kg-bg); stroke-width: 3px }
-.kgc-lab rect { fill: var(--kg-bg); stroke: var(--kg-line); stroke-width: 1 }
+.kgc-lab rect { fill: var(--kg-bg); stroke: var(--kg-pic-box); stroke-width: 1 }
 .kgc-lab text { fill: var(--kg-ink); font-size: 10.5px }
 .kgc-lab text.r { font-weight: 700 }
 .kgc-lab.st-passed rect { stroke: var(--kg-ok) } .kgc-lab.st-passed text.r { fill: var(--kg-ok) }
 .kgc-lab.st-failed rect { stroke: var(--kg-bad); stroke-width: 1.6 } .kgc-lab.st-failed text.r { fill: var(--kg-bad) }
+.kgc-lab.st-warning rect, .kgc-lab.st-stale rect { stroke: var(--kg-warn) } .kgc-lab.st-warning text.r, .kgc-lab.st-stale text.r { fill: var(--kg-warn) }
 .kgc-lab.st-not_checked text.r, .kgc-lab.st-empty text.r, .kgc-lab.st-not_counted text.r { fill: var(--kg-muted) }
 .kgc-lab.st-not_counted rect { stroke-dasharray: 3 2 }
-.kgc-lab.rejected { opacity: .7 }
+.kgc-lab.rejected rect { opacity: .7 }
 .kg-pic .lit rect, .kg-pic .lit line { stroke: var(--kg-pic-accent) !important; stroke-width: 3 !important }
 .kg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .kg-legend .lg::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; background: var(--kg-pic-edge) }
 .kg-legend .st-passed::before { background: var(--kg-ok) } .kg-legend .st-failed::before { background: var(--kg-bad) }
-.kg-legend .st-not_checked::before, .kg-legend .st-not_counted::before { background: var(--kg-muted) }
+.kg-legend .st-warning::before, .kg-legend .st-stale::before { background: var(--kg-warn) }
+.kg-legend .st-not_checked::before, .kg-legend .st-empty::before, .kg-legend .st-not_counted::before { background: repeating-linear-gradient(90deg, var(--kg-muted) 0 2px, transparent 2px 5px) }
+.kg-legend .rejected::before { width: 16px; background: repeating-linear-gradient(90deg, var(--kg-pic-edge) 0 6px, transparent 6px 10px) }
+.kg-out { color: var(--kg-warn) }
 .kg-list { font-size: 13.5px } .kg-list li:focus { outline: 2px solid var(--kg-pic-accent); outline-offset: 2px }
 .kg-list li.warn { color: var(--kg-bad) }
 .kg-more summary { cursor: pointer; color: var(--kg-muted); font-size: 13.5px }
@@ -671,16 +729,23 @@ CSS = """
 TOKENS = """
 :root {
   --kg-bad: var(--color-text-danger, light-dark(#b42318, #ff9a8f));
-  --kg-pic-edge: light-dark(#6c6880, #a6a2b6);
-  --kg-pic-accent: var(--color-text-info, light-dark(#3a3290, #b7b0ff));
+  --kg-pic-edge: light-dark(#6b6b70, #a5a5a9);
+  --kg-pic-box: light-dark(#c9c9c8, #55555a);
+  --kg-pic-key: light-dark(#4a4a4f, #c4c4c7);
+  --kg-pic-accent: var(--kg-ink);
   --kg-pic-grp-a: light-dark(#fde9e4, #3a2723);
   --kg-pic-grp-b: light-dark(#e6efe7, #22302a);
 }
 """
 
 
+def _lean(js: str) -> str:
+    """The script without its comment lines and indentation: the cards have a size limit (test_n170_card_pictures.py)."""
+    return "\n".join(x.strip() for x in js.splitlines() if x.strip() and not x.lstrip().startswith("//")) + "\n"
+
+
 def card_js() -> str:
-    return picture_js() + DRAW_JS
+    return _lean(picture_js() + DRAW_JS)
 
 
 def card_css() -> str:
@@ -699,6 +764,10 @@ RENDER_JS = r"""
     if (!m || !box) return;
     box.appendChild(el("p", "The " + m.tables + " " + word + " with the most links, of " + m.of_tables + ", and the " +
                     kgPlural(m.links, "link") + " between them, of " + m.of_links + ".", "muted kg-mini"));
+    // ERCLEAN1: a small map without a failed link must not read as "nothing failed"
+    var bad = function (x) { return (isObj(x) && x.relationships || []).filter(function (r) { return (/^(failed|warning|stale)$/.test(kgState(r)) && r.review !== "rejected") || r.review === "open"; }).length; };
+    var out = bad(full) - bad(small);
+    if (out > 0) box.appendChild(el("p", "! " + kgPlural(out, "link") + " that failed or " + (out === 1 ? "needs" : "need") + " a decision " + (out === 1 ? "is" : "are") + " only in the whole map below.", "kg-mini kg-out"));
     if (Array.isArray(small.rules) && small.rules.length && document.documentElement.getAttribute("data-coach") !== "1")
       box.appendChild(el("p", small.rules.join(". ") + ".", "muted kg-rules"));
     var det = el("details", null, "kg-full"), inner = el("section");

@@ -46,6 +46,7 @@ import functools
 import json
 import os
 
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 from . import mcp_apps_result as _result
 from . import mcp_apps_verify as _verify_card
@@ -585,14 +586,7 @@ _HTML = """<!DOCTYPE html>
 <style>
 :root {
   color-scheme: light dark;
-  --kg-bg: var(--color-background-primary, light-dark(#ffffff, #1b1b1f));
-  --kg-card: var(--color-background-secondary, light-dark(#f6f5fb, #26252c));
-  --kg-ink: var(--color-text-primary, light-dark(#1b1b1f, #f3f2f7));
-  --kg-muted: var(--color-text-secondary, light-dark(#55535e, #b9b6c4));
-  --kg-line: var(--color-border-primary, light-dark(#d9d6e3, #3c3a44));
-  --kg-ok: var(--color-text-success, light-dark(#1d6b3a, #8fd6a6));
-  --kg-warn: var(--color-text-warning, light-dark(#8a4b00, #f2c27a));
-  --kg-radius: var(--border-radius-lg, 14px);
+__PALETTE__  --kg-radius: var(--border-radius-lg, 14px);
   --kg-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 * { box-sizing: border-box }
@@ -602,8 +596,7 @@ main { padding: 14px 16px; display: grid; gap: 12px }
 h1 { margin: 0; font-size: 17px; font-weight: 650 }
 p { margin: 0 }
 .muted { color: var(--kg-muted); font-size: 13.5px }
-.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 }
-.counts div { background: var(--kg-card); border: 1px solid var(--kg-line); border-radius: var(--kg-radius); padding: 8px 10px }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 16px; margin: 0; padding: 8px 0; border: solid var(--kg-line); border-width: 1px 0 }
 .counts dt { font-size: 13px; color: var(--kg-muted) }
 .counts dd { margin: 2px 0 0; font-size: 18px; font-weight: 650 }
 .ok { color: var(--kg-ok) }
@@ -673,11 +666,11 @@ __READ_JS__
     [["keys", "Keys"], ["relationships", "Relationships"], ["amount_levels", "Header amounts"]].forEach(function (k) {
       var t = totals[k[0]]; if (!isObj(t) || !t.checked) return;
       var box = el("div"); box.appendChild(el("dt", k[1]));
-      box.appendChild(el("dd", t.passed + " of " + t.checked + " passed", t.failed ? "warn" : "ok"));
+      box.appendChild(el("dd", t.passed + " of " + t.checked + " passed", t.failed || t.passed < t.checked ? "warn" : ""));
       counts.appendChild(box);
     });
     var box = el("div"); box.appendChild(el("dt", "Needs attention"));
-    box.appendChild(el("dd", String(Number(data.needs_attention) || 0), data.needs_attention ? "warn" : "ok"));
+    box.appendChild(el("dd", String(Number(data.needs_attention) || 0), data.needs_attention ? "warn" : ""));
     counts.appendChild(box);
     counts.hidden = false;
     [verdict, counts].forEach(function (e) {                    // shown here only while Onto does not say it
@@ -793,4 +786,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-"""
+""".replace("__PALETTE__", colours.PALETTE)

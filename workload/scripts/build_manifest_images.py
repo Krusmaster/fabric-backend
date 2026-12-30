@@ -221,7 +221,7 @@ def quick_look_page() -> str:
       /* the editor's ModelItem.scss maps these to Fluent's light-theme tokens; their values in Fabric's light theme */
       .main{--kg-font:"Segoe UI","Nunito",sans-serif;--kg-bg:#ffffff;--kg-card:#fafafa;--kg-ink:#242424;--kg-muted:#616161;
             --kg-line:#d1d1d1;--kg-ok:#0e700e;--kg-bad:#b10e1c;--kg-warn:#8a6100;--kg-radius:4px;--kg-pic-edge:#424242;
-            --kg-pic-accent:#5B4BA8;--kg-pic-grp-a:#fdf6f6;--kg-pic-grp-b:#f1faf1}
+            --kg-pic-box:#d1d1d1;--kg-pic-key:#424242;--kg-pic-accent:#242424;--kg-pic-grp-a:#fdf6f6;--kg-pic-grp-b:#f1faf1}
     """)
     m = _shop_map()
     data = json.dumps(m)

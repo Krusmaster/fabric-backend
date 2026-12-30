@@ -9,7 +9,7 @@ in Claude draw the same pictures as the chat demo. Code: `fabric_backend/mcp_app
 
 | Picture | Cards | What it shows, all from the tool's own result |
 | --- | --- | --- |
-| Map of the tables and links | `plan_backend` (build card), `validate_plan` (Plan check), `review_plan` (Plan review) | each table with its key columns, or "no key"; each relationship as a line with a label: the rule as a pill (R1, R5 ...) and the column pair. After `validate_plan`: passed in green (✓), failed in red with the orphan count (✕ 3 orphans), not checked in grey (dotted). After `review_plan`: also the review status, a rejected link dashed |
+| Map of the tables and links | `plan_backend` (build card), `validate_plan` (Plan check), `review_plan` (Plan review) | each table with its key columns, or "no key"; each relationship as a line with a label: the rule as a pill (R1, R5 ...) and the column pair. After `validate_plan`: passed in green (✓), failed in red with the orphan count (✕ 3 orphans), a link whose target key repeats in amber (! key repeats), not checked in grey (dotted). After `review_plan`: also the review status, a rejected link dashed |
 | Ontology proposal | `ontology_draft`, `create_ontology`'s dry run (build card) | the entity types (key marked, "no key" tag otherwise, a composite key named under the entity), the relationship types as lines; under the picture the tool's own sentence on why each keyless entity type has no key (a composite key, or no key found under K3) |
 | Data products | `domain_draft` (build card, new in n170) | the proposed domains as tinted groups over the map, the interfaces between them, the tables left out; then one card per product with its tables, the reason for its name, "Owner: not chosen yet" and the Builder's two dry-run buttons over that product's tables: **Create an API for GraphQL for …** and **Build a semantic model for …** (each a dry run under a free name, then Create, as in n169) |
 
@@ -49,6 +49,15 @@ each table and line, and a second line under a table's name. If `chat-demo.js` c
 longer fits, building the card raises and the tests fail. The labels on the lines are the card's own: the chat demo has
 no room for them. Like the chat demo, a plan of more than 9 tables is placed in plan order instead of searched; above 60
 tables the picture shows the first 60 and says so (the list and the answer have them all).
+
+Since ERCLEAN1 (29 December 2026) no card has purple: the tables are white with a thin grey border, the key mark is dark
+grey, panels and quiet text are neutral greys (`mcp_apps_colours.PALETTE`, `mcp_apps_pictures.TOKENS`), and the Thinker is
+dark green on the cards (`mcp_apps_mascots.CARD_COLOURS`; the site's figure is unchanged). The drawing, and the green, red
+and amber, are as before. The legend names only the states that are drawn, in the line's colour. A name too long for its
+box takes two lines, then is cut; a key that is too long is cut; the whole text is on hover and in the list. When a plan
+is first drawn as its 8 most linked tables, the card says how many links that failed or need a decision are only in the
+whole map. The Model editor in the Fabric item draws with the same code (`workload/scripts/build_card_map.py`).
+`tests/test_erclean1_clean_map.py` holds the colours, the contrast, the legend and the long names.
 
 ## Try in Claude (the home page's "Try it yourself" card, and step 3 of /start)
 

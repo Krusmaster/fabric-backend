@@ -37,6 +37,7 @@ from __future__ import annotations
 import json
 
 from . import mcp_apps
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 
 CARD_URI = "ui://krusgraph/review-plan-card.html"
@@ -363,16 +364,7 @@ _HTML = r"""<!DOCTYPE html>
 <style>
 :root {
   color-scheme: light dark;
-  --kg-bg: var(--color-background-primary, light-dark(#ffffff, #1b1b1f));
-  --kg-card: var(--color-background-secondary, light-dark(#f6f5fb, #26252c));
-  --kg-ink: var(--color-text-primary, light-dark(#1b1b1f, #f3f2f7));
-  --kg-muted: var(--color-text-secondary, light-dark(#55535e, #b9b6c4));
-  --kg-line: var(--color-border-primary, light-dark(#c9c5d6, #4a4753));
-  --kg-edge: light-dark(#6c6880, #a6a2b6);
-  --kg-accent: var(--color-text-info, light-dark(#3a3290, #b7b0ff));
-  --kg-ok: var(--color-text-success, light-dark(#1d6b3a, #8fd6a6));
-  --kg-warn: var(--color-text-warning, light-dark(#8a4b00, #f2c27a));
-  --kg-warn-bg: light-dark(#fff3e0, #3a2c17);
+__PALETTE__  --kg-warn-bg: light-dark(#fff3e0, #3a2c17);
   --kg-radius: var(--border-radius-lg, 14px);
   --kg-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
@@ -390,27 +382,27 @@ li { margin: 2px 0; overflow-wrap: anywhere }
 .ok { color: var(--kg-ok) }
 #diagram { width: 100%; overflow-x: auto }
 svg { display: block; font-family: var(--kg-font) }
-svg .box > rect { fill: var(--kg-card); stroke: var(--kg-line); stroke-width: 1.2 }
+svg .box > rect { fill: var(--kg-bg); stroke: var(--kg-pic-box); stroke-width: 1.2 }
 svg .box.finding > rect { stroke: var(--kg-warn); stroke-width: 2.2 }
 svg .box .name { fill: var(--kg-ink); font-size: 13px; font-weight: 650 }
 svg .box .col { fill: var(--kg-ink); font-size: 12px }
 svg .box .more { fill: var(--kg-muted); font-size: 11.5px }
-svg .box .tag { fill: var(--kg-accent); font-size: 10.5px; font-weight: 650 }
+svg .box .tag { fill: var(--kg-ink); font-size: 10.5px; font-weight: 650 }
 svg .box .tag.ref { fill: var(--kg-muted) }
 svg .box .tag.nokey { fill: var(--kg-warn) }
 svg .box line { stroke: var(--kg-line) }
-svg .rel path { fill: none; stroke: var(--kg-edge); stroke-width: 1.5; stroke-linejoin: round }
+svg .rel path { fill: none; stroke: var(--kg-pic-edge); stroke-width: 1.5; stroke-linejoin: round }
 svg .rel.finding path { stroke: var(--kg-warn); stroke-width: 2.4 }
 svg .rel.rejected path { stroke-dasharray: 5 4; opacity: .7 }
-svg .rel .head { fill: var(--kg-edge); stroke: none }
+svg .rel .head { fill: var(--kg-pic-edge); stroke: none }
 svg .rel.finding .head { fill: var(--kg-warn) }
-svg .label rect { fill: var(--kg-bg); stroke: var(--kg-line); stroke-width: 1 }
+svg .label rect { fill: var(--kg-bg); stroke: var(--kg-pic-box); stroke-width: 1 }
 svg .label.finding rect { fill: var(--kg-warn-bg); stroke: var(--kg-warn) }
 svg .label text { fill: var(--kg-ink); font-size: 11px }
 svg .label .rule { font-weight: 650 }
 .items { display: grid; gap: 6px }
 .item { border: 1px solid var(--kg-line); border-radius: 10px; padding: 6px 10px; display: grid; gap: 4px; min-width: 0 }
-.item.finding { border-color: var(--kg-warn); border-width: 2px }
+.item.finding { border-color: var(--kg-warn) }
 .item .what { font-weight: 600; overflow-wrap: anywhere }
 .decide { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 select, input, button { font: inherit; font-size: 14px; color: var(--kg-ink); background: var(--kg-card);
@@ -532,7 +524,7 @@ __LAYOUT_JS__
       var id = "rel:" + r.source + "." + r.columns.join("+") + ">" + r.target, it = items[id] || {};
       var c = it.check || {}, res = c.result || {};
       var line2 = (c.status === "passed" || c.status === "failed" || c.status === "stale")
-        ? res.rows_with_value + " rows, " + res.orphans + " orphans" + (c.status === "stale" ? " (stale)" : "") : "";
+        ? res.rows_with_value + " rows, " + (c.status === "failed" && res.orphans === 0 ? "key repeats" : res.orphans + " orphans") + (c.status === "stale" ? " (stale)" : "") : "";
       var line1 = r.rule + (it.review && it.review !== "proposed" ? " · " + it.review : "");
       var lg = sv("g", { "class": "label" + (itemFinding(it) ? " finding" : ""), "data-for": id });
       var tx1 = sv("text", { "class": "rule", "text-anchor": "middle" }, line1);
@@ -760,4 +752,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-"""
+""".replace("__PALETTE__", colours.PALETTE)

@@ -48,6 +48,7 @@ from __future__ import annotations
 import json
 
 from . import mcp_apps
+from . import mcp_apps_colours as colours
 from . import mcp_apps_mascots as mascots
 from . import start_flow
 
@@ -138,7 +139,6 @@ details.st-done[open] > summary { margin-bottom: 4px }
 .st-coach { margin: 0 }
 .st-coach .kg-say.st-big { grid-template-columns: 72px minmax(0, 1fr); gap: 4px 10px; align-items: center }
 .st-coach .kg-say.st-big .kg-fig { width: 72px; height: 72px }
-.st-coach .kg-bub { border-radius: 4px 16px 16px 16px; padding: 8px 12px }
 .st-line { font-size: 16px; line-height: 1.4; margin: 0 }
 .kg-who { margin: 0; font-size: 13px; font-weight: 650; color: var(--kg-muted) }
 html[data-mascots="off"] .st-coach .kg-fig { display: none }
@@ -167,14 +167,7 @@ _HTML = """<!DOCTYPE html>
 <style>
 :root {
   color-scheme: light dark;
-  --kg-bg: var(--color-background-primary, light-dark(#ffffff, #1b1b1f));
-  --kg-card: var(--color-background-secondary, light-dark(#f6f5fb, #26252c));
-  --kg-ink: var(--color-text-primary, light-dark(#1b1b1f, #f3f2f7));
-  --kg-muted: var(--color-text-secondary, light-dark(#55535e, #b9b6c4));
-  --kg-line: var(--color-border-primary, light-dark(#d9d6e3, #3c3a44));
-  --kg-ok: var(--color-text-success, light-dark(#1d6b3a, #8fd6a6));
-  --kg-warn: var(--color-text-warning, light-dark(#8a4b00, #f2c27a));
-  --kg-radius: var(--border-radius-lg, 14px);
+__PALETTE__  --kg-radius: var(--border-radius-lg, 14px);
   --kg-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 * { box-sizing: border-box }
@@ -662,4 +655,4 @@ __SIZE_JS__
 </script>
 </body>
 </html>
-"""
+""".replace("__PALETTE__", colours.PALETTE)
