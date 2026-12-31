@@ -621,8 +621,9 @@ leave Fabric, someone who shares data with another organisation, and someone who
   ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
 - `dbt_schema` (dbt sources and tests), `export_item_definitions` (Fabric's Git format) and the API for GraphQL that
   `create_backend` builds.
-- A converter for Fabric semantic views to and from Ossie (`contrib/ossie-converters`). It is submitted as a pull request
-  to [apache/ossie-converters](https://github.com/apache/ossie-converters) and under review.
+- A converter for Fabric semantic views to and from Ossie (`contrib/ossie-converters`), written by the team behind {{PRODUCT}}.
+  It is submitted as a pull request to [apache/ossie-converters](https://github.com/apache/ossie-converters) and under review.
+  [What it does](/docs/build-from-a-plan/ossie-and-krusgraph#what-we-have-submitted).
 
 **What is planned**
 
@@ -5835,6 +5836,20 @@ its own plan as such a file.
 
 {{CONCEPT_OSSIE_STATUS}}
 {{PRODUCT}} is independent of the Apache Software Foundation.
+
+The team behind {{PRODUCT}} wrote the converter for the Ossie project, under the Apache License 2.0. It is a tool of its own:
+it does not need {{PRODUCT}}, a Fabric sign-in or a network connection. This is what it does:
+
+- **It goes both ways.** A Fabric semantic view becomes an Ossie file, and an Ossie file becomes a semantic view, ready to
+  upload to a lakehouse.
+- **It says what did not fit.** The two formats do not hold the same things. What cannot be carried across is listed with a
+  code, the place in the file and the reason.
+- **It translates only simple sums and counts.** SUM, AVG, MIN, MAX and COUNT over one table are written in both SQL and DAX.
+  A longer formula is not rewritten: it is kept as it is, or left out and listed.
+- **It takes a semantic view that is split into several files.** If two of the files give the AI different instructions,
+  the first is kept and the other is listed.
+
+The code, the tests and a guide are in [our repository]({{GITHUB}}/tree/main/contrib/ossie-converters/fabric-semantic-view).
 
 #### How it works
 
