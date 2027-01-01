@@ -1,0 +1,39 @@
+{
+ "first_query": "27b7e998aa93ddcbd65b815d7d756362e284a24e5140147f8bf583977b69efd3",
+ "counting_query": [
+  "fed5dabb082f227c10b37263990c1afab4084f22ab8050e964c6f31d78ad09bf"
+ ],
+ "proposed": [
+  "cfd88d9c939b247f3c690b7a05ca358663e7ed228763e3dc5138c18e6bf02ad5",
+  "ee8be2b5f4f5f84fd6ada6949984bbb44e934ccc22b590fb73f1d31d6c9a8d71"
+ ],
+ "broken_rows": {
+  "Invoice(Id)": {
+   "sql": "4aa607b18f6e6420055e109196b7cdeda3bf0066e5feb971c4b88e37194c44d1",
+   "rows": [
+    "1\t4",
+    "NULL\t2"
+   ]
+  },
+  "ORDER_ITEMS(ORDER_ID) -> ORDERS": {
+   "sql": "d72f12b4dce2bf6e3c593898fcdd376682d776c9a76c700a7d468b21149bcf14",
+   "rows": [
+    "1\t9500",
+    "2\t9500"
+   ]
+  },
+  "ORDERS(CUSTOMER_ID) -> CUSTOMERS": {
+   "sql": "53c4fc0faab2f515d0f2d529fd4de918e32827b7a968ed257add40e8811cf858",
+   "rows": [
+    "1\t9001",
+    "2\t9002",
+    "3\t9003",
+    "4\t9004",
+    "5\t9005",
+    "6\t9006",
+    "7\t9007"
+   ]
+  }
+ },
+ "version": "DuckDB 2.0.1, SQL translated by sqlglot 30.41.0"
+}

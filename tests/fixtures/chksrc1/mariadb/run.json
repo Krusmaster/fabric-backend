@@ -1,0 +1,47 @@
+{
+ "first_query": "cbc424c5ef6c37d4d06d80289f1acfb00f5241588a917d584ba3e1affbac003f",
+ "counting_query": [
+  "494c3d485b94de716f9ede645babfc68f4d62c643e296fc5e3910720047fc355"
+ ],
+ "proposed": [
+  "39b9445bb7966ea6397a118c4546fc72fc4b35588ebc66a608a50a6fa03241ac",
+  "2cc5df7f972827872246082bdccd5d8c71990bb89644d6aa9b8600202bae33f2"
+ ],
+ "broken_rows": {
+  "Invoice(Id)": {
+   "sql": "4147d3c24d30a561a0e1448a1408e5189daaa3a451a40b6c35ecc84113d688f7",
+   "rows": [
+    "1\t4",
+    "NULL\t2"
+   ]
+  },
+  "old_notes(customer_id) -> customers": {
+   "sql": "68f4e0151e61f5302944187a838ed7abcc1c70d5ea1b2c075e60d9a23d0686ce",
+   "rows": [
+    "3\t777"
+   ]
+  },
+  "order_items(order_id) -> orders": {
+   "sql": "f7a54d9992e889beabf374adacff7be24725ca166c3a7a5d09d73cccde5cc822",
+   "rows": [
+    "1\t9500",
+    "2\t9500"
+   ]
+  },
+  "orders(customer_id) -> customers": {
+   "sql": "912e09be3fef08558417c58b1feb4de51320135936db11eb487964a3708d23c7",
+   "rows": [
+    "1\t9001",
+    "2\t9002",
+    "3\t9003",
+    "4\t9004",
+    "5\t9005",
+    "6\t9006",
+    "7\t9007"
+   ]
+  }
+ },
+ "version": "10.11.14-MariaDB-0ubuntu0.24.04.1",
+ "orders_before": "500\t125250",
+ "orders_after": "500\t125250"
+}

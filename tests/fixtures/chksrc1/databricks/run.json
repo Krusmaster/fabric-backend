@@ -1,0 +1,39 @@
+{
+ "first_query": "a1c61426b30af3f747016ddaa0bb84ac6b65690ba5f88d5a4279d6afc6efbd64",
+ "counting_query": [
+  "57c176ea2ef8f9d28b9e60f2d253a674bea6fbd7360bb5147461c15c17c60233"
+ ],
+ "proposed": [
+  "234422ed36bb4a0b6a52c4e8506f8132ce8b07dbc6b3a5e2622c41799491a3e6",
+  "c13186707b89fe18fcfe90b48e932667d236341f8e3128741a8b89aec756ead9"
+ ],
+ "broken_rows": {
+  "invoice(Id)": {
+   "sql": "528d5378c42239aa420e5c61b250c933f81b760cf3d595e17730758a937bd186",
+   "rows": [
+    "1\t4",
+    "NULL\t2"
+   ]
+  },
+  "order_items(order_id) -> orders": {
+   "sql": "371d83db0f14e73b9250040d55b3775c9e08dba8022a6676b4119e056952047f",
+   "rows": [
+    "1\t9500",
+    "2\t9500"
+   ]
+  },
+  "orders(customer_id) -> customers": {
+   "sql": "04e3054ae90ec7213428c272d222460b77576de7d97962a7673464a98040660d",
+   "rows": [
+    "1\t9001",
+    "2\t9002",
+    "3\t9003",
+    "4\t9004",
+    "5\t9005",
+    "6\t9006",
+    "7\t9007"
+   ]
+  }
+ },
+ "version": "Apache Spark 4.1.4"
+}
