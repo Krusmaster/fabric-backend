@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Names, the joins that views make and counts in the rows lead to one trail per link; a person decides">
+<title>One trail per link: names, use and rows</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker></defs>
+<rect width="1200" height="560" fill="#F5F5F5"/>
+<text x="40" y="52" font-size="28" font-weight="700" fill="#242424">One trail per link</text>
+<text x="40" y="82" font-size="16" fill="#616161" font-style="italic">an illustration; the example is invented</text>
+
+<rect x="40" y="120" width="300" height="110" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5"/>
+<rect x="40" y="120" width="8" height="110" rx="3" fill="#616161"/>
+<text x="64" y="152" font-size="18" font-weight="700" fill="#242424">Names</text>
+<text x="64" y="180" font-size="15" fill="#424242">What tables and columns are</text>
+<text x="64" y="202" font-size="15" fill="#424242">called, their types, a pack</text>
+
+<rect x="40" y="250" width="300" height="130" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5"/>
+<rect x="40" y="250" width="8" height="130" rx="3" fill="#0F6CBD"/>
+<text x="64" y="282" font-size="18" font-weight="700" fill="#242424">Use</text>
+<text x="64" y="310" font-size="15" fill="#424242">The joins that the views of the</text>
+<text x="64" y="332" font-size="15" fill="#424242">source make. Read as text,</text>
+<text x="64" y="354" font-size="15" fill="#424242">never run.</text>
+
+<rect x="40" y="400" width="300" height="110" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5"/>
+<rect x="40" y="400" width="8" height="110" rx="3" fill="#107C10"/>
+<text x="64" y="432" font-size="18" font-weight="700" fill="#242424">Rows</text>
+<text x="64" y="460" font-size="15" fill="#424242">Counted: is the key unique,</text>
+<text x="64" y="482" font-size="15" fill="#424242">does every value find a row</text>
+
+<path d="M340 175 L430 270" stroke="#616161" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M340 315 L430 315" stroke="#616161" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M340 455 L430 360" stroke="#616161" stroke-width="2" fill="none" marker-end="url(#a)"/>
+
+<rect x="440" y="120" width="440" height="390" rx="8" fill="#FFFFFF" stroke="#242424" stroke-width="1.5"/>
+<text x="464" y="156" font-size="18" font-weight="700" fill="#242424">The trail of one link</text>
+<text x="464" y="180" font-size="14" fill="#616161">orders.deb → customers.deb_no</text>
+<rect x="464" y="196" width="392" height="1.5" fill="#EBEBEB"/>
+<text x="464" y="226" font-size="15" font-weight="700" fill="#242424">The question</text>
+<text x="464" y="248" font-size="14" fill="#424242">Does deb say which customer the order belongs to?</text>
+<circle cx="471" cy="279" r="6" fill="#107C10"/>
+<text x="486" y="284" font-size="15" font-weight="700" fill="#242424">Speaks for</text>
+<text x="464" y="306" font-size="14" fill="#424242">Used in 1 view. All 300 rows find a customer.</text>
+<circle cx="471" cy="337" r="6" fill="#C19C00"/>
+<text x="486" y="342" font-size="15" font-weight="700" fill="#242424">Speaks against</text>
+<text x="464" y="364" font-size="14" fill="#424242">Another view joins deb to another table.</text>
+<circle cx="471" cy="395" r="6" fill="#FFFFFF" stroke="#616161" stroke-width="1.5"/>
+<text x="486" y="400" font-size="15" font-weight="700" fill="#242424">Not examined</text>
+<text x="464" y="422" font-size="14" fill="#424242">2 views could not be read. Query history.</text>
+<text x="464" y="458" font-size="15" font-weight="700" fill="#242424">Would settle it</text>
+<text x="464" y="480" font-size="14" fill="#424242">A person who knows the order table says yes.</text>
+
+<path d="M880 315 L960 315" stroke="#616161" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="970" y="240" width="190" height="150" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5"/>
+<rect x="970" y="240" width="8" height="150" rx="3" fill="#242424"/>
+<text x="994" y="274" font-size="18" font-weight="700" fill="#242424">A person</text>
+<text x="994" y="274" dy="24" font-size="18" font-weight="700" fill="#242424">decides</text>
+<text x="994" y="330" font-size="14" fill="#424242">No link is accepted</text>
+<text x="994" y="352" font-size="14" fill="#424242">because a view</text>
+<text x="994" y="374" font-size="14" fill="#424242">uses it.</text>
+</svg>

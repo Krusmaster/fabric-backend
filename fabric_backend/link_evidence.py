@@ -49,7 +49,7 @@ _ON = {"1", "true", "yes", "on"}
 MAX_VIEWS = 400              # definitions parsed in one call; the rest are counted as not reached
 MAX_CHARS = 200_000          # characters in one definition; a longer one is not read
 MAX_TOKENS = 60_000          # tokens in one definition
-MAX_DEPTH = 4                # a view that reads a view that reads a view ...
+MAX_DEPTH = 32               # a view that reads a view that reads a view ...; deeper than this is not followed
 SECONDS = 5.0                # parsing time for one call; the views after that are counted as not reached
 MAX_LISTED = 50              # entries per list in an answer; the counts are always complete
 MAX_COUNTED = 25             # observed candidates counted in the rows in one call (at most four statements each)
@@ -193,6 +193,8 @@ class _Reader:
         self.unread: list[dict] = []
         self.partly: list[dict] = []
         self.outside: dict[str, int] = {}
+        self.described: list = []                                         # sources whose columns are remembered
+        self.cut = False                                                  # a chain of views was cut at MAX_DEPTH
         self.counts = {"found": len(self.defs) + len(self.texts), "read": 0, "with_joins": 0, "could_not_be_read": 0,
                        "not_reached": 0, "partly_read": 0}
 
@@ -247,10 +249,12 @@ class _Reader:
                             s._cols = None
                         s._via = f"the view {self.defs[key][0]}"
                     elif key is not None:
+                        self.cut = self.cut or key not in stack
                         s._via = f"the view {self.defs[key][0]} (not followed: more than {MAX_DEPTH} views deep, or it reads itself)"
                     else:
                         s._outside = True
             s.columns = None if s._cols is None else {k: k for k in s._cols}
+            self.described.append(s)
 
     def exposed(self, ctx: _Ctx, blocks, depth: int, stack: tuple):
         """Exposed column name -> its origin (None when computed); None when the names are not known (a * over an
@@ -408,6 +412,10 @@ class _Reader:
                 self.unread.append({"view": shown, "reason": "syntax the parser does not read", "line": None})
                 self.counts["could_not_be_read"] += 1
                 continue
+            if self.cut:                                                # what was cut short here is not remembered for the next view
+                for src in self.described:
+                    del src._cols
+                self.described, self.cut = [], False
             self.counts["read"] += 1
             seen = set()
             for o in found:                                             # a CTE used twice is read twice
@@ -770,7 +778,7 @@ def trail(source: str, source_cols, target: str, target_cols, *, basis: list[str
     else:
         state = "rows agree, no view uses it" if ok else "rows disagree, no view uses it"
     views = [r for r in rivals if r["kind"] in ("other_columns", "other_table")]
-    if settle is None or (views and state.startswith("use and rows agree")):
+    if settle is None or (views and state == "use and rows agree"):
         holds = ok or normal_ok
         if cond and counted and counted.get("counted") and not counted["target_unique"]:
             settle = (f"Ask whether {target} holds several lists in one table: if {', '.join(cond)} picks one list, the link "
