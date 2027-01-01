@@ -246,10 +246,10 @@ KRUSGRAPH_SAP_MODULES=1 python -m fabric_backend.sap_modules_demo warehouse_ewm
 
 | Sample | Tables | What is planted | What the check finds |
 | --- | --- | --- | --- |
-| `inventory` | 7 (SAP ERP shape) | Receipts, issues, a mistake and its reversal, a transfer, a line in boxes, a line without its header | 7 of 7 keys unique; 8 of 9 links hold: 1 line has no header. RC7: 4 of 9 lines take from stock. RC8: 1 line in another unit. Material 1: 270 by a plain sum, 90 with the sign, 90 in stock |
-| `inventory_s4` | 6 (SAP S/4HANA shape) | The same in `MATDOC`, and one row that is no document line | 6 of 6 keys unique; 8 of 8 links hold. RC9: 1 of 10 rows is not a document line. RC10: 1 of 9 lines is cancelled |
-| `warehouse_ewm` | 6 | 5 confirmed and 2 open tasks, a goods issue task, a pick in boxes, a short pick, a pick after midnight, a bin that is not there, a GUID in another form | 6 of 6 keys unique; 2 of 4 links hold: 1 task names a missing bin, 1 item does not find its header. RC11: 1 task. RC12: 1 task |
-| `production` | 7 | A cancelled confirmation, a confirmation of another kind of order, a reservation without an order, two alternative bills | 7 of 7 keys unique; 6 of 7 links hold: 1 confirmation has no production order |
+| `inventory` | 7 (SAP ERP shape) | Receipts, issues, a mistake and its reversal, a transfer, a line in boxes, a line without its header | 7 of 7 keys unique in this SAP sample. 8 of 9 links hold: 1 line has no header. RC7: 4 of 9 lines take from stock. RC8: 1 line in another unit. Material 1: 270 by a plain sum, 90 with the sign, 90 in stock |
+| `inventory_s4` | 6 (SAP S/4HANA shape) | The same in `MATDOC`, and one row that is no document line | 6 of 6 keys unique in this SAP sample. 8 of 8 links hold. RC9: 1 of 10 rows is not a document line. RC10: 1 of 9 lines is cancelled |
+| `warehouse_ewm` | 6 | 5 confirmed and 2 open tasks, a goods issue task, a pick in boxes, a short pick, a pick after midnight, a bin that is not there, a GUID in another form | 6 of 6 keys unique in this SAP sample. 2 of 4 links hold: 1 task names a missing bin, 1 item does not find its header. RC11: 1 task. RC12: 1 task |
+| `production` | 7 | A cancelled confirmation, a confirmation of another kind of order, a reservation without an order, two alternative bills | 7 of 7 keys unique in this SAP sample. 6 of 7 links hold: 1 confirmation has no production order |
 
 The samples are written from the pack, so a run on them shows what the checks say on tables of this shape. Whether the
 pack fits your system is what `validate_plan` counts on your own rows.
