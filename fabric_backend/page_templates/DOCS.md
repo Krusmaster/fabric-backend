@@ -8523,9 +8523,11 @@ without it. `tools/list` at the address shows the tools it offers.
 #### `already_exists`
 
 **When:** an item of that name is already in the workspace, and the tool does not update or delete it. From
-`create_report` the answer adds `existing` and `next_steps`.
+`create_report` the answer adds `existing` and `next_steps`. From `create_semantic_model` with `metrics`: the model has a
+measure with a metric's name and other DAX, listed under `same_name`, or the model could not be read. Nothing was sent.
 
-**What to do:** choose another name, or open the existing item.
+**What to do:** choose another name, or open the existing item. For a measure, put its name in `metrics.replace` (the
+file's metric takes its place) or `metrics.skip` (the metric is left out), and make the dry run again.
 
 ```json
 {
