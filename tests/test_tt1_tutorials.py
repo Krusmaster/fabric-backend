@@ -29,6 +29,7 @@ TUTORIALS = {
 ANALYSIS = {                                    # ANALYS1 (1 January 2027): two pages with computed figures, after the three above
     "/docs/tutorials/forecast-the-coming-weeks": "Forecast the coming weeks",
     "/docs/tutorials/group-your-customers": "Group your customers",
+    "/docs/tutorials/who-pays-late": "Who pays late, and who do we call first?",   # DSO1 (1 January 2027)
 }
 EVERY = {**TUTORIALS, **ANALYSIS}
 ITEM_PAGE = "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"

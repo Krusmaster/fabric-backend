@@ -2247,9 +2247,10 @@ differently from these pages; when yours differ, follow what Fabric shows.
 No Fabric yet? The [guided demo](/check?example=sample&guide=1) runs the same check on a synthetic shop in your browser,
 with no account. In Claude instead of Fabric: [Connect](/docs/get-started/connect).
 
-The last two tutorials go one step further, from a checked plan to an analysis:
-[Forecast the coming weeks](/docs/tutorials/forecast-the-coming-weeks) and
-[Group your customers](/docs/tutorials/group-your-customers).
+The last three tutorials go one step further, from a checked plan to an analysis:
+[Forecast the coming weeks](/docs/tutorials/forecast-the-coming-weeks),
+[Group your customers](/docs/tutorials/group-your-customers) and
+[Who pays late, and who do we call first?](/docs/tutorials/who-pays-late).
 
 ### For administrators: turn on Krusgraph for your organisation
 
@@ -2593,6 +2594,22 @@ Sources: SAP Help Portal, [Extraction SD Sales: Document Header](https://help.sa
 and [Extraction SD Sales: Document Item](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/3a27b6962129448ebe71fd945cfa8823.html),
 read 1 January 2027. Krusgraph is independent and not affiliated with SAP.
 
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that the forecast is right for your weeks. You can find out before anyone plans from it.
+
+**Note today.** The two numbers from the notebook: how far the model and the simple guess were off. And how you plan
+today, for example from the same week last year.
+
+**Each week, for twelve weeks.** Write down three numbers: the orders that came, what the model said, and what the
+simple guess said.
+
+**Compare in three months.** Which of the two was closer, in how many of the twelve weeks, and by how much. Plan from
+the model only if it was closer on weeks that had not happened when it was made.
+
+**Other things change it too.** A campaign. A price change. One new large customer. A holiday that fell in another
+week. Twelve weeks are few, so one odd week moves the result.
+
 Next: [Group your customers](/docs/tutorials/group-your-customers).
 
 ### Group your customers
@@ -2711,7 +2728,264 @@ Sources: SAP Help Portal, [Extraction SD Sales: Document Header](https://help.sa
 and [Extraction SD Sales: Document Item](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/3a27b6962129448ebe71fd945cfa8823.html),
 read 1 January 2027. Krusgraph is independent and not affiliated with SAP.
 
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that grouping your customers changes what they buy. You can find out.
+
+**Note today.** How many customers are in each group, and what you will do differently for one of them: for example,
+contact the customers in the group that is drifting away.
+
+**Compare in three months.** Run the notebooks again. Count how many of the customers you contacted have ordered
+since, and how many of those you did not contact.
+
+**Other things change it too.** Customers move between groups by themselves each time they order. The season moves
+them. "Days since the last order" is counted from the last date in the data, so new data moves everyone. And new rows
+can give another number of groups.
+
+**The fair test.** Contact every second customer in the group and leave the others as before. After three months
+compare the two halves.
+
 Before this: [Forecast the coming weeks](/docs/tutorials/forecast-the-coming-weeks).
+Next: [Who pays late, and who do we call first?](/docs/tutorials/who-pays-late).
+
+### Who pays late, and who do we call first?
+
+**The question:** which customers pay us late, and if we can only make a few calls this week, who do we call first?
+
+**For:** whoever is responsible for getting invoices paid. You need no SQL. Krusgraph writes one notebook; you run it
+in Fabric and read two lists.
+
+A clever list is only worth using when it tells you something the obvious list does not. So this page keeps the
+obvious list, the customer with the most overdue first, beside the rule the whole way.
+
+**Behind a switch.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_DSO_SWITCH}}`. Until then Krusgraph answers that this analysis is planned, and everything else is as before.
+You ask for it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What you need
+
+One of two things, in a lakehouse:
+
+- **SAP's customer ledger:** the open items (`BSID`) and the cleared items (`BSAD`). If the customer master per
+  company code (`KNB1`) and the document headers (`BKPF`) are there too, the notebook also compares terms and leaves
+  out reversed invoices.
+- **Or an invoice table and a payments table** from any other system. The invoices need a customer, a date, an amount
+  and a due date or terms in days. The payments need a date, an amount and the invoice they are for. A customer table
+  with each customer's terms in days is used when there is one.
+
+And enough history: the notebook says how a customer usually pays only from {{CONCEPT_DSO_MIN_INVOICES}} paid invoices
+in the last {{CONCEPT_DSO_HISTORY_MONTHS}} months. With fewer it says "too few to say".
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switch on, the
+   answer has a part called `late_payers`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `A2`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part: the
+   customer, the invoice date, the due date, the amount. Krusgraph filled them in by name. Correct a name that is wrong.
+4. Run it. It reads each table once and never joins an invoice to its payments. Then it counts, in plain Python that
+   you can read in the notebook. No model is trained.
+5. Read what it prints: what it left out and why, the call list, the simple list beside it, and the look back.
+6. It writes two tables, {{CONCEPT_DSO_TABLES}}, in a schema of their own, for a report.
+
+What it counts, step by step:
+
+- **The due date** comes from the invoice's own terms: its due date, or its date plus its days.
+- **Days late** for a paid invoice: the day it was paid in full, minus the due date. Early is a minus number.
+- **Overdue today:** what is still open on invoices past their due date.
+- **Per customer:** how much is overdue, how late it usually pays (the middle one of its invoices paid in the last
+  {{CONCEPT_DSO_HISTORY_MONTHS}} months), whether that is getting worse (the last {{CONCEPT_DSO_RECENT_MONTHS}}
+  months against the months before, by {{CONCEPT_DSO_WORSE_DAYS}} days or more), and how many invoices it rests on.
+
+#### What the answer looks like
+
+The example is an invented ledger: {{CONCEPT_DSO_CUSTOMERS}} customer numbers and {{CONCEPT_DSO_INVOICES}} invoices,
+read on {{CONCEPT_DSO_AS_OF}}. {{CONCEPT_DSO_PAID}} were paid and {{CONCEPT_DSO_OPEN}} have something open. Every
+number below comes from running the notebook's own code on those rows. The rows were written to show the cases on this
+page, so they say nothing about your customers.
+
+The rule, in one sentence:
+
+> {{CONCEPT_DSO_RULE}}
+
+"Later than usual" means overdue by more days than that customer usually pays late. A customer who always pays three
+weeks late and is two weeks over is as usual. A customer who always pays on the day and is two weeks over is not.
+
+<!-- figure:dso-call-list -->
+The call list in {{CONCEPT_DSO_MAIN}}, in the order of the rule. The last column is the customer's place on the simple
+list, most overdue first.
+
+| Place | Customer | Overdue | Of which later than usual | Oldest, days over | Usually pays | Lately | Paid invoices | Place by amount |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_DSO_LIST}}
+<!-- /figure -->
+
+Customer {{CONCEPT_DSO_FIRST}} is first on both lists: {{CONCEPT_DSO_FIRST_OVERDUE}} overdue, and
+{{CONCEPT_DSO_FIRST_LATER}} of it is later than even this customer usually is ({{CONCEPT_DSO_FIRST_USUAL}} days late
+as a habit). Customer {{CONCEPT_DSO_MOVED}} is where the lists part. It has {{CONCEPT_DSO_MOVED_OVERDUE}} overdue,
+which puts it in place {{CONCEPT_DSO_MOVED_SIMPLE}} by amount. But it is {{CONCEPT_DSO_MOVED_DAYS}} days over and
+usually pays {{CONCEPT_DSO_MOVED_USUAL}} days late, so nothing about it is unusual yet, and the rule puts it in place
+{{CONCEPT_DSO_MOVED_RULE}}.
+
+The amounts in {{CONCEPT_DSO_OTHER}} are a list of their own. Amounts in different currencies are never added.
+
+| Place | Customer | Overdue | Of which later than usual | Oldest, days over | Usually pays | Lately | Paid invoices | Place by amount |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_DSO_LIST_OTHER}}
+
+Before the lists, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_DSO_SAID}}
+
+#### Is the rule any better than "most overdue first"?
+
+The notebook answers this three ways, on your own rows.
+
+**1. Are the lists the same?** It says so plainly when they are, and then the simple list is the one to use. On the
+example:
+
+> {{CONCEPT_DSO_SAME}}
+>
+> {{CONCEPT_DSO_SAME_OTHER}}
+
+**2. Looking back, which list pointed at money that stayed unpaid?** The notebook builds both lists as they would have
+been {{CONCEPT_DSO_LOOK_BACK_DAYS}} days ago, from what was known then. Then it adds up how much of the first
+customers' overdue money was still unpaid {{CONCEPT_DSO_WAIT_DAYS}} days later. On the example:
+
+> {{CONCEPT_DSO_LOOK}}
+>
+> {{CONCEPT_DSO_LOOK_OTHER}}
+
+So here the rule did better in one currency and no better in the other. The example was written with customers who
+are late out of habit and customers who are late for once, which is the case the rule is made for. Your ledger may not
+look like that. When the rule does no better on your rows, the notebook says so, and the simple list is the one to use.
+
+**3. Can it guess when an open invoice will be paid?** The simple guess is the customer's own usual delay. The
+notebook tries one other guess, from the customer's last three invoices. Both are made from older invoices and tested
+on the ones paid in the last {{CONCEPT_DSO_TEST_MONTHS}} months, which neither guess has seen. The other guess is used
+only if it was closer. On the example:
+
+> {{CONCEPT_DSO_GUESS}}
+
+#### Late, or promised longer?
+
+A customer can look late without being late. The customer's own terms say 30 days, but the invoice says 60, because
+someone promised that on the order. Paid on day 45, that invoice is on time.
+
+The notebook measures late by the invoice's own terms. Where it also knows the customer's terms (or the order's), it
+counts the invoices that gave more days. On the example, {{CONCEPT_DSO_TERMS_LONGER}} of
+{{CONCEPT_DSO_TERMS_COMPARED}} invoices gave more days than the customer's terms, all for customer
+{{CONCEPT_DSO_TERMS_CUSTOMER}}: {{CONCEPT_DSO_TERMS_CUSTOMER_LONGER}} of its {{CONCEPT_DSO_TERMS_CUSTOMER_INVOICES}}
+invoices carry {{CONCEPT_DSO_TERMS_EXTRA}} days more. {{CONCEPT_DSO_TERMS_CUSTOMER_PROMISED}} of those were paid
+after the customer's terms but inside the invoice's. They were promised longer. The customer's other
+{{CONCEPT_DSO_TERMS_CUSTOMER_LATE}} invoices were late by their own terms.
+
+What to do with that is yours to decide: correct the terms, chase what is truly late, or agree who may promise what.
+
+#### What it cannot say
+
+- **Why** a customer is late. A dispute, a lost invoice, a holiday and a cash problem look the same in the rows.
+- **That calling helps.** It orders the calls. It does not know what a call does.
+- **Whether a customer will pay at all.** This is not a credit rating.
+- **Anything about a customer with too few invoices.** Customer {{CONCEPT_DSO_FEW}} has {{CONCEPT_DSO_FEW_INVOICES}}
+  paid invoices and {{CONCEPT_DSO_FEW_OVERDUE}} overdue. It is on the list, marked "too few to say", and compared
+  with paying on the due date.
+- **Who the customers are.** The notebook reads customer numbers, not names.
+
+#### Common mistakes
+
+**Joining the invoices to their payments.** An invoice paid in two parts then appears twice, and so does its amount.
+On the example the {{CONCEPT_DSO_JOIN_INVOICES}} invoices in {{CONCEPT_DSO_MAIN}} become {{CONCEPT_DSO_JOIN_ROWS}}
+rows, and what was invoiced reads {{CONCEPT_DSO_JOIN_SUM}} instead of {{CONCEPT_DSO_JOIN_TRUE}}. The notebook never
+makes that join. It reads each table once and takes a payment off the invoice it names.
+
+**Counting an unpaid invoice as on time.** An invoice that is not paid has no days late yet. It is left out of how
+the customer usually pays, and shown as open.
+
+**An invoice paid in parts.** {{CONCEPT_DSO_PARTS}} invoices on the example were paid in parts. Each counts as paid
+on the day the last part arrived, so most of the money can be on time and the invoice still late.
+
+**Taking loose money off what is owed.** Customer {{CONCEPT_DSO_LOOSE_CUSTOMER}} has {{CONCEPT_DSO_LOOSE_OWES}}
+overdue and {{CONCEPT_DSO_LOOSE}} in a payment and a credit note that name no invoice. Subtract, and the customer
+disappears from the list with an invoice still unpaid. The notebook shows the loose money beside what is owed and
+leaves the sum to you.
+
+**A cancelled invoice.** It was never owed. Counted as an invoice it looks very late, or paid on the day it was
+cancelled. It is left out where the data says it was cancelled.
+
+**A credit note for the whole invoice.** That is not a payment. The invoice is left out of how the customer pays.
+
+**Adding currencies.** {{CONCEPT_DSO_MAIN}} and {{CONCEPT_DSO_OTHER}} are never added. Each currency gets its own list.
+
+**Making up a due date.** {{CONCEPT_DSO_NO_TERMS}} invoices on the example have no due date and no terms. They are
+counted and named, and left out of late and overdue.
+
+**A disputed or blocked invoice.** On the example {{CONCEPT_DSO_MAIN}} {{CONCEPT_DSO_BLOCKED}} is overdue and
+disputed. It is kept out of the call list and shown beside it: a call about a disputed invoice is another call.
+
+**One customer under two numbers.** Customers {{CONCEPT_DSO_TWICE}} have the same name. Apart they have
+{{CONCEPT_DSO_TWICE_EACH}} overdue; together it would be {{CONCEPT_DSO_TWICE_SUM}}. The notebook says so and merges
+nothing, because two numbers with one name can also be two companies. It compares the names without reading them.
+
+**Too many lines.** The counting runs in the notebook's own memory. Above {{CONCEPT_DSO_MAX_LINES}} lines it stops
+and says so.
+
+#### On SAP's customer ledger
+
+- SAP's documentation for customer line items names `BSID` as the open items and `BSAD` as the cleared items. Use
+  one source for a question: the same lines are also in the journal, and adding both counts them twice
+  ([SAP tables](/sap)).
+- Amounts have no sign. The debit/credit indicator `SHKZG` says which side a line is on. The notebook reads a debit
+  line as an invoice and a credit line as a payment or a credit note.
+- SAP's field list has the baseline date for the due date calculation (`ZFBDT`), three day fields (`ZBD1T`, `ZBD2T`
+  and the net payment terms period `ZBD3T`) and the due date for net payment (`NETDT`), which SAP derives from the
+  others. Where your table has `NETDT` the notebook uses it. Where it does not, the notebook adds the last day field
+  that is filled to the baseline date. That rule is the notebook's own: compare a few invoices with the due date your
+  SAP shows before you trust it.
+- An invoice is paid on its clearing date (`AUGDT`). A part payment names its invoice in `REBZG`.
+- A payment block (`ZLSPR`) or a dunning block (`MANSP`) on a line is read as blocked.
+- A special G/L indicator (`UMSKZ`) marks lines such as down payments. They are shown apart and are not invoices.
+- The invoice's terms key is `ZTERM` on the line. The customer's is `KNB1.ZTERM`, per company code. The notebook
+  compares the two, and reads the days of a key from the invoices that carry it.
+- A reversed document has the number of its reversal in `BKPF.STBLG`. Without `BKPF` a reversed invoice cannot be told
+  from one that was paid on that day.
+- Which document types are credit notes differs between systems. You name them in the notebook's first cell.
+- The sales order's own terms are not read for SAP. The comparison is with the customer's terms in `KNB1`.
+
+Sources: SAP Help Portal, [Customer Line Items](https://help.sap.com/docs/SAP_ERP/44d76b07aa8e45899a2e83923c3d11ba/9be1febac8274fdfa3563d78bc8dc301.html),
+[Accounts Receivable: Line Items](https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/497b895360b93d58e10000000a174cb4.html),
+[Customer Number Compounded with Company Code](https://help.sap.com/docs/SAP_ERP/72b431fb78a649da9c8b46951e64fb88/d1c33d51f7d5246ee10000000a445394.html)
+and [Reversal and Reversed document in FI](https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361878485.html),
+read 1 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that a call list gets you paid sooner. You can find out.
+
+**Note today.** The notebook prints two numbers per currency, for the invoices paid in the last
+{{CONCEPT_DSO_MEASURE_MONTHS}} months. On the example, in {{CONCEPT_DSO_MAIN}}:
+
+- Paid {{CONCEPT_DSO_M_DAYS}} days late on average, counted by amount, so a large invoice counts for more.
+- {{CONCEPT_DSO_M_SHARE}} of the amount was paid more than {{CONCEPT_DSO_VERY_LATE}} days late.
+
+Write them down with the date, and write down which list you call from.
+
+**Compare in three months.** Run the notebook again and read the same two numbers.
+
+**Other things change them too.** The season. One large customer paying one large invoice. New terms. A price rise.
+A month with fewer invoices. So a better number after three months is not proof that the calls did it, and a worse
+number is not proof that they did not.
+
+**The fair test.** Call every second customer on the list and leave the others as before. After three months compare
+the two halves. They had the same season and the same terms, so what differs between them is more likely the calls.
+
+Open amounts by age on the example, for the same note:
+
+| Age | {{CONCEPT_DSO_MAIN}} | {{CONCEPT_DSO_OTHER}} |
+| --- | --- | --- |
+{{CONCEPT_DSO_AGES}}
+
+Before this: [Group your customers](/docs/tutorials/group-your-customers).
 
 ## How it works
 

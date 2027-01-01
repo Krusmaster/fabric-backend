@@ -231,3 +231,29 @@ def sap_tables() -> dict:
     kna1 = [{"MANDT": "100", "KUNNR": c["customer"].zfill(10), "NAME1": c["name"], "LAND1": "DE" if "GmbH" in c["name"] else "SE"}
             for c in s["customers"]]
     return {"BSID": bsid, "BSAD": bsad, "KNB1": knb1, "KNA1": kna1, "BKPF": bkpf}
+
+
+def sqlite(shape: str = "invoices"):
+    """(Schema, execute) on one in-memory SQLite connection: the general shape ("invoices") or SAP's ledger ("sap").
+    Every column is text or a number as a landed file would give it; dates are text."""
+    import sqlite3
+
+    from .schema import Schema
+    data = tables() if shape == "invoices" else sap_tables()
+    con = sqlite3.connect(":memory:")
+    info = []
+    for name, rows in data.items():
+        cols = list(rows[0])
+        con.execute(f"CREATE TABLE [{name}] ({', '.join(f'[{c}]' for c in cols)})")
+        con.executemany(f"INSERT INTO [{name}] VALUES ({','.join('?' * len(cols))})", [tuple(r[c] for c in cols) for r in rows])
+        kinds = {c: ("decimal(15,2)" if isinstance(rows[0][c], float) else "int" if isinstance(rows[0][c], (int, bool)) else "varchar")
+                 for c in cols}
+        info += [("erp", name, c, kinds[c], i) for i, c in enumerate(cols, 1)]
+
+    def execute(sql: str):
+        from .dialects import sqlite_sql
+        cur = con.execute(sqlite_sql(sql))
+        names = [d[0] for d in cur.description or []]
+        return [dict(zip(names, r)) for r in cur.fetchall()]
+    execute.connection = con
+    return Schema.from_information_schema(info, schema="erp"), execute

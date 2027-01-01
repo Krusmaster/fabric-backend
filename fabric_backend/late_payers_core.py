@@ -309,7 +309,7 @@ def same_list_words(cur, lists):
     if not x["only_rule"]:
         return (f"{cur}: the rule and the simple list put the same {x['first']} customer(s) first, in another order further down. "
                 "The rule changes little here.").strip()
-    return (f"{cur}: {len(x['only_rule'])} of the first {x['first']} customers differ. The rule puts {', '.join(x['only_rule'])} "
+    return (f"{cur}: {len(x['only_rule'])} of the first {x['first']} customers differ{'s' if len(x['only_rule']) == 1 else ''}. The rule puts {', '.join(x['only_rule'])} "
             f"there, the simple list {', '.join(x['only_simple'])}. Both lists are shown; you decide which to call from.").strip()
 
 
@@ -529,11 +529,11 @@ def said(r):
             per = defaultdict(float)
             for (_c, cur), v in n[key].items():
                 per[cur] += v
-            out.append("; ".join(f"{v:,.2f} {cur}".strip() for cur, v in sorted(per.items())) + f" {words}, from "
+            out.append("; ".join(f"{cur} {v:,.2f}".strip() for cur, v in sorted(per.items())) + f" {words}, from "
                        f"{len({c for c, _ in n[key]})} customer(s). It is shown beside what they owe and not taken off it.")
     blocked = {cur: x["blocked"] for cur, x in r["lists"].items() if x["blocked"] > CENT}
     if blocked:
-        out.append("; ".join(f"{v:,.2f} {cur}".strip() for cur, v in sorted(blocked.items())) + " overdue is blocked or disputed. "
+        out.append("; ".join(f"{cur} {v:,.2f}".strip() for cur, v in sorted(blocked.items())) + " overdue is blocked or disputed. "
                    "It is kept out of the call list and shown beside it: settle the dispute first.")
     few = sum(1 for x in r["lists"].values() for c in x["rule"] if c["usual_days_late"] is None)
     if few:

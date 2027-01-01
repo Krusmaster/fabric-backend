@@ -274,6 +274,8 @@ def fill(md: str) -> str:
     vals.update(migration_page.placeholders())                             # OSSMIG1: the semantic layer in a move to Fabric
     from . import analysis_examples
     vals.update(analysis_examples.placeholders())                          # ANALYS1: forecast the coming weeks, group your customers
+    from . import late_payers_example
+    vals.update(late_payers_example.placeholders())                        # DSO1: who pays late, and who do we call first
     st = status_md()
     out = re.sub(r"\{\{(CONCEPT_\w+)\}\}", lambda m: vals[m.group(1)]() if m.group(1) in vals else st.get(m.group(1), m.group(0)), md)
     if "{{CONCEPT_" in out:
@@ -459,7 +461,9 @@ def figures() -> dict:
 def _mesh_figures() -> dict:
     from . import mesh_pages, migration_page, ossie_page
     from . import analysis_examples
-    return {**mesh_pages.figures(), **ossie_page.figures(), **migration_page.figures(), **analysis_examples.figures()}
+    from . import late_payers_example
+    return {**mesh_pages.figures(), **ossie_page.figures(), **migration_page.figures(), **analysis_examples.figures(),
+            **late_payers_example.figures()}
 
 
 def _fabric_diagram(inner: str) -> str:
