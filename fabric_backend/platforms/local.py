@@ -58,8 +58,10 @@ class Source:
 
 
 def _patindex(pattern, text):
-    """T-SQL's PATINDEX for the one pattern the engine writes, '%[^0]%': the 1-based place of the first character that is
-    not a zero, 0 when there is none (SQLite has no PATINDEX)."""
+    """T-SQL's PATINDEX for the two patterns the engine writes, '%[^0]%' and (COPREAD1, lost_zeros.py) '%[^0123456789]%': the
+    1-based place of the first character that is not a zero, or not a digit, 0 when there is none (SQLite has no PATINDEX)."""
+    if pattern == "%[^0123456789]%":
+        return None if text is None else next((i for i, c in enumerate(str(text), 1) if c not in "0123456789"), 0)
     if pattern != "%[^0]%":
         raise ValueError("PATINDEX: only '%[^0]%' is supported here")
     if text is None:
@@ -72,6 +74,8 @@ def _patindex(pattern, text):
 def _sqlite_execute(con: sqlite3.Connection):
     """The engine writes T-SQL; SQLite needs COUNT instead of COUNT_BIG and LIMIT instead of TOP (dialects.sqlite_sql)."""
     con.create_function("PATINDEX", 2, _patindex, deterministic=True)    # F2: propose.recount strips leading zeros with it
+    con.create_function("LEN", 1, lambda x: None if x is None else len(str(x).rstrip(" ")), deterministic=True)   # COPREAD1: as T-SQL's
+    con.create_function("CONCAT", -1, lambda *xs: "".join("" if x is None else str(x) for x in xs), deterministic=True)
 
     def execute(sql: str):
         cur = con.execute(sqlite_sql(sql))

@@ -612,6 +612,11 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
         c1 = _code_lists.count(plan, execute)
         if c1:
             out["code_lists"] = c1
+    from . import lost_zeros as _lost_zeros
+    if _lost_zeros.on() and not start and not _budget.expired():    # COPREAD1: rule Z1, only with KRUSGRAPH_LOST_ZEROS
+        z1 = _lost_zeros.count(plan, execute, rel_out, scope=set(tables) if tables is not None else None)
+        if z1:
+            out["lost_zeros"] = z1
     for entry, idx, err in fell_back_of.values():
         # FINDFIX2: the own statements ran after the combined one failed; say how many counted, not that all did
         counted = sum(1 for i in idx if i in rel_out)
@@ -749,6 +754,8 @@ def summarize(full: dict, plan: Plan | None = None) -> dict:
     if "code_lists" in full:                                         # XL4: only with KRUSGRAPH_CODE_LISTS on
         c1 = full["code_lists"]
         out["code_lists"] = {k: c1[k] for k in ("rule", "summary", "dimensions", "findings", "across_schemas", "lists") if k in c1}
+    if "lost_zeros" in full:                                         # COPREAD1: only with KRUSGRAPH_LOST_ZEROS on
+        out["lost_zeros"] = full["lost_zeros"]
     out["next_steps"] = next_steps(full, totals)
     if "personal_data" in full:
         out["personal_data"] = full["personal_data"]
