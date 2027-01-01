@@ -1,0 +1,810 @@
+{
+ "pack": "sap",
+ "module": "inventory",
+ "format_version": 1,
+ "title": "SAP inventory: material documents (MKPF and MSEG in ECC, MATDOC in S/4HANA) and stock per plant and storage location",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_inv_stock_tables": {
+   "title": "SAP Help Portal: Support Content, Stock Tables and Stock Types",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167795.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names the key fields of MKPF (MBLNR, MJAHR) and MSEG (MBLNR, MJAHR, ZEILE), the stock tables and the stock columns of MARC, MARD and MCHB (LABST, INSME, SPEME, EINME, UMLME, RETME; UMLMC, TRAME). It gives no key for MCHB."
+  },
+  "sap_inv_nsdm": {
+   "title": "SAP Help Portal: Support Content, New Simplified Data Model (NSDM) for Inventory Management Tables",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167285.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says: in SAP S/4HANA the table MATDOC holds header and item data of material documents; MARC, MARD and the other hybrid tables still exist but hold master data only, and a stock figure read from them is calculated from the material documents; RECORD_TYPE tells document rows (MDOC) from complementary postings (MDOC_CP) and from rows that stand for migrated, archived or aged quantities (MIG_DELTA, ARC_DELTA, AG_MDOC_CF). It spells the signed quantity STOCK_QTY."
+  },
+  "sap_inv_master_keys": {
+   "title": "SAP Help Portal: Support Content, Material Master Data Structures",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/ldm/3363506132.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists table, key and description: MARC by MATNR and WERKS, MARD by MATNR, WERKS and LGORT, MBEW by MATNR, BWKEY and BWTAR, MARM by MATNR and MEINH. The client is not listed."
+  },
+  "sap_inv_bw_movements": {
+   "title": "SAP Help Portal: BI Content, DataSource 2LIS_03_BF (Material Movements from Inventory Management)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/e4497053bbe77c1ee10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists each extracted field with its table of origin: MKPF (MBLNR, MJAHR, BUDAT, BLDAT) and MSEG (BWART, MATNR, WERKS, LGORT, CHARG, SHKZG, MENGE, MEINS, ERFMG, ERFME, DMBTR, EBELN, EBELP, AUFNR, KDAUF, LIFNR, KUNNR, SOBKZ, UMWRK). A record is identified by MBLNR, MJAHR and ZEILE."
+  },
+  "sap_inv_reversal": {
+   "title": "SAP Help Portal: Support Content, Reversal movement (how the BW extraction reads T156-XSTBW and MSEG-SHKZG)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3774960149.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says: a reversal movement type (T156-XSTBW = X, read by T156-BWART = MSEG-BWART) decreases the original key figure; SHKZG S is the positive and H the negative direction. It does not give T156's key."
+  },
+  "sap_inv_matdoc_fields": {
+   "title": "SAP Help Portal: SAP Responsible Design and Production, Material Documents (each field in MATDOC and in SAP ECC)",
+   "url": "https://help.sap.com/docs/SAP_RESPONSIBLE_DESIGN_AND_PRODUCTION/01d581e7150c42f59b5234a76f5e8d2d/bb05121f825b4bc8a385c75a57fbb917.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Maps each attribute to MATDOC.<field> and MSEG.<field>: KEY1 to KEY6 (the ID of the material document; in ECC filled from MJAHR, ZEILE, MBLNR), MBLNR, ZEILE, MJAHR, BUDAT, WERKS, MATNR, BWART, MENGE (always positive), SHKZG (H negative, S positive), the signed quantity (spelled STOCK_QT here, STOCK_QTY on the data model page), ERFMG, ERFME, LFBNR, EBELN, EBELP, AUFNR, VBELN_IM, VBELP_IM, LIFNR, KUNNR, CANCELLED, REVERSAL_MOVEMENT."
+  },
+  "sap_inv_movement_types": {
+   "title": "SAP Help Portal: SAP Intelligent RPA Integration with SAP S/4HANA, Supported Movement Types",
+   "url": "https://help.sap.com/docs/IRPA_S4HANA/8ccf76df940e49ce9b02ade5c7a8fd34/a99a1bcb969f4939957469ea7d251e78.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. A list of movement types with their descriptions: 101 goods receipt for a purchase or production order and 102 its reversal, 201 goods issue for a cost center and 202 its reversal, 261 goods issue for a production order and 262 its reversal, 311 transfer from location to location within a plant and 312 its reversal."
+  },
+  "sap_inv_archiving": {
+   "title": "SAP Help Portal: SAP S/4HANA and SAP ERP, Archiving Material Documents (MM-IM), archiving object MM_MATBEL",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/75bcb6531de6b64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The SAP S/4HANA page (2025 FPS02) says MM_MATBEL archives from MATDOC; the SAP ERP 6.0 page of the same name (SAP_ERP/58c81e09b8f24c35b785205ce18e0efd/75bcb6531de6b64ce10000000a174cb4.html) says it archives MKPF and MSEG and that a material document is an MKPF record and at least one MSEG record."
+  }
+ },
+ "tables": [
+  {
+   "name": "MKPF",
+   "level": "header",
+   "en": "Material document, header",
+   "key": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "de": "Materialbeleg, Kopf",
+   "number_columns": [
+    "MBLNR"
+   ],
+   "delta": [
+    "BUDAT"
+   ],
+   "note": "The document number is unique only with its year (MJAHR). The posting date BUDAT is here, not on the lines. In SAP S/4HANA the documents are in MATDOC.",
+   "sources": [
+    "sap_inv_stock_tables",
+    "sap_inv_bw_movements",
+    "sap_inv_archiving"
+   ]
+  },
+  {
+   "name": "MSEG",
+   "level": "item",
+   "en": "Material document, lines (goods movements)",
+   "key": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR",
+    "ZEILE"
+   ],
+   "de": "Materialbeleg, Positionen",
+   "number_columns": [
+    "MBLNR",
+    "ZEILE",
+    "MATNR",
+    "EBELN",
+    "EBELP",
+    "AUFNR",
+    "LIFNR",
+    "KUNNR",
+    "VBELN_IM",
+    "VBELP_IM"
+   ],
+   "quantities": [
+    {
+     "column": "MENGE",
+     "unit": "MEINS"
+    },
+    {
+     "column": "ERFMG",
+     "unit": "ERFME"
+    }
+   ],
+   "unit_columns": [
+    "MEINS",
+    "ERFME"
+   ],
+   "amounts": [
+    {
+     "column": "DMBTR",
+     "level": "item",
+     "currency": "company code currency (T001.WAERS)"
+    }
+   ],
+   "note": "MENGE is always positive: SHKZG says the direction (S adds to stock, H takes from it). A reversal is a line of its own with a reversal movement type. MENGE is in the base unit (MEINS), ERFMG in the unit the movement was entered in (ERFME).",
+   "sources": [
+    "sap_inv_stock_tables",
+    "sap_inv_bw_movements",
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "name": "MATDOC",
+   "level": "item",
+   "en": "Material documents in SAP S/4HANA, header and lines in one table",
+   "key": [
+    "MANDT",
+    "KEY1",
+    "KEY2",
+    "KEY3",
+    "KEY4",
+    "KEY5",
+    "KEY6"
+   ],
+   "de": "Materialbelege",
+   "variants": [
+    "s4hana"
+   ],
+   "delta": [
+    "BUDAT"
+   ],
+   "number_columns": [
+    "MBLNR",
+    "ZEILE",
+    "MATNR",
+    "EBELN",
+    "EBELP",
+    "AUFNR",
+    "LIFNR",
+    "KUNNR",
+    "VBELN_IM",
+    "VBELP_IM"
+   ],
+   "quantities": [
+    {
+     "column": "MENGE",
+     "unit": "MEINS"
+    },
+    {
+     "column": "ERFMG",
+     "unit": "ERFME"
+    }
+   ],
+   "unit_columns": [
+    "MEINS",
+    "ERFME"
+   ],
+   "amounts": [
+    {
+     "column": "DMBTR",
+     "level": "item",
+     "currency": "company code currency (T001.WAERS)"
+    }
+   ],
+   "note": "Not every row is a document line: RECORD_TYPE is MDOC for the lines and other values for complementary postings and for rows that stand for migrated, archived or aged quantities. MBLNR, MJAHR and ZEILE are ordinary columns. MENGE is always positive; the signed quantity is a column of its own, spelled STOCK_QTY on one page read and STOCK_QT on another. A cancelled line keeps its row (CANCELLED) and the reversal is one more row.",
+   "sources": [
+    "sap_inv_nsdm",
+    "sap_inv_matdoc_fields",
+    "sap_inv_archiving"
+   ]
+  },
+  {
+   "name": "MARC",
+   "level": "master",
+   "en": "Material master, plant data",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "de": "Werksdaten zum Material",
+   "number_columns": [
+    "MATNR"
+   ],
+   "note": "Holds stock in transfer between plants (UMLMC) and stock in transit (TRAME): levels, not movements.",
+   "sources": [
+    "sap_inv_master_keys",
+    "sap_inv_stock_tables"
+   ]
+  },
+  {
+   "name": "MARD",
+   "level": "master",
+   "en": "Material master, storage location data (stock per storage location)",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "de": "Lagerortdaten zum Material",
+   "number_columns": [
+    "MATNR"
+   ],
+   "quantities": [
+    {
+     "column": "LABST",
+     "unit": "the material's base unit (MARA.MEINS)"
+    },
+    {
+     "column": "INSME",
+     "unit": "the material's base unit (MARA.MEINS)"
+    },
+    {
+     "column": "SPEME",
+     "unit": "the material's base unit (MARA.MEINS)"
+    },
+    {
+     "column": "EINME",
+     "unit": "the material's base unit (MARA.MEINS)"
+    },
+    {
+     "column": "UMLME",
+     "unit": "the material's base unit (MARA.MEINS)"
+    },
+    {
+     "column": "RETME",
+     "unit": "the material's base unit (MARA.MEINS)"
+    }
+   ],
+   "note": "A stock level: LABST unrestricted, INSME in quality inspection, SPEME blocked, EINME restricted batches, UMLME in transfer, RETME blocked returns. Never add it over dates or over a join that repeats the row. In SAP S/4HANA the table holds master data and the stock figure is calculated from MATDOC when the application reads it, so a copy of the table may not carry it.",
+   "sources": [
+    "sap_inv_master_keys",
+    "sap_inv_stock_tables",
+    "sap_inv_nsdm"
+   ]
+  },
+  {
+   "name": "MBEW",
+   "level": "master",
+   "en": "Material valuation",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "BWKEY",
+    "BWTAR"
+   ],
+   "de": "Materialbewertung",
+   "number_columns": [
+    "MATNR"
+   ],
+   "note": "Keyed by valuation area (BWKEY), not by plant, and by valuation type (BWTAR): one material can have several rows.",
+   "sources": [
+    "sap_inv_master_keys",
+    "sap_inv_stock_tables"
+   ]
+  },
+  {
+   "name": "MARM",
+   "level": "master",
+   "en": "Units of measure of a material",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "MEINH"
+   ],
+   "de": "Mengeneinheiten zum Material",
+   "number_columns": [
+    "MATNR"
+   ],
+   "unit_columns": [
+    "MEINH"
+   ],
+   "note": "One row per unit a material is handled in. A quantity in another unit than the base unit is converted through this table before it is added.",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "target": "MKPF",
+   "target_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_stock_tables",
+    "sap_inv_archiving"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "target": "MARC",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material_plant",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "target": "MARD",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "cardinality": "many-to-one",
+   "role": "storage_location_stock",
+   "optional": true,
+   "condition": "Only movements in a storage location; LGORT is blank on the others.",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "target": "EKPO",
+   "target_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "cardinality": "many-to-one",
+   "role": "purchase_order_item",
+   "optional": true,
+   "condition": "Only movements for a purchase order carry it.",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "LIFNR"
+   ],
+   "target": "LFA1",
+   "target_cols": [
+    "MANDT",
+    "LIFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "supplier",
+   "optional": true,
+   "condition": "Only movements with a supplier carry it.",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "KUNNR"
+   ],
+   "target": "KNA1",
+   "target_cols": [
+    "MANDT",
+    "KUNNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "customer",
+   "optional": true,
+   "condition": "Only movements with a customer carry it.",
+   "sources": [
+    "sap_inv_bw_movements"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "VBELN_IM",
+    "VBELP_IM"
+   ],
+   "target": "LIPS",
+   "target_cols": [
+    "MANDT",
+    "VBELN",
+    "POSNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery_item",
+   "optional": true,
+   "condition": "Only movements for a delivery carry it.",
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "target": "MARC",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material_plant",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "target": "MARD",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "cardinality": "many-to-one",
+   "role": "storage_location_stock",
+   "optional": true,
+   "condition": "Only movements in a storage location; LGORT is blank on the others.",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "target": "EKPO",
+   "target_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "cardinality": "many-to-one",
+   "role": "purchase_order_item",
+   "optional": true,
+   "condition": "Only movements for a purchase order carry it.",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "LIFNR"
+   ],
+   "target": "LFA1",
+   "target_cols": [
+    "MANDT",
+    "LIFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "supplier",
+   "optional": true,
+   "condition": "Only movements with a supplier carry it.",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "KUNNR"
+   ],
+   "target": "KNA1",
+   "target_cols": [
+    "MANDT",
+    "KUNNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "customer",
+   "optional": true,
+   "condition": "Only movements with a customer carry it.",
+   "variants": [
+    "s4hana"
+   ],
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MATDOC",
+   "source_cols": [
+    "MANDT",
+    "VBELN_IM",
+    "VBELP_IM"
+   ],
+   "target": "LIPS",
+   "target_cols": [
+    "MANDT",
+    "VBELN",
+    "POSNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery_item",
+   "optional": true,
+   "variants": [
+    "s4hana"
+   ],
+   "condition": "Only movements for a delivery carry it.",
+   "sources": [
+    "sap_inv_matdoc_fields"
+   ]
+  },
+  {
+   "source": "MARC",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  },
+  {
+   "source": "MARC",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  },
+  {
+   "source": "MARD",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "target": "MARC",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  },
+  {
+   "source": "MBEW",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  },
+  {
+   "source": "MARM",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_inv_master_keys"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "inv_sign",
+   "title": "A movement quantity has no sign",
+   "text": "MSEG.MENGE (and MATDOC.MENGE) is always positive. SHKZG says the direction: S adds to stock, H takes from it. A plain sum of MENGE adds receipts and issues together. Use the sign (H as minus), or in SAP S/4HANA the signed quantity column of MATDOC.",
+   "sources": [
+    "sap_inv_matdoc_fields",
+    "sap_inv_reversal"
+   ]
+  },
+  {
+   "id": "inv_reversal",
+   "title": "A reversal is one more row",
+   "text": "A cancelled goods movement is not deleted. The reversal is a line of its own with a reversal movement type (T156.XSTBW), and in MATDOC the original keeps its row with CANCELLED set. Each movement type has a reversal type of its own (102 reverses 101, 202 reverses 201, 262 reverses 261). Counting lines counts both; the quantities cancel only when the sign is used.",
+   "sources": [
+    "sap_inv_reversal",
+    "sap_inv_matdoc_fields",
+    "sap_inv_movement_types"
+   ]
+  },
+  {
+   "id": "inv_level",
+   "title": "Stock is a level, not a flow",
+   "text": "MARD.LABST and the other stock columns say how much there is now. Adding them over dates, over plants of different materials' units, or over a join that repeats the row gives a number that means nothing. Movements (MSEG, MATDOC) are what can be added over time.",
+   "sources": [
+    "sap_inv_stock_tables"
+   ]
+  },
+  {
+   "id": "inv_units",
+   "title": "Two quantities in two units on each line",
+   "text": "MENGE is in the material's base unit (MEINS); ERFMG is in the unit the movement was entered in (ERFME), which can be a box or a pallet. Adding ERFMG over lines adds boxes to pieces. Add MENGE, and convert other units through MARM.",
+   "sources": [
+    "sap_inv_bw_movements",
+    "sap_inv_matdoc_fields",
+    "sap_inv_master_keys"
+   ]
+  },
+  {
+   "id": "inv_matdoc_rows",
+   "title": "MATDOC holds more than document lines",
+   "text": "In SAP S/4HANA RECORD_TYPE tells the document lines (MDOC) from complementary postings and from rows that stand for migrated, archived or aged quantities. Counting rows of MATDOC does not count goods movements; keep RECORD_TYPE = MDOC for that.",
+   "sources": [
+    "sap_inv_nsdm"
+   ]
+  },
+  {
+   "id": "inv_s4_stock",
+   "title": "In SAP S/4HANA the stock tables are calculated",
+   "text": "MARC and MARD still exist in SAP S/4HANA but hold master data; the stock the application shows is calculated from the material documents when the table is read there. A copy of the table taken from the database may hold no stock, or an old one. The documents are in MATDOC, not in MKPF and MSEG.",
+   "sources": [
+    "sap_inv_nsdm",
+    "sap_inv_archiving"
+   ]
+  }
+ ]
+}

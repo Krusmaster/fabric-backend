@@ -1,0 +1,502 @@
+{
+ "pack": "sap",
+ "module": "warehouse_ewm",
+ "format_version": 1,
+ "title": "SAP Extended Warehouse Management (EWM): warehouse tasks and orders, storage bins and warehouse requests (tables in the /SCWM/ and /SCDL/ namespaces)",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_ewm_bw_tasks": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, DataSource 0WM_WT_WO (Warehouse Tasks)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/4fa06705fc52617be10000000a42189c.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists each extracted field with its table of origin /SCWM/ORDIM_C: MANDT, LGNUM, TANUM, TAPOS, PROCTY, TRART, TOSTAT, MATNR, CHARG, MEINS, ALTME, VSOLM, VSOLA, NISTM, NISTA, DMENG, VLPLA, NLPLA, WHO, CREATED_AT, STARTED_AT, CONFIRMED_AT. The bin type of the source and of the destination bin is read from /SCWM/LAGP. The DataSource gives confirmed tasks and leaves out warehouse documents of goods movements and posting changes; it derives date and time in the warehouse's time zone."
+  },
+  "sap_ewm_bw_orders": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, DataSource 0WM_WO (Warehouse Orders)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/4fa066b2fc52617be10000000a42189c.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists each extracted field with its table of origin /SCWM/WHO: MANDT, LGNUM, WHO, STATUS, QUEUE, CREATED_AT, STARTED_AT, CONFIRMED_AT, PROCESSOR, WHOID."
+  },
+  "sap_ewm_bw_bins": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, DataSource 0WM_BIN (Storage Bins)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/4fa063fdfc52617be10000000a42189c.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists each extracted field with its table of origin /SCWM/LAGP: MANDT, LGNUM, LGPLA, LGTYP, LGBER, LPTYP, ANZLE, MAXLE, KZLER, AISLE, STACK, LVL_V."
+  },
+  "sap_ewm_bw_deliveries": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, DataSources 0WM_DLVI (Delivery Items) and 0WM_DLVI_OUT (Outbound Delivery Items)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/4fa062e2fc52617be10000000a42189c.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists each extracted field with its table of origin: DOCID and DOCNO from /SCDL/DB_PROCH_I and /SCDL/DB_DLVH_O, ITEMID and ITEMNO from /SCDL/DB_PROCI_I and /SCDL/DB_DLVI_O, product, batch, warehouse number and priority from /SCDL/DB_PROCI_I and /SCDL/DB_PROCI_O, created by and on from /SCDL/DB_PROCH_I and /SCDL/DB_PROCH_O. The second page (https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/50d94832269b48ff93d8d7dfe2998d2f.html) reads REFDOCNO and REFITEMNO from /SCDL/DB_REFDOC. Neither page states a key."
+  },
+  "sap_ewm_docno": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, Document Numbers for Warehouse Requests",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/1dbfaf5ae78b466cbb9708a9f1eb7dc4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says: the warehouse request gets its document number (field DOCNO, in the header and item tables) from an internal number range and uses the full length of 20 digits; the number of the Logistics Execution delivery is stored as the reference document number (field REFDOCNO, reference document category ERP). Identical numbers can be switched on per document type and are not recommended for large systems."
+  },
+  "sap_ewm_api_tasks": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Warehouse Order and Task API, Retrieve Warehouse Orders and Warehouse Tasks",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/5aadd5aa0ed541e49b1e006d7e17919b/5683fb4b34fa415b9c9a3401d1de3fab.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The examples address a warehouse order by warehouse and warehouse order, and a warehouse task by warehouse, warehouse task and warehouse task item; each task returns its warehouse order. These are the API's keys; the database tables' own key definitions were not on a page read."
+  },
+  "sap_ewm_api_bins": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Warehouse Storage Bin API, Retrieve Warehouse Storage Bin",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/5aadd5aa0ed541e49b1e006d7e17919b/5786ed0ab7794615a4faa703d7602755.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The example addresses a storage bin by warehouse and storage bin."
+  },
+  "sap_ewm_timezone": {
+   "title": "SAP Help Portal: Support Content, Extended Warehouse Management, Time zones",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sewm/5169622425.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says: the time stamps (created_at is the example) are always saved in the table /SCWM/ORDIM_C in UTC, and screens convert them to the user's time zone."
+  },
+  "sap_ewm_stock_check": {
+   "title": "SAP Help Portal: Support Content, Extended Warehouse Management, Stock check",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sewm/4248188925.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Shows the path from a delivery item to its stock: /SCDL/DB_PROCI_O is found by DOCNO and ITEMNO; its DOCID and ITEMID lead to /SCWM/QUAN, which holds no quantity; GUID_STOCK and GUID_PARENT lead to /LIME/NQUAN for the quantity; GUID_PARENT in /SCWM/HUHDR says whether the stock is in a handling unit or directly in a bin; /SCWM/HUREF holds a handling unit's delivery reference by GUID_HU."
+  },
+  "sap_ewm_tables": {
+   "title": "SAP Help Portal: Support Content, Extended Warehouse Management, EWM-QM related tables",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sewm/4287242844.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names /SCWM/ORDIM_O as the open and /SCWM/ORDIM_C as the confirmed warehouse tasks (warehouse tasks of goods receipt, posting change and goods issue exist only as confirmed), /SCDL/DB_PROCH_I and /SCDL/DB_PROCI_I as inbound delivery header and item, /SCWM/QUAN as physical stock, /SCWM/AQUA as available stock, /SCWM/HUHDR as the handling unit header."
+  },
+  "sap_ewm_hana_live": {
+   "title": "SAP Help Portal: SAP HANA Live, Extended Warehouse Management, virtual data models Task Execution Performance and Wave Pick Item",
+   "url": "https://help.sap.com/docs/SAP_HANA_LIVE/01e28517d54a47efa2a15c93ab1eaa4a/6b871255825feb14e10000000a4450e5.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says the views read /SCWM/WHO (warehouse order), /SCWM/ORDIM_O (warehouse tasks open), /SCWM/ORDIM_C (warehouse tasks confirmed) and /SCDL/DB_PROCI_O (outbound delivery order item), only tasks assigned to warehouse orders, and filter both task tables on RDOCCAT = PDO for outbound deliveries."
+  }
+ },
+ "tables": [
+  {
+   "name": "/SCWM/ORDIM_C",
+   "level": "item",
+   "en": "Warehouse tasks, confirmed",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "TANUM",
+    "TAPOS"
+   ],
+   "number_columns": [
+    "TANUM",
+    "TAPOS",
+    "WHO",
+    "MATNR"
+   ],
+   "delta": [
+    "CONFIRMED_AT"
+   ],
+   "unit_columns": [
+    "MEINS",
+    "ALTME"
+   ],
+   "quantities": [
+    {
+     "column": "VSOLM",
+     "unit": "MEINS"
+    },
+    {
+     "column": "NISTM",
+     "unit": "MEINS"
+    },
+    {
+     "column": "DMENG",
+     "unit": "MEINS"
+    },
+    {
+     "column": "VSOLA",
+     "unit": "ALTME"
+    },
+    {
+     "column": "NISTA",
+     "unit": "ALTME"
+    }
+   ],
+   "note": "One row per task item. Open tasks are in /SCWM/ORDIM_O. CREATED_AT, STARTED_AT and CONFIRMED_AT are UTC time stamps. NISTM is the moved quantity in the base unit (MEINS), NISTA the same in the alternative unit (ALTME); VSOLM and VSOLA are what was asked for. Tasks of goods receipt, goods issue and posting change are rows here too.",
+   "sources": [
+    "sap_ewm_bw_tasks",
+    "sap_ewm_api_tasks",
+    "sap_ewm_tables",
+    "sap_ewm_timezone"
+   ]
+  },
+  {
+   "name": "/SCWM/ORDIM_O",
+   "level": "item",
+   "en": "Warehouse tasks, open",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "TANUM",
+    "TAPOS"
+   ],
+   "note": "The tasks not yet confirmed. The key is the task's identity in the API (warehouse, task, task item) in the column names read for /SCWM/ORDIM_C; this table's own column list was not on a page read.",
+   "sources": [
+    "sap_ewm_tables",
+    "sap_ewm_hana_live",
+    "sap_ewm_api_tasks"
+   ]
+  },
+  {
+   "name": "/SCWM/WHO",
+   "level": "header",
+   "en": "Warehouse orders",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "WHO"
+   ],
+   "number_columns": [
+    "WHO"
+   ],
+   "delta": [
+    "CHANGED_AT"
+   ],
+   "note": "A warehouse order groups warehouse tasks for one worker. CREATED_AT, STARTED_AT and CONFIRMED_AT say when; WHOID is a second, unique identification.",
+   "sources": [
+    "sap_ewm_bw_orders",
+    "sap_ewm_api_tasks"
+   ]
+  },
+  {
+   "name": "/SCWM/LAGP",
+   "level": "master",
+   "en": "Storage bins",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "LGPLA"
+   ],
+   "note": "One row per bin of a warehouse, with its storage type (LGTYP), section (LGBER) and bin type (LPTYP), how many handling units it holds (ANZLE) and may hold (MAXLE), and whether it is empty (KZLER). These are levels.",
+   "sources": [
+    "sap_ewm_bw_bins",
+    "sap_ewm_api_bins"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_PROCH_O",
+   "level": "header",
+   "en": "Outbound delivery order (warehouse request), header",
+   "key": [
+    "MANDT",
+    "DOCID"
+   ],
+   "number_columns": [
+    "DOCNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it. DOCNO comes from the warehouse's own number range; the ERP delivery number is a reference document (REFDOCNO), not DOCNO.",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_PROCI_O",
+   "level": "item",
+   "en": "Outbound delivery order (warehouse request), items",
+   "key": [
+    "MANDT",
+    "DOCID",
+    "ITEMID"
+   ],
+   "number_columns": [
+    "DOCNO",
+    "ITEMNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it. ITEMID is a GUID too; ITEMNO is the readable item number.",
+   "sources": [
+    "sap_ewm_bw_deliveries",
+    "sap_ewm_stock_check"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_PROCH_I",
+   "level": "header",
+   "en": "Inbound delivery (warehouse request), header",
+   "key": [
+    "MANDT",
+    "DOCID"
+   ],
+   "number_columns": [
+    "DOCNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it.",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_PROCI_I",
+   "level": "item",
+   "en": "Inbound delivery (warehouse request), items",
+   "key": [
+    "MANDT",
+    "DOCID",
+    "ITEMID"
+   ],
+   "number_columns": [
+    "DOCNO",
+    "ITEMNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it.",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_DLVH_O",
+   "level": "header",
+   "en": "Outbound delivery (final delivery), header",
+   "key": [
+    "MANDT",
+    "DOCID"
+   ],
+   "number_columns": [
+    "DOCNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it.",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "name": "/SCDL/DB_DLVI_O",
+   "level": "item",
+   "en": "Outbound delivery (final delivery), items",
+   "key": [
+    "MANDT",
+    "DOCID",
+    "ITEMID"
+   ],
+   "number_columns": [
+    "DOCNO",
+    "ITEMNO"
+   ],
+   "note": "DOCID is a GUID, not the number a person sees: that is DOCNO. The key was not stated on a page read; it is the document ID the pages name, and validate_plan counts it.",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "/SCWM/ORDIM_C",
+   "source_cols": [
+    "MANDT",
+    "LGNUM",
+    "WHO"
+   ],
+   "target": "/SCWM/WHO",
+   "target_cols": [
+    "MANDT",
+    "LGNUM",
+    "WHO"
+   ],
+   "cardinality": "many-to-one",
+   "role": "warehouse_order",
+   "optional": true,
+   "condition": "Not every task is assigned to a warehouse order; those leave WHO empty.",
+   "sources": [
+    "sap_ewm_bw_tasks",
+    "sap_ewm_api_tasks",
+    "sap_ewm_hana_live"
+   ]
+  },
+  {
+   "source": "/SCWM/ORDIM_C",
+   "source_cols": [
+    "MANDT",
+    "LGNUM",
+    "VLPLA"
+   ],
+   "target": "/SCWM/LAGP",
+   "target_cols": [
+    "MANDT",
+    "LGNUM",
+    "LGPLA"
+   ],
+   "cardinality": "many-to-one",
+   "role": "source_bin",
+   "optional": true,
+   "condition": "The bin the stock was taken from; empty when the task has no source bin.",
+   "sources": [
+    "sap_ewm_bw_tasks"
+   ]
+  },
+  {
+   "source": "/SCWM/ORDIM_C",
+   "source_cols": [
+    "MANDT",
+    "LGNUM",
+    "NLPLA"
+   ],
+   "target": "/SCWM/LAGP",
+   "target_cols": [
+    "MANDT",
+    "LGNUM",
+    "LGPLA"
+   ],
+   "cardinality": "many-to-one",
+   "role": "destination_bin",
+   "optional": true,
+   "condition": "The bin the stock was put in; empty when the task has no destination bin.",
+   "sources": [
+    "sap_ewm_bw_tasks"
+   ]
+  },
+  {
+   "source": "/SCWM/ORDIM_C",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "product",
+   "optional": true,
+   "condition": "Product tasks only; a handling unit task carries no product.",
+   "sources": [
+    "sap_ewm_bw_tasks"
+   ]
+  },
+  {
+   "source": "/SCDL/DB_PROCI_O",
+   "source_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "target": "/SCDL/DB_PROCH_O",
+   "target_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "source": "/SCDL/DB_PROCI_I",
+   "source_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "target": "/SCDL/DB_PROCH_I",
+   "target_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "source": "/SCDL/DB_DLVI_O",
+   "source_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "target": "/SCDL/DB_DLVH_O",
+   "target_cols": [
+    "MANDT",
+    "DOCID"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_ewm_bw_deliveries"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "ewm_two_tables",
+   "title": "Open and confirmed tasks are two tables",
+   "text": "Open warehouse tasks are in /SCWM/ORDIM_O and confirmed ones in /SCWM/ORDIM_C. All tasks are the two together; open tasks are never a status filter on the confirmed table.",
+   "sources": [
+    "sap_ewm_tables",
+    "sap_ewm_hana_live"
+   ]
+  },
+  {
+   "id": "ewm_utc",
+   "title": "The time stamps are UTC",
+   "text": "CREATED_AT, STARTED_AT and CONFIRMED_AT are saved in UTC; SAP's screens and its BW DataSource convert them to the user's or the warehouse's time zone. Picking per hour of day read straight from the column is shifted by the warehouse's distance from UTC, and a shift that ends after midnight falls on the wrong day.",
+   "sources": [
+    "sap_ewm_timezone",
+    "sap_ewm_bw_tasks"
+   ]
+  },
+  {
+   "id": "ewm_docno",
+   "title": "The warehouse's delivery number is not the ERP delivery number",
+   "text": "A warehouse request has its own number (DOCNO) from the warehouse's number range. The ERP delivery number (LIKP.VBELN) is kept as a reference document (REFDOCNO in /SCDL/DB_REFDOC, category ERP). Joining DOCNO to the ERP delivery number finds nothing, or the wrong delivery where the ranges overlap. The pack does not link the two: the key of /SCDL/DB_REFDOC was not on a page read.",
+   "sources": [
+    "sap_ewm_docno",
+    "sap_ewm_bw_deliveries"
+   ]
+  },
+  {
+   "id": "ewm_guid",
+   "title": "Header and item join on a GUID",
+   "text": "The header and the items of a warehouse request belong together by DOCID (and an item is DOCID with ITEMID), which are GUIDs. DOCNO and ITEMNO are the numbers a person reads. A GUID must be in the same form on both sides (32 hexadecimal characters, or with hyphens) before it is compared.",
+   "sources": [
+    "sap_ewm_bw_deliveries",
+    "sap_ewm_stock_check"
+   ]
+  },
+  {
+   "id": "ewm_units",
+   "title": "Two quantities in two units on each task",
+   "text": "NISTM is the moved quantity in the base unit (MEINS); NISTA is the same quantity in the alternative unit (ALTME), which can be a pallet or a box. Adding NISTA over tasks adds pallets to pieces. VSOLM is what was asked for, NISTM what was moved and DMENG the difference: they are three different questions.",
+   "sources": [
+    "sap_ewm_bw_tasks"
+   ]
+  },
+  {
+   "id": "ewm_stock",
+   "title": "The stock table holds no quantity",
+   "text": "/SCWM/QUAN describes each piece of stock but holds no quantity: the quantity is in /LIME/NQUAN, found by GUID_STOCK and GUID_PARENT, and /SCWM/HUHDR says whether the stock is in a handling unit or directly in a bin. Stock is a level: it is never added over dates. The pack does not set keys for these tables, because no page read states them; Krusgraph's general rules and validate_plan count them in the rows.",
+   "sources": [
+    "sap_ewm_stock_check",
+    "sap_ewm_tables"
+   ]
+  },
+  {
+   "id": "ewm_goods_movements",
+   "title": "Goods movements are tasks too",
+   "text": "Warehouse tasks of goods receipt, goods issue and posting change exist only as confirmed rows of /SCWM/ORDIM_C, beside picks and putaways. SAP's own DataSource for tasks leaves them out. A count of confirmed rows is larger than a count of moves between bins; the warehouse process category (TRART) tells them apart.",
+   "sources": [
+    "sap_ewm_tables",
+    "sap_ewm_bw_tasks"
+   ]
+  }
+ ]
+}

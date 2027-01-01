@@ -20,7 +20,7 @@
   "definitions": {
     "name": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9_/]*$"
+      "pattern": "^[A-Z/][A-Z0-9_/]*$"
     },
     "columns": {
       "type": "array",
