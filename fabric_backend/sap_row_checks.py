@@ -56,11 +56,15 @@ def candidates(plan) -> list[dict]:
         elif p == "ACDOCA" and (c := cols(t, "RLDNR", "RBUKRS", "GJAHR", "BELNR", "HSL")):
             key = [*(cols(t, "RCLNT") or {}).values(), c["RLDNR"], c["RBUKRS"], c["GJAHR"], c["BELNR"]]
             out.append({"rule": "RC6", "table": t, "column": c["HSL"], "key": key, "number": c["BELNR"]})
-    return out
+    from . import sap_modules                                      # SAPMOD1: RC7 to RC12, only with KRUSGRAPH_SAP_MODULES
+    return out + sap_modules.candidates(by, cols)
 
 
 def sql(c: dict, schema: str, d) -> str:
     q, trim = d.quote, lambda x: f"LTRIM(RTRIM({x}))"
+    from . import sap_modules
+    if c["rule"] in sap_modules.RULES:
+        return sap_modules.sql(c, schema, d)
     if c["rule"] == "RC3":
         a, b = f"v.{q(c['column'])}", f"b.{q(c['other_column'])}"
         on = " AND ".join(f"v.{q(x)} = b.{q(y)}" for x, y in c["on"])
@@ -86,6 +90,9 @@ def sql(c: dict, schema: str, d) -> str:
 
 def words(c: dict, n: int, hits: int) -> str:
     one = hits == 1
+    from . import sap_modules
+    if c["rule"] in sap_modules.RULES:
+        return sap_modules.words(c, n, hits)
     if c["rule"] == "RC3":
         return (f"{hits} of {n} billing documents in {c['table']} {'has' if one else 'have'} an accounting document in another currency "
                 f"({c['table']}.{c['column']}, {c['other']}.{c['other_column']}). One of the two is wrong, or the posting was translated: look at {'it' if one else 'them'}")

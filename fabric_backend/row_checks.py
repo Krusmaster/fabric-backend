@@ -6,6 +6,7 @@ operator switch KRUSGRAPH_ROW_CHECKS (off by default: every answer stays as befo
 | RC1 | One with a delete mark (`IsDelete`, `IsDeleted`, `IstGeloescht`, `Borttagen`) | The rows the source marks as deleted, which are still rows here, so a count or a sum includes them |
 | RC2 | A history: a valid-from column, a current mark (`IsCurrent`, `Aktuell`) and one link to what it is the history of | The records with more than one current row, which a join on the current row repeats |
 | RC3, RC4, RC5, RC6 | SAP's VBRK and BKPF, RBKP, BSEG, ACDOCA | GOLDSUM1: a posting in another currency, a supplier invoice that may be there twice, a document that does not balance; DRAFTSUM1: the same per ledger in ACDOCA (sap_row_checks.py) |
+| RC7 to RC12 | SAP's MSEG, MATDOC and /SCWM/ORDIM_C, only with KRUSGRAPH_SAP_MODULES | SAPMOD1: a movement line that takes from stock, a line or a task in another unit, a MATDOC row that is no document line, a cancelled line, a task that moved another quantity than asked for (sap_modules.py) |
 
 The first two read a name and count rows. None changes the plan, a draft or a row. A mark is read as set when it is 1, true,
 yes, y, j, ja or x. SAP's deletion flags (`LOEVM`, `LOEKZ`) are not read: they say a record is to be archived, and its

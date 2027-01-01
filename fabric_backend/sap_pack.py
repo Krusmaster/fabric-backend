@@ -152,15 +152,15 @@ def load(pack: str = "sap") -> dict:
     """The pack with all its modules merged: tables by name, relationships, sources, traps."""
     p = shipped(pack)
     if pack == "sap":
-        from . import sap_links                     # GOLDSUM1: links and MARD the pack lacks, only with KRUSGRAPH_SAP_LINKS
-        p = sap_links.extended(p)
+        from . import sap_links, sap_modules        # GOLDSUM1: links and MARD the pack lacks, only with KRUSGRAPH_SAP_LINKS
+        p = sap_links.extended(sap_modules.extended(p))     # SAPMOD1: inventory, EWM and production, only with KRUSGRAPH_SAP_MODULES
     return p
 
 
-def _more(pack: str) -> bool:
+def _more(pack: str) -> int:
     """Part of the key of the caches below: the pack as load gives it now."""
-    from . import sap_links
-    return pack == "sap" and sap_links.on()
+    from . import sap_links, sap_modules
+    return pack == "sap" and (sap_links.on() + 2 * sap_modules.on())
 
 
 def problems(pack: dict) -> list[str]:

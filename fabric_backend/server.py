@@ -74,6 +74,7 @@ from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", o
 from . import draft_subset as _draft_subset                       # LEFT1: a model draft over one answer's limit
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
 from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
+from . import time_links as _time_links  # IOT1: a link through a machine and a time, off unless KRUSGRAPH_TIME_LINKS is on
 from . import link_evidence as _link_evidence  # EVID1: joins observed in views, and a trail per link, off unless KRUSGRAPH_LINK_EVIDENCE is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
@@ -484,6 +485,7 @@ def _hosted_plan(s, keys, confirmed, execute):
     n = propose.max_queries()
     from . import csn_onelake, unused_objects as _uo
     confirmed, leave = _uo.split_confirmed(confirmed)          # MK2: {"leave_out": ...} confirms leaving listed objects out
+    confirmed, _ = _time_links.split_confirmed(confirmed)      # IOT1: {"time": ...} is no key relationship (KRUSGRAPH_TIME_LINKS)
     found = getattr(execute, "csn_found", None)
 
     def make(sch, k, c, **kw):                                 # CSN2 first
@@ -3865,6 +3867,8 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
         out = _graphs.suggest(p, execute, check=max(0, min(int(check), 100)))
+        if _time_links.enabled() and (links := _time_links.suggest(p, execute, _time_links.split_confirmed(confirmed)[1])):
+            out["time_links"] = links                          # IOT1: a link through a machine and a time, counted, for a yes
         if _link_evidence.on():                                # EVID1: what the views join, counted, and a trail per candidate
             out["link_evidence"] = _link_evidence.suggest(p, execute, out, check=max(0, min(int(check), 100)))
     finally:
@@ -5275,6 +5279,9 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
             out["personal_data"] = _views_personal(stmts)
         if stmts.get("true_totals"):                          # DRAFTSUM1: only with KRUSGRAPH_TRUE_TOTALS on
             out["true_totals"] = stmts["true_totals"]
+        if times := _time_links.split_confirmed(confirmed)[1]:   # IOT1: only with KRUSGRAPH_TIME_LINKS on and a confirmed time entry
+            out["time_links"] = _time_links.add_views(p, times, stmts, execute)
+            out["views"] = stmts["views"]
         if dry_run or not stmts["views"]:
             if not stmts["views"]:
                 out["note"] = "No fact table (two or more references out, none in) and no hard-to-read relationship in the plan: nothing to create. " + out["note"]
@@ -5748,6 +5755,8 @@ def analysis_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
         out = _ap.recommend(p, execute if profile else None, weights, document_types, max(1, min(int(max_items), 60)), "o2c", bool(profile))
+        if profile and (times := _time_links.split_confirmed(confirmed)[1]):   # IOT1: only with KRUSGRAPH_TIME_LINKS on
+            out["lead_time"] = _time_links.lead_time(p, times, execute)
     finally:
         getattr(execute, "close", lambda: None)()
     return _compact.bounded(out, MAX_RESULT_CHARS)
