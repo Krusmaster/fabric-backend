@@ -9,6 +9,8 @@ module runs in the visitor's browser (static/postgres/postgres.js asks /check's 
     step "result"  the pasted counts -> each key and link: holds, broken (by how many rows) or not counted, and SQL to
                    review: the keys that are missing, counted and held, and a query that lists what is broken
 
+What it shares with the other databases' panels is check_sources/common.py (round CHKSRC1).
+
 There is no second reader, planner or counter here. The export script, its reader and its limits are
 migrate/dbexport.py's, the plan is migrate/plan.model's (declared keys first, then the rules of infer.py), and the
 counts, their lines, their binding to this very export and their words are migrate/dbcount.py's. New here: the export as
@@ -22,22 +24,18 @@ table does not take NOT VALID. docs/CHECK-POSTGRES.md has the sources and what w
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import html
-import io
 import json
-import os
 import re
 
+from .check_sources import common
+from .check_sources.common import LIST_LIMIT, MAP_TABLES, Refused, cells as _cells, checked as _checked, comment as _c, count_of as _n, limit as _limit  # noqa: F401 - MAP_TABLES: the tests'
+
 ENV = "KRUSGRAPH_CHECK_POSTGRES"
-ON = ("1", "true", "yes", "on")
 STATIC_SUB = "postgres"                 # fabric_backend/static/postgres/: pages.asset_version hashes the top level only
 DOCS = "/docs/systems/postgresql#supabase-and-postgresql-without-fabric"
-BIG = 1_000_000                         # estimated rows from which a part is not ticked for the person
 MAX_PARTS = 100                         # parts in one counting query: about 1.3 KB of SQL each, and one query has to finish
-MAP_TABLES = 24                         # the ring the map draws stays readable up to here
-LIST_LIMIT = 100                        # rows the query that lists broken rows returns
 HIDDEN = "krusgraph-hidden-1"
 _HIDDEN = re.compile(r"^krusgraph-hidden-1\|([tkl]\d+(?:,[tkl]\d+)*)?$", re.ASCII)
 NAME_BYTES = 63                         # PostgreSQL cuts a longer name
@@ -45,7 +43,7 @@ NAME_BYTES = 63                         # PostgreSQL cuts a longer name
 
 def on() -> bool:
     """KRUSGRAPH_CHECK_POSTGRES, read on every request; off unless 1, true, yes or on."""
-    return os.environ.get(ENV, "").strip().lower() in ON
+    return common.flag(ENV)
 
 
 # ------------------------------------------------------------------------------------------- the page
@@ -161,84 +159,6 @@ def export_sql(schema: str = "public") -> str:
 
 # ------------------------------------------------------------------------------------------- what was pasted
 
-class Refused(ValueError):
-    """What was pasted is not taken; `kind` is secret, empty, wrong or too_big."""
-    def __init__(self, kind: str, text: str):
-        super().__init__(text)
-        self.kind = kind
-
-
-# Values, never names: a column called password, or a table called api_keys, is an ordinary part of an export.
-SECRETS = (
-    ("a connection string", re.compile(r"\bpostgres(?:ql)?(?:\+\w+)?://", re.I)),
-    ("a connection string", re.compile(r"(?:^|[\s;'\"])(?:password|pwd)\s*=\s*[^\s,;)]", re.I)),
-    ("a Supabase key", re.compile(r"\bsb_(?:secret|publishable)_[A-Za-z0-9_-]{4,}|\bsbp_[A-Za-z0-9_]{16,}")),
-    ("a key or token", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")),
-    ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-)
-
-
-def refuse_secret(text: str) -> None:
-    for what, rx in SECRETS:
-        if rx.search(text):
-            raise Refused("secret", f"This looks like {what}, so it was not read, and the box is emptied. It has not left this browser. "
-                                    "Krusgraph never connects to your database and never needs a password, a key or a connection string: "
-                                    "paste the result of the query instead.")
-
-
-def _limit() -> int:
-    from .migrate import dbexport
-    return dbexport._limit()
-
-
-def _checked(text) -> str:
-    text = text if isinstance(text, str) else ""
-    if len(text) > _limit() or len(text.encode("utf-8", "replace")) > _limit():
-        raise Refused("too_big", f"That is over {_limit() // (1024 * 1024)} MB, more than one schema's names and keys take. Paste the result of the query only.")
-    refuse_secret(text)
-    text = text.lstrip("\ufeff").strip()
-    if not text:
-        raise Refused("empty", "Nothing is pasted yet. Run the query, copy its result and paste it here.")
-    return text
-
-
-def _cells(text: str, column: str) -> list:
-    """The result's cells, whatever the editor's copy put around them: the cell itself, "Copy as JSON" ([{column: ...}]),
-    "Copy as CSV" (a header, then a quoted cell) or "Copy as Markdown" (| ... |, with <br> for a new line)."""
-    try:
-        doc = json.loads(text)
-    except (ValueError, RecursionError):
-        doc = None
-        if text.startswith("[{") or text.startswith("[\n"):              # several results as JSON, one under another
-            doc, at, read = [], 0, json.JSONDecoder()
-            try:
-                while at < len(text):
-                    got, at = read.raw_decode(text, at)
-                    doc += got if isinstance(got, list) else []
-                    at += len(text[at:]) - len(text[at:].lstrip())
-            except (ValueError, RecursionError):
-                doc = None
-    if isinstance(doc, dict):
-        return [doc.get(column, doc)]
-    if isinstance(doc, list):
-        return [r[column] for r in doc if isinstance(r, dict) and column in r]
-    if isinstance(doc, str):
-        return [doc]
-    lines = text.splitlines()
-    if lines[0].strip().strip('"') == column and len(lines) > 1:
-        old = csv.field_size_limit(_limit() + 1)
-        try:
-            return [r[0] for r in list(csv.reader(io.StringIO(text)))[1:] if r]
-        except csv.Error:
-            return []
-        finally:
-            csv.field_size_limit(old)
-    if lines[0].strip().startswith("|") and column in lines[0]:
-        cells = [ln.strip().strip("|").strip() for ln in lines[2:]]
-        return [re.sub(r"\\([\\|])", r"\1", c.replace("<br>", "\n")) for c in cells if c]
-    return [text]
-
-
 def _export(text) -> dict:
     """The export's one object, or Refused with what to do."""
     text = _checked(text)
@@ -265,8 +185,10 @@ _TEXTS = frozenset(("TEXT", "CHARACTER VARYING"))
 _NO_EQUAL = frozenset(("JSON", "XML", "POINT", "POLYGON", "BOX", "LINE", "LSEG", "PATH", "CIRCLE", "TXID_SNAPSHOT", "PG_SNAPSHOT"))
 
 
-class _Read:
+class _Read(common.Reading):
     """One pasted export with its plan and its parts; built again from the text at each step, so nothing is kept."""
+    ticked = MAX_PARTS
+
     def __init__(self, text):
         from .migrate import dbcount, dbexport, plan
         self.doc = _export(text)
@@ -280,10 +202,12 @@ class _Read:
         for x in self.parts:
             x.left_out = x.left_out or self._cannot(x)
 
-    def type_of(self, table: str, column: str) -> str:
-        from .migrate import dbexport
-        t = self.m.table(table)
-        return next((dbexport._base(c.data_type) for c in t.columns if c.name.lower() == column.lower()), "")
+    def settled(self, x) -> bool:
+        return x.state == "enforced" and "inheritance parent" not in self.m.table(x.table).flags
+
+    def outside_says(self, target: str) -> str:
+        return ("Supabase keeps the people who sign in there. The key is in place, outside the schema you exported."
+                if target == "auth.users" else super().outside_says(target))
 
     def _cannot(self, x) -> str | None:
         """Why PostgreSQL would refuse to count the part: in one query, one refusal would stop them all."""
@@ -296,112 +220,12 @@ class _Read:
                 return f"{a} is {s.lower()} and {b} is {t.lower()}: PostgreSQL does not compare them as they are"
         return None
 
-    def rule(self, rule: str | None, table: str | None = None) -> str:
-        from .migrate import metadata
-        return "declared" if rule == metadata.rule("postgres") else self.p.label(rule or "K3", table)
-
-
-# what a key's rule is, in a few words (infer.RULES at length); the links' words are start_flow.RULE_WORDS
-KEY_WORDS = {"K2": "named as a key: id, or the table's own name with id, key, code or no", "K4": "a table between others: its references together",
-             "K5": "the parent table's key and a line number"}
-
-
-def _says(rule: str) -> str:
-    from .start_flow import RULE_WORDS
-    if rule == "declared":
-        return "in your database already"
-    return KEY_WORDS.get(rule) or RULE_WORDS.get(rule) or "from a list of known tables and keys"
-
-
-def _outside(r: _Read) -> list[dict]:
-    """The declared foreign keys that point into another schema: shown as such, not counted and not an error."""
-    groups: dict = {}
-    for c in r.doc.get("constraints") or []:
-        if c.get("constraint_type") == "FOREIGN KEY" and c.get("table_schema") == r.m.schema and c.get("ref_schema") not in (None, "", r.m.schema):
-            g = groups.setdefault((c["table_name"], c.get("constraint_name")), {
-                "source": c["table_name"], "source_cols": [], "target": f"{c['ref_schema']}.{c.get('ref_table')}", "target_cols": []})
-            g["source_cols"].append(c["column_name"])
-            g["target_cols"].append(c.get("ref_column"))
-    out = list(groups.values())
-    for g in out:
-        g["says"] = ("Supabase keeps the people who sign in there. The key is in place, outside the schema you exported."
-                     if g["target"] == "auth.users" else "The key is in place, outside the schema you exported.")
-    return out
-
-
-def _settled(r: _Read, x) -> bool:
-    """The database enforces it itself for every row the count would read."""
-    return x.state == "enforced" and "inheritance parent" not in r.m.table(x.table).flags
-
-
-def _shown(r: _Read) -> list:
-    """The parts a person can choose: every key and link, but not a second UNIQUE that the database enforces."""
-    return [x for x in r.parts if x.kind != "rows" and not (x.id.startswith("k") and _settled(r, x))]
-
-
-def _countable(r: _Read) -> list[dict]:
-    from .migrate import dbcount
-    out = []
-    for x in _shown(r):
-        enforced = _settled(r, x)
-        out.append({"id": x.id, "kind": x.kind, "what": x.name, "table": x.table, "rule": r.rule(x.rule, x.table), "enforced": enforced,
-                    "cost": dbcount.cost(r.m, x), "why_not": x.left_out, "large": bool(x.estimate and x.estimate >= BIG),
-                    "ticked": not (x.left_out or enforced or (x.estimate or 0) >= BIG)})
-    for c in [c for c in out if c["ticked"]][MAX_PARTS:]:
-        c["ticked"] = False
-    return out
-
-
-def _drawn(tables: list[dict], links: list[dict]) -> list[str]:
-    """The tables the map draws: all, or the ones with the most links when they are too many for one picture."""
-    if len(tables) <= MAP_TABLES:
-        return [t["name"] for t in tables]
-    n = {t["name"]: 0 for t in tables}
-    for x in links:
-        for side in ("source", "target"):
-            n[x[side]] = n.get(x[side], 0) + 1
-    keep = set(sorted(n, key=lambda t: (-n[t], t))[:MAP_TABLES])
-    return [t["name"] for t in tables if t["name"] in keep]
-
 
 def _map(text) -> dict:
-    r = _Read(text)
-    p, m = r.p, r.m
-    tables = []
-    for t in p.schema:
-        cols, rule = p.keys.get(t.name, ([], None))
-        rule = r.rule(rule, t.name)
-        tables.append({"name": t.name, "key": list(cols), "key_rule": rule, "says": _says(rule) if cols else "", "columns": len(t.column_names)})
-    states = {x.id: x for x in r.parts}
-    links = []
-    for x in states.values():
-        if x.kind == "link":
-            rule = r.rule(x.rule, x.table)
-            links.append({"id": x.id, "source": x.table, "source_cols": x.columns, "target": x.target, "target_cols": x.target_columns,
-                          "rule": rule, "says": _says(rule), "declared": x.declared is not None, "state": x.state})
-    outside = _outside(r)
-    into = re.compile(r"points into schema ")
-    left = [f"{i['what']}: {i['why']}" for i in m.ignored if not into.search(i["why"])]
-    left += [f"{x['object']}: {x['why']}" for x in r.cand["not_applied"]]
-    declared = sum(1 for x in links if x["declared"])
-    views = sum(1 for t in m.tables.values() if t.kind == "view")
-    drawn = _drawn(tables, links)
-    unenforced = [x for x in _countable(r) if not x["enforced"]]
-    said = f"{len(tables)} table{'' if len(tables) == 1 else 's'} in schema {m.schema}, {sum(1 for t in tables if t['key'])} with a key. " \
-           f"{len(links)} link{'' if len(links) == 1 else 's'} between them: {declared} declared in your database, {len(links) - declared} found by a rule."
-    if outside:
-        said += f" {len(outside)} more link{' points' if len(outside) == 1 else 's point'} outside the schema."
-    return {"ok": True, "step": "map", "schema": m.schema, "says": said, "tables": tables, "links": links, "outside": outside,
-            "unclear": [{"table": a["table"], "column": a["column"], "candidates": a["candidates"]} for a in p.ambiguous],
-            "left_out": left, "views": views, "drawn": drawn, "count": _countable(r), "nothing_open": not unenforced}
+    return common.map_answer(_Read(text))
 
 
 # ------------------------------------------------------------------------------------------- 3. the counts
-
-def _c(text: str) -> str:
-    """Text for a -- comment: a name can hold a line break, and what follows it would then be run."""
-    return re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+", " ", text)
-
 
 def _count(text, chosen) -> dict:
     """The ticked parts as one SELECT with one cell: each part is dbcount's own SELECT, and one more line names the
@@ -448,10 +272,6 @@ def _counted(text: str) -> tuple[str, set[str]]:
     return "\n".join(lines), hidden
 
 
-def _n(n: int, word: str) -> str:
-    return f"{n:,} {word}".replace(",", " ") + ("" if n == 1 else "s")
-
-
 def _result(text, counts) -> dict:
     from .migrate import dbcount
     r = _Read(text)
@@ -461,7 +281,7 @@ def _result(text, counts) -> dict:
         raise Refused("wrong", "These counts belong to another export: the tables, columns or keys are not the ones pasted in step 1. "
                                "Run the first query again, then count again.")
     got = {k[2] for k in dbcount.read(lines).lines}
-    by = {x.id: x for x in _shown(r)}
+    by = {x.id: x for x in common.shown(r)}
     items = []
     for e in st["keys"] + st["links"]:
         x = by.get(e["part"])
@@ -472,7 +292,7 @@ def _result(text, counts) -> dict:
             e.pop("counted", None)
             e.update(status="not_counted", says="row-level security hides rows of it from the role that ran the query. Run it as the tables' owner")
         elif e["status"] == "not_counted" and x.id not in got:
-            e["says"] = x.left_out or ("not in the counts; your database enforces it itself" if _settled(r, x) else "not in the counts")
+            e["says"] = x.left_out or ("not in the counts; your database enforces it itself" if r.settled(x) else "not in the counts")
         elif x.kind == "link" and "counted" in e and e["counted"]["rows_with_value"]:
             c = e["counted"]
             total = _n(c["rows_with_value"], "row")
@@ -500,15 +320,7 @@ def _result(text, counts) -> dict:
 
 def _fit(name: str, used: set[str]) -> str:
     """A constraint name PostgreSQL does not cut, and that the export does not have already."""
-    def cut(s: str, n: int) -> str:
-        return s.encode("utf-8")[:n].decode("utf-8", "ignore")
-    out = name if len(name.encode("utf-8")) <= NAME_BYTES else cut(name, NAME_BYTES - 9) + "_" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
-    base, i = out, 2
-    while out in used:
-        tail = f"_{i}"
-        out, i = cut(base, NAME_BYTES - len(tail)) + tail, i + 1
-    used.add(out)
-    return out
+    return common.fit(name, used, NAME_BYTES)
 
 
 def _review(r: _Read, status: dict[str, str]) -> dict:
@@ -585,18 +397,5 @@ def _review(r: _Read, status: dict[str, str]) -> dict:
 def answer(ask: dict) -> dict:
     """{step: map | count | result, text, chosen, counts} -> the step's answer, or {ok: False, kind, says}. Never raises
     for what was pasted: the page shows `says`."""
-    step = (ask or {}).get("step")
-    try:
-        if step == "map":
-            return _map(ask.get("text"))
-        if step == "count":
-            return _count(ask.get("text"), ask.get("chosen"))
-        if step == "result":
-            return _result(ask.get("text"), ask.get("counts"))
-        return {"ok": False, "kind": "wrong", "says": "step is map, count or result"}
-    except Refused as e:
-        return {"ok": False, "kind": e.kind, "says": str(e)}
-    except ValueError as e:                                               # dbexport's and dbcount's own refusals
-        return {"ok": False, "kind": "wrong", "says": f"The result could not be read: {e}."}
-    except (KeyError, TypeError, AttributeError, IndexError, RecursionError):
-        return {"ok": False, "kind": "wrong", "says": "The result could not be read: it is not as the query wrote it. Run the query unchanged and copy its result again."}
+    return common.guarded({"map": lambda a: _map(a.get("text")), "count": lambda a: _count(a.get("text"), a.get("chosen")),
+                           "result": lambda a: _result(a.get("text"), a.get("counts"))}, ask)
