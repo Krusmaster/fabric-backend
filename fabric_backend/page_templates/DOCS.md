@@ -3558,6 +3558,10 @@ source's tables and columns; how to get each file, and what each part of it beco
 repository]({{GITHUB}}/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md). More about the format: [Ossie and
 Krusgraph](/docs/build-from-a-plan/ossie-and-krusgraph).
 
+With `KRUSGRAPH_MIGRATION_METRICS` too (off by default), ratios, filters and products also become measures,
+`create_semantic_model` takes the file in `metrics`, dry run first, and `migration_compare` gives the queries that compare
+each measure with its source.
+
 #### From Qlik to Power BI (early)
 
 Three tools read text you give them: a Qlik load script, Qlik expressions, and KPI values exported from a Qlik app.

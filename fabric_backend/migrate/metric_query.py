@@ -107,12 +107,12 @@ class Side:
             return f"({leaf(e[1])} = {_BOOL.get(self.d, ('TRUE', 'FALSE'))[0]})"
         raise Held("it uses a value as a condition")
 
-    def agg(self, a: Agg, leaf) -> str:
+    def agg(self, a: Agg, leaf, empty_count_if: bool = False) -> str:
         c = self.cond(a.cond, leaf) if a.cond is not None else None
         when = lambda x: f"CASE WHEN {c} THEN {x} END" if c else x   # noqa: E731
         if a.value is None:
             n = f"COUNT({when('1')})" if c else "COUNT(*)"
-            return f"NULLIF({n}, 0)" if a.fn == "COUNT_IF" and self.d == "snowflake" else n
+            return f"NULLIF({n}, 0)" if a.fn == "COUNT_IF" and empty_count_if else n
         x = self.expr(a.value, leaf)
         from .metric_dax import type_of
         kind = type_of(a.value, True)
@@ -137,13 +137,14 @@ def sql(side: Side, s: Scope, m: Measure, label: str, by=None, ways=None) -> str
     """SELECT metric, value for one measure: its total, or (by: a Col, ways: {base: links up to it}) one row per value."""
     aggs = list(dict.fromkeys(aggregates(m.tree)))
     bases = list(dict.fromkeys(a.base for a in aggs))
-    count = lambda a: a.fn in ("COUNT", "COUNT_IF") and not (a.fn == "COUNT_IF" and side.d == "snowflake")   # noqa: E731
+    none = s.fmt == "snowflake"                   # its COUNT_IF is empty when no row matches; the same on both sides of the comparison
+    count = lambda a: a.fn in ("COUNT", "COUNT_IF") and not (a.fn == "COUNT_IF" and none)   # noqa: E731
     parts = []
     for b in bases:
         links = list(dict.fromkeys([x for a in aggs if a.base == b for x in a.links] + list((ways or {}).get(b) or [])))
         frm, alias = _from(side, s, b, links)
         leaf = lambda c, alias=alias: f"{alias[c.dataset]}.{side.column(c)}"   # noqa: E731
-        cells = [f"{side.agg(a, leaf) if a.base == b else 'NULL'} AS a{n}" for n, a in enumerate(aggs)]
+        cells = [f"{side.agg(a, leaf, none) if a.base == b else 'NULL'} AS a{n}" for n, a in enumerate(aggs)]
         if by is None:
             parts.append(f"SELECT {', '.join(c for c, a in zip(cells, aggs) if a.base == b)} FROM {frm}")
         else:

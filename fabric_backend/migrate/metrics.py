@@ -132,7 +132,7 @@ def format_of(said_format, kind: str) -> tuple[str, str | None]:
     if t not in ("number", "currency", "percentage"):
         return plain, f"its format {t} has no place in a model's format"
     d = said_format.get("decimal_places") if isinstance(said_format.get("decimal_places"), dict) else {}
-    how, places = str(d.get("type") or "").lower(), str(d.get("places") or "")
+    how, places = str(d.get("type") or "").lower(), str(d.get("places", ""))
     n = min(int(places), 10) if places.isdigit() else None
     dec = ("." + ("0" if how == "exact" else "#") * n if n else "") if how in ("exact", "max") and n is not None else \
         ".##########" if how == "all" else ".00" if t != "number" or kind not in ("count", "int") else ""
@@ -367,10 +367,11 @@ def texts(readings: list[dict], datasets: list[dict], schema) -> tuple[dict, dic
         for ds, field, about in rd["extra"]["columns"]:
             if not said(about):
                 continue
-            path = semantic.joined(names.get(ds, {}).get(field.lower()) or field)[0]
-            bits = [b.strip().strip('"`') for b in str(names.get(ds, {}).get(field.lower()) or field).split(".")]
+            bits = path = [b.strip().strip('"`') for b in str(names.get(ds, {}).get(field.lower()) or field).split(".")]
             if rd["format"] == "databricks" and len(bits) > 1:    # orders.customers.country: the join's own column
                 ds, path = ("source" if bits[-2].lower() == "source" else next((d for d in names if d.lower() == bits[-2].lower()), "")), [bits[-1]]
+            elif len(bits) == 2 and bits[0].lower() == ds.lower():
+                path = bits[1:]
             if ds in at and len(path) == 1:
                 c = next((c.name for c in schema[at[ds]].columns if c.name.lower() == path[0].lower()), None)
                 if c:
