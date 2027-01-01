@@ -1,0 +1,42 @@
+/* CHKSRC1: /check's "Where is your data?" and the panel for Snowflake, Databricks, MySQL and MariaDB. The site's own
+   tokens only, so light and dark follow it. */
+.src{--focus:var(--sage-ink);text-align:left;margin:0 0 18px}
+.src-where{border:0;margin:0;padding:0;min-width:0}
+.src-where legend{font:600 19px/1.3 var(--font-head);padding:0;margin:0 0 10px}
+.src-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.src-choice{display:flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:10px 16px;border:1px solid var(--line-strong);border-radius:var(--radius-s);background:var(--card);cursor:pointer;font-weight:600}
+.src-choice input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--sage-ink)}
+.src-choice:has(input:checked){background:var(--sage-soft);border-color:var(--sage-d)}
+.src-choice:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.src-choice input:focus-visible{outline:none}
+.src summary:focus-visible,.src-sql:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.src-in{margin-top:14px;padding:18px 20px 20px;min-width:0;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius)}
+.src-in h2{margin:26px 0 6px;scroll-margin-top:90px}
+.src-in h3{margin:20px 0 6px;font-size:18px;overflow-wrap:anywhere}
+.src-in p{margin:0 0 10px}
+.src-in .btn+p{margin-top:10px}
+.src-in label.check-paste-label{display:block;margin:12px 0 6px}
+.src-in textarea{width:100%;box-sizing:border-box;font:14px/1.5 var(--mono);background:var(--card-2);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-s);padding:10px;resize:vertical}
+.src-in textarea[aria-invalid]{border-color:var(--coral-d)}
+.src-sql{max-height:240px;overflow:auto;background:var(--card-2);margin:0 0 8px;font-size:14px}
+.src-in .src-err{color:var(--coral-ink);font-weight:600;margin:6px 0}
+.src-in .src-err:empty,.src-in .src-status:empty{margin:0}
+.src-in .src-private{background:var(--sage-soft);border-radius:var(--radius-s);padding:12px 14px;margin-top:14px}
+.src-in .src-missing{background:var(--mustard-soft);border-radius:var(--radius-s);padding:12px 14px;font-weight:600}
+.src-list{padding:8px 14px;margin:0 0 10px}
+.src-list>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.src-list ul,.src-in fieldset ul{list-style:none;margin:6px 0;padding:0}
+.src-list li{padding:6px 0;overflow-wrap:anywhere}
+.src-in fieldset{border:0;margin:0 0 12px;padding:0;min-width:0}
+.src-in fieldset legend{font-weight:700;padding:0}
+.src-in fieldset li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 8px;align-items:start;padding:8px 0;overflow-wrap:anywhere}
+.src-in fieldset input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--sage-ink)}
+.src-in fieldset li>span{grid-column:2}
+.src-tag,.src~.pg .pg-tag:not(.ok,.bad){display:inline-block;font-size:13px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--mustard-soft);color:var(--mustard-ink)}
+.src-tag.ok{background:var(--sage-soft);color:var(--sage-ink)}
+.src-tag.bad{background:var(--coral-soft);color:var(--coral-ink)}
+.src~.pg fieldset input{accent-color:var(--sage-ink)}
+.src-sum{font-weight:700;font-size:18px}
+.src-review{margin:0 0 18px}
+.src .check-legend .l-bad{border-top-color:var(--coral-d)}
+@media (max-width:759px){.src-choices{grid-template-columns:1fr;gap:8px}.src-in{padding:14px 16px 16px}}

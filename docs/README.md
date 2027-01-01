@@ -32,6 +32,7 @@ changed it. What has run in Fabric, and what has not, is in [LIVE-TEST.md](LIVE-
 - [DB-EXPORT.md](DB-EXPORT.md): the scripts a database administrator runs before a move, and what they read.
 - [COLUMN-TRACE.md](COLUMN-TRACE.md): the page that traces a column in SQL files and notebooks back to its source.
 - [CHECK-POSTGRES.md](CHECK-POSTGRES.md): the check for Supabase and PostgreSQL without Fabric.
+- [CHECK-SOURCES.md](CHECK-SOURCES.md): the check for Snowflake, Databricks, MySQL and MariaDB without Fabric.
 - [PLATFORMS.md](PLATFORMS.md): Fabric, SQL Server, [Databricks](DATABRICKS.md), [Snowflake](SNOWFLAKE.md).
 
 ## Build and keep it running

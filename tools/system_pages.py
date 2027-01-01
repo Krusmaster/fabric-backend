@@ -66,6 +66,7 @@ def repo_page(s: dict) -> str:
             f"One page of [the systems overview](../SYSTEMS.md); the same page is on the site at "
             f"[krusgraph.com{s['path']}]({SITE}{s['path']}).\n\n"
             f"## {sp.FLOW_PART}\n\n{mermaid(s)}\n\n{rest}\n")
+    text = re.sub(r"\{\{#IF CHECK_[A-Z]+\}\}|\{\{/IF\}\}", "", text)          # CHKSRC1: the repository has the text about a switch also when it is off
     return _repo_links(text.replace("{{PRODUCT}}", "Krusgraph"), "../").replace("](../systems/", "](")
 
 
