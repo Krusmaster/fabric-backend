@@ -1,0 +1,348 @@
+{
+ "pack": "sap",
+ "module": "production",
+ "format_version": 1,
+ "title": "SAP production: production orders, their items, components and confirmations, and the material's bill of material link",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_pp_order_key": {
+   "title": "SAP Help Portal: SAP ERP 6.0, GPD Archiving ADK-Independent Deletion Phase (which table and fields identify each object)",
+   "url": "https://help.sap.com/docs/SAP_ERP/cfff13ea14f3430488af41bbc02dbb69/d3f4c353b677b44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists, per object, the table and fields that say whether it exists: a production order in AFKO by AUFNR; a material document line in MSEG by MBLNR, MJAHR and ZEILE; a purchase order item in EKPO by EBELN and EBELP."
+  },
+  "sap_pp_order_item": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Production Orders in the Document Relationship Browser (PP-SFC), and Define Batch-Related Object Types and Parameters",
+   "url": "https://help.sap.com/docs/SAP_ERP/250f73843ea3416684389f4de2525704/2078bb53707db44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The first page selects production orders by order (AUFNR) and order item number (POSNR), plant and material. The second (https://help.sap.com/docs/SAP_ERP/3db8848948314edeabbea684714e1055/bbfeb753128eb44ce10000000a174cb4.html) was read through the portal's search result text only: it names the order item as AFPO with AUFNR and POSNR and a reservation as RESB with RSNUM, RSPOS and RSART."
+  },
+  "sap_pp_confirmation": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Production Order Confirmations in the Document Relationship Browser (PP-SFC), and Support Content, Cancellation of a confirmation",
+   "url": "https://help.sap.com/docs/SAP_ERP/250f73843ea3416684389f4de2525704/2978bb53707db44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The first page selects a confirmation by confirmation (RUECK) and counter (RMZHL). The second (https://help.sap.com/docs/SUPPORT_CONTENT/prodord/3138698150.html) says confirmations are stored in AFRU, RMZHL is a growing counter, and after a cancellation one more confirmation with the same number as the cancelled one is there."
+  },
+  "sap_pp_export_fields": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Project System export structures AFRUR (confirmations) and RESBR (components)",
+   "url": "https://help.sap.com/docs/SAP_ERP/466c183205dd4c4ea1d595f66a84d274/2e75bb53707db44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Field lists of two export structures, not of the tables themselves: AFRUR has AUFNR (order or network), VORNR, RUECK, RMZHL, BUDAT, ARBPL, WERKS, ISMNW; RESBR (https://help.sap.com/docs/SAP_ERP/466c183205dd4c4ea1d595f66a84d274/2b75bb53707db44ce10000000a174cb4.html) has AUFNR, RSNUM, RSPOS, RSART, MATNR, WERKS, LGORT, BDTER, BDMNG (requirement quantity), ENMNG (quantity withdrawn), MEINS."
+  },
+  "sap_pp_bom": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Example Implementation: Composition Data from BOM (which table and field each value is read from)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8308e6d301d54584a33cd04a9861bc52/cef6f2d7731f4e458661f2e643120a20.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Identifies a bill of material assignment by MAST's MATNR, WERKS, STLAN, STLNR and STLAL; reads the header quantity and unit from STKO (BMENG, BMEIN), the validity from STKO (DATUV, VALID_TO), and the item quantity and unit from STPO (MENGE, MEINS). It gives no key for STKO or STPO."
+  },
+  "sap_pp_source_tables": {
+   "title": "SAP Help Portal: SAP Signavio Process Intelligence, Source Tables for Performance Indicator Data in On-Premise Source Systems",
+   "url": "https://help.sap.com/docs/SIGNAVIO_PROCESS_INTELLIGENCE/20482d9f448549c88257562ba2112bc8/b6550298e4564c3eaade7a3080700b70.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names the tables with their descriptions: AFKO (order header data PP orders), AFRU (order confirmations), MAST (material to BOM link)."
+  }
+ },
+ "tables": [
+  {
+   "name": "AFKO",
+   "level": "header",
+   "en": "Production order, header data",
+   "key": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "de": "Auftragskopfdaten PPS-Aufträge",
+   "number_columns": [
+    "AUFNR"
+   ],
+   "note": "One row per order. Orders of other kinds (maintenance, networks) use the same order number range and confirmations table.",
+   "sources": [
+    "sap_pp_order_key",
+    "sap_pp_source_tables"
+   ]
+  },
+  {
+   "name": "AFPO",
+   "level": "item",
+   "en": "Production order, items",
+   "key": [
+    "MANDT",
+    "AUFNR",
+    "POSNR"
+   ],
+   "de": "Auftragsposition",
+   "number_columns": [
+    "AUFNR",
+    "POSNR",
+    "MATNR"
+   ],
+   "note": "The material an order makes and how much. Most orders have one item; an order with co-products has several.",
+   "sources": [
+    "sap_pp_order_item"
+   ]
+  },
+  {
+   "name": "RESB",
+   "level": "item",
+   "en": "Reservations: the components an order needs",
+   "key": [
+    "MANDT",
+    "RSNUM",
+    "RSPOS",
+    "RSART"
+   ],
+   "de": "Reservierung/Sekundärbedarf",
+   "number_columns": [
+    "RSNUM",
+    "RSPOS",
+    "AUFNR",
+    "MATNR"
+   ],
+   "quantities": [
+    {
+     "column": "BDMNG",
+     "unit": "MEINS"
+    },
+    {
+     "column": "ENMNG",
+     "unit": "MEINS"
+    }
+   ],
+   "unit_columns": [
+    "MEINS"
+   ],
+   "note": "BDMNG is what the order needs of a component and ENMNG what has been withdrawn: two different questions. The record type RSART is part of the key. Reservations of other objects than production orders are rows here too.",
+   "sources": [
+    "sap_pp_order_item",
+    "sap_pp_export_fields"
+   ]
+  },
+  {
+   "name": "AFRU",
+   "level": "item",
+   "en": "Order confirmations",
+   "key": [
+    "MANDT",
+    "RUECK",
+    "RMZHL"
+   ],
+   "de": "Auftragsrückmeldungen",
+   "number_columns": [
+    "RUECK",
+    "RMZHL",
+    "AUFNR"
+   ],
+   "delta": [
+    "BUDAT"
+   ],
+   "note": "One row per confirmation: the confirmation number with a growing counter. A cancelled confirmation stays, and its cancellation is one more row.",
+   "sources": [
+    "sap_pp_confirmation",
+    "sap_pp_export_fields",
+    "sap_pp_source_tables"
+   ]
+  },
+  {
+   "name": "MAST",
+   "level": "master",
+   "en": "Material to bill of material link",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "STLAN",
+    "STLNR",
+    "STLAL"
+   ],
+   "de": "Verknüpfung Material - Stückliste",
+   "number_columns": [
+    "MATNR",
+    "STLNR"
+   ],
+   "note": "Says which bill of material (STLNR, alternative STLAL) a material has in a plant for a usage (STLAN). The bill's header (STKO) and items (STPO) are not in the pack: no page read states their keys.",
+   "sources": [
+    "sap_pp_bom",
+    "sap_pp_source_tables"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "AFPO",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AFKO",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_pp_order_item",
+    "sap_pp_order_key"
+   ]
+  },
+  {
+   "source": "AFPO",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "optional": true,
+   "condition": "An item without a material leaves it blank.",
+   "sources": [
+    "sap_pp_order_item"
+   ]
+  },
+  {
+   "source": "RESB",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AFKO",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "order",
+   "optional": true,
+   "condition": "Only the components of an order; other reservations leave AUFNR blank.",
+   "sources": [
+    "sap_pp_export_fields",
+    "sap_pp_order_key"
+   ]
+  },
+  {
+   "source": "RESB",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "component",
+   "optional": true,
+   "condition": "A text item carries no material.",
+   "sources": [
+    "sap_pp_export_fields"
+   ]
+  },
+  {
+   "source": "AFRU",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AFKO",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "order",
+   "optional": true,
+   "condition": "Confirmations of production orders; confirmations of maintenance orders and networks are rows of AFRU too and find no production order.",
+   "sources": [
+    "sap_pp_export_fields",
+    "sap_pp_order_key"
+   ]
+  },
+  {
+   "source": "MAST",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_pp_bom"
+   ]
+  },
+  {
+   "source": "MAST",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "optional": true,
+   "condition": "A bill of material assigned without a plant leaves WERKS blank.",
+   "sources": [
+    "sap_pp_bom"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "pp_confirmation_cancel",
+   "title": "A cancelled confirmation is still a row",
+   "text": "AFRU keeps every confirmation, with a growing counter (RMZHL) per confirmation number. Cancelling one adds a row; it does not remove the first. Adding confirmed quantities or hours over all rows counts cancelled work.",
+   "sources": [
+    "sap_pp_confirmation"
+   ]
+  },
+  {
+   "id": "pp_components",
+   "title": "Needed and withdrawn are two quantities",
+   "text": "RESB.BDMNG is what the order needs of a component and ENMNG what has been taken from stock so far. Neither is what was consumed according to the material documents. RESB also holds reservations that belong to no production order.",
+   "sources": [
+    "sap_pp_export_fields"
+   ]
+  },
+  {
+   "id": "pp_bom_base",
+   "title": "A bill of material's quantities are per header quantity",
+   "text": "STPO.MENGE is the component quantity for the header's base quantity (STKO.BMENG in the unit BMEIN), not per piece. A material can have several bills (usage STLAN, alternative STLAL) and a bill is valid from a date: pick one before adding components.",
+   "sources": [
+    "sap_pp_bom"
+   ]
+  },
+  {
+   "id": "pp_shared_tables",
+   "title": "Orders of several kinds share the tables",
+   "text": "AFRU holds the confirmations of production orders and of maintenance orders and networks; RESB holds the reservations of all of them. A count of rows is not a count of production confirmations or production components.",
+   "sources": [
+    "sap_pp_export_fields",
+    "sap_pp_confirmation"
+   ]
+  }
+ ]
+}
