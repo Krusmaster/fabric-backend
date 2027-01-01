@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" role="img" aria-label="Lead time split into work and waiting, and the waiting per work centre">
+<title>Lead time split into work and waiting, and the waiting per work centre</title>
+<rect width="900" height="392" fill="#ffffff"/>
+<text x="30" y="36" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" fill="#1f2a2e" text-anchor="start" font-weight="600">Lead time of a manufacturing order, on average</text>
+<rect x="30" y="60" width="418" height="46" rx="6" fill="#7fa68a"/>
+<rect x="448" y="60" width="198" height="46" rx="6" fill="#e0725a"/>
+<text x="42" y="89" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#ffffff" text-anchor="start" font-weight="600">work 9.3 h</text>
+<text x="459.82608695652175" y="89" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#ffffff" text-anchor="start" font-weight="600">waiting 4.4 h</text>
+<text x="670" y="89" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#1f2a2e" text-anchor="start" font-weight="600">13.8 h</text>
+<text x="30" y="150" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#1f2a2e" text-anchor="start" font-weight="600">Waiting in front of each work centre, share of all waiting between operations</text>
+<text x="30" y="189" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC02 Press</text>
+<rect x="150" y="172" width="414" height="24" rx="5" fill="#e0725a"/>
+<text x="572.44" y="189" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">80 %   (2.01 h work, 7.97 h waiting per operation)</text>
+<text x="30" y="223" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC05 Assembly</text>
+<rect x="150" y="206" width="37" height="24" rx="5" fill="#c9d3d1"/>
+<text x="195.44" y="223" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">7 %   (2.8 h work, 0.3 h waiting per operation)</text>
+<text x="30" y="257" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC03 Weld</text>
+<rect x="150" y="240" width="23" height="24" rx="5" fill="#c9d3d1"/>
+<text x="181.4" y="257" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">4 %   (0.6 h work, 0.19 h waiting per operation)</text>
+<text x="30" y="291" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC04 Paint</text>
+<rect x="150" y="274" width="23" height="24" rx="5" fill="#c9d3d1"/>
+<text x="180.88" y="291" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">4 %   (3.99 h work, 0.19 h waiting per operation)</text>
+<text x="30" y="325" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC06 Test</text>
+<rect x="150" y="308" width="21" height="24" rx="5" fill="#c9d3d1"/>
+<text x="179.32" y="325" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">4 %   (0.65 h work, 0.18 h waiting per operation)</text>
+<text x="30" y="359" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="start" font-weight="400">WC01 Saw</text>
+<rect x="150" y="342" width="2" height="24" rx="5" fill="#c9d3d1"/>
+<text x="160" y="359" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">0 %   (0.45 h work, 0.0 h waiting per operation)</text>
+</svg>

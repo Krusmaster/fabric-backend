@@ -56,6 +56,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_JOIN_TREE` | `join_path` takes several tables | Nothing | +235 characters | `graph2a_join_tree` | All of it |
 | `KRUSGRAPH_PATH_AGREEMENT` | `validate_plan` counts whether two paths lead to the same row | Nothing | Adds counting statements to the check. Only `1` or `true` turns it on | `path_agreement` | All of it |
 | `KRUSGRAPH_CRITICAL_TABLES` | `analyze_schema` and `lineage` name the bearing tables | Nothing | None found | `graph2d_critical` | All of it |
+| `KRUSGRAPH_TIME_LINKS` | `suggest_relationships` counts links through a machine and a time; with a confirmed entry `create_views` drafts one view per link and `analysis_plan` adds waiting, work and four deeper analyses | Tables with a time column and a machine column on both sides | None found | `iot1_factory` | All of it |
 | `KRUSGRAPH_FK1` | `create_data_agent` drafts `NOT ENFORCED` keys as T-SQL | `validate=true` | None found | `fk1_key_constraints` | The drafted statements |
 | `KRUSGRAPH_IGNITE` | The semantic model as a source of the data agent; surge protection in capacity answers | A semantic model for the agent | None found | `igf1_ignite` | All of it |
 | `KRUSGRAPH_SEE2` | Four more reasons why a table is missing from an endpoint | Nothing | None found | `see2_endpoint_cases` | All of it |
