@@ -4682,6 +4682,9 @@ def _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ou
                         answer.setdefault("result", {})["published"] = True
                 if kind == "semantic_model" and not answer.get("error"):   # ED2: one line, what the model reads
                     card["reads"] = model_reads(answer, req)
+                    if dry_run and answer.get("ai_reach"):     # COPREAD1: read before the yes; after Create it is a portal step
+                        from . import ai_reach
+                        card["reads"] += " " + ai_reach.line(answer["ai_reach"])
                     if answer.get("role_candidates"):          # BL46: proposed, accepted like a key or a link
                         card["roles"] = role_card(answer["role_candidates"])
                 if kind == "pipeline":                             # n185: the two choices, what they will do or did
