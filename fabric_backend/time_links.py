@@ -343,28 +343,62 @@ def _measures(plan: Plan, link: dict) -> list[str]:
     return [c.name for c in e.columns if _type(c) in NUMBER_TYPES and c.name.lower() not in skip][:MAX_MEASURES]
 
 
-def view_name(link: dict) -> str:
-    return "vw_" + re.sub(r"[^A-Za-z0-9_]", "_", link["interval"]) + "_readings"
+def view_name(link: dict, with_event: bool = False) -> str:
+    """vw_<interval table>_readings. `with_event` puts the event table in the name too: add_views asks for it when two
+    entries are for the same interval table, so each gets its own view."""
+    part = link["interval"] + ("_" + link["event"] if with_event else "")
+    return "vw_" + re.sub(r"[^A-Za-z0-9_]", "_", part) + "_readings"
+
+
+def added_columns(plan: Plan, link: dict) -> dict:
+    """The names of the columns the view adds, none equal (whatever the case) to a column of the interval table or to one
+    another: a name that is taken gets _2, _3, ... So a table that already has work_minutes keeps it, and the view's own
+    is work_minutes_2."""
+    taken = {c.name.lower() for c in _table(plan, link["interval"]).columns}
+
+    def free(name: str) -> str:
+        out, n = name, 1
+        while out.lower() in taken:
+            n += 1
+            out = f"{name}_{n}"
+        taken.add(out.lower())
+        return out
+
+    out = {"work": free("work_minutes"), "wait": free("wait_minutes") if len(link["key"]) > 1 else None,
+           "readings": free("readings")}
+    out["measures"] = [(m, free(m + "_avg"), free(m + "_max")) for m in _measures(plan, link)]
+    return out
+
+
+def _earlier_finish(link: dict, n: dict) -> str:
+    """The latest finish among the operations before this one in the same order. Rows are ordered by start and then by the
+    whole key, so two that start together always come in the same order."""
+    part = ", ".join(f"o.{qi(k)}" for k in link["key"][:-1])
+    order = ", ".join([f"o.{n['from']}", *(f"o.{qi(k)}" for k in link["key"])])
+    return (f"MAX(o.{n['to']}) OVER (PARTITION BY {part} ORDER BY {order} "
+            "ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)")
 
 
 def select_sql(plan: Plan, link: dict, d: Dialect = TSQL) -> tuple[str, list[str]]:
-    """The view's SELECT and its columns: one row per row of the interval table."""
+    """The view's SELECT and its columns: one row per row of the interval table. No column name is written in a comment:
+    a name may hold a line break, and a comment ends there."""
     n = _names(plan, link, d)
     i = _table(plan, link["interval"])
-    measures = _measures(plan, link)
-    agg = ["COUNT_BIG(*) AS readings"] + [x for m in measures for x in (f"AVG(e.{qi(m)}) AS {qi(m + '_avg')}",
-                                                                       f"MAX(e.{qi(m)}) AS {qi(m + '_max')}")]
+    new = added_columns(plan, link)
+    agg = [f"COUNT_BIG(*) AS {qi(new['readings'])}"] + [x for m, avg, mx in new["measures"]
+                                                        for x in (f"AVG(e.{qi(m)}) AS {qi(avg)}", f"MAX(e.{qi(m)}) AS {qi(mx)}")]
     cols = [c.name for c in i.columns]
-    extra = ["work_minutes"]
-    work = f"DATEDIFF(MINUTE, o.{n['from']}, o.{n['to']}) AS work_minutes"
+    extra = [new["work"]]
+    work = f"DATEDIFF(MINUTE, o.{n['from']}, o.{n['to']}) AS {qi(new['work'])}"
     wait = ""
-    if len(link["key"]) > 1:
-        part = ", ".join(f"o.{qi(k)}" for k in link["key"][:-1])
-        wait = (f",\n       -- waiting: from the finish of the operation before it in the same {'+'.join(link['key'][:-1])}; "
-                f"empty for the first one\n       DATEDIFF(MINUTE, LAG(o.{n['to']}) OVER (PARTITION BY {part} ORDER BY o.{n['from']}), "
-                f"o.{n['from']}) AS wait_minutes")
-        extra.append("wait_minutes")
-    r_cols = ["readings"] + [f"{m}_{s}" for m in measures for s in ("avg", "max")]
+    if new["wait"]:
+        before = _earlier_finish(link, n)
+        wait = (",\n       -- waiting: from the latest finish among the earlier operations of the same order to this start; "
+                "0 when it starts before that finish; empty for the first one\n"
+                f"       CASE WHEN o.{n['from']} < {before} THEN 0\n"
+                f"            ELSE DATEDIFF(MINUTE, {before}, o.{n['from']}) END AS {qi(new['wait'])}")
+        extra.append(new["wait"])
+    r_cols = [new["readings"]] + [c for _, avg, mx in new["measures"] for c in (avg, mx)]
     on_key = " AND ".join(f"r.{qi(k)} = o.{qi(k)}" for k in link["key"])
     sql = (f"WITH machine_names AS (\n    -- how each machine is written in the readings, and the same name {NORM}\n"
            f"    {_machines(n)}\n),\nreadings_per_operation AS (\n"
@@ -376,14 +410,15 @@ def select_sql(plan: Plan, link: dict, d: Dialect = TSQL) -> tuple[str, list[str
     return sql, cols + extra + r_cols
 
 
-def view(plan: Plan, link: dict, target: str = "krusgraph", d: Dialect = TSQL) -> dict:
+def view(plan: Plan, link: dict, target: str = "krusgraph", d: Dialect = TSQL, name: str | None = None) -> dict:
     """The drafted view, in the shape of views.statements' entries, so create_views shows and writes it the same way."""
     sql, cols = select_sql(plan, link, d)
     shift = int(link["shift_minutes"])
     why = (f"one row per {link['interval']} row, with the readings of {link['event']} taken on the same machine between "
            f"{link['from']} and {link['to']} ({link['at']} moved {shift} minutes), counted and averaged per row first; "
            "an operation without a reading keeps its row with empty reading columns")
-    return {"name": view_name(link), "sql": f"CREATE OR ALTER VIEW {d.table(target, view_name(link))} AS\n{sql}",
+    name = name or view_name(link)
+    return {"name": name, "sql": f"CREATE OR ALTER VIEW {d.table(target, name)} AS\n{sql}",
             "tables": [link["interval"], link["event"]], "why": why, "columns": cols, "rule": RULE,
             "shift_minutes": shift}
 
@@ -392,15 +427,26 @@ def add_views(plan: Plan, entries: list[dict], stmts: dict, execute, d: Dialect 
     """create_views with confirmed time entries: one view per entry is added to views.statements' answer (so the dry run
     shows it and dry_run=false writes it with the others), and what the rows say about each is returned. A link whose
     counts block it (no key, a key that is not unique, no machine in common, no reading inside an interval) raises
-    PlanInputError, so nothing is written for it."""
+    PlanInputError, so nothing is written for it. One entry keeps the name vw_<interval table>_readings; entries for the
+    same interval table get the event table in the name too; a name that is still taken is refused, since the later
+    view would replace the earlier one."""
     said = []
-    for e in entries:
-        link = resolve(plan, e)
+    links = [resolve(plan, e) for e in entries]
+    plain = [view_name(x) for x in links]
+    names = [view_name(x, with_event=plain.count(p) > 1) for x, p in zip(links, plain)]
+    used = {str(v["name"]).lower() for v in stmts["views"]}
+    for link, name in zip(links, names):
+        if name.lower() in used:
+            raise PlanInputError(f"time link {link['event']} -> {link['interval']}: its view would be named {name}, and that "
+                                 "name is already used by another view here; the later one would replace the earlier. "
+                                 "Leave one of the two out")
+        used.add(name.lower())
+    for link, name in zip(links, names):
         k = count(plan, link, execute, d)
         state = _state(link, k)
         if state != "confirmed":
             raise PlanInputError(f"time link {link['event']} -> {link['interval']}: {state}; no view is drafted")
-        v = view(plan, link, stmts["schema"], d)
+        v = view(plan, link, stmts["schema"], d, name)
         stmts["views"] = [*stmts["views"], v]
         m = k["match"]
         said.append({"view": v["name"], "rule": RULE, "shift_minutes": link["shift_minutes"], "rows": m["operations"],
@@ -441,14 +487,20 @@ def _customer_path(plan: Plan, start: str) -> tuple[list, str] | None:
 def reading_sql(plan: Plan, link: dict, d: Dialect = TSQL) -> dict[str, str]:
     """Waiting and work per machine, and waiting per customer, over the view's own SELECT (the view need not exist)."""
     body, cols = select_sql(plan, link, d)
-    if "wait_minutes" not in cols:
+    new = added_columns(plan, link)
+    if not new["wait"]:
         return {}
     ires = qi(link["on"][1])
+    wk, wt, rd = (f"v.{qi(new[k])}" for k in ("work", "wait", "readings"))
+    n = _names(plan, link, d)
     head, _, select = body.rpartition("\nSELECT ")
     base = f"{head},\nper_operation AS (\nSELECT {select}\n)\n"
-    out = {"machines": (base + f"SELECT v.{ires} AS machine, COUNT_BIG(*) AS operations, SUM(v.work_minutes) AS work_minutes, "
-                        f"COALESCE(SUM(v.wait_minutes), 0) AS wait_minutes, COALESCE(SUM(v.readings), 0) AS readings\n"
-                        f"FROM per_operation AS v\nGROUP BY v.{ires}")}
+    out = {"machines": (base + f"SELECT v.{ires} AS machine, COUNT_BIG(*) AS operations, SUM({wk}) AS work_minutes, "
+                        f"COALESCE(SUM({wt}), 0) AS wait_minutes, COALESCE(SUM({rd}), 0) AS readings\n"
+                        f"FROM per_operation AS v\nGROUP BY v.{ires}"),
+           "overlaps": (f"SELECT COUNT_BIG(*) AS overlaps\nFROM (\n    SELECT o.{n['from']} AS started, "
+                        f"{_earlier_finish(link, n)} AS earlier_finish\n    FROM {n['i']} AS o\n) AS x\n"
+                        "WHERE x.started < x.earlier_finish")}
     found = _customer_path(plan, link["interval"])
     if found:
         path, master = found
@@ -462,7 +514,7 @@ def reading_sql(plan: Plan, link: dict, d: Dialect = TSQL) -> dict[str, str]:
         if key:
             sel = ", ".join(f"{prev}.{qi(k)}" for k in key)
             out["customers"] = (base + f"SELECT {sel}, COUNT(DISTINCT {_concat([f't0.{qi(k)}' for k in path[0].target_cols], d)}) AS orders, "
-                                f"COALESCE(SUM(v.wait_minutes), 0) AS wait_minutes, SUM(v.work_minutes) AS work_minutes\n"
+                                f"COALESCE(SUM({wt}), 0) AS wait_minutes, SUM({wk}) AS work_minutes\n"
                                 f"FROM per_operation AS v\n" + "\n".join(joins) + f"\nGROUP BY {sel}")
     return out
 
@@ -490,9 +542,13 @@ def reading(plan: Plan, link: dict, execute, d: Dialect = TSQL) -> dict:
     top = machines[0] if machines else None
     stands = bool(top and top["share_of_waiting"] >= STANDS_OUT_SHARE
                   and top["share_of_waiting"] >= STANDS_OUT_TIMES * top["share_of_operations"])
-    out = {"what": ("Work is the time from an operation's start to its finish. Waiting is the time from the finish of the "
-                    "operation before it in the same order to its own start; the wait before an order's first operation is "
-                    "not in it."),
+    overlaps = _int(_one(execute, q["overlaps"]).get("overlaps"))
+    out = {"what": ("Work is the time from an operation's start to its finish. Waiting is the time from the latest finish "
+                    "among the earlier operations of the same order to its own start, and 0 when it starts before that "
+                    "finish; the wait before an order's first operation is not in it. "
+                    f"{overlaps} operation{'' if overlaps == 1 else 's'} start before an earlier one of the same order has "
+                    "finished; their waiting is counted as 0."),
+           "overlaps": overlaps,
            "totals": {"operations": ops, "work_hours": round(work / 60, 1), "wait_hours": round(wait / 60, 1)},
            "machines": machines,
            "stands_out": ({"machine": top["machine"], "share_of_waiting": top["share_of_waiting"],

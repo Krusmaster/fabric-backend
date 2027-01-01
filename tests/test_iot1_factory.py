@@ -218,6 +218,90 @@ def test_the_view_has_one_row_per_operation_and_its_hours_are_not_repeated(plann
     assert all(r["wait_minutes"] >= 0 for r in rows if r["wait_minutes"] is not None)
 
 
+# ------------------------------------------------------------------------------------------------ corrections to the view
+OPS_KEY = {"m3.mo_operation": ["CONO", "mo_number", "sequence_no"]}
+
+
+def _with_operations(cols=None, kinds=None, rows=None, more=None):
+    """The sample with its operations table replaced (columns, kinds, rows), and other iot tables added."""
+    data = F.tables()
+    c, k, r = data["m3"]["mo_operation"]
+    data = {**data, "m3": {**data["m3"], "mo_operation": (cols or c, kinds or k, r if rows is None else rows)}}
+    return {**data, "iot": {**data["iot"], **(more or {})}}
+
+
+def test_waiting_counts_from_the_latest_earlier_finish_and_is_never_below_zero(on):
+    d, (a, b) = "2026-11-10 ", sorted({r[1] for r in F.tables()["m3"]["mo_operation"][2]})[:2]
+    rows = [(100, a, 10, "WC01", d + "08:00:00", d + "16:00:00"),     # A: 08 to 16
+            (100, a, 20, "WC02", d + "09:00:00", d + "10:00:00"),     # B: starts while A runs
+            (100, a, 30, "WC03", d + "17:00:00", d + "18:00:00"),     # C: waits from 16, A's finish, not from 10, B's
+            (100, b, 10, "WC01", d + "08:00:00", d + "09:00:00"),
+            (100, b, 20, "WC02", d + "08:00:00", d + "09:00:00")]     # same start as the one before it
+    s, ex = F.sqlite(data=_with_operations(rows=rows))
+    p = infer.plan(s, keys=OPS_KEY)
+    link = T.resolve(p, E.ENTRY)
+    sql = T.select_sql(p, link)[0]
+    wait = {(r["mo_number"], r["sequence_no"]): r["wait_minutes"] for r in ex(sql)}
+    assert wait == {(a, 10): None, (a, 20): 0, (a, 30): 60, (b, 10): None, (b, 20): 0}
+    assert "ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING" in sql and "LAG(" not in sql
+    assert "ORDER BY o.[started_at], o.[CONO], o.[mo_number], o.[sequence_no]" in sql      # ties: the same order every time
+    r = T.reading(p, link, ex)
+    assert r["overlaps"] == 2 and "2 operations start before an earlier one" in r["what"]
+    assert all(m["wait_hours"] >= 0 for m in r["machines"]) and r["totals"]["wait_hours"] == 1.0
+
+
+def test_two_entries_for_one_operations_table_get_two_view_names_and_a_repeat_is_refused(on):
+    cols, kinds, rows = F.tables()["iot"]["sensor_reading"]
+    s, ex = F.sqlite(data=_with_operations(more={"sensor_reading_b": (cols, kinds, rows[:6000])}))
+    p = infer.plan(s, keys=OPS_KEY)
+    other = {**E.ENTRY, "event": "iot.sensor_reading_b"}
+    one = {"schema": "krusgraph", "views": []}
+    assert [x["view"] for x in T.add_views(p, [E.ENTRY], one, ex)] == ["vw_m3_mo_operation_readings"]      # one entry: as before
+    two = {"schema": "krusgraph", "views": []}
+    said = T.add_views(p, [E.ENTRY, other], two, ex)
+    names = [v["name"] for v in two["views"]]
+    assert names == ["vw_m3_mo_operation_iot_sensor_reading_readings", "vw_m3_mo_operation_iot_sensor_reading_b_readings"]
+    assert [x["view"] for x in said] == names and all(f"[{n}] AS" in v["sql"] for n, v in zip(names, two["views"]))
+    again = {"schema": "krusgraph", "views": []}
+    with pytest.raises(PlanInputError, match="already used by another view"):
+        T.add_views(p, [E.ENTRY, dict(E.ENTRY)], again, ex)
+    assert again["views"] == []
+    with pytest.raises(PlanInputError, match="already used by another view"):
+        T.add_views(p, [E.ENTRY], {"schema": "krusgraph", "views": [{"name": "VW_m3_mo_operation_readings"}]}, ex)
+
+
+def test_a_column_the_operations_table_already_has_does_not_get_a_twin_in_the_view(on):
+    c, k, rows = F.tables()["m3"]["mo_operation"]
+    cols = [*c, "work_minutes", "Wait_Minutes", "readings", "vibration_mm_s_avg", "work_minutes_2"]
+    s, ex = F.sqlite(data=_with_operations(cols=cols, kinds=[*k, *["bigint"] * 5], rows=[(*r, 1, 2, 3, 4, 5) for r in rows[:400]]))
+    p = infer.plan(s, keys=OPS_KEY)
+    link = T.resolve(p, E.ENTRY)
+    sql, out = T.select_sql(p, link)
+    assert len({x.lower() for x in out}) == len(out)
+    new = T.added_columns(p, link)
+    assert (new["work"], new["wait"], new["readings"]) == ("work_minutes_3", "wait_minutes_2", "readings_2")
+    assert ("vibration_mm_s", "vibration_mm_s_avg_2", "vibration_mm_s_max") in new["measures"]
+    got = ex(sql)
+    assert len(got) == 400 and got[0]["work_minutes"] == 1 and got[0]["work_minutes_3"] > 1      # the table's own, and the view's
+    r = T.reading(p, link, ex)
+    assert r["totals"]["operations"] == 400 and r["totals"]["work_hours"] == round(sum(x["work_minutes_3"] for x in got) / 60, 1)
+
+
+def test_no_column_name_is_written_in_a_comment_of_the_view(planned, on):
+    """A name with a line break would end a comment early. A read schema already leaves such a column out (the sample
+    with one: the column is gone), and the view writes no name in a comment whatever the schema holds."""
+    c, k, rows = F.tables()["m3"]["mo_operation"]
+    s, _ = F.sqlite(data=_with_operations(cols=["mo\nnumber" if x == "mo_number" else x for x in c], rows=rows[:5]))
+    assert "mo\nnumber" not in [x.name for x in s.tables["m3.mo_operation"].columns]
+    p, ex = planned
+    body = T.view(p, T.resolve(p, E.ENTRY))["sql"].split(" AS\n", 1)[1]
+    names = [x.name for t in ("m3.mo_operation", "iot.sensor_reading") for x in p.schema.tables[t].columns]
+    comments = [line.split("--", 1)[1] for line in body.splitlines() if "--" in line]
+    assert len(comments) == 3
+    for text in comments:
+        assert not any(re.search(rf"\b{re.escape(n)}\b", text) for n in names), text
+
+
 def test_the_clock_changes_which_readings_an_operation_gets():
     c = E.facts()["clock"]
     assert c[0]["readings_in_operations"] == c[60]["readings_in_operations"]       # the counts cannot tell the clocks apart

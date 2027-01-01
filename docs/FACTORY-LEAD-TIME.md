@@ -91,7 +91,10 @@ work hours are 5,584.8. The 32 operations without a reading (a sensor was silent
 with empty reading columns.
 
 The same view gives each operation two more columns: **work**, from its start to its finish, and **waiting**, from the
-finish of the operation before it in the same manufacturing order to its own start.
+latest finish among the earlier operations of the same manufacturing order to its own start. An operation that starts
+before an earlier one has finished waits 0, and the answer says how many such operations there are (none in this
+sample). If the operations table already has a column with one of the view's names, the view's own column gets `_2`.
+Two confirmed links for the same operations table give two views, each with the readings' table in its name.
 
 `create_views` shows the view as a dry run first. It is written only when you call it again with `dry_run=false`, and
 only in the views' own schema.
