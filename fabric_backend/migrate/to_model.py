@@ -151,8 +151,9 @@ def _info(item: dict | None, schema) -> dict:
             "sql_db": item.get("sql_db") or item.get("displayName") or "", "schemas_enabled": item.get("schemas_enabled", kind != "Lakehouse")}
 
 
-def build(readings: list[dict], layer: dict, datasets: list[dict], p, validation: dict, item: dict | None = None) -> dict:
-    """semantic_layer.model: the draft, what is in it and what is not. `layer` is semantic.status' answer."""
+def build(readings: list[dict], layer: dict, datasets: list[dict], p, validation: dict, item: dict | None = None, rich: dict | None = None) -> dict:
+    """semantic_layer.model: the draft, what is in it and what is not. `layer` is semantic.status' answer. OSSMIG2
+    (KRUSGRAPH_MIGRATION_METRICS): `rich` {execute, dialect, platform}: the metrics are metrics.py's; it gets `good`."""
     from .. import privacy, semantic_model
     tables = list(dict.fromkeys(x["table"] for x in datasets if "table" in x))
     if not tables:
@@ -175,13 +176,27 @@ def build(readings: list[dict], layer: dict, datasets: list[dict], p, validation
                                            "create_silver_notebook writes one combined key column, and a model on the silver tables relates on it"})
         else:
             inside.setdefault(key(rel.source, rel.source_cols, rel.target), (rel, what))
-    good, bad = measures(readings, datasets, p.schema)
     label = {r["file"]: r["label"] for r in readings if r.get("read")}
-    drafted = semantic_model.draft(
-        dataclasses.replace(p, relationships=[r for r, _ in inside.values()]), _info(item, p.schema.schema), tables=tables, validation=validation, combined=False,
-        declared_measures=[{"table": m["table"], "column": m["column"], "name": m["name"], "expression": m["dax"], "format": m["format"],
-                            "why": f"metric {m['metric']} in {m['file']}", "said": f"Metric {m['metric']} from {m['file']} ({label[m['file']]}), translated by rule"}
-                           for m in good])
+    smaller = dataclasses.replace(p, relationships=[r for r, _ in inside.values()])
+
+    def drafts(good: list[dict]) -> dict:
+        return semantic_model.draft(
+            smaller, _info(item, p.schema.schema), tables=tables, validation=validation, combined=False,
+            declared_measures=[{"table": m["table"], "column": m["column"], "name": m["name"], "expression": m["dax"], "format": m["format"],
+                                "why": f"metric {m['metric']} in {m['file']}",
+                                "said": m.get("said") or f"Metric {m['metric']} from {m['file']} ({label[m['file']]}), translated by rule"} for m in good])
+
+    more = {}
+    if rich is None:
+        good, bad = measures(readings, datasets, p.schema)
+        drafted = drafts(good)
+    else:                                                        # OSSMIG2
+        from . import metrics
+        got = metrics.for_model(readings, layer, datasets, smaller, rich.get("execute"), drafts, rich.get("dialect") or "tsql", rich.get("platform"))
+        good, bad, drafted = got["good"], got["bad"], got["drafted"]
+        more = {"descriptions": metrics.add_texts(drafted["parts"], *metrics.texts(readings, datasets, p.schema)),
+                **({"counted_for_metrics": got["counted"]} if got["counted"] else {})}
+        rich["good"] = good
     s = drafted["summary"]
     idle = {key(x["source"], x["columns"], x["target"]): x["why"] for x in s["inactive"]}
     personal = [f"{t}.{c}" for (t, c) in privacy.personal_columns(p.schema, tables)]
@@ -190,15 +205,18 @@ def build(readings: list[dict], layer: dict, datasets: list[dict], p, validation
         "says": (f"A semantic model draft on {len(tables)} landed tables: {len(links)} of {len(layer['links'])} declared relationships and "
                  f"{len(good)} of {len(good) + len(bad)} metrics are in it; the others are listed with the reason. Nothing was created."),
         "tables": tables, "links": links, "links_not_in_it": outside[:MAX_LISTED],
-        "measures": [{k: m[k] for k in ("metric", "name", "file", "table", "dax", "note") if m.get(k)} for m in good[:MAX_LISTED]],
+        "measures": [{k: m[k] for k in ("metric", "name", "file", "table", *(("expression", "format", "about") if rich is not None else ()), "dax", "note") if m.get(k)} for m in good[:MAX_LISTED]],
         "metrics_not_in_it": bad[:MAX_LISTED],
         "personal_columns": {"columns": personal, "note": "By name only. The columns are in the draft's tables; hide or remove them before you share the model."} if personal else None,
         "does_not_follow": list(DOES_NOT_FOLLOW),
         "use": {"keys": {t: list(p.keys[t][0]) for t in tables if t in p.keys and t in layer["offered"]["keys"]},
                 "confirmed": [{"source": r.source, "source_cols": list(r.source_cols), "target": r.target, "target_cols": list(r.target_cols)} for r, _ in inside.values()],
                 "how": "create_semantic_model takes these keys, links and tables (dry run first) and suggests its own measures; the measures above are in the draft's files"},
-        "parts": drafted["parts"],
+        **more, "parts": drafted["parts"],
     }
+    if rich is not None:
+        out["use"]["how"] = ("create_semantic_model takes these keys, links and tables, and the same semantic files in `metrics` (dry run first): "
+                             "it adds the measures above to the ones it suggests")
     return {k: v for k, v in out.items() if v is not None}
 
 

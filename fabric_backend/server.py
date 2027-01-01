@@ -966,6 +966,8 @@ async def _list_tools_sm4():
     tools = _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
     from . import topic_drafts                                 # TOPICS1: off, topics is not listed
     tools = topic_drafts.listing(tools)
+    from .migrate import metrics as _metrics                   # OSSMIG2: off, metrics and by are not listed
+    tools = _metrics.listing(tools)
     from . import short_schemas                                # SWALL3: KRUSGRAPH_SHORT_SCHEMAS, off: the same list
     tools = short_schemas.listing(tools)
     # OSSIE2: a description is a docstring. Python 3.12 (the image) keeps its indentation and 3.13 does not: the spaces are left
@@ -2813,7 +2815,7 @@ def migration_plan(export: _p.MigExport, source_system: _p.MigSourceSystem, sour
 @safe
 def migration_compare(workspace: _p.Workspace, source: _p.Source, export: _p.MigExport, source_system: _p.MigSourceSystem,
                       before: _p.MigBefore, schema: _p.MigSchema = "dbo", source_schema: _p.MigSourceSchema = None,
-                      detail: _p.MigDetail = "summary", ctx: Context = None) -> str:
+                      detail: _p.MigDetail = "summary", by: _p.MigBy = None, ctx: Context = None) -> str:
     """Compares the source's counts (migration_plan's source_sql result) with the same counts on the landed tables
     in Fabric, read with the user's permissions: rows, distinct keys, NULLs, totals, orphans per link, and
     validate_plan's checks. Returns the differences; counts and sums only; equal counts do not prove equal values.
@@ -2822,9 +2824,10 @@ def migration_compare(workspace: _p.Workspace, source: _p.Source, export: _p.Mig
     source_system = _mt.check_source(source_system)
     export = _mt.check_export(export)
     before = _mt.check_before(before)
+    by = _mt.check_by(by)                                        # OSSMIG2: None with its switch off
     s, execute = _connected(workspace, source, schema or "dbo", ctx)
     try:
-        out = _mt.compare_answer(export, source_system, before, s, execute, source_schema, detail)
+        out = _mt.compare_answer(export, source_system, before, s, execute, source_schema, detail, **({"by": by} if by else {}))
     finally:
         getattr(execute, "close", lambda: None)()
     import logging
@@ -4846,7 +4849,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
-                          preview: _p.PreviewAnswers = False, ctx: Context = None) -> str:
+                          preview: _p.PreviewAnswers = False, metrics: _p.ModelMetrics = None, ctx: Context = None) -> str:
     """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
     semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
     and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
@@ -4856,10 +4859,55 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     suggest (role_candidates); one is added only when passed in roles. Errors: {error, kind, hint}."""
     if (check or "").strip():                                # n227: how a started create went; reads only
         return _create_status("create_semantic_model", workspace, name, check, ctx)
+    began = time.monotonic()
+    asked = _metrics_asked(metrics)                            # OSSMIG2: None with KRUSGRAPH_MIGRATION_METRICS off
     combined = _combined_model(workspace, source, schema, name, dry_run, ctx)   # SM7: the match the person accepted
     if combined is not None:
+        if asked:
+            raise _p_error("metrics: this model combines two sources you matched, and a file's metrics are added to a model on one source; use another name.")
         return combined
-    began = time.monotonic()
+    if asked:
+        work, close = _metrics_work(asked, workspace, source, schema, keys, confirmed, ctx)
+        try:
+            return _create_model(workspace, source, name, schema, work.keys, work.confirmed, tables, dry_run, refresh, silver_schema, pipeline,
+                                 target_lakehouse, roles, preview, ctx, began, work)
+        finally:
+            close()
+    return _create_model(workspace, source, name, schema, keys, confirmed, tables, dry_run, refresh, silver_schema, pipeline, target_lakehouse, roles,
+                         preview, ctx, began)
+
+
+def _metrics_asked(given) -> dict | None:
+    """OSSMIG2: create_semantic_model's `metrics`, read and checked before anything in Fabric is; None with the switch off."""
+    from .migrate import create_metrics as _cm, metrics as _mx
+    if not _mx.on():
+        return None
+    try:
+        return _cm.check(given)
+    except RecursionError:
+        raise _p_error("metrics: a semantic file whose lists are nested too deeply") from None
+    except ValueError as e:
+        raise _p_error(str(e)) from None
+
+
+def _metrics_work(asked: dict, workspace, source, schema, keys, confirmed, ctx):
+    """OSSMIG2: the files' keys and links counted on the landed rows, over one connection of the signed-in user that
+    stays open until the draft is made (read only): (create_metrics.Work, close)."""
+    from .migrate import create_metrics as _cm
+    if _multi_schema.is_multi(schema):
+        raise _p_error("metrics: one schema at a time; a file's tables are looked for in the schema you name.")
+    s, execute = _connected(workspace, source, schema, ctx)
+    close = getattr(execute, "close", lambda: None)
+    try:
+        return _cm.Work(asked, s, execute, lambda k, c: _hosted_plan(s, k, c, execute), keys, confirmed), close
+    except BaseException:
+        close()
+        raise
+
+
+def _create_model(workspace, source, name, schema, keys, confirmed, tables, dry_run, refresh, silver_schema, pipeline, target_lakehouse, roles, preview,
+                  ctx, began, work=None) -> str:
+    """create_semantic_model after its first questions. work: OSSMIG2's measures from a semantic layer, or None."""
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     _tool_result.create_step(_tool_result.PLAN_READ)         # MCPERR1: a no-op unless KRUSGRAPH_PROGRESS and a token
     schema = p.schema.schema                                   # n175: the name the metadata returns
@@ -4870,6 +4918,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     if accepted and og and not tables:
         raise _p_error("roles: this model reads the gold views, which a role is not drafted on yet; build the model "
                              "without roles, or on the source tables (no gold views in the build).")
+    if work is not None and og and not tables:                 # OSSMIG2
+        raise _p_error("metrics: this model reads the gold views, and a file's metrics are written on the source tables; pass the tables in `tables`.")
     read = _model_reads(workspace, source, schema, p, tables, ctx)          # n151: the calendar's range, whole-number quantities
     if (og and not tables) or (target_lakehouse or "").strip():
         on_silver = False
@@ -4891,14 +4941,22 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
         draft = _semantic_model.draft_on_gold(p, ginfo, gspec, name, checked_validation(p), date_range=read["date_range"],
                                               whole_quantities=read["whole"], predictions=predictions)
     else:
-        draft = _semantic_model.draft(p, info, name, tables, date_range=read["date_range"], whole_quantities=read["whole"],
-                                      roles=accepted or None, on_silver=on_silver)
+        def drafted(added=None):
+            return _semantic_model.draft(p, info, name, tables, date_range=read["date_range"], whole_quantities=read["whole"],
+                                         roles=accepted or None, on_silver=on_silver, **({} if added is None else {"added_measures": added}))
+        draft = drafted() if work is None else work.draft(p, tables, drafted)      # OSSMIG2
     _model_layers(draft, lay)
     body = _semantic_model.envelope(draft["parts"], name, description=_marked(f"Created by Krusgraph from {source} ({schema})", p, schema))
     _tool_result.create_step(_tool_result.DEFINITION_BUILT)
     live = _live_model(_out_ws(info["workspace_id"]), name, _headers(ctx))      # SD1: read once, for replaces and diff
     replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx), live=live)   # n221: where it is built
     out = {"replaces": replaces} if replaces else {}
+    if work is not None:                                           # OSSMIG2: every metric, and what the model has by the same name
+        clashes, unknown = work.clashes(live)
+        stop = None if dry_run or refresh and replaces else work.refusal(clashes, unknown, name)
+        if stop:
+            return json.dumps(stop, indent=2)
+        out["metrics"] = work.answer(clashes, unknown)
     if no_gold:
         out["gold_left_out"] = no_gold
     if info.get("reads_at"):                                       # SM6: one line, where the model reads

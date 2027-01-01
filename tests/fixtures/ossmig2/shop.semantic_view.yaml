@@ -1,0 +1,59 @@
+# Synthetic, written for tests/test_ossmig2_*.py: the same semantic view as shop.semantic_view.sql, in the YAML form.
+name: shop
+description: The invented shop
+tables:
+  - name: customers
+    description: People and companies that buy, one row each
+    synonyms: [buyers, accounts]
+    base_table: {database: demo, schema: sales, table: customers}
+    primary_key: {columns: [customer_id]}
+    dimensions:
+      - {name: country, expr: customers.country, description: Two-letter country code, synonyms: [land, market]}
+  - name: orders
+    description: One row per order
+    base_table: {database: demo, schema: sales, table: orders}
+    primary_key: {columns: [order_id]}
+    facts:
+      - {name: net, expr: amount * 0.8, description: Without VAT, access_modifier: private_access}
+    dimensions:
+      - {name: day, expr: order_date, description: The day the order was placed}
+      - {name: paid, expr: is_paid}
+    metrics:
+      - {name: revenue, expr: SUM(orders.amount), description: "What customers were billed; it's with VAT", synonyms: [sales, turnover]}
+      - {name: net_revenue, expr: SUM(orders.net), description: Billed without VAT}
+      - {name: order_count, expr: COUNT(order_id), access_modifier: private_access}
+      - {name: average_order, expr: orders.revenue / orders.order_count, description: Revenue per order}
+      - {name: paid_share, expr: "COUNT_IF(orders.paid) / NULLIF(COUNT(*), 0)"}
+      - {name: revenue_se, expr: SUM(CASE WHEN customers.country = 'SE' THEN orders.amount END)}
+      - {name: revenue_since, expr: SUM(orders.amount) FILTER (WHERE orders.day >= '2026-01-03')}
+      - name: last_balance
+        expr: SUM(orders.amount)
+        non_additive_dimensions: [{table: orders, dimension: orders.day, sort_direction: descending}]
+      - {name: running, expr: SUM(orders.revenue) OVER (ORDER BY orders.day)}
+      - {name: rounded, expr: "ROUND(SUM(orders.amount), 0)"}
+  - name: lines
+    base_table: {database: demo, schema: sales, table: order_lines}
+    unique_keys: [{columns: [order_id, line_no]}]
+    facts:
+      - {name: units, expr: quantity}
+    metrics:
+      - {name: units_sold, expr: SUM(lines.units)}
+      - {name: units_by_sku, expr: COUNT_IF(products.sku = 'A-1')}
+  - name: products
+    base_table: {database: demo, schema: sales, table: products}
+    primary_key: {columns: [product_id]}
+relationships:
+  - name: orders_to_customers
+    left_table: orders
+    right_table: customers
+    relationship_columns: [{left_column: customer_id, right_column: customer_id}]
+  - name: lines_to_orders
+    left_table: lines
+    right_table: orders
+    relationship_columns: [{left_column: order_id, right_column: order_id}]
+  - name: lines_to_products
+    left_table: lines
+    right_table: products
+    relationship_columns: [{left_column: product_id, right_column: product_id}]
+metrics:
+  - {name: units_per_order, expr: lines.units_sold / orders.order_count, synonyms: [basket size]}

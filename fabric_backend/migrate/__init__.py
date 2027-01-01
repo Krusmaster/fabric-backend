@@ -16,9 +16,9 @@ Databricks and Fabric are named only to say what is read and what is planned; Kr
 """
 from __future__ import annotations
 
-from . import compare, declared, metadata, plan, semantic, sqlrules, to_model
+from . import compare, declared, metadata, metrics, plan, reconcile, semantic, sqlrules, to_model
 
-__all__ = ["compare", "declared", "metadata", "plan", "semantic", "sqlrules", "to_model", "plan_migration"]
+__all__ = ["compare", "declared", "metadata", "metrics", "plan", "reconcile", "semantic", "sqlrules", "to_model", "plan_migration"]
 
 
 def _read(export, source, schema):
@@ -35,7 +35,7 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
                    before=None, after=None, fabric_execute=None, fabric_schema_name: str | None = None,
                    keys=None, confirmed=None, fabric_dialect: str = "tsql", not_landed: str | None = None,
                    semantic_files: list | None = None, counts=None, count_options: dict | None = None,
-                   fabric_item: dict | None = None) -> dict:
+                   fabric_item: dict | None = None, by: str | None = None) -> dict:
     """The whole answer as a dict.
 
     export          the folder (or JSON file) of the source's metadata exports
@@ -49,6 +49,7 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
                     in the source before the move; None: taken from `export` when it holds that file too
     count_options   DBPATH1: dbcount.script's skip, max_rows and skip_enforced
     fabric_item     OSSMIG1: the landed item (name, type, SQL endpoint), for the semantic model draft's connection
+    by              OSSMIG2 (KRUSGRAPH_MIGRATION_METRICS): "table.column", also compare each metric per value of it
     """
     from .. import evidence
     readings = fd = None
@@ -137,5 +138,10 @@ def plan_migration(export, source: str, schema: str | None = None, target: str =
     if readings is not None:             # MIGSEM1: counted by the same validate_plan call, in MIGKEYS1's words
         report["semantic_layer"] = semantic.status(readings, fd, v, not_landed or declared.NOT_LANDED)
         if v is not None:                # OSSMIG1: what was counted and holds, and the metrics DAX has, as a model draft
-            report["semantic_layer"]["model"] = to_model.build(readings, report["semantic_layer"], fd["datasets"], p, v, fabric_item)
+            rich = {"execute": fabric_execute, "dialect": fabric_dialect, "platform": m.source} if metrics.on() else None   # OSSMIG2
+            report["semantic_layer"]["model"] = to_model.build(readings, report["semantic_layer"], fd["datasets"], p, v, fabric_item, rich)
+            if rich is not None:
+                report["semantic_layer"]["reconcile"] = reconcile.build(
+                    rich.get("good") or [], p.schema, {"dialect": m.source, "schema": m.schema, "names": src_names, "landed": fab_names},
+                    {"execute": fabric_execute, "dialect": fabric_dialect, "schema": fab_schema_name}, before, by)
     return {"plan": p, "report": report, "spec": sp}

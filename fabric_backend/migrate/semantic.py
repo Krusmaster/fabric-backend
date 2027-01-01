@@ -131,7 +131,7 @@ def _looks_semantic(name: str, body) -> bool:
     if not isinstance(body, str):
         return False
     low = str(name).strip().lower()
-    if low.endswith((".yaml", ".yml")):
+    if low.endswith((".yaml", ".yml")) or (not low.endswith((".csv", ".json")) and _ddl(body)):
         return True
     if low.endswith((".csv", ".json")):
         return low.endswith(".json") and _dbt(low, body)
@@ -141,6 +141,12 @@ def _looks_semantic(name: str, body) -> bool:
             continue
         return bool(_YAML_KEY.match(s))
     return False
+
+
+def _ddl(text: str) -> bool:
+    """OSSMIG2 (KRUSGRAPH_MIGRATION_METRICS): a Snowflake semantic view in its SQL form."""
+    from . import metrics, semantic_ddl
+    return metrics.on() and semantic_ddl.looks(text)
 
 
 def _dbt(name: str, text: str) -> bool:
@@ -165,8 +171,9 @@ def split(export) -> tuple[object, list[dict]]:
     p = Path(export) if isinstance(export, (str, Path)) else None
     if p is not None and p.is_dir():
         for f in sorted(p.iterdir()):
-            if f.is_file() and (f.suffix.lower() in (".yaml", ".yml") or f.name.lower().endswith("semantic_manifest.json")):
-                size = f.stat().st_size
+            size = f.stat().st_size if f.is_file() else 0
+            if f.is_file() and (f.suffix.lower() in (".yaml", ".yml") or f.name.lower().endswith("semantic_manifest.json")
+                                or f.suffix.lower() == ".sql" and size <= MAX_FILE_BYTES and _ddl(f.read_text(encoding="utf-8-sig", errors="replace"))):
                 files.append(_take(f.name, None if size > MAX_FILE_BYTES else f.read_bytes(), files, size))
     return export, files
 
@@ -236,9 +243,10 @@ def read_file(f: dict) -> dict:
         return {**out, "why": f["refused"]}
     text = f["text"]
     out["sha256"] = "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+    from . import metrics, semantic_ddl                 # OSSMIG2: KRUSGRAPH_MIGRATION_METRICS, off by default
     try:
-        doc = _plain(safe_yaml.load(text))
-    except safe_yaml.SafeYamlError as e:
+        doc = semantic_ddl.read(text) if _ddl(text) else _plain(safe_yaml.load(text))
+    except (safe_yaml.SafeYamlError, semantic_ddl.DdlError) as e:
         return {**out, "why": f"not read: {e}"}
     if _items(doc) > MAX_ITEMS:
         return {**out, "why": f"not read: more than {MAX_ITEMS} entries in one file"}
@@ -252,6 +260,8 @@ def read_file(f: dict) -> dict:
         conv = {"ossie": _from_ossie, "snowflake": _from_snowflake, "databricks": _from_databricks, "dbt": dbt_manifest.read}[fmt](doc)
     except ValueError as e:
         return {**out, "format": fmt, "label": LABEL[fmt], "why": f"not read: {e}"}
+    if metrics.on():
+        conv["extra"] = metrics.extras(fmt, doc)
     version = _version(doc.get("version"))
     known = VERSIONS.get(fmt)
     out.update({"read": True, "why": None, "format": fmt, "label": LABEL[fmt], "rule": rule(fmt), "version": version or None,
@@ -942,7 +952,10 @@ def status(readings: list[dict], fd: dict, validation: dict | None, not_landed: 
             if len(items) > MAX_LISTED:
                 defines.setdefault("cut", []).append(f"{r['file']}: {kind} after the first {MAX_LISTED} are counted, not listed")
     defines["paths"] = [dict(x) for x in PATHS]
-    defines["paths_note"] = PATHS_NOTE
+    from . import metrics
+    defines["paths_note"] = PATHS_NOTE if not metrics.on() else (   # OSSMIG2
+        "A metric Krusgraph's rules can write in DAX is in the semantic model draft, once Fabric has counted (`model`); the others are listed "
+        "there with the reason. For those, possible paths as their own pages describe them.")
     labels = sorted({r["label"] for r in read})
     off = [x for x in fd["datasets"] if "table" not in x]
     out = {
