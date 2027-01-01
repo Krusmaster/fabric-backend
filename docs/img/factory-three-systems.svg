@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 370" role="img" aria-label="Three systems and how they meet: sensors and ERP through machine and time, ERP and CRM through the customer number">
+<title>Three systems and how they meet: sensors and ERP through machine and time, ERP and CRM through the customer number</title>
+<rect width="900" height="370" fill="#ffffff"/>
+<rect x="30" y="60" width="240" height="190" rx="12" fill="#f4efe6" stroke="#c9d3d1"/>
+<text x="50" y="92" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" fill="#1f2a2e" text-anchor="start" font-weight="600">Sensors</text>
+<text x="50" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">32,112 readings</text>
+<rect x="50" y="128" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="60" y="144" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">machine</text>
+<rect x="50" y="156" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="60" y="172" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">sensor_reading</text>
+<rect x="330" y="60" width="240" height="190" rx="12" fill="#f4efe6" stroke="#c9d3d1"/>
+<text x="350" y="92" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" fill="#1f2a2e" text-anchor="start" font-weight="600">ERP</text>
+<text x="350" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">3,244 operations</text>
+<rect x="350" y="128" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="360" y="144" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">mo_operation</text>
+<rect x="350" y="156" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="360" y="172" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">mo_head</text>
+<rect x="350" y="184" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="360" y="200" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">OOHEAD</text>
+<rect x="350" y="212" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="360" y="228" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">OCUSMA</text>
+<rect x="630" y="60" width="240" height="190" rx="12" fill="#f4efe6" stroke="#c9d3d1"/>
+<text x="650" y="92" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" fill="#1f2a2e" text-anchor="start" font-weight="600">CRM</text>
+<text x="650" y="114" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="start" font-weight="400">45 accounts</text>
+<rect x="650" y="128" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="660" y="144" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">Account</text>
+<rect x="650" y="156" width="200" height="22" rx="5" fill="#ffffff" stroke="#c9d3d1"/>
+<text x="660" y="172" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1f2a2e" text-anchor="start" font-weight="400">Case</text>
+<path d="M270 139 H330" stroke="#e0725a" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+<path d="M570 223 H630 V139" stroke="#7fa68a" stroke-width="3" fill="none"/>
+<text x="300" y="290" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="middle" font-weight="600">machine and time</text>
+<text x="300" y="310" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="middle" font-weight="400">no key; 0 of 6 machines written the same,</text>
+<text x="300" y="328" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="middle" font-weight="400">6 of 6 once dashes and case are set aside</text>
+<text x="300" y="346" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#e0725a" text-anchor="middle" font-weight="600">Krusgraph asks; you say yes</text>
+<text x="640" y="290" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#1f2a2e" text-anchor="middle" font-weight="600">customer number</text>
+<text x="640" y="310" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="middle" font-weight="400">39 of 39 accounts with a number find their customer;</text>
+<text x="640" y="328" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#5b6b70" text-anchor="middle" font-weight="400">1 customer has no account</text>
+<text x="640" y="346" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#7fa68a" text-anchor="middle" font-weight="600">found and counted; you accept it</text>
+<text x="30" y="36" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" fill="#1f2a2e" text-anchor="start" font-weight="600">Three systems, and how they meet</text>
+</svg>
