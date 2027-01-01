@@ -74,6 +74,7 @@ from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", o
 from . import draft_subset as _draft_subset                       # LEFT1: a model draft over one answer's limit
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
 from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
+from . import link_evidence as _link_evidence  # EVID1: joins observed in views, and a trail per link, off unless KRUSGRAPH_LINK_EVIDENCE is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -2421,6 +2422,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
             _with_path_agreement(p, execute, out, tables=keep, max_items=max_items)
         from . import row_checks as _row_checks
         marks = _row_checks.check(p, execute, keep) if not resume_from else None   # E2E2: only with KRUSGRAPH_ROW_CHECKS
+        used = (_link_evidence.validate(p, execute, out, cross, same, keep, only_open=detail == "summary")   # EVID1
+                if _link_evidence.on() and not resume_from else None)
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -2476,6 +2479,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
     if getattr(p, "sap_terms", None):                                   # SR4: counted when the plan was made
         from . import sap_terms as _sap_terms
         out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
+    if used:                                                            # EVID1: only with KRUSGRAPH_LINK_EVIDENCE
+        out["link_evidence"] = used
     if sql_sums:
         out["sql_sums"] = sums
     if query:
@@ -3860,10 +3865,16 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
         out = _graphs.suggest(p, execute, check=max(0, min(int(check), 100)))
+        if _link_evidence.on():                                # EVID1: what the views join, counted, and a trail per candidate
+            out["link_evidence"] = _link_evidence.suggest(p, execute, out, check=max(0, min(int(check), 100)))
     finally:
         getattr(execute, "close", lambda: None)()
     out["summary"] = (p.summary().splitlines()[0] + f"; {len(out['candidates'])} candidate(s), {out['checked_against_data']} checked against the data"
                       + (f", {out['dropped_count']} dropped before counting (see dropped)" if out.get("dropped_count") else ""))
+    if "link_evidence" in out:                                  # EVID1
+        found = out["link_evidence"]["candidates"]
+        out["summary"] += (f"; {len(found)} join(s) observed in views that the plan does not have, "
+                           f"{sum(1 for c in found if c['state'] == 'use and rows agree')} of them agreeing with the rows (see link_evidence)")
     return json.dumps(out, indent=2, default=str)
 
 
