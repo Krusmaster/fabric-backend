@@ -28,17 +28,6 @@ ENV = "KRUSGRAPH_MIGRATION_METRICS"
 PARAMS = {"create_semantic_model": ("metrics",), "migration_compare": ("by",)}     # not listed, and ignored, with the switch off
 MAX_COUNTED = 60                  # columns counted in one call
 MAX_TEXT = 1000                   # characters of one description
-READ = "1 January 2027"
-SOURCES = [
-    {"what": "Snowflake: CREATE SEMANTIC VIEW", "source": "https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view", "read": READ},
-    {"what": "Snowflake: COUNT_IF", "source": "https://docs.snowflake.com/en/sql-reference/functions/count_if", "read": READ},
-    {"what": "Snowflake: arithmetic operators, division", "source": "https://docs.snowflake.com/en/sql-reference/operators-arithmetic", "read": READ},
-    {"what": "Databricks: agent metadata in metric views", "source": "https://docs.databricks.com/aws/en/uc-semantics/agent-metadata", "read": READ},
-    {"what": "Databricks: joins in metric views", "source": "https://docs.databricks.com/aws/en/uc-semantics/metric-views/joins", "read": READ},
-    {"what": "DAX: operators and BLANK", "source": "https://learn.microsoft.com/en-us/dax/dax-operator-reference", "read": READ},
-    {"what": "DAX: DIVIDE and the division operator", "source": "https://learn.microsoft.com/en-us/dax/best-practices/dax-divide-function-operator", "read": READ},
-    {"what": "Power BI: data types, blanks and text", "source": "https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-data-types", "read": READ},
-]
 
 
 def on(environ=None) -> bool:

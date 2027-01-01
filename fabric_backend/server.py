@@ -5031,6 +5031,8 @@ def _create_model(workspace, source, name, schema, keys, confirmed, tables, dry_
         if len(text) > MAX_RESULT_CHARS:
             out["omitted"] = sorted(k for k in draft["parts"] if k.startswith("definition/tables/"))
             out["parts"] = {k: v for k, v in draft["parts"].items() if not k.startswith("definition/tables/")}
+            if work is not None:                                   # OSSMIG2
+                work.fit(out, lambda x: len(json.dumps(x, indent=2)) <= MAX_RESULT_CHARS)
             text = json.dumps(out, indent=2)
         return text
     if refresh and replaces and replaces.get("id"):                # n229: the model exists: one refresh, nothing else is written

@@ -10,12 +10,11 @@ import math
 import os
 import random
 import sqlite3
-from types import SimpleNamespace
 
 import pytest
 
 from fabric_backend.migrate import metric_dax as md, metric_query as mq
-from fabric_backend.migrate.metric_sql import Held, parse
+from fabric_backend.migrate.metric_sql import Held
 from fabric_backend.schema import Column, Schema, Table
 from tests.dax_reference import Model
 

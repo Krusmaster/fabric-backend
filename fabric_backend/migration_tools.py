@@ -372,6 +372,11 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
         from .migrate import to_model
         answer["semantic_layer"] = to_model.short(
             r["semantic_layer"], full, lambda sl: len(json.dumps({**answer, "semantic_layer": sl}, indent=2, default=str)) <= COUNT_ROOM)
+        sl = answer["semantic_layer"]
+        if "reconcile" in sl:
+            from .migrate import reconcile
+            sl["reconcile"] = reconcile.fit(sl["reconcile"], lambda x: len(json.dumps(
+                {**answer, "semantic_layer": {**sl, "reconcile": x}}, indent=2, default=str)) <= COUNT_ROOM)
         if "by" in (r["semantic_layer"].get("reconcile") or {}):   # OSSMIG2: said where it is no longer only counts and sums
             answer["values"] = (f"counts and sums on both sides, and the different values of {r['semantic_layer']['reconcile']['by']}, the column you "
                                 "chose to split the metrics by; no other row value was read into this answer")

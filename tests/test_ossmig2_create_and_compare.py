@@ -8,7 +8,6 @@ import base64
 import csv
 import io
 import json
-import sqlite3
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,7 @@ from ossmig1_shop import PLATFORM, export, fabric, landed
 from test_creating_tools import Resp, shop  # noqa: F401  (the mocked hosted source)
 
 from fabric_backend import migration_tools as mt, server
-from fabric_backend.migrate import create_metrics, metrics, plan_migration, reconcile, semantic, semantic_ddl
+from fabric_backend.migrate import metrics, plan_migration, reconcile, semantic, semantic_ddl
 from fabric_backend.migrate import metric_sql as ms
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "ossmig2"
@@ -407,6 +406,21 @@ def test_off_a_semantic_view_in_sql_is_not_read_and_nothing_new_is_in_the_answer
     assert "reconcile" not in layer and "descriptions" not in layer["model"] and "average_order" not in _dax(layer["model"])
 
 
-def test_the_sources_are_dated_and_from_the_makers_of_each_language():
-    assert all(s["source"].startswith(("https://docs.snowflake.com/", "https://docs.databricks.com/", "https://learn.microsoft.com/")) and s["read"] == metrics.READ for s in metrics.SOURCES)
-    assert create_metrics.OPTIONS == ("replace", "skip") and sqlite3.sqlite_version
+# ------------------------------------------------------------------ the size of an answer ---------------------------
+
+def test_a_long_comparison_leaves_out_equal_rows_first_and_never_half_a_query():
+    r = {"counts": {"equal": 2, "different": 1}, "rows": [{"verdict": "different"}, {"verdict": "equal"}, {"verdict": "equal"}], "source_sql": "S" * 500, "dax": "D" * 300}
+    size = lambda n: lambda x: len(json.dumps(x)) < n   # noqa: E731
+    assert reconcile.fit(r, size(5000)) is r
+    a = reconcile.fit(r, size(len(json.dumps(r))))
+    assert a["rows"] == [{"verdict": "different"}] and a["equal_not_listed"] == 2 and a["source_sql"] == r["source_sql"]
+    b = reconcile.fit(r, size(700))
+    assert b["source_sql"] is None and b["dax"] == r["dax"] and "left out whole" in b["too_long"]
+
+
+def test_a_long_dry_run_counts_what_it_does_not_list(hosted):
+    hosted()
+    many = _view(*[f"SUM(amount) / NULLIF(COUNT(order_id), {i})" for i in range(1, 400)])
+    text = server.create_semantic_model("ws", "shop_lh", name="shop_model", schema="SALES", metrics={"v.yaml": many})
+    m = json.loads(text)["metrics"]
+    assert len(m["measures"]) + m["measures_not_listed"] + len(m.get("not_carried_over", [])) + m.get("not_carried_over_not_listed", 0) == 399

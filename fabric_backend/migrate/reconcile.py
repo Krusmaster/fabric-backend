@@ -186,3 +186,21 @@ def build(good: list[dict], schema, source: dict, fabric: dict, before: dict | N
             "dax": mq.dax([(m["name"], m["tree"].kind) for m in ready], col, {m["name"] for m in split}),
             **({"by": f"{col.table}.{col.name}"} if col else {"by_how": "by=\"table.column\" also compares every measure per value of that column"}),
             **({"not_compared": skipped} if skipped else {}), **({"failed": failed} if failed else {})}
+
+
+def fit(r: dict, fits) -> dict:
+    """The comparison within the answer's size: the equal numbers go first, then a query that would be cut in the middle is
+    left out whole, and each is said. fits(r) -> bool."""
+    if fits(r):
+        return r
+    told = {k: n for k, n in r["counts"].items() if k == "equal"} if "counts" in r else {}
+    r = {**r, "rows": [x for x in r.get("rows") or [] if x["verdict"] != "equal"], **({"equal_not_listed": told["equal"]} if told else {})}
+    for k in ("source_sql", "dax"):
+        if not fits(r) and r.get(k):
+            r = {**r, k: None, "too_long": "a query did not fit this answer and is left out whole: leave out by, or give a file with fewer metrics"}
+    if not fits(r) and r["rows"]:
+        n = len(r["rows"])
+        while r["rows"] and not fits(r):
+            r = {**r, "rows": r["rows"][:len(r["rows"]) // 2]}
+        r["rows_not_listed"] = r.get("rows_not_listed", 0) + n - len(r["rows"])
+    return r

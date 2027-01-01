@@ -120,11 +120,25 @@ class Work:
             "suggested_left_out": g["drafted"]["summary"].get("suggested_left_out") or [],
             "after": "migration_compare, with the same files in `export`, gives the queries that compare each measure with its source.",
         }
+        for k, n in (("measures", len(good)), ("not_carried_over", len(bad))):
+            if n > MAX_LISTED:
+                out[f"{k}_not_listed"] = n - MAX_LISTED
         if clashes or unknown:
             out["same_name"] = {"measures": clashes, "says": unknown or (
                 "An update sends the whole definition, so these measures would get the file's DAX. Put a name in metrics.replace to accept that, or in "
                 "metrics.skip to leave the file's metric out; to keep the model as it is, build under another name.")}
         return {k: v for k, v in out.items() if v not in ([], None)}
+
+    @staticmethod
+    def fit(out: dict, fits) -> None:
+        """The two lists of metrics within the answer's size: what is not listed is counted, never left out in silence."""
+        m = out["metrics"]
+        for k in ("not_carried_over", "measures"):
+            n = len(m.get(k) or []) + m.get(f"{k}_not_listed", 0)
+            while len(m.get(k) or []) > 5 and not fits(out):
+                m[k] = m[k][:len(m[k]) // 2]
+                m[f"{k}_not_listed"] = n - len(m[k])
+                m["too_long"] = "the answer has room for these only; give a file with fewer metrics, or some of them in skip, to read every one"
 
     def refusal(self, clashes: list[dict], unknown: str | None, name: str) -> dict | None:
         """Why dry_run=false stops here, or None."""
