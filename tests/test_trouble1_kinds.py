@@ -32,6 +32,7 @@ HELPERS = {
     "hardening_c.py": "create_drift_monitor with dry_run=false (server._alert_guard -> refusal), KRUSGRAPH_ALERT_GUARD",
     "lineage.py": "lineage with table= (impact, under the answer's `impact`)",
     "linear_text.py": "compare_semantic_model and directlake_move_draft (server._model_tmdl -> tmdl_too_large)",
+    "migrate/create_metrics.py": "create_semantic_model with metrics= and dry_run=false (server._create_model -> Work.refusal), KRUSGRAPH_MIGRATION_METRICS",
     "migration_tools.py": "migration_compare (table_not_found: no table of the export in the Fabric schema), KRUSGRAPH_MIGRATION_TOOLS",
     "platforms/base.py": "the local server's tools on a platform that lacks one (mcp_server: Unsupported.answer)",
     "rayfin_app.py": "rayfin_connector (first_check -> off_card)",

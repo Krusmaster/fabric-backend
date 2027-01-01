@@ -554,6 +554,114 @@ a dbt manifest, each also as an Ossie file, is in `tests/test_ossmig1_chain.py`.
 registered trademarks or trademarks of the Apache Software Foundation in the United States and/or other countries;
 Krusgraph is independent of the Foundation, which does not endorse it.*
 
+## 4f. Ratios, filters and products as measures, in a model and compared (OSSMIG2, behind `KRUSGRAPH_MIGRATION_METRICS=1`)
+
+Round OSSMIG2, 1 January 2027. Section 4e drafts the metrics that are one aggregation of one column. With
+`KRUSGRAPH_MIGRATION_METRICS=1`, together with `KRUSGRAPH_MIGRATION_SEMANTIC=1`, three things are added:
+
+1. more metrics are written in DAX: ratios, sums of products, filters, and metrics that use other metrics;
+2. `create_semantic_model` takes the semantic files in `metrics` and puts the measures in the model, dry run first;
+3. `migration_compare` gives two queries per measure and says whether the old number and the new one are equal.
+
+It is a switch of its own because it changes the answers of section 4e. With it off, they are as they were.
+
+**How a person does it.**
+
+1. Take the file from the platform (section 4e) and land the tables.
+2. Call `create_semantic_model` with `metrics={"shop.yaml": "<the file's text>"}`. Nothing is created. The answer's `metrics`
+   lists each measure with the file's own SQL, the DAX, the table, the format and the description, and under
+   `not_carried_over` every other metric with the reason.
+3. Read the two lists. Then the same call with `dry_run=false`.
+4. Run `reconcile.source_sql` in the old platform and `reconcile.dax` on the model, put the rows in one CSV, and give it to
+   `migration_compare` as `before`, with the same file in `export`.
+
+**A measure the model already has.** When the model has a measure with a metric's name and other DAX, it is listed under
+`same_name`, and `dry_run=false` is refused until you choose: its name in `metrics.replace` (the file's metric takes its
+place) or in `metrics.skip` (the metric is left out). An update of a model sends its whole definition; `replaces` lists
+what would leave it. A measure Krusgraph suggests itself gives way to a metric with the same name or the same DAX.
+
+**What is read.**
+
+| File | What is read now |
+|---|---|
+| Snowflake semantic view | the YAML form, and the SQL form [`CREATE SEMANTIC VIEW`](https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view): tables, relationships, facts, dimensions, metrics, synonyms and comments. A private fact or metric is used inside the metrics that name it, and is not a measure of its own |
+| Databricks metric view | [joins](https://docs.databricks.com/aws/en/uc-semantics/metric-views/joins), `MEASURE()` references, the view's `filter` (written into every measure), and the [display name, format and synonyms](https://docs.databricks.com/aws/en/uc-semantics/agent-metadata). A window measure is held back |
+| Apache Ossie | the metrics' SQL, display names, descriptions and synonyms |
+| dbt `semantic_manifest.json` | as in section 4e, with products and conditions inside one aggregation |
+
+A display name becomes the measure's name. A description, and the synonyms after the words "Also called", become the
+description of the measure, table or column. A number, currency or percentage format becomes the measure's format; a byte
+format and a short form such as 1.2M have no place in a model and are said in the measure's note.
+
+**What is written in DAX, and how the two languages are made to agree.** SQL and DAX differ on empty values. A metric is
+translated only when both give the same answer; where they differ by default, the DAX is written so that they do not.
+
+| Case | SQL | DAX | What Krusgraph writes |
+|---|---|---|---|
+| `SUM(a) - SUM(b)`, one side empty | empty | [the other number](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-data-types) | `IF(NOT ISBLANK(...) && NOT ISBLANK(...), ...)` |
+| `SUM(a) / SUM(b)`, divisor zero | [Snowflake](https://docs.snowflake.com/en/sql-reference/operators-arithmetic) and [Databricks](https://docs.databricks.com/aws/en/sql/language-manual/functions/slashsign) stop with an error | [DIVIDE is empty](https://learn.microsoft.com/en-us/dax/best-practices/dax-divide-function-operator) | `DIVIDE`, with a note. With `NULLIF(SUM(b), 0)` both are empty, and there is no note |
+| Whole number / whole number | Snowflake and Databricks keep the decimals, [T-SQL cuts them](https://learn.microsoft.com/en-us/sql/t-sql/language-elements/divide-transact-sql) | keeps them | translated for the first two; held back where the platform is not known |
+| `SUM(a * b)` on one table | one product per row | the same with SUMX | `SUMX`, with a number with decimals as a double, because a model's fixed decimal number [has four decimals](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-data-types) |
+| `SUM(CASE WHEN c THEN x END)`, `FILTER (WHERE c)` | rows where `c` is true | the same | `CALCULATE` with [`KEEPFILTERS`](https://learn.microsoft.com/en-us/dax/keepfilters-function-dax), so a filter in the report stays |
+| `c < 5`, `c` empty | not true | [empty counts as 0](https://learn.microsoft.com/en-us/dax/dax-operator-reference) | `NOT ISBLANK(c)` added |
+| `c = 'SE'` | upper and lower case differ | [they do not](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-data-types) | `EXACT`, and only when the landed rows have no two spellings of one text |
+| `COUNT` of nothing | 0 | [empty](https://learn.microsoft.com/en-us/dax/countrows-function-dax) | 0 inside a calculation; alone it stays empty. Snowflake's [COUNT_IF](https://docs.snowflake.com/en/sql-reference/functions/count_if) is empty on both sides |
+| `AVG(x)` | the values that are there | [0 when rows have no value](https://learn.microsoft.com/en-us/dax/average-function-dax) | `DIVIDE(SUM, COUNT)` |
+
+Two things are counted on the landed rows first: texts that differ only in upper and lower case or end with a space, and
+decimal columns with more than four decimals. A metric that depends on such a column is held back, with the count. All
+pages were read 1 January 2027; the full list of rules is at the top of `fabric_backend/migrate/metric_dax.py`.
+
+**A metric across tables.** It is translated only when every relationship it needs was counted and holds, joins on one
+column, is active in the model, and goes from many rows to one. Otherwise it is held back and the reason names the
+relationship. A metric that would add a row up several times through the relationship is held back too.
+
+**Held back, with the reason.** Window functions, running totals, `non_additive_dimensions`, `using_relationships`,
+medians and percentiles, `ROUND` and every other function not in the table above, text functions, sub-queries, columns
+that look like personal data by name, and every metric that uses a metric that is held back.
+
+**An example.** `tests/fixtures/ossmig2/shop.semantic_view.sql`, the invented shop:
+
+```
+says: 8 of 13 metrics become measures; 5 are not carried over, each with the reason.
+measures          revenue          SUM('ORDERS'[AMOUNT])
+                  revenue_since    CALCULATE(SUM('ORDERS'[AMOUNT]), KEEPFILTERS('ORDERS'[ORDER_DATE] >= DATE(2026, 1, 3)))
+                  revenue_se       SUMX(FILTER('ORDERS', EXACT(RELATED('CUSTOMERS'[COUNTRY]), "SE")), 'ORDERS'[AMOUNT])
+                  units_per_order  DIVIDE(SUM('ORDER_LINES'[QUANTITY]), COUNT('ORDERS'[ORDER_ID]))
+                  ... and net_revenue, average_order, paid_share, units_sold
+not_carried_over  units_by_sku     it needs the relationship lines_to_products (lines to products), and it does not hold:
+                                   Fabric counted 1 of 4 rows (25.0%) pointing at nothing
+                  last_balance     it is not added up over orders.day
+                  running          it is computed over a window of rows
+                  rounded          it uses the function ROUND, which is not translated
+                  order_count      it is private in the semantic view: a helper, used inside the metrics that name it
+```
+
+**The comparison.** `semantic_layer.reconcile` in the answer of `migration_compare` has three numbers per measure:
+
+| Number | Who runs it |
+|---|---|
+| `source`: the metric's SQL in the old platform | you, from `source_sql` |
+| `landed`: the same calculation in T-SQL on the landed rows | Krusgraph, in Fabric, with your permissions |
+| `model`: the measure | you, from `dax`, in the [DAX query view](https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view) |
+
+`by="CUSTOMERS.COUNTRY"` also compares each measure per value of one column of a landed table: text, whole numbers or
+dates, at most 200 different values, and not a column that looks like personal data. Those values are then in the answer.
+A server with `KRUSGRAPH_NO_ROW_VALUES` refuses `by`; the totals are compared without it.
+
+When are two numbers equal? Counts, and sums of whole numbers and decimals: when they are the same. An average, a ratio, a
+product of two decimals and everything with floating-point numbers: within 0.0001, or within one part in a thousand
+million of a large number, because platforms round at different decimals. Two such numbers under 0.01 that are not the
+same are listed as "too small to tell". A time of day is not compared.
+
+**How the rules are tested.** `tests/test_ossmig2_metric_rules.py` makes small tables with empty values, zeros, negative
+numbers and repeated rows, and metrics at random from what is supported. Each metric runs as SQL in SQLite, and in DuckDB
+and Spark when they are installed, and its DAX is worked out by `tests/dax_reference.py`, a small evaluator written from
+the pages above. Both give the same answer, or the metric is held back. The evaluator is not a DAX engine; the comparison
+above is where a model's own engine gives its number.
+
+*Krusgraph is independent and not affiliated with Snowflake, Databricks or dbt.*
+
 ## 5. What Krusgraph does not do
 
 - It connects to nothing on the source: no Snowflake or Databricks connection, no credentials. The files are the

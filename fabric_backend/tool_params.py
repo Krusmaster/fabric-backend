@@ -129,6 +129,10 @@ ModelName = Annotated[str, _name("semantic model item", "shop_model")]
 ModelRoles = Annotated[list[str] | None, _d(
     'Row-level security roles to add, by the column each filters on, from the dry run\'s role_candidates. Default none: '
     'the roles are only listed, nothing is added. Example: ["BUKRS"].')]
+# OSSMIG2: create_semantic_model's metrics and migration_compare's by, listed with KRUSGRAPH_MIGRATION_METRICS only (migrate/metrics.py)
+ModelMetrics = Annotated[dict | None, _d(
+    'Semantic-layer files as {file name: text}; their metrics become measures. Optional "replace" and "skip": measure names.')]
+MigBy = Annotated[str | None, _d('Also compare each translated metric per value of this landed column: "table.column".')]
 ReportModel = Annotated[str, _d('Semantic model the report is bound to, name or id (as create_semantic_model named it). '
                                 'Example: "shop_model".')]
 ReportName = Annotated[str, _d('Display name of the report; a report of this name in the workspace is left alone and the call '

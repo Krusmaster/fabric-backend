@@ -1,0 +1,24 @@
+# Synthetic, written for tests/test_ossmig2_*.py: a Databricks metric view of the invented shop, specification version 1.1.
+version: 1.1
+comment: Orders of the invented shop
+source: demo.sales.orders
+filter: amount > 50
+joins:
+  - name: customers
+    source: demo.sales.customers
+    'on': source.customer_id = customers.customer_id
+fields:
+  - {name: Country, expr: customers.country, comment: Two-letter country code, synonyms: [market]}
+  - {name: Order day, expr: order_date}
+measures:
+  - {name: revenue, expr: SUM(amount), comment: What customers were billed, display_name: Total revenue, synonyms: [sales, turnover],
+     format: {type: currency, currency_code: SEK, decimal_places: {type: exact, places: 2}}}
+  - {name: orders_placed, expr: COUNT(1), format: {type: number, hide_group_separator: true}}
+  - {name: average_order, expr: MEASURE(revenue) / MEASURE(orders_placed), display_name: Average order}
+  - {name: paid_share, expr: COUNT(1) FILTER (WHERE is_paid) / COUNT(1), format: {type: percentage, decimal_places: {type: max, places: 1}}}
+  - {name: swedish_share, expr: "try_divide(SUM(amount) FILTER (WHERE customers.country = 'SE'), SUM(amount))", format: {type: number, abbreviation: compact}}
+  - {name: customers_seen, expr: COUNT(customers.customer_id)}
+  - name: revenue_7_days
+    expr: SUM(amount)
+    window: [{order: Order day, range: trailing 7 day, semiadditive: last}]
+  - {name: rolling_share, expr: MEASURE(revenue) / MEASURE(revenue_7_days)}

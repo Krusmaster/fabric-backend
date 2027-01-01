@@ -317,8 +317,20 @@ def plan_answer(export, source_system, source_schema=None, target: str = "lakeho
     return answer
 
 
+def check_by(by):
+    """OSSMIG2 (KRUSGRAPH_MIGRATION_METRICS): migration_compare's `by`, or None; ignored with the switch off. The chosen
+    column's values stand in the answer, so the no-row-values mode refuses it."""
+    from . import switches
+    from .migrate import metrics
+    if not metrics.on() or not str(by or "").strip():
+        return None
+    if switches.no_row_values():
+        raise _bad(f"by: the values of the column would stand in the answer, and this server runs with {switches.NO_ROW_VALUES}; leave by out to compare the totals")
+    return str(by).strip()
+
+
 def compare_answer(export, source_system, before, fabric_schema, fabric_execute, source_schema=None,
-                   detail: str = "summary") -> dict:
+                   detail: str = "summary", by: str | None = None) -> dict:
     """migration_compare's answer from a connected Fabric schema: plan_migration with before and the Fabric side counted.
     The caller has checked export and before (check_export, check_before) before it opened the connection."""
     from .evidence import pick_detail
@@ -326,7 +338,7 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
     export, kw = _semantic(export)
     out = _plan(export, source_system, source_schema, fabric_schema=fabric_schema, before=before,
                 fabric_execute=fabric_execute, fabric_schema_name=fabric_schema.schema,
-                fabric_item=getattr(fabric_execute, "source_item", None), **kw)
+                fabric_item=getattr(fabric_execute, "source_item", None), **kw, **({"by": by} if by else {}))
     r = out["report"]
     full = pick_detail(detail) == "full"
     cmp = r.get("comparison")
@@ -360,4 +372,12 @@ def compare_answer(export, source_system, before, fabric_schema, fabric_execute,
         from .migrate import to_model
         answer["semantic_layer"] = to_model.short(
             r["semantic_layer"], full, lambda sl: len(json.dumps({**answer, "semantic_layer": sl}, indent=2, default=str)) <= COUNT_ROOM)
+        sl = answer["semantic_layer"]
+        if "reconcile" in sl:
+            from .migrate import reconcile
+            sl["reconcile"] = reconcile.fit(sl["reconcile"], lambda x: len(json.dumps(
+                {**answer, "semantic_layer": {**sl, "reconcile": x}}, indent=2, default=str)) <= COUNT_ROOM)
+        if "by" in (r["semantic_layer"].get("reconcile") or {}):   # OSSMIG2: said where it is no longer only counts and sums
+            answer["values"] = (f"counts and sums on both sides, and the different values of {r['semantic_layer']['reconcile']['by']}, the column you "
+                                "chose to split the metrics by; no other row value was read into this answer")
     return answer
