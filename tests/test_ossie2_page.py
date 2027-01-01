@@ -67,8 +67,8 @@ def test_the_figure_has_a_wide_and_a_narrow_drawing_with_the_same_text_and_the_e
 def test_the_status_of_the_converter_is_said_once_and_no_more_than_is_so(site):
     art = _article(site)
     text = _text(art)
-    assert text.count("under review") == 1 and text.count("What we have submitted") == 1
-    assert f'href="{P.PULL_REQUEST}"' in art and "open and under review" in text
+    assert text.count("approved in review") == 1 and "under review" not in text and text.count("What we have submitted") == 1
+    assert f'href="{P.PULL_REQUEST}"' in art and "approved in review and is still open" in text
     assert "independent of the Apache Software Foundation" in text
     assert text.index("What we have submitted") < text.index("How it works")
     assert "Ossie (incubating)" in text[:text.index("What we have submitted")]

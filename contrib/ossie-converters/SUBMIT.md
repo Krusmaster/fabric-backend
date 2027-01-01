@@ -2,7 +2,7 @@ Round OS2, 1 December 2026. Updated by round OSUP1, 27 December 2026, and round 
 
 # Submitting the Fabric semantic view converter to apache/ossie-converters
 
-**Status, 29 December 2026:** the converter is submitted as a pull request to apache/ossie-converters and under review. The
+**Status, 1 January 2027:** the converter is submitted as a pull request to apache/ossie-converters, approved in review and waiting to be merged. The
 checklist below is kept as it was written before that. The test counts in it are from 27 December.
 
 A checklist for the founder. Every step that reaches outside this repository (an email, an issue, a fork, a pull request) is
