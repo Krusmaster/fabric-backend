@@ -183,6 +183,7 @@
   {
    "about": "The counting statements, the fields of the check's answer, the keys and the drafted items are those of the default (golden answers, statement counts, digests).",
    "switches": [
+    "KRUSGRAPH_AI_REACH",
     "KRUSGRAPH_ALERT_GUARD",
     "KRUSGRAPH_BIN2",
     "KRUSGRAPH_BIN2_OWN",
@@ -195,6 +196,7 @@
     "KRUSGRAPH_GUID1",
     "KRUSGRAPH_GUID2",
     "KRUSGRAPH_LINK_CHECK",
+    "KRUSGRAPH_LOST_ZEROS",
     "KRUSGRAPH_MIGRATION_KEYS",
     "KRUSGRAPH_PAGE_HOST",
     "KRUSGRAPH_PATH_AGREEMENT",
@@ -260,6 +262,7 @@
     "test_evidence.py::test_validate_respects_the_budget",
     "test_f2_corpus.py::test_the_plan_and_the_row_results_are_the_expected_ones",
     "test_f2_corpus.py::test_the_scores_are_the_published_ones",
+    "test_f2_propose.py::test_validate_recounts_a_relationship_with_orphans_once",
     "test_fabric_plumbing.py::test_item_lookups_follow_the_continuation_uri_and_skip_the_sql_endpoint_twin",
     "test_fabric_plumbing.py::test_list_sources_pages_through_the_workspace",
     "test_fabric_plumbing.py::test_list_workspaces_pages_and_tools_accept_a_workspace_name",
@@ -342,6 +345,7 @@
     "test_vl3_preview_answers.py::test_sap_header_level_measures_follow_the_sap_pack_path",
     "test_vl3_preview_answers.py::test_the_small_sap_demo_previews_every_measure_it_reads",
     "test_vl4a_studio_state_v2.py::test_goldens",
+    "test_w4_tenant_followups.py::test_the_model_on_the_source_still_compares_with_the_source",
     "test_wb1_gold_blank_reference.py::test_a_blank_partner_is_no_reference_in_the_gold_rule",
     "test_wb2_layer_schemas.py::test_the_semantic_model_reads_the_pipelines_silver_and_dry_run_and_create_agree",
     "test_wb2_layer_schemas.py::test_two_pipelines_that_disagree_are_not_guessed_and_pipeline_names_the_one",

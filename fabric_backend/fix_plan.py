@@ -259,6 +259,11 @@ def propose(plan, validation: dict | None, execute=None, review=None, tables=Non
                  "_suggestion": f}
         if f.get("set_null_not_offered"):
             entry["set_null_not_offered"] = f["set_null_not_offered"]
+        if kind == "orphans" and "lost_zeros" in (validation or {}):        # COPREAD1: only with KRUSGRAPH_LOST_ZEROS
+            from . import lost_zeros
+            first = lost_zeros.before_a_fix(validation["lost_zeros"], f["table"], f["column"])
+            if first:
+                entry["before_you_accept"] = first
         entry["snippet"].update(_draft(spec, f, entry, plan))
         out.append(entry)
     for e in out:

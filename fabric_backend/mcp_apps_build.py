@@ -486,6 +486,9 @@ def with_actions(name: str, fn, item_names, workspace_id):
         for a in acts:                                               # the card compares a Create's arguments modulo these
             if a.get("kind") == "create":
                 a["defaults"] = {k: v for k, v in defaults.items() if k != "dry_run"}
+                if isinstance(data.get("ai_reach"), dict):           # COPREAD1: beside Create, so it is read before the yes
+                    from .ai_reach import line
+                    a["why"] = " ".join(x for x in (a.get("why"), line(data["ai_reach"])) if x)
                 if isinstance(data.get("confirm_token"), str):       # SWALL2: the person's second click on Create is the yes
                     a["confirm_token"] = data["confirm_token"]       # that KRUSGRAPH_CONFIRM_WRITES asks for
         if not acts and not note:

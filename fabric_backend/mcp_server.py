@@ -738,6 +738,9 @@ def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys
         p = _plan(schema, keys=keys, confirmed=confirmed)
     check_tables(p.schema, tables)
     out = _semantic_model.draft(p, _source_info(schema), name, tables, validation=checked)
+    from . import ai_reach                                       # COPREAD1: who can ask AI about the model, off by default
+    if ai_reach.on():
+        out["ai_reach"] = ai_reach.part(p, out["parts"], name)
     if topics:
         from . import topic_drafts                           # TOPICS1: ignored with KRUSGRAPH_TOPICS off
         if topic_drafts.on():

@@ -162,10 +162,11 @@ exchange as for Fabric):
 | --- | --- | --- | --- |
 | a figure's number in the model, beside the count from the rows | *Datasets - Execute Queries In Group*, one `EVALUATE ROW(...)` per card | `Dataset.Read.All` (or `Dataset.ReadWrite.All`), Read and Build on the model, and the tenant setting for the Execute Queries REST API | the figure from the rows is shown and the line says "not checked", with the reason; never "verified" |
 | whether the model was ever refreshed | *Datasets - Get Refresh History In Group* | `Dataset.Read.All` or `Dataset.ReadWrite.All` | "not checked", with the reason |
+| who may use AI on the model, with `KRUSGRAPH_AI_REACH` only | *Datasets - Get Dataset In Group* | `Dataset.Read.All` or `Dataset.ReadWrite.All`; the setting comes back only to people with write permission on the model | the answer says why the setting is missing; the line's state is the same |
 
 `create_semantic_model(refresh=true)` asks for one refresh (*Datasets - Refresh Dataset In Group*), which needs
 `Dataset.ReadWrite.All`; without it the answer is `refresh.status = "not_run"` with the permission's name and "refresh it
-once in Fabric". None of the three is in `REQUIRED_SCOPES`: the hosted app works without them, and each answer says what
+once in Fabric". None of these is in `REQUIRED_SCOPES`: the hosted app works without them, and each answer says what
 it could not read. To add them: the steps of the section above with `Dataset.Read.All` (and `Dataset.ReadWrite.All` for
 the refresh) in step 2. The hosted app has `Dataset.Read.All` since 24 November 2026 (W7 below), and `verify_build` read a
 model's refresh state live on 26 and 29 November 2026 (`docs/LIVE-TEST.md`, LV1 and VF1); it does not have

@@ -30,6 +30,7 @@ named in [COMBINE-SOURCES.md](SMOOTH/COMBINE-SOURCES.md) only to say that it is 
 | D3, D4 | A payment to an invoice: by its reference, or by the invoice number in free text (review only) | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
 | PR1–PR9 | What is wrong with a payment, a reference or an invoice; PR8 lists the credit notes, PR9 a payment that may be in two files | [PAYMENT-REFERENCES.md](PAYMENT-REFERENCES.md) | `payment_refs.py` |
 | C1 | A column bound to a shared code list (currency, country, unit, date) | [CODE-LISTS.md](CODE-LISTS.md) | `code_lists.py` |
+| Z1 | Leading zeros lost on one side of a link, counted by padding | [LOST-ZEROS.md](LOST-ZEROS.md) | `lost_zeros.py` |
 | S1, `ID`, `NAME`, `DOMAIN` | How a value is cleaned before the comparison | [XSYS1-DESIGN.md](XSYS1-DESIGN.md) | `cross_match.py` |
 
 ## In the data and the files

@@ -4975,6 +4975,22 @@ notebook before it writes anything. `create_silver_notebook` stays a dry run unl
 only when you run it. Unit-tested on 8 November 2026 on the six datasets of /check and the shop example
 (tests/test_n155_fix_plan.py).
 
+### Find lost leading zeros
+
+An import can read `001245` as a number and write `1245`. The key then no longer meets the same key in the other table. It is
+common with files. Fabric's shortcut for Excel files does it, and Microsoft says so
+([Excel limitations](https://learn.microsoft.com/en-us/fabric/onelake/shortcuts/transformations#excel-limitations), in preview, read 1
+January 2027).
+
+`validate_plan` can count it: *"312 of 340 orphans match when padded to 6 characters"*. It works for any source, not only for Excel.
+
+- **It can be chance.** Two different number series can meet when they are padded. The answer says how many would match by chance, and
+  draws no conclusion when that is most of them.
+- **Fix it at the source.** Read the column as text where the table is loaded. If the file itself has no zeros, ask whoever exports it.
+- **An expression to review.** The answer has T-SQL that puts the zeros back. {{PRODUCT}} does not run it and changes nothing.
+
+*For operators: this is behind the setting `KRUSGRAPH_LOST_ZEROS=1` and is off by default.*
+
 ### Check SQL from an agent
 
 A data agent or a notebook assistant writes a SELECT, and its numbers look plausible. `validate_plan` with `query` set
@@ -5170,6 +5186,29 @@ by itself.
    nothing to the model.
 
 In Claude, the plugin has this as one job. Say *"Make my model ready for Copilot"* ([the jobs](/docs/get-started/work-in-claude)).
+
+#### Who can ask AI about a new model
+
+Anyone who can read it, from the start. The setting is on by default, for each model
+([Control Copilot access](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-semantic-models#control-copilot-access-for-semantic-models),
+Microsoft, read 1 January 2027).
+
+- **Where.** Copilot in Power BI, Microsoft 365 Copilot Chat and Cowork, Fabric data agents, and Microsoft's remote MCP tools. For
+  the last one, [another Microsoft page](https://learn.microsoft.com/en-us/power-bi/developer/mcp/remote-mcp-server-get-started) asks for
+  build permission (read 1 January 2027).
+- **Models built on top.** They do not take over the choice. Each model has its own setting.
+- **Row-level security.** It still applies in Copilot
+  ([Microsoft](https://learn.microsoft.com/en-us/fabric/iq/connectors/copilot-power-bi-fabric), read 1 January 2027) and in data agents
+  ([Microsoft](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-sharing), read 1 January 2027). People with write
+  permission on the model read every row.
+
+To turn it off for one model: open the model's settings in Fabric, then **Explore and AI access**, and turn off *Allow any person
+with only read permissions to use AI*. You need write permission on the model. People with write or build permission still reach it.
+
+{{PRODUCT}} can say this in the dry run, before you create the model. It also counts the columns that look like personal data by name.
+`verify_build` then reads what the setting says. {{PRODUCT}} never changes the setting.
+
+*For operators: this is behind the setting `KRUSGRAPH_AI_REACH=1` and is off by default.*
 
 #### What a topic is
 

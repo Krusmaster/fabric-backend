@@ -69,6 +69,7 @@ from . import invoice_entitlements as _invoices          # INV1: an invoiced org
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
+from . import ai_reach as _ai_reach  # COPREAD1: who can ask AI about a semantic model, off unless KRUSGRAPH_AI_REACH is on
 from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
 from . import draft_subset as _draft_subset                       # LEFT1: a model draft over one answer's limit
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
@@ -1479,6 +1480,7 @@ def _combined_model(workspace: str, source: str, schema: str, name: str, dry_run
            **({"true_totals": x} if (x := _draft_totals.said(p, {t: _draft_totals.source_sql(p, t, str, str) for t in dict.fromkeys(
                [chosen["to"]["table"], chosen["from"]["table"], *(f["table"] for f in found["facts"])])})) else {}),   # DRAFTSUM1
            "summary": draft["summary"],
+           **({"ai_reach": _ai_reach.part(gp, draft["parts"], name, _out_ws(info["workspace_id"]))} if _ai_reach.on() else {}),   # COPREAD1
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
                     "delegated_scope": "SemanticModel.ReadWrite.All or Item.ReadWrite.All"},
            "parts": draft["parts"],
@@ -3412,6 +3414,8 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     def drafted(chosen: list[str] | None) -> dict:
         out = _semantic_model.draft(p, {**info, "silver_schema": lay["silver"]}, name, chosen, validation=checked)
         _model_layers(out, lay)
+        if _ai_reach.on():                                     # COPREAD1: who can ask AI about the model, off by default
+            out["ai_reach"] = _ai_reach.part(p, out["parts"], name, _out_ws(info["workspace_id"]))
         out["note"] = ("Unit-tested against Microsoft's published TMDL samples. " + _tool_status.answer_note("semantic_model_draft")
                        + " create_semantic_model creates the item from it (" + _tool_status.short("create_semantic_model") + "). Open the "
                        "folder in Power BI Desktop (TMDL view) or create the item with the Fabric REST API; README.generated.md "
@@ -4931,6 +4935,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                               "Open the model in the portal or Power BI Desktop and check the relationships README.generated.md lists as inactive."],
            "note": "Unit-tested against Microsoft's sample definitions. " + _tool_status.answer_note("create_semantic_model")
                    + " Without the permission the create answers kind=consent naming it, see docs/SCOPES.md."}
+    if _ai_reach.on():                                             # COPREAD1: in the dry run and the result, off by default
+        out["ai_reach"] = _ai_reach.part(p, draft["parts"], name, _out_ws(info["workspace_id"]), str((replaces or {}).get("id") or ""))
+        out["after_creation"].append(_ai_reach.line(out["ai_reach"]))
     if (draft["summary"].get("reads") or {}).get("layer") != "gold":   # BL46: the role candidates, off by default
         offered = _security_roles.offer(p, tables, (draft["summary"].get("security_roles") or {}).get("added"))
         if offered["proposed"]:                                    # a source with none (the shop) answers as before
@@ -4990,6 +4997,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     _remember("create_semantic_model", _out_ws(info["workspace_id"]), name, body, result)
     if refresh and result.get("status") == "Succeeded" and result.get("id"):
         out["refresh"] = _refresh_once(_out_ws(info["workspace_id"]), result["id"], ctx)
+    if _ai_reach.on() and not replaces and result.get("status") == "Succeeded" and result.get("id"):   # COPREAD1: with the new id
+        out["ai_reach"] = _ai_reach.part(p, draft["parts"], name, _out_ws(info["workspace_id"]), str(result["id"]), created=True)
     return _finish_create(out, result, "SemanticModel.ReadWrite.All (or Item.ReadWrite.All)", f"creating the semantic model {name!r}",
                           "create_semantic_model", name)
 
@@ -7030,6 +7039,20 @@ def _powerbi_refreshes(workspace_id: str, model_id: str, ctx) -> list[dict]:
     return list((r.json() or {}).get("value") or [])
 
 
+def _powerbi_ai_reach(workspace_id: str, model_id: str, name: str, ctx) -> dict:
+    """COPREAD1: whether people with only read permission may use AI on the model (Power BI REST, Datasets - Get Dataset In
+    Group: Dataset.Read.All, and the setting only for a caller with write permission on the model). One read, never raises."""
+    from . import budget as _budget
+    from .deploy import send
+    try:
+        r = send("get", f"{POWERBI}/groups/{workspace_id}/datasets/{model_id}", _powerbi_headers(ctx), write=False,
+                 timeout=_budget.http_timeout(30))
+        r.raise_for_status()
+        return _ai_reach.read_back(r.json() or {}, name)
+    except Exception as e:                                                # noqa: BLE001 - said on the line, never its verdict
+        return _ai_reach.read_back(None, name, f"the read did not succeed ({_verify._why_dataset(e)})")
+
+
 def _powerbi_dax(workspace_id: str, model_id: str, query: str, ctx) -> list[dict]:
     """The rows of one DAX query on the model (Power BI REST, Datasets - Execute Queries In Group: Dataset.Read.All with
     Read and Build on the model, and the tenant setting "Dataset Execute Queries REST API"). A read; one query a call."""
@@ -7425,6 +7448,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis] + _direct_lake_notes(ws, item["id"], shown, ctx),
                                               state_check=_verify.model_state(state_of(
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
+                    if _ai_reach.on():                             # COPREAD1: a note and a field, never the state
+                        lines[-1]["ai_reach"] = _powerbi_ai_reach(ws, item["id"], shown, ctx)
+                        lines[-1].setdefault("notes", []).append(lines[-1]["ai_reach"]["said"])
                     if _direct_lake.on():                          # DLK1: off, the line is byte for byte as before
                         _dl_verify_line(lines[-1], actual, p, info, execute, workspace, source, schema, ctx)
                 elif kind == "report":
