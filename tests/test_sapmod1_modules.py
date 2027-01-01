@@ -236,3 +236,62 @@ def test_the_rule_numbers_are_the_ones_the_pages_name():
     text = (ROOT / "fabric_backend" / "row_checks.py").read_text(encoding="utf-8") + M.__doc__
     for rule in M.RULES:
         assert f"| {rule} |" in M.__doc__ and rule in text
+
+
+# ------------------------------------------------------------------ the page and what is beside the pack -----------
+PAGE = (ROOT / "docs" / "SAP-MODULES.md").read_text(encoding="utf-8")
+
+
+def test_the_page_gives_the_packs_keys(on):
+    p, seen = sap_pack.load("sap"), set()
+    for name, key in re.findall(r"^\| `([A-Z/_0-9]+)` \| [^|]+ \| (`[^|]+`) \|$", PAGE, re.M):
+        cols = re.findall(r"`([A-Z0-9_]+)`", key.replace("`KEY1` to `KEY6`", "`KEY1`, `KEY2`, `KEY3`, `KEY4`, `KEY5`, `KEY6`"))
+        assert p["tables"][name]["key"] == cols, name
+        seen.add(name)
+    assert seen == ADDED - {"/SCDL/DB_PROCH_O", "/SCDL/DB_PROCI_O", "/SCDL/DB_PROCH_I", "/SCDL/DB_PROCI_I", "/SCDL/DB_DLVH_O", "/SCDL/DB_DLVI_O"}
+    for name in ADDED:
+        assert f"`{name}`" in PAGE, name
+    for m in M.modules():
+        for s in m["sources"].values():
+            assert s["url"].replace(" ", "%20") in PAGE, s["url"]
+
+
+def test_the_page_quotes_what_the_samples_give():
+    f = {n: D.facts(n) for n in D.SAMPLES}
+    for n, x in f.items():
+        row = next(ln for ln in PAGE.splitlines() if ln.startswith(f"| `{n}` |"))
+        assert f"| {x['tables']} " in row and f"{x['keys_unique']} of {x['keys_checked']} keys unique" in row
+        assert f"{x['links_held']} of {x['links_checked']} links hold" in row
+        for r in x["row_checks"]:
+            assert r["rule"] in row or n == "inventory_s4", (n, r["rule"])
+    inv, ewm = f["inventory"]["numbers"], f["warehouse_ewm"]["numbers"]
+    m1 = inv["material_1"]
+    assert f"{m1['plain_sum']:.0f} by a plain sum, {m1['signed_sum']:.0f} with the sign, {m1['stock']:.0f} in stock" in PAGE
+    assert f"moved {m1['plain_sum']:.0f} pieces by a plain sum" in PAGE and f"become {inv['stock_over_the_join']:.0f}" in PAGE
+    e1 = ewm["material_1"]
+    assert f"is {e1['all_confirmed']:.0f} pieces over all confirmed" in PAGE and f"and {e1['picks']:.0f} over the picks" in PAGE
+    assert (ewm["picks_on_14_december_utc"], ewm["picks_on_14_december_warehouse"]) == (4, 3) and "four picks fall on 14 December by UTC and three" in PAGE
+    assert "RC9: 1 of 10 rows is not a document line. RC10: 1 of 9 lines is cancelled" in PAGE
+    for rule in M.RULES:
+        assert f"| {rule} |" in PAGE
+
+
+def test_the_page_says_what_every_page_about_a_pack_says():
+    assert "off by default" in PAGE and "`KRUSGRAPH_SAP_MODULES`" in PAGE
+    assert "A pack is not a connector" in PAGE and "not affiliated with SAP" in PAGE
+    assert "```mermaid" in PAGE and PAGE.count("```mermaid") == 3
+    assert not re.search(r"purple|lilac|violet|fill:|stroke:", PAGE, re.I)        # the figures take the site's own colours
+    system = (ROOT / "docs" / "systems" / "SAP.md").read_text(encoding="utf-8")
+    assert "KRUSGRAPH_SAP_MODULES" in system and "off by default" in system and "material documents and budgets are not in the pack" not in system
+
+
+def test_the_skills_reference_files_and_the_pack_table_do_not_change_with_the_switch(monkeypatch):
+    from fabric_backend import skill_reference
+    off = [skill_reference.files(), skill_reference.packs_part()]
+    monkeypatch.setenv(M.FLAG, "1")
+    assert [skill_reference.files(), skill_reference.packs_part()] == off
+
+
+def test_the_module_files_are_in_the_package():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"sap_module_data/*.json"' in text and sorted(f.name for f in M.DIR.glob("*.json")) == ["inventory.json", "production.json", "warehouse_ewm.json"]

@@ -176,7 +176,7 @@
    "delta": [
     "CHANGED_AT"
    ],
-   "note": "A warehouse order groups warehouse tasks for one worker. CREATED_AT, STARTED_AT and CONFIRMED_AT say when; WHOID is a second, unique identification.",
+   "note": "A warehouse order groups warehouse tasks. CREATED_AT, STARTED_AT and CONFIRMED_AT say when; WHOID is a second, unique identification.",
    "sources": [
     "sap_ewm_bw_orders",
     "sap_ewm_api_tasks"
@@ -475,7 +475,7 @@
   {
    "id": "ewm_units",
    "title": "Two quantities in two units on each task",
-   "text": "NISTM is the moved quantity in the base unit (MEINS); NISTA is the same quantity in the alternative unit (ALTME), which can be a pallet or a box. Adding NISTA over tasks adds pallets to pieces. VSOLM is what was asked for, NISTM what was moved and DMENG the difference: they are three different questions.",
+   "text": "NISTM is the moved quantity in the base unit (MEINS); NISTA is the same quantity in the alternative unit (ALTME), which can be a box or a pallet. Adding NISTA over tasks adds boxes to pieces. VSOLM is what was asked for, NISTM what was moved and DMENG the difference: they are three different questions.",
    "sources": [
     "sap_ewm_bw_tasks"
    ]

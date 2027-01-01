@@ -36,6 +36,10 @@ The films, the routes and what to ask for are on [SAP on Fabric](/docs/concepts/
   so all four columns are needed.
 - The client column has other names in some tables: `CLIENT` in the address and business master tables (`ADRC`, `BUT000`), and
   `RCLNT` in `ACDOCA`.
+- With the modules for stock, warehouse and production on (see below): a goods movement `MSEG`: `MANDT` + `MBLNR` + `MJAHR` +
+  `ZEILE`, where the document number starts again each year; stock per storage location `MARD`: `MANDT` + `MATNR` + `WERKS` +
+  `LGORT`; a warehouse task in SAP EWM `/SCWM/ORDIM_C`: `MANDT` + `LGNUM` + `TANUM` + `TAPOS`; a production order `AFKO`:
+  `MANDT` + `AUFNR`.
 
 #### What {{PRODUCT}} knows
 
@@ -45,7 +49,13 @@ and link is listed on [SAP on Fabric](/docs/concepts/sap-on-fabric), and [the SA
 reads from each. For rules that live in SAP's configuration and not in its tables, see
 [SAP business rules](/docs/concepts/sap-business-rules).
 
-Employee data, exchange rates, material documents and budgets are not in the pack.
+Three more modules cover what happens to the goods: stock and goods movements (`MKPF` and `MSEG`, or `MATDOC` in
+SAP S/4HANA), the warehouse in SAP Extended Warehouse Management (tables such as `/SCWM/ORDIM_C`, also when they were landed
+as `SCWM_ORDIM_C`), and production orders (`AFKO`, `RESB`, `AFRU`). They are behind the operator switch
+`KRUSGRAPH_SAP_MODULES`, which is off by default. What the tables are, their keys, their traps and the questions they answer
+are on [inventory, warehouse and production](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES.md).
+
+Employee data, exchange rates and budgets are not in the pack.
 
 #### Traps
 
@@ -58,6 +68,11 @@ Employee data, exchange rates, material documents and budgets are not in the pac
 - **"The customer" is a choice.** `VBAK.KUNNR` is the sold-to party. The ship-to party and the payer are rows of `VBPA`, so
   revenue per customer depends on which one you mean.
 - **Currency differs by document.** `NETWR` is in `WAERK`. A sum over documents in two currencies is not a number.
+- **A goods movement has no sign.** `MSEG.MENGE` is always positive, and `SHKZG` says whether the line adds to stock (`S`) or
+  takes from it (`H`). A plain sum adds the issues to the receipts, and a reversal is one more line, not a deleted one.
+- **Stock is a level.** `MARD.LABST` is what is there now. Movements can be added over time; a level cannot.
+- **Warehouse times are UTC.** The time stamps of an EWM warehouse task are stored in UTC, so picks per hour of day are
+  shifted until they are moved to the warehouse's time zone. Open and confirmed tasks are two tables.
 
 #### Data products
 
@@ -99,5 +114,6 @@ table in [the worked example on SAP tables](/docs/concepts/sap-worked-example).
 - Microsoft Learn: [mirroring for SAP](https://learn.microsoft.com/en-us/fabric/mirroring/sap) and [data source management](https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management), read
   22 December 2026; [the connector overview](https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview), read 27 December 2026.
 - The pack cites a public page per table and link: [the SAP pack](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP.md), [CDS views](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-CDS.md),
-  [CSN](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-CSN.md), [mirroring](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MIRRORING.md).
+  [CSN](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-CSN.md), [mirroring](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MIRRORING.md),
+  [inventory, warehouse and production](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES.md).
 - {{PRODUCT}} is independent and not affiliated with SAP.
