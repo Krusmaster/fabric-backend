@@ -2247,6 +2247,10 @@ differently from these pages; when yours differ, follow what Fabric shows.
 No Fabric yet? The [guided demo](/check?example=sample&guide=1) runs the same check on a synthetic shop in your browser,
 with no account. In Claude instead of Fabric: [Connect](/docs/get-started/connect).
 
+The last two tutorials go one step further, from a checked plan to an analysis:
+[Forecast the coming weeks](/docs/tutorials/forecast-the-coming-weeks) and
+[Group your customers](/docs/tutorials/group-your-customers).
+
 ### For administrators: turn on Krusgraph for your organisation
 
 **Goal:** people in your organisation see **Krusgraph** under **+ New item** in a Fabric workspace, and can create a
@@ -2445,6 +2449,269 @@ data agent, and creating a new item for an API for GraphQL. Nothing Krusgraph bu
 
 More: [What is a dry run in Krusgraph?](/docs/answers/what-is-a-dry-run-in-krusgraph) and
 [Next steps with other workloads](/docs/krusgraph-for-fabric/next-steps-with-other-workloads).
+
+### Forecast the coming weeks
+
+**The question:** how many orders should we expect each week for the next {{CONCEPT_ANALYS_HORIZON}} weeks? And is that
+number any better than saying "the same as that week last year"?
+
+**For:** whoever plans staff, stock or cash from the order book. You need no SQL. Krusgraph writes the notebooks; you
+run them in Fabric and read two numbers.
+
+A forecast is only worth using when it beats a simple guess. So this page keeps the simple guess, the same week a year
+earlier, beside the model the whole way.
+
+#### What you need
+
+- **An order table with one row per order and a date on each row**, and its item table, in a lakehouse. Krusgraph
+  picks the date by a fixed rule: the first column that holds dates. If it picks the wrong one, you name the right one
+  in the notebook's first cell (`P["date"]`).
+- **A checked link between the items and the orders.** Do
+  [Your first Krusgraph item](/docs/tutorials/first-item) first. The forecast rests on that link being right, and the
+  last part of this page shows why.
+- **Enough history.** No model is trained below {{CONCEPT_ANALYS_MIN_ORDERS}} orders or {{CONCEPT_ANALYS_MIN_WEEKS}}
+  whole weeks. To compare with the same week last year you need a year before the weeks that are held out: about
+  {{CONCEPT_ANALYS_YEAR_WEEKS}} weeks. With less, the simple guess is "the same as last week".
+
+#### The steps
+
+1. Open your Krusgraph item and go to the **Data product** step. Under **Advanced analytics** you find
+   "From the feature table to predictions in gold", with three stages for **Weekly orders forecast**.
+2. **Stage 1, the feature table.** Choose **Dry run**, then **Create**, then **Run now**. The notebook adds up the
+   items of each order first and writes one row per order.
+3. **Stage 2, the model.** **Create**, then **Run now**. The notebook counts the orders per week, puts the last
+   {{CONCEPT_ANALYS_HORIZON}} weeks aside, and lets both the simple guess and the model forecast those weeks without
+   seeing them. Then it compares each with what really happened.
+4. **Read the two numbers** (next part). They are printed by the notebook and logged to the ML experiment in your
+   workspace as `mae_baseline` and `mae_regression`.
+5. **Stage 3, predictions in gold.** **Create**, then **Run now**. It writes `gold.<orders>_forecast` with one row
+   per coming week: `week_start`, `forecast_orders` and, beside it, `baseline_orders`.
+
+Each stage also has **Download (.ipynb)**, if you would rather import the notebook and run it yourself. Nothing runs
+until you choose **Run now** or run it in Fabric. Krusgraph trains nothing and reads none of your numbers.
+
+#### What the answer looks like
+
+The example is the sales orders of Krusgraph's SAP-shaped demo: {{CONCEPT_ANALYS_F_ORDERS}} orders from
+{{CONCEPT_ANALYS_F_FIRST}} to {{CONCEPT_ANALYS_F_LAST}}, which is {{CONCEPT_ANALYS_F_WEEKS}} whole weeks with about
+{{CONCEPT_ANALYS_F_MEAN}} orders a week. Every number below comes from running the notebook's own code on those rows.
+
+<!-- figure:analys-forecast -->
+The {{CONCEPT_ANALYS_HORIZON}} weeks that were held out:
+
+| Week of | Orders | Same week last year | The model |
+| --- | --- | --- | --- |
+{{CONCEPT_ANALYS_F_HELD}}
+<!-- /figure -->
+
+And the coming weeks, as stage 3 writes them:
+
+| Week of | The model | Same week last year |
+| --- | --- | --- |
+{{CONCEPT_ANALYS_F_NEXT}}
+
+The model is a straight trend plus a yearly wave (a linear regression on the week's number and the week of the year).
+It is simple on purpose: you can see what it does.
+
+#### Is it any better than "same as last year"?
+
+Look at how far each was off, on average, over the weeks that were held out:
+
+- **Same week last year:** off by {{CONCEPT_ANALYS_F_MAE_BASE}} orders a week.
+- **The model:** off by {{CONCEPT_ANALYS_F_MAE_MODEL}} orders a week.
+
+The notebook also prints the second divided by the first, `mae_regression_vs_baseline`: {{CONCEPT_ANALYS_F_RATIO}}
+here. **Below 1, the model was closer. At 1 or above, it was not, and the simple guess is the one to use.**
+
+It does not always come out below 1. The same orders cut down to their last {{CONCEPT_ANALYS_S_WEEKS}} weeks give a
+model that was off by {{CONCEPT_ANALYS_S_MAE_MODEL}} orders a week against {{CONCEPT_ANALYS_S_MAE_BASE}} for "the same
+as last week": {{CONCEPT_ANALYS_S_RATIO}}. With so little history the model lost.
+
+The notebook registers the model either way and writes both columns to gold. Which one you plan from is your call,
+and the two numbers are what to base it on.
+
+#### What it cannot say
+
+- **Why** the orders go up or down. It sees only the weeks that were.
+- **What a price change, a campaign or a new customer will do.** Nothing that is not in the past weeks is in the
+  forecast.
+- **How sure one single week is.** {{CONCEPT_ANALYS_HORIZON}} held-out weeks are a small test; a lucky or unlucky
+  stretch moves both numbers.
+- **Money.** It counts orders, not their value.
+- Anything about a year that is unlike the ones before it.
+
+#### Common mistakes
+
+**A join that repeats the orders.** This is the one that does the most damage, because nothing looks wrong. Join the
+orders to their items before you count, and every order is there once per item: {{CONCEPT_ANALYS_D_ROWS}} rows instead
+of {{CONCEPT_ANALYS_F_ORDERS}}, {{CONCEPT_ANALYS_D_PER}} per order. The same code then forecasts
+{{CONCEPT_ANALYS_D_NEXT_TOTAL}} orders for the next {{CONCEPT_ANALYS_HORIZON}} weeks instead of
+{{CONCEPT_ANALYS_F_NEXT_TOTAL}}.
+
+<!-- figure:analys-forecast-doubled -->
+Two bars drawn to scale: {{CONCEPT_ANALYS_F_NEXT_TOTAL}} orders in the next {{CONCEPT_ANALYS_HORIZON}} weeks from one
+row per order, and {{CONCEPT_ANALYS_D_NEXT_TOTAL}} from the orders joined to their items first.
+<!-- /figure -->
+
+The comparison with last year does not catch it: the past is repeated just as much as the weeks held out, so the model
+still looks fine ({{CONCEPT_ANALYS_D_RATIO}} on the repeated rows). That is why the relationships come first. Krusgraph's
+notebooks read only the feature table, one row per order, and check it before anything else. On the repeated rows the
+notebook stops:
+
+> {{CONCEPT_ANALYS_D_STOP}}
+
+**Half a week counted as a week.** If the data starts or ends in the middle of a week, that week holds only some
+days' orders and would be read as a week of few orders. It is left out, and the notebook says so. On the example:
+
+{{CONCEPT_ANALYS_F_LEFT_OUT}}
+
+**One stray date.** A single order dated 1900 stretches the series over thousands of empty weeks. When more than half
+of the weeks have no orders, the notebook stops and names the first and the last week, so you can find the date.
+
+**The wrong date.** The date an order was entered, the date the customer asked for and the delivery date give three
+different forecasts. Decide which question you are asking, and name that column.
+
+**Too little history.** Below the limits the notebook trains nothing and says why, for example on the shop sample:
+
+> {{CONCEPT_ANALYS_TOO_FEW}}
+
+#### On SAP order tables
+
+- Sales orders are in `VBAK` (one row per document) with their items in `VBAP`. The link between them carries the
+  client: both `MANDT` and `VBELN`. [SAP tables](/sap) has the keys Krusgraph knows.
+- SAP's field list for the sales document header names `ERDAT` "Date on which record was added", `KUNNR` "Sold-to
+  party", `NETWR` "Net value in document currency" and `AUART` "Sales document type". On the demo Krusgraph's rule
+  picks `ERDAT` as the date; the notebook prints which column it picked, so check it on your own table. A date that
+  arrives as text, `20261031`, is read as a date.
+- The same page describes the header data as coming from "SD orders and quotations". A quotation is not an order:
+  filter on the document type (`AUART`) before you forecast, or you forecast both.
+- In an AI assistant, on SAP billing documents, `analysis_plan` says whether the data carries a forecast, and
+  `analysis_notebook_draft` with `A7` writes a notebook that forecasts revenue per month instead of orders per week.
+  It keeps a simple guess beside the model too.
+
+Sources: SAP Help Portal, [Extraction SD Sales: Document Header](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/f03baf6718d2427a94ced005f298be06.html)
+and [Extraction SD Sales: Document Item](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/3a27b6962129448ebe71fd945cfa8823.html),
+read 1 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+Next: [Group your customers](/docs/tutorials/group-your-customers).
+
+### Group your customers
+
+**The question:** which of our customers buy alike? Who orders often and recently, and who is drifting away?
+
+**For:** whoever decides which customers to call, which to thank and which to win back. You need no SQL. Krusgraph
+writes the notebooks; you run them in Fabric and read one small table.
+
+#### What you need
+
+- **An order table with one row per order**, with a date, a customer and a value on each, in a lakehouse.
+- **A checked link from the orders to a customer table**, and from the items to the orders. Do
+  [Your first Krusgraph item](/docs/tutorials/first-item) first. Without the customer link the analysis is not offered.
+- **Enough rows.** No groups are made below {{CONCEPT_ANALYS_MIN_ORDERS}} orders or {{CONCEPT_ANALYS_MIN_CUSTOMERS}}
+  customers.
+
+Three things are measured per customer, and nothing else: **how many days since the last order**, **how many orders**,
+and **their total value**.
+
+#### The steps
+
+1. Open your Krusgraph item and go to the **Data product** step. Under **Advanced analytics**, find **Customer
+   segments**.
+2. **Stage 1, the feature table**, unless the forecast tutorial already made it: **Dry run**, **Create**, **Run now**.
+   One row per order, with the items added up per order first.
+3. **Stage 2, the model.** **Create**, then **Run now**. The notebook works out the three measures per customer and
+   lets k-means sort the customers into groups: it places a centre for each group, gives every customer to the nearest
+   centre, moves each centre to the middle of its customers, and repeats until nobody changes group.
+4. **Read the table** it prints: one line per group with its number of customers and its typical recency, number of
+   orders and value.
+5. **Stage 3, predictions in gold.** **Create**, then **Run now**. It writes `gold.customer_segment`: one row per
+   customer with `segment`, `recency_days`, `frequency` and `monetary`.
+
+#### What the answer looks like
+
+The example is the same SAP-shaped demo: {{CONCEPT_ANALYS_G_CUSTOMERS}} customers with {{CONCEPT_ANALYS_F_ORDERS}}
+sales orders. The notebook's own code gives {{CONCEPT_ANALYS_G_K}} groups:
+
+| Group | Customers | Days since the last order | Orders | Value |
+| --- | --- | --- | --- | --- |
+{{CONCEPT_ANALYS_G_TABLE}}
+
+The last three columns are the group's typical customer (the median).
+
+<!-- figure:analys-groups -->
+In everyday words:
+
+- **Group 1 ({{CONCEPT_ANALYS_G_BIG}}):** {{CONCEPT_ANALYS_G_BIG_N}} customers who are with you now. The typical one
+  ordered {{CONCEPT_ANALYS_G_BIG_DAYS}} days ago and has {{CONCEPT_ANALYS_G_BIG_ORDERS}} orders.
+- **Group 2 ({{CONCEPT_ANALYS_G_SMALL}}):** {{CONCEPT_ANALYS_G_SMALL_N}} customers who order now and then. The typical
+  one ordered {{CONCEPT_ANALYS_G_SMALL_DAYS}} days ago and has {{CONCEPT_ANALYS_G_SMALL_ORDERS}} orders.
+<!-- /figure -->
+
+**The names come from the numbers.** A group is called "recent" when its typical customer ordered more recently than
+the typical customer overall, "frequent" when it has more orders, "high value" when its value is higher; otherwise
+"lapsed", "occasional", "low value". Group 1 is always the one with the highest average value.
+
+**How the number of groups is chosen.** The notebook tries {{CONCEPT_ANALYS_K_RANGE}} groups and gives each try a
+score for how well the groups keep apart (the silhouette: higher is better). It keeps the best; when a smaller number
+is within {{CONCEPT_ANALYS_K_TIE}} of the best, the smaller wins, because fewer groups are easier to act on. Here the
+scores were {{CONCEPT_ANALYS_G_SILHOUETTES}}. The same rows give the same groups every time you run it.
+
+If you want more groups than the rule picks, say four to match four campaigns, set `P["k_range"]` to `[4]` in the
+notebook's first cell. The rule finds the split that separates best, which is not always the split that is most use
+to you.
+
+#### What it cannot say
+
+- **Why** a customer behaves as it does, or what it will do next.
+- **That these are the right groups for your decision.** They are the groups that lie furthest apart on three measures.
+- **Anything about a customer's size or kind.** A large customer that ordered once, long ago, lands with the small ones.
+- **Who the customers are.** The table holds customer numbers, no names.
+
+#### Common mistakes
+
+**A join that repeats the value.** Join the orders to their items and then add up the order's own amount, and each
+order's amount is counted once per item. In the example the total value becomes {{CONCEPT_ANALYS_GD_VALUE_DOUBLED}}
+instead of {{CONCEPT_ANALYS_GD_VALUE}}, {{CONCEPT_ANALYS_GD_TIMES}} times too much, and not evenly: customers whose
+orders have many items grow the most. **{{CONCEPT_ANALYS_GD_MOVED}} of the {{CONCEPT_ANALYS_G_CUSTOMERS}} customers
+end up in another group.**
+
+<!-- figure:analys-groups-doubled -->
+After the join that repeats the value:
+
+| Group | Customers | Value |
+| --- | --- | --- |
+{{CONCEPT_ANALYS_GD_TABLE}}
+<!-- /figure -->
+
+Nothing in the groups themselves shows that this happened. That is why the relationships come first: Krusgraph's
+notebook reads one row per order, with the items added up per order before they are joined, and stops when an order is
+there twice.
+
+**Reading the groups as facts about people.** They describe the past orders. A customer moves group when it orders
+again.
+
+**Old data.** "Days since the last order" is counted from the last date in the data, not from today.
+
+**Customers that do not differ.** If every customer ordered once, on the same day, for the same amount, there is
+nothing to tell apart. The notebook says so and makes no groups.
+
+#### On SAP order tables
+
+- The customer of a sales order is `VBAK.KUNNR`, which SAP's field list calls the "Sold-to party". Krusgraph links it
+  to the customer master `KNA1` by the client and the customer number, `MANDT` and `KUNNR` ([SAP tables](/sap)). A group made without the
+  client mixes customers of different clients that happen to share a number.
+- The value comes from the items, `VBAP.NETWR` ("Net value of order item in document currency"), added up per order.
+  The header has its own `NETWR`; adding that over the item rows is the repeated value shown above.
+- "In document currency" matters: if your orders are in several currencies, convert or pick one currency before you
+  group by value.
+- In an AI assistant, on SAP billing documents, `analysis_notebook_draft` with `A8` writes a notebook that scores
+  each customer 1 to 5 on the same three measures and adds k-means beside the scores.
+
+Sources: SAP Help Portal, [Extraction SD Sales: Document Header](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/f03baf6718d2427a94ced005f298be06.html)
+and [Extraction SD Sales: Document Item](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/3a27b6962129448ebe71fd945cfa8823.html),
+read 1 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+Before this: [Forecast the coming weeks](/docs/tutorials/forecast-the-coming-weeks).
 
 ## How it works
 

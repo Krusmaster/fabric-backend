@@ -1551,6 +1551,21 @@ body.nav-open .kgc-launch{visibility:hidden}
 .mp-bad rect{fill:var(--coral)}
 .mp-svg .mp-ok .mp-v{fill:var(--sage-ink)}
 .mp-svg .mp-bad .mp-v{fill:var(--coral-ink)}
+/* ANALYS1: the forecast and the customer groups (analysis_examples.py) */
+.af-grid{fill:none;stroke:var(--line);stroke-width:1}
+.af-svg .af-tick,.af-svg .af-w{fill:var(--muted)}
+.af-band{fill:var(--line);opacity:.55}
+.af-now{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 4}
+.af-l{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.af-actual{stroke:var(--ink)}
+.af-base{stroke:var(--mustard-d);stroke-dasharray:7 5}
+.af-model{stroke:var(--sage-ink)}
+.af-b-base{fill:var(--mustard-d)}
+.af-b-model{fill:var(--sage-d)}
+.af-p{stroke:var(--card-2);stroke-width:.8}
+.af-g1{fill:var(--sage-d)}
+.af-g2{fill:var(--mustard-d)}
+.af-moved{fill:var(--coral);stroke:var(--coral-ink)}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}

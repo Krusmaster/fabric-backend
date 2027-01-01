@@ -124,6 +124,19 @@ def _read(s: dict) -> str:
         src = f'{at(ds["item"])} AS i JOIN {at(ds["header"])} AS h ON {on}'
     else:
         src = f'{at(ds["item"] or ds["header"])} AS ' + ("i" if ds["item"] else "h")
+    once = ""
+    if ds["join"]:                                           # ANALYS1: a header row that is there twice doubles its items
+        key = ", ".join("h.`" + c.replace("`", "``") + "`" for c in ds["join"]["target_cols"])
+        once = f'''# A header row must be there once. A header that is there twice (a table loaded twice, a key without the client column)
+# gives each of its item rows twice, and every amount summed from them is doubled: stop before a row is read.
+_repeated = spark.sql(f"""
+SELECT COUNT(*) AS n FROM (SELECT 1 AS one FROM {at(ds["header"])} AS h GROUP BY {key} HAVING COUNT(*) > 1) AS d
+""").collect()[0][0]
+if _repeated:
+    raise ValueError(f"{{_repeated}} document(s) are in {ds["header"]} more than once ({" + ".join(ds["join"]["target_cols"])}): each of "
+                     "their item rows would be read once per copy and the amounts doubled. Nothing was read or fitted. Find "
+                     "out why the header rows repeat, or read a table where each document is there once.")
+'''
     return f'''# Read: the item rows joined to their header by the plan's relationship (the client column in the join), at item
 # grain: amounts are summed from the items, never from the header repeated over its items.
 from pyspark.sql import functions as F
@@ -142,7 +155,7 @@ SELECT {cols["date"]} AS doc_date, {doc} AS document, {cols["customer"]} AS cust
        {cols["amount"]} AS amount, {cols["quantity"]} AS quantity, {cols["currency"]} AS currency, {cols["doc_type"]} AS doc_type
 FROM {src}
 """)
-# SAP writes dates as 'YYYYMMDD' text, a lakehouse often as DATE: both become a date; SAP's initial date (00000000) is no date
+{once}# SAP writes dates as 'YYYYMMDD' text, a lakehouse often as DATE: both become a date; SAP's initial date (00000000) is no date
 _text = F.regexp_replace(F.substring(F.col("doc_date").cast("string"), 1, 10), "-", "")
 rows = rows.withColumn("doc_date", F.when(_text.rlike("^(19|20)[0-9]{{6}}$"), F.to_date(_text, "yyyyMMdd")))
 rows = rows.filter(F.col("doc_date").isNotNull())
@@ -212,6 +225,16 @@ import pandas as pd
 series = analysis_df.set_index("month")["amount"].astype(float)
 full = pd.period_range(series.index.min(), series.index.max(), freq="M").strftime("%Y-%m")
 series = series.reindex(full, fill_value=0.0)
+# A month the data only partly covers is left out at either end (whole here: the data reaches within a week of the
+# month's first or last day). Half a month is not a month of low revenue, for the backtest or for the baseline.
+import calendar
+first_day, last_day = rows.agg(F.min("doc_date"), F.max("doc_date")).collect()[0]
+if len(series) > 2 and last_day.day <= calendar.monthrange(last_day.year, last_day.month)[1] - 7:
+    print(f"{series.index[-1]} is left out: the data ends on {last_day}, so it holds only part of that month.")
+    series = series.iloc[:-1]
+if len(series) > 2 and first_day.day > 7:
+    print(f"{series.index[0]} is left out: the data starts on {first_day}, so it holds only part of that month.")
+    series = series.iloc[1:]
 h = max(1, min(HORIZON, len(series) // 4))
 train, test = series.iloc[:-h], series.iloc[-h:]
 
@@ -344,7 +367,7 @@ log_run("abc_xyz", {"analysis": "A3", "a_share": A_SHARE, "b_share": B_SHARE, "x
 
 FRAMES = {
     "A7": 'rows.groupBy("month").agg(F.sum("amount").cast("double").alias("amount"), F.sum("quantity").cast("double").alias("quantity"), F.countDistinct("document").alias("documents")).orderBy("month").toPandas()',
-    "A8": 'rows.filter(_filled("customer")).groupBy("customer").agg(F.max("doc_date").alias("last_date"), F.countDistinct("document").alias("frequency"), F.sum("amount").cast("double").alias("monetary")).toPandas()',
+    "A8": 'rows.filter(_filled("customer")).groupBy("customer").agg(F.max("doc_date").alias("last_date"), F.countDistinct("document").alias("frequency"), F.sum("amount").cast("double").alias("monetary")).orderBy("customer").toPandas()',
     "A3": 'rows.filter(_filled("material")).groupBy("material", "month").agg(F.sum("amount").cast("double").alias("amount"), F.sum("quantity").cast("double").alias("quantity")).toPandas()',
 }
 
