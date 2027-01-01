@@ -1224,6 +1224,17 @@ FIX7 (29 December 2026, tested locally only; Not yet tried live): `krusgraph pla
 
 TOPICS1 (29 December 2026, tested locally only; Not yet tried live): topic drafts and AI instructions for a semantic model, behind `KRUSGRAPH_TOPICS`, on the invented shop and SAP rows (`tests/test_topics1_topic_drafts.py`). Microsoft's pages were read on that date; nothing was saved to a model, Microsoft's context-authoring skill was not run, and no question was asked of Copilot. To try, on a test model in a workspace on an F capacity: `semantic_model_draft` with `topics=true` and `validate=true` on the source of a model made with `create_semantic_model`; `app_readiness` on that model; paste the prompt with one approved draft into the context-authoring skill and see whether it takes the title, summary, keywords and body as they are; then ask the same three questions before and after, as a Contributor. Which skill a model picks for "make my model ready for Copilot" was judged by reading only.
 
+COPREAD1 (1 January 2027, tested locally only; Not yet tried live): who can ask AI about a model, behind `KRUSGRAPH_AI_REACH`, on the shop sample and invented Power BI answers; lost leading zeros, behind `KRUSGRAPH_LOST_ZEROS`, on invented rows in SQLite and DuckDB. Not run: the statements on a SQL analytics endpoint, the clicks in Fabric, the REST call, and an Excel shortcut. To try, in a test workspace with invented data:
+
+1. Turn both switches on for a test server and sign in as a person with write permission.
+2. Run `create_semantic_model` as a dry run. Read `ai_reach`: the sentences, the clicks and the REST call. The card shows one line beside Create.
+3. Create the model. The REST call now has the model's id. Open the model's settings in Fabric and check that **Explore and AI access** and the setting's name are as the answer says.
+4. Run `verify_build` on the model. The note should say that nobody has changed the setting. If it says "not read", note the reason.
+5. Turn the setting off in Fabric and run `verify_build` again. The note should say that it is turned off, and the line's state should be the same. Then turn it on by hand.
+6. Run `verify_build` as a person with only read permission on the model. The note should say that the setting was not read.
+7. Put a workbook with a column `001245`, `001246` and so on, formatted as text, in a lakehouse folder, and make a table of it with a shortcut and the Excel transformation. Write down the column's type and if the zeros are left: Microsoft does not say if the format helps.
+8. Land a second table with the same keys as text, and run `validate_plan`. Read `lost_zeros`: the count, the state, and the list under `from_excel_files`. Run the answer's `sql` and the expression yourself in the SQL analytics endpoint and compare the counts.
+
 ## Renewal watch (RENEW1, 29 December 2026)
 
 Run in tests against a fake Marketplace API only; not run against Microsoft. The steps need the publisher's own test
