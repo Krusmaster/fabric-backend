@@ -8856,7 +8856,8 @@ def build_app(host: str = "0.0.0.0"):
         p = static_file("check-worker.js")
         headers = {"Cache-Control": "public, max-age=31536000, immutable" if request.query_params.get("v") else PAGE_CACHE, **check_headers(request, worker=True)}
         from .check_postgres import worker_js                  # SUPA1: one more kind of question, only with its switch on
-        return compressed(request, worker_js(p.read_text(encoding="utf-8")).encode("utf-8"), STATIC_TYPES[".js"], headers)
+        from .check_sources.page import worker_js as sources_js    # CHKSRC1: likewise
+        return compressed(request, sources_js(worker_js(p.read_text(encoding="utf-8"))).encode("utf-8"), STATIC_TYPES[".js"], headers)
     app.router.routes.append(Route("/check/worker.js", check_worker))
 
     # /check's two events, loaded as an image (the page itself may fetch nothing): the step, and (n240) the kind of check

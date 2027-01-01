@@ -40,6 +40,25 @@ Behind `KRUSGRAPH_DB_EXPORT`, a generic source card: the routes, their limits an
 for MySQL yet, so its declared keys cannot be planned or counted before the move. After landing, `plan_backend` finds them by
 its rules and `validate_plan` counts them.
 
+##### MySQL and MariaDB without Fabric
+
+You can check a database without Fabric, a Microsoft account or a sign-in. Behind `KRUSGRAPH_CHECK_MYSQL`,
+[the check page](https://krusgraph.com/check) asks where your data is. Choose MySQL or MariaDB, run two queries yourself and paste their results.
+
+- **The first query** reads names and types of tables and columns, the keys, and the server's own estimate of the number of rows,
+  in the database you chose. No row. You get a map with each key and link, and the rule behind it or the word declared.
+- **The second query** counts what you choose: repeated or empty keys, rows that point at nothing, and rows that find more than one
+  row. It returns numbers only. It reads the chosen tables from end to end, so choose a quiet hour or a copy. MySQL stops it
+  after five minutes; MariaDB has no such limit in the query.
+- **A declared link is counted too.** InnoDB refuses a new row that points at nothing, but rows that were loaded while
+  `foreign_key_checks` was 0, as when a dump is read in, were never looked at.
+- **SQL to review**: keys and links that are missing and were counted and held. For what is broken you get a query that lists the
+  rows, and no key. No statement deletes or changes a row.
+
+Text against a number, or two different collations, is named and not counted: MySQL would compare them in its own way, or refuse.
+The engine runs in your browser tab. What you paste is not sent anywhere and not saved, and Krusgraph never connects to the
+database. [How the panel works](../CHECK-SOURCES.md).
+
 ## Traps
 
 - **Two pages, two answers on incremental copy.** The Copy job table gives MySQL a watermark load; the MySQL connector's own page

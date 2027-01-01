@@ -146,6 +146,11 @@ def _marketplace_on() -> bool:
     return enabled()
 
 
+def _check_sources_vars() -> dict[str, str]:
+    from .check_sources import page_vars
+    return page_vars()
+
+
 def _vars() -> dict[str, str]:
     from urllib.parse import quote
     from . import tool_status as ts
@@ -170,6 +175,7 @@ def _vars() -> dict[str, str]:
         "MARKETPLACE_OFFER_URL": marketplace_url(),
         # OT1: /welcome, the getting-started list for a work account without a purchase, exists with the Marketplace routes
         "WELCOME_LIST": "1" if _marketplace_on() else "",
+        **_check_sources_vars(),                                          # CHKSRC1: the system pages' text on /check's panels
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)
@@ -1635,6 +1641,10 @@ def static_file(path: str) -> Path | None:
         from .check_postgres import on as postgres_on
         if not postgres_on():
             return None
+    if path.split("/")[0] == "sources":                    # CHKSRC1: /check's chooser, only while one of its switches is on
+        from .check_sources import on as sources_on
+        if not sources_on():
+            return None
     if path.split("/")[0] == "trace":                      # COLLIN1: the page /trace's files, only while KRUSGRAPH_COLUMN_LINEAGE is on
         from .column_trace.page import on as trace_on
         if not trace_on():
@@ -2308,6 +2318,8 @@ def render(path: str) -> str:
         body, head = chips_apply(body, head)
         from .check_postgres import apply as postgres_apply                # SUPA1: Supabase or PostgreSQL, only with its switch on
         body, head = postgres_apply(body, head)
+        from .check_sources.page import apply as sources_apply             # CHKSRC1: where is your data, only with a switch of its own on
+        body, head = sources_apply(body, head)
         from .column_trace.page import link as trace_link                  # COLLIN1: a link to /trace, only with its switch on
         body = trace_link(body)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification

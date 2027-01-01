@@ -39,6 +39,40 @@ sources, the details and what a plan on such tables can and cannot say.
 There is no pack for a platform: it holds whatever you put in it. If the tables are a known system's, say Salesforce objects
 loaded with their own names, that system's pack is used. Everything else goes by the general rules, and `validate_plan` counts it.
 
+##### Snowflake without Fabric
+
+You can check a Snowflake schema without Fabric, a Microsoft account or a sign-in. Behind `KRUSGRAPH_CHECK_SNOWFLAKE`,
+[the check page](https://krusgraph.com/check) asks where your data is. Choose Snowflake, run two queries yourself and paste their results.
+
+- **The first query** lists names and types of tables and columns, the declared keys (`SHOW PRIMARY KEYS`, `SHOW UNIQUE KEYS`,
+  `SHOW IMPORTED KEYS`) and the number of rows Snowflake keeps per table, in the schema you chose. No row.
+- **The second query** counts what you choose: repeated or empty keys, rows that point at nothing, and rows that find more than
+  one row. It returns numbers only, and it reads the chosen tables from end to end on your own warehouse.
+- **Declared is not the same as holds.** A standard table does not enforce its keys, so a declared key is counted like the others. If
+  one is declared with `RELY` and does not hold, you are told: Snowflake trusts such a key, and answers can be wrong.
+- **Rows your role may not see.** If the count saw fewer rows than Snowflake keeps for the table, the page says so.
+- **SQL to review** adds a key or a link that was counted and held. It deletes and changes no row.
+
+The engine runs in your browser tab. What you paste is not sent anywhere and not saved, and Krusgraph never connects to
+Snowflake. [How the panel works](../CHECK-SOURCES.md).
+
+##### Databricks without Fabric
+
+You can check a Databricks schema without Fabric, a Microsoft account or a sign-in. Behind `KRUSGRAPH_CHECK_DATABRICKS`,
+[the check page](https://krusgraph.com/check) asks where your data is. Choose Databricks, run two queries yourself and paste their results.
+
+- **The first query** reads the catalog's `information_schema`: names and types of tables and columns, and the declared keys, in the
+  schema you chose. No row. The catalog has to be one in Unity Catalog. The old `hive_metastore` has no `information_schema` and
+  keeps no keys, so there is nothing for the query to read.
+- **The second query** counts what you choose: repeated or empty keys, rows that point at nothing, and rows that find more than
+  one row. It returns numbers only, and it reads the chosen tables from end to end on your own compute.
+- **Declared is not the same as holds.** Databricks does not enforce primary, unique or foreign keys, so a declared key is counted
+  like the others. A table with a row filter is not counted: you may see only some of its rows.
+- **SQL to review** adds a key or a link that was counted and held. It deletes and changes no row.
+
+The engine runs in your browser tab. What you paste is not sent anywhere and not saved, and Krusgraph never connects to
+Databricks. [How the panel works](../CHECK-SOURCES.md).
+
 ## Traps
 
 - **A key declared there is not enforced there.** Databricks and Snowflake's standard tables do not stop a duplicate
