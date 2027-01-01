@@ -26,6 +26,11 @@ TUTORIALS = {
     "/docs/tutorials/first-item": "Your first Krusgraph item: from a lakehouse to a checked map",
     "/docs/tutorials/dry-run-then-create": "Dry run, then Create: a semantic model and a report",
 }
+ANALYSIS = {                                    # ANALYS1 (1 January 2027): two pages with computed figures, after the three above
+    "/docs/tutorials/forecast-the-coming-weeks": "Forecast the coming weeks",
+    "/docs/tutorials/group-your-customers": "Group your customers",
+}
+EVERY = {**TUTORIALS, **ANALYSIS}
 ITEM_PAGE = "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"
 
 
@@ -57,30 +62,30 @@ def _step_words() -> list[str]:
     return re.findall(r'"([^"]+)"', re.search(r"STEP_WORDS = \[(.*?)\]", src).group(1))
 
 
-def test_the_index_and_the_three_tutorials_answer_in_order(client):
+def test_the_index_and_every_tutorial_answer_in_order(client):
     ps = [x for x in pages.docs_pages() if x["group"] == "Tutorials"]
-    assert [x["path"] for x in ps] == [INDEX, *TUTORIALS]
-    assert [x["title"] for x in ps[1:]] == list(TUTORIALS.values())
+    assert [x["path"] for x in ps] == [INDEX, *EVERY]
+    assert [x["title"] for x in ps[1:]] == list(EVERY.values())
     sitemap = client.get("/sitemap.xml").text
     llms = client.get("/llms.txt").text
-    for path in [INDEX, *TUTORIALS]:
+    for path in [INDEX, *EVERY]:
         r = client.get(path)
         assert r.status_code == 200, path
         assert f"{path}</loc>" in sitemap and f"{path})" in llms, path
         assert client.get(path + ".md").status_code == 200, path
-    for path, title in TUTORIALS.items():
+    for path, title in EVERY.items():
         h = client.get(path).text
         assert re.search(r"<title>(.*?)</title>", h).group(1) == _html.escape(f"{title} — Krusgraph docs", quote=False)
         assert f">{_html.escape(title, quote=False)}</h1>" in h
     index = client.get(INDEX).text
-    for path in TUTORIALS:                                     # the group page lists its pages
+    for path in EVERY:                                         # the group page lists its pages
         assert f'href="{path}"' in index
 
 
 def test_the_menu_has_tutorials_after_get_started(client):
     menu = re.search(r'<nav class="docs-menu"[^>]*>(.*?)</nav>', client.get("/docs").text, re.S).group(1)
     assert menu.index('href="/docs/get-started"') < menu.index(f'href="{INDEX}"') < menu.index('href="/docs/concepts"')
-    for path in TUTORIALS:
+    for path in EVERY:
         assert f'href="{path}"' in menu
 
 
@@ -163,7 +168,7 @@ def test_the_create_tutorial_says_what_is_free_and_links_the_plans_without_a_pri
 
 
 def test_the_tutorials_name_no_person_or_company_and_claim_nothing_banned(client):
-    for path in [INDEX, *TUTORIALS]:
+    for path in [INDEX, *EVERY]:
         t = _text(_article(client.get(path).text))
         for word in (_r("Xehfr"), _r("Thfgni"), "Consulting", "certified", "endorsed", "partner", "integrated with", "together with",
                      "proven", "safer", "faster", "nothing leaves Fabric", "never reads rows", "generally available", "GA "):

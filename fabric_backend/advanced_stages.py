@@ -306,13 +306,43 @@ def enough(n_orders, P, n_weeks=None, n_customers=None):
 
 
 # ---- forecast: orders per week
+def unfinished_weeks(d):
+    """(first, last): whether the data only half covers its first and its last week. The rule: the weekdays there are
+    orders on (say Monday to Friday) are read from the data; the first week is whole when the first date is the earliest
+    of them, the last week when the last date is the latest of them."""
+    days = d.dt.weekday
+    return bool(d.min().weekday() > days.min()), bool(d.max().weekday() < days.max())
+
+
 def weekly_orders(df, date_col):
-    """Orders per week (weeks start on Monday), every week from the first to the last, 0 where there were none."""
+    """Orders per week (weeks start on Monday), every whole week from the first to the last, 0 where there were none. A
+    week at either end that the data only half covers is left out, and a line says so: half a week is not a week of few
+    orders, neither for the backtest nor for the baseline a year later."""
     d = as_dates(df[date_col]).dropna()
     week = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.normalize()
     counts = week.value_counts().sort_index()
     full = pd.date_range(counts.index.min(), counts.index.max(), freq="7D")
-    return counts.reindex(full, fill_value=0).astype(float).rename("orders")
+    series = counts.reindex(full, fill_value=0).astype(float).rename("orders")
+    first, last = unfinished_weeks(d)
+    if len(series) > first + last + 1:
+        for cut, week_start, day in ((first, series.index[0], d.min()), (last, series.index[-1], d.max())):
+            if cut:
+                print(f"The week that starts {week_start.date()} is left out: the data {'starts' if day == d.min() else 'ends'} "
+                      f"on {day.date()} ({day.day_name()}), so it holds only part of that week.")
+        series = series.iloc[int(first):len(series) - int(last)]
+    return series
+
+
+def steady(weekly):
+    """(True, '') when the weeks can carry a forecast, else (False, why): more than half of the weeks without a single
+    order is most often one stray date that stretches the series (an order dated 1900), and a forecast of such weeks
+    would mostly forecast nothing."""
+    empty = int((weekly == 0).sum())
+    if empty * 2 > len(weekly):
+        return False, (f"{empty} of the {len(weekly)} weeks from {weekly.index[0].date()} to {weekly.index[-1].date()} have no "
+                       "orders, so there is no weekly pattern to forecast. Look for a stray date in the date column (an order "
+                       "dated long before the others), or name another date column in P['date']. Nothing was trained.")
+    return True, ""
 
 
 def forecast_inputs(weeks, first):
@@ -393,11 +423,16 @@ def segment_pipeline(k):
 
 def choose_k(X, k_range, k_tie):
     """The rule: fit k-means for every k in k_range and keep the best silhouette; a smaller k within k_tie of the best
-    wins (fewer segments are easier to explain). Returns (k, {k: silhouette})."""
+    wins (fewer segments are easier to explain). No k above the number of different customers is tried, and customers
+    that do not differ at all stop here. Returns (k, {k: silhouette})."""
     from sklearn.metrics import silhouette_score
+    kinds = len(X.drop_duplicates())
+    if kinds < 2:
+        raise ValueError(f"The {len(X)} customers do not differ in recency, frequency and value, so there are no groups to "
+                         "find. Nothing was trained.")
     scores = {}
     for k in k_range:
-        if k >= len(X):
+        if k >= len(X) or k > kinds:
             continue
         p = segment_pipeline(k).fit(X)
         scores[int(k)] = float(silhouette_score(p[:-1].transform(X), p[-1].labels_))
@@ -458,6 +493,8 @@ weekly = weekly_orders(pdf, DATE) if DATE else None
 ok, why = enough(n_orders, P, n_weeks=len(weekly) if weekly is not None else 0)
 if not DATE:
     ok, why = False, "No date column in the feature table, so there is no series to forecast."
+if ok:
+    ok, why = steady(weekly)
 if not ok:
     print(why)
 else:

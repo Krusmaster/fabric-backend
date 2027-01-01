@@ -50,6 +50,16 @@ is still useful", and the notebook prints the same sentence and trains nothing. 
 shows this sentence. The SAP full demo (`sap_demo36`: 4,220 invoices over 36 months, about 300 customers) has rows
 enough for every model.
 
+**Whole weeks, and weeks with orders (ANALYS1, 1 January 2027).** The weekly series holds whole weeks only. The weekdays
+there are orders on are read from the data (say Monday to Friday); a first week that the data enters after the earliest
+of them, or a last week it leaves before the latest of them, is left out, and the notebook prints which week and why.
+Before this the two half weeks were counted as weeks of few orders, in the backtest and, a year later, in the baseline.
+When more than half of the weeks have no order at all (most often one stray date, an order dated 1900), the forecast
+notebook trains nothing and prints the first and the last week so that the date can be found. k-means tries no k above
+the number of different customers, and customers that do not differ at all stop the segments notebook with a sentence
+instead of scikit-learn's own error. Both pages for readers: [Forecast the coming weeks](https://krusgraph.com/docs/tutorials/forecast-the-coming-weeks)
+and [Group your customers](https://krusgraph.com/docs/tutorials/group-your-customers).
+
 **Grain.** Every stage-2 and stage-3 notebook reads only the feature table, which already has one row per order. Before
 anything else, each notebook checks that the order key does not repeat. A repeated key would double every total summed
 over it, so the notebook stops before it fits anything. The notebooks join no table to another, and no fact to a fact.
