@@ -102,6 +102,13 @@ format). The library also gives `.ipynb`. Each notebook has these cells:
    A table of that name without the property is never replaced.
 8. **Next**, commented out: register a model and score it with PREDICT, or add the table to the semantic model.
 
+Three corrections of 1 January 2027 (ANALYS1). The Read cell counts the header's key before a row is read: a header row that is there
+twice (a table loaded twice, a key without the client column) would give each of its item rows twice and double every
+amount, and the plan's own count is made with the same join, so the data check did not see it; the notebook now stops
+before it reads, and names the table and the key. A7 leaves out a first or last month that the data only partly covers
+(whole here: the data reaches within a week of the month's first or last day) and prints which. A8 reads the customers
+in the order of their number, so that k-means and the quintiles' ties give the same answer on every run.
+
 A library that is not installed is skipped with a printed line, never silently. On 19 November 2026 the three notebooks
 ran every cell on a local PySpark 4.0.1 against the 36-month demo, without MLflow, statsmodels, FLAML or scikit-learn, so
 those steps were skipped (`tests/test_spark_notebooks.py`). Learn states no release status for AutoML, PREDICT, Data

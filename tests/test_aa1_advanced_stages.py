@@ -481,3 +481,159 @@ def test_the_starter_records_the_stage():
     with pytest.raises(Exception, match="stage"):
         W.starter_request({**base, "stage": "train"})
     assert W.STARTER_STAGES["predictions"][0] == "ds_predictions"
+
+
+# ------------------------------------------------------------------ ANALYS1: does it do what it says? ------------------
+# 1 January 2027. The CORE functions on the sales orders of the SAP full demo (VBAK with its items VBAP) and on invented
+# rows: the backtest sees nothing of the weeks it is scored on, the baseline and the regression are scored on the same
+# weeks by the same measure, the groups do not depend on the order of the rows, each group's words follow from its own
+# medians, and a stray date, customers that do not differ and a doubled join each stop with a reason. The checks that
+# need only pandas (whole weeks, empty weeks, too few rows) are in tests/test_spark_notebooks.py, which CI runs.
+
+@pytest.fixture(scope="module")
+def core():
+    ns: dict = {}
+    exec(A.CORE, ns)                                                                   # noqa: S102
+    return ns
+
+
+@pytest.fixture(scope="module")
+def orders():
+    """Sales orders (VBAK) as stage 1 writes them: one row per order, the items summed first."""
+    from fabric_backend import sap_demo36
+    t = sap_demo36.tables()
+    return _features(_frame(t, "VBAK"), _frame(t, "VBAP"), ["MANDT", "VBELN"], ["NETWR", "KWMENG"], "sap_vbap")
+
+
+def test_the_backtest_sees_nothing_of_the_weeks_it_is_scored_on(core, orders):
+    weekly = core["weekly_orders"](orders, "ERDAT")
+    bt = core["backtest"](weekly, A.HORIZON)
+    other = weekly.copy()
+    other.iloc[-A.HORIZON:] = other.iloc[-A.HORIZON:] * 10 + 500                       # a different future
+    bt2 = core["backtest"](other, A.HORIZON)
+    assert bt["naive"] == bt2["naive"] and list(bt["regression"]) == pytest.approx(list(bt2["regression"]))
+    assert bt["metrics"]["mae_baseline"] != bt2["metrics"]["mae_baseline"]              # only the score moved
+
+
+def test_the_baseline_and_the_regression_are_scored_on_the_same_weeks_by_the_same_measure(core, orders):
+    weekly = core["weekly_orders"](orders, "ERDAT")
+    bt = core["backtest"](weekly, A.HORIZON)
+    actual = weekly.iloc[-A.HORIZON:].to_numpy()
+    assert list(bt["test"].index) == list(weekly.index[-A.HORIZON:]) and len(bt["naive"]) == len(bt["regression"]) == A.HORIZON
+    m = bt["metrics"]
+    assert m["mae_baseline"] == pytest.approx(float(abs(pd.Series(bt["naive"]) - actual).mean()))
+    assert m["mae_regression"] == pytest.approx(float(abs(pd.Series(bt["regression"]) - actual).mean()))
+    assert m["mae_regression_vs_baseline"] == pytest.approx(m["mae_regression"] / m["mae_baseline"])
+    # the baseline is the same week 52 weeks earlier, read from the weeks before the held-out ones
+    assert bt["baseline"] == "seasonal naive (52 weeks)"
+    assert bt["naive"] == list(weekly.iloc[-A.HORIZON - 52:-52])
+
+
+def test_with_less_than_a_year_the_baseline_is_the_last_week_and_says_so(core, orders):
+    weekly = core["weekly_orders"](orders, "ERDAT").iloc[-40:]
+    bt = core["backtest"](weekly, A.HORIZON)
+    assert bt["baseline"] == "naive (last week)" and set(bt["naive"]) == {weekly.iloc[-A.HORIZON - 1]}
+
+
+def test_a_stray_date_stops_the_forecast_with_a_reason(core, orders, monkeypatch, capsys):
+    """One order dated 1 January 1900 would stretch the series over 6,600 weeks, nearly all of them 0."""
+    stray = orders.copy()
+    stray.loc[stray.index[0], "ERDAT"] = "19000101"
+    ok, why = core["steady"](core["weekly_orders"](stray, "ERDAT"))
+    assert not ok and "have no orders" in why and "1900-01-01" in why and "Nothing was trained" in why
+    assert core["steady"](core["weekly_orders"](orders, "ERDAT")) == (True, "")
+    # the notebook itself: it prints the sentence and trains nothing
+    grain = {"child": "sap_vbap", "parent": "sap_vbak", "childColumns": ["MANDT", "VBELN"], "parentColumns": ["MANDT", "VBELN"],
+             "childIds": ["MANDT", "MATNR", "POSNR", "VBELN"], "parentRows": len(stray)}
+    st = A.stages(grain, {"name": "sap_lh", "schema": "sap"},
+                  [{"source": "sap_vbak", "columns": ["MANDT", "KUNNR"], "target": "sap_kna1", "target_columns": ["MANDT", "KUNNR"]}])
+    spark, ml = _Spark({"sap_vbak_features": stray}), _MLflow()
+    capsys.readouterr()
+    _run(st["analyses"][0]["stages"][1]["cells"], spark, ml, monkeypatch)
+    assert "have no orders" in capsys.readouterr().out and not ml.runs and not ml.models
+
+
+def _segments(core, feat):
+    customer = core["customer_column"](feat, ["MANDT", "KUNNR"])
+    seg = core["rfm"](feat, customer, "ERDAT", "sap_vbap_NETWR_sum", ["MANDT", "VBELN"])
+    X = seg[core["SEGMENT_INPUTS"]]
+    k, scores = core["choose_k"](X, A.K_RANGE, A.K_TIE)
+    seg["cluster"] = core["segment_pipeline"](k).fit(X).predict(X)
+    seg["segment"] = core["segment_names"](seg)
+    return seg, k, scores
+
+
+def test_the_groups_are_the_same_when_the_rows_arrive_in_another_order(core, orders):
+    seg, k, scores = _segments(core, orders.copy())
+    seg2, k2, scores2 = _segments(core, orders.sample(frac=1, random_state=7).reset_index(drop=True))
+    assert k == k2 and list(seg["customer"]) == list(seg2["customer"])
+    assert list(seg["segment"]) == list(seg2["segment"])
+    assert scores == pytest.approx(scores2, abs=1e-9)
+
+
+def test_the_number_of_groups_follows_the_stated_rule(core, orders):
+    _seg, k, scores = _segments(core, orders.copy())
+    best = max(scores.values())
+    assert set(scores) == set(A.K_RANGE)
+    assert k == min(kk for kk, s in scores.items() if s >= best - A.K_TIE)
+
+
+def test_each_groups_words_follow_from_its_own_medians(core, orders):
+    seg, k, _ = _segments(core, orders.copy())
+    overall = seg[["recency_days", "frequency", "monetary"]].median()
+    by_value = seg.groupby("segment")["monetary"].mean().sort_values(ascending=False)
+    assert [n.split(":")[0] for n in by_value.index] == [f"Segment {i} of {k}" for i in range(1, k + 1)]
+    for name, g in seg.groupby("segment"):
+        words = name.split(": ")[1].split(", ")
+        med = g[["recency_days", "frequency", "monetary"]].median()
+        assert words == ["recent" if med["recency_days"] <= overall["recency_days"] else "lapsed",
+                         "frequent" if med["frequency"] >= overall["frequency"] else "occasional",
+                         "high value" if med["monetary"] >= overall["monetary"] else "low value"], name
+
+
+def test_customers_that_do_not_differ_stop_with_a_reason(core):
+    same = core["segment_inputs"](pd.DataFrame({"customer": [str(i) for i in range(40)], "recency_days": 5.0,
+                                                "frequency": 1.0, "monetary": 100.0}))
+    with pytest.raises(ValueError, match="do not differ.*Nothing was trained"):
+        core["choose_k"](same[core["SEGMENT_INPUTS"]], A.K_RANGE, A.K_TIE)
+    two = same.copy()
+    two.loc[0, "monetary_log"] = 9.0                                                    # two kinds of customer: k can only be 2
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                                                  # and no k is tried that cannot be found
+        k, scores = core["choose_k"](two[core["SEGMENT_INPUTS"]], A.K_RANGE, A.K_TIE)
+    assert k == 2 and set(scores) == {2}
+
+
+def test_a_doubled_join_does_not_get_in(core, orders):
+    """Orders joined to their items without summing the items first: one row per item, the order's own amount on each.
+    The grain check stops it before anything is fitted."""
+    from fabric_backend import sap_demo36
+    vbap = _frame(sap_demo36.tables(), "VBAP")
+    joined = orders.merge(vbap[["MANDT", "VBELN", "POSNR"]], on=["MANDT", "VBELN"])
+    assert len(joined) > len(orders)
+    with pytest.raises(ValueError, match="totals would be doubled"):
+        core["check_grain"](joined, ["MANDT", "VBELN"])
+    assert core["check_grain"](orders, ["MANDT", "VBELN"]) == len(orders)
+
+
+def test_the_docs_pages_numbers_are_this_codes_run():
+    """The pages "Forecast the coming weeks" and "Group your customers" show analysis_examples_data.py. It is one run of
+    the code above on the SAP full demo's sales orders: run again here, it is the same (python -m
+    fabric_backend.analysis_examples writes it)."""
+    from fabric_backend import analysis_examples
+
+    def close(a, b, where):
+        if isinstance(a, dict):
+            assert set(a) == set(b), where
+            for k in a:
+                close(a[k], b[k], f"{where}.{k}")
+        elif isinstance(a, list):
+            assert len(a) == len(b), where
+            for i, (x, y) in enumerate(zip(a, b)):
+                close(x, y, f"{where}[{i}]")
+        elif isinstance(a, float) or isinstance(b, float):
+            assert a == pytest.approx(b, abs=0.051), where               # a rounded number can fall either side of its last digit
+        else:
+            assert a == b, where
+    close(analysis_examples.compute(), analysis_examples.data(), "data")
