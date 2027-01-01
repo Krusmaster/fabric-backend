@@ -2770,6 +2770,9 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "for-administrators-turn-on-krusgraph-for-your-organisation": "/docs/tutorials/turn-on-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
                    "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
+                   # ANALYS1: short addresses that stay when a title is reworded
+                   "forecast-the-coming-weeks": "/docs/tutorials/forecast-the-coming-weeks",
+                   "group-your-customers": "/docs/tutorials/group-your-customers",
                    # SR1: a short address that stays when the title is reworded
                    "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
                    # MATH1: a short address that stays when the title is reworded
