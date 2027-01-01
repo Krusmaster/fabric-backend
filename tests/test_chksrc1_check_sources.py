@@ -587,11 +587,14 @@ def _browser_ready() -> bool:
 
 @pytest.fixture(scope="module")
 def site():
-    for missing, why in ((lambda: not _browser_ready(), "Chromium (playwright) does not start here"), (lambda: axe_core(AXE_JS.parents[2]), "the pinned axe-core is not installed")):
-        if missing():
-            if os.environ.get("CI"):
-                pytest.fail("CHKSRC1: " + why)
-            pytest.skip(why)
+    if not _browser_ready():
+        if os.environ.get("CI"):
+            pytest.fail("CHKSRC1: Chromium did not start in CI")
+        pytest.skip("Chromium (playwright) is not available here; CI runs this test")
+    if axe_core(AXE_JS.parents[2]):
+        if os.environ.get("CI"):
+            pytest.fail("CHKSRC1: the pinned axe-core is not installed")
+        pytest.skip("the pinned axe-core is not installed")
     with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", check_postgres.ENV: "1", **dict.fromkeys(C.ENV.values(), "1")}) as base:
         yield base
 
