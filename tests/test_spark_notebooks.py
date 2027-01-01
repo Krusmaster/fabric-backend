@@ -126,6 +126,11 @@ def _spark(tmp_path, name):
             .config("spark.sql.shuffle.partitions", "2").getOrCreate())
 
 
+def _installed(module):
+    import importlib.util
+    return importlib.util.find_spec(module) is not None
+
+
 def _run_cells(spark, cells, overrides):
     ns = {"spark": spark}
     for kind, code in cells:
@@ -597,6 +602,8 @@ def test_ap2_demo36_notebook_and_the_three_analysis_notebooks_run_in_pyspark(tmp
             printed = capsys.readouterr().out
             assert "MLflow is not installed here" in printed and "differs" not in printed, a
             skipped = {"A7": "FLAML (AutoML) is not installed here", "A8": "scikit-learn is not installed here", "A3": "not logged (no MLflow)"}
+            if a == "A8" and _installed("sklearn"):                                  # ANALYS1: where it is installed, k-means runs
+                skipped[a] = "k-means: k = "
             assert skipped[a] in printed, a
         forecast = spark.read.table("krusgraph_analysis.forecast_monthly")
         assert {r["kind"] for r in forecast.collect()} == {"backtest", "forecast"}
@@ -608,8 +615,109 @@ def test_ap2_demo36_notebook_and_the_three_analysis_notebooks_run_in_pyspark(tmp
         with pytest.raises(ValueError, match="was not written by this notebook"):
             _run_cells(spark, analysis_notebook.cells(analysis_notebook.spec(result, "A8", info, output_schema="other")),
                        'TABLE_FORMAT = "parquet"')
+        # ANALYS1: the customers come in the same order on every run (k-means and the quintiles' ties depend on it)
+        quiet = 'TABLE_FORMAT = "parquet"; WRITE_OUTPUT = False'
+        ns = _run_cells(spark, analysis_notebook.cells(analysis_notebook.spec(result, "A8", info)), quiet)
+        assert list(ns["result_df"]["customer"]) == sorted(ns["result_df"]["customer"])
+        # ANALYS1: a month the data only partly covers is left out of the forecast, and a line says so
+        capsys.readouterr()
+        ns = _run_cells(spark, analysis_notebook.cells(analysis_notebook.spec(result, "A7", info)), quiet + '; DATE_TO = "2026-10-14"')
+        assert "2026-10 is left out: the data ends on 2026-10-14" in capsys.readouterr().out
+        months = list(ns["result_df"]["month"])
+        assert "2026-10" in months[-ns["h"]:] and months[ns["h"] - 1] == "2026-09"         # held out to September; October is forecast
+        # ANALYS1: a header row that is there twice would double its items' amounts: the notebook stops before it reads
+        once = spark.read.table("sap.sap_vbrk")
+        once.union(once.limit(3)).write.format("parquet").saveAsTable("sap.sap_vbrk_twice")
+        spark.sql("DROP TABLE sap.sap_vbrk")
+        spark.sql("ALTER TABLE sap.sap_vbrk_twice RENAME TO sap.sap_vbrk")
+        for a in ("A7", "A8"):
+            with pytest.raises(ValueError, match=r"3 document\(s\) are in sap_vbrk more than once \(MANDT \+ VBELN\).*doubled"):
+                _run_cells(spark, analysis_notebook.cells(analysis_notebook.spec(result, a, info)), quiet)
     finally:
         spark.stop()
+
+
+# ------------------------------------------------------------------ ANALYS1: whole weeks, empty weeks, too few rows ------
+# The forecast's own functions (advanced_stages.CORE) where they need only pandas, so this job runs them. The checks that
+# need scikit-learn (the backtest, the groups) are in tests/test_aa1_advanced_stages.py.
+
+@pytest.fixture(scope="module")
+def forecast_core():
+    from fabric_backend import advanced_stages
+    pytest.importorskip("pandas")
+    ns: dict = {}
+    exec(advanced_stages.CORE, ns)                                                     # noqa: S102
+    return ns
+
+
+@pytest.fixture(scope="module")
+def sap_orders():
+    """The sales order headers (VBAK) of the 36-month SAP demo: 4,267 rows, ERDAT as SAP writes a date."""
+    import pandas as pd
+    from fabric_backend import sap_demo36
+    cols, _kinds, rows = sap_demo36.tables()["VBAK"]
+    return pd.DataFrame(rows, columns=cols)
+
+
+def _order_days(dates):
+    import pandas as pd
+    return pd.DataFrame({"order_id": range(len(dates)), "order_date": pd.to_datetime(dates)})
+
+
+def test_a_week_without_orders_is_zero_not_missing(forecast_core):
+    # Mondays over five weeks, none in the third
+    weekly = forecast_core["weekly_orders"](_order_days(["2026-03-02", "2026-03-09", "2026-03-23", "2026-03-30", "2026-03-30"]), "order_date")
+    assert list(weekly) == [1.0, 1.0, 0.0, 1.0, 2.0] and str(weekly.index[2].date()) == "2026-03-16"
+
+
+def test_a_week_the_data_only_half_covers_is_left_out(forecast_core, sap_orders, capsys):
+    """The data has orders on every weekday. Cut on a Tuesday, the last week would hold two days of orders and be read as
+    a week of few orders: by the backtest, and a year later by the baseline."""
+    import pandas as pd
+    dates = forecast_core["as_dates"](sap_orders["ERDAT"])
+    assert set(dates.dt.weekday) == set(range(7))
+    whole = forecast_core["weekly_orders"](sap_orders, "ERDAT")
+    cut = sap_orders[dates <= pd.Timestamp("2026-10-20")]                               # a Tuesday
+    capsys.readouterr()
+    weekly = forecast_core["weekly_orders"](cut, "ERDAT")
+    said = capsys.readouterr().out
+    assert str(weekly.index[-1].date()) == "2026-10-12"                                 # the week of 19 October is left out
+    assert weekly.iloc[-1] == whole.loc["2026-10-12"]
+    assert "The week that starts 2026-10-19 is left out: the data ends on 2026-10-20 (Tuesday)" in said
+    # the first week: the data starts on a Wednesday (1 November 2023), so the week of 30 October 2023 is left out too
+    assert str(dates.min().date()) == "2023-11-01" and str(weekly.index[0].date()) == "2023-11-06"
+    assert "The week that starts 2023-10-30 is left out: the data starts on 2023-11-01 (Wednesday)" in said
+
+
+def test_a_week_is_whole_when_the_data_ends_on_the_last_weekday_there_are_orders_on(forecast_core, capsys):
+    """Orders on Mondays to Fridays only: data that ends on a Friday ends a whole week."""
+    import pandas as pd
+    days = pd.bdate_range("2026-01-05", "2026-03-27")                                   # Monday ... Friday
+    weekly = forecast_core["weekly_orders"](_order_days(days), "order_date")
+    assert len(weekly) == 12 and set(weekly) == {5.0} and "left out" not in capsys.readouterr().out
+    weekly = forecast_core["weekly_orders"](_order_days(days[:-1]), "order_date")       # ends on a Thursday
+    assert len(weekly) == 11 and set(weekly) == {5.0}
+
+
+def test_a_stray_date_stops_the_forecast_with_a_reason(forecast_core, sap_orders):
+    """One order dated 1 January 1900 would stretch the series over 6,600 weeks, nearly all of them 0."""
+    from fabric_backend import advanced_stages
+    stray = sap_orders.copy()
+    stray.loc[stray.index[0], "ERDAT"] = "19000101"
+    ok, why = forecast_core["steady"](forecast_core["weekly_orders"](stray, "ERDAT"))
+    assert not ok and "weeks from 1900-01-01 to" in why and "have no orders" in why and "Nothing was trained" in why
+    assert forecast_core["steady"](forecast_core["weekly_orders"](sap_orders, "ERDAT")) == (True, "")
+    train = advanced_stages.TRAIN["forecast"]                                           # and the notebook asks before it fits
+    assert train.index("ok, why = steady(weekly)") < train.index("bt = backtest(weekly")
+
+
+def test_too_few_rows_weeks_or_customers_are_refused_with_the_number(forecast_core):
+    from fabric_backend import advanced_stages as A
+    P = {"min_orders": A.MIN_ORDERS, "min_weeks": A.MIN_WEEKS, "min_customers": A.MIN_CUSTOMERS}
+    assert forecast_core["enough"](60, P) == (False, A.TOO_FEW.format(n=60, min=A.MIN_ORDERS))
+    assert forecast_core["enough"](250, P, n_weeks=12) == (False, "Too few weeks for a forecast (12; it starts at 30). The feature table is still useful.")
+    assert forecast_core["enough"](250, P, n_customers=12)[1].startswith("Too few customers for segments (12; they start at 30)")
+    assert forecast_core["enough"](250, P, n_weeks=30, n_customers=30) == (True, "")
 
 
 def test_wb1_sap_gold_keeps_one_row_per_silver_row_in_pyspark(tmp_path):
