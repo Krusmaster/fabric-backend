@@ -1237,6 +1237,7 @@ it touches, what has been tested and what has not been run in Fabric.
 | `KRUSGRAPH_CHECK_SNOWFLAKE` | `0` | CHKSRC1: the check for tables in Snowflake on `/check`, without Fabric and without a sign-in ([CHECK-SOURCES.md](CHECK-SOURCES.md)) |
 | `KRUSGRAPH_CHECK_DATABRICKS` | `0` | CHKSRC1: the check for tables in Databricks (Unity Catalog) on `/check`, without Fabric and without a sign-in ([CHECK-SOURCES.md](CHECK-SOURCES.md)) |
 | `KRUSGRAPH_CHECK_MYSQL` | `0` | CHKSRC1: the check for tables in MySQL or MariaDB on `/check`, without Fabric and without a sign-in ([CHECK-SOURCES.md](CHECK-SOURCES.md)) |
+| `KRUSGRAPH_LINK_EVIDENCE` | `0` | EVID1: `suggest_relationships` reads the joins the source's views make (as text, never run), counts them and proposes the ones the plan lacks; it and `validate_plan` give each link one trail of what speaks for and against it and what was not examined. No new tool ([LINK-EVIDENCE.md](LINK-EVIDENCE.md)) |
 | `KRUSGRAPH_COLUMN_LINEAGE` | `0` | COLLIN1: the page `/trace`, where every column in SQL files and notebooks is traced back to its source columns in the browser, without a sign-in, and a link to it on `/check` ([COLUMN-TRACE.md](COLUMN-TRACE.md)) |
 | `KRUSGRAPH_CHECK_CHIPS` | `0` | CHK1: next-step chips and a link to `/app` in `/check`'s guided demo ([CHECK-CHIPS.md](CHECK-CHIPS.md)) |
 | `KRUSGRAPH_ARCHIVE` | `0` | ARCH1: the Archive and Restore steps on the editor's data product page (`fabric_backend/archive.py`) |
