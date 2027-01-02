@@ -11,6 +11,10 @@ are, which keys to expect, what makes a total wrong, and which questions the tab
 Krusgraph reads tables that are already in Microsoft Fabric. A pack is not a connector: it brings no data out of SAP.
 Krusgraph is independent and not affiliated with SAP.
 
+The same switch turns on four more modules, which have a page of their own: the classic warehouse (SAP ERP Warehouse
+Management, the older relative of EWM), shipments and handling units, quality and batches, cost postings and credit
+([SAP-MODULES-MORE.md](SAP-MODULES-MORE.md)).
+
 - [Inventory: stock and goods movements](#inventory-stock-and-goods-movements)
 - [Warehouse: SAP EWM](#warehouse-sap-ewm)
 - [Production orders](#production-orders)

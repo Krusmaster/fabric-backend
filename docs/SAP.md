@@ -326,7 +326,8 @@ in [NORDIC-PACK.md](NORDIC-PACK.md).
 Built behind a switch (round SAPMOD1, 1 January 2027): inventory (`MKPF`, `MSEG`, `MATDOC`, `MARC`, `MARD`, `MBEW`, `MARM`),
 the warehouse in SAP EWM (`/SCWM/` and `/SCDL/` tables) and production (`AFKO`, `AFPO`, `RESB`, `AFRU`, `MAST`). They are in
 `fabric_backend/sap_module_data/`, not in the shipped pack, and are read only with `KRUSGRAPH_SAP_MODULES` on, which is
-off by default: [SAP-MODULES.md](SAP-MODULES.md). The table of this page and the manifest describe the pack without them.
+off by default: [SAP-MODULES.md](SAP-MODULES.md). Four more under the same switch (the classic warehouse, shipments and
+handling units, quality and batches, cost postings and credit) are in [SAP-MODULES-MORE.md](SAP-MODULES-MORE.md). The table of this page and the manifest describe the pack without them.
 
 Not built yet, in this order:
 

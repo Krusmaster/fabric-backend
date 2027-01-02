@@ -1,0 +1,350 @@
+{
+ "pack": "sap",
+ "module": "transport",
+ "format_version": 1,
+ "title": "Shipments and handling units in SAP ERP and SAP S/4HANA (LE-TRA and handling unit management); SAP Transportation Management is not included",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_tr_drb": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Shipment Document in the Document Relationship Browser (LE-TRA)",
+   "url": "https://help.sap.com/docs/SAP_ERP/250f73843ea3416684389f4de2525704/3578bb53707db44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives the shipment document the object type VTTK, says it can be linked with handling units and deliveries (LIKP), and lists the fields of its archive catalogs: the shipment number TKNUM and the item TPNUM."
+  },
+  "sap_tr_tables": {
+   "title": "SAP Help Portal: Support Content, Packing in Logistics Execution",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168021.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the tables: VEKP handling unit header, VEPO handling unit item, VTTK shipment header, VTTP shipment item, VTTS stage of a shipment, VTSP stage per shipment item, VTPA shipment partners."
+  },
+  "sap_tr_segment": {
+   "title": "SAP Help Portal: SAP ERP 6.0, E2TPSHI Delivery in Shipment (a segment of the shipment interface)",
+   "url": "https://help.sap.com/docs/SAP_ERP/8a10bc7f4f3c4d64a22c819907ca1e57/8193c95360267214e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. An interface segment, not a table definition: each delivery in a shipment has a loading sequence (domain TPNUM) and a delivery number (domain VBELN)."
+  },
+  "sap_tr_stages": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, InfoCube 0LES_C13 (delivery items per shipment stage)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/d06b7053bbe77c1ee10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says the weights and volumes of a delivery item are written once for each stage that includes the delivery, so they are included several times when a query runs across several stages."
+  },
+  "sap_hu_items": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Handling Unit Item Data (0DF_IS_DFS_66)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/1e33909988d4431dad27c6be63b96d33.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists each field with its table of origin. From VEKP: VENUM the internal number of the handling unit, EXIDV its external identification, ERDAT, AEDAT. From VEPO: VEPOS item, VBELN delivery, POSNR delivery item, UNVEL (labelled higher-level handling unit), VEMNG the base quantity packed in the item, VEMEH its unit, MATNR, CHARG, WERKS, LGORT."
+  },
+  "sap_hu_header": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Handling Unit Header Data",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/11e19d36cbbd409faaf852d93ba895ab.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists header fields from VEKP: VENUM, EXIDV, VSTEL shipping point, BRGEW total weight, NTGEW loading weight, TARAG tare weight, GEWEI weight unit, BTVOL and NTVOL volumes, VOLEH volume unit, VHILM packaging material."
+  },
+  "sap_tr_tm": {
+   "title": "SAP Help Portal: SAP Transportation Resource Planning, Table Replication",
+   "url": "https://help.sap.com/docs/SAP_TRANSPORTATION_RESOURCE_PLANNING/38b8eafc22cf44cfbe2e5eed5631b1b2/6d87d986866f47e889fed744dc8c03cc.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables of SAP Transportation Management that are replicated, among them /SCMTMS/D_TORROT, /SCMTMS/D_TORITE, /SCMTMS/D_TORSTP and /SCMTMS/D_TRQROT. It names them and states no keys."
+  },
+  "sap_hu_archiving": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Archiving Handling Units (LE_HU)",
+   "url": "https://help.sap.com/docs/SAP_ERP/248c3cdd7e6548999a7f5b95118f4522/d14bbd53d34ab64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables of a handling unit: VEKP header, VEPO items, and tables for where-used, status and history."
+  }
+ },
+ "tables": [
+  {
+   "name": "VTTK",
+   "level": "header",
+   "en": "Shipment, header",
+   "key": [
+    "MANDT",
+    "TKNUM"
+   ],
+   "number_columns": [
+    "TKNUM"
+   ],
+   "note": "One row per shipment: one truck, container or trip. SAP's pages name TKNUM as the shipment number; no page read says in so many words that it is the key, so validate_plan counts it.",
+   "sources": [
+    "sap_tr_drb",
+    "sap_tr_tables"
+   ]
+  },
+  {
+   "name": "VTTP",
+   "level": "item",
+   "en": "Shipment, items: the deliveries on a shipment",
+   "key": [
+    "MANDT",
+    "TKNUM",
+    "TPNUM"
+   ],
+   "number_columns": [
+    "TKNUM",
+    "TPNUM",
+    "VBELN"
+   ],
+   "note": "One row per delivery on a shipment. TPNUM is the item; the interface page calls it the loading sequence of the delivery. No page read says a delivery is on one shipment only, so a delivery number can repeat: the row check counts it.",
+   "sources": [
+    "sap_tr_drb",
+    "sap_tr_tables",
+    "sap_tr_segment"
+   ]
+  },
+  {
+   "name": "VEKP",
+   "level": "header",
+   "en": "Handling unit, header",
+   "key": [
+    "MANDT",
+    "VENUM"
+   ],
+   "number_columns": [
+    "VENUM",
+    "EXIDV"
+   ],
+   "delta": [
+    "AEDAT"
+   ],
+   "unit_columns": [
+    "GEWEI",
+    "VOLEH"
+   ],
+   "quantities": [
+    {
+     "column": "BRGEW",
+     "unit": "GEWEI"
+    },
+    {
+     "column": "NTGEW",
+     "unit": "GEWEI"
+    },
+    {
+     "column": "TARAG",
+     "unit": "GEWEI"
+    },
+    {
+     "column": "BTVOL",
+     "unit": "VOLEH"
+    },
+    {
+     "column": "NTVOL",
+     "unit": "VOLEH"
+    }
+   ],
+   "note": "One row per handling unit: a pallet, box or container with what is packed in it. VENUM is the internal number, EXIDV the number printed on the label. BRGEW is the total weight, TARAG the weight of the packaging, both in GEWEI.",
+   "sources": [
+    "sap_hu_header",
+    "sap_hu_items",
+    "sap_hu_archiving"
+   ]
+  },
+  {
+   "name": "VEPO",
+   "level": "item",
+   "en": "Handling unit, items: what is packed",
+   "key": [
+    "MANDT",
+    "VENUM",
+    "VEPOS"
+   ],
+   "number_columns": [
+    "VENUM",
+    "VEPOS",
+    "VBELN",
+    "POSNR",
+    "MATNR",
+    "UNVEL"
+   ],
+   "unit_columns": [
+    "VEMEH"
+   ],
+   "quantities": [
+    {
+     "column": "VEMNG",
+     "unit": "VEMEH"
+    }
+   ],
+   "note": "One row per item packed in a handling unit. An item is a quantity of a material (VEMNG in VEMEH) from a delivery item (VBELN, POSNR), or another handling unit (UNVEL). SAP's page gives the item number VEPOS from VEPO and the handling unit number from the header; that the two together identify an item is how the page joins them, and validate_plan counts it.",
+   "sources": [
+    "sap_hu_items",
+    "sap_hu_archiving"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "VTTP",
+   "source_cols": [
+    "MANDT",
+    "TKNUM"
+   ],
+   "target": "VTTK",
+   "target_cols": [
+    "MANDT",
+    "TKNUM"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_tr_drb",
+    "sap_tr_tables"
+   ]
+  },
+  {
+   "source": "VTTP",
+   "source_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "target": "LIKP",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery",
+   "optional": true,
+   "condition": "The column name VBELN is from the interface page, which describes the delivery in a shipment; no table definition of VTTP was read. Check it in validate_plan.",
+   "sources": [
+    "sap_tr_drb",
+    "sap_tr_segment"
+   ]
+  },
+  {
+   "source": "VEPO",
+   "source_cols": [
+    "MANDT",
+    "VENUM"
+   ],
+   "target": "VEKP",
+   "target_cols": [
+    "MANDT",
+    "VENUM"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_hu_items"
+   ]
+  },
+  {
+   "source": "VEPO",
+   "source_cols": [
+    "MANDT",
+    "VBELN",
+    "POSNR"
+   ],
+   "target": "LIPS",
+   "target_cols": [
+    "MANDT",
+    "VBELN",
+    "POSNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery_item",
+   "optional": true,
+   "condition": "Only items packed for a delivery; an item that is another handling unit, or stock packed in the warehouse, has none.",
+   "sources": [
+    "sap_hu_items"
+   ]
+  },
+  {
+   "source": "VEPO",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "optional": true,
+   "condition": "Only items that are a material, not another handling unit.",
+   "sources": [
+    "sap_hu_items"
+   ]
+  },
+  {
+   "source": "VEPO",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "optional": true,
+   "condition": "Only items that are a material.",
+   "sources": [
+    "sap_hu_items"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "tr_delivery_on_two_shipments",
+   "title": "A delivery can be on more than one shipment",
+   "text": "SAP's own reporting content writes the weight and volume of a delivery item once for each shipment stage that includes the delivery, and warns that they are included several times across stages. A sum of delivery weights over shipment items, or over stages, counts a delivery once per row it is on. Count deliveries from the delivery tables, and shipments from VTTK.",
+   "sources": [
+    "sap_tr_stages",
+    "sap_tr_segment"
+   ]
+  },
+  {
+   "id": "tr_units_nest",
+   "title": "Handling units sit inside handling units",
+   "text": "A box on a pallet is an item of the pallet, and the box has items of its own. A count of VEPO rows is not a count of packed materials, and a count of VEKP rows is not a count of pallets. For packed quantities, use the items that name a material.",
+   "sources": [
+    "sap_hu_items"
+   ]
+  },
+  {
+   "id": "tr_weights",
+   "title": "Three weights on a handling unit",
+   "text": "BRGEW is the total weight, NTGEW the weight of what is loaded and TARAG the weight of the packaging, all in GEWEI, which can differ between rows. A sum of BRGEW over nested handling units counts the inner ones again when the outer weight includes them: the page read does not say whether it does, so check one pallet by hand first.",
+   "sources": [
+    "sap_hu_header"
+   ]
+  },
+  {
+   "id": "tr_packed_is_not_delivered",
+   "title": "Packed quantity is not delivered quantity",
+   "text": "VEMNG is what was packed in one handling unit, in VEMEH. A delivery item can be packed in several handling units, or not packed at all. The sum of VEMNG for a delivery item is the packed part of it: compare it with the delivery quantity, do not replace it.",
+   "sources": [
+    "sap_hu_items"
+   ]
+  },
+  {
+   "id": "tr_not_tm",
+   "title": "SAP Transportation Management is another set of tables",
+   "text": "VTTK and VTTP are the shipments of SAP ERP and of the same function in SAP S/4HANA. SAP Transportation Management keeps freight orders in tables of its own (names that begin with /SCMTMS/), and no page read states their keys, so they are not in this pack. A source that uses it has its transports there, not here.",
+   "sources": [
+    "sap_tr_tm",
+    "sap_tr_tables"
+   ]
+  }
+ ]
+}
