@@ -171,7 +171,7 @@ def test_a_missing_column_is_named_on_the_table_that_lacks_it():
 def test_draft_answers_with_every_export(export):
     out = sap_pack.draft(plan(sap_support.schema(style="prefix")), "sap", export=export)
     assert out["summary"].startswith(f"{len(sap_support.schema())} SAP table(s) recognised") and out["status"].startswith("documented")
-    assert all(r["sources"] and r["in_plan"].startswith("SAP pack") for r in out["relationships"])
+    assert all(r["sources"] and set(r["sources"]) <= set(out["sources"]) and r["in_plan"].startswith("SAP pack") for r in out["relationships"])
     assert ("export" in out) == (export != "none")
 
 

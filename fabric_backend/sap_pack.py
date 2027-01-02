@@ -831,7 +831,7 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
     mirrored SAP source declares (sap_mirror.read); each table then says which rule gave its key and description, and
     each relationship which rule decided its target key. Build the plan with sap_mirror.plan to have the same keys."""
     from .infer import PlanInputError
-    from . import pack_manifest
+    from . import pack_manifest, sap_draft_fit
     if export not in EXPORTS:
         raise PlanInputError(f"export: {export!r} is not one of {', '.join(EXPORTS)}")
     p = load("sap")
@@ -845,11 +845,13 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
         return {**({"ddic": declared} if declared else {}),"summary": "no SAP tables recognised (the pack needs two or more of its tables with their key columns); the plan "
                            "is the name rules' alone" + (f". Names the pack knows but without their key columns: {', '.join(near)}" if near else ""),
                 "pack_tables": sorted(p["tables"]), "modules": p["modules"], "pack_manifest": pack_manifest.header("sap")}
-    srcs = lambda ids: [{"title": p["sources"][i]["title"], "url": p["sources"][i]["url"], "fetched": p["sources"][i]["fetched"]} for i in ids]
+    srcs = list                                            # SAPPLANT1: ids; each source is listed once under `sources`
+    trap_modules = {n: t.get("module") for n, t in p["tables"].items()}
     tables = [{"table": t, "pack_table": n, "level": p["tables"][n]["level"], "en": p["tables"][n]["en"],
                **({"de": p["tables"][n]["de"]} if "de" in p["tables"][n] else {}),
                **({"source_name": p["tables"][n]["source_name"]} if p["tables"][n].get("source_name") else {}),
                **({"corresponds_to": p["tables"][n]["corresponds_to"]["table"]} if p["tables"][n].get("corresponds_to") else {}),
+               **({"module": trap_modules[n]} if trap_modules.get(n) else {}),
                "key": m.keys[t], **({"note": p["tables"][n]["note"]} if p["tables"][n].get("note") else {}),
                "sources": srcs(p["tables"][n]["sources"])} for t, n in m.tables.items()]
     if mirror is not None:
@@ -868,10 +870,12 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
                       f"but not applied, {len(m.missing_tables)} pack table(s) missing that would complete them",
            "status": "documented in public sources, not verified against data; validate_plan with the same keys/confirmed verifies it",
            "variant_hint": m.variant_hint or "no table that only one variant has",
+           "sources_note": "each table and link names its sources by id; `sources` lists each once",
+           "sources": sap_draft_fit.by_id(tables + rels + m.not_applied, p["sources"]),
            "tables": tables, "relationships": rels, "not_applied": m.not_applied, "missing_tables": m.missing_tables,
            "missing_columns": m.missing_columns, "client_dropped": m.client_dropped,
            "amounts": amounts(m),
-           "traps": [{"title": t["title"], "text": t["text"]} for t in p["traps"]],
+           "traps": [{"title": t["title"], **({"module": t["module"]} if t.get("module") else {}), "text": t["text"]} for t in p["traps"]],
            "next": "validate_plan checks keys and relationships against the rows; validate_plan's amount_levels names the header amounts a join repeats.",
            **({"mirror_problems": m.mirror_problems,
                "mirror_rule": f"{MIRROR_RULE}: keys and descriptions the mirrored source declares win over the pack and the name rules; "

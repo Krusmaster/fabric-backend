@@ -78,7 +78,8 @@ Results by command:
   could not be counted and why.
 - `receipt`: `summary`, `numbers`, `not_counted`, `rows[]` (`kind`, `item`, `sentence`, `sql`, `counts`, `dialect`,
   `generated_at`) and `markdown`; `--human` prints the Markdown receipt (docs/RECEIPTS.md).
-- `sap`: `summary`, `tables`, `relationships`, `not_applied`, `missing_tables`, `missing_columns`, `traps`.
+- `sap`: `summary`, `sources` (each public page once, by id), `tables`, `relationships`, `not_applied`, `missing_tables`,
+  `missing_columns`, `traps`; a table or a link names its sources by those ids.
 - `analysis`: `summary` and `recommendations[]` (`analysis`, `name`, `readiness`, `score`, `because`, `missing`).
 
 ## Exit codes
