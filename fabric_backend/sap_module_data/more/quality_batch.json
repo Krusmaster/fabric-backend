@@ -88,6 +88,20 @@
    "publisher": "SAP",
    "fetched": true,
    "note": "Read 2 January 2027. The program reads LTAP and LQUA by MATNR, WERKS and CHARG: a transfer order item and a quant each carry the batch."
+  },
+  "sap_qb_lot_fields": {
+   "title": "SAP Help Portal: Support Content, QALS table",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sewm/4539663230.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the most important fields of QALS, the table of inspection lot data: PRUEFLOS, WERK the plant, ART the inspection type, HERKUNFT the lot origin, OBJNR, AUFNR the order number (manufacturing order), MATNR, CHARG the batch, EBELN and EBELP the purchase order and its item, MBLNR, MJAHR and ZEILE the material document of the first goods receipt posted for the lot, LS_VBELN and LS_POSNR the delivery and its item, LOSMENGE the lot quantity with MENGENEINH."
+  },
+  "sap_qb_notification_fields": {
+   "title": "SAP Help Portal: SAP Quality Issue Resolution, Data Transferred from Quality Notifications",
+   "url": "https://help.sap.com/docs/SAP_QIR_OD/9d78a549f0274224b103909c5b38bb24/19561ce94ba14e9983e5d0eea0540467.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the database fields of a quality notification that are handed on: QMEL.QMNUM, QMEL.KUNUM the sold-to party, QMEL.LIFNUM the supplier, QMEL.MATNR, QMEL.MAWERK the plant for the material, QMEL.CHARG, QMEL.EBELN and QMEL.EBELP the purchase order and its item, QMEL.LS_VBELN and QMEL.LS_POSNR the delivery and its item, QMEL.VBELN the sales order, and QMEL.LTRMN the required end."
   }
  },
  "tables": [
@@ -315,6 +329,201 @@
    "sources": [
     "sap_qb_wm_batch",
     "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AUFK",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "order",
+   "optional": true,
+   "condition": "Blank for a lot that was not made for an order.",
+   "sources": [
+    "sap_qb_lot_fields"
+   ]
+  },
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "target": "EKPO",
+   "target_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "cardinality": "many-to-one",
+   "role": "purchase_order_item",
+   "optional": true,
+   "condition": "Blank for a lot that was not made for a goods receipt of a purchase order.",
+   "sources": [
+    "sap_qb_lot_fields"
+   ]
+  },
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "target": "MKPF",
+   "target_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material_document",
+   "optional": true,
+   "condition": "Blank until a goods receipt is posted for the lot.",
+   "sources": [
+    "sap_qb_lot_fields"
+   ]
+  },
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "LS_VBELN"
+   ],
+   "target": "LIKP",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery",
+   "optional": true,
+   "condition": "Blank for a lot that was not made for a delivery.",
+   "sources": [
+    "sap_qb_lot_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "KUNUM"
+   ],
+   "target": "KNA1",
+   "target_cols": [
+    "MANDT",
+    "KUNNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "customer",
+   "optional": true,
+   "condition": "Filled on a complaint of a customer.",
+   "sources": [
+    "sap_qb_notification_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "LIFNUM"
+   ],
+   "target": "LFA1",
+   "target_cols": [
+    "MANDT",
+    "LIFNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "supplier",
+   "optional": true,
+   "condition": "Filled on a complaint against a supplier.",
+   "sources": [
+    "sap_qb_notification_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "target": "VBAK",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "sales_order",
+   "optional": true,
+   "condition": "Filled on a complaint of a customer that names a sales order.",
+   "sources": [
+    "sap_qb_notification_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "LS_VBELN"
+   ],
+   "target": "LIKP",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery",
+   "optional": true,
+   "condition": "Filled on a complaint of a customer that names a delivery.",
+   "sources": [
+    "sap_qb_notification_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "target": "EKPO",
+   "target_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "cardinality": "many-to-one",
+   "role": "purchase_order_item",
+   "optional": true,
+   "condition": "Filled on a complaint against a supplier that names a purchase order item.",
+   "sources": [
+    "sap_qb_notification_fields"
+   ]
+  },
+  {
+   "source": "QMEL",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "optional": true,
+   "condition": "Blank for a notification that is not about a material.",
+   "sources": [
+    "sap_qb_notification_fields"
    ]
   }
  ],

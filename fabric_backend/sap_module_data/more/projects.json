@@ -1,0 +1,351 @@
+{
+ "pack": "sap",
+ "module": "projects",
+ "format_version": 1,
+ "title": "Projects in the SAP Project System: the project definition and its WBS elements, with the networks and orders that hang on them",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_ps_tables": {
+   "title": "SAP Help Portal: Support Content, Project System Tables",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/prosys/3363506363.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables of the Project System: PROJ the project definition, PRPS the master data of a WBS element, PRHI the hierarchy pointer, PRTE scheduling data, AUFK order and network headers, AFKO, AFVC network activities, AFVV, MLST milestones, RPSCO the project info database for costs, revenues and finances, COSP and COSS cost totals, COEP actual line items, COOI commitment line items, BPGE the overall budget and BPJA the annual budget."
+  },
+  "sap_ps_project_fields": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, DataSource for Project Definition (/CPD/PFP_DS_PROJ)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/d6c1ceb7e0074cd1a8f28dad8a1a649c/a0252fcc24db4a4681d7ab3fa1eeb979.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives the table and field of origin, all from PROJ: MANDT, PSPNR the project definition (internal), PSPID the project definition, POST1 the short description, OBJNR the object number, VBUKR company code, VKOKR controlling area, PRCTR, PWHIE the currency, PLFAZ the planned start date and PLSEZ the planned finish date of the project, WERKS, PROFL the project profile, and the date of the last change AEDAT. It also lists the number and name of the responsible person and of the applicant, and the users who created and changed the row."
+  },
+  "sap_ps_wbs_fields": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, DataSource for WBS Elements (/CPD/PFP_DS_WBS)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/d6c1ceb7e0074cd1a8f28dad8a1a649c/8133c1e25dba4b72b4748ed2e3e3381c.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives the table and field of origin of a WBS element: MANDT from PRPS, then PSPNR the WBS element, POSID the WBS element as a person sees it, POST1, OBJNR the object number, PSPHI the current number of the appropriate project, PBUKR company code, PKOKR controlling area, PRCTR, PRART project type, STUFE the level in the project hierarchy, the indicators PLAKZ planning element, BELKZ account assignment element and FAKKZ billing element, XSTAT statistical WBS element, PWPOS the currency and WERKS. The page prints the table of origin of these fields as PSPR; the other pages read give PRPS for the same fields."
+  },
+  "sap_ps_bw_wbs": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Work Breakdown Structure Element (0WBS_ELEMT_ATTR)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/32c38853630b3d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives PRPS as the table of origin of POSID, PBUKR, PKOKR, PRART, PRCTR, STUFE, WERKS and XSTAT, and PROJ.PSPID for the project definition of a WBS element."
+  },
+  "sap_ps_bw_project": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Project Definition (0PROJECT_ATTR)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/ffc28853630b3d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives PROJ as the table of origin of PSPID, VBUKR, VKOKR, PRCTR, PWHIE, WERKS, ERDAT and AEDAT."
+  },
+  "sap_ps_bw_network": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Network number (0NETWORK_ATTR)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/f3c28853630b3d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. A network is read from the order tables: AUFNR, AUART, BUKRS, KOKRS, WERKS and the dates from AUFK, the MRP controller from AFKO, with the WBS element PRPS.POSID and the project definition PROJ.PSPID beside them."
+  },
+  "sap_ps_program": {
+   "title": "SAP Help Portal: Support Content, ABAP, Tree ALV (an example program)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523829.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The program reads PROJ by PSPNR, then PRPS where PSPHI equals PROJ.PSPNR (columns PSPNR, OBJNR, PSPHI), then AUFK where PSPEL equals PRPS.PSPNR (columns AUFNR, OBJNR, PSPEL), and the amounts WTGBTR of COEP where OBJNR equals PRPS.OBJNR for a fiscal year."
+  },
+  "sap_ps_order_wbs": {
+   "title": "SAP Help Portal: SAP S/4HANA, supply chain integration add-on for SAP Integrated Business Planning, Maintenance, Repair and Operations-Relevant Key Figure Data Extractors",
+   "url": "https://help.sap.com/docs/SAP_S_4HANA_SUPPLYCHAIN_INTEGRATION_ADDON_FOR_SAP_INTEGRATED_BUSINESS_PLANNING/ce74cb613bb44bc1925126c84b191ad9/3f2ab4f50dd140ac81d1d3ed30b9795d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives AUFK.PSPEL as the origin of the WBS element of an order, under the description WBS Internal ID, beside AUFK.AUFNR, AUFK.AUART and AUFK.AUTYP."
+  },
+  "sap_ps_plan_budget": {
+   "title": "SAP Help Portal: Support Content, Planned Cost and Budget - RPSCO Table Details",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/prosys/3363505994.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says how to read the plan cost of a WBS element: from PRPS.PSPNR take PRPS.OBJNR, read RPSCO by that object number with value type WRTTP = 1, and add the period columns WLP00 to WLP16. For a network activity: AFKO.AUFNR gives AFKO.AUFPL, AFVC.AUFPL gives AFVC.OBJNR, and RPSCO is read by the activity's object number. Budget: BPJA holds annual values and BPGE overall values; a project can have only one of them or both, by its budget profile, and the page says to read BPJA first and BPGE only if BPJA is empty."
+  },
+  "sap_ps_object_number": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Table COEP",
+   "url": "https://help.sap.com/docs/SAP_ERP/0c14fb2ee0f445d292f81a2a77e91bf4/0705d65223141842e10000000a44176d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says the connection of an object to its CO data is the general object number (the OBJNR field of the CO tables, such as COEP.OBJNR), which tells the object type and, where needed, the object key."
+  },
+  "sap_ps_dates": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, DataSource for WBS Elements with Dates (/CPD/PFP_DS_WBS_DATE)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/d6c1ceb7e0074cd1a8f28dad8a1a649c/9a0d47fa18dc465e8c6b61dfce570f0d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives PRTE as the table of origin of the dates of a WBS element: PSTRM the earliest scheduled start date (basic) and PETRM the latest scheduled finish date (basic), beside PRPS.POSID and PRPS.OBJNR."
+  },
+  "sap_ps_archiving": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Archiving Operative Project Structures (PS-ST-OPR)",
+   "url": "https://help.sap.com/docs/SAP_ERP/c6ef916aeac74db0a6bec2142bc00248/87d0b6531de6b64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists what the archiving object PS_PROJECT takes: PROJ and PRHI for the project definition; PRPS, PRTE, MLST and the plan totals for a WBS element; and the order, activity and component data of networks."
+  }
+ },
+ "tables": [
+  {
+   "name": "PROJ",
+   "level": "header",
+   "en": "Project definition",
+   "key": [
+    "MANDT",
+    "PSPNR"
+   ],
+   "number_columns": [
+    "PSPNR"
+   ],
+   "delta": [
+    "AEDAT"
+   ],
+   "personal": [
+    {
+     "column": "VERNA",
+     "rule": "P1"
+    },
+    {
+     "column": "ASTNA",
+     "rule": "P1"
+    }
+   ],
+   "note": "One row per project. PSPNR is the internal number the other tables point to; PSPID is the project number a person sees. PLFAZ and PLSEZ are the planned start and finish of the whole project. The page read lists MANDT and PSPNR first and SAP's example program reads the table by PSPNR; no page read uses the word key for it. The columns that name the responsible person and the applicant are treated as personal data and masked.",
+   "sources": [
+    "sap_ps_project_fields",
+    "sap_ps_program",
+    "sap_ps_tables",
+    "sap_ps_bw_project"
+   ]
+  },
+  {
+   "name": "PRPS",
+   "level": "item",
+   "en": "WBS element (work breakdown structure element), master data",
+   "key": [
+    "MANDT",
+    "PSPNR"
+   ],
+   "number_columns": [
+    "PSPNR",
+    "PSPHI"
+   ],
+   "delta": [
+    "AEDAT"
+   ],
+   "personal": [
+    {
+     "column": "VERNA",
+     "rule": "P1"
+    },
+    {
+     "column": "ASTNA",
+     "rule": "P1"
+    }
+   ],
+   "note": "One row per WBS element: a part of a project that can be planned, booked on or billed. PSPNR is the internal number, POSID the number a person sees, PSPHI the internal number of its project, STUFE its level in the hierarchy and OBJNR the object number its costs are found by. PLAKZ, BELKZ and FAKKZ say whether it is a planning, an account assignment and a billing element; XSTAT marks a statistical one. SAP's page says to read a WBS element by PRPS.PSPNR; no page read uses the word key for it. The columns that name the responsible person and the applicant are treated as personal data and masked.",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_program",
+    "sap_ps_plan_budget",
+    "sap_ps_bw_wbs",
+    "sap_ps_tables"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "PRPS",
+   "source_cols": [
+    "MANDT",
+    "PSPHI"
+   ],
+   "target": "PROJ",
+   "target_cols": [
+    "MANDT",
+    "PSPNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "project",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_program"
+   ]
+  },
+  {
+   "source": "AUFK",
+   "source_cols": [
+    "MANDT",
+    "PSPEL"
+   ],
+   "target": "PRPS",
+   "target_cols": [
+    "MANDT",
+    "PSPNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "wbs_element",
+   "optional": true,
+   "condition": "Blank for an order that belongs to no WBS element.",
+   "sources": [
+    "sap_ps_program",
+    "sap_ps_order_wbs"
+   ]
+  },
+  {
+   "source": "PRPS",
+   "source_cols": [
+    "MANDT",
+    "PBUKR"
+   ],
+   "target": "T001",
+   "target_cols": [
+    "MANDT",
+    "BUKRS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "company_code",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_bw_wbs"
+   ]
+  },
+  {
+   "source": "PROJ",
+   "source_cols": [
+    "MANDT",
+    "VBUKR"
+   ],
+   "target": "T001",
+   "target_cols": [
+    "MANDT",
+    "BUKRS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "company_code",
+   "sources": [
+    "sap_ps_project_fields",
+    "sap_ps_bw_project"
+   ]
+  },
+  {
+   "source": "PRPS",
+   "source_cols": [
+    "MANDT",
+    "PKOKR"
+   ],
+   "target": "TKA01",
+   "target_cols": [
+    "MANDT",
+    "KOKRS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "controlling_area",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_bw_wbs"
+   ]
+  },
+  {
+   "source": "PRPS",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "optional": true,
+   "condition": "Blank for a WBS element without a plant.",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_bw_wbs"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "ps_internal_number",
+   "title": "A project and a WBS element have two numbers each",
+   "text": "PROJ.PSPNR and PRPS.PSPNR are internal numbers; PSPID and POSID are what a person types and reads. The links between the tables use the internal ones: PRPS.PSPHI holds the project's PSPNR, AUFK.PSPEL the WBS element's PSPNR. A join of a visible number to an internal one finds nothing, and a report that shows PSPNR shows a number nobody in the project knows.",
+   "sources": [
+    "sap_ps_project_fields",
+    "sap_ps_wbs_fields",
+    "sap_ps_order_wbs"
+   ]
+  },
+  {
+   "id": "ps_costs_by_object",
+   "title": "What is booked on a project is found by object numbers, in more than one place",
+   "text": "A cost line names what it is booked on by its object number: COEP.OBJNR equals PRPS.OBJNR for a line on a WBS element. COEP holds the lines of cost centers and of every kind of order too, so this is a join for the rows of WBS elements and not a link every row has. An order or a network that hangs on a WBS element (AUFK.PSPEL) has an object number of its own, and so has each network activity (AFVC.OBJNR): the lines on the WBS elements alone leave out what was booked on their orders. Say which of the two a number is.",
+   "sources": [
+    "sap_ps_program",
+    "sap_ps_object_number",
+    "sap_ps_plan_budget"
+   ]
+  },
+  {
+   "id": "ps_plan_in_periods",
+   "title": "Plan values are in another table, one column per period",
+   "text": "The plan cost of a WBS element is in RPSCO, by the object number, on the rows with value type WRTTP = 1, spread over the columns WLP00 to WLP16. A sum of one column is one period, and a sum over all rows without the value type adds plan to the other value types. RPSCO is not in the pack; read it by PRPS.OBJNR.",
+   "sources": [
+    "sap_ps_plan_budget",
+    "sap_ps_tables"
+   ]
+  },
+  {
+   "id": "ps_two_budgets",
+   "title": "The budget is in two tables, and a project can use both",
+   "text": "BPJA holds the budget per year and BPGE the overall budget. By its budget profile a project has one of them or both. Adding the two counts the budget twice where both are filled: SAP's page reads the annual values first and the overall values only when there are none.",
+   "sources": [
+    "sap_ps_plan_budget",
+    "sap_ps_tables"
+   ]
+  },
+  {
+   "id": "ps_not_every_element_is_booked_on",
+   "title": "Not every WBS element takes postings",
+   "text": "A WBS element says by three indicators whether it is a planning element (PLAKZ), an account assignment element (BELKZ) and a billing element (FAKKZ), and XSTAT marks a statistical one. An element without booked values is not a forgotten one if it is not an account assignment element. STUFE is the level in the hierarchy: a count of WBS elements counts the levels above the work as well.",
+   "sources": [
+    "sap_ps_wbs_fields",
+    "sap_ps_bw_wbs"
+   ]
+  },
+  {
+   "id": "ps_late_against_which_date",
+   "title": "Late against which date?",
+   "text": "PROJ.PLFAZ and PROJ.PLSEZ are the planned start and finish of the whole project. The scheduled dates of each WBS element are in PRTE (PSTRM, PETRM), which is not in the pack, and the work itself is dated on the network's activities (the operations of an order in AFVC and AFVV). A project is late when its planned finish has passed and work is not finished: compare the planned finish with today and count the activities without an actual finish, and say that this is what late means.",
+   "sources": [
+    "sap_ps_project_fields",
+    "sap_ps_dates",
+    "sap_ps_tables",
+    "sap_ps_archiving"
+   ]
+  },
+  {
+   "id": "ps_networks_are_orders",
+   "title": "A network is an order",
+   "text": "The networks of a project are rows of the order tables AUFK and AFKO, beside production and maintenance orders, and their activities are rows of AFVC. AUFK.PSPEL names the WBS element an order or a network belongs to, and is blank for the orders that belong to none.",
+   "sources": [
+    "sap_ps_bw_network",
+    "sap_ps_tables",
+    "sap_ps_order_wbs"
+   ]
+  }
+ ]
+}

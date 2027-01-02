@@ -1,0 +1,206 @@
+{
+ "pack": "sap",
+ "module": "foreign_trade",
+ "format_version": 1,
+ "title": "Foreign trade data of SAP ERP on deliveries, billing documents and purchase orders: the customs header and its items",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_ft_documents": {
+   "title": "SAP Help Portal: Support Content, How to analyse foreign trade data determination in a delivery or billing document",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915386.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says the delivery header LIKP and the foreign trade header EIKP share the key EXNUM (LIKP.EXNUM = EIKP.EXNUM), that the same holds for a billing document through VBRK.EXNUM, and that whether the delivery and the billing document carry the same EXNUM depends on copy control. EIKP is the header table, EIPO the item table, and EIUV holds the incomplete entries found. LIKP.EXPKZ marks a delivery as relevant for export."
+  },
+  "sap_ft_fields": {
+   "title": "SAP Help Portal: Support Content, Determination of EIKP and EIPO data",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915523.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists, under the heading key data, MANDT and EXNUM for EIKP and MANDT, EXNUM and EXPOS for EIPO; EXNUM is an internal number from a number range and EXPOS is the item number of the delivery, the invoice or the purchase order. EIKP: ALAND delivering country, EXPVZ mode of transport, ZOLLA and ZOLLB customs offices, AUSOK set by the system when the foreign trade data are complete by the incompletion check, AHBAS the kind of document the data were made for (2LI delivery, 2FA invoice, 1BE purchase order, 1LA inbound delivery, 1WE goods receipt), GRWCU the home currency. EIPO: STAWN the commodity code, taken from MARC.STAWN of the delivering or receiving plant; HERKL country of origin; GRWRT the statistical value, taken from pricing, kept in the home currency and filled in a delivery only when the item is invoiced; VERLD country of dispatch."
+  },
+  "sap_ft_reclassify": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, Reclassify Products - Commodity Codes",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/dfb1ceeb602c4a1dbde1171e3493209e/f62fa0573256b576e10000000a4450e5.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says commodity codes are assigned to products for a period of time in SAP S/4HANA, and that a product can be given another code from a date on."
+  },
+  "sap_ft_intrastat": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, Intrastat Processing",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/f89cf0387e8a460c8a37990b268da59f/01cdc353b677b44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says Intrastat declarations can be reported locally in SAP S/4HANA, in SAP GTS 11.0, or in SAP Global Trade Services, edition for SAP HANA."
+  },
+  "sap_ft_gts": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Customs Documents (SAP Global Trade Services)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/7921b85193b54d8a84571b54bcb0dbc8/4f9f313761554218a04e82cf69a44913.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives /SAPSLL/CUHD and /SAPSLL/CUIT as the tables of origin of a customs document's header and items in SAP Global Trade Services, with the countries of departure and destination."
+  }
+ },
+ "tables": [
+  {
+   "name": "EIKP",
+   "level": "header",
+   "en": "Foreign trade data, header",
+   "key": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "number_columns": [
+    "EXNUM"
+   ],
+   "note": "One row per document that carries foreign trade data. EXNUM is an internal number; the delivery, the billing document and the purchase order each point to it with a column of the same name. AUSOK is set when the data are complete; AHBAS says which kind of document the row was made for; GRWCU is the currency the statistical values are in.",
+   "sources": [
+    "sap_ft_fields",
+    "sap_ft_documents"
+   ]
+  },
+  {
+   "name": "EIPO",
+   "level": "item",
+   "en": "Foreign trade data, item",
+   "key": [
+    "MANDT",
+    "EXNUM",
+    "EXPOS"
+   ],
+   "number_columns": [
+    "EXNUM",
+    "EXPOS"
+   ],
+   "amounts": [
+    {
+     "column": "GRWRT",
+     "level": "item",
+     "currency": "home currency, named in EIKP.GRWCU"
+    }
+   ],
+   "note": "One row per item. EXPOS is the item number of the delivery, the invoice or the purchase order. STAWN is the commodity code, HERKL the country of origin, VERLD the country of dispatch and GRWRT the statistical value in the home currency named on the header (EIKP.GRWCU).",
+   "sources": [
+    "sap_ft_fields",
+    "sap_ft_documents"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "EIPO",
+   "source_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "target": "EIKP",
+   "target_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_ft_fields",
+    "sap_ft_documents"
+   ]
+  },
+  {
+   "source": "LIKP",
+   "source_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "target": "EIKP",
+   "target_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "cardinality": "many-to-one",
+   "role": "foreign_trade_data",
+   "optional": true,
+   "condition": "Blank for a delivery without foreign trade data.",
+   "sources": [
+    "sap_ft_documents"
+   ]
+  },
+  {
+   "source": "VBRK",
+   "source_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "target": "EIKP",
+   "target_cols": [
+    "MANDT",
+    "EXNUM"
+   ],
+   "cardinality": "many-to-one",
+   "role": "foreign_trade_data",
+   "optional": true,
+   "condition": "Blank for a billing document without foreign trade data.",
+   "sources": [
+    "sap_ft_documents"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "ft_one_shipment_two_headers",
+   "title": "One shipment can have two sets of foreign trade data",
+   "text": "The delivery and its billing document each point to foreign trade data (LIKP.EXNUM, VBRK.EXNUM). Whether they point to the same rows depends on copy control. Where they do not, the same goods are in EIKP and EIPO twice, once for the delivery and once for the invoice: a sum of statistical values over all of EIPO counts them twice. AHBAS on the header says which document a row was made for.",
+   "sources": [
+    "sap_ft_documents",
+    "sap_ft_fields"
+   ]
+  },
+  {
+   "id": "ft_code_is_copied",
+   "title": "The commodity code on a document is a copy",
+   "text": "EIPO.STAWN is taken from the material master of the delivering plant (MARC.STAWN) when the document is made. A shipment that lacks a code is counted on the documents, in EIPO; a material that will lack one on the next shipment is counted in MARC, per plant. The two lists answer different questions.",
+   "sources": [
+    "sap_ft_fields"
+   ]
+  },
+  {
+   "id": "ft_value_comes_late",
+   "title": "The statistical value of a delivery is filled at invoicing",
+   "text": "GRWRT comes from pricing. A delivery has no pricing, so its GRWRT is filled only when the item is invoiced. A zero is not free goods: it can be a delivery that is not invoiced yet. The value is in the home currency named on the header (EIKP.GRWCU), not in the document currency.",
+   "sources": [
+    "sap_ft_fields"
+   ]
+  },
+  {
+   "id": "ft_complete_is_a_flag",
+   "title": "Complete is a flag set by a check",
+   "text": "EIKP.AUSOK is set by the system when the foreign trade data pass the incompletion check, and the entries that fail are kept in EIUV, which is not in the pack. A blank AUSOK is a document somebody has to finish before it can be declared; which fields the check asks for is the customer's setting.",
+   "sources": [
+    "sap_ft_fields",
+    "sap_ft_documents"
+   ]
+  },
+  {
+   "id": "ft_item_number_of_which_document",
+   "title": "The item number belongs to the document the data were made for",
+   "text": "EIPO.EXPOS is the delivery's item number when the data were made for a delivery, the invoice's item number when they were made for an invoice, and a purchase order's item on the buying side. Join EIPO to the items of the document whose EXNUM it carries, not to both.",
+   "sources": [
+    "sap_ft_fields"
+   ]
+  },
+  {
+   "id": "ft_other_places",
+   "title": "Customs data can live outside these tables",
+   "text": "SAP Global Trade Services is a product of its own with its own tables (customs documents in /SAPSLL/CUHD and /SAPSLL/CUIT), and SAP S/4HANA assigns commodity codes to products for a period of time and can report Intrastat itself or through GTS. The pages read for EIKP and EIPO describe SAP ERP. On a source with GTS or SAP S/4HANA, look for the customs data there before reading an empty EIKP as nothing shipped abroad.",
+   "sources": [
+    "sap_ft_gts",
+    "sap_ft_reclassify",
+    "sap_ft_intrastat"
+   ]
+  }
+ ]
+}

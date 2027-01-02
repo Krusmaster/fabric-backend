@@ -76,6 +76,13 @@ of SAP ERP, and the credit limit and exposure of SAP Credit Management. Each tab
 the public SAP page it was read from, and `validate_plan` counts them in your own rows
 ([classic warehouse, shipments, quality and credit](../SAP-MODULES-MORE.md)).
 
+Three more areas come with it. **Projects**: the project and its work breakdown structure, with the orders and networks
+below it, to ask which project has passed its planned finish and what has been booked on it. **Purchase requisitions**:
+what has been asked for and is not yet ordered, counted as a quantity and without the items that were deleted or given
+up. **Foreign trade data** of SAP ERP: which shipments abroad lack a commodity code or a statistical value. Time sheets
+and the people who work on a project are not read
+([projects, purchase requisitions and foreign trade](../SAP-MODULES-MORE.md#projects)).
+
 Employee data, exchange rates and budgets are not in the pack.
 
 ## Traps
