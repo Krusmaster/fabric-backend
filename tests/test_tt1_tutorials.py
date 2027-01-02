@@ -30,6 +30,9 @@ ANALYSIS = {                                    # ANALYS1 (1 January 2027): two 
     "/docs/tutorials/forecast-the-coming-weeks": "Forecast the coming weeks",
     "/docs/tutorials/group-your-customers": "Group your customers",
     "/docs/tutorials/who-pays-late": "Who pays late, and who do we call first?",   # DSO1 (1 January 2027)
+    "/docs/tutorials/do-suppliers-deliver-on-time": "Do our suppliers deliver when they say?",   # VALUE2 (2 January 2027)
+    "/docs/tutorials/what-lies-still": "What lies still in the warehouse?",
+    "/docs/tutorials/invoice-paid-twice": "Did we pay an invoice twice?",
 }
 EVERY = {**TUTORIALS, **ANALYSIS}
 ITEM_PAGE = "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"

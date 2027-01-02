@@ -2987,6 +2987,664 @@ Open amounts by age on the example, for the same note:
 {{CONCEPT_DSO_AGES}}
 
 Before this: [Group your customers](/docs/tutorials/group-your-customers).
+Next: [Do our suppliers deliver when they say?](/docs/tutorials/do-suppliers-deliver-on-time).
+
+### Do our suppliers deliver when they say?
+
+**The question:** how many days does it take from the day we order until the goods are here, per supplier and item,
+and how does that compare with the date we were promised?
+
+**For:** whoever buys, or plans what is bought. You need no SQL. Krusgraph writes one notebook; you run it in Fabric
+and read a list.
+
+The easy way to count this flatters the supplier. It takes the first goods receipt of each order line and skips the
+lines that never arrived. So this page keeps that simple count beside the fuller one the whole way, and says when the
+two tell you the same thing.
+
+**Behind a switch.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_LT_SWITCH}}`. Until then Krusgraph answers that this analysis is planned, and everything else is as before.
+You ask for it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What you need
+
+SAP's purchasing tables, in a lakehouse:
+
+- the order headers (`EKKO`): the supplier and the order date,
+- the order lines (`EKPO`),
+- the order history (`EKBE`): the goods receipts,
+- the schedule lines (`EKET`): the promised date and quantity. Without this table the notebook counts days, and says
+  that it cannot count on time or late.
+
+And enough history: the notebook says something about a supplier only from {{CONCEPT_LT_MIN_LINES}} counted lines in
+the last {{CONCEPT_LT_HISTORY_MONTHS}} months. With fewer it says "too few to say".
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switch on, the
+   answer has a part called `{{CONCEPT_LT_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_LT_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part, and the
+   choices that are yours: which date the order counts from, which date is the promise, which movement types are
+   returns in your system. Krusgraph filled in the names. Correct what is wrong.
+4. Run it. It reads each table once and joins nothing in SQL. Then it counts, in plain Python that you can read in the
+   notebook. Nothing is forecast and no model is trained.
+5. Read what it prints: what it left out and why, the list of suppliers, the simple count beside it, and the lines
+   that are overdue today.
+6. It writes three tables, {{CONCEPT_LT_TABLES}}, in a schema of their own, for a report.
+
+What it counts, step by step:
+
+- **The goods receipts that stayed.** A cancelled receipt is taken off the receipt before it. A return to the supplier
+  is counted and leaves the receipt where it was: the goods did arrive that day.
+- **The day of delivery** of a schedule line: the day its whole quantity had been received. Receipts fill the schedule
+  lines of an order line in date order.
+- **Days:** from the order date to that day.
+- **On time or late:** that day against the promised date of the schedule line. A line past its promised date and not
+  fully received is late, and stays in the count.
+- **Per supplier, and per supplier and item:** the middle value of the days, the two values that half of the lines lie
+  between, the longest, and the share of lines on time.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_LT_COMPANY}}: {{CONCEPT_LT_ORDERS}} purchase orders to
+{{CONCEPT_LT_SUPPLIERS}} supplier numbers, {{CONCEPT_LT_SCHEDULE}} schedule lines and {{CONCEPT_LT_HISTORY}} rows of
+order history, read on {{CONCEPT_LT_AS_OF}}. Every number below comes from running the notebook's own code on those
+rows. The rows were written to show the cases on this page, so they say nothing about your suppliers.
+
+The rule, in one sentence:
+
+> {{CONCEPT_LT_RULE}}
+
+And the simple count beside it:
+
+> {{CONCEPT_LT_SIMPLE}}
+
+<!-- figure:lt-on-time -->
+The suppliers with {{CONCEPT_LT_MIN_LINES}} counted lines or more, the fewest on time first. Days are from the order
+date until the whole quantity was there.
+
+| Place | Supplier | Lines | On time | Overdue now | On time, share | Days, middle value | Half of the lines took | Longest | Against the promise, usually | Simple count | Place by simple count |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_LIST}}
+<!-- /figure -->
+
+Read three suppliers in that table.
+
+- **Supplier {{CONCEPT_LT_PARTS}} sends a first part on time and the rest weeks later.** The simple count says
+  {{CONCEPT_LT_PARTS_SIMPLE}} on time and {{CONCEPT_LT_PARTS_SIMPLE_DAYS}} days, place
+  {{CONCEPT_LT_PARTS_SIMPLE_PLACE}}. Counted until the whole quantity was there it is {{CONCEPT_LT_PARTS_SHARE}} on
+  time and {{CONCEPT_LT_PARTS_DAYS}} days, usually {{CONCEPT_LT_PARTS_LATE}} days after the promise, place
+  {{CONCEPT_LT_PARTS_PLACE}}.
+- **Supplier {{CONCEPT_LT_NEVER}} is good when it delivers.** {{CONCEPT_LT_NEVER_RECEIVED}} of its
+  {{CONCEPT_LT_NEVER_LINES}} lines came, all on time, so the simple count says {{CONCEPT_LT_NEVER_SIMPLE}}. The other
+  {{CONCEPT_LT_NEVER_OVERDUE}} never came; the oldest is {{CONCEPT_LT_NEVER_OLDEST}} days past its date. With them in
+  the count it is {{CONCEPT_LT_NEVER_SHARE}}.
+- **Supplier {{CONCEPT_LT_STEADY}} is late every time, and by the same amount.** Usually {{CONCEPT_LT_STEADY_LATE}}
+  days after the promise, and half of its lines took between {{CONCEPT_LT_STEADY_FROM}} and {{CONCEPT_LT_STEADY_TO}}
+  days. You can plan with that. Supplier {{CONCEPT_LT_WIDE}} is harder: its middle value is
+  {{CONCEPT_LT_WIDE_DAYS}} days, but half of its lines took anything between {{CONCEPT_LT_WIDE_FROM}} and
+  {{CONCEPT_LT_WIDE_TO}}, and the longest {{CONCEPT_LT_WIDE_LONGEST}}. The spread is what you cannot plan around.
+
+Supplier {{CONCEPT_LT_FEW}} has {{CONCEPT_LT_FEW_LINES}} counted lines. It is shown apart, as "too few to say".
+
+The same count per supplier and item, for the {{CONCEPT_LT_ITEM_PAIRS}} pairs with {{CONCEPT_LT_MIN_LINES}} lines or
+more ({{CONCEPT_LT_ITEMS_FEW}} have fewer). The first six:
+
+| Supplier | Item | Lines | On time | Overdue now | On time, share | Days, middle value | Half of the lines took |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_ITEMS}}
+
+And the lines that are past their promised date and not fully received, the oldest first. The first five of
+{{CONCEPT_LT_OVERDUE}}:
+
+| Supplier | Purchase order | Item | Promised | Days over | Ordered | Received |
+| --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_OPEN}}
+
+Before the lists, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_LT_SAID}}
+
+#### Is the fuller count any better than the simple one?
+
+The notebook answers this on your own rows, two ways.
+
+**1. Do the suppliers come in the same order?** It says so plainly when they do, and then the simple count is enough.
+On the example:
+
+> {{CONCEPT_LT_SAME}}
+
+**2. How far apart are the two numbers?** On the example:
+
+> {{CONCEPT_LT_FLATTER}}
+
+The example was written with a supplier that delivers in parts and one whose orders never arrive, which are the two
+cases the fuller count is made for. Your suppliers may deliver whole and always. Then the two counts agree, the
+notebook says so, and the simple one is the one to use.
+
+#### Which date is the promise?
+
+A schedule line in SAP has a delivery date and a statistical delivery date. On the example they differ on
+{{CONCEPT_LT_CHANGED}} schedule lines, all of supplier {{CONCEPT_LT_MOVED}}. Counted against the delivery date,
+{{CONCEPT_LT_TWO_DELIVERY}} of {{CONCEPT_LT_TWO_LINES}} lines were on time. Counted against the statistical date,
+{{CONCEPT_LT_TWO_STATISTICAL}} were.
+
+The notebook does not know which of the two your company treats as the promise, or whether a date was moved because
+the supplier asked or because you did. It counts against the delivery date unless you say otherwise in the first
+cell, and it prints both numbers whenever the dates differ.
+
+#### What it cannot say
+
+- **Why** a delivery was late. A late order, a wrong date in the system, a strike and a slow goods receipt desk look
+  the same in the rows.
+- **Whether the promised date was agreed with the supplier.** It is the date on the schedule line.
+- **When the goods physically arrived.** It reads the day the goods receipt was posted.
+- **What will happen next time.** It counts what happened. It forecasts nothing.
+- **Anything about a supplier with too few lines.**
+- **Who the suppliers are.** The notebook reads supplier numbers, not names.
+
+This is a count of delivery days. It is not a check of reorder points, and it proposes no safety stock.
+
+#### Common mistakes
+
+**Joining order lines, schedule lines and the order history.** An order line with three schedule lines and four
+receipts comes back as twelve rows. On the example the {{CONCEPT_LT_JOIN_ITEMS}} order lines become
+{{CONCEPT_LT_JOIN_ROWS}} rows, and the ordered quantity reads {{CONCEPT_LT_JOIN_SUM}} instead of
+{{CONCEPT_LT_JOIN_TRUE}}. The notebook reads each table once and matches them in Python.
+
+**Leaving out what never arrived.** {{CONCEPT_LT_OVERDUE}} schedule lines on the example are past their date and not
+fully received, {{CONCEPT_LT_PARTLY}} of them partly. A count of delivered lines alone cannot see them.
+
+**Counting from the first receipt.** {{CONCEPT_LT_SEVERAL}} order lines on the example came in more than one
+delivery. The first box is not the order.
+
+**Counting a cancelled receipt as a delivery.** {{CONCEPT_LT_CANCELLED}} receipt on the example was cancelled the day
+after and received again later. The cancellation is a row of its own with the opposite sign; the first receipt is
+still in the table.
+
+**Reading invoices as receipts.** The order history holds both. {{CONCEPT_LT_NOT_RECEIPTS}} of its rows on the example
+are not goods receipts.
+
+**Expecting goods for a service.** {{CONCEPT_LT_SERVICES}} order lines on the example expect no goods receipt. They
+would look as if they never arrived. They are left out, and counted.
+
+**A line that was closed.** {{CONCEPT_LT_SHORT}} line on the example was closed with less than was ordered, and
+{{CONCEPT_LT_CLOSED_EMPTY}} with nothing received. Neither is overdue for ever: the first counts from its last
+receipt, the second is shown and not counted.
+
+**A deleted order line.** {{CONCEPT_LT_DELETED}} on the example. It stays in the table and is left out of the count.
+
+**Several schedule lines on one order line.** Each has its own date and quantity, and is counted by itself.
+
+**Too many rows.** The counting runs in the notebook's own memory. Above {{CONCEPT_LT_MAX_LINES}} rows of one table
+it stops and says so.
+
+#### On SAP's purchasing tables
+
+- The order date is the date of the purchasing document (`EKKO-BEDAT`). SAP's lead time extract for SAP Integrated
+  Business Planning counts from `EKKO-AEDAT` to `EKBE-CPUDT`; you choose both in the first cell.
+- The supplier is `EKKO-LIFNR`, the item `EKPO-MATNR` and the plant `EKPO-WERKS`.
+- A schedule line (`EKET`, one per `ETENR`) has the delivery date `EINDT`, the statistical delivery date `SLFDT` and
+  the quantity `MENGE`.
+- In the order history (`EKBE`) the transaction type `VGABE` is 1 on a goods receipt and 2 on an invoice. The
+  debit/credit indicator `SHKZG` is S on a receipt and H on a cancellation or a return. Quantities have no sign.
+- Movement type (`BWART`) 101 is a goods receipt for a purchase order and 102 its cancellation. SAP names 122 and 161
+  as the usual return types. Which types are returns is set per system, so you can change the list in the first cell.
+- SAP's Intrastat report settles a cancellation with the movement closest in time before it, because no reference
+  number ties the two together. The notebook does the same.
+- The day of a receipt is the posting date `BUDAT`. The day it was entered is `CPUDT`; SAP notes that the two can
+  differ.
+- `EKPO-ELIKZ` is the final delivery indicator and `EKPO-WEPOS` the goods receipt indicator. A line without the goods
+  receipt indicator is read as expecting no goods. Which item categories (`PSTYP`) are services differs between
+  systems; you can name them in the first cell.
+- These tables hold other purchasing documents than purchase orders, scheduling agreements among them. The notebook
+  prints the document categories (`EKKO-BSTYP`) it finds, and you can keep only some of them.
+
+Sources: SAP Help Portal,
+[Purchasing Data (Item Level)](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/e2487053bbe77c1ee10000000a174cb4.html),
+[Allocation – Confirmation with Schedule Line](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/b0487053bbe77c1ee10000000a174cb4.html),
+[Allocation - Confirmation with Goods Receipt](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/21497053bbe77c1ee10000000a174cb4.html),
+[Lead Times via Extractors](https://help.sap.com/docs/SAP_ERP_SUPPLYCHAIN_INTEGRATION_ADDON_FOR_SAP_INTEGRATED_BUSINESS_PLANNING/ccfe175310e04be9b38087c8df73974d/5bb20fd494f54560a52c776d6af38a1c.html),
+[Other Examples of Calculations and Database Fields](https://help.sap.com/docs/SCMCSRLT/26faa609c6e34914ad6b95366c11beeb/8a4b0f08730f10148a21d15a1699a805.html),
+[Intrastat Arrival (MM-FT-GOV)](https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915324.html)
+and [Data Volume in AVL](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/26c2d5e366bc44c1a98f2a9212a0c49d/b4775d2546c543ec843ab77a34aae63a.html),
+read 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that a list makes a supplier deliver on the day. You can find out.
+
+**Note today.** The notebook prints two numbers. On the example:
+
+- Of the {{CONCEPT_LT_M_LINES}} schedule lines promised in the last {{CONCEPT_LT_MEASURE_MONTHS}} months,
+  {{CONCEPT_LT_M_SHARE}} were fully received on or before the promised date.
+- {{CONCEPT_LT_M_OVERDUE}} lines are past their promised date and not fully received.
+
+Write them down with the date, and write down which suppliers you took it up with.
+
+**Compare in three months.** Run the notebook again and read the same two numbers.
+
+**Other things change them too.** The season. One large order. A new supplier. A promised date that someone moved.
+How quickly goods receipts are entered. So a better number after three months is not proof that the talk did it, and
+a worse number is not proof that it did not.
+
+**The fair test.** Take it up with every second supplier on the list and leave the others as before. After three
+months compare the two halves.
+
+{{CONCEPT_LT_MONDAY}}
+
+Before this: [Who pays late, and who do we call first?](/docs/tutorials/who-pays-late).
+Next: [What lies still in the warehouse?](/docs/tutorials/what-lies-still).
+
+### What lies still in the warehouse?
+
+**The question:** which items have stock that nobody has used for a long time, and how much is that stock valued at?
+
+**For:** whoever answers for a warehouse, or for the money tied up in it. You need no SQL. Krusgraph writes one
+notebook; you run it in Fabric and read a list.
+
+The easy way to make this list is "no goods movement for 180 days". It misses the items that were moved from one
+shelf to another, bought once more, or booked out by mistake and booked back. So this page keeps that simple list
+beside the fuller one the whole way, and says when the two name the same items.
+
+**Behind two switches.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_ST_SWITCH}}`. It reads SAP's inventory tables, and Krusgraph knows those only with `{{CONCEPT_ST_MODULES}}`
+on as well. Until then Krusgraph answers that this analysis is planned, and everything else is as before. You ask for
+it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What you need
+
+SAP's inventory tables, in a lakehouse:
+
+- the goods movements: `MATDOC` from SAP S/4HANA, or `MSEG` with `MKPF` from SAP ERP,
+- the stock per storage location (`MARD`),
+- the valuation (`MBEW`): the price of each item. Without it the list has days and quantities, and no value.
+
+And two things only you know:
+
+- **Which items are meant to lie still.** A spare part kept for a breakdown should not move. You name those items in
+  the first cell, and the notebook shows them apart.
+- **How far back the movements go.** The notebook can only see the history it was given, and says how long that is.
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switches on, the
+   answer has a part called `{{CONCEPT_ST_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_ST_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part, the number
+   of days, the items that should lie still, and which movement types are transfers, scrapping and cancellations.
+   Krusgraph filled in the names and SAP's usual movement types. Correct what is wrong for your system.
+4. Run it. It reads each table once and joins nothing in SQL. Then it counts, in plain Python that you can read in the
+   notebook. Nothing is forecast and no model is trained.
+5. Read what it prints: every movement type it found and how it read it, what it left out and why, the list, the
+   simple list beside it, and the items only one of them names.
+6. It writes two tables, {{CONCEPT_ST_TABLES}}, in a schema of their own, for a report.
+
+What it counts, step by step:
+
+- **What each movement is.** By its movement type and its direction: a receipt, a use, a transfer, a scrapping or a
+  cancellation. A type the lists do not name is read by its direction: taking from stock is use.
+- **The last use** of each item in each plant. A use that was cancelled afterwards is not a use. An item that came
+  from another plant brings its last use along.
+- **The stock** of each item and plant: the stock columns of `MARD`, added over the storage locations.
+- **The value:** the stock times the price of one unit. The price is the standard price or the moving average price,
+  whichever the item is valued by, divided by its price unit.
+- **The list:** items with stock and no use for {{CONCEPT_ST_STILL_DAYS}} days, per plant, the highest value first.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_ST_COMPANY}}: two plants, {{CONCEPT_ST_MOVES}} goods movements from
+{{CONCEPT_ST_FROM}}, and {{CONCEPT_ST_ITEMS}} items and plants with stock, read on {{CONCEPT_ST_AS_OF}}. Every number
+below comes from running the notebook's own code on those rows. The rows were written to show the cases on this page,
+so they say nothing about your warehouse. The values have no currency: they are invented.
+
+The rule, in one sentence:
+
+> {{CONCEPT_ST_RULE}}
+
+And the simple list beside it:
+
+> {{CONCEPT_ST_SIMPLE}}
+
+<!-- figure:st-still -->
+The {{CONCEPT_ST_PLANT_STILL}} items of plant {{CONCEPT_ST_PLANT}} that lie still by the rule, the highest value first.
+
+| Plant | Item | Stock | Value | Days since the last use | Last use | Last movement | That movement was a | On the simple list |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_ST_LIST}}
+<!-- /figure -->
+
+Per plant. Values are added per plant only, never across plants: two plants can be valued in two currencies.
+
+| Plant | Items with stock | Their value | Still, by the rule | Value | Share of the plant's stock value | Still, by the simple list | Value | Only the rule names | Value |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_ST_PLANTS}}
+
+Before the lists, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_ST_SAID}}
+
+#### Is the fuller list any better than the simple one?
+
+The notebook answers this on your own rows. It says so plainly when the two lists name the same items, and then the
+simple list is enough. On the example:
+
+> {{CONCEPT_ST_SAME}}
+
+So {{CONCEPT_ST_HIDDEN}} of the {{CONCEPT_ST_RULE_ITEMS}} items are missing from the simple list. None of them was
+used. Something else happened to them:
+
+- **A transfer** ({{CONCEPT_ST_BY_TRANSFER}} items). Moved to the other plant, or to another storage location. The
+  goods are as unused as before, in a new place.
+- **A receipt** ({{CONCEPT_ST_BY_RECEIPT}} items). Somebody bought more of an item nobody uses. These are worth a
+  question of their own.
+- **A cancellation** ({{CONCEPT_ST_BY_REVERSAL}} items). An issue was posted by mistake and cancelled the next day.
+  Two movements, and no use.
+- **A scrapping** ({{CONCEPT_ST_BY_SCRAP}} items). A part was scrapped. The rest still lies there.
+
+In plant {{CONCEPT_ST_PLANT}} these items are valued at {{CONCEPT_ST_P1_HIDDEN_VALUE}} of the
+{{CONCEPT_ST_P1_STILL_VALUE}} that lies still.
+
+The example was written to contain these cases. Your warehouse may have none of them. Then the two lists agree, the
+notebook says so, and the simple one is the one to use.
+
+#### What it cannot say
+
+- **Why** an item lies there. A spare part, a last-time buy, a mistake and a product that stopped selling look the
+  same in the rows. On the example, {{CONCEPT_ST_EXPECTED}} items are on the list of items that should lie still;
+  they are shown apart.
+- **What the stock should be.** This is a list to look at. It is not a check of reorder points, and it proposes no
+  stock level.
+- **What the goods would sell for.** The value is the stock times the price in the valuation table.
+- **How long an item lay still before the history begins.** On the example the movements start on
+  {{CONCEPT_ST_FROM}}, and {{CONCEPT_ST_UNEXPLAINED}} items have a stock that the movements do not add up to: the
+  stock was there before. They have lain still for at least {{CONCEPT_ST_HISTORY_DAYS}} days.
+- **Whether a new item will move.** {{CONCEPT_ST_NEW}} items on the example were first received less than
+  {{CONCEPT_ST_NEW_DAYS}} days ago. They are shown apart as new.
+- **What will be used next month.** It counts what happened. It forecasts nothing.
+
+#### Common mistakes
+
+**Joining stock and movements.** Stock is a level, one number per item and place. Joined to the movements it is
+repeated once per movement. Item {{CONCEPT_ST_M_ITEM}} on the example has {{CONCEPT_ST_M_LINES}} movements; its
+stock of {{CONCEPT_ST_M_STOCK}} reads {{CONCEPT_ST_M_JOINED}} after a join. The notebook reads each table once.
+
+**Adding quantities without the sign.** A movement quantity is always positive; a separate column says whether it
+adds or takes. The movements of item {{CONCEPT_ST_M_ITEM}} add up to {{CONCEPT_ST_M_UNSIGNED}} without the sign and
+{{CONCEPT_ST_M_SIGNED}} with it.
+
+**Forgetting the price unit.** A price can be for 100 or 1 000 units. On the example {{CONCEPT_ST_M_PER_UNIT}}
+valuation rows are. Without dividing by the price unit, the stock of plant {{CONCEPT_ST_PLANT}} reads
+{{CONCEPT_ST_M_VALUE_FLAT}} instead of {{CONCEPT_ST_M_VALUE}}.
+
+**Adding the wrong quantity.** A movement has a quantity in the item's base unit and one in the unit it was entered
+in, which can be a box. The issues of item {{CONCEPT_ST_M_ITEM}} are {{CONCEPT_ST_M_ENTERED}} boxes and
+{{CONCEPT_ST_M_BASE}} pieces. The notebook reads the base unit.
+
+**Calling a transfer use.** On the example {{CONCEPT_ST_MOVED_IN}} items arrived in the second plant by a transfer.
+They are not new there, and they were not used in the first.
+
+**Calling a cancelled issue use.** {{CONCEPT_ST_CANCELLED}} issues on the example were cancelled afterwards.
+
+**Dropping an item without a price.** {{CONCEPT_ST_NO_PRICE}} item on the example has stock and no valuation row. It
+is on the list with the value unknown.
+
+**A movement type of your own.** Companies add their own movement types. The notebook prints every type it finds and
+how it read it. Look at that list before you use the result.
+
+**Too many rows.** The counting runs in the notebook's own memory. Above {{CONCEPT_ST_MAX_LINES}} rows of one table
+it stops and says so. Read one plant at a time.
+
+#### On SAP's inventory tables
+
+- In SAP ERP a goods movement is a line of `MSEG`, and its posting date (`BUDAT`) is on the document header `MKPF`.
+  In SAP S/4HANA both are in `MATDOC`.
+- Not every row of `MATDOC` is a document line. `RECORD_TYPE` is `MDOC` on the lines; the notebook leaves out the rest
+  and counts them.
+- The quantity `MENGE` is in the item's base unit and always positive. `SHKZG` is S on a line that adds to stock and
+  H on one that takes from it. `ERFMG` is the quantity in the unit of entry.
+- `BWART` is the movement type. SAP's list names 101 as a goods receipt, 201, 221 and 261 as goods issues, 301 and
+  311 as transfers between plants and between storage locations, 551 and 555 as scrapping, 561 as the initial entry
+  of stock, and for each the type that reverses it (102, 202, 262 and so on). The lists in the first cell hold these.
+- `MATDOC` marks a cancelled line (`CANCELLED`) and the line that cancels it (`REVERSAL_MOVEMENT`). `MSEG` as read here
+  does not, so there a cancellation is matched to the closest earlier movement of the type it reverses.
+- `MARD` holds the stock per item, plant and storage location in six columns: unrestricted (`LABST`), in quality
+  inspection (`INSME`), blocked (`SPEME`), restricted (`EINME`), in transfer (`UMLME`) and blocked returns (`RETME`). The
+  notebook adds all six: blocked stock lies there too.
+- In SAP S/4HANA the stock in `MARD` is calculated from the material documents when the system reads the table. A copy
+  of the table may hold no stock. The notebook stops and says so, and can then add up the movements instead.
+- `MBEW` holds the valuation per item, valuation area (`BWKEY`) and valuation type (`BWTAR`). The price control `VPRSV`
+  is S for the standard price (`STPRS`) and V for the moving average price (`VERPR`); `PEINH` is the price unit.
+- The notebook takes the plant as the valuation area unless you say otherwise in the first cell, and for an item with
+  several valuation types it takes the row without a valuation type. Both are its own choices to check.
+
+Sources: SAP Help Portal,
+[Stock Tables and Stock Types](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167795.html),
+[New Simplified Data Model (NSDM) for Inventory Management Tables](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167285.html),
+[Material Master Data Structures](https://help.sap.com/docs/SUPPORT_CONTENT/ldm/3363506132.html),
+[Material Movements from Inventory Management](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/e4497053bbe77c1ee10000000a174cb4.html),
+[Material Documents](https://help.sap.com/docs/SAP_RESPONSIBLE_DESIGN_AND_PRODUCTION/01d581e7150c42f59b5234a76f5e8d2d/bb05121f825b4bc8a385c75a57fbb917.html),
+[Supported Movement Types](https://help.sap.com/docs/IRPA_S4HANA/8ccf76df940e49ce9b02ade5c7a8fd34/a99a1bcb969f4939957469ea7d251e78.html),
+[2LIS_03_BX (Stock Initialization)](https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361383111.html),
+[How to see the history of the Moving Average Price](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168392.html)
+and [Material Prices](https://help.sap.com/docs/BI_CONTENT_757/d26cb97cca534166b0cd52f94e935524/c24f8853f65d3d58e10000000a174cb4.html),
+read 1 and 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that a list makes a warehouse smaller. You can find out.
+
+**Note today.** The notebook prints one line per plant. On the example:
+
+- Plant {{CONCEPT_ST_PLANT}}: {{CONCEPT_ST_PLANT_STILL}} items lie still, valued at {{CONCEPT_ST_P1_STILL_VALUE}}
+  ({{CONCEPT_ST_P1_SHARE}} of the plant's stock value).
+- Plant {{CONCEPT_ST_P2}}: {{CONCEPT_ST_P2_STILL}} items lie still, valued at {{CONCEPT_ST_P2_STILL_VALUE}}
+  ({{CONCEPT_ST_P2_SHARE}} of the plant's stock value).
+
+Write them down with the date, and write down which items you decided about and what you decided.
+
+**Compare in three months.** Run the notebook again and read the same lines.
+
+**Other things change them too.** A price that was changed. A stock count. One large receipt. The season. And the
+list grows by itself: every day some item passes {{CONCEPT_ST_STILL_DAYS}} days. So a lower number after three months
+is not proof that the decisions did it, and a higher number is not proof that they did not.
+
+**The fair test.** Follow the items, not the total. In three months, read what happened to the items you decided
+about, and what happened to the items on the list that nobody decided about.
+
+{{CONCEPT_ST_MONDAY}}
+
+Before this: [Do our suppliers deliver when they say?](/docs/tutorials/do-suppliers-deliver-on-time).
+Next: [Did we pay an invoice twice?](/docs/tutorials/invoice-paid-twice).
+
+### Did we pay an invoice twice?
+
+**The question:** are there supplier invoices that look like the same invoice entered twice, and were both paid?
+
+**For:** whoever answers for the supplier ledger. You need no SQL. Krusgraph writes one notebook; you run it in Fabric
+and read a list of pairs.
+
+**What you get is pairs to look at, with the reason for each. It is never a verdict.** Two invoices can have the same
+amount, the same date and the same supplier and both be right. Only a person who opens the two can say.
+
+The easy way to look for this is the exact match: the same supplier, reference and amount. It misses the invoice
+whose number was typed in another way, and it fills the list with the rent. So this page keeps that simple list beside
+the fuller one the whole way, and says when the two hold the same pairs.
+
+**Behind a switch.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_IP_SWITCH}}`. Until then Krusgraph answers that this analysis is planned, and everything else is as before.
+You ask for it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What it reads, and what it never reads
+
+SAP's supplier line items, in a lakehouse: the open items (`BSIK`) and the cleared items (`BSAK`). Without them it
+reads the invoices entered in purchasing (`RBKP`), which do not say whether an invoice is cleared.
+
+From each line it reads the company code, the document number, the supplier number, the reference, the invoice
+date, the amount and currency, and whether the line is cleared. Nothing else.
+
+- **No names.** Not of suppliers and not of people.
+- **No bank details.** The notebook never opens the tables that hold them.
+- **No texts.** Not the item text and not the header text.
+- **The reference is compared and never shown.** A reference is free text. Somebody may have typed a name or an
+  account number into it. The notebook says whether two references are the same, and prints and writes neither.
+
+A pair is named by its two document numbers. You open them in your own system, with your own access.
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switch on, the
+   answer has a part called `{{CONCEPT_IP_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_IP_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part. Two choices
+   are yours: which side of the account an invoice is on, and which document types are credit memos and reversals in
+   your system. The notebook prints the document types it finds, so you can see.
+4. Run it. It reads each table once. Then it compares, in plain Python that you can read in the notebook. No model is
+   trained and nothing is scored.
+5. Read what it prints: what it left out and why, the pairs, the simple list's size beside them, and what it set apart.
+6. It writes two tables, {{CONCEPT_IP_TABLES}}, in a schema of their own. Keep that schema as closed as the ledger.
+
+What it does, step by step:
+
+- **One document is one invoice.** The lines of a document are added. An invoice payable in three instalments has
+  three lines, and is never a pair with itself.
+- **Payments and down payments are left out**, and counted.
+- **Invoices of the same amount and currency are compared two by two.** A pair needs one of five reasons:
+  the same reference; the same reference in another company code; a reference that differs only in how it is
+  written; the same amount and invoice date with another reference; the same reference, amount and date under another
+  supplier number.
+- **A recurring invoice is one line.** One supplier, reference and amount on {{CONCEPT_IP_RECURRING_MIN}} or more
+  different days is the rent, not a list of pairs.
+- **A pair one of which was taken back is set apart.** By a credit memo that names the invoice or was cleared with
+  it, or by a reversal.
+- **Each pair says whether both, one or none of the two is cleared.** Both cleared comes first.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_IP_COMPANY}}: {{CONCEPT_IP_INVOICES}} supplier invoices from
+{{CONCEPT_IP_SUPPLIERS}} supplier numbers, read on {{CONCEPT_IP_AS_OF}}. Every number below comes from running the
+notebook's own code on those rows. The rows were written to show the cases on this page, so they say nothing about
+your ledger.
+
+The rule, in one sentence:
+
+> {{CONCEPT_IP_RULE}}
+
+And the simple list beside it:
+
+> {{CONCEPT_IP_SIMPLE}}
+
+<!-- figure:ip-pairs -->
+| What the pair is | Pairs | To look at | On the simple list |
+| --- | --- | --- | --- |
+{{CONCEPT_IP_REASONS}}
+<!-- /figure -->
+
+The {{CONCEPT_IP_PAIRS}} pairs to look at. Both cleared first, then the highest amount.
+
+| | Reason | Status | Amount | Supplier | Document | Invoice date | Second supplier | Second document | Days apart |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_IP_LIST}}
+
+Before the list, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_IP_SAID}}
+
+#### Is the fuller list any better than the simple one?
+
+The notebook answers this on your own rows. It says so plainly when the two lists hold the same pairs, and then the
+simple list is enough. On the example:
+
+> {{CONCEPT_IP_SAME}}
+
+Two things are different on the example.
+
+- **The simple list is long, and most of it is the rent.** {{CONCEPT_IP_RECURRING_PAIRS}} of its
+  {{CONCEPT_IP_SIMPLE_PAIRS}} pairs are {{CONCEPT_IP_RECURRING}} recurring invoices, and {{CONCEPT_IP_CREDITED}} more
+  are pairs where one of the two was already taken back. A person who gets that list stops reading it.
+- **It cannot see a reference that was typed in another way.** {{CONCEPT_IP_WRITTEN}} pairs differ only in how the
+  reference is written, {{CONCEPT_IP_OTHER_NUMBER}} are under another supplier number, and
+  {{CONCEPT_IP_SAME_DAY}} have the same amount and date with another reference or none.
+
+The example was written to contain these cases. In your ledger the references may be typed the same way every time
+and no supplier may have two numbers. Then the two lists agree, the notebook says so, and the simple one is the one
+to use.
+
+Krusgraph already counts the simple list in another place: the row check RC4 of `validate_plan` counts the same exact
+match on `RBKP`. This notebook starts from that count and shows the pairs.
+
+#### What it cannot say
+
+- **That an invoice was paid twice.** It says that two invoices look alike and that both are cleared. Cleared usually
+  means paid. It can also mean set off against something else.
+- **That a pair is a mistake.** Two deliveries of the same goods on the same day give two right invoices.
+- **Who did what.** The notebook reads no user name and judges nobody.
+- **Whether two supplier numbers are the same supplier.** It reads no name and no address. It sees the same
+  reference, amount and date under two numbers, and asks.
+- **Anything about invoices that are not in these tables**, or that were paid outside the system.
+
+#### Common mistakes
+
+**Comparing lines and not invoices.** On the example {{CONCEPT_IP_INSTALMENTS}} invoices are payable in three equal
+instalments. Compared line by line they give {{CONCEPT_IP_LINE_PAIRS}} pairs of an invoice with itself.
+
+**Counting payments as invoices.** The cleared items hold the payments too: {{CONCEPT_IP_PAYMENTS}} lines on the
+example. {{CONCEPT_IP_SPECIAL}} more lines are down payments. Both are left out and counted.
+
+**Calling the rent a duplicate.** {{CONCEPT_IP_RECURRING}} suppliers on the example send the same amount with the
+same reference every month.
+
+**Forgetting what was already put right.** {{CONCEPT_IP_CREDITED}} pairs on the example were found before: one
+invoice was reversed and entered again, and two were taken back by a credit memo. They are shown apart.
+
+**Showing the reference.** It is free text. The notebook compares it and does not show it.
+
+**Reading a pair as an accusation.** It is a question about two documents.
+
+**Too many rows.** The comparing runs in the notebook's own memory. Above {{CONCEPT_IP_MAX_LINES}} rows of one table
+it stops and says so. Read one company code, or from a later date.
+
+#### On SAP's tables
+
+- `BSIK` holds the open supplier items and `BSAK` the cleared ones. A line is keyed by company code (`BUKRS`),
+  document number (`BELNR`), fiscal year (`GJAHR`) and line (`BUZEI`).
+- The supplier is `LIFNR`, the reference `XBLNR`, the invoice date `BLDAT`, the amount in document currency `WRBTR`
+  with `WAERS`, the debit/credit indicator `SHKZG`, the document type `BLART`, the special G/L indicator `UMSKZ`, the
+  payment block `ZLSPR`, the clearing document `AUGBL`, and `REBZG` the invoice a line belongs to.
+- `RBKP` holds the header of an invoice entered in purchasing: `XBLNR`, `BLDAT`, the gross amount `RMWWR`, `XRECH`
+  (set on an invoice, empty on a credit memo) and `STBLG`, the document that reversed it.
+- SAP has its own check when an invoice is entered. It compares supplier, currency and gross amount, and, where
+  switched on, company code, reference and invoice date. It is set per supplier, it only runs when a reference is
+  entered, and it gives no message when an invoice was cancelled and entered again. This notebook looks afterwards,
+  at what is in the tables.
+- Which side of the account an invoice is on, and which document types are credit memos, reversals and payments, the
+  notebook takes from you in the first cell. It prints the lines per side and document type so that you can check.
+
+Sources: SAP Help Portal,
+[Accounts Payable: Line Items](https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/53c88953d7363d58e10000000a174cb4.html),
+[Invoice Verification](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/57dad06449114814919000e27dfb255e.html)
+and [Check for Duplication of Invoice Entry](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/a971b6531de6b64ce10000000a174cb4.html),
+read 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that any pair is an invoice paid twice. You can find out.
+
+**Note today.** The notebook prints two numbers. On the example: {{CONCEPT_IP_PAIRS}} pairs to look at, of which
+both invoices are cleared in {{CONCEPT_IP_BOTH}}. Then open the pairs, and write beside each what it was: the same
+invoice, or two invoices. That third number is yours, and it is the one that means something.
+
+**Compare in three months.** Run the notebook again for the invoices dated since today, and do the same.
+
+**Other things change them too.** More invoices. A new supplier. A new way of typing references. Whether SAP's own
+check is switched on for a supplier. So fewer pairs after three months is not proof that the looking did it.
+
+**The fair test.** Count what you found, not what the list holds: of the pairs a person looked at, how many were the
+same invoice. If that is none, twice in a row, the list is not worth your time, and the simple one will do.
+
+{{CONCEPT_IP_MONDAY}}
+
+Before this: [What lies still in the warehouse?](/docs/tutorials/what-lies-still).
 
 ## How it works
 

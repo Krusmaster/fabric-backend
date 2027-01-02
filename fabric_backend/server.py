@@ -76,6 +76,7 @@ from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint
 from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
 from . import time_links as _time_links  # IOT1: a link through a machine and a time, off unless KRUSGRAPH_TIME_LINKS is on
 from . import late_payers as _late_payers  # DSO1: who pays late and who to call first, off unless KRUSGRAPH_LATE_PAYERS is on
+from . import counting_notebooks as _counting  # VALUE2: three counting notebooks, each off unless its own switch is on
 from . import link_evidence as _link_evidence  # EVID1: joins observed in views, and a trail per link, off unless KRUSGRAPH_LINK_EVIDENCE is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
@@ -5770,6 +5771,7 @@ def analysis_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
             out["lead_time"] = _time_links.lead_time(p, times, execute)
         if _late_payers.enabled():                             # DSO1: which tables carry "who pays late" (KRUSGRAPH_LATE_PAYERS)
             out["late_payers"] = _late_payers.plan_part(p)
+        out.update(_counting.plan_parts(p))                    # VALUE2: nothing unless one of its switches is on
     finally:
         getattr(execute, "close", lambda: None)()
     return _compact.bounded(out, MAX_RESULT_CHARS)
@@ -5789,6 +5791,8 @@ def analysis_notebook_draft(workspace: _p.Workspace, source: _p.Source, analysis
         p = _hosted_plan(s, keys, confirmed, execute)
         if _late_payers.asks_for(analysis):                    # DSO1: A2 has its own notebook, only with KRUSGRAPH_LATE_PAYERS on
             return json.dumps(_late_payers.draft(p, info, output_schema), indent=2)
+        if (counted := _counting.draft(analysis, p, info, output_schema)) is not None:   # VALUE2: only with its switch on
+            return json.dumps(counted, indent=2)
         result = _ap.recommend(p, execute, weights, document_types)
     finally:
         getattr(execute, "close", lambda: None)()

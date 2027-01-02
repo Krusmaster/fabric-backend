@@ -1572,6 +1572,11 @@ body.nav-open .kgc-launch{visibility:hidden}
 .lp-later{fill:var(--mustard-d)}
 .lp-svg .lp-place{font-weight:600}
 .lp-svg .lp-moved{fill:var(--coral-ink)}
+.v2-svg text{fill:var(--ink)}
+.v2-svg .v2-head,.v2-svg .v2-text{fill:var(--muted)}
+.v2-a{fill:var(--sage-d)}
+.v2-b{fill:var(--mustard-soft);stroke:var(--mustard-d);stroke-width:1}
+.v2-svg .v2-flag{fill:var(--coral-ink);font-weight:600}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}

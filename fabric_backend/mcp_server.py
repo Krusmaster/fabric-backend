@@ -976,6 +976,8 @@ def analysis_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
     from . import late_payers as _late_payers
     if _late_payers.enabled():                                 # DSO1: which tables carry "who pays late" (KRUSGRAPH_LATE_PAYERS)
         out["late_payers"] = _late_payers.plan_part(p)
+    from . import counting_notebooks as _counting
+    out.update(_counting.plan_parts(p))                        # VALUE2: nothing unless one of its switches is on
     return _compact.bounded(out, MAX_RESULT_CHARS)
 
 
@@ -1000,6 +1002,9 @@ def analysis_notebook_draft(analysis: str, schema: str = "dbo", output_schema: s
         from . import late_payers as _late_payers
         if _late_payers.asks_for(analysis):                    # DSO1: A2 has its own notebook, only with KRUSGRAPH_LATE_PAYERS on
             return _compact.bounded(_late_payers.draft(p, info, output_schema), MAX_RESULT_CHARS)
+        from . import counting_notebooks as _counting
+        if (counted := _counting.draft(analysis, p, info, output_schema)) is not None:   # VALUE2: only with its switch on
+            return _compact.bounded(counted, MAX_RESULT_CHARS)
         result = _ap.recommend(p, execute, weights, document_types)
     return _compact.bounded(_an.draft(result, analysis, info, output_schema), MAX_RESULT_CHARS)
 
