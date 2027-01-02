@@ -245,6 +245,13 @@ def habits(invoices, today):
     return out
 
 
+def amount_in(v, cur):
+    """An amount in words with its currency: "50,000 in SEK", "1,250.50 in EUR"; whole amounts without decimals."""
+    words = f"{v:,.2f}"
+    words = words[:-3] if words.endswith(".00") else words
+    return f"{words} in {cur}" if cur else words
+
+
 # ---- the call list, and the simple list beside it
 RULE = ("Call first the customer with the most money that is later than that customer usually pays. "
         "Where two are equal, the one with more overdue comes first.")
@@ -523,17 +530,17 @@ def said(r):
                    "out of late and overdue: no date is made up for them.")
     if n["other_currency"]:
         out.append(f"{n['other_currency']} payment(s) in another currency than their invoice were not taken off it.")
-    for key, words in (("on_account", "paid on account without naming an invoice"), ("open_credit", "in credit notes that name no invoice"),
-                       ("special", "in special items such as down payments")):
+    for key, words in (("on_account", "paid on account without naming an invoice"), ("open_credit", "as credit notes that name no invoice"),
+                       ("special", "as special items such as down payments")):
         if n[key]:
             per = defaultdict(float)
             for (_c, cur), v in n[key].items():
                 per[cur] += v
-            out.append("; ".join(f"{cur} {v:,.2f}".strip() for cur, v in sorted(per.items())) + f" {words}, from "
+            out.append("; ".join(amount_in(v, cur) for cur, v in sorted(per.items())) + f" {words}, from "
                        f"{len({c for c, _ in n[key]})} customer(s). It is shown beside what they owe and not taken off it.")
     blocked = {cur: x["blocked"] for cur, x in r["lists"].items() if x["blocked"] > CENT}
     if blocked:
-        out.append("; ".join(f"{cur} {v:,.2f}".strip() for cur, v in sorted(blocked.items())) + " overdue is blocked or disputed. "
+        out.append("; ".join(amount_in(v, cur) for cur, v in sorted(blocked.items())) + " overdue is blocked or disputed. "
                    "It is kept out of the call list and shown beside it: settle the dispute first.")
     few = sum(1 for x in r["lists"].values() for c in x["rule"] if c["usual_days_late"] is None)
     if few:

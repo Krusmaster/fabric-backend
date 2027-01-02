@@ -2921,7 +2921,7 @@ cancelled. It is left out where the data says it was cancelled.
 **Making up a due date.** {{CONCEPT_DSO_NO_TERMS}} invoices on the example have no due date and no terms. They are
 counted and named, and left out of late and overdue.
 
-**A disputed or blocked invoice.** On the example {{CONCEPT_DSO_MAIN}} {{CONCEPT_DSO_BLOCKED}} is overdue and
+**A disputed or blocked invoice.** On the example {{CONCEPT_DSO_BLOCKED}} in {{CONCEPT_DSO_MAIN}} is overdue and
 disputed. It is kept out of the call list and shown beside it: a call about a disputed invoice is another call.
 
 **One customer under two numbers.** Customers {{CONCEPT_DSO_TWICE}} have the same name. Apart they have
