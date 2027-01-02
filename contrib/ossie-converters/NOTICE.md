@@ -2,7 +2,7 @@ Round OS2, 1 December 2026.
 
 # Licence notice for `contrib/ossie-converters/`
 
-The code in this folder is submitted as a pull request, under review, to the Apache Software Foundation (ASF), for the
+The code in this folder is submitted as a pull request, approved in review and waiting to be merged, to the Apache Software Foundation (ASF), for the
 Apache Ossie (incubating) project's repository [apache/ossie-converters](https://github.com/apache/ossie-converters). Its copyright
 holder, Kruse Consulting AB, licenses it under the **Apache License 2.0**. The rest of this repository stays under the
 MIT licence in [`LICENSE`](../../LICENSE).
