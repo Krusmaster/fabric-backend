@@ -155,7 +155,7 @@ def test_the_draft_names_the_manifest_without_changing_its_shape():
     before = {"summary", "status", "variant_hint", "tables", "relationships", "not_applied", "missing_tables", "missing_columns",
               "client_dropped", "amounts", "traps", "next"}
     out = sap_pack.draft(plan(sap_support.schema(style="prefix")), "sap")
-    assert set(out) == before | {"pack_manifest"}
+    assert set(out) == before | {"pack_manifest", "sources", "sources_note"}      # SAPPLANT1: each source once, named by id
     assert out["pack_manifest"] == {"id": "sap", "version": _manifest("sap")["version"], "review_status": "proposed"}
     from fabric_backend import seed
     none = sap_pack.draft(plan(seed.schema()))

@@ -1,0 +1,381 @@
+{
+ "pack": "sap",
+ "module": "quality_batch",
+ "format_version": 1,
+ "title": "Quality inspection lots and batches in SAP ERP and SAP S/4HANA; serial numbers are named, not included",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_qb_object_keys": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Batch Management, Define Batch-Related Object Types and Parameters",
+   "url": "https://help.sap.com/docs/SAP_ERP/3db8848948314edeabbea684714e1055/bbfeb753128eb44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The table of object types names the table and the fields that identify each object: the inspection lot is QALS with PRUEFLOS, and the batch is MCHA with MATNR, WERKS and CHARG (MCH1 where batches are defined at material level). It also lists columns of MCHA, among them the date of creation, the supplier (LIFNR) and the expiry date (VFDAT)."
+  },
+  "sap_qb_usage_decision": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Usage Decision (2LIS_05_QVUDN)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/3dcd8853630b3d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the fields extracted for an inspection lot once its usage decision is made: PRUEFLOS, ART inspection type, MATNR, WERK plant, CHARG, LIFNR, KUNNR, VCODE the code of the usage decision with its group, LMENGEIST the actual lot quantity with MENGENEINH its unit. These are the fields of the extract; the page does not say that each has the same name in QALS."
+  },
+  "sap_qb_tables": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Archiving Quality Management data (QM_CONTROL)",
+   "url": "https://help.sap.com/docs/SAP_ERP/4d194322d4ea4b2da9c3962e4ab805b4/430ab753128eb44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables of an inspection lot: QALS the lot, QALT partial lots, QAVE usage decisions, QAMV characteristic specifications, QAMR characteristic results, QASE single values, QASR sample results, QMFEL defect records."
+  },
+  "sap_qb_batch_stock": {
+   "title": "SAP Help Portal: Support Content, stock tables in Inventory Management",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167795.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists the stock fields of MCHB, the stock of a batch in a storage location: CLABS unrestricted, CINSM in quality inspection, CEINM restricted batches, CSPEM blocked, CRETM blocked returns."
+  },
+  "sap_qb_valuation_type": {
+   "title": "SAP Help Portal: Support Content, Batch versus Valuation Type",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168389.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says MCHB has rows for a material that is not managed in batches when it is valuated separately: MCHB.CHARG then holds the valuation type, and MCHA.BWTAR holds the valuation type of a batch."
+  },
+  "sap_qb_batch_status": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Batch Status Management",
+   "url": "https://help.sap.com/docs/SAP_ERP/96bf9ad642cf4b26a29595e3d573fb8c/d964bd534f22b44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says a batch has the status unrestricted or restricted, that the status is kept on the batch, and that Quality Management can set it in the usage decision."
+  },
+  "sap_qb_where_used": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Archiving batch where-used records",
+   "url": "https://help.sap.com/docs/SAP_ERP/248c3cdd7e6548999a7f5b95118f4522/8428bf53d25ab64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says CHVW records the goods movements of materials managed in batches, which the batch where-used list reads."
+  },
+  "sap_qb_movement_batch": {
+   "title": "SAP Help Portal: SAP Responsible Design and Production, data mapping of material documents",
+   "url": "https://help.sap.com/docs/SAP_RESPONSIBLE_DESIGN_AND_PRODUCTION/01d581e7150c42f59b5234a76f5e8d2d/bb05121f825b4bc8a385c75a57fbb917.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Maps the batch of a material document line to MATDOC.CHARG and MSEG.CHARG."
+  },
+  "sap_qb_serial": {
+   "title": "SAP Help Portal: Support Content, serial numbers in deliveries",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167960.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names SER01 as the link between a delivery and its serial number object and OBJK as the table of the serial numbers, and says the serial numbers are written to the delivery only after the goods issue is posted."
+  },
+  "sap_qb_hu_batch": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Handling Unit Item Data (0DF_IS_DFS_66)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/1e33909988d4431dad27c6be63b96d33.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists VEPO.CHARG, the batch packed in a handling unit item, beside VEPO.MATNR and VEPO.WERKS."
+  },
+  "sap_qb_wm_batch": {
+   "title": "SAP Help Portal: Support Content, ABAP, Materials Handling Program (an example program)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353524189.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The program reads LTAP and LQUA by MATNR, WERKS and CHARG: a transfer order item and a quant each carry the batch."
+  }
+ },
+ "tables": [
+  {
+   "name": "QALS",
+   "level": "header",
+   "en": "Inspection lot",
+   "key": [
+    "MANDT",
+    "PRUEFLOS"
+   ],
+   "number_columns": [
+    "PRUEFLOS",
+    "MATNR",
+    "LIFNR",
+    "KUNNR"
+   ],
+   "unit_columns": [
+    "MENGENEINH"
+   ],
+   "quantities": [
+    {
+     "column": "LMENGEIST",
+     "unit": "MENGENEINH"
+    }
+   ],
+   "note": "One row per inspection lot: a quantity of a material that is to be inspected. The usage decision is what SAP's extract waits for. The column names beside PRUEFLOS are those of SAP's extract for usage decisions (MATNR, WERK, CHARG, LMENGEIST in MENGENEINH): check them against your table.",
+   "sources": [
+    "sap_qb_object_keys",
+    "sap_qb_tables",
+    "sap_qb_usage_decision"
+   ]
+  },
+  {
+   "name": "MCHA",
+   "level": "master",
+   "en": "Batch, per material and plant",
+   "key": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "number_columns": [
+    "MATNR",
+    "LIFNR"
+   ],
+   "delta": [
+    "ERSDA"
+   ],
+   "note": "One row per batch of a material in a plant. A batch number alone does not identify a batch: the same number can exist for another material. Where batches are defined for the whole client or per material, the batch master is MCH1, which is not in this pack. VFDAT is the expiry date, LIFNR the supplier.",
+   "sources": [
+    "sap_qb_object_keys",
+    "sap_qb_valuation_type"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "sources": [
+    "sap_qb_usage_decision"
+   ]
+  },
+  {
+   "source": "QALS",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERK",
+    "CHARG"
+   ],
+   "target": "MCHA",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "cardinality": "many-to-one",
+   "role": "batch",
+   "optional": true,
+   "condition": "Only lots of a material managed in batches; the others leave CHARG empty.",
+   "sources": [
+    "sap_qb_usage_decision",
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "MCHA",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "sources": [
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "MCHA",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "sources": [
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "MSEG",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "target": "MCHA",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "cardinality": "many-to-one",
+   "role": "batch",
+   "optional": true,
+   "condition": "Only movement lines of a material managed in batches. This is the link that says where a batch went.",
+   "sources": [
+    "sap_qb_movement_batch",
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "VEPO",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "target": "MCHA",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "cardinality": "many-to-one",
+   "role": "batch",
+   "optional": true,
+   "condition": "Only packed items of a material managed in batches.",
+   "sources": [
+    "sap_qb_hu_batch",
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "LTAP",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "target": "MCHA",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "cardinality": "many-to-one",
+   "role": "batch",
+   "optional": true,
+   "condition": "Only transfer order items of a material managed in batches.",
+   "sources": [
+    "sap_qb_wm_batch",
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "source": "LQUA",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "target": "MCHA",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "CHARG"
+   ],
+   "cardinality": "many-to-one",
+   "role": "batch",
+   "optional": true,
+   "condition": "Only quants of a material managed in batches.",
+   "sources": [
+    "sap_qb_wm_batch",
+    "sap_qb_object_keys"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "qb_batch_needs_material",
+   "title": "A batch number is not a batch",
+   "text": "A batch is identified by its material and plant as well as its number. A join on the batch number alone ties a blocked batch of one material to the deliveries of another that happens to use the same number, and a recall list then names the wrong customers.",
+   "sources": [
+    "sap_qb_object_keys"
+   ]
+  },
+  {
+   "id": "qb_batch_or_valuation_type",
+   "title": "The batch column can hold a valuation type",
+   "text": "The table of stock per batch has rows for materials that are not managed in batches but are valuated separately, and its batch column then holds the valuation type. A count of batches from that table counts them too. Count batches from the batch master.",
+   "sources": [
+    "sap_qb_valuation_type"
+   ]
+  },
+  {
+   "id": "qb_blocked_two_ways",
+   "title": "Blocked has two meanings",
+   "text": "A batch can be restricted as a whole (a status on the batch), and a quantity of any batch can be in blocked stock or in quality inspection (columns of the stock tables). The first says nobody may use the batch; the second says how much of it stands where. A recall asks about the first, a stock report about the second.",
+   "sources": [
+    "sap_qb_batch_status",
+    "sap_qb_batch_stock"
+   ]
+  },
+  {
+   "id": "qb_went_out_and_came_back",
+   "title": "What went out may have come back",
+   "text": "Where a batch went is read from the goods movement lines, and those have no sign: a delivery that was reversed is two lines. Customers who received a batch are those whose lines do not cancel out, so the debit and credit indicator is needed before the customers are counted.",
+   "sources": [
+    "sap_qb_movement_batch",
+    "sap_qb_where_used"
+   ]
+  },
+  {
+   "id": "qb_lot_without_decision",
+   "title": "A lot without a usage decision is still open",
+   "text": "SAP's extract for usage decisions holds a lot only once the decision is made. A count of lots from it is a count of decided lots; the open ones, which are the stock still waiting in inspection, are in QALS and not there.",
+   "sources": [
+    "sap_qb_usage_decision"
+   ]
+  },
+  {
+   "id": "qb_results_many_rows",
+   "title": "Results are several tables, each with many rows per lot",
+   "text": "An inspection lot has operations, characteristics, samples and single values, each in a table of its own. A join from the lot to its results repeats the lot's quantity once per result row. No page read states the keys of these tables (QAVE, QAMV, QAMR, QASR, QASE), so they are not in this pack and the general rules read them.",
+   "sources": [
+    "sap_qb_tables"
+   ]
+  },
+  {
+   "id": "qb_serial_after_issue",
+   "title": "Serial numbers reach the delivery late",
+   "text": "The serial numbers of a delivery are written to it only after the goods issue is posted, so a delivery that is picked and packed can still show none. The tables that hold them (SER01, OBJK) are named by SAP's page without their keys and are not in this pack.",
+   "sources": [
+    "sap_qb_serial"
+   ]
+  }
+ ]
+}

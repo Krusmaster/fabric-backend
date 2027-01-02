@@ -4218,7 +4218,7 @@ SAP Help Portal, read on 2 January 2027):
   point in time.
 - **A selective data transition.** Chosen parts, such as some company codes or some years, are carried over.
 
-In all three, a report built on the old tables does not work unchanged on the new ones, and the people who own the
+In all three, a report built on a table the move changes has to be looked at again, and the people who own the
 numbers want to see old and new side by side before they let go of the old.
 
 #### What changed: old table to new table

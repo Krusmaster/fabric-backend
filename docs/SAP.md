@@ -213,6 +213,14 @@ blank, not `NULL`), so `VBPA` rows without an own address are not counted as orp
 `sap_pack_draft` (read-only) shows what the pack recognises in a source, what it applies, what it lists but does not
 apply, which pack tables and columns are missing, and the traps; with `export=` it adds one export (below).
 
+Each public page is listed once, under `sources` by its id, and a table or a link names its pages by those ids
+(`fabric_backend/sap_draft_fit.py`). The answer has the same limit as every other. When a schema is too large for it,
+text is given up in a fixed order and each step is named under `left_out`: the text of traps about modules the schema
+has no table of, then the text of every trap (titles stay), then the notes on tables, then the long form of links, and
+last the long form of tables. A link or a table is then one line under `relationships_short` or `tables_short`; none is
+dropped. On the seventeen-table sample the answer is whole at about 51,300 of 60,000 characters; on the 45-table sample
+71 of the 88 links are in the short form and the answer says so.
+
 ## Exports
 
 Text and files only; nothing is connected or created (`fabric_backend/exports.py`).
@@ -326,7 +334,8 @@ in [NORDIC-PACK.md](NORDIC-PACK.md).
 Built behind a switch (round SAPMOD1, 1 January 2027): inventory (`MKPF`, `MSEG`, `MATDOC`, `MARC`, `MARD`, `MBEW`, `MARM`),
 the warehouse in SAP EWM (`/SCWM/` and `/SCDL/` tables) and production (`AFKO`, `AFPO`, `RESB`, `AFRU`, `MAST`). They are in
 `fabric_backend/sap_module_data/`, not in the shipped pack, and are read only with `KRUSGRAPH_SAP_MODULES` on, which is
-off by default: [SAP-MODULES.md](SAP-MODULES.md). The table of this page and the manifest describe the pack without them.
+off by default: [SAP-MODULES.md](SAP-MODULES.md). Four more under the same switch (the classic warehouse, shipments and
+handling units, quality and batches, cost postings and credit) are in [SAP-MODULES-MORE.md](SAP-MODULES-MORE.md). The table of this page and the manifest describe the pack without them.
 
 Not built yet, in this order:
 

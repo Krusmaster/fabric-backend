@@ -1,0 +1,366 @@
+{
+ "pack": "sap",
+ "module": "finance_two",
+ "format_version": 1,
+ "title": "Cost postings of Controlling (COBK, COEP) and the credit limit and exposure of SAP Credit Management; fixed assets are named, not included",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_f2_cost_centers": {
+   "title": "SAP Help Portal: SAP ERP 6.0, BW DataSource Cost Centers: Actual Costs (line items)",
+   "url": "https://help.sap.com/docs/SAP_ERP/29e1b7170a344430b27643ca050d4247/b2a4e5c536054c0bb7df9f6c22667694.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the fields read from the view COVP, which joins the line items COEP to the document headers COBK: controlling area KOKRS, document number BELNR, posting row BUZEI, cost element KSTAR, version VERSN, the object number OBJNR, posting date BUDAT, company code BUKRS, and the reference to the accounting document."
+  },
+  "sap_f2_orders": {
+   "title": "SAP Help Portal: SAP ERP 6.0, BW DataSource Orders: Actual Costs, Line Items",
+   "url": "https://help.sap.com/docs/SAP_ERP/29e1b7170a344430b27643ca050d4247/e84140a0299541f488b8998c4c1f1177.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The same fields for orders, with a currency type on each record: it says the costs of an order in object currency are in the records of one currency type."
+  },
+  "sap_f2_coep": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Table COEP (data archiving in Controlling)",
+   "url": "https://help.sap.com/docs/SAP_ERP/0c14fb2ee0f445d292f81a2a77e91bf4/0705d65223141842e10000000a44176d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says COEP stores the line items of all CO objects (cost centers, internal orders, sales document items, production orders), that the object is named by the general object number (COEP-OBJNR), which carries the object type and its key, and that the master record of an internal order is in AUFK."
+  },
+  "sap_f2_fields": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, Maintenance Orders: Actual Costs (fields and their origin)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/efbffe19adc041d18db0448983a5fba4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives the table and field of origin: from COEP the document number BELNR and posting row BUZEI, GJAHR and PERIO, OBJNR, KSTAR, VERSN, BEKNZ, the amounts WKGBTR, WOGBTR and WTGBTR with the currencies OWAER, TWAER and KWAER, the quantity MEGBTR with MEINH; from COBK the document date BLDAT."
+  },
+  "sap_f2_amounts": {
+   "title": "SAP Help Portal: SAP Commercial Project Management, DataSource for Project Cost Status (fields from COVP)",
+   "url": "https://help.sap.com/docs/SAP_COMMERCIAL_PROJECT_MANAGEMENT/0ff4c5b7f2ac487a908279902ba5d61c/45aa0e576dc55632e10000000a441470.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the amounts: WKGBTR total value in controlling area currency, WOGBTR value in object currency, WKFBTR the fixed part, MEGBTR total quantity; and the fields KOKRS, BELNR and BUZEI (posting row)."
+  },
+  "sap_f2_sides": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Debit/Credit Indicator (BELKZ and BEKNZ)",
+   "url": "https://help.sap.com/docs/SAP_ERP/b42281c1645049a4b07c0ab25ec8b899/170dd553088f4308e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says BEKNZ is the debit/credit indicator the posting writes, with the values S debit, H credit, A credit through settlement and L credit from delivery to the warehouse; an allocation is a credit on the sender and a debit on the receiver."
+  },
+  "sap_f2_universal_journal": {
+   "title": "SAP Help Portal: SAP S/4HANA, Universal Journal (questions and answers)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/651d8af3ea974ad1a4d74449122c620e/8b8e5695c4dc4749a706f9fa2f6bda92.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Says the actual line items of COEP are in ACDOCA in SAP S/4HANA, while statistical postings and target data stay in the older tables, and that the line items of fixed assets (ANEP) are in ACDOCA as well."
+  },
+  "sap_f2_credit": {
+   "title": "SAP Help Portal: SAP ERP 6.0, BW DataSource for SAP Credit Management (0FSCM_CM_10)",
+   "url": "https://help.sap.com/docs/SAP_ERP/3eb91abaa20c4dc696ab706d9d50cb74/87bb8cc9f0274ca0899a8255cd301d89.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Lists fields with their table of origin. From UKMBP_CMS_SGM, the credit account of a business partner in a credit segment: PARTNER, CREDIT_SGMNT, CREDIT_LIMIT, XBLOCKED, LIMIT_VALID_DATE, LIMIT_CHG_DATE, BLOCK_REASON. From UKMBP_CMS: RISK_CLASS, CHECK_RULE. It says the extract is filled from UKM_ITEM, UKM_TOTALS and UKMBP_CMS_SGM."
+  },
+  "sap_f2_exposure": {
+   "title": "SAP Help Portal: SAP ERP 6.0, BW DataSource Liability Data (SAP Credit Management)",
+   "url": "https://help.sap.com/docs/SAP_ERP/3eb91abaa20c4dc696ab706d9d50cb74/882d8a535af43d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the fields from UKM_TOTALS: PARTNER, CREDIT_SGMNT, COMM_TYP the liability category, CURRENCY and AMOUNT. The page does not state the key of the table."
+  },
+  "sap_f2_assets": {
+   "title": "SAP Help Portal: Support Content, tables of Asset Accounting",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/fiaccounting/3361880915.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names the tables of fixed assets: ANLA master record, ANLB depreciation terms, ANLC values per depreciation area and year, ANEK, ANEP and ANEA for the documents and line items. It does not state their keys."
+  }
+ },
+ "tables": [
+  {
+   "name": "COBK",
+   "level": "header",
+   "en": "CO document, header",
+   "key": [
+    "MANDT",
+    "KOKRS",
+    "BELNR"
+   ],
+   "number_columns": [
+    "BELNR"
+   ],
+   "delta": [
+    "BUDAT"
+   ],
+   "note": "One row per document of Controlling in a controlling area. SAP's extracts read it joined to its line items on the controlling area and the document number; no page read says in so many words that the two are the key, so validate_plan counts it. BUDAT is the posting date. BELNR here is a CO document number, not the number of the accounting document.",
+   "sources": [
+    "sap_f2_cost_centers",
+    "sap_f2_fields"
+   ]
+  },
+  {
+   "name": "COEP",
+   "level": "item",
+   "en": "CO line items by period",
+   "key": [
+    "MANDT",
+    "KOKRS",
+    "BELNR",
+    "BUZEI"
+   ],
+   "number_columns": [
+    "BELNR",
+    "BUZEI",
+    "KSTAR"
+   ],
+   "unit_columns": [
+    "MEINH"
+   ],
+   "quantities": [
+    {
+     "column": "MEGBTR",
+     "unit": "MEINH"
+    }
+   ],
+   "amounts": [
+    {
+     "column": "WKGBTR",
+     "level": "item",
+     "currency": "controlling area currency"
+    },
+    {
+     "column": "WOGBTR",
+     "level": "item",
+     "currency": "OWAER"
+    },
+    {
+     "column": "WTGBTR",
+     "level": "item",
+     "currency": "TWAER"
+    }
+   ],
+   "note": "One row per posting row of a CO document. The object that carries the cost (a cost center, an internal order, a production order) is in OBJNR, which holds the object type and its key in one value. WKGBTR is the value in controlling area currency, WOGBTR in object currency, WTGBTR in transaction currency. BEKNZ says debit or credit. In SAP S/4HANA the actual postings are in ACDOCA.",
+   "sources": [
+    "sap_f2_coep",
+    "sap_f2_fields",
+    "sap_f2_amounts",
+    "sap_f2_sides"
+   ]
+  },
+  {
+   "name": "UKMBP_CMS_SGM",
+   "level": "master",
+   "en": "Credit account: a business partner in a credit segment",
+   "key": [
+    "CLIENT",
+    "PARTNER",
+    "CREDIT_SGMNT"
+   ],
+   "number_columns": [
+    "PARTNER"
+   ],
+   "delta": [
+    "LIMIT_CHG_DATE"
+   ],
+   "note": "One row per business partner and credit segment, with the credit limit (CREDIT_LIMIT), the date it is valid to and a block (XBLOCKED). The client column is CLIENT. SAP's page names the partner and the segment as the fields of the credit account; no page read says in so many words that they are the key, so validate_plan counts it.",
+   "sources": [
+    "sap_f2_credit"
+   ]
+  },
+  {
+   "name": "UKM_TOTALS",
+   "level": "master",
+   "en": "Credit exposure: totals per business partner, segment and liability category",
+   "key": [
+    "CLIENT",
+    "PARTNER",
+    "CREDIT_SGMNT",
+    "COMM_TYP"
+   ],
+   "number_columns": [
+    "PARTNER"
+   ],
+   "amounts": [
+    {
+     "column": "AMOUNT",
+     "level": "item",
+     "currency": "CURRENCY"
+    }
+   ],
+   "note": "The exposure of a business partner in a credit segment, one total per liability category, in CURRENCY. SAP's page lists these fields and does not state the key; the key here is the partner, the segment and the category, and validate_plan counts whether it holds in your rows.",
+   "sources": [
+    "sap_f2_exposure"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "COEP",
+   "source_cols": [
+    "MANDT",
+    "KOKRS",
+    "BELNR"
+   ],
+   "target": "COBK",
+   "target_cols": [
+    "MANDT",
+    "KOKRS",
+    "BELNR"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_f2_cost_centers",
+    "sap_f2_fields"
+   ]
+  },
+  {
+   "source": "COEP",
+   "source_cols": [
+    "MANDT",
+    "KOKRS"
+   ],
+   "target": "TKA01",
+   "target_cols": [
+    "MANDT",
+    "KOKRS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "controlling_area",
+   "sources": [
+    "sap_f2_cost_centers"
+   ]
+  },
+  {
+   "source": "COBK",
+   "source_cols": [
+    "MANDT",
+    "KOKRS"
+   ],
+   "target": "TKA01",
+   "target_cols": [
+    "MANDT",
+    "KOKRS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "controlling_area",
+   "sources": [
+    "sap_f2_cost_centers"
+   ]
+  },
+  {
+   "source": "UKMBP_CMS_SGM",
+   "source_cols": [
+    "CLIENT",
+    "PARTNER"
+   ],
+   "target": "BUT000",
+   "target_cols": [
+    "CLIENT",
+    "PARTNER"
+   ],
+   "cardinality": "many-to-one",
+   "role": "business_partner",
+   "sources": [
+    "sap_f2_credit"
+   ]
+  },
+  {
+   "source": "UKM_TOTALS",
+   "source_cols": [
+    "CLIENT",
+    "PARTNER",
+    "CREDIT_SGMNT"
+   ],
+   "target": "UKMBP_CMS_SGM",
+   "target_cols": [
+    "CLIENT",
+    "PARTNER",
+    "CREDIT_SGMNT"
+   ],
+   "cardinality": "many-to-one",
+   "role": "credit_account",
+   "sources": [
+    "sap_f2_exposure",
+    "sap_f2_credit"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "f2_actuals_moved",
+   "title": "In SAP S/4HANA the actual costs are in ACDOCA",
+   "text": "SAP S/4HANA writes the actual cost postings to ACDOCA. COEP still exists there and holds statistical postings and target data, so a sum of COEP on such a source is not the actual cost, and a sum of COEP plus ACDOCA counts nothing twice only by luck. Ask which release the rows come from before adding.",
+   "sources": [
+    "sap_f2_universal_journal"
+   ]
+  },
+  {
+   "id": "f2_both_sides",
+   "title": "An allocation is a row on the sender and a row on the receiver",
+   "text": "When cost moves from one object to another, the sender gets a credit and the receiver a debit. Summed over all objects, allocations come to nothing, and summed without the sign every allocated amount is counted on both sides. Say whether a number is the cost of one object, where every row of that object counts, or of all objects together, where the allocations must not be added twice.",
+   "sources": [
+    "sap_f2_sides"
+   ]
+  },
+  {
+   "id": "f2_three_currencies",
+   "title": "Three amounts on each line",
+   "text": "WKGBTR is in the currency of the controlling area, WOGBTR in the currency of the object and WTGBTR in the currency of the transaction. Only the first is in one currency for the whole controlling area. A sum of the other two adds currencies unless it is grouped by OWAER or TWAER.",
+   "sources": [
+    "sap_f2_amounts",
+    "sap_f2_fields",
+    "sap_f2_orders"
+   ]
+  },
+  {
+   "id": "f2_version_and_kind",
+   "title": "Plan, actual and versions are told apart by columns, not by tables",
+   "text": "VERSN is the version, and SAP's extracts carry a value type beside it: the extracts for actual costs are extracts of one value type. A sum that ignores the two can add other kinds of value to what was posted. Read one value type and one version at a time.",
+   "sources": [
+    "sap_f2_cost_centers",
+    "sap_f2_fields"
+   ]
+  },
+  {
+   "id": "f2_object_number",
+   "title": "The cost center or order is inside the object number",
+   "text": "COEP names its object by OBJNR, which holds the object type and its key together; SAP's extracts cut the cost center out of an object number. A link from a cost line to the cost center or the order master has to be made from OBJNR and is not in this pack.",
+   "sources": [
+    "sap_f2_coep",
+    "sap_f2_cost_centers"
+   ]
+  },
+  {
+   "id": "f2_limit_per_segment",
+   "title": "A credit limit is per business partner and segment",
+   "text": "A business partner can have a credit account in several credit segments, each with its own limit. A sum of limits per partner adds them, and the limit is on the business partner, not on the customer number: the pack's link from customer to business partner is needed to reach it from a sales document.",
+   "sources": [
+    "sap_f2_credit"
+   ]
+  },
+  {
+   "id": "f2_exposure_kinds",
+   "title": "Exposure is several rows, and they are totals",
+   "text": "The exposure of a credit account is one row per liability category, each with its currency. A join from the credit account to its exposure repeats the limit once per category, so limit minus exposure must be computed after the exposure is summed. The rows are totals, not postings: they are not added over dates.",
+   "sources": [
+    "sap_f2_exposure"
+   ]
+  },
+  {
+   "id": "f2_assets_left_out",
+   "title": "Fixed assets are not in this pack",
+   "text": "SAP's page names the tables of Asset Accounting (ANLA, ANLB, ANLC, ANEK, ANEP, ANEA) without their keys, so they are left out and read by the general rules. In SAP S/4HANA the asset line items are in ACDOCA.",
+   "sources": [
+    "sap_f2_assets",
+    "sap_f2_universal_journal"
+   ]
+  }
+ ]
+}

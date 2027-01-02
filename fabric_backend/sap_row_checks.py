@@ -62,6 +62,9 @@ def candidates(plan) -> list[dict]:
 
 def sql(c: dict, schema: str, d) -> str:
     q, trim = d.quote, lambda x: f"LTRIM(RTRIM({x}))"
+    from . import sap_modules_more                                 # SAPMORE1: RC23 to RC32, only with KRUSGRAPH_SAP_MODULES
+    if c["rule"] in sap_modules_more.RULES:
+        return sap_modules_more.sql(c, schema, d)
     from . import sap_modules
     if c["rule"] in sap_modules.RULES:
         return sap_modules.sql(c, schema, d)
@@ -90,6 +93,9 @@ def sql(c: dict, schema: str, d) -> str:
 
 def words(c: dict, n: int, hits: int) -> str:
     one = hits == 1
+    from . import sap_modules_more
+    if c["rule"] in sap_modules_more.RULES:
+        return sap_modules_more.words(c, n, hits)
     from . import sap_modules
     if c["rule"] in sap_modules.RULES:
         return sap_modules.words(c, n, hits)
