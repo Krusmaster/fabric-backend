@@ -192,6 +192,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Tables mirrored from Snowflake or Azure Databricks",   # MIRRORDOC1
                                          "In a move to Microsoft Fabric",              # DX1
                                          "Krusgraph for migration",                    # MIGDOCS1
+                                         "From SAP ECC to SAP S/4HANA: what happens to your reports",   # SAPMIG1
                                          "SAP on Fabric",
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "A worked example on SAP tables: from seventeen tables to a checked plan",   # CASE2

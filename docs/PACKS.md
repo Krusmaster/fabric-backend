@@ -22,7 +22,7 @@ module file, in the same shape, with rows from `fabric_backend/gated_pack_demos.
 `tests/fixtures/swall3/facit.json`. Round SYS5 added four in the same way, `odoo`, `stripe`, `woocommerce` and `dolibarr`,
 all behind `KRUSGRAPH_SOURCE_CARDS3` (`gated_packs/`, [SOURCE-CARDS-3.md](SOURCE-CARDS-3.md)). `python -m fabric_backend.pack_manifest <pack>` needs the pack's switch on. A manifest
 describes the module files as shipped: what `KRUSGRAPH_SAP_LINKS` adds to the SAP pack is in `fabric_backend/sap_links.py`,
-with its sources, and not in the SAP manifest. The same holds for the three modules `KRUSGRAPH_SAP_MODULES` adds (inventory, the warehouse in SAP EWM, production): their files are in `fabric_backend/sap_module_data/`, in the pack format, outside `packs/sap/` ([SAP-MODULES.md](SAP-MODULES.md)). The catalog of data products maps only the packs that are read with every
+with its sources, and not in the SAP manifest. The same holds for the three modules `KRUSGRAPH_SAP_MODULES` adds (inventory, the warehouse in SAP EWM, production): their files are in `fabric_backend/sap_module_data/`, in the pack format, outside `packs/sap/` ([SAP-MODULES.md](SAP-MODULES.md)), and for the four in `fabric_backend/sap_module_data/more/` ([SAP-MODULES-MORE.md](SAP-MODULES-MORE.md)). The catalog of data products maps only the packs that are read with every
 switch off.
 
 Designed, not built (round XSYS1, 21 December 2026): a pack for Infor M3's tables ([M3-PACK-DESIGN.md](M3-PACK-DESIGN.md))

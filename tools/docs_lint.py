@@ -256,6 +256,9 @@ RENDERED_ALLOW: list[tuple[str, str, str]] = [
     (r"^/(?:sources|sap)\b", r"\bpartners?\b",
      "A partner in the data: SAP's business partner and partner functions (BUT000, VBPA) and the 'partner roles' level of "
      "a Salesforce or Dynamics 365 table; no partnership of Krusgraph."),
+    (r"^/docs(?:\.md|/concepts/sap-ecc-to-s4hana(?:\.md)?)$", r"\bbusiness partners?\b",
+     "SAPMIG1: SAP's business partner, the record that stands for a customer or a supplier in SAP S/4HANA, as SAP's "
+     "Simplification List names it; no partnership of Krusgraph."),
     (r"^/sources\b", r"\bcost (?:and profit )?centers?\b", "SAP's cost center (CSKS), a table of the finance pack; no cost claim."),
     (r"^/docs(?:\.md|/concepts/mathematics(?:\.md)?)$", r"\bcost\b",
      "MATH1: a graph term, the cost of an edge, c(e) = 1/w(e) (the same use as ALGORITHMS.md's entry above); no price or saving claim."),

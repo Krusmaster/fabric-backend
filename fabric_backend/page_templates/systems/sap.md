@@ -63,6 +63,14 @@ and at which operation, and which machine stops most and for how long. No key le
 production orders on it; that link goes through the machine and the time, and a person confirms it first
 ([production and maintenance](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES.md#deeper-production-and-maintenance)).
 
+The same switch adds four more areas. The **classic warehouse** of SAP ERP (Warehouse Management, the older relative of
+EWM): transfer orders and the stock in each bin. **Shipments and handling units**: which deliveries went on which trip,
+and what was packed on which pallet. **Quality and batches**: inspection lots and the batch master, so a blocked batch
+can be followed to the customers who received it. **Internal postings and credit**: the controlling lines
+of SAP ERP, and the credit limit and exposure of SAP Credit Management. Each table, key and link names
+the public SAP page it was read from, and `validate_plan` counts them in your own rows
+([classic warehouse, shipments, quality and credit](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES-MORE.md)).
+
 Employee data, exchange rates and budgets are not in the pack.
 
 #### Traps

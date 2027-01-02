@@ -1,0 +1,541 @@
+{
+ "move": "ecc_to_s4",
+ "title": "SAP ERP (ECC) to SAP S/4HANA",
+ "status": "documented",
+ "status_note": "Every row is what a section of SAP's Simplification List states, read on the date given. Nothing here was checked against an SAP system or a customer's data, and a release can differ: the rows say what to look at, and the counts in validate_plan say what the two schemas hold.",
+ "kinds": {
+  "same": "The table is there under the same name with the same rows.",
+  "renamed": "The same rows under a new name.",
+  "merged": "Several old tables became one new table.",
+  "split": "One old table became columns of several new tables.",
+  "gone": "No table of this name holds the rows any more.",
+  "now a view": "The name is still there, but as a view that SAP generates, not as a stored table.",
+  "changed meaning": "The name is there, but a field or the rows mean something else."
+ },
+ "sources": {
+  "sl_fin": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 8.2 S4TWL - Data Model Changes in FIN",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 239,
+   "sap_note": "2270333"
+  },
+  "sl_asset": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 10.1 S4TWL - Data Structure Changes in Asset Accounting",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 269,
+   "sap_note": "2270387"
+  },
+  "sl_currency": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 15.5 S4TWL - Currencies in Universal Journal",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 391,
+   "sap_note": "2344012"
+  },
+  "sl_amount": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 15.7 S4TWL - Amount Field Length Extension",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 400,
+   "sap_note": "2628654"
+  },
+  "sl_bp": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 3.19 S4TWL - Business Partner Approach",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 153,
+   "sap_note": "2265093"
+  },
+  "sl_matnr": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 3.22 S4TWL - Material Number Field Length Extension",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 162,
+   "sap_note": "2267140"
+  },
+  "sl_mmim": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 27.5 S4TWL - Data Model in Inventory Management (MM-IM)",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 634,
+   "sap_note": "2206980"
+  },
+  "sl_sd": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 39.8 S4TWL - SD Simplified Data Models",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 991,
+   "sap_note": "2267306"
+  },
+  "sl_vbfa": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 39.9 S4TWL - VBFA - Indirect Docflow Relationships",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 994,
+   "sap_note": "2469315"
+  },
+  "sl_pricing": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 39.10 S4TWL - Data Model Changes in SD Pricing",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 996,
+   "sap_note": "2267308"
+  },
+  "sl_credit": {
+   "title": "Simplification List for SAP S/4HANA 2023 (SAP, document version 1.35 of 25 February 2025), section 39.12 S4TWL - Credit Management",
+   "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+   "fetched": "2027-01-02",
+   "page": 1015,
+   "sap_note": "2270544"
+  }
+ },
+ "rows": [
+  {
+   "id": "pricing_result",
+   "old": [
+    "KONV"
+   ],
+   "new": [
+    "PRCD_ELEMENTS"
+   ],
+   "kind": "renamed",
+   "what": "The pricing result of a sales or purchasing document was stored in KONV. In SAP S/4HANA the table PRCD_ELEMENTS stores it; the content of KONV is moved there by SAP's own data migration.",
+   "plan": "A link from a document to its conditions now points at PRCD_ELEMENTS. The condition counter ZAEHK is a key field and is one digit longer.",
+   "reports": "A report or measure that reads KONV reads PRCD_ELEMENTS after the move. A measure on KOLNR3, STUFE or WEGXX has no column to read.",
+   "columns": [
+    {
+     "old": "KONV.ZAEHK",
+     "new": "PRCD_ELEMENTS.ZAEHK",
+     "kind": "changed meaning",
+     "what": "The condition counter was two digits (NUMC2) and is three (NUMC3). It is a key field."
+    },
+    {
+     "old": "KONV.KOLNR3",
+     "new": "PRCD_ELEMENTS.KOLNR",
+     "kind": "merged",
+     "what": "KOLNR3 is obsolete; its content is merged into KOLNR."
+    },
+    {
+     "old": "KONV.STUFE",
+     "new": null,
+     "kind": "gone",
+     "what": "Obsolete; not moved to PRCD_ELEMENTS."
+    },
+    {
+     "old": "KONV.WEGXX",
+     "new": null,
+     "kind": "gone",
+     "what": "Obsolete; not moved to PRCD_ELEMENTS."
+    },
+    {
+     "old": null,
+     "new": "PRCD_ELEMENTS.WAERK",
+     "kind": "changed meaning",
+     "what": "The document currency; SAP fills it from the currency of the document header."
+    }
+   ],
+   "compare": "conditions",
+   "sources": [
+    "sl_pricing"
+   ]
+  },
+  {
+   "id": "condition_header_key",
+   "old": [
+    "KONH"
+   ],
+   "new": [
+    "KONH"
+   ],
+   "kind": "same",
+   "what": "The condition header table stays. Its joined key field VAKEY and the field VADAT were removed.",
+   "plan": "A link or filter built on KONH.VAKEY has no column to read in the new schema.",
+   "reports": "A report that filters or groups on VAKEY must use the fields of the condition table instead.",
+   "columns": [
+    {
+     "old": "KONH.VAKEY",
+     "new": null,
+     "kind": "gone",
+     "what": "Removed from all condition header tables."
+    },
+    {
+     "old": "KONH.VADAT",
+     "new": null,
+     "kind": "gone",
+     "what": "Removed from all condition header tables."
+    }
+   ],
+   "sources": [
+    "sl_pricing"
+   ]
+  },
+  {
+   "id": "sd_header_status",
+   "old": [
+    "VBUK"
+   ],
+   "new": [
+    "VBAK",
+    "LIKP",
+    "VBRK"
+   ],
+   "kind": "split",
+   "what": "The header status table VBUK was eliminated. Its status fields moved to the header table of each kind of document: VBAK for sales documents, LIKP for deliveries, VBRK for billing documents.",
+   "plan": "A link from a document header to VBUK is no longer needed: the status is a column of the header. One old table became columns of three new ones, by kind of document.",
+   "reports": "A report that joined the header with VBUK reads the status from the header table. A count of rows in VBUK has no single table to be compared with.",
+   "sources": [
+    "sl_sd"
+   ]
+  },
+  {
+   "id": "sd_item_status",
+   "old": [
+    "VBUP"
+   ],
+   "new": [
+    "VBAP",
+    "LIPS"
+   ],
+   "kind": "split",
+   "what": "The item status table VBUP was eliminated. Its status fields moved to the item tables: VBAP for sales documents and LIPS for deliveries.",
+   "plan": "A link from an item to VBUP is no longer needed: the status is a column of the item.",
+   "reports": "A report that joined the item with VBUP reads the status from the item table.",
+   "sources": [
+    "sl_sd"
+   ]
+  },
+  {
+   "id": "sd_document_category",
+   "old": [
+    "VBAK",
+    "VBRK",
+    "LIKP",
+    "VBFA"
+   ],
+   "new": [
+    "VBAK",
+    "VBRK",
+    "LIKP",
+    "VBFA"
+   ],
+   "kind": "changed meaning",
+   "what": "The SD document category was one character (data element VBTYP) and is four (VBTYPL), so that new codes are possible. The field VBTYP_EXT was eliminated.",
+   "plan": "A filter or a condition on the document category that expects one character must be looked at: the new side can hold longer codes.",
+   "reports": "A measure such as \"orders only\" that filters on the document category must be checked against the values the new rows hold.",
+   "columns": [
+    {
+     "old": "VBTYP",
+     "new": "VBTYP",
+     "kind": "changed meaning",
+     "what": "One character became four."
+    },
+    {
+     "old": "VBTYP_EXT",
+     "new": null,
+     "kind": "gone",
+     "what": "Eliminated."
+    }
+   ],
+   "sources": [
+    "sl_sd"
+   ]
+  },
+  {
+   "id": "sd_document_flow",
+   "old": [
+    "VBFA"
+   ],
+   "new": [
+    "VBFA"
+   ],
+   "kind": "changed meaning",
+   "what": "The document flow table stays, simplified. In the first releases of SAP S/4HANA the field STUFE was removed and only direct relationships were stored; later releases store the indirect ones again.",
+   "plan": "Whether a row of VBFA can be an indirect step depends on the release and on whether the flow was rebuilt. The link from a document to what followed it must be counted on the new rows.",
+   "reports": "A report that follows an order to its invoice through VBFA can count fewer or more steps than before.",
+   "columns": [
+    {
+     "old": "VBFA.STUFE",
+     "new": "VBFA.STUFE",
+     "kind": "changed meaning",
+     "what": "Removed in the first releases, back as of release 1709."
+    }
+   ],
+   "sources": [
+    "sl_vbfa",
+    "sl_sd"
+   ]
+  },
+  {
+   "id": "sd_index_tables",
+   "old": [
+    "VAKPA",
+    "VAPMA",
+    "VLKPA",
+    "VLPMA",
+    "VRKPA",
+    "VRPMA"
+   ],
+   "new": [],
+   "kind": "gone",
+   "what": "The document index tables for sales documents, deliveries and billing documents were eliminated as redundant.",
+   "plan": "A link or a list built on an index table must be built on the document tables themselves.",
+   "reports": "A report that reads an index table has nothing to read in the new schema.",
+   "sources": [
+    "sl_sd"
+   ]
+  },
+  {
+   "id": "sd_rebate_and_credit_totals",
+   "old": [
+    "VBOX",
+    "S066",
+    "S067"
+   ],
+   "new": [],
+   "kind": "gone",
+   "what": "The rebate index table VBOX and the credit totals tables S066 and S067 were eliminated. SAP names settlement management and the newer credit management in their place.",
+   "plan": "Nothing in the new schema has these names. What replaces them is another function, not another table with the same rows.",
+   "reports": "A report on open credit exposure or on rebates must be rebuilt by a person who knows the new function.",
+   "sources": [
+    "sl_sd",
+    "sl_credit"
+   ]
+  },
+  {
+   "id": "fi_index_and_totals",
+   "old": [
+    "BSIS",
+    "BSAS",
+    "BSID",
+    "BSAD",
+    "BSIK",
+    "BSAK",
+    "FAGLBSIS",
+    "FAGLBSAS",
+    "GLT0",
+    "KNC1",
+    "KNC3",
+    "LFC1",
+    "LFC3",
+    "COSP",
+    "COSS",
+    "FAGLFLEXT"
+   ],
+   "new": [],
+   "kind": "now a view",
+   "what": "The totals tables and the index tables of financial accounting were removed and replaced by views of the same name that SAP generates (compatibility views). The old content was kept in backup tables.",
+   "plan": "In SAP S/4HANA this name is a view that SAP generates, not a stored table. A tool that copies tables may not see it, or may land an old backup table instead. Open and cleared items and balances come from the line items in the new schema.",
+   "reports": "A report that reads open items or period balances from these names must read the line items (ACDOCA, or BSEG for open items) and add them up itself.",
+   "sources": [
+    "sl_fin"
+   ]
+  },
+  {
+   "id": "fi_redirected_tables",
+   "old": [
+    "ANEA",
+    "ANEK",
+    "ANEP",
+    "ANLC",
+    "ANLP",
+    "BSIM",
+    "COEP",
+    "FAGLFLEXA"
+   ],
+   "new": [
+    "ACDOCA"
+   ],
+   "kind": "now a view",
+   "what": "These tables of asset accounting, controlling and the general ledger were replaced in part by the Universal Journal, ACDOCA. Reading them inside SAP is redirected to a view over the new data.",
+   "plan": "In SAP S/4HANA this name is a view that SAP generates, not a stored table. A tool that copies tables may not see it, or may land an old backup table instead. The rows now live in ACDOCA.",
+   "reports": "A report on controlling line items (COEP) or asset values (ANEP, ANLC) must read ACDOCA after the move.",
+   "sources": [
+    "sl_fin"
+   ]
+  },
+  {
+   "id": "fi_line_items",
+   "old": [
+    "BSEG"
+   ],
+   "new": [
+    "ACDOCA",
+    "BSEG"
+   ],
+   "kind": "changed meaning",
+   "what": "ACDOCA, the Universal Journal, is the common line item table of financial accounting and controlling. SAP names the amount fields that correspond: WSL to BSEG-WRBTR, TSL to BSEG-PSWBT, HSL to the company code currency amount of BSEG. Postings are still made to BSEG as well.",
+   "plan": "ACDOCA holds a row per ledger, so its key has the ledger (RLDNR) in it. A link from a line to its document header needs company code, document number and fiscal year on both sides.",
+   "reports": "A measure on BSEG amounts applies the debit or credit side (SHKZG) to an amount without a sign; the same measure on ACDOCA adds signed amounts of one ledger. A plain sum over all ledgers counts a posting once per ledger.",
+   "columns": [
+    {
+     "old": "BSEG.WRBTR",
+     "new": "ACDOCA.WSL",
+     "kind": "renamed",
+     "what": "Amount in transaction (document) currency."
+    },
+    {
+     "old": "BSEG.PSWBT",
+     "new": "ACDOCA.TSL",
+     "kind": "renamed",
+     "what": "Amount in the currency of the G/L account."
+    },
+    {
+     "old": "BSEG.DMBTR",
+     "new": "ACDOCA.HSL",
+     "kind": "renamed",
+     "what": "Amount in company code currency."
+    },
+    {
+     "old": "BSEG.DMBE2",
+     "new": "ACDOCA.KSL",
+     "kind": "changed meaning",
+     "what": "The second and third parallel currencies of BSEG correspond to two of the fields KSL to GSL, as the ledger is set up. A person who knows the setup says which."
+    }
+   ],
+   "compare": "ledger_lines",
+   "sources": [
+    "sl_currency",
+    "sl_asset"
+   ]
+  },
+  {
+   "id": "material_ledger",
+   "old": [
+    "CKMI1",
+    "MLCD",
+    "MLHD",
+    "MLIT",
+    "MLPP",
+    "MLCR"
+   ],
+   "new": [],
+   "kind": "gone",
+   "what": "The old material ledger tables are obsolete from release 1909: no read or write access is allowed any more. MLHD, MLIT, MLPP and MLCR are still used for two kinds of documents only.",
+   "plan": "Nothing to link in the new schema under these names, apart from the two kinds of documents SAP names.",
+   "reports": "A report on material ledger documents must be rebuilt by a person who knows the new material ledger.",
+   "sources": [
+    "sl_fin"
+   ]
+  },
+  {
+   "id": "material_documents",
+   "old": [
+    "MKPF",
+    "MSEG"
+   ],
+   "new": [
+    "MATDOC"
+   ],
+   "kind": "merged",
+   "what": "Material documents were stored in two tables, header (MKPF) and items (MSEG). In SAP S/4HANA they are stored in MATDOC only. MKPF and MSEG still exist as names, and reading them inside SAP is redirected to a view.",
+   "plan": "The link from an item to its header is gone: header and item are one row. In SAP S/4HANA this name is a view that SAP generates, not a stored table. A tool that copies tables may not see it, or may land an old backup table instead.",
+   "reports": "A report on goods movements reads MATDOC after the move. A count of rows in MATDOC is not a count of movement lines without a filter on the kind of row.",
+   "compare": "material_documents",
+   "sources": [
+    "sl_mmim"
+   ]
+  },
+  {
+   "id": "stock_tables_with_master_data",
+   "old": [
+    "MARC",
+    "MARD",
+    "MCHB",
+    "MKOL",
+    "MSLB",
+    "MSKA",
+    "MSPR",
+    "MSKU"
+   ],
+   "new": [
+    "MARC",
+    "MARD",
+    "MCHB",
+    "MKOL",
+    "MSLB",
+    "MSKA",
+    "MSPR",
+    "MSKU"
+   ],
+   "kind": "changed meaning",
+   "what": "These tables held both master data of a material and its stock quantities. In SAP S/4HANA they keep the master data only; the stock quantities are no longer stored there but worked out from MATDOC when the table is read inside SAP. The date of last change (LAEDA) now means the last change of the master data.",
+   "plan": "Keys and links stay. The stock columns of a copied table are not the stock any more.",
+   "reports": "A stock report that reads quantities from MARD or MCHB in the new schema reads columns nobody updates. Stock comes from MATDOC, or from the view SAP provides.",
+   "sources": [
+    "sl_mmim"
+   ]
+  },
+  {
+   "id": "stock_totals",
+   "old": [
+    "MSSA",
+    "MSSL",
+    "MSSQ",
+    "MSTB",
+    "MSTE",
+    "MSTQ"
+   ],
+   "new": [],
+   "kind": "now a view",
+   "what": "These tables held added-up stock quantities only. In SAP S/4HANA the quantities are not stored any more; they are worked out from MATDOC.",
+   "plan": "In SAP S/4HANA this name is a view that SAP generates, not a stored table. A tool that copies tables may not see it, or may land an old backup table instead.",
+   "reports": "A report on special stock totals must add up MATDOC, or read the view SAP provides.",
+   "sources": [
+    "sl_mmim"
+   ]
+  },
+  {
+   "id": "material_number_length",
+   "old": [],
+   "new": [],
+   "kind": "changed meaning",
+   "what": "The material number was 18 characters and can be 40. The longer number must be switched on; until then numbers stay within 18 characters. With standard settings a number made of digits only is still filled with leading zeros up to 18 characters.",
+   "plan": "A key or link on the material number compares text: the same material written with another number of leading zeros does not match. Keys that were built by joining fields together use the full new length.",
+   "reports": "A report that cuts or pads the material number to 18 characters must be checked.",
+   "columns": [
+    {
+     "old": "MATNR",
+     "new": "MATNR",
+     "kind": "changed meaning",
+     "what": "18 characters became 40."
+    }
+   ],
+   "sources": [
+    "sl_matnr"
+   ]
+  },
+  {
+   "id": "amount_length",
+   "old": [],
+   "new": [],
+   "kind": "changed meaning",
+   "what": "From release 1809, amount fields of 9 to 22 digits with two decimals were extended to 23 digits with two decimals, first of all in the general ledger and controlling.",
+   "plan": "The type of an amount column can differ between the two schemas. That alone is not a difference in the numbers.",
+   "reports": "A measure that casts an amount to a smaller type can cut a large number.",
+   "sources": [
+    "sl_amount"
+   ]
+  },
+  {
+   "id": "business_partner",
+   "old": [
+    "KNA1",
+    "LFA1"
+   ],
+   "new": [
+    "KNA1",
+    "LFA1"
+   ],
+   "kind": "same",
+   "what": "Customer and supplier master tables stay. In SAP S/4HANA the business partner is the leading object and the single point of entry for customers and suppliers; SAP recommends, but does not demand, that the business partner number equals the customer or supplier number.",
+   "plan": "Keys and links on the customer and supplier number stay. Whether a business partner number can be used in their place is for a person to say.",
+   "reports": "A report by customer or supplier keeps its keys. A new report by business partner needs the link between the two.",
+   "compare": "same_tables",
+   "sources": [
+    "sl_bp"
+   ]
+  }
+ ]
+}
