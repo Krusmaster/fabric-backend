@@ -2,10 +2,10 @@
  "pack": "sap",
  "module": "production",
  "format_version": 1,
- "title": "SAP production: production orders, their items, components and confirmations, and the material's bill of material link",
+ "title": "SAP production: the order master shared by all order kinds, production orders with their items, operations, components and confirmations, the work centre, and the material's bill of material link",
  "rule": "SAP pack",
  "status": "documented",
- "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. For AUFK, AFVV and CRHD the pages read name the field or fields that identify a row and read the table by them, but do not use the word key; each such table says so in its note. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
  "variants": {
   "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
   "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
@@ -53,6 +53,90 @@
    "publisher": "SAP",
    "fetched": true,
    "note": "Read 1 January 2027. Names the tables with their descriptions: AFKO (order header data PP orders), AFRU (order confirmations), MAST (material to BOM link)."
+  },
+  "sap_pp_order_categories": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Orders and Networks (the order categories)",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/8fbeed5f2046489696a50ac7fd76f9c6/bfc34b6f7cd844c68cdac53080fd4bb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the order categories by number: 01 internal order, 04 CO production order, 05 product cost collector, 06 QM order, 10 PP production order, 20 networks, 30 maintenance order, 40 process order."
+  },
+  "sap_pp_order_fields": {
+   "title": "SAP Help Portal: supply chain integration add-on for SAP Integrated Business Planning, Maintenance, Repair and Operations-Relevant Key Figure Data Extractors (source table and field of each value)",
+   "url": "https://help.sap.com/docs/SAP_S_4HANA_SUPPLYCHAIN_INTEGRATION_ADDON_FOR_SAP_INTEGRATED_BUSINESS_PLANNING/ce74cb613bb44bc1925126c84b191ad9/3f2ab4f50dd140ac81d1d3ed30b9795d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the source of each extracted value: order number AUFK-AUFNR, order type AUFK-AUART, order category AUFK-AUTYP; plant AFVC-WERKS; work AFVV-ARBEI with its unit ARBEH; work centre CRHD-ARBPL with CRHD-OBJTY, CRHD-OBJID and CRHD-WERKS; equipment AFIH-EQUNR; functional location ILOA-TPLNR; confirmations AFRU-AUFNR with ISMNW, ISMNE, ISDD and IEDD."
+  },
+  "sap_pp_order_program": {
+   "title": "SAP Help Portal: Support Content, Plant Maintenance Update Network Program (an example program that reads the order tables)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523764.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Joins AFKO to AUFK on AUFNR and keeps one order category with AUFK~AUTYP ('20' commented as network, '30' as order); calls AFKO-AUFPL the routing number; reads AFVC by AUFPL, AFVV by AUFPL and APLZL, and CRHD by OBJTY = 'A' and OBJID = AFVC-ARBID."
+  },
+  "sap_pp_variance_program": {
+   "title": "SAP Help Portal: Support Content, Process Orders Variance Report (an example program)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523733.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Reads AFVV for each operation of AFVC by AUFPL and APLZL, and AFRU by the operation's RUECK, AUFPL and APLZL; adds the confirmed yield (LMNGA) only of rows whose STOKZ is initial. A second example (https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523937.html) joins AFVC and AFVV on AUFPL and reads CRHD by OBJTY, WERKS and ARBPL."
+  },
+  "sap_pp_operation_view": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, CDS view I_ManufacturingOrderOperation, and SAP ERP 6.0, base table of DataSource 0NETWORK_JV_ATTR",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/ee6ff9b281d8448f96b4fe6c89f2bdc8/afa5a1dc1d81424784b89e079cec0b48.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The view reads operation data from AFVC, AFVV and AFVU by internal key. The second page (https://help.sap.com/docs/SAP_ERP/6f9f7ad8e42b485bb3710481f8e42c35/d6328a535af43d58e10000000a174cb4.html) lists AFVC's fields MANDT, AUFPL (routing number of operations in the order) and APLZL (general counter for order)."
+  },
+  "sap_pp_cockpit": {
+   "title": "SAP Help Portal: Production Controlling Cockpit 2025.1, key figure formulas (Quantity, Scrap, Schedule deviation, Lead time, Execution time)",
+   "url": "https://help.sap.com/docs/SCMCSMLM/30a17d2e0ca94c9dbf22cff7767c78ae/10d43c9079f01014becffb4ca746ffe7.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Seven pages of one guide (this one and 10d4b570, 10d4eec4, 10d488f8, 10d44ae1, 10d41fe2, 10d4fd02 under the same path). Each formula names table and field: target quantity AFPO-PSMNG and confirmed quantity AFPO-WEMNG; operation quantity AFVV-MGVRG, rework AFVV-RMNGA, confirmed scrap AFVV-XMNGA, planned scrap AFVV-ASVRG; order scrap AFKO-GASMG; basic dates AFKO-GSTRP and GLTRP, scheduled dates AFKO-GSTRS and GLTRS, actual start AFKO-GSTRI and confirmed finish AFKO-GETRI; an operation's latest scheduled finish AFVV-SSEDD and actual start and finish AFVV-ISDD and IEDD."
+  },
+  "sap_pp_sales_order": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource 0NETWORK_ATTR (table of origin per field)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/f3c28853630b3d58e10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. A DataSource for networks whose fields name AUFK as the table of origin: AUFNR, AUART, WERKS, ERDAT, AEDAT, and the sales order KDAUF with its item KDPOS. The CDS view I_ManufacturingOrder (https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/6dec12675da54f29a9283ace7994ca8c.html, read 1 January 2027) reads AUFK and AFKO and says which orders were created with reference to a sales order."
+  },
+  "sap_pp_work_center": {
+   "title": "SAP Help Portal: SAP S/4HANA Cloud Public Edition, Standard Value Help for Work Center by Semantic Key",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_CLOUD/c0c54048d35849128be8e872df5bea6d/472633aaf0e0452db48dd0e35475a086.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Calls CRHD-ARBPL with CRHD-WERKS the semantic key of a work centre. The catalogue entry of the released view I_WorkCenter on SAP Business Accelerator Hub (api.sap.com, read 2 January 2027) lists the internal ID (object ID of the resource) and the type code (object type) before the work centre's name."
+  },
+  "sap_pp_confirm_sum": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Example: Canceling Confirmations, and Progress Confirmation",
+   "url": "https://help.sap.com/docs/SAP_ERP/bfece09273bd474d82fdd97bae070c25/3d04b753128eb44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The example: partial confirmations of 50 and 30 pieces and a final one of 20 make 100 confirmed; cancelling the final one sets the operation back to 80 and partially confirmed. The second page (https://help.sap.com/docs/SAP_ERP/bfece09273bd474d82fdd97bae070c25/2e04b753128eb44ce10000000a174cb4.html) says a progress confirmation carries the total produced so far, not the quantity since the last confirmation."
+  },
+  "sap_pp_reversed": {
+   "title": "SAP Help Portal: SAP HANA Live for SAP Business Suite, Network Activity Confirmation (the view's filter on AFRU)",
+   "url": "https://help.sap.com/docs/SAP_HANA_LIVE/e31f67ce301b459b81a0c92d3b51d65b/4010cc5158108873e10000000a44538d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The view selects from AFRU and says rows whose STZHL is zero are the ones not cancelled."
+  },
+  "sap_pp_delivered": {
+   "title": "SAP Help Portal: Support Content, Production order: status DLV and indicator Delivery completed",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/prodord/3138697826.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. A goods receipt for the order's material updates the delivered quantity AFPO-WEMNG; AFPO-ELIKZ is the delivery completed indicator."
+  },
+  "sap_pp_table_names": {
+   "title": "SAP Help Portal: Support Content, a list of plant maintenance and order tables with their descriptions",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523711.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names AUFK (order master data), AFVC (operation within an order), AFVV (quantities, dates and values in the operation), CRHD (work center header), AFIH (maintenance order header), EQUI (equipment master data), EQUZ (equipment time segment), IFLOT (functional location), ILOA (PM object location and account assignment), QMEL and QMIH."
   }
  },
  "tables": [
@@ -68,10 +152,15 @@
    "number_columns": [
     "AUFNR"
    ],
-   "note": "One row per order. Orders of other kinds (maintenance, networks) use the same order number range and confirmations table.",
+   "note": "One row per order, beside the order's row in AUFK. Basic dates (GSTRP, GLTRP), scheduled dates (GSTRS, GLTRS), actual start (GSTRI) and confirmed finish (GETRI) are four pairs: say which one a lateness is measured against. AUFPL is the number the order's operations carry. Networks and maintenance orders have a row here too.",
    "sources": [
     "sap_pp_order_key",
-    "sap_pp_source_tables"
+    "sap_pp_source_tables",
+    "sap_pp_cockpit",
+    "sap_pp_order_program"
+   ],
+   "delta": [
+    "GLTRP"
    ]
   },
   {
@@ -89,9 +178,11 @@
     "POSNR",
     "MATNR"
    ],
-   "note": "The material an order makes and how much. Most orders have one item; an order with co-products has several.",
+   "note": "The material an order makes and how much: PSMNG is the quantity to make and WEMNG what has been received into stock, both in the order item's unit. Most orders have one item; an order with co-products has several.",
    "sources": [
-    "sap_pp_order_item"
+    "sap_pp_order_item",
+    "sap_pp_cockpit",
+    "sap_pp_delivered"
    ]
   },
   {
@@ -148,11 +239,13 @@
    "delta": [
     "BUDAT"
    ],
-   "note": "One row per confirmation: the confirmation number with a growing counter. A cancelled confirmation stays, and its cancellation is one more row.",
+   "note": "One row per confirmation: the confirmation number with a growing counter. A cancelled confirmation stays, and its cancellation is one more row (see STOKZ and STZHL in the trap). A row names its operation with AUFPL and APLZL.",
    "sources": [
     "sap_pp_confirmation",
     "sap_pp_export_fields",
-    "sap_pp_source_tables"
+    "sap_pp_source_tables",
+    "sap_pp_variance_program",
+    "sap_pp_reversed"
    ]
   },
   {
@@ -176,6 +269,114 @@
    "sources": [
     "sap_pp_bom",
     "sap_pp_source_tables"
+   ]
+  },
+  {
+   "name": "AUFK",
+   "level": "header",
+   "en": "Order master data, all order kinds",
+   "key": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "number_columns": [
+    "AUFNR",
+    "KDAUF",
+    "KDPOS"
+   ],
+   "delta": [
+    "AEDAT"
+   ],
+   "note": "One table for internal orders, production and process orders, networks, maintenance and quality orders: the order category AUTYP says which (10 production, 30 maintenance, 40 process). Filter on it before counting. KDAUF and KDPOS name a sales order item where the order was made for one. The pages read identify an order by AUFNR and join AFKO to AUFK on it; none uses the word key for AUFK.",
+   "sources": [
+    "sap_pp_order_fields",
+    "sap_pp_order_program",
+    "sap_pp_order_categories",
+    "sap_pp_sales_order",
+    "sap_pp_table_names"
+   ]
+  },
+  {
+   "name": "AFVC",
+   "level": "item",
+   "en": "Operations of an order",
+   "key": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "number_columns": [
+    "AUFPL",
+    "APLZL"
+   ],
+   "note": "One row per operation: the order's routing number AUFPL with a counter APLZL. The order number is not in the key; AFKO.AUFPL leads here. ARBID is the work centre's internal number, VORNR the operation number a person sees. Operations of networks and maintenance orders are rows here too.",
+   "sources": [
+    "sap_pp_order_key",
+    "sap_pp_operation_view",
+    "sap_pp_order_program",
+    "sap_pp_table_names"
+   ]
+  },
+  {
+   "name": "AFVV",
+   "level": "item",
+   "en": "Operations of an order: quantities, dates and values",
+   "key": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "number_columns": [
+    "AUFPL",
+    "APLZL"
+   ],
+   "quantities": [
+    {
+     "column": "MGVRG",
+     "unit": "MEINH"
+    },
+    {
+     "column": "LMNGA",
+     "unit": "MEINH"
+    },
+    {
+     "column": "XMNGA",
+     "unit": "MEINH"
+    },
+    {
+     "column": "RMNGA",
+     "unit": "MEINH"
+    }
+   ],
+   "unit_columns": [
+    "MEINH"
+   ],
+   "note": "One row per operation, beside AFVC: the operation quantity MGVRG, and what has been confirmed so far as yield (LMNGA), scrap (XMNGA) and rework (RMNGA), in the operation's unit MEINH, which can differ from the order's. SSEDD is the latest scheduled finish, ISDD and IEDD the actual start and finish. These are totals per operation: adding AFRU's rows to them counts the work twice. The pages read read AFVV by AUFPL and APLZL; none uses the word key for it.",
+   "sources": [
+    "sap_pp_operation_view",
+    "sap_pp_variance_program",
+    "sap_pp_cockpit",
+    "sap_pp_table_names"
+   ]
+  },
+  {
+   "name": "CRHD",
+   "level": "master",
+   "en": "Work centre header",
+   "key": [
+    "MANDT",
+    "OBJTY",
+    "OBJID"
+   ],
+   "number_columns": [
+    "OBJID"
+   ],
+   "note": "A work centre has an internal number (OBJID, with the object type OBJTY, A for a work centre) that operations carry, and a name a person uses (ARBPL in a plant WERKS). The pages read read CRHD by OBJTY and OBJID and call ARBPL with WERKS its semantic key; none uses the word key for the internal number.",
+   "sources": [
+    "sap_pp_order_program",
+    "sap_pp_work_center",
+    "sap_pp_order_fields",
+    "sap_pp_table_names"
    ]
   }
  ],
@@ -308,15 +509,180 @@
    "sources": [
     "sap_pp_bom"
    ]
+  },
+  {
+   "source": "AFKO",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AUFK",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "one-to-one",
+   "role": "order_master",
+   "sources": [
+    "sap_pp_order_program",
+    "sap_pp_sales_order"
+   ]
+  },
+  {
+   "source": "AFVV",
+   "source_cols": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "target": "AFVC",
+   "target_cols": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "cardinality": "one-to-one",
+   "role": "operation",
+   "sources": [
+    "sap_pp_variance_program",
+    "sap_pp_operation_view"
+   ]
+  },
+  {
+   "source": "AFRU",
+   "source_cols": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "target": "AFVC",
+   "target_cols": [
+    "MANDT",
+    "AUFPL",
+    "APLZL"
+   ],
+   "cardinality": "many-to-one",
+   "role": "operation",
+   "optional": true,
+   "condition": "A confirmation entered for the whole order names no operation.",
+   "sources": [
+    "sap_pp_variance_program"
+   ]
+  },
+  {
+   "source": "AFVC",
+   "source_cols": [
+    "MANDT",
+    "ARBID"
+   ],
+   "target": "CRHD",
+   "target_cols": [
+    "MANDT",
+    "OBJID"
+   ],
+   "cardinality": "many-to-one",
+   "role": "work_centre",
+   "optional": true,
+   "condition": "The work centre with object type A (CRHD.OBJTY). An operation without a work centre leaves ARBID at zero.",
+   "where": [
+    {
+     "side": "target",
+     "column": "OBJTY",
+     "in": [
+      "A"
+     ]
+    }
+   ],
+   "sources": [
+    "sap_pp_order_program"
+   ]
+  },
+  {
+   "source": "AFVC",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "optional": true,
+   "condition": "The plant the operation is carried out in.",
+   "sources": [
+    "sap_pp_order_fields"
+   ]
+  },
+  {
+   "source": "AUFK",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "optional": true,
+   "condition": "An order without a plant (an internal order, for one) leaves WERKS blank.",
+   "sources": [
+    "sap_pp_sales_order"
+   ]
+  },
+  {
+   "source": "AUFK",
+   "source_cols": [
+    "MANDT",
+    "KDAUF"
+   ],
+   "target": "VBAK",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "sales_order",
+   "optional": true,
+   "condition": "Only orders made for a sales order; the others leave KDAUF blank.",
+   "sources": [
+    "sap_pp_sales_order"
+   ]
+  },
+  {
+   "source": "AUFK",
+   "source_cols": [
+    "MANDT",
+    "KDAUF",
+    "KDPOS"
+   ],
+   "target": "VBAP",
+   "target_cols": [
+    "MANDT",
+    "VBELN",
+    "POSNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "sales_order_item",
+   "optional": true,
+   "condition": "Only orders made for a sales order item; the others leave KDAUF and KDPOS blank.",
+   "sources": [
+    "sap_pp_sales_order"
+   ]
   }
  ],
  "traps": [
   {
    "id": "pp_confirmation_cancel",
    "title": "A cancelled confirmation is still a row",
-   "text": "AFRU keeps every confirmation, with a growing counter (RMZHL) per confirmation number. Cancelling one adds a row; it does not remove the first. Adding confirmed quantities or hours over all rows counts cancelled work.",
+   "text": "AFRU keeps every confirmation, with a growing counter (RMZHL) per confirmation number. Cancelling one adds a row; it does not remove the first. An example program of SAP's adds only the rows whose STOKZ is blank, and a view of SAP's keeps the rows whose STZHL is zero as the ones not cancelled. Adding confirmed quantities or hours over all rows counts cancelled work.",
    "sources": [
-    "sap_pp_confirmation"
+    "sap_pp_confirmation",
+    "sap_pp_variance_program",
+    "sap_pp_reversed"
    ]
   },
   {
@@ -342,6 +708,60 @@
    "sources": [
     "sap_pp_export_fields",
     "sap_pp_confirmation"
+   ]
+  },
+  {
+   "id": "pp_order_category",
+   "title": "AUFK is every kind of order",
+   "text": "AUFK holds internal orders, production and process orders, networks, maintenance and quality orders in one table, and AFKO, AFVC, AFVV and AFRU hold the rows of several of these kinds too. The order category AUFK.AUTYP tells them apart: 10 is a production order, 40 a process order, 30 a maintenance order, 20 a network, 01 an internal order. A count of orders, operations or hours without that filter mixes the factory with maintenance and cost collection.",
+   "sources": [
+    "sap_pp_order_categories",
+    "sap_pp_order_fields",
+    "sap_pp_order_program"
+   ]
+  },
+  {
+   "id": "pp_operation_totals",
+   "title": "An operation already holds its confirmed total",
+   "text": "AFVV carries what has been confirmed for an operation so far (yield LMNGA, scrap XMNGA, rework RMNGA); AFRU carries each confirmation. Partial confirmations and the final one add up to that total, so the two are the same quantity seen twice: use one of them. A progress confirmation is different again: it states the total produced so far, not the quantity since the last confirmation, so adding progress confirmations counts the early pieces several times.",
+   "sources": [
+    "sap_pp_confirm_sum",
+    "sap_pp_cockpit",
+    "sap_pp_variance_program"
+   ]
+  },
+  {
+   "id": "pp_scrap",
+   "title": "Yield, scrap and rework are three quantities",
+   "text": "A confirmation splits what was made into yield, scrap and rework. The operation quantity (AFVV.MGVRG) less the yield is not what is left to make: scrap has used up material and time and will not be delivered. Planned scrap (AFVV.ASVRG, AFKO.GASMG) is part of the plan, so an order can be on plan and still deliver less than its operation quantity.",
+   "sources": [
+    "sap_pp_cockpit"
+   ]
+  },
+  {
+   "id": "pp_operation_unit",
+   "title": "The operation's unit is not always the order's",
+   "text": "AFVV's quantities are in the operation's unit (MEINH), the order item's in its own (AFPO.MEINS). An operation that works in sheets for an order counted in pieces cannot be compared with the order quantity, or added to another operation's, without the conversion.",
+   "sources": [
+    "sap_pp_cockpit",
+    "sap_pp_variance_program"
+   ]
+  },
+  {
+   "id": "pp_dates",
+   "title": "Late against which date",
+   "text": "An order has basic dates (AFKO.GSTRP, GLTRP), scheduled dates (GSTRS, GLTRS) and actual dates (GSTRI, GETRI); an operation has its latest scheduled finish (AFVV.SSEDD) and its actual finish (IEDD). An order can be late against the basic finish and on time against the scheduled one. An operation that is not finished has no actual finish: it is late when its scheduled finish has passed, and a comparison of two dates leaves it out.",
+   "sources": [
+    "sap_pp_cockpit"
+   ]
+  },
+  {
+   "id": "pp_received",
+   "title": "Confirmed is not received",
+   "text": "AFPO.WEMNG is what has been received into stock for the order item, AFVV.LMNGA what the last operation confirmed as yield. They differ while pieces wait for the goods receipt, and one can be corrected without the other. Say which one 'made' means.",
+   "sources": [
+    "sap_pp_delivered",
+    "sap_pp_cockpit"
    ]
   }
  ]

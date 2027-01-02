@@ -1,0 +1,454 @@
+{
+ "pack": "sap",
+ "module": "maintenance",
+ "format_version": 1,
+ "title": "SAP plant maintenance: notifications with their breakdown data, maintenance orders, equipment and where it has been installed, functional locations",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. Only QMEL's key is called a key in those words; for the other tables the pages name the field or fields that identify a row and read the table by them, and each such table says so in its note. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_pm_notification_key": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Define Batch-Related Object Types and Parameters (table and key fields per object)",
+   "url": "https://help.sap.com/docs/SAP_ERP/3db8848948314edeabbea684714e1055/bbfeb753128eb44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names the quality notification as table QMEL with the key field QMNUM."
+  },
+  "sap_pm_notification_fields": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource Maintenance Notifications (2LIS_17_I0NOTIF), table of origin per field",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/3b469426ef434c0d99301a4c3d42245d.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. From QMIH: start and end of malfunction as date and time (AUSVN, AUZTV, AUSBS, AUZTB), the breakdown indicator MSAUS, the breakdown duration (printed as AUSZT1) with its unit (printed as SUNIT), and the equipment EQUNR. From QMEL: notification type QMART, date QMDAT, origin HERKZ."
+  },
+  "sap_pm_downtime_view": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource Actual Downtime for Network Objects (0PP_PN_3), table of origin per field",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/c57a0eb22370449090815d4484235b08/3d2212cfe115446a95c95c67d4cf3c32.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Reads the actual downtime from the maintenance notification through the view VIQMEL: QMNUM, TPLNR, QMDAT, AUZTV, AUSBS, AUZTB, the breakdown duration AUSZT and its unit MAUEH; the short text comes from QMEL.QMTXT."
+  },
+  "sap_pm_breakdown": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Entering Breakdown Data and Duration",
+   "url": "https://help.sap.com/docs/SAP_ERP/ad9172eb200e421bb346420d437c6739/df84c1536ca9b54ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Usually only the start of the malfunction and the breakdown indicator are entered first; the end and the downtime come later. The system works out the downtime in hours from start and end; another unit can be entered and then holds for that notification."
+  },
+  "sap_pm_notification_tables": {
+   "title": "SAP Help Portal: SAP ERP 6.0, archiving of maintenance notifications (PM_QMEL) and of quality notifications (QM_QMEL): the tables of each",
+   "url": "https://help.sap.com/docs/SAP_ERP/6b3a5121e7254d7684a1ddbe2e96bf0e/60adb6531de6b64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. A maintenance notification is archived from QMEL (header), QMFE (items), QMMA (activities), QMSM (tasks), QMUR (causes), QMIH (maintenance data) and ILOA (location data). The quality notification's page (https://help.sap.com/docs/SAP_ERP/c6ef916aeac74db0a6bec2142bc00248/4c0ab753128eb44ce10000000a174cb4.html) and the service notification's (https://help.sap.com/docs/SAP_ERP/c8f0820b35bf40b8b80cbb400fe1a8c0/63adb6531de6b64ce10000000a174cb4.html) list the same tables."
+  },
+  "sap_pm_order_fields": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource Planned Costs Maintenance from Orders and Notifications (0PM_PRM_PLCS_2), table of origin per field",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/fb8f36c26e5f456b95f7aea840e62df3.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Order number AFIH.AUFNR, order type AUFK.AUART, notification number QMIH.QMNUM, notification type QMEL.QMART; the equipment comes from AFIH for orders and from QMIH for notifications; the functional location from ILOA.TPLNR."
+  },
+  "sap_pm_order_source": {
+   "title": "SAP Help Portal: Support Content, 2LIS_17_I3xx (plant maintenance): the source tables of the order DataSources",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361383037.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The maintenance order header DataSource reads AFIH; the operations DataSource reads AFIH, AFVC, AFVV and AFVU with the order view joined from AFKO and AUFK. A second page (https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361383034.html) selects maintenance orders with order category 30."
+  },
+  "sap_pm_equipment_fields": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource Equipment Number - Linear Asset Attribute Data (0EQUIPMENT_ATTR_EAML), table of origin per field",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/9c73d7ba21854ef6be678402913647c3/1d02b0ec0a124bc9bb585c69c7d8ad16.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. From EQUI: EQUNR, EQART, EQTYP, MATNR, ERDAT, AEDAT, INBDT. From EQUZ: valid from DATAB and valid to DATBI, IWERK, INGRP, GEWRK. From ILOA: TPLNR, SWERK, STORT, BEBER, KOSTL, KOKRS, BUKRS."
+  },
+  "sap_pm_equipment_object": {
+   "title": "SAP Help Portal: Support Content, Object Link search in EasyDMS (object, table and field)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sapdms/3363506544.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the equipment master as table EQUI with the field EQUNR and the functional location as table IFLOT with the field TPLNR."
+  },
+  "sap_pm_usage_periods": {
+   "title": "SAP Help Portal: BI Content 7.57, State of Repair History of Equipment (time-dependent data from EQUZ), and SAP ERP 6.0, Equipment at Functional Locations",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/6c822037077344639e735085ec016b64.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 and 2 January 2027. EQUZ holds time-dependent data of a piece of equipment: EQUNR, valid from DATAB, valid to DATBI, a consecutive number for usage periods on the same day (EQLFN), and HEQUI. The second page (https://help.sap.com/docs/SAP_ERP/f0e0dd7850e64947aa66a647f8d3af09/fe78bb53707db44ce10000000a174cb4.html) says equipment can be installed at different functional locations over its life, with periods when it is not installed, and each usage period is an entry of its usage list."
+  },
+  "sap_pm_location_join": {
+   "title": "SAP Help Portal: Support Content, DataSource 0PM_DSMNTL (how the extractor reads where equipment was installed)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361385709.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Joins EQUZ to ILOA on ILOAN and reads the rows by EQUNR, DATBI and EQLFN: the equipment of EQUZ was once installed at the functional location of ILOA."
+  },
+  "sap_pm_functional_location": {
+   "title": "SAP Help Portal: BI Content 7.57, DataSource Functional Locations (0DF_IS_DFS_56), table of origin per field",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/10e9ff9614584db4b01dd9181373e6ba.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Reads IFLOT and ILOA combined in a view: from IFLOT the functional location TPLNR, its category FLTYP, a second functional location field TPLMA, ERDAT and AEDAT; from ILOA the location and account assignment."
+  },
+  "sap_pm_table_names": {
+   "title": "SAP Help Portal: Support Content, a list of plant maintenance and order tables with their descriptions",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523711.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. Names AFIH (maintenance order header), EQUI (equipment master data), EQUZ (equipment time segment), IFLOT (functional location), ILOA (PM object location and account assignment), QMEL (quality notification) and QMIH (quality message, maintenance data excerpt)."
+  }
+ },
+ "tables": [
+  {
+   "name": "QMEL",
+   "level": "header",
+   "en": "Notification, header (maintenance, quality and service)",
+   "key": [
+    "MANDT",
+    "QMNUM"
+   ],
+   "number_columns": [
+    "QMNUM"
+   ],
+   "delta": [
+    "AEDAT"
+   ],
+   "personal": [
+    {
+     "column": "QMNAM",
+     "rule": "P1"
+    }
+   ],
+   "note": "One row per notification of any kind: maintenance, quality and service notifications share the table, and the notification type QMART tells them apart by the customer's own type list. Count breakdowns only after that filter. QMNAM is treated as a person's name and masked.",
+   "sources": [
+    "sap_pm_notification_key",
+    "sap_pm_notification_fields",
+    "sap_pm_notification_tables"
+   ]
+  },
+  {
+   "name": "QMIH",
+   "level": "header",
+   "en": "Notification, maintenance data: the breakdown",
+   "key": [
+    "MANDT",
+    "QMNUM"
+   ],
+   "number_columns": [
+    "QMNUM",
+    "EQUNR"
+   ],
+   "delta": [
+    "AUSVN"
+   ],
+   "note": "The maintenance part of a notification: the equipment, the start and end of the malfunction as a date and a time each (AUSVN with AUZTV, AUSBS with AUZTB), the breakdown indicator MSAUS and the breakdown duration with its unit. One page prints the duration and unit as AUSZT1 and SUNIT on QMIH, another as AUSZT and MAUEH on the view VIQMEL; which names the table carries was not read. The pages read name QMNUM as QMIH's notification number; none uses the word key for it.",
+   "sources": [
+    "sap_pm_notification_fields",
+    "sap_pm_order_fields",
+    "sap_pm_downtime_view",
+    "sap_pm_notification_tables",
+    "sap_pm_table_names"
+   ]
+  },
+  {
+   "name": "AFIH",
+   "level": "header",
+   "en": "Maintenance order, header",
+   "key": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "number_columns": [
+    "AUFNR",
+    "EQUNR"
+   ],
+   "note": "One row per maintenance order, beside the order's rows in AUFK and AFKO; its operations are in AFVC and AFVV with those of production orders. EQUNR is the equipment the order is for. The pages read name AUFNR as AFIH's order number; none uses the word key for it.",
+   "sources": [
+    "sap_pm_order_fields",
+    "sap_pm_order_source",
+    "sap_pm_table_names"
+   ]
+  },
+  {
+   "name": "EQUI",
+   "level": "master",
+   "en": "Equipment master data",
+   "key": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "number_columns": [
+    "EQUNR",
+    "MATNR"
+   ],
+   "note": "One row per piece of equipment: what does not change with time (category EQTYP, type EQART, material, start-up date INBDT). Where it is installed and who plans it is in EQUZ, per period. The pages read name EQUNR as EQUI's equipment number; none uses the word key for it.",
+   "sources": [
+    "sap_pm_equipment_object",
+    "sap_pm_equipment_fields",
+    "sap_pm_table_names"
+   ]
+  },
+  {
+   "name": "EQUZ",
+   "level": "item",
+   "en": "Equipment time segment",
+   "key": [
+    "MANDT",
+    "EQUNR",
+    "DATBI",
+    "EQLFN"
+   ],
+   "number_columns": [
+    "EQUNR",
+    "ILOAN"
+   ],
+   "note": "One row per usage period of a piece of equipment: valid from DATAB to DATBI, with a consecutive number EQLFN for usage periods on the same day. ILOAN leads to the location the equipment had in that period. A join from the equipment gives one row per period: pick the period a date falls in. The pages read read EQUZ by EQUNR, DATBI and EQLFN; none uses the word key for them.",
+   "sources": [
+    "sap_pm_usage_periods",
+    "sap_pm_location_join",
+    "sap_pm_equipment_fields",
+    "sap_pm_table_names"
+   ]
+  },
+  {
+   "name": "ILOA",
+   "level": "master",
+   "en": "Location and account assignment of a maintenance object",
+   "key": [
+    "MANDT",
+    "ILOAN"
+   ],
+   "number_columns": [
+    "ILOAN"
+   ],
+   "note": "Where a technical object is and who pays for it: functional location TPLNR, maintenance plant SWERK, location STORT, plant section BEBER, cost centre KOSTL. Notifications and orders have location data here too. The pages read join EQUZ to ILOA on ILOAN; none uses the word key for it.",
+   "sources": [
+    "sap_pm_location_join",
+    "sap_pm_equipment_fields",
+    "sap_pm_table_names"
+   ]
+  },
+  {
+   "name": "IFLOT",
+   "level": "master",
+   "en": "Functional location",
+   "key": [
+    "MANDT",
+    "TPLNR"
+   ],
+   "note": "One row per functional location: the place in the plant's structure where equipment is installed. The pages read name TPLNR as IFLOT's functional location; none uses the word key for it.",
+   "sources": [
+    "sap_pm_equipment_object",
+    "sap_pm_functional_location",
+    "sap_pm_table_names"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "QMIH",
+   "source_cols": [
+    "MANDT",
+    "QMNUM"
+   ],
+   "target": "QMEL",
+   "target_cols": [
+    "MANDT",
+    "QMNUM"
+   ],
+   "cardinality": "one-to-one",
+   "role": "notification",
+   "sources": [
+    "sap_pm_order_fields",
+    "sap_pm_notification_key",
+    "sap_pm_notification_tables"
+   ]
+  },
+  {
+   "source": "QMIH",
+   "source_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "target": "EQUI",
+   "target_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "equipment",
+   "optional": true,
+   "condition": "A notification for a functional location alone, and a quality notification, leave EQUNR blank.",
+   "sources": [
+    "sap_pm_notification_fields",
+    "sap_pm_equipment_object"
+   ]
+  },
+  {
+   "source": "AFIH",
+   "source_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "target": "AUFK",
+   "target_cols": [
+    "MANDT",
+    "AUFNR"
+   ],
+   "cardinality": "one-to-one",
+   "role": "order_master",
+   "sources": [
+    "sap_pm_order_source",
+    "sap_pm_order_fields"
+   ]
+  },
+  {
+   "source": "AFIH",
+   "source_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "target": "EQUI",
+   "target_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "equipment",
+   "optional": true,
+   "condition": "An order for a functional location alone leaves EQUNR blank.",
+   "sources": [
+    "sap_pm_order_fields",
+    "sap_pm_equipment_object"
+   ]
+  },
+  {
+   "source": "EQUZ",
+   "source_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "target": "EQUI",
+   "target_cols": [
+    "MANDT",
+    "EQUNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "equipment",
+   "sources": [
+    "sap_pm_usage_periods",
+    "sap_pm_equipment_fields"
+   ]
+  },
+  {
+   "source": "EQUZ",
+   "source_cols": [
+    "MANDT",
+    "ILOAN"
+   ],
+   "target": "ILOA",
+   "target_cols": [
+    "MANDT",
+    "ILOAN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "location",
+   "sources": [
+    "sap_pm_location_join"
+   ]
+  },
+  {
+   "source": "ILOA",
+   "source_cols": [
+    "MANDT",
+    "TPLNR"
+   ],
+   "target": "IFLOT",
+   "target_cols": [
+    "MANDT",
+    "TPLNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "functional_location",
+   "optional": true,
+   "condition": "Equipment that is not installed at a functional location leaves TPLNR blank.",
+   "sources": [
+    "sap_pm_equipment_fields",
+    "sap_pm_functional_location",
+    "sap_pm_equipment_object"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "pm_notification_kinds",
+   "title": "QMEL is every kind of notification",
+   "text": "Maintenance, quality and service notifications are rows of the same tables (QMEL, with items, causes, tasks and activities beside it). The notification type QMART says which, and the types are the customer's own list. A count of notifications, or of breakdowns, without that filter mixes a stopped machine with a customer complaint.",
+   "sources": [
+    "sap_pm_notification_tables",
+    "sap_pm_notification_fields"
+   ]
+  },
+  {
+   "id": "pm_open_breakdown",
+   "title": "A breakdown that has not ended has no end",
+   "text": "Usually only the start of the malfunction and the breakdown indicator are entered when the notification is created; the end and the downtime come later. Until then the end date is empty and the duration is zero or empty: a sum of durations counts the machine that is still standing as no downtime at all, and an average over the rows is too low.",
+   "sources": [
+    "sap_pm_breakdown",
+    "sap_pm_notification_fields"
+   ]
+  },
+  {
+   "id": "pm_breakdown_flag",
+   "title": "Not every notification is a breakdown",
+   "text": "QMIH.MSAUS is the breakdown indicator, set by the person who enters the notification. A notification can have a malfunction start and end without it (the machine ran on), and a real stop can lack it because nobody ticked the box. 'Which machine stops most' by the indicator and by the dates are two different lists: say which one it is.",
+   "sources": [
+    "sap_pm_breakdown",
+    "sap_pm_notification_fields"
+   ]
+  },
+  {
+   "id": "pm_duration_unit",
+   "title": "The downtime has a unit of its own",
+   "text": "The system works out the downtime in hours from start and end, but another unit can be entered and then holds for that notification. The duration column is a number beside a unit column: a sum over notifications in hours and in minutes or days is not a number of hours. Convert by the unit, or work the duration out from the start and end yourself.",
+   "sources": [
+    "sap_pm_breakdown",
+    "sap_pm_downtime_view",
+    "sap_pm_notification_fields"
+   ]
+  },
+  {
+   "id": "pm_date_and_time",
+   "title": "Start and end are a date and a time in two columns",
+   "text": "The start of a malfunction is a date (AUSVN) and a time (AUZTV), the end likewise (AUSBS, AUZTB). A difference of the dates alone gives zero for a stop within one day and a whole day for a stop across midnight. Put date and time together before subtracting.",
+   "sources": [
+    "sap_pm_notification_fields",
+    "sap_pm_downtime_view"
+   ]
+  },
+  {
+   "id": "pm_equipment_moves",
+   "title": "A piece of equipment is in several places over time",
+   "text": "Equipment can be installed at different functional locations in the course of its life, with periods when it is not installed at all. EQUZ has one row per such period (DATAB to DATBI) and leads to the location of that period. Joining equipment to its location without a date gives one row per period: every stop and every cost of that machine is then counted once per place it has ever been.",
+   "sources": [
+    "sap_pm_usage_periods",
+    "sap_pm_location_join"
+   ]
+  },
+  {
+   "id": "pm_orders_in_shared_tables",
+   "title": "A maintenance order is an order among the others",
+   "text": "A maintenance order has its row in AFIH and also in AUFK and AFKO, its operations in AFVC and AFVV beside production orders. Order category 30 (AUFK.AUTYP) keeps the maintenance orders. Hours summed over the operations without that filter are the factory's and the maintenance crew's together.",
+   "sources": [
+    "sap_pm_order_source",
+    "sap_pm_order_fields"
+   ]
+  }
+ ]
+}

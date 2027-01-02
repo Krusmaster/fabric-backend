@@ -5,7 +5,8 @@ default: the pack, its counts, its manifest and every answer stay as before).
 |---|---|---|
 | inventory | MKPF, MSEG, MATDOC (SAP S/4HANA), MARC, MARD, MBEW, MARM | sap_module_data/inventory.json |
 | warehouse_ewm | /SCWM/ORDIM_C, /SCWM/ORDIM_O, /SCWM/WHO, /SCWM/LAGP and six warehouse request tables in /SCDL/ | sap_module_data/warehouse_ewm.json |
-| production | AFKO, AFPO, RESB, AFRU, MAST | sap_module_data/production.json |
+| production | AFKO, AFPO, RESB, AFRU, MAST; SAPPLANT1 adds AUFK, AFVC, AFVV, CRHD | sap_module_data/production.json |
+| maintenance (SAPPLANT1) | QMEL, QMIH, AFIH, EQUI, EQUZ, ILOA, IFLOT | sap_module_data/maintenance.json |
 
 The files follow packs/pack.schema.json and are kept outside packs/sap/, so that the shipped pack, its manifest and the
 skill's reference files do not change. Every table, key and link names a public page of SAP Help Portal read on 1 January
@@ -28,6 +29,18 @@ name matching compares letters and digits only (sap_pack.table_name), so `/SCWM/
 | RC10 | MATDOC | Lines marked as cancelled (CANCELLED): the line and its reversal are both rows |
 | RC11 | /SCWM/ORDIM_C | Tasks whose alternative unit is not the base unit (ALTME, MEINS): a sum of NISTA adds different units |
 | RC12 | /SCWM/ORDIM_C | Tasks that moved another quantity than was asked for (NISTM, VSOLM) |
+| RC13 | AUFK | orders that are neither production nor process orders (AUTYP) |
+| RC14 | AFRU | cancelled confirmations and the rows that cancel them (STOKZ, STZHL) |
+| RC15 | AFVV | operations with confirmed scrap (XMNGA) |
+| RC16 | AFVV | different units of the operation quantities (MEINH) |
+| RC17 | AFVV | operations without an actual finish (IEDD) |
+| RC18 | QMIH | breakdowns without an end (MSAUS, AUSBS) |
+| RC19 | QMIH | a malfunction start without the breakdown indicator |
+| RC20 | QMIH | different units of the breakdown duration |
+| RC21 | QMIH | the same equipment and start on several notifications |
+| RC22 | EQUZ | equipment with more than one time segment |
+
+RC13 to RC22 are round SAPPLANT1's, in sap_plant.py.
 """
 from __future__ import annotations
 
@@ -36,10 +49,12 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from . import sap_plant                                 # SAPPLANT1: RC13 to RC22, production and maintenance
+
 FLAG = "KRUSGRAPH_SAP_MODULES"
 _ON = {"1", "true", "yes", "on"}
 DIR = Path(__file__).parent / "sap_module_data"
-RULES = ("RC7", "RC8", "RC9", "RC10", "RC11", "RC12")
+RULES = ("RC7", "RC8", "RC9", "RC10", "RC11", "RC12") + sap_plant.RULES
 
 
 def on(environ=None) -> bool:
@@ -100,10 +115,12 @@ def candidates(by: dict, cols) -> list[dict]:
             if c := cols(t, "NISTM", "VSOLM"):
                 out.append({"rule": "RC12", "table": t, "column": c["NISTM"], "other_column": c["VSOLM"]})
     from . import sap_modules_more                       # SAPMORE1: RC23 to RC32
-    return out + sap_modules_more.candidates(by, cols)
+    return out + sap_plant.candidates(by, cols) + sap_modules_more.candidates(by, cols)
 
 
 def sql(c: dict, schema: str, d) -> str:
+    if c["rule"] in sap_plant.RULES:
+        return sap_plant.sql(c, schema, d)
     q, trim = d.quote, lambda x: f"UPPER(LTRIM(RTRIM({x})))"
     a = q(c["column"])
     if c["rule"] == "RC7":
@@ -121,6 +138,8 @@ def sql(c: dict, schema: str, d) -> str:
 
 
 def words(c: dict, n: int, hits: int) -> str:
+    if c["rule"] in sap_plant.RULES:
+        return sap_plant.words(c, n, hits)
     one, t = hits == 1, c["table"]
     if c["rule"] == "RC7":
         return (f"{hits} of {n} lines in {t} {'takes' if one else 'take'} from stock ({c['side']} = H). {c['column']} has no sign: a plain sum adds "

@@ -4029,7 +4029,8 @@ def sap_pack_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.SapSch
     the chosen export when export is not "none". Changes nothing. Errors: {error, kind, hint}."""
     p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    return _bounded(_sap_pack.draft(p, source_name=schema, export=export, variant=variant), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    from . import sap_draft_fit                               # SAPPLANT1: sources by id; what does not fit is named, no link dropped
+    return sap_draft_fit.fit(_sap_pack.draft(p, source_name=schema, export=export, variant=variant), MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @mcp.tool(title="Compare today's plan with an existing GraphQL API", annotations=RO)
