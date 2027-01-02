@@ -27,6 +27,7 @@ HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/con
                 "/docs/concepts/mirrored-snowflake-databricks",   # MIRRORDOC1
                 "/docs/concepts/in-a-move-to-microsoft-fabric",   # DX1
                 "/docs/concepts/krusgraph-for-migration",         # MIGDOCS1
+                "/docs/concepts/sap-ecc-to-s4hana",               # SAPMIG1
                 "/docs/concepts/sap-on-fabric", "/docs/concepts/sap-business-rules",   # SR1
                 "/docs/concepts/sap-worked-example",              # CASE2
                 "/docs/concepts/business-process-solutions-and-krusgraph",

@@ -279,7 +279,7 @@
    ],
    "new": [],
    "kind": "gone",
-   "what": "The document index tables for sales documents, deliveries and billing documents by partner and by material were eliminated as redundant.",
+   "what": "The document index tables for sales documents, deliveries and billing documents were eliminated as redundant.",
    "plan": "A link or a list built on an index table must be built on the document tables themselves.",
    "reports": "A report that reads an index table has nothing to read in the new schema.",
    "sources": [

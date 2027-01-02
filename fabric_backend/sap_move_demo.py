@@ -5,7 +5,7 @@
 Every value is made up: company codes 1000 (SEK) and 2000 (EUR), documents numbered from 1, materials M-1 and M-2. No row
 comes from an SAP system, an SAP customer or SAP's own demo data. The rows are written to fit the mapping, so a run shows
 what the engine says on tables of this shape, never that the mapping is right about a real system. Schema `ecc` is the old
-system's copy, schema `s4` the new one's. KRUSGRAPH_SAP_MOVE must be on; facts() turns it on for its own run only.
+system's copy, schema `s4` the new one's. The tools add this only with KRUSGRAPH_SAP_MOVE on; facts() asks for it directly and changes no environment.
 
 What is planted (EXPECTED says what each check should find):
 
@@ -27,7 +27,6 @@ What is planted (EXPECTED says what each check should find):
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 
 LABEL = "synthetic, shaped like SAP tables, not SAP data"
@@ -113,7 +112,7 @@ def _new() -> dict:
         "ACDOCA": ({"RCLNT": "varchar", "RLDNR": "varchar", "RBUKRS": "varchar", "GJAHR": "int", "BELNR": "varchar", "DOCLN": "varchar", "RACCT": "varchar",
                     "HSL": _AMT, "RHCUR": "varchar", "WSL": _AMT, "RWCUR": "varchar", "ZZREGION": "varchar"}, acdoca),
         "VBAK": (vbak_cols, [(*o, "C") for o in old["VBAK"][1]]),
-        "PRCD_ELEMENTS": ({"CLIENT": "varchar", "KNUMV": "varchar", "KPOSN": "varchar", "STUNR": "varchar", "ZAEHK": "varchar", "KSCHL": "varchar",
+        "PRCD_ELEMENTS": ({"MANDT": "varchar", "KNUMV": "varchar", "KPOSN": "varchar", "STUNR": "varchar", "ZAEHK": "varchar", "KSCHL": "varchar",
                            "KWERT": _AMT, "WAERK": "varchar"}, [(*k[:7], "SEK") for k in old["KONV"][1]]),
         "MATDOC": ({"MANDT": "varchar", "MBLNR": "varchar", "MJAHR": "int", "ZEILE": "varchar", "RECORD_TYPE": "varchar", "BWART": "varchar",
                     "MATNR": "varchar", "WERKS": "varchar", "SHKZG": "varchar", "MENGE": _QTY, "MEINS": "varchar", "BUDAT": "date"}, matdoc),
@@ -155,20 +154,19 @@ def database():
         execute.seen.append(sql)
         return [dict(r) for r in con.execute(sqlite_sql(sql))]
     execute.seen = []
+    execute.parts = {x.schema: x for x in parts}                      # each schema as a one-schema read gives it
     return multi_schema.combine(parts), execute, con.close
 
 
 def facts() -> dict:
-    """What the mapping and the comparison say on the invented company, measured now, with KRUSGRAPH_SAP_MOVE on for
-    this run only; and the plain sums the documentation quotes."""
+    """What the mapping and the comparison say on the invented company, measured now (asked for directly, whatever
+    KRUSGRAPH_SAP_MOVE says); and the plain sums the documentation quotes."""
     from . import sap_move
     from .infer import plan
-    before = os.environ.get(sap_move.FLAG)
-    os.environ[sap_move.FLAG] = "1"
     schema, execute, close = database()
     try:
         p = plan(schema, execute=execute)
-        moved, compared = sap_move.draft(p), sap_move.section(p, execute)
+        moved, compared = sap_move.draft(p, force=True), sap_move.section(p, execute, force=True)
         one = lambda sql: next(iter(execute(sql)))["x"]
         ledger = next(c for c in compared["checks"] if c["check"] == "ledger_lines")
         return {
@@ -202,7 +200,6 @@ def facts() -> dict:
         }
     finally:
         close()
-        os.environ.pop(sap_move.FLAG, None) if before is None else os.environ.__setitem__(sap_move.FLAG, before)
 
 
 if __name__ == "__main__":

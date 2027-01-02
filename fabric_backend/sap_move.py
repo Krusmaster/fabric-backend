@@ -196,9 +196,10 @@ def _same_name(plan, idx: dict, old: str, new: str) -> list[dict]:
     return out
 
 
-def draft(plan) -> dict | None:
-    """The mapping applied to a plan over two schemas, for sap_pack_draft. None with the switch off or another plan."""
-    if not on():
+def draft(plan, force: bool = False) -> dict | None:
+    """The mapping applied to a plan over two schemas, for sap_pack_draft. None with the switch off or another plan.
+    `force` is for the demo and the documentation, which show the answer whatever the environment says."""
+    if not (force or on()):
         return None
     pair = sides(plan.schema)
     if pair is None:
@@ -268,6 +269,8 @@ def with_draft(out: dict, plan) -> dict:
     the answer itself with the switch off, or when neither applies."""
     from . import sap_bw
     moved, bw = draft(plan), sap_bw.draft(plan)
+    if moved is None and bw is None:
+        return out
     return {**({"sap_move": moved} if moved is not None else {}), **({"sap_bw": bw} if bw is not None else {}), **out}
 
 
@@ -497,10 +500,10 @@ def _check_same(plan, d, execute, o, n, keep) -> tuple[list[dict], list[str]]:
     return out, names[MAX_TABLES:]
 
 
-def section(plan, execute, keep=None) -> dict | None:
+def section(plan, execute, keep=None, force: bool = False) -> dict | None:
     """The comparison of old and new for validate_plan, on a plan over two schemas. None with the switch off, without a
     connection, or for another plan. `keep` is validate_plan's tables= (the plan's own table names)."""
-    if not on() or execute is None:
+    if not (force or on()) or execute is None:
         return None
     pair = sides(plan.schema)
     if pair is None:
