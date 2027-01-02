@@ -283,9 +283,84 @@ def _st_svg(narrow: bool) -> str:
                  "value" if narrow else "value, days since the last use", said, "v2-still-stock")
 
 
+# ------------------------------------------------------------------ Did we pay an invoice twice? ---------------------
+@lru_cache(maxsize=1)
+def invoice_pairs() -> dict:
+    """The sample read exactly as the notebook reads it: the open and the cleared items, once each."""
+    from . import invoice_pairs_core as C
+    from . import invoice_pairs_demo as D
+    t = D.sap_tables()
+    docs, read_notes = C.sap_items(t["BSIK"], t["BSAK"], taken_back_types=D.TAKEN_BACK_TYPES)
+    r = C.report(docs, D.AS_OF)
+    r["notes"].update({k: v for k, v in read_notes.items() if k != "sides"})
+    lines = [x for x in t["BSIK"] + t["BSAK"] if x["SHKZG"] == "H" and not x["UMSKZ"]]
+    by = {}
+    for x in lines:                                                      # the mistake: comparing lines, not invoices
+        by.setdefault((x["BUKRS"], x["BELNR"], x["GJAHR"], x["WRBTR"]), []).append(x)
+    r["mistakes"] = {"lines": len(lines), "line_pairs": sum(len(g) * (len(g) - 1) // 2 for g in by.values()),
+                     "payments": r["notes"].get("other_lines", 0), "suppliers": len({x["LIFNR"] for x in lines})}
+    r["tables"] = {k: len(v) for k, v in t.items()}
+    return r
+
+
+def _ip_counts() -> list[tuple[str, int, bool, bool]]:
+    """(what, pairs, a pair to look at, on the simple list) for the figure and the page."""
+    from . import invoice_pairs_core as C
+    r = invoice_pairs()
+    return ([("a recurring invoice", r["notes"].get("pairs_in_recurring", 0), False, True),
+             ("one was taken back", len(r["credited"]), False, True)]
+            + [(reason, n, True, reason == C.SAME) for reason, n in r["by_reason"].items()])
+
+
+def _ip_words() -> dict[str, str]:
+    from . import invoice_pairs as L
+    from . import invoice_pairs_core as C
+    from . import invoice_pairs_demo as D
+    r = invoice_pairs()
+    n, mk = r["notes"], r["mistakes"]
+
+    def row(k, p):
+        a, b = p["first"], p["second"]
+        return (f"| {k} | {p['reason']} | {p['status']} | {_n(p['amount'])} | {a['supplier']} | {a['number']} | {a['date']} | "
+                f"{b['supplier'] if b['supplier'] != a['supplier'] else 'the same'} | {b['number']} | {p['days_apart']} |")
+    said = C.said(r)
+    reasons = "\n".join(f"| {what} | {count} | {'yes' if look else 'no, set aside'} | {'yes' if simple else 'no'} |"
+                        for what, count, look, simple in _ip_counts())
+    return {
+        "CONCEPT_IP_SWITCH": L.SWITCH, "CONCEPT_IP_ANALYSIS": L.ANALYSIS, "CONCEPT_IP_KEY": L.KEY, "CONCEPT_IP_COMPANY": D.COMPANY,
+        "CONCEPT_IP_AS_OF": _day(r["today"]), "CONCEPT_IP_INVOICES": str(n["invoices"]), "CONCEPT_IP_SUPPLIERS": str(mk["suppliers"]),
+        "CONCEPT_IP_RULE": C.RULE, "CONCEPT_IP_SIMPLE": C.SIMPLE, "CONCEPT_IP_MONDAY": L.MONDAY,
+        "CONCEPT_IP_LIST": "\n".join(row(k, p) for k, p in enumerate(r["pairs"], 1)), "CONCEPT_IP_REASONS": reasons,
+        "CONCEPT_IP_SAID": "\n".join("> " + s + "\n>" for s in said[:-1]).rstrip(">\n"), "CONCEPT_IP_SAME": C.same_list_words(r),
+        "CONCEPT_IP_PAIRS": str(len(r["pairs"])), "CONCEPT_IP_BOTH": str(len(r["first"])), "CONCEPT_IP_SIMPLE_PAIRS": str(r["simple_pairs"]),
+        "CONCEPT_IP_RECURRING": str(len(r["recurring"])), "CONCEPT_IP_RECURRING_PAIRS": str(n["pairs_in_recurring"]),
+        "CONCEPT_IP_CREDITED": str(len(r["credited"])), "CONCEPT_IP_INSTALMENTS": str(n["instalments"]),
+        "CONCEPT_IP_LINE_PAIRS": str(mk["line_pairs"]), "CONCEPT_IP_PAYMENTS": str(mk["payments"]), "CONCEPT_IP_SPECIAL": str(n["special_lines"]),
+        "CONCEPT_IP_WRITTEN": str(r["by_reason"][C.WRITTEN]), "CONCEPT_IP_OTHER_NUMBER": str(r["by_reason"][C.OTHER_NUMBER]),
+        "CONCEPT_IP_SAME_DAY": str(r["by_reason"][C.SAME_DAY]), "CONCEPT_IP_RECURRING_MIN": str(C.RECURRING),
+        "CONCEPT_IP_MAX_LINES": _n(2_000_000), "CONCEPT_IP_TABLES": " and ".join(f"`{t}`" for t in L.OUTPUT),
+    }
+
+
+def _ip_svg(narrow: bool) -> str:
+    counts = [c for c in _ip_counts() if c[1]]
+    top = max(c[1] for c in counts)
+    short = {"the same reference, in another company code": "another company code", "the reference differs only in how it is written": "written differently",
+             "the same amount and invoice date, another reference": "same amount and date",
+             "the same reference, amount and invoice date under another supplier number": "another supplier number"}
+    rows = [{"label": short.get(what, what), "outer": n / top,
+             "inner": n / top if look else 0, "text": f"{n}" if narrow else f"{n} pair{'' if n == 1 else 's'}", "flag": not simple} for what, n, look, simple in counts]
+    look = sum(n for _, n, ok, _ in counts if ok)
+    said = ("Pairs of invoices by what they are. " + " ".join(
+        f"{what}: {n} pairs, {'to look at' if ok else 'set aside by the rule'}, {'on' if simple else 'not on'} the simple list."
+        for what, n, ok, simple in counts) + f" In all {look} pairs to look at.")
+    return _bars(rows, narrow, (("v2-a", "a pair to look at"), ("v2-b", "on the simple list, set aside by the rule")),
+                 "pairs" if narrow else "pairs (marked: not on the simple list)", said, "v2-invoice-pairs")
+
+
 # ------------------------------------------------------------------ all three --------------------------------------
 def _words() -> dict[str, str]:
-    return {**_lt_words(), **_st_words()}
+    return {**_lt_words(), **_st_words(), **_ip_words()}
 
 
 def placeholders() -> dict:
@@ -301,14 +376,17 @@ def figures() -> dict:
             "st-still": _figure("still-stock-items", _st_svg,
                                 "Plant 1000 of the example: the items that lie still by the rule, by value. A filled bar is on the simple "
                                 "list too. An outline is an item only the rule names: it was moved, bought again, scrapped in part or had "
-                                "an issue cancelled, and nobody used it.")}
+                                "an issue cancelled, and nobody used it."),
+            "ip-pairs": _figure("invoice-pairs-reasons", _ip_svg,
+                                "Pairs of invoices on the example, by what they are. A filled bar is pairs to look at. An outline is pairs "
+                                "the simple list holds and the rule sets aside. A marked number is pairs the simple list does not hold.")}
 
 
 KEYS = tuple(_words())
 
 if __name__ == "__main__":
-    from . import lead_times_core, still_stock_core
-    for s in lead_times_core.said(lead_times()) + still_stock_core.said(still_stock()):
+    from . import invoice_pairs_core, lead_times_core, still_stock_core
+    for s in lead_times_core.said(lead_times()) + still_stock_core.said(still_stock()) + invoice_pairs_core.said(invoice_pairs()):
         print("-", s)
     for k, v in _words().items():
         print(f"{k}: {v}")

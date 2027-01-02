@@ -3455,6 +3455,196 @@ about, and what happened to the items on the list that nobody decided about.
 {{CONCEPT_ST_MONDAY}}
 
 Before this: [Do our suppliers deliver when they say?](/docs/tutorials/do-suppliers-deliver-on-time).
+Next: [Did we pay an invoice twice?](/docs/tutorials/invoice-paid-twice).
+
+### Did we pay an invoice twice?
+
+**The question:** are there supplier invoices that look like the same invoice entered twice, and were both paid?
+
+**For:** whoever answers for the supplier ledger. You need no SQL. Krusgraph writes one notebook; you run it in Fabric
+and read a list of pairs.
+
+**What you get is pairs to look at, with the reason for each. It is never a verdict.** Two invoices can have the same
+amount, the same date and the same supplier and both be right. Only a person who opens the two can say.
+
+The easy way to look for this is the exact match: the same supplier, reference and amount. It misses the invoice
+whose number was typed in another way, and it fills the list with the rent. So this page keeps that simple list beside
+the fuller one the whole way, and says when the two hold the same pairs.
+
+**Behind a switch.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_IP_SWITCH}}`. Until then Krusgraph answers that this analysis is planned, and everything else is as before.
+You ask for it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What it reads, and what it never reads
+
+SAP's supplier line items, in a lakehouse: the open items (`BSIK`) and the cleared items (`BSAK`). Without them it
+reads the invoices entered in purchasing (`RBKP`), which do not say whether an invoice is cleared.
+
+From each line it reads the company code, the document number, the supplier number, the reference, the invoice
+date, the amount and currency, and whether the line is cleared. Nothing else.
+
+- **No names.** Not of suppliers and not of people.
+- **No bank details.** The notebook never opens the tables that hold them.
+- **No texts.** Not the item text and not the header text.
+- **The reference is compared and never shown.** A reference is free text. Somebody may have typed a name or an
+  account number into it. The notebook says whether two references are the same, and prints and writes neither.
+
+A pair is named by its two document numbers. You open them in your own system, with your own access.
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switch on, the
+   answer has a part called `{{CONCEPT_IP_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_IP_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part. Two choices
+   are yours: which side of the account an invoice is on, and which document types are credit memos and reversals in
+   your system. The notebook prints the document types it finds, so you can see.
+4. Run it. It reads each table once. Then it compares, in plain Python that you can read in the notebook. No model is
+   trained and nothing is scored.
+5. Read what it prints: what it left out and why, the pairs, the simple list's size beside them, and what it set apart.
+6. It writes two tables, {{CONCEPT_IP_TABLES}}, in a schema of their own. Keep that schema as closed as the ledger.
+
+What it does, step by step:
+
+- **One document is one invoice.** The lines of a document are added. An invoice payable in three instalments has
+  three lines, and is never a pair with itself.
+- **Payments and down payments are left out**, and counted.
+- **Invoices of the same amount and currency are compared two by two.** A pair needs one of five reasons:
+  the same reference; the same reference in another company code; a reference that differs only in how it is
+  written; the same amount and invoice date with another reference; the same reference, amount and date under another
+  supplier number.
+- **A recurring invoice is one line.** One supplier, reference and amount on {{CONCEPT_IP_RECURRING_MIN}} or more
+  different days is the rent, not a list of pairs.
+- **A pair one of which was taken back is set apart.** By a credit memo that names the invoice or was cleared with
+  it, or by a reversal.
+- **Each pair says whether both, one or none of the two is cleared.** Both cleared comes first.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_IP_COMPANY}}: {{CONCEPT_IP_INVOICES}} supplier invoices from
+{{CONCEPT_IP_SUPPLIERS}} supplier numbers, read on {{CONCEPT_IP_AS_OF}}. Every number below comes from running the
+notebook's own code on those rows. The rows were written to show the cases on this page, so they say nothing about
+your ledger.
+
+The rule, in one sentence:
+
+> {{CONCEPT_IP_RULE}}
+
+And the simple list beside it:
+
+> {{CONCEPT_IP_SIMPLE}}
+
+<!-- figure:ip-pairs -->
+| What the pair is | Pairs | To look at | On the simple list |
+| --- | --- | --- | --- |
+{{CONCEPT_IP_REASONS}}
+<!-- /figure -->
+
+The {{CONCEPT_IP_PAIRS}} pairs to look at. Both cleared first, then the highest amount.
+
+| | Reason | Status | Amount | Supplier | Document | Invoice date | Second supplier | Second document | Days apart |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_IP_LIST}}
+
+Before the list, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_IP_SAID}}
+
+#### Is the fuller list any better than the simple one?
+
+The notebook answers this on your own rows. It says so plainly when the two lists hold the same pairs, and then the
+simple list is enough. On the example:
+
+> {{CONCEPT_IP_SAME}}
+
+Two things are different on the example.
+
+- **The simple list is long, and most of it is the rent.** {{CONCEPT_IP_RECURRING_PAIRS}} of its
+  {{CONCEPT_IP_SIMPLE_PAIRS}} pairs are {{CONCEPT_IP_RECURRING}} recurring invoices, and {{CONCEPT_IP_CREDITED}} more
+  are pairs where one of the two was already taken back. A person who gets that list stops reading it.
+- **It cannot see a reference that was typed in another way.** {{CONCEPT_IP_WRITTEN}} pairs differ only in how the
+  reference is written, {{CONCEPT_IP_OTHER_NUMBER}} are under another supplier number, and
+  {{CONCEPT_IP_SAME_DAY}} have the same amount and date with another reference or none.
+
+The example was written to contain these cases. In your ledger the references may be typed the same way every time
+and no supplier may have two numbers. Then the two lists agree, the notebook says so, and the simple one is the one
+to use.
+
+Krusgraph already counts the simple list in another place: the row check RC4 of `validate_plan` counts the same exact
+match on `RBKP`. This notebook starts from that count and shows the pairs.
+
+#### What it cannot say
+
+- **That an invoice was paid twice.** It says that two invoices look alike and that both are cleared. Cleared usually
+  means paid. It can also mean set off against something else.
+- **That a pair is a mistake.** Two deliveries of the same goods on the same day give two right invoices.
+- **Who did what.** The notebook reads no user name and judges nobody.
+- **Whether two supplier numbers are the same supplier.** It reads no name and no address. It sees the same
+  reference, amount and date under two numbers, and asks.
+- **Anything about invoices that are not in these tables**, or that were paid outside the system.
+
+#### Common mistakes
+
+**Comparing lines and not invoices.** On the example {{CONCEPT_IP_INSTALMENTS}} invoices are payable in three equal
+instalments. Compared line by line they give {{CONCEPT_IP_LINE_PAIRS}} pairs of an invoice with itself.
+
+**Counting payments as invoices.** The cleared items hold the payments too: {{CONCEPT_IP_PAYMENTS}} lines on the
+example. {{CONCEPT_IP_SPECIAL}} more lines are down payments. Both are left out and counted.
+
+**Calling the rent a duplicate.** {{CONCEPT_IP_RECURRING}} suppliers on the example send the same amount with the
+same reference every month.
+
+**Forgetting what was already put right.** {{CONCEPT_IP_CREDITED}} pairs on the example were found before: one
+invoice was reversed and entered again, and two were taken back by a credit memo. They are shown apart.
+
+**Showing the reference.** It is free text. The notebook compares it and does not show it.
+
+**Reading a pair as an accusation.** It is a question about two documents.
+
+**Too many rows.** The comparing runs in the notebook's own memory. Above {{CONCEPT_IP_MAX_LINES}} rows of one table
+it stops and says so. Read one company code, or from a later date.
+
+#### On SAP's tables
+
+- `BSIK` holds the open supplier items and `BSAK` the cleared ones. A line is keyed by company code (`BUKRS`),
+  document number (`BELNR`), fiscal year (`GJAHR`) and line (`BUZEI`).
+- The supplier is `LIFNR`, the reference `XBLNR`, the invoice date `BLDAT`, the amount in document currency `WRBTR`
+  with `WAERS`, the debit/credit indicator `SHKZG`, the document type `BLART`, the special G/L indicator `UMSKZ`, the
+  payment block `ZLSPR`, the clearing document `AUGBL`, and `REBZG` the invoice a line belongs to.
+- `RBKP` holds the header of an invoice entered in purchasing: `XBLNR`, `BLDAT`, the gross amount `RMWWR`, `XRECH`
+  (set on an invoice, empty on a credit memo) and `STBLG`, the document that reversed it.
+- SAP has its own check when an invoice is entered. It compares supplier, currency and gross amount, and, where
+  switched on, company code, reference and invoice date. It is set per supplier, it only runs when a reference is
+  entered, and it gives no message when an invoice was cancelled and entered again. This notebook looks afterwards,
+  at what is in the tables.
+- Which side of the account an invoice is on, and which document types are credit memos, reversals and payments, the
+  notebook takes from you in the first cell. It prints the lines per side and document type so that you can check.
+
+Sources: SAP Help Portal,
+[Accounts Payable: Line Items](https://help.sap.com/docs/BI_CONTENT_757/a8bf810ad0e94bb4a6527e93881dab18/53c88953d7363d58e10000000a174cb4.html),
+[Invoice Verification](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/57dad06449114814919000e27dfb255e.html)
+and [Check for Duplication of Invoice Entry](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/a971b6531de6b64ce10000000a174cb4.html),
+read 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that any pair is an invoice paid twice. You can find out.
+
+**Note today.** The notebook prints two numbers. On the example: {{CONCEPT_IP_PAIRS}} pairs to look at, of which
+both invoices are cleared in {{CONCEPT_IP_BOTH}}. Then open the pairs, and write beside each what it was: the same
+invoice, or two invoices. That third number is yours, and it is the one that means something.
+
+**Compare in three months.** Run the notebook again for the invoices dated since today, and do the same.
+
+**Other things change them too.** More invoices. A new supplier. A new way of typing references. Whether SAP's own
+check is switched on for a supplier. So fewer pairs after three months is not proof that the looking did it.
+
+**The fair test.** Count what you found, not what the list holds: of the pairs a person looked at, how many were the
+same invoice. If that is none, twice in a row, the list is not worth your time, and the simple one will do.
+
+{{CONCEPT_IP_MONDAY}}
+
+Before this: [What lies still in the warehouse?](/docs/tutorials/what-lies-still).
 
 ## How it works
 

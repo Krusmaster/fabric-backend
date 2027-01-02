@@ -2780,6 +2780,7 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    # VALUE2: short addresses that stay when a title is reworded
                    "do-our-suppliers-deliver-when-they-say": "/docs/tutorials/do-suppliers-deliver-on-time",
                    "what-lies-still-in-the-warehouse": "/docs/tutorials/what-lies-still",
+                   "did-we-pay-an-invoice-twice": "/docs/tutorials/invoice-paid-twice",
                    # SR1: a short address that stays when the title is reworded
                    "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
                    # MATH1: a short address that stays when the title is reworded
