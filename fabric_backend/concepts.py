@@ -272,6 +272,8 @@ def fill(md: str) -> str:
     vals.update(ossie_page.placeholders())                                 # OSSIE2: Ossie and Krusgraph
     from . import migration_page
     vals.update(migration_page.placeholders())                             # OSSMIG1: the semantic layer in a move to Fabric
+    from . import sap_move_page
+    vals.update(sap_move_page.placeholders())                              # SAPMIG1: from SAP ECC to SAP S/4HANA
     from . import analysis_examples
     vals.update(analysis_examples.placeholders())                          # ANALYS1: forecast the coming weeks, group your customers
     from . import late_payers_example
@@ -461,9 +463,9 @@ def figures() -> dict:
 def _mesh_figures() -> dict:
     from . import mesh_pages, migration_page, ossie_page
     from . import analysis_examples
-    from . import late_payers_example
+    from . import late_payers_example, sap_move_page
     return {**mesh_pages.figures(), **ossie_page.figures(), **migration_page.figures(), **analysis_examples.figures(),
-            **late_payers_example.figures()}
+            **late_payers_example.figures(), **sap_move_page.figures()}
 
 
 def _fabric_diagram(inner: str) -> str:

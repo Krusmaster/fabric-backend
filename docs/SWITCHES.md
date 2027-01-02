@@ -116,6 +116,7 @@ chat. They add no tool, and none of them writes to Fabric by itself. Not run in 
 | `KRUSGRAPH_MIGRATION_SEMANTIC` | A semantic-layer file in the export is read, and drafted as a semantic model once counted | `KRUSGRAPH_MIGRATION_TOOLS` for the hosted server | With `KRUSGRAPH_DB_EXPORT`, also beside a SQL Server or PostgreSQL export | `migsem1_semantic_layer`, `ossmig1_chain` | All of it |
 | `KRUSGRAPH_MIGRATION_METRICS` | A semantic layer's ratios, filters and products as measures; `metrics` on `create_semantic_model`, `by` on `migration_compare` | `KRUSGRAPH_MIGRATION_SEMANTIC`; `KRUSGRAPH_MIGRATION_TOOLS` for the comparison | `KRUSGRAPH_NO_ROW_VALUES` refuses `by` | `ossmig2_metric_rules`, `ossmig2_create_and_compare` | All of it |
 | `KRUSGRAPH_DB_EXPORT` | SQL Server and PostgreSQL exports | `KRUSGRAPH_MIGRATION_TOOLS` for the hosted server | None found | `dbexp1_db_export`, `dbpath1_count`, `dbpath1_land` | The scripts on a customer's database |
+| `KRUSGRAPH_SAP_MOVE` | From SAP ERP to SAP S/4HANA: `sap_pack_draft` maps old tables and columns to new ones, `validate_plan` compares counts and totals of the two schemas, `lineage` names the items that read a changed table; tables from SAP BW are recognised by name | Two schemas named as `schema="<old>+<new>"`; nothing for the SAP BW names | With `KRUSGRAPH_SAP_MODULES`, `MATDOC`, `MKPF` and `MSEG` also get the module's keys and links; the comparison does not need it | `sapmig1_move`, `sapmig1_bw`, `sapmig1_page` | All of it |
 
 ## Clean up and caretaking
 

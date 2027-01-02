@@ -2779,6 +2779,8 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "who-pays-late-and-who-do-we-call-first": "/docs/tutorials/who-pays-late",
                    # SR1: a short address that stays when the title is reworded
                    "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
+                   # SAPMIG1: a short address that stays when the title is reworded
+                   "from-sap-ecc-to-sap-s-4hana-what-happens-to-your-reports": "/docs/concepts/sap-ecc-to-s4hana",
                    # MATH1: a short address that stays when the title is reworded
                    "the-mathematics-behind-the-rules-and-checks": "/docs/concepts/mathematics",
                    # CASE1: a short address that stays when the title is reworded
