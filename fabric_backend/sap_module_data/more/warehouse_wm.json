@@ -1,0 +1,414 @@
+{
+ "pack": "sap",
+ "module": "warehouse_wm",
+ "format_version": 1,
+ "title": "SAP ERP Warehouse Management (LE-WM), the older relative of EWM: transfer orders and stock per storage bin (quants)",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 1 or 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_wm_object_keys": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Batch Management, Define Batch-Related Object Types and Parameters",
+   "url": "https://help.sap.com/docs/SAP_ERP/3db8848948314edeabbea684714e1055/bbfeb753128eb44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 1 January 2027. The table of object types names the table and the fields that identify each object: the transfer order (item) is LTAP with LGNUM, TANUM and TAPOS, and the quant is LQUA with LGNUM and LQNUM."
+  },
+  "sap_wm_to_header": {
+   "title": "SAP Help Portal: SAP Profitability and Performance Management, Process Mining for Warehouse Management, LTAK - WM Transfer Order Header",
+   "url": "https://help.sap.com/docs/SAP_PROFITABILITY_PERFORMANCE_MANAGEMENT/7fa13890d47b4c69bbb62175e84e4aa8/9ee57f131d4d40b796d0bdba5ece6ee3.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Describes the fields of the transfer order header in words: the warehouse number, the transfer order number that identifies the order within a warehouse, the transfer requirement number, the number of the material document, the movement type for Warehouse Management, and the dates of creation and confirmation. It gives no column names."
+  },
+  "sap_wm_to_items": {
+   "title": "SAP Help Portal: SAP Profitability and Performance Management, Process Mining for Warehouse Management, LTAP - WM Transfer Order Items",
+   "url": "https://help.sap.com/docs/SAP_PROFITABILITY_PERFORMANCE_MANAGEMENT/7fa13890d47b4c69bbb62175e84e4aa8/b8b99e266bb04e7e8b8f97199340f411.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Describes the fields of a transfer order item in words: order number and item, warehouse, plant, an indicator that the confirmation is complete with date and time, source and destination storage type, section and bin, the actual quantity at the destination, the material, and the SD document with its item. It gives no column names."
+  },
+  "sap_wm_program_movements": {
+   "title": "SAP Help Portal: Support Content, ABAP, Goods Movement Program (an example program)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353523769.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The program joins LTAK and LTAP on LGNUM and TANUM, finds the transfer orders of a material document by LTAK.MBLNR and LTAK.MJAHR, and reads from LTAP, each with a comment: TAPOS item, MATNR, MEINS base unit, ALTME alternative unit, BESTQ stock category, VLTYP and VLPLA source storage type and bin, NLTYP and NLPLA destination, VLENR and NLENR storage units, VSOLM and VSOLA source target quantity in the stockkeeping and in the alternative unit, NSOLM and NSOLA the same at the destination. From LTAK: BWLVS movement type for WM, BETYP and BENUM requirement type and number."
+  },
+  "sap_wm_program_pallets": {
+   "title": "SAP Help Portal: Support Content, ABAP, Materials Handling Program (an example program)",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/abap/3353524189.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. The program reads LTAK by LGNUM and TANUM (columns BWART, BWLVS, MBLNR, MJAHR), LTAP by MATNR, WERKS and CHARG (columns LGORT, NISTA, VBELN, VLENR, NLENR among others) and LQUA by LGNUM, MATNR, WERKS, CHARG and LENUM (columns LGORT, BESTQ, GESME, which it shows as the actual quantity). It names the stock categories it meets in BESTQ: Q, R for returns and S for blocked."
+  },
+  "sap_wm_drb": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Transfer Orders in the Document Relationship Browser (LE-WM)",
+   "url": "https://help.sap.com/docs/SAP_ERP/250f73843ea3416684389f4de2525704/3b78bb53707db44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says a transfer order can be linked with deliveries (LIKP), inbound deliveries and transfer requirements, and lists fields of its archive catalog: TANUM, BWLVS movement type, BDATU creation date, QUEUE, MATNR, VLTYP, VLPLA, NLTYP, NLPLA."
+  },
+  "sap_wm_quant": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Warehouse Management, Quant and Stock Management in WM",
+   "url": "https://help.sap.com/docs/SAP_ERP/34fc810a607e4ae5a287b6e233b8566f/fd8abd534f22b44ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says stock in Warehouse Management is kept in quants: a quantity of one material with the same characteristics in one storage bin. Plant, material, batch, stock category and special stock separate quants, so one bin can hold several. The stock categories come from Inventory Management."
+  },
+  "sap_wm_replenishment": {
+   "title": "SAP Help Portal: Support Content, Replenishment in WM",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168700.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says the current stock in a bin is the available quantity plus the pick quantity plus the putaway quantity, and that these values are taken from LQUA."
+  },
+  "sap_wm_strategies": {
+   "title": "SAP Help Portal: Support Content, Putaway and Removal Strategies in WM",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168076.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names LQUA as the quant table and LAGP as the storage bin table, and says the goods receipt date is kept on the quant and is updated each time stock is added to it."
+  },
+  "sap_wm_archiving": {
+   "title": "SAP Help Portal: SAP ERP 6.0, Archiving Objects (LE-WM)",
+   "url": "https://help.sap.com/docs/SAP_ERP/c6ef916aeac74db0a6bec2142bc00248/1488b6531de6b64ce10000000a174cb4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables of each record: transfer orders are LTAK and LTAP, transfer requirements are LTBK and LTBP, posting change notices LUBU, inventory records LINK and LINP."
+  },
+  "sap_wm_to_ewm": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025 FPS02, Extended Warehouse Management, Migration from LE-WM",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9832125c23154a179bfa1784cdc9577a/119b17a9fc66417486b07d70cd468c3b.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the functions that move data from an LE-WM system to Extended Warehouse Management: warehouse products, storage bins, stock and the completeness of the physical inventory."
+  }
+ },
+ "tables": [
+  {
+   "name": "LTAK",
+   "level": "header",
+   "en": "Transfer order, header",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "TANUM"
+   ],
+   "number_columns": [
+    "TANUM",
+    "MBLNR"
+   ],
+   "delta": [
+    "BDATU"
+   ],
+   "note": "One row per transfer order of a warehouse (LGNUM). SAP's page says the order number identifies the order within a warehouse, and its example programs read the table by LGNUM and TANUM. BWLVS is the movement type of Warehouse Management, not BWART of the material document; MBLNR and MJAHR name the material document the order belongs to.",
+   "sources": [
+    "sap_wm_to_header",
+    "sap_wm_program_movements",
+    "sap_wm_program_pallets",
+    "sap_wm_archiving"
+   ]
+  },
+  {
+   "name": "LTAP",
+   "level": "item",
+   "en": "Transfer order, items",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "TANUM",
+    "TAPOS"
+   ],
+   "number_columns": [
+    "TANUM",
+    "TAPOS",
+    "MATNR",
+    "VBELN"
+   ],
+   "unit_columns": [
+    "MEINS",
+    "ALTME"
+   ],
+   "quantities": [
+    {
+     "column": "VSOLM",
+     "unit": "MEINS"
+    },
+    {
+     "column": "NSOLM",
+     "unit": "MEINS"
+    },
+    {
+     "column": "VSOLA",
+     "unit": "ALTME"
+    },
+    {
+     "column": "NSOLA",
+     "unit": "ALTME"
+    },
+    {
+     "column": "NISTA",
+     "unit": "ALTME"
+    }
+   ],
+   "note": "One row per item: one move of one material from a source bin (VLTYP, VLPLA) to a destination bin (NLTYP, NLPLA). VSOLM and NSOLM are the quantity asked for at the source and at the destination in the base unit (MEINS); VSOLA, NSOLA and NISTA are in the alternative unit (ALTME). Whether an item is confirmed is an indicator on the row, not a table of its own.",
+   "sources": [
+    "sap_wm_object_keys",
+    "sap_wm_to_items",
+    "sap_wm_program_movements",
+    "sap_wm_program_pallets"
+   ]
+  },
+  {
+   "name": "LQUA",
+   "level": "master",
+   "en": "Quants: the stock in each storage bin",
+   "key": [
+    "MANDT",
+    "LGNUM",
+    "LQNUM"
+   ],
+   "number_columns": [
+    "LQNUM",
+    "MATNR"
+   ],
+   "note": "One row per quant: a quantity of one material with the same plant, batch and stock category in one bin. GESME is its quantity. BESTQ is the stock category when the stock is not free to use (Q in quality inspection, S blocked, R returns). These are levels: what is there now.",
+   "sources": [
+    "sap_wm_object_keys",
+    "sap_wm_quant",
+    "sap_wm_program_pallets",
+    "sap_wm_replenishment"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "LTAP",
+   "source_cols": [
+    "MANDT",
+    "LGNUM",
+    "TANUM"
+   ],
+   "target": "LTAK",
+   "target_cols": [
+    "MANDT",
+    "LGNUM",
+    "TANUM"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_wm_program_movements",
+    "sap_wm_program_pallets"
+   ]
+  },
+  {
+   "source": "LTAK",
+   "source_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "target": "MKPF",
+   "target_cols": [
+    "MANDT",
+    "MBLNR",
+    "MJAHR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material_document",
+   "optional": true,
+   "condition": "Only transfer orders that belong to a goods movement; the others leave MBLNR empty. SAP ERP shape (MKPF).",
+   "sources": [
+    "sap_wm_program_pallets",
+    "sap_wm_to_header"
+   ]
+  },
+  {
+   "source": "LTAP",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "sources": [
+    "sap_wm_program_movements"
+   ]
+  },
+  {
+   "source": "LTAP",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "sources": [
+    "sap_wm_program_pallets",
+    "sap_wm_to_items"
+   ]
+  },
+  {
+   "source": "LTAP",
+   "source_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "target": "LIKP",
+   "target_cols": [
+    "MANDT",
+    "VBELN"
+   ],
+   "cardinality": "many-to-one",
+   "role": "delivery",
+   "optional": true,
+   "condition": "Only items moved for a delivery. SAP's page calls the column the SD document: check in validate_plan that it holds delivery numbers in your system.",
+   "sources": [
+    "sap_wm_program_pallets",
+    "sap_wm_drb",
+    "sap_wm_to_items"
+   ]
+  },
+  {
+   "source": "LQUA",
+   "source_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "target": "MARA",
+   "target_cols": [
+    "MANDT",
+    "MATNR"
+   ],
+   "cardinality": "many-to-one",
+   "role": "material",
+   "sources": [
+    "sap_wm_program_pallets",
+    "sap_wm_quant"
+   ]
+  },
+  {
+   "source": "LQUA",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "role": "plant",
+   "sources": [
+    "sap_wm_program_pallets",
+    "sap_wm_quant"
+   ]
+  },
+  {
+   "source": "LQUA",
+   "source_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "target": "MARD",
+   "target_cols": [
+    "MANDT",
+    "MATNR",
+    "WERKS",
+    "LGORT"
+   ],
+   "cardinality": "many-to-one",
+   "role": "storage_location_stock",
+   "optional": true,
+   "condition": "The storage location the quant belongs to in Inventory Management.",
+   "sources": [
+    "sap_wm_program_pallets"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "wm_or_ewm",
+   "title": "Classic Warehouse Management and EWM are two sets of tables",
+   "text": "The classic warehouse keeps transfer orders in LTAK and LTAP and stock in LQUA. EWM keeps warehouse tasks in /SCWM/ORDIM_O and /SCWM/ORDIM_C and has its own stock tables. SAP has functions that move bins and stock from the one to the other, so a source can hold both: warehouses not yet moved, and the history from before a move. A total over the warehouse needs both, and the two count differently: a transfer order item is one row whether it is confirmed or not, while EWM keeps open and confirmed tasks in two tables.",
+   "sources": [
+    "sap_wm_to_ewm",
+    "sap_wm_archiving",
+    "sap_wm_to_items"
+   ]
+  },
+  {
+   "id": "wm_three_quantities",
+   "title": "Asked for at the source, asked for at the destination, and moved",
+   "text": "An item carries the quantity asked for at the source (VSOLM), the quantity asked for at the destination (NSOLM) and the quantity that arrived. They are three questions. A sum of the wrong one hides the difference.",
+   "sources": [
+    "sap_wm_program_movements",
+    "sap_wm_to_items"
+   ]
+  },
+  {
+   "id": "wm_units",
+   "title": "Two units on each item",
+   "text": "VSOLM and NSOLM are in the base unit (MEINS); VSOLA, NSOLA and NISTA are the same quantities in the alternative unit (ALTME), which can be a box or a pallet. A sum of an alternative quantity over items adds boxes to pieces.",
+   "sources": [
+    "sap_wm_program_movements",
+    "sap_wm_program_pallets"
+   ]
+  },
+  {
+   "id": "wm_quant_level",
+   "title": "A quant is a level, and a bin can hold several",
+   "text": "LQUA says what is in a bin now. It is never added over dates. One bin holds one quant per material, plant, batch and stock category, so a count of quants is not a count of bins or of materials, and the stock of a bin is the available quantity plus what is being picked and what is being put away.",
+   "sources": [
+    "sap_wm_quant",
+    "sap_wm_replenishment"
+   ]
+  },
+  {
+   "id": "wm_stock_category",
+   "title": "Not every quant can be used",
+   "text": "BESTQ is the stock category the quant has from Inventory Management: Q for stock in quality inspection, S for blocked stock, R for returns. A sum of GESME over all quants is the stock that is there, not the stock that can be picked.",
+   "sources": [
+    "sap_wm_quant",
+    "sap_wm_program_pallets"
+   ]
+  },
+  {
+   "id": "wm_receipt_date",
+   "title": "The goods receipt date of a quant moves",
+   "text": "The goods receipt date on a quant is set again each time stock is added to it. The age of stock read from it is the age of the latest addition, not of the oldest piece.",
+   "sources": [
+    "sap_wm_strategies"
+   ]
+  },
+  {
+   "id": "wm_movement_type",
+   "title": "Two movement types",
+   "text": "LTAK.BWLVS is the movement type of Warehouse Management. It is not the movement type of the material document (BWART), which the header carries as well. Grouping transfer orders by the wrong one gives groups that mean nothing.",
+   "sources": [
+    "sap_wm_program_movements",
+    "sap_wm_program_pallets",
+    "sap_wm_drb"
+   ]
+  }
+ ]
+}
