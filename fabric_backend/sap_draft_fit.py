@@ -8,8 +8,11 @@ Two things, both by fixed rules:
 2. `fit(body, limit)`: an answer that is still too long gives up text in a fixed order and says so under `left_out`:
    first the text of traps about modules the schema has no table of, then the text of every trap (titles stay), then
    the notes on tables, then the long form of links (each stays as one line under `relationships_short`: tables,
-   columns, cardinality and whether the plan has it). A link is never dropped. Only when all of that is not enough
-   does the general cut of compact.bounded apply, and it says so too.
+   columns, cardinality and whether the plan has it), then the long form of tables. A link is never dropped. SAPMORE2
+   added two steps for a source with the tables of every module at once (fifty tables, 148 thousand characters whole):
+   the links that are listed but not applied go to one line each, then the sources give up their titles and keep
+   their addresses. Only when all of that is not enough does the general cut of compact.bounded apply, and it says so
+   too.
 
 No reading of Fabric or SAP; the same input gives the same answer.
 """
@@ -41,6 +44,12 @@ def one_line(r: dict) -> str:
 def table_line(t: dict) -> str:
     """A recognised table in one line: its name here, the pack's name, the key and the source ids."""
     return f"{t['table']} = {t['pack_table']}, key {', '.join(t['key'])}; sources: {', '.join(t.get('sources', []))}"
+
+
+def not_applied_line(r: dict) -> str:
+    """A link the pack has and this schema cannot use, in one line: the tables, the pack's columns and why."""
+    return (f"{r['source']} ({', '.join(r.get('pack_source_cols', []))}) -> {r['target']}: {r.get('why', '')}; "
+            f"sources: {', '.join(r.get('sources', []))}")
 
 
 def _size(body: dict) -> int:
@@ -96,6 +105,16 @@ def steps(body: dict):
     if tables:                                                         # 5. the long form of tables; none is dropped
         body = dict(body, tables=[], tables_short=[table_line(t) for t in tables])
         left = left + [f"the long form of all {len(tables)} table(s) (level, description): each is one line under tables_short"]
+        yield body, left
+    rest = body.get("not_applied", [])
+    if rest:                                                           # 6. links listed but not applied, one line each
+        body = dict(body, not_applied=[], not_applied_short=[not_applied_line(r) for r in rest])
+        left = left + [f"the long form of all {len(rest)} link(s) listed but not applied: each is one line under not_applied_short"]
+        yield body, left
+    known = body.get("sources", {})
+    if known:                                                          # 7. the titles of sources; each keeps its address
+        body = dict(body, sources={i: {k: v for k, v in s.items() if k != "title"} for i, s in known.items()})
+        left = left + [f"the title of all {len(known)} source(s); each keeps its address"]
         yield body, left
 
 

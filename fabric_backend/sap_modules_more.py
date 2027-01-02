@@ -41,6 +41,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DIR = Path(__file__).parent / "sap_module_data" / "more"
+FILES = ("finance_two", "quality_batch", "transport", "warehouse_wm")          # SAPMORE2 keeps its own files in the same folder
 # rule: (pack table, kind, columns the rule needs, what a row is called)
 _SPEC = {
     "RC23": ("LTAP", "other_text", ("ALTME", "MEINS"), "transfer order items"),
@@ -61,7 +62,7 @@ CLASSIC, EWM = ("LTAK", "LTAP", "LQUA"), ("/SCWM/ORDIM_C", "/SCWM/ORDIM_O")
 
 @lru_cache(maxsize=None)
 def _files() -> str:
-    return json.dumps([json.loads(f.read_text(encoding="utf-8")) for f in sorted(DIR.glob("*.json"))])
+    return json.dumps([json.loads((DIR / f"{n}.json").read_text(encoding="utf-8")) for n in FILES])
 
 
 def modules() -> list[dict]:

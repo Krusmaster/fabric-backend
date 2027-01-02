@@ -80,7 +80,7 @@ def test_the_pack_with_the_modules_has_no_problem(on):
 def test_no_link_is_made_twice_and_every_target_is_a_key(on):
     p = sap_pack.load("sap")
     mine = [r for r in p["relationships"] if r.get("module") in NAMES]
-    assert len(mine) == sum(len(m["relationships"]) for m in X.modules()) == 27
+    assert len(mine) == sum(len(m["relationships"]) for m in X.modules()) == 37      # 27, and SAPMORE2's ten from an inspection lot and a notification
     assert len({(r["source"], tuple(r["source_cols"]), r["target"]) for r in p["relationships"]}) == len(p["relationships"])
     for r in mine:
         assert p["tables"][r["target"]]["key"] == r["target_cols"], r
@@ -210,14 +210,26 @@ def test_the_rules_are_counts_only_and_are_named_where_the_others_are():
 
 # ------------------------------------------------------------------ sap_pack_draft stays whole or says what it leaves out
 def _draft(schema):
+    from fabric_backend import sap_draft_fit                # the server's own path: what does not fit is named, no link is dropped
     d = sap_pack.draft(infer.plan(schema), source_name="sap")
-    return d, json.loads(compact.bounded(d, LIMIT, compact.NARROW_HINT))
+    return d, json.loads(sap_draft_fit.fit(d, LIMIT, compact.NARROW_HINT))
 
 
 @pytest.mark.parametrize("sample", D.SAMPLES)
 def test_the_draft_of_one_module_fits_and_loses_nothing(sample, on):
     whole, sent = _draft(D.schema(sample))
-    assert sent == json.loads(json.dumps(whole, default=str)) and "truncated" not in sent
+    whole = json.loads(json.dumps(whole, default=str))
+    assert "truncated" not in sent and len(json.dumps(sent, indent=2)) <= LIMIT
+    # SAPMORE2: the pack has seven more modules' traps, so a one-module answer can give up the text of the traps about
+    # modules the schema has no table of, and says so; every table, link, note and trap of its own modules stays whole
+    here = {t["module"] for t in whole["tables"]}
+    assert sent["tables"] == whole["tables"] and sent["relationships"] == whole["relationships"] and sent["sources"] == whole["sources"]
+    assert [t["title"] for t in sent["traps"]] == [t["title"] for t in whole["traps"]]
+    assert [t for t in sent["traps"] if t.get("module") in here or not t.get("module")] == [t for t in whole["traps"] if t.get("module") in here or not t.get("module")]
+    if len(json.dumps(whole, indent=2)) > LIMIT:
+        assert len(sent["left_out"]) == 2 and "trap(s) about modules this schema has no table of" in sent["left_out"][0]
+    else:
+        assert sent == whole
     assert {t["pack_table"] for t in sent["tables"]} >= ADDED & {sap_pack.pack_table(t) for t in D.tables(sample)}
 
 
@@ -229,7 +241,8 @@ def test_a_draft_too_long_for_one_answer_says_so(on):
                 every.tables.setdefault(name, table)
     whole, sent = _draft(every)
     assert len(json.dumps(whole, indent=2, default=str)) > LIMIT                   # all seven modules at once do not fit
-    assert "too large for one answer" in sent["truncated"] and "tables=" in sent["truncated"]
+    assert "truncated" not in sent and "none is dropped" in " | ".join(sent["left_out"])     # it says what it shortened, and cuts nothing
+    assert len(sent["relationships"]) + len(sent["relationships_short"]) == len(whole["relationships"])
     assert len(json.dumps(sent, indent=2)) <= LIMIT and sent["summary"] == whole["summary"]
 
 
@@ -239,7 +252,7 @@ def test_the_page_gives_the_packs_keys(on):
     for name, key in re.findall(r"^\| `([A-Z/_0-9]+)` \| [^|]+ \| (`[^|]+`) \|$", PAGE, re.M):
         assert p["tables"][name]["key"] == re.findall(r"`([A-Z0-9_]+)`", key), name
         seen.add(name)
-    assert seen == ADDED
+    assert seen == ADDED | {"PROJ", "PRPS", "EBAN", "EIKP", "EIPO"}                 # the page also holds SAPMORE2's tables, and EBAN of the pack itself
 
 
 def test_the_page_quotes_what_the_samples_give(facts):
@@ -267,7 +280,7 @@ def test_the_page_quotes_what_the_samples_give(facts):
 def test_the_page_says_what_every_page_about_a_pack_says():
     assert "off by default" in PAGE and "`KRUSGRAPH_SAP_MODULES`" in PAGE
     assert "A pack is not a connector" in PAGE and "not affiliated with SAP" in PAGE
-    assert PAGE.count("```mermaid") == 4
+    assert PAGE.count("```mermaid") == 7                                            # four, and SAPMORE2's three
     assert not re.search(r"purple|lilac|violet|fill:|stroke:", PAGE, re.I)
     assert not re.search(r"\b(certified|validated|verified|official|partnership|compatible|seamless|proven)\b", PAGE, re.I)
     first = (ROOT / "docs" / "SAP-MODULES.md").read_text(encoding="utf-8")
@@ -278,5 +291,5 @@ def test_the_page_says_what_every_page_about_a_pack_says():
 
 def test_the_module_files_are_in_the_package():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert '"sap_module_data/more/*.json"' in text and sorted(f.name for f in X.DIR.glob("*.json")) == [f"{n}.json" for n in NAMES]
+    assert '"sap_module_data/more/*.json"' in text and sorted(f.name for f in X.DIR.glob("*.json")) == sorted(f"{n}.json" for n in NAMES + ["projects", "planning", "foreign_trade"])
     assert [f.name for f in M.DIR.glob("*.json") if f.name in {f"{n}.json" for n in NAMES}] == []      # the first modules' folder holds only theirs
