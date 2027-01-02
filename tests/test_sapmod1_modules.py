@@ -70,7 +70,7 @@ def test_the_manifest_of_the_shipped_pack_does_not_change_with_the_switch(on):
 # ------------------------------------------------------------------ the module files -------------------------------
 def test_the_module_files_follow_the_pack_format_and_name_a_page_for_everything():
     schema = json.loads((sap_pack.PACKS / "pack.schema.json").read_text(encoding="utf-8"))
-    assert [m["module"] for m in M.modules()] == ["inventory", "production", "warehouse_ewm"]
+    assert [m["module"] for m in M.modules()] == ["inventory", "maintenance", "production", "warehouse_ewm"]
     for m in M.modules():
         jsonschema.validate(m, schema)
         assert m["status"] == "documented" and "has been checked against an SAP system" in m["status_note"]
@@ -80,14 +80,14 @@ def test_the_module_files_follow_the_pack_format_and_name_a_page_for_everything(
             cited |= set(x["sources"])
         assert cited == set(m["sources"])
         for s in m["sources"].values():
-            assert s["url"].startswith("https://help.sap.com/docs/") and s["fetched"] is True and s["note"].startswith("Read 1 January 2027. ")
+            assert s["url"].startswith("https://help.sap.com/docs/") and s["fetched"] is True and re.match(r"Read (1|2|1 and 2) January 2027\. ", s["note"])
             assert s["publisher"] == "SAP"
 
 
 def test_the_pack_with_the_modules_has_no_problem(on):
     p = sap_pack.load("sap")
     assert sap_pack.problems(p) == []
-    assert [m["module"] for m in p["modules"]][-3:] == ["inventory", "production", "warehouse_ewm"]
+    assert [m["module"] for m in p["modules"]][-4:] == ["inventory", "maintenance", "production", "warehouse_ewm"]
     assert all(p["tables"][t]["module"] in ("inventory", "production", "warehouse_ewm") for t in ADDED)
     assert p["tables"]["MATDOC"]["variants"] == ["s4hana"] and p["tables"]["MATDOC"]["key"] == ["MANDT", "KEY1", "KEY2", "KEY3", "KEY4", "KEY5", "KEY6"]
     assert p["tables"]["MSEG"]["key"] == ["MANDT", "MBLNR", "MJAHR", "ZEILE"] and p["tables"]["/SCWM/ORDIM_C"]["key"] == ["MANDT", "LGNUM", "TANUM", "TAPOS"]
@@ -294,4 +294,4 @@ def test_the_skills_reference_files_and_the_pack_table_do_not_change_with_the_sw
 
 def test_the_module_files_are_in_the_package():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert '"sap_module_data/*.json"' in text and sorted(f.name for f in M.DIR.glob("*.json")) == ["inventory.json", "production.json", "warehouse_ewm.json"]
+    assert '"sap_module_data/*.json"' in text and sorted(f.name for f in M.DIR.glob("*.json")) == ["inventory.json", "maintenance.json", "production.json", "warehouse_ewm.json"]

@@ -55,6 +55,14 @@ as `SCWM_ORDIM_C`), and production orders (`AFKO`, `RESB`, `AFRU`). They are beh
 `KRUSGRAPH_SAP_MODULES`, which is off by default. What the tables are, their keys, their traps and the questions they answer
 are on [inventory, warehouse and production](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES.md).
 
+The same switch adds the order master and plant maintenance. `AUFK` is one table for production, maintenance, internal
+and network orders, and the order category says which; the operations are in `AFVC` and `AFVV`, the work centre in
+`CRHD`. Maintenance notifications with a breakdown's start and end are in `QMEL` and `QMIH`, maintenance orders in
+`AFIH`, equipment in `EQUI` and the places it has been in `EQUZ`. These carry questions such as which orders are late
+and at which operation, and which machine stops most and for how long. No key leads from a stopped machine to the
+production orders on it; that link goes through the machine and the time, and a person confirms it first
+([production and maintenance](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAP-MODULES.md#deeper-production-and-maintenance)).
+
 Employee data, exchange rates and budgets are not in the pack.
 
 #### Traps
