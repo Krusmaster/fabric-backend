@@ -7,6 +7,7 @@ operator switch KRUSGRAPH_ROW_CHECKS (off by default: every answer stays as befo
 | RC2 | A history: a valid-from column, a current mark (`IsCurrent`, `Aktuell`) and one link to what it is the history of | The records with more than one current row, which a join on the current row repeats |
 | RC3, RC4, RC5, RC6 | SAP's VBRK and BKPF, RBKP, BSEG, ACDOCA | GOLDSUM1: a posting in another currency, a supplier invoice that may be there twice, a document that does not balance; DRAFTSUM1: the same per ledger in ACDOCA (sap_row_checks.py) |
 | RC7 to RC12 | SAP's MSEG, MATDOC and /SCWM/ORDIM_C, only with KRUSGRAPH_SAP_MODULES | SAPMOD1: a movement line that takes from stock, a line or a task in another unit, a MATDOC row that is no document line, a cancelled line, a task that moved another quantity than asked for (sap_modules.py) |
+| RC13 to RC22 | SAP's AUFK, AFRU, AFVV, QMIH and EQUZ, only with KRUSGRAPH_SAP_MODULES | SAPPLANT1: orders of another kind in the order table, cancelled confirmations, scrap, mixed units, operations and breakdowns without an end, a stop on two notifications, equipment with several time segments (sap_plant.py) |
 
 The first two read a name and count rows. None changes the plan, a draft or a row. A mark is read as set when it is 1, true,
 yes, y, j, ja or x. SAP's deletion flags (`LOEVM`, `LOEKZ`) are not read: they say a record is to be archived, and its
