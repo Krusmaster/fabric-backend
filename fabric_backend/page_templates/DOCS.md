@@ -2877,8 +2877,8 @@ counts the invoices that gave more days. On the example, {{CONCEPT_DSO_TERMS_LON
 {{CONCEPT_DSO_TERMS_COMPARED}} invoices gave more days than the customer's terms, all for customer
 {{CONCEPT_DSO_TERMS_CUSTOMER}}: {{CONCEPT_DSO_TERMS_CUSTOMER_LONGER}} of its {{CONCEPT_DSO_TERMS_CUSTOMER_INVOICES}}
 invoices carry {{CONCEPT_DSO_TERMS_EXTRA}} days more. {{CONCEPT_DSO_TERMS_CUSTOMER_PROMISED}} of those were paid
-after the customer's terms but inside the invoice's. They were promised longer. The customer's other
-{{CONCEPT_DSO_TERMS_CUSTOMER_LATE}} invoices were late by their own terms.
+after the customer's terms but inside the invoice's. They were promised longer. Counted by each invoice's own terms,
+{{CONCEPT_DSO_TERMS_CUSTOMER_LATE}} of the customer's {{CONCEPT_DSO_TERMS_CUSTOMER_INVOICES}} invoices were late.
 
 What to do with that is yours to decide: correct the terms, chase what is truly late, or agree who may promise what.
 
