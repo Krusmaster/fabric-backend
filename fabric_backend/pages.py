@@ -2208,7 +2208,9 @@ def sap_vars() -> dict[str, str]:
         f'<td>{refs(r["sources"])}</td></tr>' for r in rels)
     def src(i: str) -> str:
         x = pack["sources"][i]
-        seen = "Read when the pack was written." if x.get("fetched") else "Cited from public knowledge of the documentation."
+        read = re.search(r"\bRead (\d{1,2} [A-Z][a-z]+ \d{4})\b", x.get("note", ""))      # SAPCHK1: pages read after the pack was written
+        seen = ((f"Read {read.group(1)}." if read else "Read when the pack was written.") if x.get("fetched")
+                else "Cited from public knowledge of the documentation.")
         return (f'<li id="sap-src-{e(i)}"><a href="{e(x["url"])}"{NEW_TAB}>{e(x["title"])}</a> ({e(x.get("publisher", ""))}). '
                 f'<span class="muted tiny">{e(seen)}</span></li>')
     table = lambda head, body, label: (f'<div class="table-wrap" tabindex="0" role="region" aria-label="{label}"><table><thead><tr>'

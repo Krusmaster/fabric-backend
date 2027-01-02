@@ -127,7 +127,7 @@ def test_the_younium_pack_takes_the_salesforce_objects_from_the_salesforce_mappi
     (lambda m: m["packs"]["sap"]["tables"].update(ZZ_MADE_UP=[{"product": "customer", "role": "master", "key": {},
                                                              "confidence": "high", "evidence": "unverified"}]),
      "sap.ZZ_MADE_UP: not a table of the sap manifest"),
-    (lambda m: m["packs"]["sap"]["tables"]["KNA1"][0].update(evidence="verified"), "the pack's sources say 'unverified'"),
+    (lambda m: m["packs"]["sap"]["tables"]["VBRK"][0].update(evidence="verified"), "the pack's sources say 'unverified'"),
     (lambda m: m["packs"]["sap"]["tables"]["KNA1"][0]["key"].update(customer_number="NAME1"), "'NAME1' is not a column"),
     (lambda m: m["packs"]["sap"]["tables"]["KNA1"][0]["key"].update(order_number="KUNNR"), "'order_number' is not in the business key"),
     (lambda m: m["packs"]["sap"]["tables"]["KNA1"][0].update(product="unicorn"), "not a product of the catalog"),
@@ -146,8 +146,10 @@ def test_the_evidence_follows_the_packs_own_sources(mapping):
     ev = lambda pack, t: mapping["packs"][pack]["tables"][t][0]["evidence"]  # noqa: E731
     assert ev("dynamics365", "SALES_HEADER") == "verified"          # Learn pages read
     assert ev("salesforce", "OPPORTUNITY") == "verified"            # Salesforce developer documentation read
-    assert ev("sap", "VBAK") == "partly_verified"                   # one source of two read
-    assert ev("sap", "KNA1") == "unverified"                        # help.sap.com not reached
+    assert ev("sap", "VBAK") == "verified"                          # SAPCHK1: the page that states its key was opened (1 January 2027)
+    assert ev("sap", "KNA1") == "verified"                          # SAPCHK1: as above; before, help.sap.com was not reached
+    assert ev("sap", "VBRK") == "unverified"                        # SAPCHK1: no page that states its key was found
+    assert ev("sap", "BSID") == "partly_verified"                   # SAPCHK1: pages opened that say what it holds, none that states its key
     assert ev("sap", "I_SALES_ORDER") == "partly_verified"          # the release list read, the view's page not
     assert ev("younium_salesforce", "SUBSCRIPTIONS") == "unverified"
 

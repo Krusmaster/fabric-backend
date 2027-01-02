@@ -17,7 +17,7 @@
       "url": "https://help.sap.com/docs/SAP_ERP",
       "publisher": "SAP",
       "fetched": false,
-      "note": "help.sap.com could not be reached from the session that wrote this module (network policy); cited from public knowledge of the documentation, to be re-checked."
+      "note": "Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked."
     },
     "sap_learning_s4_sales": {
       "title": "SAP Learning: Exploring functions and innovations in SAP S/4HANA Sales, lesson 'Identifying data model simplifications in SAP S/4HANA' (document conditions moved from KONV to PRCD_ELEMENTS)",
@@ -25,6 +25,27 @@
       "publisher": "SAP",
       "fetched": false,
       "note": "Found in a web search on 28 October 2026; the search summary named a pricing change on this page. The page itself could not be fetched (network policy)."
+    },
+    "sap_help_konv_cluster": {
+      "title": "SAP Help Portal: SAP HANA Smart Data Integration, SQL Pushdown for Pooled and Cluster Tables",
+      "url": "https://help.sap.com/docs/HANA_SMART_DATA_INTEGRATION/7952ef28a6914997abc01745fef1b607/1cb1397441444ee790f417fe4caae787.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says the cluster table KONV has the keys MANDT, KNUMV, KPOSN, STUNR and ZAEHK, and sits in the table cluster KOCLU."
+    },
+    "sap_help_s4_simplification": {
+      "title": "SAP Help Portal: Simplification List for SAP S/4HANA 2023 Feature Pack Stack 3 (PDF)",
+      "url": "https://help.sap.com/doc/c34b5ef72430484cb4d8895d5edd12af/2023/en-US/SIMPL_OP2023.pdf",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says for SAP S/4HANA: the status tables VBUK and VBUP are eliminated and their fields moved to VBAK and VBAP for sales documents, LIKP and LIPS for deliveries and VBRK for billing documents; the data element of the document category changed from one character to four; the document flow table VBFA was simplified and its content changes incompatibly; KONV is replaced as the stored table by PRCD_ELEMENTS and its content migrated; BSID, BSAD, BSIK, BSAK, BSIS and BSAS are removed and replaced by compatibility views of the same name that can be read but not written. States no key of any of these tables."
+    },
+    "sap_help_condition_idoc": {
+      "title": "SAP Help Portal: SAP ERP 6.0, conditions, Inbound Processing",
+      "url": "https://help.sap.com/docs/SAP_ERP/04ed152d92884a6da49c778a13aecb21/a78dc95360267214e10000000a174cb4.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says the key of KONH is the client and the condition record number (KNUMH), and the key of KONP is the client, the condition record number and a current number; it does not print the column name of that number."
     }
   },
   "tables": [
@@ -33,29 +54,29 @@
      "amounts": [{"column": "KWERT", "level": "item", "currency": "WAERS"}],
      "currency_columns": ["WAERS"],
      "note": "One row per condition (price, discount, surcharge, tax, subtotal) per item of a document; KPOSN 000000 holds conditions of the whole document. The document finds its conditions through its own KNUMV column, not through its document number.",
-     "sources": ["sap_help_pricing"]},
+     "sources": ["sap_help_konv_cluster"]},
     {"name": "PRCD_ELEMENTS", "level": "item", "en": "Document conditions (pricing lines of a document), S/4HANA", "de": "Preisfindungselemente",
      "key": ["MANDT", "KNUMV", "KPOSN", "STUNR", "ZAEHK"], "number_columns": ["KNUMV", "KPOSN", "KNUMH"], "variants": ["s4hana"],
      "amounts": [{"column": "KWERT", "level": "item", "currency": "WAERS"}],
      "currency_columns": ["WAERS"],
      "note": "Takes KONV's place in S/4HANA with the same key.",
-     "sources": ["sap_help_pricing", "sap_learning_s4_sales"]},
+     "sources": ["sap_help_pricing", "sap_learning_s4_sales", "sap_help_s4_simplification"]},
     {"name": "KONH", "level": "header", "en": "Condition record, header", "de": "Konditionssatz, Kopf",
      "key": ["MANDT", "KNUMH"], "number_columns": ["KNUMH"], "delta": ["ERDAT"],
      "note": "Validity (DATAB, DATBI) and the condition type of a price or discount record.",
-     "sources": ["sap_help_pricing"]},
+     "sources": ["sap_help_condition_idoc"]},
     {"name": "KONP", "level": "item", "en": "Condition record, items (rates)", "de": "Konditionssatz, Positionen",
      "key": ["MANDT", "KNUMH", "KOPOS"], "number_columns": ["KNUMH"],
      "currency_columns": ["KONWA"],
      "note": "KBETR is a rate, not an amount: a price per KPEIN units of KMEIN, or a percentage, as KONWA and KRECH say.",
-     "sources": ["sap_help_pricing"]},
+     "sources": ["sap_help_pricing", "sap_help_condition_idoc"]},
     {"name": "T685", "level": "organization", "en": "Condition types", "de": "Konditionsarten",
      "key": ["MANDT", "KVEWE", "KAPPL", "KSCHL"],
      "note": "The key carries usage (KVEWE) and application (KAPPL): pricing in sales is usage A, application V; purchasing is application M. Document conditions carry only KSCHL, so the link is listed, not applied.",
      "sources": ["sap_help_pricing"]}
   ],
   "relationships": [
-    {"source": "KONP", "source_cols": ["MANDT", "KNUMH"], "target": "KONH", "target_cols": ["MANDT", "KNUMH"], "cardinality": "many-to-one", "sources": ["sap_help_pricing"]},
+    {"source": "KONP", "source_cols": ["MANDT", "KNUMH"], "target": "KONH", "target_cols": ["MANDT", "KNUMH"], "cardinality": "many-to-one", "sources": ["sap_help_condition_idoc"]},
     {"source": "KONV", "source_cols": ["MANDT", "KNUMH"], "target": "KONH", "target_cols": ["MANDT", "KNUMH"], "cardinality": "many-to-one", "role": "condition_record", "variants": ["ecc"], "condition": "Manual conditions, subtotals and conditions without a record leave KNUMH empty.", "sources": ["sap_help_pricing"]},
     {"source": "PRCD_ELEMENTS", "source_cols": ["MANDT", "KNUMH"], "target": "KONH", "target_cols": ["MANDT", "KNUMH"], "cardinality": "many-to-one", "role": "condition_record", "variants": ["s4hana"], "condition": "Manual conditions, subtotals and conditions without a record leave KNUMH empty.", "sources": ["sap_help_pricing"]},
     {"apply": false, "source": "KONV", "source_cols": ["MANDT", "KNUMV"], "target": "VBAK", "target_cols": ["MANDT", "KNUMV"], "cardinality": "many-to-one", "role": "sales_document", "variants": ["ecc"], "condition": "Only conditions of sales documents find a row there (billing and purchasing documents have their own KNUMV). For an item's conditions add KPOSN = VBAP.POSNR. Listed, not applied: conditions of other documents share the table, so an applied link would show orphans by design. A filter on the application cannot tell them apart: sales and billing conditions both have KAPPL 'V'.", "sources": ["sap_help_pricing"], "kind": "unique"},
@@ -79,7 +100,7 @@
      "sources": ["sap_help_pricing"]},
     {"id": "pricing_variant", "title": "KONV in ECC, PRCD_ELEMENTS in S/4HANA",
      "text": "S/4HANA keeps document conditions in PRCD_ELEMENTS with the same key. A pipeline that extracts KONV from an S/4HANA system may get no rows; extract the table the variant has.",
-     "sources": ["sap_help_pricing", "sap_learning_s4_sales"]},
+     "sources": ["sap_help_pricing", "sap_learning_s4_sales", "sap_help_s4_simplification"]},
     {"id": "condition_validity", "title": "Condition records are valid for a period",
      "text": "A condition record (KONH) has a validity period; the record a document used is the one in its KNUMH, not the one valid today.",
      "sources": ["sap_help_pricing"]}
