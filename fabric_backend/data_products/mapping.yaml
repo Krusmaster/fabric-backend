@@ -54,17 +54,17 @@ packs:
       BKPF:
       - {product: gl_journal_entry, role: header, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR}, confidence: high, evidence: unverified, note: "No ledger in the key: one header for every ledger."}
       BSAD:
-      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: unverified, note: "Customer cleared items."}
-      - {product: payment, role: bridge, key: {tenant_id: MANDT, payment_number: AUGBL}, confidence: medium, evidence: unverified, note: "The clearing document (AUGBL) is the payment or the clearing that settled the item; the payment itself is a journal entry."}
+      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: partly_verified, note: "Customer cleared items."}
+      - {product: payment, role: bridge, key: {tenant_id: MANDT, payment_number: AUGBL}, confidence: medium, evidence: partly_verified, note: "The clearing document (AUGBL) is the payment or the clearing that settled the item; the payment itself is a journal entry."}
       BSAK:
-      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: unverified, note: "Supplier cleared items."}
-      - {product: payment, role: bridge, key: {tenant_id: MANDT, payment_number: AUGBL}, confidence: medium, evidence: unverified, note: "The clearing document that settled the item."}
+      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: partly_verified, note: "Supplier cleared items."}
+      - {product: payment, role: bridge, key: {tenant_id: MANDT, payment_number: AUGBL}, confidence: medium, evidence: partly_verified, note: "The clearing document that settled the item."}
       BSEG:
       - {product: gl_journal_entry, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: unverified, note: "The entry view: no ledger column. In S/4HANA the universal journal ACDOCA is the full line table."}
       BSID:
-      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: unverified, note: "Customer open items."}
+      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: partly_verified, note: "Customer open items."}
       BSIK:
-      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: unverified, note: "Supplier open items."}
+      - {product: open_item, role: line, key: {tenant_id: MANDT, company: BUKRS, fiscal_year: GJAHR, document_number: BELNR, line_number: BUZEI}, confidence: high, evidence: partly_verified, note: "Supplier open items."}
       BUT000:
       - {product: customer, role: master, key: {tenant_id: CLIENT, customer_number: PARTNER}, confidence: medium, evidence: unverified, note: "The business partner; a customer or supplier through its roles. The partner number is not the customer number."}
       - {product: supplier, role: master, key: {tenant_id: CLIENT, supplier_number: PARTNER}, confidence: medium, evidence: unverified}
@@ -79,18 +79,18 @@ packs:
       CSKS:
       - {product: cost_centre, role: master, key: {tenant_id: MANDT, controlling_area: KOKRS, cost_object: KOSTL, valid_to: DATBI}, confidence: high, evidence: unverified, note: "Cost centres with validity periods."}
       CVI_CUST_LINK:
-      - {product: customer, role: bridge, key: {tenant_id: CLIENT, customer_number: CUSTOMER}, confidence: high, evidence: unverified, note: "From business partner GUID to customer number."}
+      - {product: customer, role: bridge, key: {tenant_id: CLIENT, customer_number: CUSTOMER}, confidence: high, evidence: partly_verified, note: "From business partner GUID to customer number."}
       CVI_VEND_LINK:
-      - {product: supplier, role: bridge, key: {tenant_id: CLIENT, supplier_number: VENDOR}, confidence: high, evidence: unverified, note: "From business partner GUID to supplier number."}
+      - {product: supplier, role: bridge, key: {tenant_id: CLIENT, supplier_number: VENDOR}, confidence: high, evidence: partly_verified, note: "From business partner GUID to supplier number."}
       EKBE:
       - {product: purchase_order, role: flow, key: {tenant_id: MANDT, purchase_order_number: EBELN, line_number: EBELP}, confidence: high, evidence: unverified, note: "Purchase order history."}
       - {product: goods_receipt, role: line, key: {tenant_id: MANDT, receipt_document_number: BELNR, fiscal_year: GJAHR, line_number: BUZEI}, confidence: medium, evidence: unverified, note: "The history rows of the goods-receipt event type are the receipts against an order; the material document tables themselves are not in the pack."}
       EKET:
       - {product: purchase_order, role: schedule_line, key: {tenant_id: MANDT, purchase_order_number: EBELN, line_number: EBELP}, confidence: high, evidence: unverified}
       EKKO:
-      - {product: purchase_order, role: header, key: {tenant_id: MANDT, purchase_order_number: EBELN}, confidence: high, evidence: unverified, note: "Orders, contracts and scheduling agreements share the table."}
+      - {product: purchase_order, role: header, key: {tenant_id: MANDT, purchase_order_number: EBELN}, confidence: high, evidence: verified, note: "Orders, contracts and scheduling agreements share the table."}
       EKPO:
-      - {product: purchase_order, role: line, key: {tenant_id: MANDT, purchase_order_number: EBELN, line_number: EBELP}, confidence: high, evidence: unverified, note: "Deleted items stay with a deletion flag."}
+      - {product: purchase_order, role: line, key: {tenant_id: MANDT, purchase_order_number: EBELN, line_number: EBELP}, confidence: high, evidence: verified, note: "Deleted items stay with a deletion flag."}
       I_BILLING_DOCUMENT:
       - {product: invoice, role: header, key: {invoice_number: BILLING_DOCUMENT}, confidence: high, evidence: partly_verified}
       I_BILLING_DOCUMENT_ITEM:
@@ -132,39 +132,39 @@ packs:
       I_SUPPLIER:
       - {product: supplier, role: master, key: {supplier_number: SUPPLIER}, confidence: high, evidence: partly_verified}
       KNA1:
-      - {product: customer, role: master, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: unverified}
+      - {product: customer, role: master, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: verified}
       KNB1:
-      - {product: customer, role: extension, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: unverified, note: "Customer per company code."}
+      - {product: customer, role: extension, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: verified, note: "Customer per company code."}
       KNVK:
-      - {product: contact, role: master, key: {tenant_id: MANDT, contact_id: PARNR}, confidence: high, evidence: unverified, note: "Contact persons of customers and suppliers."}
+      - {product: contact, role: master, key: {tenant_id: MANDT, contact_id: PARNR}, confidence: high, evidence: verified, note: "Contact persons of customers and suppliers."}
       KNVV:
-      - {product: customer, role: extension, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: unverified, note: "One row per customer and sales area."}
+      - {product: customer, role: extension, key: {tenant_id: MANDT, customer_number: KUNNR}, confidence: high, evidence: verified, note: "One row per customer and sales area."}
       KONH:
-      - {product: price, role: header, key: {tenant_id: MANDT}, confidence: high, evidence: unverified, note: "Condition record header; the record number KNUMH is its own key, the product and customer come from the access tables, which are not in the pack."}
+      - {product: price, role: header, key: {tenant_id: MANDT}, confidence: high, evidence: verified, note: "Condition record header; the record number KNUMH is its own key, the product and customer come from the access tables, which are not in the pack."}
       KONP:
-      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: high, evidence: unverified, note: "The rates of a condition record; which product and customer a record is for is in the condition tables, which are not in the pack."}
+      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: high, evidence: partly_verified, note: "The rates of a condition record; which product and customer a record is for is in the condition tables, which are not in the pack."}
       KONV:
-      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: medium, evidence: unverified, note: "The conditions applied on a document line (ECC); joins sales orders and invoices through KNUMV."}
+      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: medium, evidence: verified, note: "The conditions applied on a document line (ECC); joins sales orders and invoices through KNUMV."}
       LFA1:
-      - {product: supplier, role: master, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: unverified}
+      - {product: supplier, role: master, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: partly_verified}
       LFB1:
-      - {product: supplier, role: extension, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: unverified, note: "Supplier per company code."}
+      - {product: supplier, role: extension, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: verified, note: "Supplier per company code."}
       LFM1:
-      - {product: supplier, role: extension, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: unverified, note: "Supplier per purchasing organisation."}
+      - {product: supplier, role: extension, key: {tenant_id: MANDT, supplier_number: LIFNR}, confidence: high, evidence: verified, note: "Supplier per purchasing organisation."}
       LIKP:
-      - {product: delivery, role: header, key: {tenant_id: MANDT, delivery_number: VBELN}, confidence: high, evidence: unverified}
+      - {product: delivery, role: header, key: {tenant_id: MANDT, delivery_number: VBELN}, confidence: high, evidence: verified}
       LIPS:
-      - {product: delivery, role: line, key: {tenant_id: MANDT, delivery_number: VBELN, line_number: POSNR}, confidence: high, evidence: unverified}
+      - {product: delivery, role: line, key: {tenant_id: MANDT, delivery_number: VBELN, line_number: POSNR}, confidence: high, evidence: verified}
       MAKT:
-      - {product: product, role: text, key: {tenant_id: MANDT, product_number: MATNR}, confidence: high, evidence: unverified, note: "One row per language."}
+      - {product: product, role: text, key: {tenant_id: MANDT, product_number: MATNR}, confidence: high, evidence: verified, note: "One row per language."}
       MARA:
-      - {product: product, role: master, key: {tenant_id: MANDT, product_number: MATNR}, confidence: high, evidence: unverified}
+      - {product: product, role: master, key: {tenant_id: MANDT, product_number: MATNR}, confidence: high, evidence: verified}
       PRCD_ELEMENTS:
-      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: medium, evidence: unverified, note: "The same in S/4HANA."}
+      - {product: price, role: line, key: {tenant_id: MANDT}, confidence: medium, evidence: partly_verified, note: "The same in S/4HANA."}
       RBKP:
-      - {product: supplier_invoice, role: header, key: {tenant_id: MANDT, invoice_document_number: BELNR, fiscal_year: GJAHR}, confidence: high, evidence: unverified}
+      - {product: supplier_invoice, role: header, key: {tenant_id: MANDT, invoice_document_number: BELNR, fiscal_year: GJAHR}, confidence: high, evidence: verified}
       RSEG:
-      - {product: supplier_invoice, role: line, key: {tenant_id: MANDT, invoice_document_number: BELNR, fiscal_year: GJAHR, line_number: BUZEI}, confidence: high, evidence: unverified}
+      - {product: supplier_invoice, role: line, key: {tenant_id: MANDT, invoice_document_number: BELNR, fiscal_year: GJAHR, line_number: BUZEI}, confidence: high, evidence: partly_verified}
       SKA1:
       - {product: chart_of_accounts, role: master, key: {tenant_id: MANDT, chart_of_accounts: KTOPL, account_number: SAKNR}, confidence: high, evidence: unverified}
       SKB1:
@@ -186,17 +186,17 @@ packs:
       TVTW:
       - {product: organisation, role: master, key: {tenant_id: MANDT, organisation_code: VTWEG}, confidence: high, evidence: unverified, note: "Distribution channels."}
       VBAK:
-      - {product: sales_order, role: header, key: {tenant_id: MANDT, order_number: VBELN}, confidence: high, evidence: partly_verified, note: "Orders, quotations, contracts and returns share the table; the document category tells them apart."}
-      - {product: quote, role: header, key: {tenant_id: MANDT, quote_number: VBELN}, confidence: high, evidence: partly_verified, note: "Quotations are VBAK rows of their own document category."}
+      - {product: sales_order, role: header, key: {tenant_id: MANDT, order_number: VBELN}, confidence: high, evidence: verified, note: "Orders, quotations, contracts and returns share the table; the document category tells them apart."}
+      - {product: quote, role: header, key: {tenant_id: MANDT, quote_number: VBELN}, confidence: high, evidence: verified, note: "Quotations are VBAK rows of their own document category."}
       VBAP:
-      - {product: sales_order, role: line, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: partly_verified}
-      - {product: quote, role: line, key: {tenant_id: MANDT, quote_number: VBELN, line_number: POSNR}, confidence: high, evidence: partly_verified, note: "The items of quotation documents."}
+      - {product: sales_order, role: line, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: verified}
+      - {product: quote, role: line, key: {tenant_id: MANDT, quote_number: VBELN, line_number: POSNR}, confidence: high, evidence: verified, note: "The items of quotation documents."}
       VBEP:
       - {product: sales_order, role: schedule_line, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: partly_verified, note: "Confirmed quantities and dates per item."}
       VBFA:
-      - {product: sales_order, role: flow, key: {tenant_id: MANDT, order_number: VBELV, line_number: POSNV}, confidence: high, evidence: unverified, note: "Document flow from an order to its deliveries and invoices; many-to-many."}
-      - {product: delivery, role: flow, key: {tenant_id: MANDT, delivery_number: VBELN, line_number: POSNN}, confidence: medium, evidence: unverified}
-      - {product: invoice, role: flow, key: {tenant_id: MANDT, invoice_number: VBELN, line_number: POSNN}, confidence: medium, evidence: unverified}
+      - {product: sales_order, role: flow, key: {tenant_id: MANDT, order_number: VBELV, line_number: POSNV}, confidence: high, evidence: partly_verified, note: "Document flow from an order to its deliveries and invoices; many-to-many."}
+      - {product: delivery, role: flow, key: {tenant_id: MANDT, delivery_number: VBELN, line_number: POSNN}, confidence: medium, evidence: partly_verified}
+      - {product: invoice, role: flow, key: {tenant_id: MANDT, invoice_number: VBELN, line_number: POSNN}, confidence: medium, evidence: partly_verified}
       VBPA:
       - {product: sales_order, role: bridge, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: unverified, note: "Sold-to, ship-to, payer and other partners of a document."}
       - {product: delivery, role: bridge, key: {tenant_id: MANDT, delivery_number: VBELN, line_number: POSNR}, confidence: medium, evidence: unverified, note: "The same table holds the partners of deliveries."}
@@ -206,9 +206,9 @@ packs:
       VBRP:
       - {product: invoice, role: line, key: {tenant_id: MANDT, invoice_number: VBELN, line_number: POSNR}, confidence: high, evidence: unverified}
       VBUK:
-      - {product: sales_order, role: status, key: {tenant_id: MANDT, order_number: VBELN}, confidence: high, evidence: unverified, note: "ECC only; folded into the document tables in S/4HANA."}
+      - {product: sales_order, role: status, key: {tenant_id: MANDT, order_number: VBELN}, confidence: high, evidence: partly_verified, note: "ECC only; folded into the document tables in S/4HANA."}
       VBUP:
-      - {product: sales_order, role: status, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: unverified, note: "ECC only."}
+      - {product: sales_order, role: status, key: {tenant_id: MANDT, order_number: VBELN, line_number: POSNR}, confidence: high, evidence: partly_verified, note: "ECC only."}
     not_a_data_product:
       ADR2: {kind: helper, reason: "Telephone numbers of an address: attributes of a customer, supplier or contact, personal data; not a data product of their own."}
       ADR6: {kind: helper, reason: "E-mail addresses of an address: attributes, personal data; not a data product of their own."}

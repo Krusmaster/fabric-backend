@@ -17,7 +17,7 @@
       "url": "https://help.sap.com/docs/SAP_ERP",
       "publisher": "SAP",
       "fetched": false,
-      "note": "help.sap.com could not be reached from the session that wrote this module (network policy); cited from public knowledge of the documentation, to be re-checked."
+      "note": "Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked."
     },
     "sap_help_client": {
       "title": "SAP Help Portal: ABAP keyword documentation, client handling (the client column as the first key field of client-specific tables)",
@@ -32,19 +32,96 @@
       "publisher": "SAP",
       "fetched": false,
       "note": "Not fetched in the writing session (network policy)."
+    },
+    "sap_help_vendor_tables": {
+      "title": "SAP Help Portal: SAP support content, Vendor master data (the main tables and their keys)",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915361.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Lists the main vendor master tables with their key: LFA1 by LIFNR (general data), LFB1 by LIFNR and BUKRS (company code data), LFM1 by LIFNR and EKORG (purchasing data)."
+    },
+    "sap_help_po_detection": {
+      "title": "SAP Help Portal: SAP S/4HANA, Detection Scenario: Irregularities in Purchase Orders and Purchase Order Items",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9b03947b033f4432ba0261c94b73ea45/f5e9595335256857e10000000a44538d.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Names EKKO-EBELN as the key of a purchase order, with EKKO-BUKRS, EKKO-EKORG and EKKO-LIFNR as its company code, purchasing organization and vendor, and reads only rows whose deletion indicator LOEKZ is empty."
+    },
+    "sap_help_gpd_object_keys": {
+      "title": "SAP Help Portal: SAP ERP 6.0, GPD Archiving ADK-Independent Deletion Phase (which table and fields identify each object)",
+      "url": "https://help.sap.com/docs/SAP_ERP/cfff13ea14f3430488af41bbc02dbb69/d3f4c353b677b44ce10000000a174cb4.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Lists, per object, the table and fields that say whether it exists: a delivery document in LIKP by VBELN; a purchase order item in EKPO by EBELN and EBELP."
+    },
+    "sap_help_batch_object_keys": {
+      "title": "SAP Help Portal: SAP ERP 6.0, Define Batch-Related Object Types and Parameters",
+      "url": "https://help.sap.com/docs/SAP_ERP/3db8848948314edeabbea684714e1055/bbfeb753128eb44ce10000000a174cb4.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Lists object types with their table and key fields: the delivery item in LIPS by VBELN and POSNR, the sales order item in VBAP by VBELN and POSNR, the purchase order item in EKPO by EBELN and EBELP."
+    },
+    "sap_help_invoice_no_po": {
+      "title": "SAP Help Portal: SAP S/4HANA, Detection Method: Invoice Without Purchase Order Reference",
+      "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/9b03947b033f4432ba0261c94b73ea45/3d375e53460d0450e10000000a44176d.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says the invoice document number and the fiscal year are the key of RBKP and part of the key of RSEG, that an accounting document of an incoming invoice has AWTYP RMRP and an AWKEY made of those two parts, and that RSEG-EBELN is filled when the invoice refers to a purchase order. Does not name the third key column of RSEG."
+    },
+    "sap_help_ldb_vendor": {
+      "title": "SAP Help Portal: ABAP keyword documentation, LDB - Example of a Logical Database",
+      "url": "https://help.sap.com/docs/ABAP_Cloud/abap-cloud-docs_abap-keyword-documentation_abap_keyword_documentation_classic/abenldb_example.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Reads the LFB1 rows of a vendor with a selection on LFB1 where LIFNR equals LFA1-LIFNR."
+    },
+    "sap_help_foreign_trade_fields": {
+      "title": "SAP Help Portal: SAP support content, Determination of EIKP and EIPO data",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915523.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says the country of the vendor of a purchasing document is read with EKKO-LIFNR from LFA1."
+    },
+    "sap_help_purchasing_tables": {
+      "title": "SAP Help Portal: SAP support content, Commonly Used Tables in Purchasing",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/spmm/3362168418.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Lists important fields with their check table: EKKO-EKORG is checked against T024E. States no key."
+    },
+    "sap_help_bw_purchasing_item": {
+      "title": "SAP Help Portal: BI Content, Purchasing Data (Item Level) (fields of origin)",
+      "url": "https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/e2487053bbe77c1ee10000000a174cb4.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Names EKKO-EBELN as the purchasing document number, EKKO-EKORG as the purchasing organization and EKPO-MATNR as the material number. States no key."
+    },
+    "sap_help_pr_to_po": {
+      "title": "SAP Help Portal: SAP support content, How to analyze Price is not transferred from Purchase requisition to Purchase Order",
+      "url": "https://help.sap.com/docs/SUPPORT_CONTENT/spmm/3362168386.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Shows the check that pairs a purchase order item with its requisition item: EBAN-BANFN equals EKPO-BANFN and EBAN-BNFPO equals EKPO-BNFPO."
+    },
+    "sap_help_bw_invoice_verification": {
+      "title": "SAP Help Portal: BI Content, Invoice Verification (fields of origin)",
+      "url": "https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/57dad06449114814919000e27dfb255e.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Names RBKP-BELNR and RBKP-GJAHR as the document number and fiscal year, RSEG-BUZEI as the item of the invoice document, RBKP-LIFNR as the invoicing party, RBKP-BUKRS as the company code, RSEG-EBELN and RSEG-EBELP as the purchasing document and its item, RSEG-MATNR as the material number and RSEG-WRBTR as the amount in document currency. It prints the gross invoice amount RMWWR with RSEG as the table of origin; another page read the same day (Inbound Processing of IDocs Received) names it RBKP-RMWWR. States no key."
     }
   },
   "tables": [
     {"name": "LFA1", "level": "master", "en": "Supplier master, general data", "de": "Lieferantenstamm, allgemeine Daten",
      "key": ["MANDT", "LIFNR"], "number_columns": ["LIFNR"], "delta": ["ERDAT"],
      "note": "In S/4HANA suppliers are maintained as business partners; LFA1 is still the supplier table that purchasing documents point at.",
-     "personal": [{"column": "NAME1", "rule": "P1"}, {"column": "NAME2", "rule": "P1"}, {"column": "STRAS", "rule": "P5"}, {"column": "PSTLZ", "rule": "P5"}, {"column": "ORT01", "rule": "P5"}, {"column": "TELF1", "rule": "P3"}, {"column": "TELFX", "rule": "P3"}], "sources": ["sap_help_mm", "sap_help_s4_bp"]},
+     "personal": [{"column": "NAME1", "rule": "P1"}, {"column": "NAME2", "rule": "P1"}, {"column": "STRAS", "rule": "P5"}, {"column": "PSTLZ", "rule": "P5"}, {"column": "ORT01", "rule": "P5"}, {"column": "TELF1", "rule": "P3"}, {"column": "TELFX", "rule": "P3"}], "sources": ["sap_help_vendor_tables", "sap_help_s4_bp"]},
     {"name": "LFB1", "level": "master", "en": "Supplier master, company code data", "de": "Lieferantenstamm, Buchungskreisdaten",
      "key": ["MANDT", "LIFNR", "BUKRS"], "number_columns": ["LIFNR"], "delta": ["ERDAT"],
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_vendor_tables"]},
     {"name": "LFM1", "level": "master", "en": "Supplier master, purchasing organization data", "de": "Lieferantenstamm, Einkaufsorganisationsdaten",
      "key": ["MANDT", "LIFNR", "EKORG"], "number_columns": ["LIFNR"], "currency_columns": ["WAERS"], "delta": ["ERDAT"],
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_vendor_tables"]},
     {"name": "T024E", "level": "organization", "en": "Purchasing organizations", "de": "Einkaufsorganisationen",
      "key": ["MANDT", "EKORG"], "sources": ["sap_help_mm"]},
     {"name": "T001W", "level": "organization", "en": "Plants", "de": "Werke",
@@ -57,13 +134,13 @@
     {"name": "EKKO", "level": "header", "en": "Purchasing document, header", "de": "Einkaufsbeleg, Kopf",
      "key": ["MANDT", "EBELN"], "unique_keys": [["MANDT", "KNUMV"]], "number_columns": ["EBELN", "LIFNR"], "currency_columns": ["WAERS"], "delta": ["AEDAT"],
      "note": "Purchase orders, contracts and scheduling agreements share this table; BSTYP and BSART tell them apart.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_po_detection"]},
     {"name": "EKPO", "level": "item", "en": "Purchasing document, items", "de": "Einkaufsbeleg, Positionen",
      "key": ["MANDT", "EBELN", "EBELP"], "number_columns": ["EBELN", "EBELP", "MATNR", "BANFN", "BNFPO"],
      "amounts": [{"column": "NETWR", "level": "item", "currency": "EKKO.WAERS"}],
      "quantities": [{"column": "MENGE", "unit": "MEINS"}], "unit_columns": ["MEINS"], "delta": ["AEDAT"],
      "note": "The currency of the item's net value is the header's WAERS. LOEKZ marks deleted items, which stay in the table.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_gpd_object_keys", "sap_help_batch_object_keys"]},
     {"name": "EKET", "level": "schedule_line", "en": "Purchasing document, schedule lines", "de": "Einkaufsbeleg, Einteilungen",
      "key": ["MANDT", "EBELN", "EBELP", "ETENR"], "number_columns": ["EBELN", "EBELP"],
      "quantities": [{"column": "MENGE", "unit": "EKPO.MEINS"}],
@@ -82,38 +159,38 @@
                  {"column": "WMWST1", "level": "header", "currency": "WAERS"}],
      "currency_columns": ["WAERS"], "delta": ["CPUDT"],
      "note": "BELNR here is the invoice document number, from another number range than the accounting document's BELNR in BKPF; the two meet only through BKPF.AWKEY.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_invoice_no_po"]},
     {"name": "RSEG", "level": "item", "en": "Supplier invoice, items", "de": "Eingangsrechnung, Positionen",
      "key": ["MANDT", "BELNR", "GJAHR", "BUZEI"], "number_columns": ["BELNR", "EBELN", "EBELP", "MATNR"],
      "amounts": [{"column": "WRBTR", "level": "item", "currency": "RBKP.WAERS"}],
      "quantities": [{"column": "MENGE", "unit": "BSTME"}], "unit_columns": ["BSTME"],
-     "sources": ["sap_help_mm"]}
+     "sources": ["sap_help_mm", "sap_help_invoice_no_po"]}
   ],
   "relationships": [
-    {"source": "LFB1", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
+    {"source": "LFB1", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "sources": ["sap_help_ldb_vendor"]},
     {"source": "LFB1", "source_cols": ["MANDT", "BUKRS"], "target": "T001", "target_cols": ["MANDT", "BUKRS"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "LFM1", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
+    {"source": "LFM1", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "sources": ["sap_help_vendor_tables"]},
     {"source": "LFM1", "source_cols": ["MANDT", "EKORG"], "target": "T024E", "target_cols": ["MANDT", "EKORG"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
     {"source": "EBAN", "source_cols": ["MANDT", "MATNR"], "target": "MARA", "target_cols": ["MANDT", "MATNR"], "cardinality": "many-to-one", "condition": "Requisitions for services or free-text items leave MATNR empty.", "sources": ["sap_help_mm"]},
     {"source": "EBAN", "source_cols": ["MANDT", "WERKS"], "target": "T001W", "target_cols": ["MANDT", "WERKS"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "role": "supplier", "sources": ["sap_help_mm"]},
+    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "role": "supplier", "sources": ["sap_help_foreign_trade_fields"]},
     {"source": "EKKO", "source_cols": ["MANDT", "BUKRS"], "target": "T001", "target_cols": ["MANDT", "BUKRS"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "EKKO", "source_cols": ["MANDT", "EKORG"], "target": "T024E", "target_cols": ["MANDT", "EKORG"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR", "EKORG"], "target": "LFM1", "target_cols": ["MANDT", "LIFNR", "EKORG"], "cardinality": "many-to-one", "role": "supplier_purchasing_org", "sources": ["sap_help_mm"]},
-    {"source": "EKPO", "source_cols": ["MANDT", "EBELN"], "target": "EKKO", "target_cols": ["MANDT", "EBELN"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "EKPO", "source_cols": ["MANDT", "MATNR"], "target": "MARA", "target_cols": ["MANDT", "MATNR"], "cardinality": "many-to-one", "condition": "Service and free-text items leave MATNR empty.", "sources": ["sap_help_mm"]},
+    {"source": "EKKO", "source_cols": ["MANDT", "EKORG"], "target": "T024E", "target_cols": ["MANDT", "EKORG"], "cardinality": "many-to-one", "sources": ["sap_help_purchasing_tables"]},
+    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR", "EKORG"], "target": "LFM1", "target_cols": ["MANDT", "LIFNR", "EKORG"], "cardinality": "many-to-one", "role": "supplier_purchasing_org", "sources": ["sap_help_po_detection"]},
+    {"source": "EKPO", "source_cols": ["MANDT", "EBELN"], "target": "EKKO", "target_cols": ["MANDT", "EBELN"], "cardinality": "many-to-one", "sources": ["sap_help_po_detection"]},
+    {"source": "EKPO", "source_cols": ["MANDT", "MATNR"], "target": "MARA", "target_cols": ["MANDT", "MATNR"], "cardinality": "many-to-one", "condition": "Service and free-text items leave MATNR empty.", "sources": ["sap_help_bw_purchasing_item"]},
     {"source": "EKPO", "source_cols": ["MANDT", "WERKS"], "target": "T001W", "target_cols": ["MANDT", "WERKS"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "EKPO", "source_cols": ["MANDT", "BANFN", "BNFPO"], "target": "EBAN", "target_cols": ["MANDT", "BANFN", "BNFPO"], "cardinality": "many-to-one", "role": "requisition_item", "condition": "Only items created from a requisition; the others leave BANFN empty.", "sources": ["sap_help_mm"]},
+    {"source": "EKPO", "source_cols": ["MANDT", "BANFN", "BNFPO"], "target": "EBAN", "target_cols": ["MANDT", "BANFN", "BNFPO"], "cardinality": "many-to-one", "role": "requisition_item", "condition": "Only items created from a requisition; the others leave BANFN empty.", "sources": ["sap_help_pr_to_po"]},
     {"source": "EKET", "source_cols": ["MANDT", "EBELN", "EBELP"], "target": "EKPO", "target_cols": ["MANDT", "EBELN", "EBELP"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
     {"source": "EKBE", "source_cols": ["MANDT", "EBELN", "EBELP"], "target": "EKPO", "target_cols": ["MANDT", "EBELN", "EBELP"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
     {"source": "EKBE", "source_cols": ["MANDT", "BELNR", "GJAHR"], "target": "RBKP", "target_cols": ["MANDT", "BELNR", "GJAHR"], "cardinality": "many-to-one", "role": "supplier_invoice", "condition": "History rows of invoice receipts (VGABE '2'); for goods receipts BELNR is a material document, another number range.", "where": [{"side": "source", "column": "VGABE", "in": ["2"]}], "sources": ["sap_help_mm"]},
-    {"source": "RBKP", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "role": "invoicing_party", "sources": ["sap_help_mm"]},
+    {"source": "RBKP", "source_cols": ["MANDT", "LIFNR"], "target": "LFA1", "target_cols": ["MANDT", "LIFNR"], "cardinality": "many-to-one", "role": "invoicing_party", "sources": ["sap_help_bw_invoice_verification"]},
     {"source": "RBKP", "source_cols": ["MANDT", "BUKRS"], "target": "T001", "target_cols": ["MANDT", "BUKRS"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "RSEG", "source_cols": ["MANDT", "BELNR", "GJAHR"], "target": "RBKP", "target_cols": ["MANDT", "BELNR", "GJAHR"], "cardinality": "many-to-one", "sources": ["sap_help_mm"]},
-    {"source": "RSEG", "source_cols": ["MANDT", "EBELN", "EBELP"], "target": "EKPO", "target_cols": ["MANDT", "EBELN", "EBELP"], "cardinality": "many-to-one", "role": "order_item", "sources": ["sap_help_mm"]},
-    {"source": "RSEG", "source_cols": ["MANDT", "MATNR"], "target": "MARA", "target_cols": ["MANDT", "MATNR"], "cardinality": "many-to-one", "condition": "Items without a material leave MATNR empty.", "sources": ["sap_help_mm"]},
-    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR", "BUKRS"], "target": "LFB1", "target_cols": ["MANDT", "LIFNR", "BUKRS"], "cardinality": "many-to-one", "role": "supplier_company_code", "sources": ["sap_help_mm"]},
-    {"source": "RBKP", "source_cols": ["MANDT", "LIFNR", "BUKRS"], "target": "LFB1", "target_cols": ["MANDT", "LIFNR", "BUKRS"], "cardinality": "many-to-one", "role": "invoicing_party_company_code", "sources": ["sap_help_mm"]},
+    {"source": "RSEG", "source_cols": ["MANDT", "BELNR", "GJAHR"], "target": "RBKP", "target_cols": ["MANDT", "BELNR", "GJAHR"], "cardinality": "many-to-one", "sources": ["sap_help_invoice_no_po"]},
+    {"source": "RSEG", "source_cols": ["MANDT", "EBELN", "EBELP"], "target": "EKPO", "target_cols": ["MANDT", "EBELN", "EBELP"], "cardinality": "many-to-one", "role": "order_item", "sources": ["sap_help_bw_invoice_verification"]},
+    {"source": "RSEG", "source_cols": ["MANDT", "MATNR"], "target": "MARA", "target_cols": ["MANDT", "MATNR"], "cardinality": "many-to-one", "condition": "Items without a material leave MATNR empty.", "sources": ["sap_help_bw_invoice_verification"]},
+    {"source": "EKKO", "source_cols": ["MANDT", "LIFNR", "BUKRS"], "target": "LFB1", "target_cols": ["MANDT", "LIFNR", "BUKRS"], "cardinality": "many-to-one", "role": "supplier_company_code", "sources": ["sap_help_po_detection"]},
+    {"source": "RBKP", "source_cols": ["MANDT", "LIFNR", "BUKRS"], "target": "LFB1", "target_cols": ["MANDT", "LIFNR", "BUKRS"], "cardinality": "many-to-one", "role": "invoicing_party_company_code", "sources": ["sap_help_bw_invoice_verification"]},
     {"source": "T024E", "source_cols": ["MANDT", "BUKRS"], "target": "T001", "target_cols": ["MANDT", "BUKRS"], "cardinality": "many-to-one", "condition": "A purchasing organization that buys for several company codes leaves BUKRS empty.", "sources": ["sap_help_mm"]}
   ],
   "traps": [
@@ -125,15 +202,15 @@
      "sources": ["sap_help_mm"]},
     {"id": "invoice_header_amount", "title": "The invoice's gross amount sits on the header",
      "text": "RBKP.RMWWR is the gross amount of the whole supplier invoice, RSEG.WRBTR that of one item. Summing RMWWR over RSEG rows counts each invoice once per item.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_mm", "sap_help_bw_invoice_verification"]},
     {"id": "two_belnr", "title": "Two different BELNR",
      "text": "RBKP.BELNR is the invoice document number; BKPF.BELNR is the accounting document number, from another number range. Joining them on BELNR (and BUKRS, GJAHR, which RBKP also has) matches unrelated documents. The accounting document points back through BKPF.AWTYP and AWKEY, a key built from the invoice number and year; the pack names that link but does not apply it.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_mm", "sap_help_invoice_no_po"]},
     {"id": "fiscal_year_key", "title": "Document numbers repeat across fiscal years",
      "text": "RBKP, RSEG and EKBE carry GJAHR in the key: an invoice number is unique only within its year. A join without GJAHR pairs invoices of different years.",
-     "sources": ["sap_help_mm"]},
+     "sources": ["sap_help_mm", "sap_help_invoice_no_po"]},
     {"id": "deleted_items", "title": "Deleted order items stay in EKPO",
      "text": "EKPO.LOEKZ marks deleted or blocked items. They stay in the table and in a sum unless filtered.",
-     "sources": ["sap_help_mm"]}
+     "sources": ["sap_help_mm", "sap_help_po_detection"]}
   ]
 }

@@ -38,7 +38,8 @@ rows only, and its sources.
 marked ECC, `ACDOCA` S/4HANA. The tables present tell which variant a schema looks like (`variant_hint`), not
 which release or enhancement package it has. Known open points: the key of `VBFA` in S/4HANA (the table
 was simplified; we give the key as documented for ECC and say so), and whether `BSEG` is read as a table or a
-compatibility view in a given S/4HANA release (not asserted).
+compatibility view in a given S/4HANA release (not asserted). What SAP's Simplification List says of S/4HANA, read on
+1 January 2027, is in [Re-read against SAP's pages](#re-read-against-saps-pages-round-sapchk1-1-january-2027).
 
 Round n24 added links the first versions lacked, found when the measurement was corrected: `VBRK`, `BKPF`,
 `T024E` → `T001`; `EKKO`, `RBKP`, `BSEG`, `BSIK`, `BSAK`, `ACDOCA` → `LFB1` (supplier per company code); open items
@@ -228,20 +229,75 @@ configuration formats of third-party SAP extractors. The extraction list is the 
 
 ## Sources, and what is verified
 
-| Source | Used for | Fetched when the pack was written |
+| Source | Used for | Opened |
 | --- | --- | --- |
-| SAP Help Portal, SAP ERP / S/4HANA Sales and Distribution (help.sap.com/docs/SAP_ERP) | tables, keys, relationships of order to cash | no: help.sap.com was outside the session's network policy; cited from public knowledge of the documentation, **to be re-checked** |
-| SAP Help Portal, Materials Management (purchasing, purchase order history, logistics invoice verification) | procure to pay | no, as above |
-| SAP Help Portal, S/4HANA business partner | `LFA1` behind the business partner in S/4HANA | no, as above |
-| SAP Help Portal, pricing and the condition technique (SD and MM) | pricing | no, as above |
-| SAP Help Portal, business partner and customer/vendor integration | business partner | no, as above |
+| Pages of SAP Help Portal, one entry per page in the module files (32 pages, each with its address and what it says in its `note`) | the keys, links and traps listed as stated by a page in the next section | yes, 1 January 2027 (round SAPCHK1) |
+| SAP Help Portal, SAP ERP / S/4HANA Sales and Distribution, as a whole (help.sap.com/docs/SAP_ERP) | what is left of order to cash | no: looked for on 1 January 2027, no page that states these claims was found; cited from public knowledge of the documentation, **to be re-checked** |
+| SAP Help Portal, Materials Management (purchasing, purchase order history, logistics invoice verification), as a whole | what is left of procure to pay | no, as above |
+| SAP Help Portal, pricing and the condition technique (SD and MM), as a whole | what is left of pricing | no, as above |
+| SAP Help Portal, business partner and customer/vendor integration, as a whole | what is left of the business partner | no, as above |
 | SAP Help Portal, central address management | `ADRC`, `ADR2`, `ADR6` and their personal columns | no, as above |
-| SAP Help Portal, ABAP keyword documentation, client handling | `MANDT` as first key field | no, as above |
-| SAP Learning, *Identifying data model simplifications in SAP S/4HANA* (Sales) | `VBUK`/`VBUP` folded into the document tables; `VBFA` simplified | found in a web search on 28 October 2026 |
-| SAP Help Portal, S/4HANA Finance, universal journal | `ACDOCA`, and the ECC index tables it replaces | no, as above |
-| SAP Help Portal, Financial Accounting (G/L accounts, open items) and Controlling (cost and profit centers) | finance | no, as above |
+| SAP Help Portal, Financial Accounting (G/L accounts, open items) and Controlling (cost and profit centers), as a whole | what is left of finance | no, as above |
+| SAP Help Portal, S/4HANA business partner | `LFA1` behind the business partner in S/4HANA | no: not looked for in round SAPCHK1, **to be re-checked** |
+| SAP Help Portal, ABAP keyword documentation, client handling | `MANDT` as first key field | no: not looked for in round SAPCHK1, **to be re-checked** |
+| SAP Learning, *Identifying data model simplifications in SAP S/4HANA* (Sales) | `VBUK`/`VBUP` folded into the document tables; `VBFA` simplified | found in a web search on 28 October 2026; the page is outside the network policy. The Simplification List, opened on 1 January 2027, says the same of `VBUK` and `VBUP` |
+| SAP Help Portal, S/4HANA Finance, universal journal | `ACDOCA`, and the ECC index tables it replaces | no: the accounting document module was not part of round SAPCHK1, **to be re-checked** |
 | Microsoft Fabric docs, *Mirroring SAP* (fabric-docs `docs/mirroring/sap.md`) | which SAP systems the mirroring supports (S/4HANA, ECC, BW/4HANA, BW, Datasphere) | yes, 28 October 2026; it names no tables |
 | Krusmaster/sap-ontology README | the header/item pairs `VBAK` → `VBAP` → `VBEP` and their join keys | yes; used only where it agrees with SAP's documentation |
+
+### Re-read against SAP's pages (round SAPCHK1, 1 January 2027)
+
+The five oldest modules were written without access to help.sap.com. On 1 January 2027 every table, key, link
+and trap in them was looked for on help.sap.com, and each claim now has one of three outcomes. No key and no link
+changed. One sentence was wrong and is corrected.
+
+| Module | Keys a page states | Links a page states | Traps a page states | Not found |
+| --- | --- | --- | --- | --- |
+| Order to cash | 9 of 20 | 15 of 51 | 1 of 8 | 54 |
+| Procure to pay | 6 of 12 | 14 of 25 | 0 of 6 | 23 |
+| Finance | 1 of 11 | 11 of 39 | 0 of 6 | 44 |
+| Pricing | 2 of 5 | 1 of 11 | 0 of 5 | 18 |
+| Business partner | 0 of 9 | 0 of 15 | 1 of 9 | 32 |
+| All five | 18 of 57 | 41 of 141 | 2 of 34 | 171 |
+
+How each outcome was decided:
+
+- **A page states it** (61 claims). A key counts when an opened page names the table's key fields. A link counts when
+  an opened page shows the join itself (a selection, a comparison, a check table), or names the source column as the
+  number of the target's object and the target's key is itself stated by a page. A trap counts when every fact in it
+  is on a page. These claims cite the page, with its address and the read date, in place of the entry for the
+  documentation as a whole. A link cites the page that shows the join or names the column; the page that states the
+  target's key is cited on the target table. A text in a search result never counted: the page was opened.
+- **Wrong** (1 sentence, no key and no link). The note of `VBUP` said the item status fields moved into `VBAP`,
+  `LIPS` and `VBRP` in S/4HANA. SAP's Simplification List names `VBAP` and `LIPS`, and `VBRK` for billing documents;
+  it does not name `VBRP`. The note is corrected. A plan does not change: the note is text, and `VBUP` is marked ECC.
+- **Not found** (171 claims). Kept as they were, citing the documentation as a whole, whose note now says that no
+  page was found on that date. For 23 of them (12 tables, 11 traps) a page states part of the claim and is cited
+  beside it, with the part it states in the page's `note`; they are counted as not found.
+
+The pages are of several kinds: SAP's own table lists with keys in its support content (customer, vendor and
+material master), the fields of origin of SAP's BW DataSources, examples in the ABAP documentation, and application
+pages that name a key in passing. None is the Data Dictionary definition of a table. The pack stays `status: documented`: a page that agrees with the pack is not a check against an SAP
+system, which only `validate_plan` on your rows is.
+
+Whole areas where no page was found: every key of the business partner and address tables (`BUT000`, `BUT020`,
+`BUT050`, `BUT100`, `ADRC`, `ADR2`, `ADR6`, the two link tables) and the name of their client column; the keys of the
+open item tables `BSID`, `BSAD`, `BSIK` and `BSAK`; the keys of `BKPF`, `BSEG`, `CSKS`, `CEPC`, `SKA1`, `SKB1`, `T001`
+and the sales organization tables; the keys of `VBRK`, `VBRP`, `VBEP`, `VBPA`, `VBFA`, `EKET`, `EKBE` and `EBAN`; the
+key of `PRCD_ELEMENTS`; and the values of the document category in `VBFA`.
+
+What SAP's Simplification List for SAP S/4HANA 2023 says that matters for a total, and where the pack stands:
+
+| SAP says | In the pack |
+| --- | --- |
+| `BSID`, `BSAD`, `BSIK` and `BSAK` are removed and replaced by compatibility views of the same name: reads work, writes do not | the four are marked ECC; the note of `BSID` now says this |
+| `VBUK` and `VBUP` are eliminated; their fields are on `VBAK` and `VBAP`, `LIKP` and `LIPS`, and `VBRK` | marked ECC, as before; the note of `VBUP` corrected |
+| `KONV` is replaced as the stored table by `PRCD_ELEMENTS`, and its rows are moved there | as before: `KONV` is ECC, `PRCD_ELEMENTS` S/4HANA. The list does not state the key of `PRCD_ELEMENTS`; the pack gives it the key of `KONV` and that is not found on a page |
+| the document flow table `VBFA` "and its content changes incompatibly", and the document category grew from one character to four | the pack's filters on `VBTYP_N` and `VBTYP_V` use the one-character values documented for ECC, and each such link says so in its condition. On S/4HANA, check the values in your own system |
+
+A separate page (Universal Journal: FAQ, read the same day) says `ACDOCA` has no primary key in the database, though
+its key fields are marked in the dictionary: a tool that reads keys from the database finds none. The accounting
+document module was not part of this round.
 
 Every claim in the files names its sources (`sources` per table, relationship and trap; `fetched` per source). To check
 the pack against your own data, follow [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md) (round n31; part 0 runs the chain on synthetic

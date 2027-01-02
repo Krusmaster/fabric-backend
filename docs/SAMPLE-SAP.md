@@ -63,13 +63,13 @@ pack (`sap_sample.pack_columns`).
 | Table | Rows | What it holds | Columns | Source of the name (via the SAP pack) |
 | --- | --- | --- | --- | --- |
 | `T001` | 2 | Company codes | MANDT, BUKRS, KTOPL, WAERS | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `KNA1` | 120 | Customer master, general data | MANDT, KUNNR, NAME1, STRAS, PSTLZ, ORT01, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `MARA` | 150 | Material master, general data | MANDT, MATNR, ERSDA, LAEDA | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `MAKT` | 300 | Material descriptions | MANDT, MATNR, SPRAS | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `VBAK` | 300 | Sales document, header | MANDT, VBELN, AUART, ERDAT, KUNNR, NETWR, WAERK | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `VBAP` | 844 | Sales document, items | MANDT, VBELN, POSNR, MATNR, KWMENG, VRKME, NETWR, WAERK, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `LIKP` | 292 | Delivery, header | MANDT, VBELN, KUNNR, KUNAG, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `LIPS` | 823 | Delivery, items | MANDT, VBELN, POSNR, MATNR, VGBEL, VGPOS, LFIMG, VRKME, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
+| `KNA1` | 120 | Customer master, general data | MANDT, KUNNR, NAME1, STRAS, PSTLZ, ORT01, ERDAT | SAP Help Portal, `sap_help_customer_tables` (SAP support content, Sales and Distribution, Customer master data (the main tables and their keys)) |
+| `MARA` | 150 | Material master, general data | MANDT, MATNR, ERSDA, LAEDA | SAP Help Portal, `sap_help_material_tables` (SAP support content, Material Master Data Structures (tables and their keys)) |
+| `MAKT` | 300 | Material descriptions | MANDT, MATNR, SPRAS | SAP Help Portal, `sap_help_material_tables` (SAP support content, Material Master Data Structures (tables and their keys)) |
+| `VBAK` | 300 | Sales document, header | MANDT, VBELN, AUART, ERDAT, KUNNR, NETWR, WAERK | SAP Help Portal, `sap_help_bor_sales_key` (ABAP Platform, Business Object Repository, Implementation Program for a Virtual Attribute) |
+| `VBAP` | 844 | Sales document, items | MANDT, VBELN, POSNR, MATNR, KWMENG, VRKME, NETWR, WAERK, ERDAT | SAP Help Portal, `sap_help_bor_sales_key` (ABAP Platform, Business Object Repository, Implementation Program for a Virtual Attribute) |
+| `LIKP` | 292 | Delivery, header | MANDT, VBELN, KUNNR, KUNAG, ERDAT | SAP Help Portal, `sap_help_gpd_object_keys` (SAP ERP 6.0, GPD Archiving ADK-Independent Deletion Phase (which table and fields identify each object)) |
+| `LIPS` | 823 | Delivery, items | MANDT, VBELN, POSNR, MATNR, VGBEL, VGPOS, LFIMG, VRKME, ERDAT | SAP Help Portal, `sap_help_batch_object_keys` (SAP ERP 6.0, Define Batch-Related Object Types and Parameters) |
 | `VBRK` | 292 | Billing document, header | MANDT, VBELN, FKART, BUKRS, KUNAG, KUNRG, NETWR, MWSBK, WAERK, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
 | `VBRP` | 823 | Billing document, items | MANDT, VBELN, POSNR, MATNR, AUBEL, AUPOS, VGBEL, VGPOS, FKIMG, VRKME, NETWR, ERDAT | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
 | `ZSD_ORDER_EXT` | 301 | Customer extension of the sales order header: region and campaign (invented) | MANDT, VBELN, ZZ_REGION, ZZ_CAMPAIGN | none: invented for this sample, unknown to the pack |
@@ -80,11 +80,11 @@ pack (`sap_sample.pack_columns`).
 | Table | Rows | What it holds | Columns | Source of the name (via the SAP pack) |
 | --- | --- | --- | --- | --- |
 | `T001` | 2 | Company codes | MANDT, BUKRS, KTOPL, WAERS | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `LFA1` | 40 | Supplier master, general data | MANDT, LIFNR, NAME1, STRAS, PSTLZ, ORT01, ERDAT | SAP Help Portal, `sap_help_mm` (SAP ERP and SAP S/4HANA product documentation, Materials Management (purchasing documents, purchase order history, logistics invoice verification)) |
-| `MARA` | 150 | Material master, general data | MANDT, MATNR, ERSDA, LAEDA | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `MAKT` | 300 | Material descriptions | MANDT, MATNR, SPRAS | SAP Help Portal, `sap_help_sd` (SAP ERP and SAP S/4HANA product documentation, Sales and Distribution (sales, shipping and billing documents)) |
-| `EKKO` | 260 | Purchasing document, header | MANDT, EBELN, BSART, BUKRS, LIFNR, WAERS, AEDAT | SAP Help Portal, `sap_help_mm` (SAP ERP and SAP S/4HANA product documentation, Materials Management (purchasing documents, purchase order history, logistics invoice verification)) |
-| `EKPO` | 643 | Purchasing document, items | MANDT, EBELN, EBELP, MATNR, MENGE, MEINS, NETWR, LOEKZ, AEDAT | SAP Help Portal, `sap_help_mm` (SAP ERP and SAP S/4HANA product documentation, Materials Management (purchasing documents, purchase order history, logistics invoice verification)) |
+| `LFA1` | 40 | Supplier master, general data | MANDT, LIFNR, NAME1, STRAS, PSTLZ, ORT01, ERDAT | SAP Help Portal, `sap_help_vendor_tables` (SAP support content, Vendor master data (the main tables and their keys)) |
+| `MARA` | 150 | Material master, general data | MANDT, MATNR, ERSDA, LAEDA | SAP Help Portal, `sap_help_material_tables` (SAP support content, Material Master Data Structures (tables and their keys)) |
+| `MAKT` | 300 | Material descriptions | MANDT, MATNR, SPRAS | SAP Help Portal, `sap_help_material_tables` (SAP support content, Material Master Data Structures (tables and their keys)) |
+| `EKKO` | 260 | Purchasing document, header | MANDT, EBELN, BSART, BUKRS, LIFNR, WAERS, AEDAT | SAP Help Portal, `sap_help_po_detection` (SAP S/4HANA, Detection Scenario: Irregularities in Purchase Orders and Purchase Order Items) |
+| `EKPO` | 643 | Purchasing document, items | MANDT, EBELN, EBELP, MATNR, MENGE, MEINS, NETWR, LOEKZ, AEDAT | SAP Help Portal, `sap_help_gpd_object_keys` (SAP ERP 6.0, GPD Archiving ADK-Independent Deletion Phase (which table and fields identify each object)) |
 | `EKBE` | 600 | Purchase order history | MANDT, EBELN, EBELP, ZEKKN, VGABE, GJAHR, BELNR, BUZEI, MENGE, WRBTR, WAERS, CPUDT | SAP Help Portal, `sap_help_mm` (SAP ERP and SAP S/4HANA product documentation, Materials Management (purchasing documents, purchase order history, logistics invoice verification)) |
 | `ZMM_PO_CONF` | 642 | Supplier's confirmed delivery date per purchase order item (invented) | MANDT, EBELN, EBELP, ZZ_CONF_DATE, ZZ_CONF_BY | none: invented for this sample, unknown to the pack |
 
