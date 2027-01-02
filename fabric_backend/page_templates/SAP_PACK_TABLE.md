@@ -347,7 +347,7 @@ The SAP pack recognises 79 tables and holds 189 links between them, in 9 parts. 
 - **Tables outside the lists above.** The pack gives a key and links to these 79 tables and to no other. A table with another name, a customised table among them, gets its key and links from the general name rules or from you in the review.
 - **A table without its key columns.** A table is recognised only when the key columns above are in it. Where an extract has dropped the client column, the client is left out of keys and links on both sides, and the answer says so. The pack is used only when two or more of its tables are recognised in a schema.
 - **Releases.** A table or a link is marked ECC, S/4HANA or all of them. The pack does not tell one enhancement package or release from another.
-- **Sources.** Each table and link cites a public source. 7 of the 24 sources were read when the pack was written; the others are cited from what is publicly known of them.
+- **Sources.** Each table and link cites a public source. 39 of the 56 sources were read when the pack was written; the others are cited from what is publicly known of them.
 - **Your rows decide.** `validate_plan` counts each key and link against your rows.
 - **16 links are listed and not applied.** `sap_pack_draft` shows them with the reason, and they do not become relationships of the plan. They are these, each with the pack's reason:
 

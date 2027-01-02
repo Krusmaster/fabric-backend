@@ -17,16 +17,30 @@
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE",
       "publisher": "SAP",
       "fetched": false,
-      "note": "help.sap.com could not be reached from the session that wrote this module (network policy); cited from public knowledge of the documentation, to be re-checked."
+      "note": "Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked."
     },
     "sap_help_cvi": {
       "title": "SAP Help Portal: SAP S/4HANA, customer/vendor integration (CVI) between business partner, customer and supplier",
       "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE",
       "publisher": "SAP",
       "fetched": false,
-      "note": "Not fetched in the writing session (network policy)."
+      "note": "Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked."
     },
-    "sap_help_address": {"title": "SAP Help Portal: central address management (business address services): addresses, their versions and validity", "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE", "publisher": "SAP", "fetched": false, "note": "Not fetched in the writing session (network policy)."}
+    "sap_help_address": {"title": "SAP Help Portal: central address management (business address services): addresses, their versions and validity", "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE", "publisher": "SAP", "fetched": false, "note": "Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked."},
+    "sap_help_cvi_link_tables": {
+      "title": "SAP Help Portal: SAP ERP 6.0, Customer and Vendor Table Checks Prior to Conversion",
+      "url": "https://help.sap.com/docs/SAP_ERP/39615c43587c4405aba2de8ebf33cd66/c6bb9067d3414407a0998a777c98786c.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Calls CVI_CUST_LINK the assignment between customer and business partner and CVI_VEND_LINK the assignment between vendor and business partner. Names no column and no key."
+    },
+    "sap_help_cvi_settings": {
+      "title": "SAP Help Portal: SAP ERP 6.0, Making Settings for Customer/Vendor Integration",
+      "url": "https://help.sap.com/docs/SAP_ERP/70d5d8ad6147462e9cf317594d2f0f05/5c8189abfed6435b854f6e73cd53f2f4.html",
+      "publisher": "SAP",
+      "fetched": true,
+      "note": "Read 1 January 2027. Says the business partner and the customer or vendor get identical numbers only when the Same Number indicator is set in the number assignment."
+    }
   },
   "tables": [
     {"name": "BUT000", "level": "master", "en": "Business partner, general data", "de": "Geschäftspartner, allgemeine Daten",
@@ -48,11 +62,11 @@
     {"name": "CVI_CUST_LINK", "level": "master", "en": "Link between business partner and customer", "de": "Verknüpfung Geschäftspartner zu Debitor",
      "key": ["CLIENT", "PARTNER_GUID"], "number_columns": ["CUSTOMER"],
      "note": "One row per partner that is a customer. The partner is named by its GUID, not its number.",
-     "sources": ["sap_help_cvi"]},
+     "sources": ["sap_help_cvi", "sap_help_cvi_link_tables"]},
     {"name": "CVI_VEND_LINK", "level": "master", "en": "Link between business partner and supplier", "de": "Verknüpfung Geschäftspartner zu Kreditor",
      "key": ["CLIENT", "PARTNER_GUID"], "number_columns": ["VENDOR"],
      "note": "One row per partner that is a supplier. The partner is named by its GUID, not its number.",
-     "sources": ["sap_help_cvi"]},
+     "sources": ["sap_help_cvi", "sap_help_cvi_link_tables"]},
     {"name": "ADRC", "level": "master", "en": "Addresses (central address management)", "de": "Adressen (zentrale Adressverwaltung)", "key": ["CLIENT", "ADDRNUMBER", "DATE_FROM", "NATION"], "number_columns": ["ADDRNUMBER"], "note": "Shared by customers, suppliers, company codes, business partners and document partners, through an address number. The key also has the start of validity (DATE_FROM) and the version (NATION: blank for the standard version, other values for the same address in another script, such as Latin and Kanji).", "personal": [{"column": "NAME1", "rule": "P1"}, {"column": "NAME2", "rule": "P1"}, {"column": "NAME3", "rule": "P1"}, {"column": "NAME4", "rule": "P1"}, {"column": "STREET", "rule": "P5"}, {"column": "HOUSE_NUM1", "rule": "P5"}, {"column": "POST_CODE1", "rule": "P5"}, {"column": "CITY1", "rule": "P5"}, {"column": "TEL_NUMBER", "rule": "P3"}], "sources": ["sap_help_address"]},
     {"name": "ADR2", "level": "master", "en": "Telephone numbers of addresses", "de": "Telefonnummern zu Adressen", "key": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], "number_columns": ["ADDRNUMBER"], "personal": [{"column": "TEL_NUMBER", "rule": "P3"}, {"column": "TEL_EXTENS", "rule": "P3"}, {"column": "TELNR_LONG", "rule": "P3"}, {"column": "TELNR_CALL", "rule": "P3"}], "note": "Several numbers per address (CONSNUMBER counts them), per person of an organization's address (PERSNUMBER, blank for the address itself). FLGDEFAULT marks the standard number; R3_USER says whether a number is a mobile number.", "sources": ["sap_help_address"]},
     {"name": "ADR6", "level": "master", "en": "E-mail addresses of addresses", "de": "E-Mail-Adressen zu Adressen", "key": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], "number_columns": ["ADDRNUMBER"], "personal": [{"column": "SMTP_ADDR", "rule": "P2"}, {"column": "SMTP_SRCH", "rule": "P2"}], "note": "Several e-mail addresses per address and person, like ADR2. FLGDEFAULT marks the standard one.", "sources": ["sap_help_address"]}
@@ -77,7 +91,7 @@
   "traps": [
     {"id": "bp_number", "title": "The partner number is not the customer number",
      "text": "A business partner and the customer or supplier behind it can have different numbers, depending on how number ranges were set up. Join BUT000 to KNA1 or LFA1 through CVI_CUST_LINK or CVI_VEND_LINK, never on PARTNER = KUNNR.",
-     "sources": ["sap_help_cvi"]},
+     "sources": ["sap_help_cvi_settings", "sap_help_cvi_link_tables"]},
     {"id": "bp_guid", "title": "The link tables use the partner's GUID",
      "text": "CVI_CUST_LINK and CVI_VEND_LINK name the partner by PARTNER_GUID, a 16-byte identifier. Extraction tools may write it as binary, as 32 hex characters or as a dashed GUID; both sides of the join must come out in the same form.",
      "sources": ["sap_help_cvi"]},

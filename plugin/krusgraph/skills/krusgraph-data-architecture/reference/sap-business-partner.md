@@ -2,7 +2,7 @@
 
 Generated from `fabric_backend/packs/sap/` (pack `sap`, version 0.2.0) by `python -m fabric_backend.skill_reference --write`. Do not edit by hand; change the pack and regenerate.
 
-**Status: proposed.** The pack is written from public documentation and has not been reviewed by its maintainer. Sources opened when the pack was written: 0 of the 3 cited in this file. Links counted on a real system: 0 of 15. No link here has been counted against a real customer system. Every key and link below is a candidate from public documentation, not a fact about your data: count it on your rows before relying on it.
+**Status: proposed.** The pack is written from public documentation and has not been reviewed by its maintainer. Sources opened when the pack was written: 2 of the 5 cited in this file. Links counted on a real system: 0 of 15. No link here has been counted against a real customer system. Every key and link below is a candidate from public documentation, not a fact about your data: count it on your rows before relying on it.
 
 Variants: `ecc`: SAP ERP 6.0 (ECC). Not verified per enhancement package. `s4hana`: SAP S/4HANA (on-premise and private cloud). Not verified per release.
 
@@ -27,9 +27,9 @@ The partner, its roles, addresses and relationships, and the link from partner t
   Note: A partner can have several addresses; the address itself is kept in the central address tables under ADDRNUMBER.
 - **BUT050**: Relationships between business partners. Level: master. Key: CLIENT+RELNR+PARTNER1+PARTNER2+DATE_TO. Sources: `sap_help_bp`.
   Note: Time-dependent: DATE_TO is in the key. RELTYP says the kind (contact person of, belongs to and so on), and the direction matters.
-- **CVI_CUST_LINK**: Link between business partner and customer. Level: master. Key: CLIENT+PARTNER_GUID. Sources: `sap_help_cvi`.
+- **CVI_CUST_LINK**: Link between business partner and customer. Level: master. Key: CLIENT+PARTNER_GUID. Sources: `sap_help_cvi`, `sap_help_cvi_link_tables`.
   Note: One row per partner that is a customer. The partner is named by its GUID, not its number.
-- **CVI_VEND_LINK**: Link between business partner and supplier. Level: master. Key: CLIENT+PARTNER_GUID. Sources: `sap_help_cvi`.
+- **CVI_VEND_LINK**: Link between business partner and supplier. Level: master. Key: CLIENT+PARTNER_GUID. Sources: `sap_help_cvi`, `sap_help_cvi_link_tables`.
   Note: One row per partner that is a supplier. The partner is named by its GUID, not its number.
 - **ADRC**: Addresses (central address management). Level: master. Key: CLIENT+ADDRNUMBER+DATE_FROM+NATION. Personal data: NAME1 (name), NAME2 (name), NAME3 (name), NAME4 (name), STREET (address), HOUSE_NUM1 (address), POST_CODE1 (address), CITY1 (address), TEL_NUMBER (telephone). Sources: `sap_help_address`.
   Note: Shared by customers, suppliers, company codes, business partners and document partners, through an address number. The key also has the start of validity (DATE_FROM) and the version (NATION: blank for the standard version, other values for the same address in another script, such as Latin and Kanji).
@@ -58,7 +58,7 @@ The partner, its roles, addresses and relationships, and the link from partner t
 
 ### Traps (9)
 
-- **The partner number is not the customer number** (`bp_number`). A business partner and the customer or supplier behind it can have different numbers, depending on how number ranges were set up. Join BUT000 to KNA1 or LFA1 through CVI_CUST_LINK or CVI_VEND_LINK, never on PARTNER = KUNNR. Sources: `sap_help_cvi`.
+- **The partner number is not the customer number** (`bp_number`). A business partner and the customer or supplier behind it can have different numbers, depending on how number ranges were set up. Join BUT000 to KNA1 or LFA1 through CVI_CUST_LINK or CVI_VEND_LINK, never on PARTNER = KUNNR. Sources: `sap_help_cvi_settings`, `sap_help_cvi_link_tables`.
 - **The link tables use the partner's GUID** (`bp_guid`). CVI_CUST_LINK and CVI_VEND_LINK name the partner by PARTNER_GUID, a 16-byte identifier. Extraction tools may write it as binary, as 32 hex characters or as a dashed GUID; both sides of the join must come out in the same form. Sources: `sap_help_cvi`.
 - **CLIENT, not MANDT** (`bp_client`). The business partner tables call the client column CLIENT. The pack pairs it with MANDT of KNA1 and LFA1 explicitly. Sources: `sap_help_bp`.
 - **Roles multiply partners** (`bp_roles`). BUT100 has a row per role. Counting partners over a join with BUT100 counts a partner once per role; filter RLTYP to the role you mean. Sources: `sap_help_bp`.
@@ -70,6 +70,8 @@ The partner, its roles, addresses and relationships, and the link from partner t
 
 ## Sources
 
-- `sap_help_address`: SAP Help Portal: central address management (business address services): addresses, their versions and validity. SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. Not fetched in the writing session (network policy).
-- `sap_help_bp`: SAP Help Portal: SAP Business Partner (general data, roles, addresses, relationships between partners). SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. help.sap.com could not be reached from the session that wrote this module (network policy); cited from public knowledge of the documentation, to be re-checked.
-- `sap_help_cvi`: SAP Help Portal: SAP S/4HANA, customer/vendor integration (CVI) between business partner, customer and supplier. SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. Not fetched in the writing session (network policy).
+- `sap_help_address`: SAP Help Portal: central address management (business address services): addresses, their versions and validity. SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked.
+- `sap_help_bp`: SAP Help Portal: SAP Business Partner (general data, roles, addresses, relationships between partners). SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked.
+- `sap_help_cvi`: SAP Help Portal: SAP S/4HANA, customer/vendor integration (CVI) between business partner, customer and supplier. SAP. https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE Not opened; cited from public knowledge and unverified. Not one page but the product documentation as a whole. On 1 January 2027 the claims that still cite this entry were looked for on help.sap.com and no page that states them was found; they stand as cited from public knowledge of the documentation, to be re-checked.
+- `sap_help_cvi_link_tables`: SAP Help Portal: SAP ERP 6.0, Customer and Vendor Table Checks Prior to Conversion. SAP. https://help.sap.com/docs/SAP_ERP/39615c43587c4405aba2de8ebf33cd66/c6bb9067d3414407a0998a777c98786c.html Opened. Read 1 January 2027. Calls CVI_CUST_LINK the assignment between customer and business partner and CVI_VEND_LINK the assignment between vendor and business partner. Names no column and no key.
+- `sap_help_cvi_settings`: SAP Help Portal: SAP ERP 6.0, Making Settings for Customer/Vendor Integration. SAP. https://help.sap.com/docs/SAP_ERP/70d5d8ad6147462e9cf317594d2f0f05/5c8189abfed6435b854f6e73cd53f2f4.html Opened. Read 1 January 2027. Says the business partner and the customer or vendor get identical numbers only when the Same Number indicator is set in the number assignment.
