@@ -13,7 +13,7 @@ from functools import lru_cache
 
 PULL_REQUEST = "https://github.com/apache/ossie-converters/pull/858"
 STATUS = (f"We have written a converter between Fabric semantic views and Apache Ossie (incubating). It is submitted as "
-          f"[a pull request]({PULL_REQUEST}) to the Ossie converters repository, and the pull request is open and under review.")
+          f"[a pull request]({PULL_REQUEST}) to the Ossie converters repository. It has been approved in review and is still open.")
 
 SCHEMA = "dbo"
 COLUMNS = {

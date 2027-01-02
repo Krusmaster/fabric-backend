@@ -44,7 +44,8 @@ Krusgraph (fabric-backend) - licence notice
      it into their own repository. It stays MIT.
 
    - contrib/ossie-converters/ : submitted to the Apache Software
-     Foundation as a pull request, under review, Apache License 2.0
+     Foundation as a pull request, approved in review and waiting to be
+     merged, Apache License 2.0
      (contrib/ossie-converters/NOTICE.md).
 
    - fabric_backend/static/pyodide/ : Pyodide 0.27.7, unmodified, Mozilla
