@@ -881,6 +881,12 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
                "mirror_rule": f"{MIRROR_RULE}: keys and descriptions the mirrored source declares win over the pack and the name rules; "
                               "see each table's key_rule and description_rule and each relationship's decided_by"} if mirror is not None else {}),
            "pack_manifest": pack_manifest.header("sap")}          # n77: id, version and review status of packs/sap/manifest.yaml
+    from . import sap_modules                              # SAPMORE2: say so when the source holds both kinds of warehouse
+    if sap_modules.on():
+        from . import sap_modules_more
+        both = sap_modules_more.warehouse(m.tables.values())
+        if both["kind"] == "both":
+            out["summary"] += ". " + both["note"]
     from . import ddic                                     # SR2: the SAP Data Dictionary's keys and links, and D7 against the pack
     declared = ddic.digest(plan)
     if declared:

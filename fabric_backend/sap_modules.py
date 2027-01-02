@@ -78,6 +78,8 @@ def extended(pack: dict) -> dict:
     have = {(r["source"], tuple(r["source_cols"]), r["target"]) for r in pack["relationships"]}
     from . import sap_modules_more                       # SAPMORE1: four more modules, under the same switch
     sap_modules_more.extend(pack, have)
+    from . import sap_modules_more2                      # SAPMORE2: projects, purchase requisitions, foreign trade
+    sap_modules_more2.extend(pack, have)
     for m in modules():
         pack["modules"].append({"module": m["module"], "title": m["title"], "status": m["status"], "file": f"sap_module_data/{m['module']}.json"})
         pack["sources"].update(m["sources"])
@@ -114,8 +116,8 @@ def candidates(by: dict, cols) -> list[dict]:
                 out.append({"rule": "RC11", "table": t, "column": c["ALTME"], "other_column": c["MEINS"], "sum": "NISTA"})
             if c := cols(t, "NISTM", "VSOLM"):
                 out.append({"rule": "RC12", "table": t, "column": c["NISTM"], "other_column": c["VSOLM"]})
-    from . import sap_modules_more                       # SAPMORE1: RC23 to RC32
-    return out + sap_plant.candidates(by, cols) + sap_modules_more.candidates(by, cols)
+    from . import sap_modules_more, sap_modules_more2    # SAPMORE1: RC23 to RC32; SAPMORE2: RC33 to RC41
+    return out + sap_plant.candidates(by, cols) + sap_modules_more.candidates(by, cols) + sap_modules_more2.candidates(by, cols)
 
 
 def sql(c: dict, schema: str, d) -> str:

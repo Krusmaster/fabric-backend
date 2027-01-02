@@ -65,6 +65,9 @@ def sql(c: dict, schema: str, d) -> str:
     from . import sap_modules_more                                 # SAPMORE1: RC23 to RC32, only with KRUSGRAPH_SAP_MODULES
     if c["rule"] in sap_modules_more.RULES:
         return sap_modules_more.sql(c, schema, d)
+    from . import sap_modules_more2                                # SAPMORE2: RC33 to RC41, under the same switch
+    if c["rule"] in sap_modules_more2.RULES:
+        return sap_modules_more2.sql(c, schema, d)
     from . import sap_modules
     if c["rule"] in sap_modules.RULES:
         return sap_modules.sql(c, schema, d)
@@ -96,6 +99,9 @@ def words(c: dict, n: int, hits: int) -> str:
     from . import sap_modules_more
     if c["rule"] in sap_modules_more.RULES:
         return sap_modules_more.words(c, n, hits)
+    from . import sap_modules_more2
+    if c["rule"] in sap_modules_more2.RULES:
+        return sap_modules_more2.words(c, n, hits)
     from . import sap_modules
     if c["rule"] in sap_modules.RULES:
         return sap_modules.words(c, n, hits)

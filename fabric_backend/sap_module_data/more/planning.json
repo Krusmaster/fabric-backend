@@ -1,0 +1,233 @@
+{
+ "pack": "sap",
+ "module": "planning",
+ "format_version": 1,
+ "title": "Purchase requisitions in SAP: what has been asked for, and what has been ordered against it",
+ "rule": "SAP pack",
+ "status": "documented",
+ "status_note": "Every table, key and relationship below is taken from a public SAP Help Portal page read on 2 January 2027 and written in our own words. None of it has been checked against an SAP system by this project; validate_plan checks it against your rows. A pack is a sourced suggestion, not proof.",
+ "variants": {
+  "ecc": "SAP ERP 6.0 (ECC). Not verified per enhancement package.",
+  "s4hana": "SAP S/4HANA (on-premise and private cloud). Not verified per release."
+ },
+ "client_column": "MANDT",
+ "sources": {
+  "sap_pl_fields": {
+   "title": "SAP Help Portal: SAP BW Content 7.57, DataSource Purchase Requisition/Planned Records (0DF_IS_DFS_32)",
+   "url": "https://help.sap.com/docs/BI_CONTENT_757/f31040d0f1c14fd8ac4752828c3bc668/a39857a130f74936ae53aed874867dc3.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Gives EBAN as the table of origin of: MENGE the purchase requisition quantity, BSMNG the quantity ordered against the requisition, BMEIN the order unit, EBELN and EBELP the purchase order number and item, BEDAT the purchase order date, STATU the processing status, LOEKZ the deletion indicator, the completed indicator, BADAT the request date, LFDAT the item delivery date, FRGDT the release date, WERKS, LGORT, EKGRP, EKORG, DISPO the MRP controller, MATKL, PREIS with PEINH and WAERS. The material number on this page comes from another table."
+  },
+  "sap_pl_indicators": {
+   "title": "SAP Help Portal: Support Content, Important indicators in PR (EBAN) table",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/spmm/3362167298.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Explains the indicators of a purchase requisition item. STATU says whether a follow-on document exists and shows the latest one only, since several can be made: N not edited, B purchase order created, A RFQ created, K contract created, L scheduling agreement created, S service entry sheet created, E RFQ sent to an external system; it can go back to N when the purchase order is cut loose, which includes removing the requisition number from EKPO.BANFN. LOEKZ X: deleted or blocked. EBAKZ X: closed, no more purchase orders are to be made whatever quantity was ordered; it can be set by hand or by the system when a purchase order is created. FRGKZ: the release indicator, which also says whether the requisition is fixed, so that requirements planning will not change it again."
+  },
+  "sap_pl_item_fields": {
+   "title": "SAP Help Portal: Support Content, Why the material description is presented on the Purchase Requisition's language",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167777.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says which fields SAP's program selects for a requisition item: EBAN.MANDT, EBAN.BANFN, EBAN.BNFPO, the short text and its language."
+  },
+  "sap_pl_archive_fields": {
+   "title": "SAP Help Portal: SAP S/4HANA 2025, Information Retrieval for Purchase Requisitions Using MM_EBAN",
+   "url": "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/af9ef57f504840d2b81be8667206d485/0463b60fdba2475f805e655a02efca10.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names the fields an archive information structure for purchase requisitions must hold: BANFN (EBAN.BANFN), BNFPO (EBAN.BNFPO) and the supplier and customer fields of EBAN. Plant (WERKS), creation indicator (ESTKZ), purchasing organization and order type are condition fields."
+  },
+  "sap_pl_po_reference": {
+   "title": "SAP Help Portal: Support Content, How to analyze Price is not transferred from Purchase requisition to Purchase Order",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/spmm/3362168386.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Quotes SAP's program: a purchase order item takes the price of a requisition item when the requisition's BANFN and BNFPO equal EKPO.BANFN and EKPO.BNFPO."
+  },
+  "sap_pl_closed": {
+   "title": "SAP Help Portal: Support Content, Prerequisites for archiving of purchase requisitions",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/spmm/3362167756.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says when a requisition item counts as closed: it is deleted (LOEKZ = X), or flagged as closed (EBAKZ = X), or the quantity ordered is at least the quantity requested, or an outline agreement was created from it (status K or L). A requisition made from a sales order has ESTKZ = V."
+  },
+  "sap_pl_coverage": {
+   "title": "SAP Help Portal: Cross-Plant Planning, Selection of Requirement Coverage Elements",
+   "url": "https://help.sap.com/docs/SCMCSCPP/b654ceec39734aca96c6d395cdc7c69f/f39d21900a69431c9a71f12ea897ccc4.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Names, with the table, the fields that decide whether a requirement is still open. Purchase requisition: EBAN.LOEKZ, EBAN.EBAKZ, EBAN.BLCKD (1 = blocked by the requester), EBAN.STATU (N = not processed), EBAN.PSTYP (7 = stock transfer), EBAN.KNTTP, EBAN.ESTKZ (R = made by hand) and EBAN.LFDAT. Planned order: PLAF.AUFFX fixed, PLAF.GSMNG order quantity, PLAF.PSTTR and PLAF.PEDTR basic start and finish, PLAF.PLSCN planning scenario. Reservation: RESB.BDMNG, RESB.ENMNG, RESB.KZEAR, RESB.BDTER, RESB.XLOEK."
+  },
+  "sap_pl_mrp_tables": {
+   "title": "SAP Help Portal: Support Content, Frequently used database tables and customizing in MRP",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/mrp/3138698280.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Lists the tables requirements planning uses: PLAF planned orders, MDKP and MDTB the MRP document, PBIM and PBED planned independent requirements, RESB reservations and dependent requirements, EBAN purchase requisitions, EKET and EKES schedule lines and supplier confirmations, VBBE sales requirements."
+  },
+  "sap_pl_independent": {
+   "title": "SAP Help Portal: Support Content, Tables and programs of planned independent requirements",
+   "url": "https://help.sap.com/docs/SUPPORT_CONTENT/erpman/3138697931.html",
+   "publisher": "SAP",
+   "fetched": true,
+   "note": "Read 2 January 2027. Says PBIM is the header and PBED the item table of planned independent requirements, connected by the field BDZEI, with PBHI as history."
+  }
+ },
+ "tables": [
+  {
+   "name": "EBAN",
+   "level": "item",
+   "en": "Purchase requisition item",
+   "key": [
+    "MANDT",
+    "BANFN",
+    "BNFPO"
+   ],
+   "number_columns": [
+    "BANFN",
+    "BNFPO",
+    "EBELN",
+    "EBELP"
+   ],
+   "unit_columns": [
+    "BMEIN"
+   ],
+   "delta": [
+    "BADAT"
+   ],
+   "note": "One row per requisition item: a request to buy, made by a person or by requirements planning. MENGE is the quantity asked for and BSMNG the quantity ordered against it so far; EBELN and EBELP name a purchase order item. STATU, LOEKZ and EBAKZ say whether it is processed, deleted or closed. The pack's purchasing module already holds this table with the same key, and that entry is the one used; it is listed here because this module's link, traps and row checks are about it.",
+   "sources": [
+    "sap_pl_item_fields",
+    "sap_pl_archive_fields",
+    "sap_pl_fields",
+    "sap_pl_indicators",
+    "sap_pl_coverage"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "source": "EKPO",
+   "source_cols": [
+    "MANDT",
+    "BANFN",
+    "BNFPO"
+   ],
+   "target": "EBAN",
+   "target_cols": [
+    "MANDT",
+    "BANFN",
+    "BNFPO"
+   ],
+   "cardinality": "many-to-one",
+   "role": "requisition_item",
+   "optional": true,
+   "condition": "Blank for a purchase order item that was made without a requisition.",
+   "sources": [
+    "sap_pl_po_reference",
+    "sap_pl_indicators"
+   ]
+  },
+  {
+   "source": "EBAN",
+   "source_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "target": "EKPO",
+   "target_cols": [
+    "MANDT",
+    "EBELN",
+    "EBELP"
+   ],
+   "cardinality": "many-to-one",
+   "role": "purchase_order_item",
+   "optional": true,
+   "condition": "Blank until a purchase order is made; the row names one purchase order item although several can be made from it.",
+   "sources": [
+    "sap_pl_fields"
+   ]
+  },
+  {
+   "source": "EBAN",
+   "source_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "target": "T001W",
+   "target_cols": [
+    "MANDT",
+    "WERKS"
+   ],
+   "cardinality": "many-to-one",
+   "sources": [
+    "sap_pl_fields",
+    "sap_pl_archive_fields"
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "id": "pl_open_is_a_quantity",
+   "title": "Open is a quantity, not a status",
+   "text": "What is asked for and not yet ordered is MENGE less BSMNG, on the items that are neither deleted (LOEKZ) nor closed (EBAKZ). A filter on the status N (not edited) leaves out every item that is ordered in part, and a count of items says nothing about how much is missing.",
+   "sources": [
+    "sap_pl_fields",
+    "sap_pl_indicators",
+    "sap_pl_closed"
+   ]
+  },
+  {
+   "id": "pl_status_is_the_latest",
+   "title": "The status shows the latest follow-on document only",
+   "text": "STATU tells whether a purchase order (B), an RFQ (A), a contract (K), a scheduling agreement (L) or a service entry sheet (S) was made from the item. Several can be made, and the column shows the last one. It can go back to N when the purchase order is cut loose from the requisition. An RFQ is not an order: A is still waiting.",
+   "sources": [
+    "sap_pl_indicators"
+   ]
+  },
+  {
+   "id": "pl_deleted_and_closed_stay",
+   "title": "Deleted and closed items are still rows",
+   "text": "A deleted item keeps its row with LOEKZ = X, and an item can be closed (EBAKZ = X) although less was ordered than asked for: nobody will order the rest. Both look open by their quantities. Leave them out of what is waiting, and say that the closed remainder was given up, not delivered.",
+   "sources": [
+    "sap_pl_indicators",
+    "sap_pl_closed",
+    "sap_pl_coverage"
+   ]
+  },
+  {
+   "id": "pl_one_order_column",
+   "title": "One column for the purchase order, several purchase orders",
+   "text": "EBAN.EBELN and EBELP name one purchase order item. When several purchase orders were made from one requisition item, the purchase order side names them all: EKPO.BANFN and EKPO.BNFPO. Sum the ordered quantity from BSMNG, or from the purchase order items by that link, not from the one order the requisition row names.",
+   "sources": [
+    "sap_pl_fields",
+    "sap_pl_po_reference",
+    "sap_pl_indicators"
+   ]
+  },
+  {
+   "id": "pl_planning_changes_it",
+   "title": "Requirements planning makes and changes requisitions",
+   "text": "Many requisitions are made by the planning run, not by a person (ESTKZ says who made the item; R is by hand, V from a sales order). Until an item is fixed by its release indicator, the next planning run may change or replace it. A count of open requisitions taken today and next week is not the same list grown: compare by item number.",
+   "sources": [
+    "sap_pl_indicators",
+    "sap_pl_coverage",
+    "sap_pl_closed"
+   ]
+  },
+  {
+   "id": "pl_not_all_demand",
+   "title": "Requisitions are one of several kinds of demand",
+   "text": "What the business needs is also in planned orders (PLAF), planned independent requirements (PBIM, PBED), reservations (RESB) and the MRP lists (MDKP, MDTB). Only EBAN and RESB are in the pack. An answer from requisitions alone is what has been asked of purchasing, not all that is planned.",
+   "sources": [
+    "sap_pl_mrp_tables",
+    "sap_pl_independent",
+    "sap_pl_coverage"
+   ]
+  }
+ ]
+}

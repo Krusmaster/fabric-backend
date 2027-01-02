@@ -117,9 +117,10 @@ def _quality() -> dict:
             "MCHA": _t("MANDT STRING; MATNR STRING; WERKS STRING; CHARG STRING; VFDAT DATE; LIFNR STRING", [
                 (_C, _M1, "1000", "B001", date(2027, 6, 30), "0000002001"), (_C, _M1, "1000", "B002", date(2027, 9, 30), "0000002001"),
                 (_C, _M2, "1000", "B001", date(2027, 3, 31), "0000002002")]),
-            "QALS": _t(f"MANDT STRING; PRUEFLOS STRING; MATNR STRING; WERK STRING; CHARG STRING; LMENGEIST {_Q}; MENGENEINH STRING; VCODE STRING", [
-                (_C, "010000000001", _M1, "1000", "B001", 90.0, "ST", "R"), (_C, "010000000002", _M1, "1000", "B002", 80.0, "ST", "A"),
-                (_C, "010000000003", _M2, "1000", "B001", 25.0, "KG", ""), (_C, "010000000004", _M1, "1000", "B009", 10.0, "ST", "A")]),
+            "QALS": _t(f"MANDT STRING; PRUEFLOS STRING; MATNR STRING; WERK STRING; CHARG STRING; LMENGEIST {_Q}; MENGENEINH STRING; VCODE STRING; "
+                       "MBLNR STRING; MJAHR STRING", [                    # SAPMORE2: the goods receipt a lot was made for
+                (_C, "010000000001", _M1, "1000", "B001", 90.0, "ST", "R", "4900000001", "2026"), (_C, "010000000002", _M1, "1000", "B002", 80.0, "ST", "A", "", ""),
+                (_C, "010000000003", _M2, "1000", "B001", 25.0, "KG", "", "", ""), (_C, "010000000004", _M1, "1000", "B009", 10.0, "ST", "A", "", "")]),
             "MCHB": _t(f"MANDT STRING; MATNR STRING; WERKS STRING; LGORT STRING; CHARG STRING; CLABS {_Q}; CINSM {_Q}; CSPEM {_Q}", [
                 (_C, _M1, "1000", "0001", "B001", 0.0, 0.0, 40.0), (_C, _M1, "1000", "0001", "B002", 80.0, 0.0, 0.0),
                 (_C, _M2, "1000", "0001", "B001", 0.0, 25.0, 0.0), (_C, _M3, "1000", "0001", "VT01", 15.0, 0.0, 0.0)]),
