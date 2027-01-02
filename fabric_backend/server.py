@@ -2419,6 +2419,9 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         same = _plan_matches.section(p, execute) if not resume_from else None   # E2E1: only with KRUSGRAPH_PLAN_MATCHES
         books = _sie_ledger.section(p, execute) if not resume_from else None    # REPAMT1: L7, only with KRUSGRAPH_SIE4
+        from . import sap_bw as _sap_bw, sap_move as _sap_move          # SAPMIG1: old and new compared; only with KRUSGRAPH_SAP_MOVE
+        moved = _sap_move.section(p, execute, keep) if not resume_from else None
+        bw_logs = _sap_bw.section(p, execute) if not resume_from else None
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
@@ -2467,6 +2470,10 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         out["same_across_systems"] = same
     if books:
         out["sie_and_ledger"] = books
+    if moved:
+        out["sap_move"] = moved
+    if bw_logs:
+        out["sap_bw"] = bw_logs
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
@@ -4029,8 +4036,10 @@ def sap_pack_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.SapSch
     the chosen export when export is not "none". Changes nothing. Errors: {error, kind, hint}."""
     p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
+    from . import sap_move as _sap_move                               # SAPMIG1: only with KRUSGRAPH_SAP_MOVE; the answer itself otherwise
     from . import sap_draft_fit                               # SAPPLANT1: sources by id; what does not fit is named, no link dropped
-    return sap_draft_fit.fit(_sap_pack.draft(p, source_name=schema, export=export, variant=variant), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    return sap_draft_fit.fit(_sap_move.with_draft(_sap_pack.draft(p, source_name=schema, export=export, variant=variant), p),
+                             MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @mcp.tool(title="Compare today's plan with an existing GraphQL API", annotations=RO)
@@ -8032,6 +8041,9 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
     finally:
         getattr(execute, "close", lambda: None)()
     out = _lineage.graph(item, schema, tables, edges, skipped)
+    from . import sap_move as _sap_move
+    if (moved := _sap_move.reports(edges)) is not None:                # SAPMIG1: only with KRUSGRAPH_SAP_MOVE
+        out["sap_move"] = moved
     if table:
         out["impact"] = _lineage.impact(out, table)
         if bearing is not None and "error" not in out["impact"]:

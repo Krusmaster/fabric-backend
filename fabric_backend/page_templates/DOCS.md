@@ -4189,6 +4189,160 @@ your AI assistant. Without Fabric data of your own, [/start](/start) shows the s
 *{{PRODUCT}} is open source (MIT), independent and not affiliated with Microsoft. Microsoft, Microsoft Fabric, OneLake
 and Power BI are trademarks of the Microsoft group of companies.*
 
+### From SAP ECC to SAP S/4HANA: what happens to your reports
+
+A company that moves from SAP ERP (often called SAP ECC) to SAP S/4HANA usually has both systems copied to Microsoft
+Fabric for a while: the old system's tables in one schema, the new system's in another. The reports were built on the
+old tables. This page is about that stretch of time.
+
+{{PRODUCT}} does not move the SAP system. The SAP project does that, with SAP's own tools. {{PRODUCT}} reads the tables
+that have landed in Fabric, the old and the new, and helps people see three things: which table and column became
+which, what the reports and the links between tables must become, and whether the old and the new side hold the same
+counts and totals. It never says that a move is right or finished. That is for people to say.
+
+<!-- figure:sap-move-map -->
+Five rows of the mapping: `KONV` is renamed `PRCD_ELEMENTS`; `MKPF` and `MSEG` are merged into `MATDOC`; `VBUK` is
+split into columns of `VBAK`, `LIKP` and `VBRK`; `BSEG` has changed meaning beside `ACDOCA`; index tables such as
+`BSIS` are views in the new system.
+<!-- /figure -->
+
+#### The ways a company moves, and what they mean for the reports
+
+SAP describes three ways from SAP ERP to SAP S/4HANA
+([Transition Paths](https://help.sap.com/docs/SAP_S4HANA_CLOUD_PE/b89b8b9026e1456bb2a1df7c0d59c937/adcc648d808345fba3e5801815025e48.html),
+SAP Help Portal, read on 2 January 2027):
+
+- **A new implementation.** A new system is set up and chosen data is loaded into it. History often stays behind, so a
+  year can be in the old schema only, on purpose.
+- **A system conversion.** The existing system is converted, with its data. The tables change under the reports at one
+  point in time.
+- **A selective data transition.** Chosen parts, such as some company codes or some years, are carried over.
+
+In all three, a report built on a table the move changes has to be looked at again, and the people who own the
+numbers want to see old and new side by side before they let go of the old.
+
+#### What changed: old table to new table
+
+With `KRUSGRAPH_SAP_MOVE` on (off by default), `sap_pack_draft` called with both schemas, as `schema="ecc+s4"` with the
+old one first, adds a part named `sap_move`: each row of the mapping below that applies to your two schemas, with the
+tables it found on each side, and what the row means for your plan and your reports.
+
+Every row is what a section of SAP's own list states: {{CONCEPT_SAPMOVE_SOURCE}}. The list is long and this mapping
+holds {{PRODUCT}}'s reading of eleven of its sections; what no section read states is not in it. Each row has one of
+seven kinds:
+
+{{CONCEPT_SAPMOVE_KINDS}}
+
+{{CONCEPT_SAPMOVE_MAPPING}}
+
+The same answer lists:
+
+- **Links to rework:** links of the old plan that end in a table the move changed, with what the table became.
+- **Filters to look at:** a filter on the document category, which is one character in the old system and four in the
+  new one.
+- **Tables of the same name:** columns that are on one side only, types that differ, and keys that differ.
+- **Custom tables and fields:** a table whose name starts with Z or Y, and a column that starts with ZZ or YY, is the
+  company's own. No public page says what it became, so each is listed as needing a person. SAP writes that a customer
+  field appended to `VBUK`, `VBUP` or `KONV` must be added to the new structure by the customer; the answer says
+  whether a field of the same name is found on the new side.
+
+`lineage` on the old schema adds the items, such as semantic models and reports, that read a table the move changes,
+each with what the table became.
+
+#### Do old and new agree?
+
+`validate_plan` with the same two schemas adds a comparison. It runs one counting statement per table and side, and
+reads no row values beyond the group names: company code, fiscal year, currency, unit.
+
+| What is compared | Old side | New side |
+| --- | --- | --- |
+| Documents | rows of `BKPF` per company code and year | the same |
+| Ledger lines | `BSEG`: the amount has no sign, so a credit line is taken as minus | `ACDOCA`: the amount carries its sign; each ledger is compared on its own |
+| Material documents | `MSEG`, per year and unit of measure | `MATDOC`, document lines only |
+| Pricing conditions | rows and documents of `KONV` | rows and documents of `PRCD_ELEMENTS` |
+| Tables of the same name | rows, and an amount per currency where the table has one | the same |
+
+Amounts of two currencies are never added, and neither are quantities of two units. Each group gets one of five states:
+equal, differs by rounding size (the same number of rows and at most a cent per row apart), differs, only in old, only
+in new.
+
+The answer also says what may differ for a good reason:
+
+- rows that were archived or left in the old system on purpose;
+- rounding, when amounts were converted or stored with another length;
+- the cut-over day: what was posted in the old system after its last copy, or in the new one after it went live;
+- a second ledger: the new system holds a row per ledger, so one ledger is compared, never the sum of all;
+- the copy to Fabric itself: a table that landed later or was filtered on the way.
+
+And it lists what a person must decide: which ledger the old one is compared with, whether a year that is only in the
+old schema was meant to stay there, and what to do about each group that differs.
+
+Equal counts and totals do not show that a move is right or finished. A value can change and another change back, and
+what was left behind on purpose is a decision, not a number.
+
+#### An example: an invented company before and after
+
+The rows are made up: two company codes, one in Swedish kronor and one in euro, with planted differences. Run it
+yourself with `python -m fabric_backend.sap_move_demo`. What the mapping says on the two schemas:
+
+{{CONCEPT_SAPMOVE_FOUND}}
+
+The ledger lines, one ledger of the new system against the old:
+
+{{CONCEPT_SAPMOVE_COMPARE}}
+
+{{CONCEPT_SAPMOVE_SUMMARY}}
+
+Company code 1000 in 2024 was left in the old system. The two documents of 2027 were posted after the new system went
+live. In company code 2000, one document of 2026 did not arrive, and two of 2025 are a cent apart per line. The
+comparison shows each of these; it does not know which of them was meant.
+
+Four things in the same example that make a plain sum mislead:
+
+{{CONCEPT_SAPMOVE_TRAPS}}
+
+#### The tables from SAP BW
+
+SAP BW is a data warehouse, not the system where the business is run, so it is not converted the way SAP ERP is. SAP
+describes SAP BW/4HANA as a new product with its own conversion paths
+([Conversion from SAP BW to SAP BW/4HANA](https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361382369.html)), and
+SAP Datasphere has a part, SAP BW bridge, that offers SAP BW functions inside it for companies that come from SAP BW
+([SAP Datasphere, SAP BW bridge](https://help.sap.com/docs/SAP_BW_BRIDGE/107a6e8a38b74ede94c833ca3b7b6f51/f2a4eb578452482fbbcb9078a8e51551.html)).
+A company can also copy the tables of its SAP BW to Microsoft Fabric and build its reports there. Microsoft describes
+the ways to copy them in
+[SAP data integration](https://learn.microsoft.com/en-us/azure/sap/workloads/extract-sap-data) and
+[Mirroring for SAP](https://learn.microsoft.com/en-us/fabric/mirroring/sap) (both read on 2 January 2027).
+
+Whichever way is chosen, {{PRODUCT}} only meets the tables once they are in Fabric. With the same switch on,
+`sap_pack_draft` recognises them by the names SAP BW gives its tables, and adds a part named `sap_bw`:
+
+{{CONCEPT_SAPMOVE_BW_NAMES}}
+
+`/BI0/` holds SAP's own objects and `/BIC/` the company's. A landed name often loses its slashes, so `/BIC/AORDERS2`
+and `BIC_AORDERS2` are read alike. For each object the answer says which tables belong together and names the traps
+that the tables present make possible:
+
+{{CONCEPT_SAPMOVE_BW_TRAPS}}
+
+`validate_plan` counts, for a change log that has a record mode column, how many rows are after images, before images,
+reverse images and deletions. The names say which tables belong together, but not which columns carry the pointers, so
+no link is put in the plan from a name alone: the general rules propose the keys and links, and the counts decide.
+
+#### What it does not do
+
+- It does not move, convert or load anything, and it connects to neither SAP system. It reads what is in Fabric, with
+  your own sign-in.
+- It does not rewrite reports or measures. It says which ones read a changed table, and what the table became.
+- It does not know what a custom table or field became. It lists them for a person.
+- It does not say that a move is right or finished.
+
+What to turn on and what each answer holds is in [the tool reference](/docs/reference/tools) under `sap_pack_draft`,
+`validate_plan` and `lineage`; the other SAP pages start at [SAP on Fabric](/docs/concepts/sap-on-fabric).
+
+*SAP, SAP ERP, SAP S/4HANA, SAP BW, SAP BW/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE or
+its affiliates. {{PRODUCT}} is independent and not affiliated with SAP or with Microsoft. Microsoft, Microsoft Fabric
+and OneLake are trademarks of the Microsoft group of companies.*
+
 ### SAP on Fabric
 
 <!-- figure:sap-film -->
