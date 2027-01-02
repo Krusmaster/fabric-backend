@@ -509,6 +509,12 @@ else:
                                  registered_model_name=P["model_name"])
     print(pd.DataFrame({"week": bt["test"].index.date, "actual": bt["test"].values, "baseline": bt["naive"], "regression": bt["regression"].round(1)}))
     print({k: round(v, 3) for k, v in bt["metrics"].items()})
+    ratio = bt["metrics"]["mae_regression_vs_baseline"]    # below 1: the model was closer than the simple guess on the weeks held out
+    if ratio < 1:
+        print(f"On the {len(bt['test'])} weeks held out, the model was closer than the simple guess ({bt['baseline']}).")
+    else:
+        print(f"The model did not beat the simple guess ({bt['baseline']}) on the {len(bt['test'])} weeks held out. "
+              "Plan from the simple guess, not from this model.")
     print(f"Registered {P['model_name']} (run {run.info.run_id}). Next: the predictions notebook.")''',
     "segments": MLFLOW + '''
 seg = rfm(pdf, CUSTOMER, DATE, VALUE, P["order_key"]) if (CUSTOMER and DATE) else None

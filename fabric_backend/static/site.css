@@ -1566,6 +1566,12 @@ body.nav-open .kgc-launch{visibility:hidden}
 .af-g1{fill:var(--sage-d)}
 .af-g2{fill:var(--mustard-d)}
 .af-moved{fill:var(--coral);stroke:var(--coral-ink)}
+.lp-svg text{fill:var(--ink)}
+.lp-svg .lp-head,.lp-svg .lp-amount{fill:var(--muted)}
+.lp-usual{fill:var(--mustard-soft);stroke:var(--mustard-d);stroke-width:1}
+.lp-later{fill:var(--mustard-d)}
+.lp-svg .lp-place{font-weight:600}
+.lp-svg .lp-moved{fill:var(--coral-ink)}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}

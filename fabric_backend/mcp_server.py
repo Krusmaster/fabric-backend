@@ -973,6 +973,9 @@ def analysis_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
     with _connection(schema) as execute:
         p = _plan_on(execute, schema, keys, confirmed)
         out = _ap.recommend(p, execute if profile else None, weights, document_types, max(1, min(int(max_items), 60)), area, bool(profile))
+    from . import late_payers as _late_payers
+    if _late_payers.enabled():                                 # DSO1: which tables carry "who pays late" (KRUSGRAPH_LATE_PAYERS)
+        out["late_payers"] = _late_payers.plan_part(p)
     return _compact.bounded(out, MAX_RESULT_CHARS)
 
 
@@ -994,6 +997,9 @@ def analysis_notebook_draft(analysis: str, schema: str = "dbo", output_schema: s
         info["schemas_enabled"] = schema.lower() != "dbo"
     with _connection(schema) as execute:
         p = _plan_on(execute, schema, keys, confirmed)
+        from . import late_payers as _late_payers
+        if _late_payers.asks_for(analysis):                    # DSO1: A2 has its own notebook, only with KRUSGRAPH_LATE_PAYERS on
+            return _compact.bounded(_late_payers.draft(p, info, output_schema), MAX_RESULT_CHARS)
         result = _ap.recommend(p, execute, weights, document_types)
     return _compact.bounded(_an.draft(result, analysis, info, output_schema), MAX_RESULT_CHARS)
 

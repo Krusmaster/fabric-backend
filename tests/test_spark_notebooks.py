@@ -1117,3 +1117,57 @@ def test_nbdoc1_a_schema_given_alone_is_the_schema_that_is_read(tmp_path):
             plan_from(spark=spark, schema="nope")
     finally:
         spark.stop()
+
+
+@pytest.mark.parametrize("shape", ["invoices", "sap"])
+def test_dso1_the_late_payers_notebook_runs_in_pyspark_and_writes_its_two_marked_tables(shape, tmp_path):
+    """DSO1 (1 January 2027): the drafted notebook's cells as written, on the invented ledger saved as tables; the lists are
+    those of the plain-Python run, and a table of the same name that the notebook did not write is left alone."""
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    from fabric_backend import late_payers as L, late_payers_core as C, late_payers_demo as D, late_payers_example as X
+    from fabric_backend import notebook as NB
+    from fabric_backend.schema import Column, Schema, Table
+    spark = (SparkSession.builder.master("local[1]").appName("krusgraph-late-payers-test")
+             .config("spark.sql.warehouse.dir", str(tmp_path / "warehouse")).config("spark.ui.enabled", "false")
+             .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+    try:
+        data = D.tables() if shape == "invoices" else D.sap_tables()
+        spark.sql("CREATE SCHEMA IF NOT EXISTS erp")
+        for t, rows in data.items():
+            cols = list(rows[0])
+            kinds = ", ".join(f"`{c}` " + ("double" if isinstance(rows[0][c], float) else "int" if isinstance(rows[0][c], (int, bool)) else "string")
+                              for c in cols)
+            spark.createDataFrame([tuple(int(r[c]) if isinstance(r[c], bool) else r[c] for c in cols) for r in rows], kinds) \
+                .write.format("parquet").mode("overwrite").saveAsTable(f"erp.{t}")
+        schema = Schema({t: Table(t, [Column(c, "varchar") for c in rows[0]]) for t, rows in data.items()})
+        info = dict(workspace_id="w", item_id="lh-1", item_name="lh", schema="erp", schemas_enabled=True)
+        cells = NB.parse(L.notebook_source(L.spec(plan(schema), info, f"late_{shape}")))
+
+        def run(more=""):
+            ns = {"spark": spark}
+            for kind, code in cells:
+                if kind == "parameters":
+                    code += f"\nAS_OF = {D.AS_OF.isoformat()!r}\nTABLE_FORMAT = 'parquet'\n" + more
+                    code += "CREDIT_MEMO_TYPES = ['ZC']\n" if shape == "sap" else ""
+                if kind != "markdown":
+                    exec(code, ns)                                                 # noqa: S102 - the drafted notebook's own cells
+            return ns
+        ns, want = run(), X.run()
+        for cur in want["lists"]:
+            assert ns["R"]["lists"][cur]["rule"] == want["lists"][cur]["rule"] and ns["R"]["lists"][cur]["simple"] == want["lists"][cur]["simple"]
+        assert C.said(ns["R"]) == C.said(want)
+        got = spark.sql(f"SELECT customer, currency, place_by_rule, place_by_overdue, overdue FROM late_{shape}.late_payers_customers ORDER BY currency, place_by_rule").collect()
+        assert [(r[0], r[2], r[3], r[4]) for r in got if r[1] == "SEK"] == [
+            (c["customer"], n, 1 + [s["customer"] for s in want["lists"]["SEK"]["simple"]].index(c["customer"]), c["overdue"])
+            for n, c in enumerate(want["lists"]["SEK"]["rule"], 1)]
+        assert spark.sql(f"SELECT COUNT(*) FROM late_{shape}.late_payers_open_invoices").collect()[0][0] == len(want["expected"])
+        run()                                                                      # a second run replaces its own tables
+        spark.sql(f"CREATE SCHEMA IF NOT EXISTS mine_{shape}")
+        spark.sql(f"CREATE TABLE mine_{shape}.late_payers_customers USING parquet AS SELECT 1 AS kept")
+        with pytest.raises(ValueError, match="was not written by this notebook; nothing was written"):
+            run(f"OUTPUT_SCHEMA = 'mine_{shape}'\n")
+        assert spark.sql(f"SELECT kept FROM mine_{shape}.late_payers_customers").collect()[0][0] == 1
+    finally:
+        spark.stop()
