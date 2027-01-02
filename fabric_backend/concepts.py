@@ -276,6 +276,8 @@ def fill(md: str) -> str:
     vals.update(analysis_examples.placeholders())                          # ANALYS1: forecast the coming weeks, group your customers
     from . import late_payers_example
     vals.update(late_payers_example.placeholders())                        # DSO1: who pays late, and who do we call first
+    from . import counting_examples
+    vals.update(counting_examples.placeholders())                          # VALUE2: delivery days, still stock, invoice pairs
     st = status_md()
     out = re.sub(r"\{\{(CONCEPT_\w+)\}\}", lambda m: vals[m.group(1)]() if m.group(1) in vals else st.get(m.group(1), m.group(0)), md)
     if "{{CONCEPT_" in out:
@@ -463,7 +465,12 @@ def _mesh_figures() -> dict:
     from . import analysis_examples
     from . import late_payers_example
     return {**mesh_pages.figures(), **ossie_page.figures(), **migration_page.figures(), **analysis_examples.figures(),
-            **late_payers_example.figures()}
+            **late_payers_example.figures(), **_counting_figures()}
+
+
+def _counting_figures() -> dict:
+    from . import counting_examples                                        # VALUE2: delivery days, still stock, invoice pairs
+    return counting_examples.figures()
 
 
 def _fabric_diagram(inner: str) -> str:

@@ -2987,6 +2987,253 @@ Open amounts by age on the example, for the same note:
 {{CONCEPT_DSO_AGES}}
 
 Before this: [Group your customers](/docs/tutorials/group-your-customers).
+Next: [Do our suppliers deliver when they say?](/docs/tutorials/do-suppliers-deliver-on-time).
+
+### Do our suppliers deliver when they say?
+
+**The question:** how many days does it take from the day we order until the goods are here, per supplier and item,
+and how does that compare with the date we were promised?
+
+**For:** whoever buys, or plans what is bought. You need no SQL. Krusgraph writes one notebook; you run it in Fabric
+and read a list.
+
+The easy way to count this flatters the supplier. It takes the first goods receipt of each order line and skips the
+lines that never arrived. So this page keeps that simple count beside the fuller one the whole way, and says when the
+two tell you the same thing.
+
+**Behind a switch.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_LT_SWITCH}}`. Until then Krusgraph answers that this analysis is planned, and everything else is as before.
+You ask for it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What you need
+
+SAP's purchasing tables, in a lakehouse:
+
+- the order headers (`EKKO`): the supplier and the order date,
+- the order lines (`EKPO`),
+- the order history (`EKBE`): the goods receipts,
+- the schedule lines (`EKET`): the promised date and quantity. Without this table the notebook counts days, and says
+  that it cannot count on time or late.
+
+And enough history: the notebook says something about a supplier only from {{CONCEPT_LT_MIN_LINES}} counted lines in
+the last {{CONCEPT_LT_HISTORY_MONTHS}} months. With fewer it says "too few to say".
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switch on, the
+   answer has a part called `{{CONCEPT_LT_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_LT_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part, and the
+   choices that are yours: which date the order counts from, which date is the promise, which movement types are
+   returns in your system. Krusgraph filled in the names. Correct what is wrong.
+4. Run it. It reads each table once and joins nothing in SQL. Then it counts, in plain Python that you can read in the
+   notebook. Nothing is forecast and no model is trained.
+5. Read what it prints: what it left out and why, the list of suppliers, the simple count beside it, and the lines
+   that are overdue today.
+6. It writes three tables, {{CONCEPT_LT_TABLES}}, in a schema of their own, for a report.
+
+What it counts, step by step:
+
+- **The goods receipts that stayed.** A cancelled receipt is taken off the receipt before it. A return to the supplier
+  is counted and leaves the receipt where it was: the goods did arrive that day.
+- **The day of delivery** of a schedule line: the day its whole quantity had been received. Receipts fill the schedule
+  lines of an order line in date order.
+- **Days:** from the order date to that day.
+- **On time or late:** that day against the promised date of the schedule line. A line past its promised date and not
+  fully received is late, and stays in the count.
+- **Per supplier, and per supplier and item:** the middle value of the days, the two values that half of the lines lie
+  between, the longest, and the share of lines on time.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_LT_COMPANY}}: {{CONCEPT_LT_ORDERS}} purchase orders to
+{{CONCEPT_LT_SUPPLIERS}} supplier numbers, {{CONCEPT_LT_SCHEDULE}} schedule lines and {{CONCEPT_LT_HISTORY}} rows of
+order history, read on {{CONCEPT_LT_AS_OF}}. Every number below comes from running the notebook's own code on those
+rows. The rows were written to show the cases on this page, so they say nothing about your suppliers.
+
+The rule, in one sentence:
+
+> {{CONCEPT_LT_RULE}}
+
+And the simple count beside it:
+
+> {{CONCEPT_LT_SIMPLE}}
+
+<!-- figure:lt-on-time -->
+The suppliers with {{CONCEPT_LT_MIN_LINES}} counted lines or more, the fewest on time first. Days are from the order
+date until the whole quantity was there.
+
+| Place | Supplier | Lines | On time | Overdue now | On time, share | Days, middle value | Half of the lines took | Longest | Against the promise, usually | Simple count | Place by simple count |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_LIST}}
+<!-- /figure -->
+
+Read three suppliers in that table.
+
+- **Supplier {{CONCEPT_LT_PARTS}} sends a first part on time and the rest weeks later.** The simple count says
+  {{CONCEPT_LT_PARTS_SIMPLE}} on time and {{CONCEPT_LT_PARTS_SIMPLE_DAYS}} days, place
+  {{CONCEPT_LT_PARTS_SIMPLE_PLACE}}. Counted until the whole quantity was there it is {{CONCEPT_LT_PARTS_SHARE}} on
+  time and {{CONCEPT_LT_PARTS_DAYS}} days, usually {{CONCEPT_LT_PARTS_LATE}} days after the promise, place
+  {{CONCEPT_LT_PARTS_PLACE}}.
+- **Supplier {{CONCEPT_LT_NEVER}} is good when it delivers.** {{CONCEPT_LT_NEVER_RECEIVED}} of its
+  {{CONCEPT_LT_NEVER_LINES}} lines came, all on time, so the simple count says {{CONCEPT_LT_NEVER_SIMPLE}}. The other
+  {{CONCEPT_LT_NEVER_OVERDUE}} never came; the oldest is {{CONCEPT_LT_NEVER_OLDEST}} days past its date. With them in
+  the count it is {{CONCEPT_LT_NEVER_SHARE}}.
+- **Supplier {{CONCEPT_LT_STEADY}} is late every time, and by the same amount.** Usually {{CONCEPT_LT_STEADY_LATE}}
+  days after the promise, and half of its lines took between {{CONCEPT_LT_STEADY_FROM}} and {{CONCEPT_LT_STEADY_TO}}
+  days. You can plan with that. Supplier {{CONCEPT_LT_WIDE}} is harder: its middle value is
+  {{CONCEPT_LT_WIDE_DAYS}} days, but half of its lines took anything between {{CONCEPT_LT_WIDE_FROM}} and
+  {{CONCEPT_LT_WIDE_TO}}, and the longest {{CONCEPT_LT_WIDE_LONGEST}}. The spread is what you cannot plan around.
+
+Supplier {{CONCEPT_LT_FEW}} has {{CONCEPT_LT_FEW_LINES}} counted lines. It is shown apart, as "too few to say".
+
+The same count per supplier and item, for the {{CONCEPT_LT_ITEM_PAIRS}} pairs with {{CONCEPT_LT_MIN_LINES}} lines or
+more ({{CONCEPT_LT_ITEMS_FEW}} have fewer). The first six:
+
+| Supplier | Item | Lines | On time | Overdue now | On time, share | Days, middle value | Half of the lines took |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_ITEMS}}
+
+And the lines that are past their promised date and not fully received, the oldest first. The first five of
+{{CONCEPT_LT_OVERDUE}}:
+
+| Supplier | Purchase order | Item | Promised | Days over | Ordered | Received |
+| --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_LT_OPEN}}
+
+Before the lists, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_LT_SAID}}
+
+#### Is the fuller count any better than the simple one?
+
+The notebook answers this on your own rows, two ways.
+
+**1. Do the suppliers come in the same order?** It says so plainly when they do, and then the simple count is enough.
+On the example:
+
+> {{CONCEPT_LT_SAME}}
+
+**2. How far apart are the two numbers?** On the example:
+
+> {{CONCEPT_LT_FLATTER}}
+
+The example was written with a supplier that delivers in parts and one whose orders never arrive, which are the two
+cases the fuller count is made for. Your suppliers may deliver whole and always. Then the two counts agree, the
+notebook says so, and the simple one is the one to use.
+
+#### Which date is the promise?
+
+A schedule line in SAP has a delivery date and a statistical delivery date. On the example they differ on
+{{CONCEPT_LT_CHANGED}} schedule lines, all of supplier {{CONCEPT_LT_MOVED}}. Counted against the delivery date,
+{{CONCEPT_LT_TWO_DELIVERY}} of {{CONCEPT_LT_TWO_LINES}} lines were on time. Counted against the statistical date,
+{{CONCEPT_LT_TWO_STATISTICAL}} were.
+
+The notebook does not know which of the two your company treats as the promise, or whether a date was moved because
+the supplier asked or because you did. It counts against the delivery date unless you say otherwise in the first
+cell, and it prints both numbers whenever the dates differ.
+
+#### What it cannot say
+
+- **Why** a delivery was late. A late order, a wrong date in the system, a strike and a slow goods receipt desk look
+  the same in the rows.
+- **Whether the promised date was agreed with the supplier.** It is the date on the schedule line.
+- **When the goods physically arrived.** It reads the day the goods receipt was posted.
+- **What will happen next time.** It counts what happened. It forecasts nothing.
+- **Anything about a supplier with too few lines.**
+- **Who the suppliers are.** The notebook reads supplier numbers, not names.
+
+This is a count of delivery days. It is not a check of reorder points, and it proposes no safety stock.
+
+#### Common mistakes
+
+**Joining order lines, schedule lines and the order history.** An order line with three schedule lines and four
+receipts comes back as twelve rows. On the example the {{CONCEPT_LT_JOIN_ITEMS}} order lines become
+{{CONCEPT_LT_JOIN_ROWS}} rows, and the ordered quantity reads {{CONCEPT_LT_JOIN_SUM}} instead of
+{{CONCEPT_LT_JOIN_TRUE}}. The notebook reads each table once and matches them in Python.
+
+**Leaving out what never arrived.** {{CONCEPT_LT_OVERDUE}} schedule lines on the example are past their date and not
+fully received, {{CONCEPT_LT_PARTLY}} of them partly. A count of delivered lines alone cannot see them.
+
+**Counting from the first receipt.** {{CONCEPT_LT_SEVERAL}} order lines on the example came in more than one
+delivery. The first box is not the order.
+
+**Counting a cancelled receipt as a delivery.** {{CONCEPT_LT_CANCELLED}} receipt on the example was cancelled the day
+after and received again later. The cancellation is a row of its own with the opposite sign; the first receipt is
+still in the table.
+
+**Reading invoices as receipts.** The order history holds both. {{CONCEPT_LT_NOT_RECEIPTS}} of its rows on the example
+are not goods receipts.
+
+**Expecting goods for a service.** {{CONCEPT_LT_SERVICES}} order lines on the example expect no goods receipt. They
+would look as if they never arrived. They are left out, and counted.
+
+**A line that was closed.** {{CONCEPT_LT_SHORT}} line on the example was closed with less than was ordered, and
+{{CONCEPT_LT_CLOSED_EMPTY}} with nothing received. Neither is overdue for ever: the first counts from its last
+receipt, the second is shown and not counted.
+
+**A deleted order line.** {{CONCEPT_LT_DELETED}} on the example. It stays in the table and is left out of the count.
+
+**Several schedule lines on one order line.** Each has its own date and quantity, and is counted by itself.
+
+**Too many rows.** The counting runs in the notebook's own memory. Above {{CONCEPT_LT_MAX_LINES}} rows of one table
+it stops and says so.
+
+#### On SAP's purchasing tables
+
+- The order date is the date of the purchasing document (`EKKO-BEDAT`). SAP's lead time extract for SAP Integrated
+  Business Planning counts from `EKKO-AEDAT` to `EKBE-CPUDT`; you choose both in the first cell.
+- The supplier is `EKKO-LIFNR`, the item `EKPO-MATNR` and the plant `EKPO-WERKS`.
+- A schedule line (`EKET`, one per `ETENR`) has the delivery date `EINDT`, the statistical delivery date `SLFDT` and
+  the quantity `MENGE`.
+- In the order history (`EKBE`) the transaction type `VGABE` is 1 on a goods receipt and 2 on an invoice. The
+  debit/credit indicator `SHKZG` is S on a receipt and H on a cancellation or a return. Quantities have no sign.
+- Movement type (`BWART`) 101 is a goods receipt for a purchase order and 102 its cancellation. SAP names 122 and 161
+  as the usual return types. Which types are returns is set per system, so you can change the list in the first cell.
+- SAP's Intrastat report settles a cancellation with the movement closest in time before it, because no reference
+  number ties the two together. The notebook does the same.
+- The day of a receipt is the posting date `BUDAT`. The day it was entered is `CPUDT`; SAP notes that the two can
+  differ.
+- `EKPO-ELIKZ` is the final delivery indicator and `EKPO-WEPOS` the goods receipt indicator. A line without the goods
+  receipt indicator is read as expecting no goods. Which item categories (`PSTYP`) are services differs between
+  systems; you can name them in the first cell.
+- These tables hold other purchasing documents than purchase orders, scheduling agreements among them. The notebook
+  prints the document categories (`EKKO-BSTYP`) it finds, and you can keep only some of them.
+
+Sources: SAP Help Portal,
+[Purchasing Data (Item Level)](https://help.sap.com/docs/BI_CONTENT_757/05535c1b453c4901acc0e53ca0191744/e2487053bbe77c1ee10000000a174cb4.html),
+[Allocation – Confirmation with Schedule Line](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/b0487053bbe77c1ee10000000a174cb4.html),
+[Allocation - Confirmation with Goods Receipt](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/21497053bbe77c1ee10000000a174cb4.html),
+[Lead Times via Extractors](https://help.sap.com/docs/SAP_ERP_SUPPLYCHAIN_INTEGRATION_ADDON_FOR_SAP_INTEGRATED_BUSINESS_PLANNING/ccfe175310e04be9b38087c8df73974d/5bb20fd494f54560a52c776d6af38a1c.html),
+[Other Examples of Calculations and Database Fields](https://help.sap.com/docs/SCMCSRLT/26faa609c6e34914ad6b95366c11beeb/8a4b0f08730f10148a21d15a1699a805.html),
+[Intrastat Arrival (MM-FT-GOV)](https://help.sap.com/docs/SUPPORT_CONTENT/sd/3362915324.html)
+and [Data Volume in AVL](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/26c2d5e366bc44c1a98f2a9212a0c49d/b4775d2546c543ec843ab77a34aae63a.html),
+read 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that a list makes a supplier deliver on the day. You can find out.
+
+**Note today.** The notebook prints two numbers. On the example:
+
+- Of the {{CONCEPT_LT_M_LINES}} schedule lines promised in the last {{CONCEPT_LT_MEASURE_MONTHS}} months,
+  {{CONCEPT_LT_M_SHARE}} were fully received on or before the promised date.
+- {{CONCEPT_LT_M_OVERDUE}} lines are past their promised date and not fully received.
+
+Write them down with the date, and write down which suppliers you took it up with.
+
+**Compare in three months.** Run the notebook again and read the same two numbers.
+
+**Other things change them too.** The season. One large order. A new supplier. A promised date that someone moved.
+How quickly goods receipts are entered. So a better number after three months is not proof that the talk did it, and
+a worse number is not proof that it did not.
+
+**The fair test.** Take it up with every second supplier on the list and leave the others as before. After three
+months compare the two halves.
+
+{{CONCEPT_LT_MONDAY}}
+
+Before this: [Who pays late, and who do we call first?](/docs/tutorials/who-pays-late).
 
 ## How it works
 
