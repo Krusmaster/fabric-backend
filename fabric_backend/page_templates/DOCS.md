@@ -3234,6 +3234,227 @@ months compare the two halves.
 {{CONCEPT_LT_MONDAY}}
 
 Before this: [Who pays late, and who do we call first?](/docs/tutorials/who-pays-late).
+Next: [What lies still in the warehouse?](/docs/tutorials/what-lies-still).
+
+### What lies still in the warehouse?
+
+**The question:** which items have stock that nobody has used for a long time, and how much is that stock valued at?
+
+**For:** whoever answers for a warehouse, or for the money tied up in it. You need no SQL. Krusgraph writes one
+notebook; you run it in Fabric and read a list.
+
+The easy way to make this list is "no goods movement for 180 days". It misses the items that were moved from one
+shelf to another, bought once more, or booked out by mistake and booked back. So this page keeps that simple list
+beside the fuller one the whole way, and says when the two name the same items.
+
+**Behind two switches.** This notebook is off until the person who runs your Krusgraph server turns on
+`{{CONCEPT_ST_SWITCH}}`. It reads SAP's inventory tables, and Krusgraph knows those only with `{{CONCEPT_ST_MODULES}}`
+on as well. Until then Krusgraph answers that this analysis is planned, and everything else is as before. You ask for
+it in an AI assistant connected to Krusgraph; the Krusgraph item in Fabric does not offer it.
+
+#### What you need
+
+SAP's inventory tables, in a lakehouse:
+
+- the goods movements: `MATDOC` from SAP S/4HANA, or `MSEG` with `MKPF` from SAP ERP,
+- the stock per storage location (`MARD`),
+- the valuation (`MBEW`): the price of each item. Without it the list has days and quantities, and no value.
+
+And two things only you know:
+
+- **Which items are meant to lie still.** A spare part kept for a breakdown should not move. You name those items in
+  the first cell, and the notebook shows them apart.
+- **How far back the movements go.** The notebook can only see the history it was given, and says how long that is.
+
+#### The steps
+
+1. In your AI assistant, ask Krusgraph which analyses your data supports (`analysis_plan`). With the switches on, the
+   answer has a part called `{{CONCEPT_ST_KEY}}`: which tables it found, and what is missing if something is.
+2. Ask for the notebook (`analysis_notebook_draft` with `{{CONCEPT_ST_ANALYSIS}}`). Krusgraph writes it and runs nothing.
+3. Import the notebook in Fabric and look at its first cell. It names the table and column for each part, the number
+   of days, the items that should lie still, and which movement types are transfers, scrapping and cancellations.
+   Krusgraph filled in the names and SAP's usual movement types. Correct what is wrong for your system.
+4. Run it. It reads each table once and joins nothing in SQL. Then it counts, in plain Python that you can read in the
+   notebook. Nothing is forecast and no model is trained.
+5. Read what it prints: every movement type it found and how it read it, what it left out and why, the list, the
+   simple list beside it, and the items only one of them names.
+6. It writes two tables, {{CONCEPT_ST_TABLES}}, in a schema of their own, for a report.
+
+What it counts, step by step:
+
+- **What each movement is.** By its movement type and its direction: a receipt, a use, a transfer, a scrapping or a
+  cancellation. A type the lists do not name is read by its direction: taking from stock is use.
+- **The last use** of each item in each plant. A use that was cancelled afterwards is not a use. An item that came
+  from another plant brings its last use along.
+- **The stock** of each item and plant: the stock columns of `MARD`, added over the storage locations.
+- **The value:** the stock times the price of one unit. The price is the standard price or the moving average price,
+  whichever the item is valued by, divided by its price unit.
+- **The list:** items with stock and no use for {{CONCEPT_ST_STILL_DAYS}} days, per plant, the highest value first.
+
+#### What the answer looks like
+
+The example is an invented company, {{CONCEPT_ST_COMPANY}}: two plants, {{CONCEPT_ST_MOVES}} goods movements from
+{{CONCEPT_ST_FROM}}, and {{CONCEPT_ST_ITEMS}} items and plants with stock, read on {{CONCEPT_ST_AS_OF}}. Every number
+below comes from running the notebook's own code on those rows. The rows were written to show the cases on this page,
+so they say nothing about your warehouse. The values have no currency: they are invented.
+
+The rule, in one sentence:
+
+> {{CONCEPT_ST_RULE}}
+
+And the simple list beside it:
+
+> {{CONCEPT_ST_SIMPLE}}
+
+<!-- figure:st-still -->
+The {{CONCEPT_ST_PLANT_STILL}} items of plant {{CONCEPT_ST_PLANT}} that lie still by the rule, the highest value first.
+
+| Plant | Item | Stock | Value | Days since the last use | Last use | Last movement | That movement was a | On the simple list |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_ST_LIST}}
+<!-- /figure -->
+
+Per plant. Values are added per plant only, never across plants: two plants can be valued in two currencies.
+
+| Plant | Items with stock | Their value | Still, by the rule | Value | Share of the plant's stock value | Still, by the simple list | Value | Only the rule names | Value |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{CONCEPT_ST_PLANTS}}
+
+Before the lists, the notebook says what it found and what it left out. On the example:
+
+{{CONCEPT_ST_SAID}}
+
+#### Is the fuller list any better than the simple one?
+
+The notebook answers this on your own rows. It says so plainly when the two lists name the same items, and then the
+simple list is enough. On the example:
+
+> {{CONCEPT_ST_SAME}}
+
+So {{CONCEPT_ST_HIDDEN}} of the {{CONCEPT_ST_RULE_ITEMS}} items are missing from the simple list. None of them was
+used. Something else happened to them:
+
+- **A transfer** ({{CONCEPT_ST_BY_TRANSFER}} items). Moved to the other plant, or to another storage location. The
+  goods are as unused as before, in a new place.
+- **A receipt** ({{CONCEPT_ST_BY_RECEIPT}} items). Somebody bought more of an item nobody uses. These are worth a
+  question of their own.
+- **A cancellation** ({{CONCEPT_ST_BY_REVERSAL}} items). An issue was posted by mistake and cancelled the next day.
+  Two movements, and no use.
+- **A scrapping** ({{CONCEPT_ST_BY_SCRAP}} items). A part was scrapped. The rest still lies there.
+
+In plant {{CONCEPT_ST_PLANT}} these items are valued at {{CONCEPT_ST_P1_HIDDEN_VALUE}} of the
+{{CONCEPT_ST_P1_STILL_VALUE}} that lies still.
+
+The example was written to contain these cases. Your warehouse may have none of them. Then the two lists agree, the
+notebook says so, and the simple one is the one to use.
+
+#### What it cannot say
+
+- **Why** an item lies there. A spare part, a last-time buy, a mistake and a product that stopped selling look the
+  same in the rows. On the example, {{CONCEPT_ST_EXPECTED}} items are on the list of items that should lie still;
+  they are shown apart.
+- **What the stock should be.** This is a list to look at. It is not a check of reorder points, and it proposes no
+  stock level.
+- **What the goods would sell for.** The value is the stock times the price in the valuation table.
+- **How long an item lay still before the history begins.** On the example the movements start on
+  {{CONCEPT_ST_FROM}}, and {{CONCEPT_ST_UNEXPLAINED}} items have a stock that the movements do not add up to: the
+  stock was there before. They have lain still for at least {{CONCEPT_ST_HISTORY_DAYS}} days.
+- **Whether a new item will move.** {{CONCEPT_ST_NEW}} items on the example were first received less than
+  {{CONCEPT_ST_NEW_DAYS}} days ago. They are shown apart as new.
+- **What will be used next month.** It counts what happened. It forecasts nothing.
+
+#### Common mistakes
+
+**Joining stock and movements.** Stock is a level, one number per item and place. Joined to the movements it is
+repeated once per movement. Item {{CONCEPT_ST_M_ITEM}} on the example has {{CONCEPT_ST_M_LINES}} movements; its
+stock of {{CONCEPT_ST_M_STOCK}} reads {{CONCEPT_ST_M_JOINED}} after a join. The notebook reads each table once.
+
+**Adding quantities without the sign.** A movement quantity is always positive; a separate column says whether it
+adds or takes. The movements of item {{CONCEPT_ST_M_ITEM}} add up to {{CONCEPT_ST_M_UNSIGNED}} without the sign and
+{{CONCEPT_ST_M_SIGNED}} with it.
+
+**Forgetting the price unit.** A price can be for 100 or 1 000 units. On the example {{CONCEPT_ST_M_PER_UNIT}}
+valuation rows are. Without dividing by the price unit, the stock of plant {{CONCEPT_ST_PLANT}} reads
+{{CONCEPT_ST_M_VALUE_FLAT}} instead of {{CONCEPT_ST_M_VALUE}}.
+
+**Adding the wrong quantity.** A movement has a quantity in the item's base unit and one in the unit it was entered
+in, which can be a box. The issues of item {{CONCEPT_ST_M_ITEM}} are {{CONCEPT_ST_M_ENTERED}} boxes and
+{{CONCEPT_ST_M_BASE}} pieces. The notebook reads the base unit.
+
+**Calling a transfer use.** On the example {{CONCEPT_ST_MOVED_IN}} items arrived in the second plant by a transfer.
+They are not new there, and they were not used in the first.
+
+**Calling a cancelled issue use.** {{CONCEPT_ST_CANCELLED}} issues on the example were cancelled afterwards.
+
+**Dropping an item without a price.** {{CONCEPT_ST_NO_PRICE}} item on the example has stock and no valuation row. It
+is on the list with the value unknown.
+
+**A movement type of your own.** Companies add their own movement types. The notebook prints every type it finds and
+how it read it. Look at that list before you use the result.
+
+**Too many rows.** The counting runs in the notebook's own memory. Above {{CONCEPT_ST_MAX_LINES}} rows of one table
+it stops and says so. Read one plant at a time.
+
+#### On SAP's inventory tables
+
+- In SAP ERP a goods movement is a line of `MSEG`, and its posting date (`BUDAT`) is on the document header `MKPF`.
+  In SAP S/4HANA both are in `MATDOC`.
+- Not every row of `MATDOC` is a document line. `RECORD_TYPE` is `MDOC` on the lines; the notebook leaves out the rest
+  and counts them.
+- The quantity `MENGE` is in the item's base unit and always positive. `SHKZG` is S on a line that adds to stock and
+  H on one that takes from it. `ERFMG` is the quantity in the unit of entry.
+- `BWART` is the movement type. SAP's list names 101 as a goods receipt, 201, 221 and 261 as goods issues, 301 and
+  311 as transfers between plants and between storage locations, 551 and 555 as scrapping, 561 as the initial entry
+  of stock, and for each the type that reverses it (102, 202, 262 and so on). The lists in the first cell hold these.
+- `MATDOC` marks a cancelled line (`CANCELLED`) and the line that cancels it (`REVERSAL_MOVEMENT`). `MSEG` as read here
+  does not, so there a cancellation is matched to the closest earlier movement of the type it reverses.
+- `MARD` holds the stock per item, plant and storage location in six columns: unrestricted (`LABST`), in quality
+  inspection (`INSME`), blocked (`SPEME`), restricted (`EINME`), in transfer (`UMLME`) and blocked returns (`RETME`). The
+  notebook adds all six: blocked stock lies there too.
+- In SAP S/4HANA the stock in `MARD` is calculated from the material documents when the system reads the table. A copy
+  of the table may hold no stock. The notebook stops and says so, and can then add up the movements instead.
+- `MBEW` holds the valuation per item, valuation area (`BWKEY`) and valuation type (`BWTAR`). The price control `VPRSV`
+  is S for the standard price (`STPRS`) and V for the moving average price (`VERPR`); `PEINH` is the price unit.
+- The notebook takes the plant as the valuation area unless you say otherwise in the first cell, and for an item with
+  several valuation types it takes the row without a valuation type. Both are its own choices to check.
+
+Sources: SAP Help Portal,
+[Stock Tables and Stock Types](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167795.html),
+[New Simplified Data Model (NSDM) for Inventory Management Tables](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362167285.html),
+[Material Master Data Structures](https://help.sap.com/docs/SUPPORT_CONTENT/ldm/3363506132.html),
+[Material Movements from Inventory Management](https://help.sap.com/docs/BI_CONTENT_757/45e4eda3753c458ead20c81f77c55921/e4497053bbe77c1ee10000000a174cb4.html),
+[Material Documents](https://help.sap.com/docs/SAP_RESPONSIBLE_DESIGN_AND_PRODUCTION/01d581e7150c42f59b5234a76f5e8d2d/bb05121f825b4bc8a385c75a57fbb917.html),
+[Supported Movement Types](https://help.sap.com/docs/IRPA_S4HANA/8ccf76df940e49ce9b02ade5c7a8fd34/a99a1bcb969f4939957469ea7d251e78.html),
+[2LIS_03_BX (Stock Initialization)](https://help.sap.com/docs/SUPPORT_CONTENT/bwdabc/3361383111.html),
+[How to see the history of the Moving Average Price](https://help.sap.com/docs/SUPPORT_CONTENT/erpscm/3362168392.html)
+and [Material Prices](https://help.sap.com/docs/BI_CONTENT_757/d26cb97cca534166b0cd52f94e935524/c24f8853f65d3d58e10000000a174cb4.html),
+read 1 and 2 January 2027. Krusgraph is independent and not affiliated with SAP.
+
+#### Measure it yourself, before and after
+
+Krusgraph does not promise that a list makes a warehouse smaller. You can find out.
+
+**Note today.** The notebook prints one line per plant. On the example:
+
+- Plant {{CONCEPT_ST_PLANT}}: {{CONCEPT_ST_PLANT_STILL}} items lie still, valued at {{CONCEPT_ST_P1_STILL_VALUE}}
+  ({{CONCEPT_ST_P1_SHARE}} of the plant's stock value).
+- Plant {{CONCEPT_ST_P2}}: {{CONCEPT_ST_P2_STILL}} items lie still, valued at {{CONCEPT_ST_P2_STILL_VALUE}}
+  ({{CONCEPT_ST_P2_SHARE}} of the plant's stock value).
+
+Write them down with the date, and write down which items you decided about and what you decided.
+
+**Compare in three months.** Run the notebook again and read the same lines.
+
+**Other things change them too.** A price that was changed. A stock count. One large receipt. The season. And the
+list grows by itself: every day some item passes {{CONCEPT_ST_STILL_DAYS}} days. So a lower number after three months
+is not proof that the decisions did it, and a higher number is not proof that they did not.
+
+**The fair test.** Follow the items, not the total. In three months, read what happened to the items you decided
+about, and what happened to the items on the list that nobody decided about.
+
+{{CONCEPT_ST_MONDAY}}
+
+Before this: [Do our suppliers deliver when they say?](/docs/tutorials/do-suppliers-deliver-on-time).
 
 ## How it works
 

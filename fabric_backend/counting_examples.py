@@ -189,9 +189,103 @@ def _lt_svg(narrow: bool) -> str:
                  "rule / simple" if narrow else "share on time: by the rule / by the simple count", said, "v2-lead-times")
 
 
+# ------------------------------------------------------------------ What lies still in the warehouse? ----------------
+@lru_cache(maxsize=1)
+def still_stock() -> dict:
+    """The sample read exactly as the notebook reads it: each table once, matched in Python."""
+    from . import still_stock_core as C
+    from . import still_stock_demo as D
+    t = D.sap_tables()
+    moves, read_notes = C.sap_movements(t["MSEG"], headers=t["MKPF"])
+    stock = C.sap_stock(t["MARD"])
+    rows, notes = C.build(moves, stock, C.sap_prices(t["MBEW"]), D.AS_OF, expected=D.EXPECTED_STILL)
+    notes.update(read_notes)
+    r = C.report(rows, notes, D.AS_OF)
+    # the mistakes the page shows with numbers, each on one item or one plant of the sample
+    boxed = next(m["MATNR"] for m in t["MSEG"] if m["ERFME"] != m["MEINS"])
+    mine = [m for m in t["MSEG"] if m["MATNR"] == boxed]
+    plant = r["plants"][0]["plant"]
+    flat = {(p["MATNR"], p["BWKEY"]): p["STPRS"] or p["VERPR"] for p in t["MBEW"] if not p["BWTAR"]}
+    r["mistakes"] = {"item": boxed, "lines": len(mine), "stock": sum(q for (m, _), q in stock.items() if m == boxed),
+                     "joined_stock": sum(q for (m, _), q in stock.items() if m == boxed) * len(mine),
+                     "unsigned": sum(m["MENGE"] for m in mine), "signed": sum(m["MENGE"] if m["SHKZG"] == "S" else -m["MENGE"] for m in mine),
+                     "entered": sum(m["ERFMG"] for m in mine if m["SHKZG"] == "H"), "base": sum(m["MENGE"] for m in mine if m["SHKZG"] == "H"),
+                     "plant": plant, "value": r["plants"][0]["value"],
+                     "value_without_unit": sum(x["stock"] * flat.get((x["material"], x["plant"]), 0.0) for x in rows if x["plant"] == plant),
+                     "per_unit": sum(1 for p in t["MBEW"] if p["PEINH"] != 1.0)}
+    r["tables"] = {k: len(v) for k, v in t.items()}
+    return r
+
+
+def _st_row(x: dict) -> str:
+    days = str(x["days_since_use"]) if x["days_since_use"] is not None else f"at least {x['at_least_days']}"
+    return (f"| {x['plant']} | {x['material']} | {_d(x['stock'])} | {'unknown' if x['value'] is None else _n(x['value'])} | {days} | "
+            f"{x['last_use'] or 'none in the history'} | {x['last_movement'] or 'none'} | "
+            f"{C_KIND.get(x['last_movement_kind'], '')} | {'yes' if x['simple_still'] else 'no'} |")
+
+
+C_KIND = {"transfer": "transfer", "receipt": "receipt", "reversal": "cancellation", "scrap": "scrapping", "use": "use"}
+
+
+def _st_words() -> dict[str, str]:
+    from . import still_stock as L
+    from . import still_stock_core as C
+    from . import still_stock_demo as D
+    r = still_stock()
+    n, mk = r["notes"], r["mistakes"]
+    p1, p2 = r["plants"][0], r["plants"][1]
+    by = r["hidden_by"]
+    plant_rows = "\n".join(f"| {p['plant']} | {p['items']} | {_n(p['value'])} | {p['still_items']} | {_n(p['still_value'])} | {_pct(p['still_share'])} | "
+                           f"{p['simple_items']} | {_n(p['simple_value'])} | {p['hidden_items']} | {_n(p['hidden_value'])} |" for p in r["plants"])
+    first = [x for x in r["still"] if x["plant"] == p1["plant"]]
+    said = C.said(r)
+    return {
+        "CONCEPT_ST_SWITCH": L.SWITCH, "CONCEPT_ST_MODULES": L.MODULES, "CONCEPT_ST_ANALYSIS": L.ANALYSIS, "CONCEPT_ST_KEY": L.KEY,
+        "CONCEPT_ST_COMPANY": D.COMPANY, "CONCEPT_ST_AS_OF": _day(r["today"]), "CONCEPT_ST_FROM": _day(n["history_from"]),
+        "CONCEPT_ST_HISTORY_DAYS": str(n["history_days"]), "CONCEPT_ST_MOVES": str(r["tables"]["MSEG"]), "CONCEPT_ST_ITEMS": str(len(r["rows"])),
+        "CONCEPT_ST_STILL_DAYS": str(C.STILL_DAYS), "CONCEPT_ST_NEW_DAYS": str(C.NEW_DAYS),
+        "CONCEPT_ST_RULE": C.RULE, "CONCEPT_ST_SIMPLE": C.SIMPLE, "CONCEPT_ST_MONDAY": L.MONDAY,
+        "CONCEPT_ST_PLANTS": plant_rows, "CONCEPT_ST_LIST": "\n".join(_st_row(x) for x in first),
+        "CONCEPT_ST_PLANT": p1["plant"], "CONCEPT_ST_PLANT_STILL": str(p1["still_items"]),
+        "CONCEPT_ST_SAID": "\n".join("> " + s + "\n>" for s in said[:-1]).rstrip(">\n"),
+        "CONCEPT_ST_SAME": C.same_list_words(r),
+        "CONCEPT_ST_RULE_ITEMS": str(len(r["still"])), "CONCEPT_ST_HIDDEN": str(len(r["hidden"])),
+        "CONCEPT_ST_BY_TRANSFER": str(by.get("transfer", 0)), "CONCEPT_ST_BY_RECEIPT": str(by.get("receipt", 0)),
+        "CONCEPT_ST_BY_REVERSAL": str(by.get("reversal", 0)), "CONCEPT_ST_BY_SCRAP": str(by.get("scrap", 0)),
+        "CONCEPT_ST_P1_HIDDEN_VALUE": _n(p1["hidden_value"]), "CONCEPT_ST_P1_STILL_VALUE": _n(p1["still_value"]),
+        "CONCEPT_ST_P1_SHARE": _pct(p1["still_share"]),
+        "CONCEPT_ST_P2": p2["plant"], "CONCEPT_ST_P2_STILL": str(p2["still_items"]), "CONCEPT_ST_P2_STILL_VALUE": _n(p2["still_value"]),
+        "CONCEPT_ST_P2_SHARE": _pct(p2["still_share"]),
+        "CONCEPT_ST_NEW": str(len(r["new"])), "CONCEPT_ST_EXPECTED": str(len(r["expected"])), "CONCEPT_ST_MOVED_IN": str(n["moved_in"]),
+        "CONCEPT_ST_CANCELLED": str(n["cancelled_uses"]), "CONCEPT_ST_UNEXPLAINED": str(n["stock_not_explained"]),
+        "CONCEPT_ST_NO_PRICE": str(n["no_price"]),
+        "CONCEPT_ST_M_ITEM": mk["item"], "CONCEPT_ST_M_LINES": str(mk["lines"]), "CONCEPT_ST_M_STOCK": _n(mk["stock"]),
+        "CONCEPT_ST_M_JOINED": _n(mk["joined_stock"]), "CONCEPT_ST_M_UNSIGNED": _n(mk["unsigned"]), "CONCEPT_ST_M_SIGNED": _n(mk["signed"]),
+        "CONCEPT_ST_M_ENTERED": _n(mk["entered"]), "CONCEPT_ST_M_BASE": _n(mk["base"]), "CONCEPT_ST_M_VALUE": _n(mk["value"]),
+        "CONCEPT_ST_M_VALUE_FLAT": _n(mk["value_without_unit"]), "CONCEPT_ST_M_PER_UNIT": str(mk["per_unit"]),
+        "CONCEPT_ST_MAX_LINES": _n(2_000_000), "CONCEPT_ST_TABLES": " and ".join(f"`{t}`" for t in L.OUTPUT),
+    }
+
+
+def _st_svg(narrow: bool) -> str:
+    r = still_stock()
+    plant = r["plants"][0]["plant"]
+    mine = [x for x in r["still"] if x["plant"] == plant and x["value"] is not None]
+    top = max(x["value"] for x in mine)
+    rows = [{"label": x["material"], "outer": x["value"] / top, "inner": x["value"] / top if x["simple_still"] else 0,
+             "text": _n(x["value"]) if narrow else f"{_n(x['value'])}, {x['days_since_use']} days", "flag": not x["simple_still"]} for x in mine]
+    only = [x["label"] for x in rows if x["flag"]]
+    said = (f"The {len(rows)} items of plant {plant} that lie still by the rule and have a value, the highest value first, from "
+            f"{rows[0]['label']} at {_n(mine[0]['value'])} to {rows[-1]['label']} at {_n(mine[-1]['value'])}. {len(rows) - len(only)} are on the "
+            f"simple list too. {len(only)} are named by the rule only, because something else moved them since their last use: "
+            f"{', '.join(only)}.")
+    return _bars(rows, narrow, (("v2-a", "on both lists"), ("v2-b", "only the rule names it")),
+                 "value" if narrow else "value, days since the last use", said, "v2-still-stock")
+
+
 # ------------------------------------------------------------------ all three --------------------------------------
 def _words() -> dict[str, str]:
-    return {**_lt_words()}
+    return {**_lt_words(), **_st_words()}
 
 
 def placeholders() -> dict:
@@ -203,14 +297,18 @@ def figures() -> dict:
     return {"lt-on-time": _figure("lead-times-on-time", _lt_svg,
                                   "Suppliers of the example, the fewest schedule lines on time first. The filled bar is the share on time by "
                                   "the rule; the outline is the share the simple count gives. Where the outline is much longer, the simple "
-                                  "count flatters the supplier.")}
+                                  "count flatters the supplier."),
+            "st-still": _figure("still-stock-items", _st_svg,
+                                "Plant 1000 of the example: the items that lie still by the rule, by value. A filled bar is on the simple "
+                                "list too. An outline is an item only the rule names: it was moved, bought again, scrapped in part or had "
+                                "an issue cancelled, and nobody used it.")}
 
 
 KEYS = tuple(_words())
 
 if __name__ == "__main__":
-    from . import lead_times_core
-    for s in lead_times_core.said(lead_times()):
+    from . import lead_times_core, still_stock_core
+    for s in lead_times_core.said(lead_times()) + still_stock_core.said(still_stock()):
         print("-", s)
     for k, v in _words().items():
         print(f"{k}: {v}")

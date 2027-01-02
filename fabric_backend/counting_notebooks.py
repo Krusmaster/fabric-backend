@@ -38,8 +38,8 @@ def on(switch: str, environ=None) -> bool:
 
 
 def _modules():
-    from . import lead_times
-    return (lead_times,)
+    from . import lead_times, still_stock
+    return (lead_times, still_stock)
 
 
 def name(analysis) -> str:
